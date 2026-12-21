@@ -142,7 +142,7 @@ test("the tick starts the spots once and ends a spot walker when its monument ha
 
 test("with road grids the guild spawns a carpenter for a monument that has a free carpenter spot", () => {
   const state = makeCity(BuildingType.AbuSimbel, ABU_SIMBEL_PARTS);
-  state.grids = { terrain: new Int32Array(GRID_SIDE * GRID_SIDE).fill(-1) };
+  state.grids = { terrain: new Int32Array(GRID_SIDE * GRID_SIDE).fill(64) };
   state.walkers = Array.from({ length: 4 }, () => ({ state: WalkerState.Unused }));
   stepSeededWork(state);
   const home = state.buildings[HOME];

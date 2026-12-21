@@ -2,14 +2,13 @@
  * Warehouseman spawns of the storage yards and granaries (native WalkerGenerationLive StorageDispatch). A storage
  * building with road access and enough labor first runs the outgoing dispatch (native GenStorageSend): a granary
  * sends a food kind out (GranaryResourceToSend), a storage yard a kind for a workshop or a yard part that is set to
- * be emptied (StorageYardDispatch, without the monument recruiter branch). An outgoing load takes one warehouseman
+ * be emptied (StorageYardDispatch, with the monument recruiter branch). An outgoing load takes one warehouseman
  * slot (walkerId) and leaves the store at once. Without an outgoing load and when the yard gathers its wanted kind
  * (r equal to 0), the fetch leg sends a warehouseman to the nearest source in the second slot or the first free one.
  *
- * Not ported: the monument recruiter branch of StorageYardDispatch (the web keeps no recruiter building id), the
- * gather side effect of the native dispatch (the gathered kind is the ranking's first kind here), the work camp
- * floodplain walker of the native pass, the problem flag copy to the yard parts, and the granary road check (the
- * road access flag stands in for it).
+ * The dispatch writes the gathered kind to state.gatherResource as the native one does; nothing in the native C reads
+ * that global back, so it only mirrors the write. Not ported: the work camp floodplain walker of the native pass, the
+ * problem flag copy to the yard parts, and the granary road check (the road access flag stands in for it).
  *
  * Original owner: game/building/WalkerGenerationLive.c (StorageDispatch, StorageCart, SlotValid),
  * game/commerce/IndustryDelivery.c (StorageYardDispatch), game/commerce/StorageQueries.c (GranaryResourceToSend),
@@ -31,6 +30,7 @@ import {
 } from "./warehouseSearch.js";
 import { buildingOf, storageRecordOf, storageAmount, STORAGE_POLICY_GET } from "./storage.js";
 import { workshopInputModel } from "./workshopInput.js";
+import { recruiterCounts, legionCount } from "./warehousemanDeliveries.js";
 
 /** Labor share in percent below which a storage building sends no warehouseman (native ScaleValueToPercent under 50). */
 const MIN_LABOR_SHARE = 50;
@@ -112,7 +112,7 @@ function yardStopped(state, resource) {
  * @param {number} type building type
  * @returns {number} the stock capacity of an input
  */
-function industryCapacity(type) {
+export function industryCapacity(type) {
   switch (type) {
     case BuildingType.SenetHouse: case BuildingType.ScribalSchool: return 300;
     case BuildingType.Mortuary: case BuildingType.Library: return 500;
@@ -130,7 +130,7 @@ function industryCapacity(type) {
  * @param {number} type building type
  * @returns {boolean} true when the building takes industry goods
  */
-function acceptsIndustryGoods(type) {
+export function acceptsIndustryGoods(type) {
   if (type >= BuildingType.Brewery && type <= BuildingType.Potter) return true;
   return INDUSTRY_GOODS_TYPES.has(type);
 }
@@ -184,8 +184,57 @@ function workshopNeedsKind(state, resource) {
 }
 
 /**
- * Outgoing kind of a storage yard (native StorageYardDispatch without the monument recruiter branch): with a wanted
- * kind the yard holds and the wanted kind is at or under its fetch limit, it gathers (0). Else the first kind of a
+ * Tells whether a yard part holds a kind that is not stopped (native PartHolds of StorageYardDispatch).
+ * @param {Object} state city state
+ * @param {number} yardId yard root id
+ * @param {number} resource goods kind
+ * @returns {boolean} true when one of the eight parts holds the kind
+ */
+function yardPartHolds(state, yardId, resource) {
+  let part = yardId;
+  for (let i = 0; i < YARD_PARTS; i += 1) {
+    part = buildingOf(state, part)?.nextPartBuildingId ?? 0;
+    const p = buildingOf(state, part);
+    if (part > 0 && (p?.storedAmount ?? 0) > 0 && !yardStopped(state, p.resourceId ?? 0) && (p.resourceId ?? 0) === resource) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Monument branch of the yard dispatch (native StorageYardDispatch): with staffed recruiters and legions in the city,
+ * a yard on the recruiter's road network sends the weapons or chariots the recruiter is short of, the lower stock first.
+ * @param {Object} state city state
+ * @param {Object} yard storage yard record
+ * @returns {number} the kind to send (weapons or chariots), or 0 when the branch sends nothing
+ */
+function recruiterKindToSend(state, yard) {
+  const { id, active } = recruiterCounts(state);
+  if (active <= 0 || legionCount(state) === 0) return 0;
+  const m = buildingOf(state, id);
+  if (!m || yard.roadNetworkId !== m.roadNetworkId) return 0;
+  const first = m.storedAmount ?? 0;
+  const second = m.secondaryInputStock ?? 0;
+  const cap = industryCapacity(m.buildingType);
+  const needsChariots = second + (m.destinationPayloadTotal ?? 0) * WORKSHOP_STEP < cap
+    && yardPartHolds(state, yard.id, ResourceId.Chariots);
+  const needsWeapons = first + (m.destinationWalkerCount ?? 0) * WORKSHOP_STEP < cap
+    && yardPartHolds(state, yard.id, ResourceId.Weapons);
+  if (second < first) {
+    if (needsChariots) return ResourceId.Chariots;
+    if (needsWeapons) return ResourceId.Weapons;
+  } else {
+    if (needsWeapons) return ResourceId.Weapons;
+    if (needsChariots) return ResourceId.Chariots;
+  }
+  return 0;
+}
+
+/**
+ * Outgoing kind of a storage yard (native StorageYardDispatch): with a wanted
+ * kind the yard holds and the wanted kind is at or under its fetch limit, it gathers (0). Else the weapons or chariots
+ * the monument recruiter is short of (recruiterKindToSend), else the first kind of a
  * part that a workshop of the yard's road network takes with room (the workshop stock or its secondary stock), else the
  * first part kind that the yard sets to empty (-1 when none).
  * @param {Object} state city state with buildings, storages, city.resourceStockpiled and city.workshopSpace
@@ -200,13 +249,19 @@ export function yardResourceToSend(state, building, wanted) {
   if (wanted !== 0) {
     for (let r = 1; r < YARD_KIND_END; r += 1) {
       if (modes[r] !== STORAGE_POLICY_GET || yardStopped(state, r)) continue;
-      if (storageAmount(state, building.id, r) <= (record?.getAmount?.[r] ?? 0)) return 0;
+      if (storageAmount(state, building.id, r) <= (record?.getAmount?.[r] ?? 0)) {
+        state.gatherResource = r;
+        return 0;
+      }
     }
   }
+  const monument = recruiterKindToSend(state, building);
+  if (monument !== 0) return monument;
   const network = building.roadNetworkId;
   for (let id = 1; id < state.buildings.length; id += 1) {
     const b = state.buildings[id];
-    if (!b || b.state === BuildingState.Unused || (b.numWorkers ?? 0) === 0 || !acceptsIndustryGoods(b.buildingType)) {
+    if (!b || b.state === BuildingState.Unused || (b.numWorkers ?? 0) === 0 || !acceptsIndustryGoods(b.buildingType)
+      || (state.city?.resourcePermissions?.[b.resourceId ?? 0] ?? 0) !== 0) {
       continue;
     }
     const cap = industryCapacity(b.buildingType);

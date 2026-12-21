@@ -10,7 +10,6 @@
  * rng (advance() and values), scenarioEvents and enemyKind (the kind of item 1, default 0).
  * Hooks (state.invasionHooks, optional): freeWaterTile(state, x, y) -> {x, y}, collapseCell(state, x, y, tile),
  * initCombat(state, walker), initTransport(state, walker), nullEventFault(state).
- * Not ported: the warning posts, the favour cancellation (calledOff) and the follow-up schedule of the event.
  */
 import { createWalkerRecord } from "../walkerSpawn.js";
 import { WalkerDirection } from "../walkers.js";
@@ -18,6 +17,9 @@ import { adjustByPercentage } from "../percentage.js";
 import { SOLDIER_TYPES } from "./soldiers.js";
 import { FormationLayout } from "./formationIds.js";
 import { BuildingState } from "../cityState.js";
+import { publish } from "../cityMessages.js";
+import { scheduleFollowup } from "../eventFollowup.js";
+import { EventOutcome, reasonPhrase } from "../eventReasonPhrases.js";
 
 /** Invasion kinds passed to the launch (InvasionNation in FormationIds.h); other values are enemy types. */
 export const InvasionNation = Object.freeze({ egyptian: 12, bedouin: 13 });
@@ -333,21 +335,244 @@ export function launchInvasion(state, kind, size, point, target, eventId) {
   return tile;
 }
 
+/** Scenario event type of an invasion (events.js EventType.invasion). */
+const INVASION_EVENT_TYPE = 2;
+/** Event flag bits (events.js EventFlag): chain-only, by favour and fired. */
+const CHAIN_ONLY_FLAG = 1;
+const BY_FAVOUR_FLAG = 16;
+/** Message ids of the invasion events (MessageIds.h). */
+const MESSAGE_ATTACK_CALLED_OFF = 120;
+const MESSAGE_INVASION_WARNING = 133;
+/** Kingdom rating from which a favour invasion is called off (native 15). */
+const CALLED_OFF_RATING = 15;
+/** Month of the year (twelve) and the 16-bit message slots of the event payload (EventMessagePayload, 30 bytes). */
+const MONTHS_PER_YEAR = 12;
+const PAYLOAD_SLOTS = 15;
+const Payload = Object.freeze({
+  phrase: 0, callerPhrase: 1, optionalPhrase: 2, citySlot: 3, amount: 4, item: 5, initialMonths: 6, remainingMonths: 7,
+  callerMessageKind: 8, linkedCitySlot: 9, linkedAmount: 12, linkedItem: 13, phraseVariants: 14,
+});
+/** Native city-slot count of the empire city table (EmpireCityCount). */
+const EMPIRE_CITY_COUNT = 61;
+/** Warning stages by months left (1, 6, 12, 24, other): payload phrase and message id per item 1 to 4. */
+const WARNING_STAGES = Object.freeze([
+  { months: 1, bit: 16, rows: [[187, 113], [177, 127], [167, 124], [260, 113]] },
+  { months: 6, bit: 8, rows: [[186, 113], [176, 127], [166, 124], [259, 113]] },
+  { months: 12, bit: 4, rows: [[185, 118], [175, 128], [165, 125], [258, 118]] },
+  { months: 24, bit: 2, rows: [[184, 119], [174, 129], [164, 126], [257, 119]] },
+  { months: 0, bit: 1, rows: [[183, 119], [173, 129], [163, 126], [256, 119]] },
+]);
+/** Launch kinds and arrival phrases of the items 2 to 4 (item 1 uses the scenario enemy kind). */
+const ARRIVAL_PHRASES = Object.freeze([188, 178, 168, 261]);
+/** Per-item payload caller phrase, and caller message kind (base plus one when the parent is by favour). */
+const ITEM_PAYLOAD = Object.freeze([
+  { caller: 182, kind: 190, byFavour: false }, { caller: 172, kind: 180, byFavour: true },
+  { caller: 162, kind: 170, byFavour: true }, { caller: 255, kind: 263, byFavour: false },
+]);
+
 /**
- * Runs the launch branch of a scenario invasion event at its due month (InvasionEventProcess): an event with an item
- * 1 to 4 launches once, when its months are used up, then carries the fired flag. Events without an item do nothing.
- * @param {Object} state city state with scenarioEvents, invasion points and rng
- * @param {Object} event invasion event record (itemRuntimeValue, amountRuntimeValue, routeRuntimeValue, attackTarget)
+ * Wraps a value to a signed 16-bit slot (the payload holds 16-bit values).
+ * @param {number} value integer value
+ * @returns {number} the value as int16
+ */
+function int16Slot(value) {
+  return (value << 16) >> 16;
+}
+
+/**
+ * Whether the parent of an event was granted by favour (EventParentByFavour).
+ * @param {Object} state city state with scenarioEvents
+ * @param {Object} event event record with parentId
+ * @returns {boolean} true when the parent event exists and carries the by-favour flag
+ */
+function parentByFavour(state, event) {
+  const events = state.scenarioEvents ?? [];
+  const parent = event.parentId >= 0 && event.parentId < events.length ? events[event.parentId] : null;
+  return parent !== null && (parent.flags & BY_FAVOUR_FLAG) !== 0;
+}
+
+/**
+ * Index of the first used city record of a trade route, or 0 (EmpireCityForTradeRoute).
+ * @param {Object} state city state with empire.cities ({inUse, routeId} records)
+ * @param {number} routeId route id
+ * @returns {number} the city slot
+ */
+function cityForTradeRoute(state, routeId) {
+  const cities = state.empire?.cities ?? [];
+  for (let i = 0; i < EMPIRE_CITY_COUNT && i < cities.length; i += 1) {
+    if (cities[i].inUse !== 0 && cities[i].routeId === routeId) return i;
+  }
+  return 0;
+}
+
+/**
+ * Months until the event is due, from the calendar (EventMonthsRemaining, 32-bit wrap).
+ * @param {Object} state city state with year, month and scenario.startYear
+ * @param {Object} event event record
+ * @returns {number} the months remaining
+ */
+function monthsRemaining(state, event) {
+  const startYear = state.scenario?.startYear ?? 0;
+  const years = (event.yearRuntimeValue + startYear - state.year) | 0;
+  return (event.monthsInitial + Math.imul(years, MONTHS_PER_YEAR) + event.month - state.month) | 0;
+}
+
+/**
+ * Whether an invasion is running (EventIsRunning): not chain-only or by favour, already started and within its
+ * initial months.
+ * @param {Object} state city state with year, month and scenario.startYear
+ * @param {Object} event event record
+ * @returns {boolean} true when running
+ */
+function isRunning(state, event) {
+  if ((event.flags & (CHAIN_ONLY_FLAG | BY_FAVOUR_FLAG)) !== 0) return false;
+  const eventYear = (event.yearRuntimeValue + (state.scenario?.startYear ?? 0)) | 0;
+  const future = state.year < eventYear ? true : state.year > eventYear ? false : state.month < event.month;
+  if (future) return false;
+  const elapsed = (Math.imul((state.year - eventYear) | 0, MONTHS_PER_YEAR) - event.month + state.month) | 0;
+  return elapsed <= event.monthsInitial;
+}
+
+/**
+ * Whether the event is due this month with the flags ignored (EditorEventDue with ignoreFlags set).
+ * @param {Object} state city state with year, month and scenario.startYear
+ * @param {Object} event event record
+ * @returns {boolean} true when the year and month match
+ */
+function isDueIgnoringFlags(state, event) {
+  return state.year === event.yearRuntimeValue + (state.scenario?.startYear ?? 0) && state.month === event.month;
+}
+
+/**
+ * Fills the message payload of an event (EventBuildMessagePayload) over the slots the caller already set.
+ * @param {Object} state city state with scenarioEvents, empire.cities, year, month and scenario.startYear
+ * @param {Object} event event record
+ * @param {number[]} payload fifteen 16-bit slots
+ * @returns {void}
+ */
+function buildPayload(state, event, payload) {
+  const events = state.scenarioEvents ?? [];
+  const slot = cityForTradeRoute(state, event.routeRuntimeValue);
+  payload[Payload.citySlot] = slot;
+  payload[Payload.linkedCitySlot] = slot;
+  payload[Payload.linkedAmount] = int16Slot(event.amountRuntimeValue);
+  payload[Payload.linkedItem] = int16Slot(event.itemRuntimeValue);
+  let linkedVariant = event.phraseVariant;
+  if (event.parentId >= 0 && event.parentId < events.length) {
+    if (event.parentPhrase >= 0) payload[Payload.callerMessageKind] = event.parentPhrase;
+    if (event.parentCity !== 0) payload[Payload.linkedCitySlot] = cityForTradeRoute(state, event.parentCity);
+    payload[Payload.linkedAmount] = int16Slot(event.parentAmount);
+    payload[Payload.linkedItem] = int16Slot(event.parentItem);
+    linkedVariant = event.parentPhraseVariant;
+  }
+  payload[Payload.optionalPhrase] = -1;
+  payload[Payload.amount] = int16Slot(event.amountRuntimeValue);
+  payload[Payload.item] = int16Slot(event.itemRuntimeValue);
+  payload[Payload.initialMonths] = int16Slot(event.monthsInitial);
+  payload[Payload.remainingMonths] = int16Slot(monthsRemaining(state, event));
+  payload[Payload.phraseVariants] = int16Slot(event.phraseVariant | (linkedVariant << 8));
+}
+
+/**
+ * Posts a message with a payload when the message queue exists.
+ * @param {Object} state city state with optional cityMessages
+ * @param {number} type message id
+ * @param {number} argument0 first message argument
+ * @param {number} argument1 second message argument
+ * @param {number[]|null} phrases payload slots or null
+ * @returns {void}
+ */
+function postInvasionMessage(state, type, argument0, argument1, phrases) {
+  if (state.cityMessages) publish(state, type, { argument0, argument1, phrases });
+}
+
+/**
+ * Processes a scenario invasion event (InvasionEventProcess, DayStepInvasions and the invasion follow-up): a fired
+ * event does nothing; a running favour invasion is called off at kingdom rating 15; at the due month the invasion
+ * launches (items 1 to 4), is marked fired and schedules its completion follow-up; 1, 6, 12 and 24 months before the
+ * arrival, and on any other due month, one warning is posted per stage.
+ * @param {Object} state city state with scenarioEvents, city.kingdomRating, calendar, invasion points, empire.cities
+ *   and rng; optional cityMessages
+ * @param {Object} event invasion event record
  * @returns {number} the entry tile of the launch, or 0 when nothing launched
  */
 export function processInvasionEvent(state, event) {
   if ((event.flags & FIRED_FLAG) !== 0) return 0;
-  if (event.monthsLeft !== 0) return 0;
   const item = event.itemRuntimeValue;
-  if (item < 1 || item > 4) return 0;
-  const kinds = [state.enemyKind ?? 0, InvasionNation.egyptian, InvasionNation.egyptian, InvasionNation.bedouin];
-  const result = launchInvasion(state, kinds[item - 1], event.amountRuntimeValue, event.routeRuntimeValue,
-    event.attackTarget, event.id);
-  event.flags |= FIRED_FLAG;
-  return result;
+  const payload = new Array(PAYLOAD_SLOTS).fill(0);
+  if (item >= 1 && item <= 4) {
+    const row = ITEM_PAYLOAD[item - 1];
+    payload[Payload.callerPhrase] = row.caller;
+    payload[Payload.callerMessageKind] = row.kind + (row.byFavour && parentByFavour(state, event) ? 1 : 0);
+  }
+  buildPayload(state, event, payload);
+  if (!isRunning(state, event)) return 0;
+  if (parentByFavour(state, event) && (state.city?.kingdomRating ?? 0) >= CALLED_OFF_RATING) {
+    state.eventPopup = 1;
+    postInvasionMessage(state, MESSAGE_ATTACK_CALLED_OFF, 0, 0, null);
+    event.isActive = 0;
+    event.flags |= FIRED_FLAG;
+    return 0;
+  }
+  const months = monthsRemaining(state, event);
+  if (months === 0) {
+    let result = 0;
+    if (item >= 1 && item <= 4) {
+      const kinds = [state.enemyKind ?? 0, InvasionNation.egyptian, InvasionNation.egyptian, InvasionNation.bedouin];
+      result = launchInvasion(state, kinds[item - 1], event.amountRuntimeValue, event.routeRuntimeValue,
+        event.attackTarget, event.id);
+      if (result !== 0) {
+        state.eventPopup = 1;
+        payload[Payload.phrase] = ARRIVAL_PHRASES[item - 1];
+      }
+    }
+    event.flags |= FIRED_FLAG;
+    if (result !== 0) {
+      state.eventPopup = 1;
+      postInvasionMessage(state, MESSAGE_INVASION_WARNING, state.invasionCounter ?? 0, result, payload);
+    }
+    scheduleFollowup(state, event, event.onCompleted, reasonPhrase(state, event, EventOutcome.completed));
+    return result;
+  }
+  const stage = WARNING_STAGES.find((candidate) => candidate.months === months);
+  let warning = stage;
+  if (!warning) {
+    if (!isDueIgnoringFlags(state, event) || months <= 1) return 0;
+    warning = WARNING_STAGES[WARNING_STAGES.length - 1];
+  }
+  let message = 0;
+  if (item >= 1 && item <= 4) {
+    payload[Payload.phrase] = warning.rows[item - 1][0];
+    message = warning.rows[item - 1][1];
+  }
+  if ((warning.bit & event.invasionWarningsShown) === 0) {
+    event.invasionWarningsShown |= warning.bit;
+    state.eventPopup = isDueIgnoringFlags(state, event) ? 1 : 0;
+    postInvasionMessage(state, message, 0, 0, payload);
+  }
+  return 0;
+}
+
+/**
+ * Daily-step invasion pass (DayStepInvasions, EventsProcessInvasions): outside the editor, every invasion event is
+ * processed in table order with the search flag set and the current event index following the scan
+ * (ScenarioInvasionNext); the index steps back once when the scan ends.
+ * @param {Object} state city state with scenarioEvents; editorActive skips the pass
+ * @returns {void}
+ */
+export function runInvasionEvents(state) {
+  if (state.editorActive === 1 || state.editorActive === true) return;
+  const events = state.scenarioEvents ?? [];
+  state.invasionSearchFlag = 1;
+  let index = 0;
+  while (index < events.length) {
+    const event = events[index];
+    if (event.type === INVASION_EVENT_TYPE) {
+      event.id = index;
+      state.currentEventIndex = index;
+      processInvasionEvent(state, event);
+    }
+    index += 1;
+  }
+  state.currentEventIndex = (state.currentEventIndex ?? 0) - 1;
 }

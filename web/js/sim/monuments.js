@@ -5,8 +5,8 @@
  * Original owners: game/platform/WindowsSimulation.c (MonumentsStep, TickStepMonuments, and the pyramid step
  * TickStepPyramids), game/monuments/* (MonumentCheckCompletionLive), game/scenario/SavedGameStateRead.c
  * (pyramidSpeedupActive is set while the speedup countdown is above zero).
- * Not ported yet: laborers and sled pullers delivering the stone, the levelling and block steps of
- * PyramidConstructionTick, the completion message and popup, and the speedup countdown itself.
+ * Not ported yet: laborers and sled pullers delivering the stone, and the completion message and popup. The pyramid
+ * tick of the speedup (TickStepPyramids) is stepPyramids in simulationTick.js.
  */
 
 /** Kinds of monument site, one per construction family in game/monuments (names are internal to the web port). */
@@ -74,11 +74,13 @@ export function stepMonuments(state) {
 }
 
 /**
- * Pyramid tick (TickStepPyramids): sets state.pyramidSpeedupActive while the speedup countdown is above zero.
- * @param {Object} state city state with pyramidSpeedupCountdown
- * @returns {boolean} the new speedup flag
+ * Countdown of the pyramid speedup (CityTickPhase CountDown on pyramidCountdown): one step down while above zero;
+ * reaching zero clears the speedup flag.
+ * @param {Object} state city state with pyramidSpeedupCountdown and pyramidSpeedupActive
+ * @returns {void}
  */
-export function stepPyramids(state) {
-  state.pyramidSpeedupActive = (state.pyramidSpeedupCountdown ?? 0) > 0;
-  return state.pyramidSpeedupActive;
+export function advancePyramidSpeedupCountdown(state) {
+  const countdown = state.pyramidSpeedupCountdown ?? 0;
+  if (countdown > 0 && countdown - 1 === 0) state.pyramidSpeedupActive = 0;
+  if (countdown > 0) state.pyramidSpeedupCountdown = countdown - 1;
 }

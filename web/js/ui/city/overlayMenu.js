@@ -13,8 +13,9 @@ const OVERLAY_TEXT_GROUP = 14;
 /** Image tag of the submenu arrow (the bullet picture the native draw reads from sprite tag 427). */
 const ARROW_TAG = 427;
 /** Row rules: the native popup places row i at 34 + 24 i game pixels, its labels 160 pixels wide. */
-/** The row's left is the sidebar edge less 170 (SIDEBAR 840 on the 1024 screen), so its right edge is 194 from the screen right. */
-const ROW = Object.freeze({ top: 74, step: 24, height: 20, width: 160, right: 194 });
+/** The row's left is the sidebar edge less 170 (SIDEBAR 840 on the 1024 screen). Measured against the native frame, the
+ *  painted strip starts 2 pixels inside its box, so the box's right edge sits 196 from the screen right. */
+const ROW = Object.freeze({ top: 74, step: 24, height: 20, width: 160, right: 196 });
 /** Submenu items sit 178 pixels left of their row, and the arrow 15 pixels left of it (native offsets 348 and 185). */
 const SUBMENU_LEFT = 178;
 const ARROW_LEFT = 15;

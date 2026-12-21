@@ -3,8 +3,12 @@
  * saved camera uses (231 columns by 457 rows). Each projected cell is two canvas pixels wide and one pixel tall,
  * odd rows shift one pixel left (the native phase), and the view rectangle of the main map is outlined.
  */
-import { MAP_SIDE, PROJECTION_COLUMNS, PROJECTION_ROWS, gridIndex, insideMap, projectedCell, screenToTile } from "./cityGeometry.js";
+import { MAP_SIDE, PROJECTION_COLUMNS, PROJECTION_ROWS, gridIndex, insideMap, projectedCell } from "./cityGeometry.js";
 import { TerrainFlag } from "./cityRenderer.js";
+import { locateTagImage } from "../core/startup.js";
+import { cornerCell, viewBounds, terrainOnMap } from "./cameraBounds.js";
+import { MINIMAP_TYPE_IMAGES } from "./minimapData.js";
+import { buildingTypeOverlayTileIndex } from "./overlays.js";
 
 /** Native terrain bits that TerrainFlag does not name (game/map/TerrainFlags.h), as bit shifts. */
 const Bit = Object.freeze({
@@ -22,6 +26,9 @@ const EDGE_DRAW_BUILDING = 1 << 6;
 
 /** Native sidebar view: widthTiles and heightTiles of the 1024-pixel screen with the sidebar. */
 const DEFAULT_VIEWPORT = Object.freeze({ widthTiles: 14, heightTiles: 50 });
+
+/** Rows of the projection between the screen top and the native view's top (CityViewTop 30 over half a tile of 30). */
+const VIEW_TOP_ROWS = 30 / (30 / 2);
 
 /** Kinds of walker on a tile, as given by `minimap.state.walkerKinds`. */
 export const WalkerKind = Object.freeze({ none: 0, walker: 1, hostile: 2, animal: 3 });
@@ -103,6 +110,50 @@ export function tileColour(buildingId, flags) {
   return terrainColour(flags);
 }
 
+/** Image groups of the minimap cells (ImageGroups.h) with the number of pictures loaded from each group's first one. */
+const CellGroup = Object.freeze({
+  land: { tag: 410, count: 8 },
+  rock: { tag: 411, count: 4 },
+  trees: { tag: 412, count: 8 },
+  water: { tag: 414, count: 4 },
+  road: { tag: 415, count: 4 },
+  building: { tag: 416, count: 1 },
+  house: { tag: 417, count: 5 },
+  garden: { tag: 420, count: 10 },
+  black: { tag: 421, count: 1 },
+  dune: { tag: 480, count: 4 },
+  special: { tag: 492, count: 70 },
+});
+
+/** Terrain bits the cell picture choice (TerrainImage in Minimap.c) tests, as numbers named by TerrainFlags.h. */
+const Cell = Object.freeze({
+  tree: 1 << 0, rock: 1 << 1, water: 1 << 2, building: 1 << 3, shrub: 1 << 4, garden: 1 << 5, road: 1 << 6,
+  canal: 1 << 8, elevation: 1 << 9, meadow: 1 << 11, wall: 1 << 14, gatehouse: 1 << 15, floodplain: 1 << 16, marshland: 1 << 18,
+  dune: 1 << 25, monumentSite: 1 << 28, monumentFloor: 1 << 30,
+});
+/** Offsets inside the special group of the minimap images (garden, monument site and wall cells). */
+const Special = Object.freeze({ garden: 50, monument: 55, wall: 60 });
+/** Low bits of the footprints grid that hold the building's footprint size. */
+const FOOTPRINT_MASK = 15;
+/** Building type of the water lift, drawn with the picture before the garden group (MinimapDrawBuilding). */
+const WATER_LIFT = 90;
+/** Footprint sizes drawn as one picture of the building's footprint group (MinimapDrawBuilding). */
+const MAX_SINGLE_FOOTPRINT = 4;
+const FOUR_PICTURE_FOOTPRINT = 5;
+/** Offsets of the four pictures drawn for the big footprint (MinimapDrawBuilding). */
+const BIG_FOOTPRINT = Object.freeze([[3, -5], [3, 1], [0, -2], [6, -2]]);
+
+/**
+ * Green channel of a minimap cell pixel as the native pair copy shows it: the 5-bit green of the picture sits in
+ * the 6-bit green of the screen format with its low bit clear.
+ * @param {number} green 8-bit green decoded from the 5-bit value
+ * @returns {number} 8-bit green of the 6-bit value
+ */
+function expandPairGreen(green) {
+  const six = (green >> 3) << 1;
+  return (six << 2) | (six >> 4);
+}
+
 /** Draws and handles clicks for the minimap of a CityRenderer. */
 export class Minimap {
   /** Click handler bound once in the constructor. */
@@ -127,6 +178,33 @@ export class Minimap {
     this.viewport = DEFAULT_VIEWPORT;
     this.#onClick = (event) => this.#pick(event);
     canvas.addEventListener("click", this.#onClick);
+    /** Pictures of the cell groups, set by `attach` (null: the stand-in colours are drawn). */
+    this.pictures = null;
+    /** Buildings of the city by id, set by `attach`. */
+    this.buildings = null;
+  }
+
+  /**
+   * Loads the 2x1 cell pictures the native minimap copies and the buildings whose kind picks the picture,
+   * then redraws. Until the pictures are ready the stand-in colours are drawn.
+   * @param {object} context game context holding the sprite cache and the image tags
+   * @param {object[]|null} buildings building records by id
+   * @param {() => void} [onReady] called once the pictures are loaded
+   * @returns {Promise<void>} resolves when the pictures are loaded
+   */
+  async attach(context, buildings, onReady) {
+    this.buildings = buildings;
+    const pictures = {};
+    for (const [name, { tag, count }] of Object.entries(CellGroup)) {
+      const first = locateTagImage(context.imageTags, tag);
+      pictures[name] = first
+        ? await Promise.all(Array.from({ length: count }, (_, offset) => context.sprites.decode(first.library, first.imageIndex + offset).catch(() => null)))
+        : [];
+    }
+    const garden = locateTagImage(context.imageTags, CellGroup.garden.tag, -1);
+    pictures.waterLift = [garden ? await context.sprites.decode(garden.library, garden.imageIndex).catch(() => null) : null];
+    this.pictures = pictures;
+    onReady?.();
   }
 
   /**
@@ -192,18 +270,17 @@ export class Minimap {
   }
 
   /**
-   * Projected cell of the top-left corner of the main view, the native cameraX (column) and cameraY (row).
+   * Projected cell of the top-left corner of the main view below the top bar, the native cameraX (column) and cameraY (row).
    * Falls back to the camera's own cell when the corner lies off the city grid.
    * @returns {{row: number, column: number}} projected cell of the view's top-left corner
    */
   #viewCell() {
     const { renderer } = this;
-    const orientation = renderer.orientation;
-    const tile = renderer.canvas
-      ? screenToTile(0, 0, renderer.canvas.width, renderer.canvas.height, renderer.camera, orientation)
-      : null;
-    if (tile) return projectedCell(tile.x, tile.y, orientation);
-    return projectedCell(Math.floor(renderer.camera.x), Math.floor(renderer.camera.y), orientation);
+    if (renderer.canvas) {
+      const corner = cornerCell(renderer.camera, renderer.orientation, renderer.canvas.width, renderer.canvas.height);
+      return { row: Math.floor(corner.row + VIEW_TOP_ROWS) & ~1, column: Math.floor(corner.column) };
+    }
+    return projectedCell(Math.floor(renderer.camera.x), Math.floor(renderer.camera.y), renderer.orientation);
   }
 
   /**
@@ -245,6 +322,10 @@ export class Minimap {
    * @returns {void}
    */
   #paintCells(image, frame, columns, rows) {
+    if (this.pictures) {
+      this.#paintPictures(image, frame, columns, rows);
+      return;
+    }
     const { renderer, state } = this;
     const data = image.data;
     const width = this.canvas.width;
@@ -263,6 +344,130 @@ export class Minimap {
           data[p + 2] = colour & 255;
           data[p + 3] = 255;
         }
+      }
+    }
+  }
+
+  /**
+   * Copies the native cell pictures into the pixel buffer in the scan order of MinimapDraw: black outside the
+   * visible map, a building's pictures where its tile is drawn, otherwise the terrain picture (TerrainImage).
+   * Walker cells are not drawn (the walker kinds of the native callbacks are not ported).
+   * @param {ImageData} image pixel buffer of the whole canvas
+   * @param {object} frame origin and projection from #buildFrame
+   * @param {number} columns box width in projected cells
+   * @param {number} rows box height in pixels
+   * @returns {void}
+   */
+  #paintPictures(image, frame, columns, rows) {
+    const { renderer } = this;
+    const bounds = viewBounds(renderer.orientation, terrainOnMap(renderer.terrain ?? null));
+    const lastRow = (bounds.maxRow - 1) & ~1;
+    for (let row = 0; row < rows; row++) {
+      const shift = row & 1 ? -1 : 0;
+      for (let col = 0; col < columns; col++) {
+        const x = col * 2 + shift;
+        const scanX = frame.x + col;
+        const scanY = frame.y + row;
+        const tile = this.#tileAt(frame, col, row);
+        if (tile < 0) continue;
+        const flags = renderer.terrain ? renderer.terrain[tile] : 0;
+        if ((flags & Bit.outsideMap) || scanX < bounds.minColumn || scanY < bounds.minRow || scanX > bounds.maxColumn || scanY > lastRow) {
+          this.#blit(image, this.pictures.black[0], x, row, true);
+          continue;
+        }
+        const building = renderer.buildingIds ? renderer.buildingIds[tile] : 0;
+        if ((flags & Cell.building) && building !== 0) {
+          if (!renderer.edges || (renderer.edges[tile] & EDGE_DRAW_BUILDING) === 0) continue;
+          if (this.#paintBuilding(image, building, tile, x, row)) continue;
+          this.#blit(image, this.pictures.special[(flags & Cell.monumentSite) ? Special.monument : Special.wall], x, row, true);
+          continue;
+        }
+        this.#blit(image, this.#terrainPicture(flags, renderer.random?.[tile] ?? 0, renderer.tileDirection?.[tile] ?? 0), x, row, true);
+      }
+    }
+  }
+
+  /**
+   * Picture of a terrain tile (TerrainImage in Minimap.c): the first matching rule wins.
+   * @param {number} flags terrain flags
+   * @param {number} random random byte of the tile
+   * @param {number} extra bridge piece of the tile (the native building-damage grid)
+   * @returns {object} the 2x1 picture
+   */
+  #terrainPicture(flags, random, extra) {
+    const p = this.pictures;
+    if ((flags & (Cell.monumentFloor | Cell.water | Cell.road)) !== 0 && extra) return p.building[0];
+    if (flags & Cell.monumentSite) return p.special[Special.monument];
+    if (flags & Cell.garden) return p.special[Special.garden];
+    if (flags & Cell.water) return p.rock[random & 3];
+    if (flags & (Cell.tree | Cell.shrub)) return p.trees[random & 3];
+    if (flags & Cell.rock) return p.water[random & 3];
+    if (flags & Cell.dune) return p.dune[random & 3];
+    if (flags & Cell.elevation) return p.water[random & 3];
+    if (flags & (Cell.monumentFloor | Cell.road)) return p.building[0];
+    if (flags & Cell.canal) return p.garden[0];
+    if (flags & Cell.wall) return p.special[Special.wall];
+    if (flags & (Cell.floodplain | Cell.meadow)) return p.road[random & 3];
+    if (flags & Cell.marshland) return p.trees[random & 4];
+    return p.land[random & 7];
+  }
+
+  /**
+   * Draws the pictures of a building tile (MinimapDrawBuilding without an overlay): the house or the kind picture
+   * of the building type, one picture for a single tile and the footprint pictures for larger ones.
+   * @param {ImageData} image pixel buffer
+   * @param {number} id building id
+   * @param {number} tile map index of the tile
+   * @param {number} x pixel column of the cell
+   * @param {number} y pixel row of the cell
+   * @returns {boolean} false when the building type has no picture
+   */
+  #paintBuilding(image, id, tile, x, y) {
+    const record = this.buildings?.[id];
+    if (!record) return false;
+    const p = this.pictures;
+    let base = { group: p.house, offset: 0 };
+    if (record.houseSize === 0) {
+      if (record.buildingType === WATER_LIFT) base = { group: p.waterLift, offset: 0 };
+      else {
+        const kind = buildingTypeOverlayTileIndex(MINIMAP_TYPE_IMAGES, record.buildingType, MINIMAP_TYPE_IMAGES.length);
+        if (kind < 0) return false;
+        base = { group: p.special, offset: kind * 5 };
+      }
+    }
+    const footprint = (this.renderer.footprints?.[tile] ?? 0) & FOOTPRINT_MASK;
+    const at = (offset) => base.group[base.offset + offset];
+    if (footprint === 0) this.#blit(image, at(0), x, y, true);
+    else if (footprint <= MAX_SINGLE_FOOTPRINT) this.#blit(image, at(footprint), x, y - footprint);
+    else if (footprint === FOUR_PICTURE_FOOTPRINT) for (const [dx, dy] of BIG_FOOTPRINT) this.#blit(image, at(2), x + dx, y + dy);
+    return true;
+  }
+
+  /**
+   * Copies a picture into the buffer with its top-left at (x, y); transparent pixels keep the buffer.
+   * @param {ImageData} image pixel buffer of the whole canvas
+   * @param {{width: number, height: number, data: Uint8ClampedArray}|null} picture picture to copy
+   * @param {number} x left pixel
+   * @param {number} y top pixel
+   * @param {boolean} raw true for the pixel-pair copy of the native minimap (the green channel is the 5-bit value shifted into 6 bits)
+   * @returns {void}
+   */
+  #blit(image, picture, x, y, raw = false) {
+    if (!picture) return;
+    const width = this.canvas.width;
+    const height = this.canvas.height;
+    for (let row = 0; row < picture.height; row++) {
+      for (let col = 0; col < picture.width; col++) {
+        const px = x + col;
+        const py = y + row;
+        if (px < 0 || py < 0 || px >= width || py >= height) continue;
+        const source = (row * picture.width + col) * 4;
+        if (picture.data[source + 3] === 0) continue;
+        const target = (py * width + px) * 4;
+        image.data[target] = picture.data[source];
+        image.data[target + 1] = raw ? expandPairGreen(picture.data[source + 1]) : picture.data[source + 1];
+        image.data[target + 2] = picture.data[source + 2];
+        image.data[target + 3] = 255;
       }
     }
   }

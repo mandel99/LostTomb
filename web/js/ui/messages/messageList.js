@@ -134,7 +134,7 @@ function rowElement(context, { index, record }, rowIndex, onOpen, iconUrl) {
   hit.addEventListener("click", () => onOpen(index));
   const rowTexts = [
     text(MONTH_COLUMN, ROW_TEXT_DROP, gameText(context, MONTHS_GROUP, record.month), "White"),
-    text(YEAR_COLUMN, ROW_TEXT_DROP, yearText(context.texts, record.year), "White"),
+    text(YEAR_COLUMN, ROW_TEXT_DROP, yearRun(context, record.year), "White"),
     text(TITLE_COLUMN, ROW_TEXT_DROP, listTitle(context, record.type), "White"),
   ];
   // The pointer row draws its text in the red font (MessageListDrawMessages focusedFont).
@@ -149,6 +149,18 @@ function rowElement(context, { index, record }, rowIndex, onOpen, iconUrl) {
     ...rowTexts,
   );
   return line;
+}
+
+/**
+ * Year of a listed message as drawn by BitmapTextDrawYearNative: a BC year starts with the blank that the
+ * number draw puts before its digits (prefix ' '), an AD year is the era word then the number.
+ * @param {Object} context game context with the texts
+ * @param {number} year year of the message
+ * @returns {string} the run of text for the year column
+ */
+function yearRun(context, year) {
+  const run = yearText(context.texts, year);
+  return year < 0 ? ` ${run}` : run;
 }
 
 /**

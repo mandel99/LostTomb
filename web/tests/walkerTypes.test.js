@@ -146,7 +146,7 @@ test("a caravan donkey without its leader is removed", () => {
 });
 
 test("gatherers spawn a lumberjack from a wood cutter when trees are found", () => {
-  const state = makeCity([{ buildingType: BuildingType.WoodCutter, x: 5, y: 8, numWorkers: 10, storedAmount: 0 }]);
+  const state = makeCity([{ buildingType: BuildingType.WoodCutter, x: 5, y: 8, size: 2, numWorkers: 10, storedAmount: 0 }]);
   state.treesFound = true;
   spawnGatherers(state, state.buildings[1], true);
   assert.equal(countAssignedWalkers(state, 1, LUMBERJACK), 3, "a full laborer share keeps three lumberjacks");
@@ -156,7 +156,7 @@ test("gatherers spawn a lumberjack from a wood cutter when trees are found", () 
 });
 
 test("a hunting lodge with meat in stock sends a cart pusher and keeps hunters", () => {
-  const state = makeCity([{ buildingType: BuildingType.HuntingLodge, x: 5, y: 8, numWorkers: 10, storedAmount: 150 }]);
+  const state = makeCity([{ buildingType: BuildingType.HuntingLodge, x: 5, y: 8, size: 2, numWorkers: 10, storedAmount: 150 }]);
   spawnHunters(state, state.buildings[1]);
   assert.ok(state.walkers.some((w) => w.type === 4), "cart pusher spawned");
   assert.ok(countAssignedWalkers(state, 1, 73) >= 1, "hunter spawned");

@@ -528,7 +528,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   linkNativeHuts(state);
   attachShipServices(state);
   Object.defineProperty(state, "raTempleComplex", {
-    get() { return templeTypeIs(state, BuildingType.TempleComplexRa); },
+    /* Ra group of BuildingGroupIndex: the placed complex building is a Ra temple or a Ra temple complex. */
+    get() { return templeTypeIs(state, BuildingType.TempleComplexRa) || templeTypeIs(state, BuildingType.TempleRa); },
     configurable: true,
     enumerable: true,
   });

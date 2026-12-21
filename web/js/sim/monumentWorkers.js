@@ -7,9 +7,9 @@
  *
  * Simplified:
  * - The walker does not travel to its part: a claimed part is worked from where the walker stands.
- * - A guild keeps one walker at a time and spawns only while a pyramid still has blocks to lay. The native guild
- *   material stock and walker limits are not modelled.
- * - The bent pyramid's one-layer flag table is not ported, so every bent layer takes six blocks.
+ * - A guild spawns only while a pyramid still has blocks to lay; the native spawners (GuildSpawners.c) have no such
+ *   gate, the walker's own update ends its work, which is not ported.
+ * - The floodplain walker of a guild with few houses covered (spawnFloodplainWalker) is not ported.
  * - The carpenter (GuildSpawnMonumentWorker) and the tomb artisan are not spawned here.
  * - A mason with no free part waits idle instead of failing, so a guild does not spawn and drop walkers each tick.
  *
@@ -19,10 +19,11 @@ import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { pyramidPartCount } from "./pyramidPlacement.js";
 import { claimPyramidWorkPart, tickPyramidWork, PyramidPartField, PyramidWorkPhase } from "./pyramidCrew.js";
-import { spawnAtRoad } from "./walkerSpawn.js";
+import { spawnAtRoad, laborShare } from "./walkerSpawn.js";
 import { registerWalkerUpdate } from "./walkers.js";
 import { consumeSiteStone, pyramidSiteOf, stepPyramidStoneSleds, STONE_PER_BLOCK } from "./pyramidStoneSleds.js";
 import { stepPyramidPreparation } from "./pyramidPrep.js";
+import { isHalfLayer } from "./pyramidProgress.js";
 import { stepMausoleumWork, updateMausoleumWalker } from "./mausoleumWorkers.js";
 import { stepSeededWork } from "./seededMonumentWork.js";
 
@@ -31,8 +32,10 @@ export const MasonWalkerType = Object.freeze({ bricklayer: 80, stoneMason: 81 })
 
 /** Action state a guild gives a new walker (native GuildSpawners Create). */
 const MASON_SPAWN_ACTION = 8;
-/** Walkers one guild keeps alive at once (native guild limit, approximated). */
-const MASON_LIMIT = 1;
+/** Laborer share bands of a guild: the percent from which 4, 3, 2 and 1 walkers are allowed (GuildSpawners.c AllowedWalkers). */
+const GUILD_WALKER_BANDS = Object.freeze([{ percent: 100, walkers: 4 }, { percent: 75, walkers: 3 }, { percent: 50, walkers: 2 }, { percent: 25, walkers: 1 }]);
+/** Problem flag a guild shows when no house is covered (GuildSpawners.c AllowedWalkers). */
+const GUILD_NO_HOUSES_PROBLEM = 2;
 /** Part phase written when a pyramid is placed, before any block is laid (native MonumentPlacement). */
 const UNPREPARED_PHASE = 2;
 
@@ -49,11 +52,16 @@ const GUILD_WALKERS = new Map([
 ]);
 
 /**
- * One-layer flag rule used when the bent pyramid table is not ported: no layer is flagged, so each takes six blocks.
- * @returns {boolean} always false
+ * Walkers a guild may keep at once from its laborer share (native AllowedWalkers, without the minimum-one quirk of the
+ * carpenter): a guild with no house covered shows the problem flag.
+ * @param {Object} state city state with laborConfig
+ * @param {Object} guild guild building record
+ * @returns {number} 0 to 4 walkers
  */
-function noOneLayerFlag() {
-  return false;
+function allowedGuildWalkers(state, guild) {
+  if ((guild.housesCovered ?? 0) < 1) guild.problemFlag = GUILD_NO_HOUSES_PROBLEM;
+  const percent = laborShare(state, guild);
+  return GUILD_WALKER_BANDS.find((band) => percent >= band.percent)?.walkers ?? 0;
 }
 
 /**
@@ -72,11 +80,11 @@ function claimOptions(state) {
  * @param {{pyramidStyle?: number, monumentSites?: Array<Object>}} state city state with the monument style and sites
  * @param {{pyramidSizeVariant: number}} root root record of the monument
  * @param {number} rootId building id of the root record
- * @returns {{style: number, partCount: number, oneLayerFlag: () => boolean, hasStone?: () => boolean}} block options
+ * @returns {{style: number, partCount: number, oneLayerFlag: (kind: number, row: number) => boolean, hasStone?: () => boolean}} block options
  */
 function blockOptions(state, root, rootId) {
   const style = state.pyramidStyle ?? 0;
-  const options = { style, partCount: pyramidPartCount(style, root.pyramidSizeVariant), oneLayerFlag: noOneLayerFlag };
+  const options = { style, partCount: pyramidPartCount(style, root.pyramidSizeVariant), oneLayerFlag: isHalfLayer };
   const site = pyramidSiteOf(state, rootId);
   if (site) options.hasStone = () => (site.stoneOnSite ?? 0) >= STONE_PER_BLOCK;
   return options;
@@ -93,8 +101,9 @@ export function hasPyramidWork(state) {
 }
 
 /**
- * Guild tick: each in-use bricklayer's or stonemason's guild spawns one walker at its road access when the guild has
- * none and pyramid blocks remain (native GuildSpawnBricklayer and GuildSpawnStonemason, one walker at a time).
+ * Guild tick: each in-use bricklayer's or stonemason's guild spawns a walker at its road access while it keeps fewer
+ * walkers than its laborer share allows and pyramid blocks remain (native GuildSpawnBricklayer and
+ * GuildSpawnStonemason: the spawn delay and the material stock are cleared, the bricklayer's guild also its stored load).
  * Nothing spawns without road grids, since the walker needs a road tile.
  * @param {Object} state city state with buildings and grids
  * @returns {number} the number of walkers spawned this tick
@@ -111,10 +120,14 @@ export function stepMonumentWork(state) {
     const guild = buildings[id];
     if (!guild || guild.state !== BuildingState.InUse) continue;
     const type = GUILD_WALKERS.get(guild.buildingType);
-    if (type === undefined || (guild.assignedWalkerCount ?? 0) >= MASON_LIMIT) continue;
+    if (type === undefined) continue;
+    const allowed = allowedGuildWalkers(state, guild);
+    if (allowed === 0 || (guild.assignedWalkerCount ?? 0) >= allowed) continue;
     const walkerId = spawnAtRoad(state, guild, type, MASON_SPAWN_ACTION);
     if (walkerId === 0) continue;
     guild.assignedWalkerCount = (guild.assignedWalkerCount ?? 0) + 1;
+    guild.guildMaterialStock = 0;
+    if (type === MasonWalkerType.bricklayer) guild.storedAmount = 0;
     spawned += 1;
   }
   return spawned;

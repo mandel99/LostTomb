@@ -23,11 +23,11 @@ const SidebarPicture = Object.freeze({ Expanded: 0, Collapsed: 1, Extension: 4, 
 /** Image offsets after a button's own picture: pointer over it, activated, disabled (ImageButtonsDraw). */
 const ButtonState = Object.freeze({ Focused: 1, Activated: 2, Disabled: 3 });
 
-/** Width of the sidebar column (SidebarDrawBackground places it 184 pixels from the right edge) and of the layout. */
-const SIDEBAR_WIDTH = 184;
+/** Width of the sidebar column (the 1024 layout places it at x 838, SidebarInitPositions) and of the layout. */
+const SIDEBAR_WIDTH = 186;
 const LAYOUT_WIDTH = 1024;
 /** Decorative strip down the right edge of the screen, drawn 1000 pixels from the left (SidebarDrawRightEdge1024). */
-const RIGHT_EDGE = Object.freeze({ offset: 2, x: 160, y: 0 });
+const RIGHT_EDGE = Object.freeze({ offset: 2, x: 162, y: 0 });
 /** Sidebar picture top; its buttons are placed from here (SidebarDrawButtons origin). */
 const SIDEBAR_TOP = 30;
 /** Height of the sidebar picture and of the extension drawn below it on taller screens. */
@@ -38,16 +38,16 @@ const TopText = Object.freeze({ Funds: [6, 0], Population: [6, 1], Months: 25, E
 /** Top-bar texts at the 1024-pixel layout, as distances from the right edge (CityDrawTopbar). */
 const TOP_RIGHT = Object.freeze({ funds: LAYOUT_WIDTH - 493, population: LAYOUT_WIDTH - 645, date: LAYOUT_WIDTH - 883 });
 /** Gaps between a label and its number (the number positions less the label positions). */
-const TOP_GAP = Object.freeze({ funds: 8, population: 6 });
+const TOP_GAP = Object.freeze({ funds: 20, population: 18 });
 /**
- * Top-bar text tops and the first menu title (nativeGameMenu: left 10, 10 pixels apart). The native draws its
+ * Top-bar text tops and the first menu title (nativeGameMenu: left 10; each title is followed by the 10 pixels of CityMenuBarDraw plus the 6-pixel end space of the drawn text). The native draws its
  * glyphs 3 pixels above the given y (BitmapFontDrawGlyph), and the web word pictures sit 3 pixels lower than
  * the native glyph rows, so both are set 3 pixels above the native values 5 and 6.
  */
 const TOP_TEXT_Y = 2;
 const MENU_LEFT = 10;
 const MENU_TOP = 3;
-const MENU_SPACING = 10;
+const MENU_SPACING = 16;
 
 /** Advisor numbers opened by the rows of the Overseers menu (the rows' parameters). */
 const ADVISORS = [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
@@ -130,6 +130,17 @@ const MONEY_POSTFIX = "Db";
 /** Text of a year as BitmapTextDrawYearNative writes it: "2500 BC" or "AD 30". */
 export function yearText(texts, year) {
   return year < 0 ? `${-year} ${texts.get(TopText.Era, 0)}` : `${texts.get(TopText.Era, 1)} ${year}`;
+}
+
+/**
+ * Year of the top bar as CityDrawTopbar lays it out: each run advances by its glyphs plus one end space, and the
+ * number starts with a blank and ends with a space, so a space separates the runs twice ("3098  BC", "AD  30").
+ * @param {object} texts game texts
+ * @param {number} year year, negative before the era
+ * @returns {string} the year text
+ */
+function topbarYear(texts, year) {
+  return year < 0 ? `${-year}  ${texts.get(TopText.Era, 0)}` : `${texts.get(TopText.Era, 1)}  ${year}`;
 }
 
 /**
@@ -233,7 +244,7 @@ export async function buildCityChrome(root, context, map, city) {
     openMenu = null;
   };
   GAME_MENUS.forEach((menu) => {
-    const title = el("button", { type: "button", class: "city-menu-title", "data-font": "White", "aria-haspopup": "menu" }, texts.get(menu.group, 0));
+    const title = el("button", { type: "button", class: "city-menu-title", "data-font": "Black", "aria-haspopup": "menu" }, texts.get(menu.group, 0));
     title.addEventListener("click", (event) => {
       event.stopPropagation();
       const wasOpen = openMenu?.title === title;
@@ -250,13 +261,13 @@ export async function buildCityChrome(root, context, map, city) {
   });
   addEventListener("pointerdown", (event) => openMenu && !menus.contains(event.target) && closeMenu(), { capture: true, signal: city.signal });
 
-  // Top-bar texts: the native colour 0 (labels, funds, date) and 65535 (population number) of CityDrawTopbar
-  // are the untinted cream glyphs here (White); the native dark shadow pass is not drawn by gameFont.js.
-  const funds = el("span", { "data-font": "White" });
-  const population = el("span", { "data-font": "White" });
-  const date = el("span", { "data-font": "White" });
+  // Top-bar texts: CityDrawTopbar draws them in its body font (tag 635, the dark glyphs) with colour 0 or 65535,
+  // both of which keep the glyphs' own pixels.
+  const funds = el("span", { "data-font": "Black" });
+  const population = el("span", { "data-font": "Black" });
+  const date = el("span", { "data-font": "Black" });
   const stat = (label, value, right, gap) => {
-    const node = el("span", { class: "city-stat" }, el("span", { "data-font": "White" }, label), value);
+    const node = el("span", { class: "city-stat" }, el("span", { "data-font": "Black" }, label), value);
     node.style.setProperty("--right", right);
     node.style.setProperty("--gap", gap);
     return node;
@@ -356,10 +367,10 @@ export async function buildCityChrome(root, context, map, city) {
     setHint(city.hint?.() ?? null);
     const money = city.funds();
     funds.textContent = ` ${money}`;
-    funds.dataset.font = money < 0 ? "Red" : "White";
+    funds.dataset.font = money < 0 ? "Red" : "Black";
     population.textContent = ` ${city.population()}`;
     const { month, year } = city.date();
-    date.textContent = `${texts.get(TopText.Months, month)} ${yearText(texts, year)}`;
+    date.textContent = `${texts.get(TopText.Months, month)}  ${topbarYear(texts, year)}`;
     const messages = city.messages?.() ?? 0;
     messageCount.textContent = messages > 0 ? String(messages) : "";
     messageShadow.textContent = messageCount.textContent;

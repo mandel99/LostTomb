@@ -7,8 +7,8 @@
  * HunterGroups), game/walker/HunterTargetLive.c (the hunt target rule, see huntTargetOf),
  * game/walker/FestivalPriestLive.c (WalkerFestivalPriestActionLive, PriestImageGroup).
  *
- * Simplifications, until their systems are ported: the prey search is state.walkerHooks.findPrey, or the nearest
- * living herd animal within the range when absent; melee, the projectile, the sounds and the ferry queue run through
+ * The prey search is the native HerdFindReachableTarget (findPrey below), or state.walkerHooks.findPrey when supplied.
+ * Simplifications, until their systems are ported: melee, the projectile, the sounds and the ferry queue run through
  * state.walkerHooks when supplied; the carcass food goes to the lodge's storedAmount; the festival square location
  * is read from state.festival {x, y} (-1 when none); the priest's appearance is kept in walker.appearance.
  */
@@ -17,7 +17,9 @@ import { BuildingType } from "../buildMenu.js";
 import { WalkerDirection, generalDirection } from "../walkers.js";
 import { buildingOf } from "../storage.js";
 import { setDead, setImage, imageFacing, routeStep, advanceAnimation } from "./common.js";
-import { HerdType } from "./herdAnimals.js";
+import { AnimalAction } from "./herdAnimals.js";
+import { isHerdAnimal } from "../military/combat.js";
+import { createLandRouting, routeFindLandFallbackIndex } from "../vegetationGrowth.js";
 
 /** Walker type ids of the hunter and the festival priest (game/walker/WalkerTypeIds.h). */
 export const HUNTER_TYPE = 73;
@@ -80,38 +82,46 @@ const HUNTER_GROUPS = Object.freeze([
 /** Indexes into the hunter image groups. */
 const GROUP = Object.freeze({ walk: 0, death: 1, shoot: 2, carry: 3, pack: 4, fight: 5, carryFight: 6 });
 
-/**
- * Whether a walker is a herd animal that a hunter may take (the default prey rule of findPrey).
- * @param {Object} walker walker record
- * @returns {boolean} true for the ostrich and the antelope
- */
-export function isHuntablePrey(walker) {
-  return walker.type === HerdType.ostrich || walker.type === HerdType.antelope;
-}
+/** Walker slots the prey search scans, and the most candidates it keeps (native HerdFindReachableTarget). */
+const PREY_WALKER_SLOTS = 2000;
+const PREY_CANDIDATE_LIMIT = 30;
+/** Width of the city grid in tiles. */
+const PREY_GRID_WIDTH = 228;
+/** Motion state of a dying walker (WalkerMotionIds.h). */
+const DYING_ACTION = 4;
 
 /**
- * Finds the prey within a range of a point: the hook when supplied, else the nearest living herd animal (the
- * native FindPrey and its spiral search are not ported).
- * @param {Object} state city state with walkers
- * @param {number} x column
- * @param {number} y row
- * @param {number} range search range in Chebyshev tiles
- * @returns {number} the walker id of the prey, or 0 when none is in range
+ * Finds the prey of a hunter (native HerdFindReachableTarget): up to thirty living herd animals that no other lodge
+ * has reserved are the candidates, and the land fallback walk from the point picks the first one it reaches. The
+ * search fails when the hunter's own route is longer than the range; on success the hunter's route is dropped.
+ * @param {Object} state city state with walkers, grids and mapOrigin
+ * @param {number} x column of the hunter
+ * @param {number} y row of the hunter
+ * @param {number} range longest own route length accepted
+ * @param {Object} [hunter] the hunter's walker record (its lodge reserves the prey)
+ * @returns {number} the walker id of the prey, or 0 when none is reachable
  */
-export function findPrey(state, x, y, range) {
+export function findPrey(state, x, y, range, hunter) {
   if (state.walkerHooks?.findPrey) return state.walkerHooks.findPrey(state, x, y, range);
-  let bestId = 0;
-  let best = range + 1;
-  for (let id = 1; id < state.walkers.length; id += 1) {
+  const origin = state.mapOrigin ?? 0;
+  const targets = [];
+  const ids = [];
+  const last = Math.min(state.walkers.length, PREY_WALKER_SLOTS);
+  for (let id = 1; id < last && ids.length < PREY_CANDIDATE_LIMIT; id += 1) {
     const walker = state.walkers[id];
-    if (!walker || walker.state !== WalkerState.Alive || !isHuntablePrey(walker)) continue;
-    const distance = Math.max(Math.abs(walker.x - x), Math.abs(walker.y - y));
-    if (distance < best) {
-      best = distance;
-      bestId = id;
-    }
+    if (!walker || walker.state !== WalkerState.Alive || !isHerdAnimal(walker.type)) continue;
+    if (walker.actionState === DYING_ACTION || walker.actionState === AnimalAction.killed) continue;
+    const reservation = walker.hunterBuildingId ?? 0;
+    if (reservation && reservation !== hunter?.buildingId) continue;
+    ids.push(id);
+    targets.push(origin + walker.x + walker.y * PREY_GRID_WIDTH);
   }
-  return best <= range ? bestId : 0;
+  if (ids.length === 0 || !state.grids?.citizenRouting) return 0;
+  const selected = routeFindLandFallbackIndex(createLandRouting(state), x, y, Int32Array.from(targets), 0, ids.length, origin);
+  if (selected === 0) return 0;
+  if ((hunter?.routeLength ?? 0) > range) return 0;
+  if (hunter) hunter.destinationGridOffset = 0;
+  return ids[selected - 1];
 }
 
 /**
@@ -248,7 +258,7 @@ export function updateHunter(state, walker) {
       walker.waitTicks -= 1;
       walker.direction = walker.previousDirection;
       if (walker.waitTicks > 0) break;
-      const prey = findPrey(state, walker.x, walker.y, SEARCH_RANGE);
+      const prey = findPrey(state, walker.x, walker.y, SEARCH_RANGE, walker);
       if (prey) {
         chase(state, walker, prey);
         break;
@@ -271,7 +281,7 @@ export function updateHunter(state, walker) {
       } else if (walker.direction === WalkerDirection.lost) {
         setDead(walker);
       } else if (wrapped || walker.direction === WalkerDirection.arrived) {
-        const prey = findPrey(state, walker.x, walker.y, CHASE_RANGE);
+        const prey = findPrey(state, walker.x, walker.y, CHASE_RANGE, walker);
         if (prey) closeIn(state, walker, prey);
         else if (walker.direction === WalkerDirection.arrived) goHome(state, walker, HunterAction.goingHome);
       }
@@ -328,7 +338,7 @@ export function updateHunter(state, walker) {
     case HunterAction.goingHome:
       routeStep(state, walker);
       if (wrapped) {
-        const prey = findPrey(state, walker.x, walker.y, HOME_SEARCH_RANGE);
+        const prey = findPrey(state, walker.x, walker.y, HOME_SEARCH_RANGE, walker);
         if (prey) chase(state, walker, prey);
       }
       if (walker.direction === WalkerDirection.arrived) {

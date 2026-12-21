@@ -4,8 +4,8 @@
  * yearly house population request (DayStepYearHousePopulation, CultureMetrics.c with HousePopulationCalculateTypes).
  * Native owners: game/population/PlayerCensusLive.c, game/population/AgeCounts.c, game/population/CultureMetrics.c,
  * game/building/TypeQueries.c, game/platform/WindowsSimulation.c (DayStep dispatch).
- * Host hooks that stand in for unported lookups: state.raTempleComplex and state.raTempleUpgrade (Ra group and its
- * upgrade); both default to false.
+ * The Ra group comes from state.raTempleComplex (hostConfig.js, BuildingGroupIndex); its altar upgrade is read from the
+ * templeUpgrade field of the complex building (TempleUpgradePresent).
  */
 import { BuildingState, BUILDING_CAPACITY } from "./cityState.js";
 import { createCrtRandom, crtRandomNext } from "./random.js";
@@ -18,6 +18,9 @@ const CRIME_HAPPINESS_BASE = 80;
 const CRIME_HAPPINESS_DIVISOR = 5;
 /** Crime risk change of an Ra temple complex with its upgrade. */
 const RA_TEMPLE_CRIME_BONUS = -2;
+/** Temple upgrade value of the altar (TempleUpgradePresent upgrade 1) and the value that holds every upgrade. */
+const RA_ALTAR_UPGRADE = 1;
+const ALL_TEMPLE_UPGRADES = 3;
 /** Number of monthly population history values (PopulationHistoryCount). */
 const POPULATION_HISTORY_COUNT = 2400;
 /** Building states that never count as houses in the house population totals (HousePopulationCalculateTypes). */
@@ -42,13 +45,14 @@ function highestBuildingIdOf(state) {
 /**
  * Crime risk of every house in use with people, moved by the happiness of the city (DayStepHousePopulation, daily).
  * The risk is clamped to its bounds and an Ra temple upgrade lowers it further.
- * @param {Object} state city state with city, buildings, raTempleComplex and raTempleUpgrade
+ * @param {Object} state city state with city, buildings and raTempleComplex
  * @returns {void}
  */
 export function updateHouseCrimeRisk(state) {
   const city = state.city;
   const adjustment = Math.trunc((CRIME_HAPPINESS_BASE - (city.happiness | 0)) / CRIME_HAPPINESS_DIVISOR);
-  const raBonus = city.templeComplexPlaced !== 0 && state.raTempleComplex === true && state.raTempleUpgrade === true
+  const upgrade = state.buildings[city.templeComplexBuildingId]?.templeUpgrade ?? 0;
+  const raBonus = city.templeComplexPlaced !== 0 && state.raTempleComplex === true && (upgrade === ALL_TEMPLE_UPGRADES || upgrade === RA_ALTAR_UPGRADE)
     ? RA_TEMPLE_CRIME_BONUS : 0;
   const buildings = state.buildings;
   for (let id = 1; id < buildings.length; id += 1) {
@@ -124,4 +128,27 @@ const FIRE_DIRECTION_MASK = 7;
 export function updateFireDirection(state) {
   state.crtRandom ??= createCrtRandom(state.crtSeed ?? 0);
   state.spreadDirection = crtRandomNext(state.crtRandom) & FIRE_DIRECTION_MASK;
+}
+
+/** Slots of the active-service counts that hold the yearly import and export totals (resource ids of game meat and fish). */
+const IMPORT_TOTAL_SLOT = 8;
+const EXPORT_TOTAL_SLOT = 7;
+
+/**
+ * Monthly trade statistics (DayStepTradeStats, EmpireUpdateYearlyTradeStats): the current-year values take the
+ * running totals of the active-service counts, the previous-year values take the accumulators, and the accumulators
+ * restart at zero.
+ * @param {Object} state city state with city and serviceActives
+ * @returns {void}
+ */
+export function updateYearlyTradeStats(state) {
+  const city = state.city;
+  if (!city) return;
+  const actives = state.serviceActives ?? [];
+  city.importsCurrentYear = (actives[IMPORT_TOTAL_SLOT] ?? 0) >>> 0;
+  city.importsPreviousYear = (city.importsAccumulator ?? 0) >>> 0;
+  city.importsAccumulator = 0;
+  city.exportsCurrentYear = (actives[EXPORT_TOTAL_SLOT] ?? 0) >>> 0;
+  city.exportsPreviousYear = (city.exportsAccumulator ?? 0) >>> 0;
+  city.exportsAccumulator = 0;
 }

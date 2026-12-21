@@ -259,12 +259,33 @@ export function raTradeValues(state) {
   };
 }
 
+/** Bytes of one empire city record (EmpireCityRecord) and the count of records in the saved section (EmpireCityCount). */
+export const CITY_RECORD_BYTES = 106;
+export const CITY_RECORD_COUNT = 61;
+/** Field offsets of an empire city record. */
+const CITY_FIELD = Object.freeze({ inUse: 0, routeId: 4, isOpen: 5 });
+
+/**
+ * Decodes the empire city records of the saved section (EmpireCityRecord: in use, route id and open flag).
+ * @param {Uint8Array} data section bytes
+ * @returns {Array<{inUse: number, routeId: number, isOpen: number}>} the city records, the trailing partial one dropped
+ */
+export function decodeEmpireCities(data) {
+  const cities = [];
+  const count = Math.min(CITY_RECORD_COUNT, Math.floor(data.byteLength / CITY_RECORD_BYTES));
+  for (let i = 0; i < count; i += 1) {
+    const at = i * CITY_RECORD_BYTES;
+    cities.push({ inUse: data[at + CITY_FIELD.inUse], routeId: data[at + CITY_FIELD.routeId], isOpen: data[at + CITY_FIELD.isOpen] });
+  }
+  return cities;
+}
+
 /**
  * Reads the empire data from a parsed save. Missing sections give empty tables.
  * `scroll` is the saved map offset and `selected` the selected object's index (-1 when none or not a city);
  * the saved selection is 1-based, as the native window reads it.
  * @param {{sections: object}} parsed parsed save (parseSaveGame result)
- * @returns {{objects: object[], routes: object[], limits: number[][], traded: number[][],
+ * @returns {{objects: object[], routes: object[], cities: object[], limits: number[][], traded: number[][],
  *   scroll: {x: number, y: number}, selected: number}} empire data
  */
 export function readEmpire(parsed) {
@@ -275,6 +296,7 @@ export function readEmpire(parsed) {
   return {
     objects,
     routes: sections.empireRoutes ? decodeEmpireRoutes(sections.empireRoutes.data) : [],
+    cities: sections.empireCities ? decodeEmpireCities(sections.empireCities.data) : [],
     limits: sections.tradeLimits ? decodeTradeTable(sections.tradeLimits.data) : [],
     traded: sections.tradeAmounts ? decodeTradeTable(sections.tradeAmounts.data) : [],
     scroll: { x: sectionInt32(sections, "empireScrollX"), y: sectionInt32(sections, "empireScrollY") },

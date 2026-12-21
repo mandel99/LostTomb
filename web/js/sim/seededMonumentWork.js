@@ -11,9 +11,11 @@
  *
  * Simplified:
  * - Walkers work from where they stand: a walker is spawned at its guild and does not travel to the spot.
-- Caesareum walkers (native CaesareumWalkerWorkTickSpot): a walker that holds a spot of another stage ends its work, and
-  a finished stage clears the monument's worker. The spot search is the same as for Abu Simbel.
- * - The stage update images and the progress percentage (X87ScaledProgress) are not ported.
+ * - Caesareum walkers (native CaesareumWalkerWorkTickSpot): a walker that holds a spot of another stage ends its work, and
+ *   a finished stage clears the monument's worker. The spot search is the same as for Abu Simbel.
+ * - The stage update images (render only) are not ported. The progress percentage is seededProgressPercent; its
+ *   scaled stage follows the native double arithmetic of X87ScaledProgress (the extended-precision rounding of the
+ *   x87 control word of the native process is not verified).
  * - The spots of a monument restart from the scene table values the first time its root is seen by this tick.
  *
  * Record fields: the main part holds abuSimbelStage (Abu Simbel) or monumentStage (Caesareum) and complexProgressFlags;

@@ -54,11 +54,11 @@ test("the progress band is 2 for a young pyramid and 0 without a pyramid", () =>
 test("the hurry records the work of a pyramid that is not ready and the god effect table reaches it", () => {
   const state = freshPyramid();
   createGodEffects().monumentHurryWork(state, 2);
-  assert.equal(state.pyramidHurryFlag, 1);
-  assert.equal(state.pyramidHurryParts, 32);
+  assert.equal(state.pyramidSpeedupActive, 1);
+  assert.equal(state.pyramidSpeedupCountdown, 32);
   const direct = freshPyramid();
   monumentHurryWork(direct, 1);
-  assert.equal(direct.pyramidHurryParts, 16);
+  assert.equal(direct.pyramidSpeedupCountdown, 16);
 });
 
 test("the remainder entry follows the native order of the info page texts", () => {

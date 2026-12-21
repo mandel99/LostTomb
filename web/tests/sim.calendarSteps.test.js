@@ -50,9 +50,8 @@ test("crime risk skips empty houses and houses not in use", () => {
 });
 
 test("an Ra temple upgrade lowers the crime risk by two", () => {
-  const state = makeState({ happiness: 60, templeComplexPlaced: 1 }, [{ houseCrimeRisk: 10 }]);
+  const state = makeState({ happiness: 60, templeComplexPlaced: 1, templeComplexBuildingId: 1 }, [{ houseCrimeRisk: 10, templeUpgrade: 1 }]);
   state.raTempleComplex = true;
-  state.raTempleUpgrade = true;
   updateHouseCrimeRisk(state);
   assert.equal(state.buildings[1].houseCrimeRisk, 12);
 });

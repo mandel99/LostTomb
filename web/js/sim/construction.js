@@ -10,6 +10,8 @@
  * Not ported yet: the gatehouse strips, the venue plazas and the monument sites.
  */
 import { BuildingState } from "./cityState.js";
+import { findFreeRecordSlot, undoIdsOf } from "./buildingAllocator.js";
+import { postCityWarning, WARNING_DATA_LIMIT } from "./cityWarnings.js";
 import { refreshCitizenRouting } from "./routingGrids.js";
 import { BuildingType } from "./buildMenu.js";
 import { MAP_SIDE, gridIndex, mapTileGridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
@@ -225,13 +227,19 @@ export function canPlace(grids, type, x, y, state = null, models = null) {
  * @returns {Object | null} the record at the start of the run, or null when no run fits
  */
 function contiguousFreeRecord(state, count) {
-  const buildings = state.buildings;
-  for (let start = 1; start + count <= buildings.length; start++) {
-    let free = true;
-    for (let k = 0; k < count && free; k++) free = buildings[start + k]?.state === BuildingState.Unused;
-    if (free) return buildings[start];
-  }
-  return null;
+  const id = findFreeRecordSlot(state, count, undoIdsOf(state));
+  return id ? state.buildings[id] : null;
+}
+
+/**
+ * The first free building record (native BuildingAllocate search with no run length), found by the allocator slot
+ * search so the undo list is respected.
+ * @param {Object} state city state with buildings
+ * @returns {Object | undefined} the record, or undefined when the table is full
+ */
+function firstFreeRecord(state) {
+  const id = findFreeRecordSlot(state, 0, undoIdsOf(state));
+  return id ? state.buildings[id] : undefined;
 }
 
 /**
@@ -338,8 +346,12 @@ export function placeBuilding(grids, state, type, x, y, models) {
     : type === BuildingType.Mausoleum ? contiguousFreeRecord(state, MAUSOLEUM_PART_COUNT)
     : isRoyalTombType(type) ? contiguousFreeRecord(state, royalTombPartTotal(type))
     : SEEDED_MONUMENT_PART_COUNT[type] !== undefined ? contiguousFreeRecord(state, SEEDED_MONUMENT_PART_COUNT[type])
-    : state.buildings.find((b, i) => i > 0 && b.state === BuildingState.Unused);
-  if (!record) return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
+    : firstFreeRecord(state);
+  if (!record) {
+    // Native BuildingAllocate failure: the data-limit warning is posted for a full record table.
+    postCityWarning(state, WARNING_DATA_LIMIT);
+    return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
+  }
   const id = record.id;
   const ids = plan ? pyramidRecordIds(state, id, plan)
     : type === BuildingType.Mausoleum ? { partIds: mausoleumRecordIds(state, id) ?? [], entryId: 0 }

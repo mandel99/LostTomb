@@ -19,7 +19,6 @@
 import { publish } from "./cityMessages.js";
 import { increaseNextFloodQuality, decreaseNextFloodQuality } from "./flood.js";
 import { clampRating } from "./ratings.js";
-import { processInvasionEvent } from "./military/invasionLaunch.js";
 
 /** Event types (ScenarioEventType in game/events/EventQueries.h). */
 export const EventType = Object.freeze({
@@ -438,7 +437,6 @@ export function processScenarioEvent(state, event) {
     case EventType.reputationIncrease: reputationChange(state, event, true); break;
     case EventType.reputationDecrease: reputationChange(state, event, false); break;
     case EventType.cityStatusChange: state.eventHooks?.cityStatusChange?.(state, event); break;
-    case EventType.invasion: (state.eventHooks?.invasion ?? processInvasionEvent)(state, event); break;
     case EventType.message: messageEvent(state, event); break;
     case EventType.floodWorse: floodChange(state, event, 0); break;
     case EventType.floodBetter: floodChange(state, event, FLOOD_BETTER); break;

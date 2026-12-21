@@ -7,9 +7,10 @@
  * Requests run their state machine in requests.js (dispatch, gifts and donations are called from the advisor page).
  * Gifts from the Pharaoh run in giftEvents.js; the trade routes (open, city, limits, status) read the empire data
  * (state.empire, empire.js) and the status rules of empireTrade.js.
- * Not ported yet: city status changes, the
- * building destruction and plague hooks, the trader cooldowns and the god
- * effects of game/religion/GodCurses.c and GodEffects.c. Those hooks are left undefined, so events.js does nothing.
+ * The locust, frog and hailstorm events run the native effects (startLocusts, frogPlague, hailstorm). Not ported yet,
+ * and so left undefined (events.js then does nothing): the city status change, the destruction of the first building of
+ * a kind (EventsDestroyFirst, CityDestroyFirstOfType), the river of blood (CityHealthSweep), the crime wave
+ * (CriminalsSpawnWorst), the mummies (the effect spawn of the god effects) and the trader cooldowns.
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
@@ -18,6 +19,8 @@ import { routeCity, routeIsOpen } from "./empire.js";
 import { processGift } from "./giftEvents.js";
 import { chainFollowup, isChainTarget, scheduleFollowup } from "./eventFollowup.js";
 import { processRequest } from "./requests.js";
+import { startLocusts } from "./locusts.js";
+import { frogPlague, hailstorm } from "./godCurses.js";
 
 /** Health range of the city rating (percent). */
 const HEALTH_MIN = 0;
@@ -131,6 +134,18 @@ export function createEventHooks() {
     /** The monthly request check (requests.js): start, reminder, overdue penalty, refusal, and the announcements. */
     request(st, event) {
       processRequest(st, event);
+    },
+    /** Locust plague event (CheatLocusts, CityLocustsStart). */
+    locusts(st) {
+      startLocusts(st);
+    },
+    /** Frog plague event (CheatFrogs, FrogPlague of the god effects). */
+    frogPlague(st, strength) {
+      frogPlague(st, strength);
+    },
+    /** Hailstorm event (CheatHailstorm, Hailstorm of the god effects). */
+    hailstorm(st) {
+      hailstorm(st);
     },
     /** The Pharaoh's gift offer and its outcome (giftEvents.js). */
     processGift(st, event) {

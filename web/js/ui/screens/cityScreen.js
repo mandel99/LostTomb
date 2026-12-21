@@ -518,6 +518,7 @@ export const cityScreen = {
     state.evolveContext = { imageContext: context };
     state.lifecycleContext = { ...context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) };
     this.minimap = new Minimap(this.chrome.minimap, this.map);
+    this.minimap.attach(context, state.buildings, () => this.redraw?.());
     this.redraw = startMapView(canvas, this.map, this.minimap, controller.signal, construction);
     // "Go to site of event" in a message dialog centres the view on the event tile.
     context.goToTile = (tile) => { this.map.setCamera(tile.x, tile.y); this.redraw(); };

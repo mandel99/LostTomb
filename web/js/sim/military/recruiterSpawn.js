@@ -33,19 +33,20 @@ const MAX_FOOTPRINT = 6;
 
 /**
  * Whether a ring tile is a road that can give access: a road that is not water and not a roadblock or a ferry
- * landing (native Usable with rejectWater).
+ * landing (native Usable); water is rejected unless rejectWater is false.
  * @param {Object} state city state with buildings
  * @param {{terrain: ArrayLike<number>, buildingIds?: ArrayLike<number>}} grids city grids
  * @param {number} index absolute grid index of the tile
+ * @param {boolean} [rejectWater=true] whether a water tile is refused
  * @returns {boolean} true when the tile is usable road access
  */
-function isRoadAccessTile(state, grids, index) {
+function isRoadAccessTile(state, grids, index, rejectWater = true) {
   const flags = grids.terrain[index] ?? 0;
   if ((flags & TERRAIN_BUILDING) !== 0) {
     const kind = state.buildings?.[grids.buildingIds?.[index] ?? 0]?.buildingType;
     if (kind === BuildingType.Roadblock || kind === BuildingType.FerryLanding) return false;
   }
-  return (flags & TERRAIN_ROAD) !== 0 && (flags & TERRAIN_WATER) === 0;
+  return (flags & TERRAIN_ROAD) !== 0 && !(rejectWater && (flags & TERRAIN_WATER) !== 0);
 }
 
 /**
@@ -96,6 +97,39 @@ export function recruiterRoadAccess(state, x, y, size) {
   if (bestSlot < 0 || best > RANK_UNLISTED) return null;
   const [dx, dy] = roadRingStep(footprint, bestSlot);
   return { x: x + dx, y: y + dy };
+}
+
+/** Neighbour tiles of the nearby road access: grid delta, then column and row step (native nearby table, literal). */
+const NEARBY_ROAD_TILES = Object.freeze([
+  [-228, 0, -1], [1, 1, 0], [228, -1, 0], [-1, 0, 1], [-456, 0, -2], [2, 2, 0], [456, -2, 0], [-2, 0, 2],
+]);
+
+/**
+ * Finds the road tile next to a one-tile building (native MapHasRoadAccessNearby): the eight table tiles are tried in
+ * order, water roads are allowed, and the road of the best network rank wins, the first one on a tie. The native table
+ * keeps grid deltas and coordinate steps that disagree in two entries; both are used as they are.
+ * @param {Object} state city state with grids, buildings, mapOrigin and largestRoadNetworks
+ * @param {number} x building column in map tiles
+ * @param {number} y building row in map tiles
+ * @returns {{x: number, y: number} | null} the access tile in map tiles, or null when no ranked road is near
+ */
+export function roadAccessNearby(state, x, y) {
+  const grids = state.grids;
+  if (!grids?.terrain) return null;
+  const origin = mapTileGridIndex(x, y, state.mapOrigin ?? 0);
+  let best = RANK_NONE;
+  let bestIndex = -1;
+  for (let i = 0; i < NEARBY_ROAD_TILES.length; i += 1) {
+    const index = origin + NEARBY_ROAD_TILES[i][0];
+    if (index < 0 || index >= grids.terrain.length || !isRoadAccessTile(state, grids, index, false)) continue;
+    const rank = roadRankOf(state, grids.roadNetwork, index);
+    if (rank < best) {
+      best = rank;
+      bestIndex = i;
+    }
+  }
+  if (bestIndex < 0 || best > RANK_UNLISTED) return null;
+  return { x: x + NEARBY_ROAD_TILES[bestIndex][1], y: y + NEARBY_ROAD_TILES[bestIndex][2] };
 }
 
 /**

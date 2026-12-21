@@ -123,6 +123,16 @@ function landFallbackEnters(cost, flags) {
 }
 
 /**
+ * Builds the routing view of the land fallback walk from the city state: the citizen routing costs, the terrain flags
+ * and the tiles of friendly walkers that are fighting.
+ * @param {{grids: {citizenRouting: Int8Array, terrain: Uint32Array}, walkers?: Array<Object>}} state city state
+ * @returns {{citizen: Int8Array, terrain: Uint32Array, blocked: Set<number>}} routing grids and fighting tiles
+ */
+export function createLandRouting(state) {
+  return { citizen: state.grids.citizenRouting, terrain: state.grids.terrain, blocked: fightingTiles(state) };
+}
+
+/**
  * Walks from a source tile over the citizen routing grid until it reaches one of the targets (native
  * MapRouteFindLandFallback). The targets are marked before the walk, and the walk stops at the first target it enters.
  * @param {{citizen: Int8Array, terrain: Uint32Array, blocked: Set<number>}} routing routing grids and fighting tiles
@@ -131,13 +141,14 @@ function landFallbackEnters(cost, flags) {
  * @param {Int32Array} targets candidate tile indices
  * @param {number} offset first target position in the array
  * @param {number} count number of targets
- * @returns {boolean} true when a target is reachable
+ * @param {number} [origin=0] grid index added to the source column and row (native gridOrigin)
+ * @returns {number} the one-based position of the target that was reached, or 0 when none is reachable
  */
-export function routeFindLandFallback(routing, x, y, targets, offset, count) {
-  if (count <= 0) return false;
+export function routeFindLandFallbackIndex(routing, x, y, targets, offset, count, origin = 0) {
+  if (count <= 0) return 0;
   const distance = new Int32Array(GRID_TILES);
   for (let i = 0; i < count; i += 1) distance[targets[offset + i]] = -1 - i;
-  const source = y * MAP_SIDE + x;
+  const source = origin + y * MAP_SIDE + x;
   distance[source] = 1;
   const queue = [source];
   for (let head = 0; head < queue.length; head += 1) {
@@ -150,12 +161,26 @@ export function routeFindLandFallback(routing, x, y, targets, offset, count) {
       if (routing.blocked.has(next)) continue;
       if (!landFallbackEnters(routing.citizen[next], routing.terrain[next])) continue;
       const marker = distance[next];
-      if (marker < 0) return true;
+      if (marker < 0) return -1 - marker + 1;
       distance[next] = nextDistance;
       queue.push(next);
     }
   }
-  return false;
+  return 0;
+}
+
+/**
+ * Tells whether a target is reachable by the land fallback walk (routeFindLandFallbackIndex).
+ * @param {{citizen: Int8Array, terrain: Uint32Array, blocked: Set<number>}} routing routing grids and fighting tiles
+ * @param {number} x source column
+ * @param {number} y source row
+ * @param {Int32Array} targets candidate tile indices
+ * @param {number} offset first target position in the array
+ * @param {number} count number of targets
+ * @returns {boolean} true when a target is reachable
+ */
+export function routeFindLandFallback(routing, x, y, targets, offset, count) {
+  return routeFindLandFallbackIndex(routing, x, y, targets, offset, count) > 0;
 }
 
 /**

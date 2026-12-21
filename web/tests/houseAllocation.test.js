@@ -40,8 +40,8 @@ test("allocateHouseRecord writes the created house record and its serial", () =>
     gridStart: 0,
     grids,
     houseModels: [{ crimeBase: 7 }],
-    city: { healthRating: 0 },
-    allocation: { nextSerial: 5, reservedId: 3 },
+    city: { healthRating: 0, allocationReservedId: 3 },
+    allocation: { nextSerial: 5 },
   };
   const id = allocateHouseRecord(state, 0, BuildingType.HouseCrudeHut, 10, 10);
   const record = state.buildings[id];

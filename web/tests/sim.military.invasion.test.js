@@ -3,8 +3,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  splitInvasionGroup, entryDirection, launchInvasion, processInvasionEvent, InvaderType,
+  splitInvasionGroup, entryDirection, launchInvasion, processInvasionEvent, runInvasionEvents, InvaderType,
 } from "../js/sim/military/invasionLaunch.js";
+import { createMessageQueue } from "../js/sim/cityMessages.js";
 import { ENEMY_SOLDIER_UPDATES, updateEnemyInfantry, soldierPrepare } from "../js/sim/military/enemySoldiers.js";
 import { createRecruitSoldier } from "../js/sim/military/recruitment.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
@@ -92,12 +93,63 @@ test("a due invasion event launches once and then carries the fired flag", () =>
     [InvaderType.egyptianInfantry]: { invasionPercentage: 50 }, [InvaderType.egyptianArcher]: { invasionPercentage: 25 },
     [InvaderType.egyptianChariot]: { invasionPercentage: 25 },
   } });
-  const event = { id: 0, flags: 0, monthsLeft: 0, itemRuntimeValue: 2, amountRuntimeValue: 20,
-    routeRuntimeValue: 1, attackTarget: 0, phraseVariant: 0, isActive: 0 };
+  const event = dueInvasion();
   state.scenarioEvents = [event];
+  state.year = 3; state.month = 5; state.scenario = { startYear: 0 };
   assert.equal(processInvasionEvent(state, event), 10 * GRID);
   assert.equal(event.flags & 4, 4);
   assert.equal(processInvasionEvent(state, event), 0);
+});
+
+/** An invasion event of the Egyptian troops (item 2) due in year 3, month 5, with no months of warning range left. */
+function dueInvasion(over = {}) {
+  return { id: 0, flags: 0, type: 2, itemRuntimeValue: 2, amountRuntimeValue: 20, routeRuntimeValue: 1, attackTarget: 0,
+    phraseVariant: 0, isActive: 0, monthsInitial: 0, yearRuntimeValue: 3, month: 5, parentId: -1, parentPhrase: -1,
+    parentCity: 0, parentAmount: 0, parentItem: 0, parentPhraseVariant: 0, invasionWarningsShown: 0, onCompleted: -1, ...over };
+}
+
+test("an invasion event warns once per stage with its payload and message", () => {
+  const state = launchState();
+  const event = dueInvasion({ monthsInitial: 12 });
+  state.scenarioEvents = [event];
+  state.year = 3; state.month = 5; state.scenario = { startYear: 0 };
+  state.cityMessages = createMessageQueue();
+  assert.equal(processInvasionEvent(state, event), 0);
+  const queue = state.cityMessages;
+  assert.equal(queue.messagesUsed, 1);
+  const record = queue.records[queue.newestIndex];
+  assert.equal(record.type, 128);
+  assert.equal(record.phrases[0], 175);
+  assert.equal(record.phrases[1], 172);
+  assert.equal(record.phrases[7], 12);
+  assert.equal(event.invasionWarningsShown, 4);
+  processInvasionEvent(state, event);
+  assert.equal(queue.messagesUsed, 1);
+});
+
+test("a favour invasion is called off at kingdom rating fifteen", () => {
+  const state = launchState();
+  const parent = dueInvasion({ id: 0, flags: 16 });
+  const event = dueInvasion({ id: 1, parentId: 0, monthsInitial: 3 });
+  state.scenarioEvents = [parent, event];
+  state.year = 3; state.month = 5; state.scenario = { startYear: 0 };
+  state.city = { kingdomRating: 15 };
+  assert.equal(processInvasionEvent(state, event), 0);
+  assert.equal(event.isActive, 0);
+  assert.equal(event.flags & 4, 4);
+  assert.equal(state.eventPopup, 1);
+});
+
+test("the invasion pass walks the invasion events and leaves the scan index one step back", () => {
+  const state = launchState();
+  const first = dueInvasion({ id: 0, itemRuntimeValue: 0 });
+  const other = { id: 1, type: 1, flags: 0 };
+  state.scenarioEvents = [first, other];
+  state.year = 3; state.month = 5; state.scenario = { startYear: 0 };
+  runInvasionEvents(state);
+  assert.equal(state.invasionSearchFlag, 1);
+  assert.equal(first.flags & 4, 4);
+  assert.equal(state.currentEventIndex, -1);
 });
 
 test("an enemy infantry walks one frame and publishes its facing into the image", () => {

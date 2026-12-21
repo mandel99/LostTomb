@@ -34,13 +34,16 @@ function makeState(blocks) {
   buildings.push({
     id: PART_COUNT + 1, state: BuildingState.InUse, buildingType: BuildingType.BricklayersGuild,
     x: 10, y: 10, size: 3, player: 0, assignedWalkerCount: 0, walkerSpawnDelay: 0,
+    /* 3 of 10 laborers is 30 percent, which allows one walker (GuildSpawners.c AllowedWalkers). */
+    numWorkers: 3, housesCovered: 1,
   });
   return {
     pyramidStyle: PyramidStyle.pyramid,
     buildings,
     walkers: Array.from({ length: 4 }, () => ({ state: WalkerState.Unused })),
-    grids: { terrain: new Int32Array(GRID_SIDE * GRID_SIDE).fill(-1) },
+    grids: { terrain: new Int32Array(GRID_SIDE * GRID_SIDE).fill(64) },
     mapOrigin: 0,
+    laborConfig: { laborersOf: () => 10 },
   };
 }
 
@@ -112,4 +115,15 @@ test("a mason ends its work and frees its guild when the monument has no blocks 
   assert.equal(mason.state, WalkerState.Dead);
   assert.equal(state.buildings[PART_COUNT + 1].assignedWalkerCount, 0);
   assert.equal(stepMonumentWork(state), 0, "a finished monument spawns no more masons");
+});
+
+test("a guild with its full laborer share keeps up to four walkers and clears its material stock", () => {
+  const state = makeState(12);
+  const guild = state.buildings[PART_COUNT + 1];
+  guild.numWorkers = 10;
+  guild.guildMaterialStock = 99;
+  state.walkers = Array.from({ length: 8 }, () => ({ state: WalkerState.Unused }));
+  for (let tick = 0; tick < 6; tick++) stepMonumentWork(state);
+  assert.equal(guild.assignedWalkerCount, 4);
+  assert.equal(guild.guildMaterialStock, 0);
 });

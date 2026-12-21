@@ -74,7 +74,8 @@ test("a service building with an immediate band creates its walker on the road",
   assert.equal(walker.state, WalkerState.Alive);
   assert.equal(walker.type, SpawnWalkerType.architect);
   assert.equal(walker.buildingId, 1);
-  assert.equal(walker.gridOffset, ROAD_ROW * GRID_SIZE + 4);
+  /* The two-tile ring table of the native road access lists its first road tile at (x + 1, y + 2). */
+  assert.equal(walker.gridOffset, ROAD_ROW * GRID_SIZE + 6);
   assert.equal(city.buildings[1].walkerId, 1);
 });
 

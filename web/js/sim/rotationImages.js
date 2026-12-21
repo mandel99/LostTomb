@@ -35,7 +35,8 @@ function isHouseType(type) {
 
 /**
  * Runs the surface image passes in the native MapRefreshAllTiles order (fault, rock, tree, garden, empty ground,
- * floodplain, meadow, marsh, dune, floodplain, water shore). The flood lists come from floodListsOf(state).
+ * floodplain, meadow, marsh, dune, floodplain, water shore, roads). The flood lists come from floodListsOf(state).
+ * A scenario file stores road images of its editor, so the road pass (MapRefreshRoads) rewrites every road tile.
  * @param {object} context game context with imageTags and runtimeImages
  * @param {object} state city state holding the flood lists
  * @param {object} grids the city grids (the map renderer)
@@ -55,6 +56,26 @@ export function refreshSurfaceImages(context, state, grids, orientation) {
   refreshDuneImages(grids, context, orientation);
   refreshFloodplainImages(grids, context, lists);
   refreshWaterShoreImages(grids, context, orientation, lists);
+  refreshRoadImages(context, grids, orientation);
+}
+
+/**
+ * Rewrites the image of every road tile without a building from its neighbours (native MapRefreshRoads).
+ * @param {object} context game context with imageTags and runtimeImages
+ * @param {object} grids the city grids (the map renderer)
+ * @param {number} orientation the surface orientation (Orientation value)
+ * @returns {void}
+ */
+export function refreshRoadImages(context, grids, orientation) {
+  for (let y = 0; y < MAP_SIDE; y++) {
+    for (let x = 0; x < MAP_SIDE; x++) {
+      const index = gridIndex(x, y);
+      if ((grids.terrain[index] & (TERRAIN_ROAD | TERRAIN_SUBMERGED_ROAD)) === 0) continue;
+      if (grids.buildingIds[index] !== 0) continue;
+      const image = roadImage(context, grids, x, y, { orientation });
+      if (image !== 0) grids.images[index] = image;
+    }
+  }
 }
 
 /**
@@ -82,15 +103,6 @@ export function refreshRotatedImages(context, state, grids, orientation) {
         const index = gridIndex(tile.x, tile.y);
         if (grids.buildingIds[index] === building.id) grids.images[index] = image;
       }
-    }
-  }
-  for (let y = 0; y < MAP_SIDE; y++) {
-    for (let x = 0; x < MAP_SIDE; x++) {
-      const index = gridIndex(x, y);
-      if ((grids.terrain[index] & (TERRAIN_ROAD | TERRAIN_SUBMERGED_ROAD)) === 0) continue;
-      if (grids.buildingIds[index] !== 0) continue;
-      const image = roadImage(context, grids, x, y, { orientation });
-      if (image !== 0) grids.images[index] = image;
     }
   }
 }

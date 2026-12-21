@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  MonumentKind, createMonumentSite, deliverStone, monumentIsReady, stepMonuments, stepPyramids,
+  MonumentKind, createMonumentSite, deliverStone, monumentIsReady, stepMonuments, advancePyramidSpeedupCountdown,
 } from "../js/sim/monuments.js";
 
 test("stone delivery is capped at the amount still needed", () => {
@@ -37,10 +37,15 @@ test("stepMonuments ignores sites still missing stone", () => {
   assert.equal(state.completedMonuments, undefined);
 });
 
-test("stepPyramids sets the speedup flag while the countdown is positive", () => {
-  const state = { pyramidSpeedupCountdown: 3 };
-  assert.equal(stepPyramids(state), true);
-  state.pyramidSpeedupCountdown = 0;
-  assert.equal(stepPyramids(state), false);
-  assert.equal(state.pyramidSpeedupActive, false);
+test("the speedup countdown counts down and clears the flag when it reaches zero", () => {
+  const state = { pyramidSpeedupCountdown: 2, pyramidSpeedupActive: 1 };
+  advancePyramidSpeedupCountdown(state);
+  assert.equal(state.pyramidSpeedupCountdown, 1);
+  assert.equal(state.pyramidSpeedupActive, 1);
+  advancePyramidSpeedupCountdown(state);
+  assert.equal(state.pyramidSpeedupCountdown, 0);
+  assert.equal(state.pyramidSpeedupActive, 0);
+  advancePyramidSpeedupCountdown(state);
+  assert.equal(state.pyramidSpeedupCountdown, 0);
 });
+

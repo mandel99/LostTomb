@@ -8,8 +8,10 @@
  *
  * The yard parts are read through the part links of storage.js (nextPartBuildingId) and their goods kind through
  * resourceId, the field storage.js writes; the native record keeps the kind in subtype. The granary sources of the
- * search are not ported, and the goods kinds ranked are every storable resource: the native list comes from the
- * empire's availability, which is not ported.
+ * search are in findYardSource, and the goods kinds ranked are every storable resource: the native list comes from the
+ * empire's availability (resourceSupply.js determineAvailable), which the web cannot feed yet: state.allowedBuildings
+ * and state.giftResources are never filled and the save's known flags are not read, so a rebuilt list would drop kinds
+ * the native list holds.
  *
  * Read from the city state: buildings (state, buildingType, x, y, roadAccessX, roadAccessY, roadNetworkId,
  * distanceFromEntry, resourceId, storedAmount, nextPartBuildingId, storageId, resourceStock), storages

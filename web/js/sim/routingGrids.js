@@ -129,16 +129,31 @@ export function citizenCostAt(state, index) {
 }
 
 /**
- * Refreshes the citizen routing cost of a rectangle of the map (native MapRoutingUpdateCitizenRect with updateLinks 0).
- * The rectangle is clipped to the map; the grid is created on first use.
+ * Whether a tile is a water road without a bridge piece (native updateLinks test: water and road flags, no floodplain,
+ * and tileDirection 0). The bridge piece is grids.tileDirection, which the renderer holds; a missing grid counts as 0.
+ * @param {Object} grids city grids with terrain and the optional tileDirection
+ * @param {number} index grid index of the tile
+ * @returns {boolean} true when the road flag of the tile is cleared by the link update
+ */
+function waterRoadWithoutBridge(grids, index) {
+  const flags = grids.terrain[index];
+  if ((flags & (FLAG_WATER | FLAG_ROAD | FLAG_FLOODPLAIN)) !== (FLAG_WATER | FLAG_ROAD)) return false;
+  return (grids.tileDirection?.[index] ?? 0) === 0;
+}
+
+/**
+ * Refreshes the citizen routing cost of a rectangle of the map (native MapRoutingUpdateCitizenRect). With updateLinks
+ * 1, a water tile with a road flag and no bridge piece (grids.tileDirection 0, native tileDirection) loses its road
+ * flag before its cost is taken. The rectangle is clipped to the map; the grid is created on first use.
  * @param {Object} state city state with grids (terrain, buildingIds), buildings, mapOrigin, mapWidth, mapHeight
  * @param {number} x1 left column
  * @param {number} y1 top row
  * @param {number} x2 right column
  * @param {number} y2 bottom row
+ * @param {number} [updateLinks=0] 1 to clear the road flag of bridge-less water roads (native updateLinks)
  * @returns {void}
  */
-export function updateCitizenRect(state, x1, y1, x2, y2) {
+export function updateCitizenRect(state, x1, y1, x2, y2, updateLinks = 0) {
   const grids = state.grids;
   if (!grids?.terrain || !grids.buildingIds) return;
   if (!grids.citizenRouting || grids.citizenRouting.length !== grids.terrain.length) {
@@ -154,6 +169,9 @@ export function updateCitizenRect(state, x1, y1, x2, y2) {
   for (let y = top; y <= bottom; y += 1) {
     for (let x = left; x <= right; x += 1) {
       const index = origin + y * MAP_SIDE + x;
+      if (updateLinks !== 0 && waterRoadWithoutBridge(grids, index)) {
+        grids.terrain[index] &= ~FLAG_ROAD;
+      }
       const cost = citizenCostAt(state, index);
       if (cost !== null) grids.citizenRouting[index] = signedByte(cost);
     }
@@ -316,7 +334,7 @@ export function buildNoncitizenRouting(state) {
 export function buildCitizenRouting(state) {
   const grids = state.grids;
   grids.citizenRouting = new Int8Array(grids.terrain.length).fill(COST_BLOCKED);
-  updateCitizenRect(state, 0, 0, (state.mapWidth ?? MAP_SIDE) - 1, (state.mapHeight ?? MAP_SIDE) - 1);
+  updateCitizenRect(state, 0, 0, (state.mapWidth ?? MAP_SIDE) - 1, (state.mapHeight ?? MAP_SIDE) - 1, 1);
   return grids.citizenRouting;
 }
 
@@ -346,7 +364,7 @@ export function ensureRoutingGrids(state) {
  * @param {number} y2 bottom row
  * @returns {void}
  */
-export function refreshCitizenRouting(state, x1, y1, x2, y2) {
-  if (state.grids?.citizenRouting) updateCitizenRect(state, x1, y1, x2, y2);
+export function refreshCitizenRouting(state, x1, y1, x2, y2, updateLinks = 0) {
+  if (state.grids?.citizenRouting) updateCitizenRect(state, x1, y1, x2, y2, updateLinks);
   if (state.grids?.noncitizenRouting) updateNoncitizenRect(state, x1, y1, x2, y2);
 }

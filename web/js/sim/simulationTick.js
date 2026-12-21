@@ -36,7 +36,8 @@ import { DOCK_PUSHER_UPDATES } from "./walkerTypes/dockPushers.js";
 import { beginNativeCycle, stepNativeSpawns } from "./natives.js";
 import { FERRY_BOAT_TYPE, createFerryBoatUpdate, createFerryHooks, ferryRouteArrival, stepFerryBoats } from "./ferry.js";
 import { stepTraders as runTradersStep, yearlyTrade } from "./trade.js";
-import { stepMonuments as runMonumentsStep, stepPyramids as runPyramidsStep } from "./monuments.js";
+import { stepMonuments as runMonumentsStep, advancePyramidSpeedupCountdown } from "./monuments.js";
+import { stepPyramidPreparation } from "./pyramidPrep.js";
 import { stepMonumentWork } from "./monumentWorkers.js";
 import { animateMonumentGroups } from "./monumentAnimation.js";
 import { createCrtRandom } from "./random.js";
@@ -48,7 +49,7 @@ import { spawnStorageWarehousemen } from "./storageWalkerSpawn.js";
 import { evolveHouses, decayHouseCulture, calculateHouseCulture, updateBuildingDesirability } from "./houseEvolve.js";
 import { updateDesirabilityGrid } from "./desirability.js";
 import { countActiveBuildings, updateVenueCoverage } from "./cultureCoverage.js";
-import { updateFlood } from "./flood.js";
+import { updateFlood, floodPredictionNotification } from "./flood.js";
 import { updateFarms } from "./farms.js";
 import { updateIndustry } from "./industry.js";
 import { stepVegetationGrowth } from "./vegetationGrowth.js";
@@ -61,8 +62,9 @@ import { runEarthquakeSteps, runScenarioEvents } from "./events.js";
 import { checkCityVictory as runVictoryCheck } from "./victory.js";
 import { festivalMonthlyUpdate } from "./gods.js";
 import {
-  recordPopulationHistory, requestYearlyPopulationUpdate, updateFireDirection, updateHouseCrimeRisk,
+  recordPopulationHistory, requestYearlyPopulationUpdate, updateFireDirection, updateHouseCrimeRisk, updateYearlyTradeStats,
 } from "./calendarSteps.js";
+import { runInvasionEvents } from "./military/invasionLaunch.js";
 import { stepDebtBailout as runDebtBailout, stepDebtPenalty, payYearlyTribute } from "./debtSteps.js";
 import { legionUpdate, stepEnemyCompanies } from "./military/armyUpdate.js";
 import { setEnemiesFleeing } from "./military/enemyFlee.js";
@@ -112,10 +114,24 @@ const CITY_STATE_WORD_VALUE = 2;
 
 /* ---- Per-tick dispatcher (SimulationTickRun order) ---- */
 
-/** TODO: port RandomGeneratorAdvance (SimulationTick.c, random generator in the save's randomFirst/randomSecond). */
+/** Random generator step of the tick (RandomGeneratorAdvance, random.js). */
 function advanceRandomGenerator(state) { state.rng?.advance(); }
-/** TODO: port AnimationTickCountersAdvance (game/runtime/AnimationTickCounters.c). */
-function advanceAnimationCounters(state) { void state; }
+/** Periods of the animation tick counters (AnimationTickCounters.c), in the native field order. */
+const ANIMATION_COUNTER_PERIODS = Object.freeze({
+  every4Ticks: 4, every8Ticks: 8, every16Ticks: 16, every24Ticks: 24, every32Ticks: 32,
+  every64Ticks: 64, every128Ticks: 128, every256Ticks: 256, every384Ticks: 384, every768Ticks: 768,
+});
+/**
+ * Animation tick counters (AnimationTickCountersAdvance): each counter counts up and returns to zero at its period.
+ * @param {Object} state city state; the counters are kept in state.animationCounters
+ */
+function advanceAnimationCounters(state) {
+  const counters = (state.animationCounters ??= {});
+  for (const [name, period] of Object.entries(ANIMATION_COUNTER_PERIODS)) {
+    const next = (counters[name] ?? 0) + 1;
+    counters[name] = next >= period ? 0 : next;
+  }
+}
 /**
  * Undo timer of the last construction (NativeUndo, MapUpdateUndoTimer; undoTimer.js).
  * @param {Object} state city state
@@ -129,7 +145,7 @@ export function advancePlayerOneCountdown(state) {
   const player = state.cities?.[1];
   if (player && player.floodCityCountdown > 0) player.floodCityCountdown -= 1;
 }
-/** TODO: port updateFloods (game/simulation/FloodSimulation.c). */
+/** Flood update of the tick (updateFloods, flood.js; game/simulation/FloodSimulation.c). */
 function updateFloods(state) { if (state.rng) updateFlood(state); }
 /**
  * Work-spot animation of the monuments (MonumentAnimateAll, monumentAnimation.js). Runs only when the city has a
@@ -151,7 +167,11 @@ function checkCityVictory(state) { runVictoryCheck(state); }
 
 /** TickStepGodsMood / GodsMoodStep (game/religion, phase 1); cityPhases.js. */
 function stepGodsMood(state) { cityPhases.stepGodsMood(state); }
-/** TODO: port TickStepExportKeep (phase 2). */
+/**
+ * TickStepExportKeep (phase 2, EmpireUpdateExportKeep in game/commerce/ExportKeep.c): not ported, the table of kept
+ * stock per resource has no web owner yet (it needs the native population limit table and the category list of the
+ * trade window, which are not in the C sources as data).
+ */
 function stepExportKeep(state) { void state; }
 /** TickStepDebtBailout (phase 4): bailout and debt warning (debtSteps.js; DebtBailout.c). */
 function stepDebtBailout(state) { runDebtBailout(state); }
@@ -301,7 +321,7 @@ function stepBuildingCounts(state) { countActiveBuildings(state); }
 function stepServiceCoverage(state) { updateVenueCoverage(state); }
 /** TickStepMoneyValues (phase 34); cityPhases.js. */
 function stepMoneyValues(state) { cityPhases.stepMoneyValues(state); }
-/** House culture decay (TickStepCultureDecay, phase 35); the temple god bonus branch is still TODO. */
+/** House culture decay (TickStepCultureDecay, phase 35; HouseDecayCulture lowers every access cell by one). */
 function stepCultureDecay(state) { decayHouseCulture(state); }
 /** House culture access (TickStepHouseCulture, phase 36): entertainment, education, health and god counts. */
 function stepHouseCulture(state) { calculateHouseCulture(state, state.venueCoverage ?? []); }
@@ -329,8 +349,14 @@ function stepResetCounters(state) { cityPhases.stepResetCounters(state); }
 function stepTaxCollectorDecay(state) { cityPhases.stepTaxCollectorDecay(state); }
 /** TickStepEntertainment (phase 49); cityPhasesB.js. */
 function stepEntertainment(state) { cityPhasesB.stepEntertainment(state); }
-/** Pyramid speedup flag (TickStepPyramids; monuments.js). */
-function stepPyramids(state) { runPyramidsStep(state); }
+/**
+ * Pyramid construction step of the speedup (TickStepPyramids, native PyramidConstructionTick): every pyramid whose
+ * work phase is past the block stage takes one levelling step (pyramidPrep.js). Not ported: the block branch for
+ * pyramids in the laying phase (PyramidSortWorkList frontier sort, PyramidAddBlock on the first frontier part, its
+ * ramp and piece image) and PlaceComplexTemple; their layout and complex temple tables have no web owner yet.
+ * @param {Object} state city state
+ */
+function stepPyramids(state) { stepPyramidPreparation(state); }
 
 /**
  * Runs the update of the current tick phase (RunPhase in TickPhases.c).
@@ -391,18 +417,23 @@ function runTickPhase(state) {
 /* ---- Finance and ratings (ported in finance.js and ratings.js) ---- */
 
 /**
- * Daily sentiment on days 0 and 8 (DayStepSentiment, sentiment.js). DayStepFloodPrediction (day 8) is not ported yet.
+ * Daily sentiment on days 0 and 8 (DayStepSentiment, sentiment.js); on day 8 the flood prediction follows
+ * (DayStepFloodPrediction, floodPredictionNotification in flood.js).
  * @param {Object} state city state
  */
-function dailySentiment(state) { runSentimentStep(state); }
+function dailySentiment(state) {
+  runSentimentStep(state);
+  if (state.day === 8) floodPredictionNotification(state);
+}
 /**
  * Daily house crime risk (DayStepHousePopulation, calendarSteps.js).
  * @param {Object} state city state
  */
 function dailyHousePopulation(state) { updateHouseCrimeRisk(state); }
 /**
- * Monthly block before the month increment: the health rating (health.js) and the house food (food.js); the
- * remaining steps through DayStepRoads are still TODO.
+ * Monthly block before the month increment: the health rating (health.js), the house food (food.js) and the morale.
+ * Not ported: the message
+ * delay decrement, the road refresh and the init steps of the land routes, destinations and message sort.
  * @param {Object} state city state
  */
 function monthlyBlockBeforeMonth(state) {
@@ -412,12 +443,25 @@ function monthlyBlockBeforeMonth(state) {
   if (state.formations?.length) updateMoraleLive(state.formations);
 }
 /**
- * Monthly debt penalty (DayStepDebt, debtSteps.js), then the monthly scenario event pass (EventsMonthTick;
- * events.js), the locust start (DayStepLocusts; locusts.js), then the tomb material requests (DayStepTombMaterials; tombMaterials.js).
+ * Survival countdown (DayStepSurvivalCountdown, ActiveCounterStep): while the player's countdown is active its value
+ * goes down by one every month (the native value wraps as an unsigned 32-bit count, read back as signed).
+ * @param {Object} state city state with city.countdownActive and city.countdownValue
+ */
+function stepSurvivalCountdown(state) {
+  const city = state.city;
+  if (city?.countdownActive) city.countdownValue = (city.countdownValue - 1) | 0;
+}
+/**
+ * Monthly debt penalty (DayStepDebt, debtSteps.js), the trade statistics (DayStepTradeStats, calendarSteps.js), the
+ * invasion pass (DayStepInvasions, invasionLaunch.js), then the monthly scenario event pass (EventsMonthTick;
+ * events.js), the survival countdown, the locust start (DayStepLocusts; locusts.js), then the tomb material requests (DayStepTombMaterials; tombMaterials.js).
  */
 function monthlyBlockAfterMonth(state) {
   stepDebtPenalty(state);
+  updateYearlyTradeStats(state);
+  runInvasionEvents(state);
   runScenarioEvents(state);
+  stepSurvivalCountdown(state);
   stepLocusts(state);
   updateTombMaterialRequests(state);
 }
@@ -435,8 +479,8 @@ function runYearlySteps(state) {
   updateFireDirection(state);
 }
 /**
- * Monthly population history (DayStepPopulationHistory, calendarSteps.js). DayStepFestivals and the autosave hook
- * are still TODO.
+ * Monthly population history (DayStepPopulationHistory, calendarSteps.js) and the festival month step
+ * (DayStepFestivals, gods.js). The autosave hook is not ported (host service).
  * @param {Object} state city state
  */
 function monthlyTail(state) { recordPopulationHistory(state); festivalMonthlyUpdate(state); }
@@ -451,7 +495,7 @@ function monthlyTaxes(state) {
 
 /**
  * Monthly interest of the day step (DayStepInterest): interest on a negative treasury, Ra group reduction.
- * The Ra group flag comes from state.raTempleComplex (the Ra group index is not ported yet).
+ * The Ra group flag comes from state.raTempleComplex (hostConfig.js: BuildingGroupIndex of the temple complex building).
  * @param {Object} state city state with scenario.debtInterestRate
  */
 function monthlyInterest(state) {
@@ -503,10 +547,13 @@ export function runDayStep(state) {
  */
 export function cityTickPhase(state) {
   runTickPhase(state);
-  /* TODO: port the sound countdowns and the map sweep (CityTickPhase, TickPhaseContext). */
+  /* Not ported: the three sound countdowns (audio close, no simulation state) and the water and marshland image
+     refresh of the map sweep (CityTickPhase); only the sweep countdown itself is advanced. */
+  if ((state.sweepCountdown ?? 0) > 0) state.sweepCountdown -= 1;
+  advancePyramidSpeedupCountdown(state);
   tickLocustCountdown(state);
   if (advanceTickCounter(state)) runDayStep(state);
-  if (state.pyramidActive) stepPyramids(state);
+  if (state.pyramidSpeedupActive) stepPyramids(state);
 }
 
 /**

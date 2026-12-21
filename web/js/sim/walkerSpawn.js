@@ -9,24 +9,24 @@
  * Read from the city state: buildings (state, buildingType, numWorkers, walkerId, walkerSpawnDelay, x, y, size,
  * gridOffset, id), walkers, grids.terrain (road flags) and laborConfig.laborersOf (laborers per building type).
  *
- * Not ported yet: the tax collector, water, granary, market, guild,
- * camp, dock, ferry, shipwright, gatherer and recruit spawns. The missionary of the mission post is spawnMissionary
+ * Spawned here: the generic services, entertainers, stocked patrols, gatherers, hunters, water carriers, missionary and
+ * recruiter. The tax collector, storage, shipwright and guild spawns live in storageWalkerSpawn.js, cityPhasesB.js and
+ * industry.js; the work camp laborers are in workCamp.js. No owner exists yet for the market, ferry boat, dock, wharf, fishing wharf gold carrier,
+ * native hut and meeting place, native crops, fort and academy spawns of WalkerGenerationLive.c. The missionary of the mission post is spawnMissionary
  * (population and road access; the native spawn gate of the natives is not ported). The labor seeker is not spawned here: the native creates it from the house service visit
- * (game/population/ServiceProvision.c, HouseServiceLaborSeeker). The road access is an approximation of the
- * native ring search (game/map/RoadAccess.c), which uses size-dependent ring tables not yet ported.
+ * (game/population/ServiceProvision.c, HouseServiceLaborSeeker). The road access is the native ring search
+ * (game/map/RoadAccess.c, MapHasRoadAccess) of recruiterSpawn.js.
  */
 import { BuildingState, WalkerField, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { scaleValueToPercent } from "./percentage.js";
 import { isRoadTile } from "./walkers.js";
-import { spawnFromRecruiter } from "./military/recruiterSpawn.js";
+import { spawnFromRecruiter, recruiterRoadAccess } from "./military/recruiterSpawn.js";
 
 /** Width of the city grid in cells (game/map: 228 cells per row). */
 const GRID_SIZE = 228;
 /** Range of an unsigned byte counter (native uint8 spawn delay wraps at this value). */
 const BYTE_RANGE = 256;
-/** Outermost ring searched for a road tile around a building footprint. */
-const ROAD_ACCESS_RADIUS = 4;
 /** Walker type numbers used by the service spawns (game/walker/WalkerTypeIds.h). */
 export const SpawnWalkerType = Object.freeze({
   architect: 8,
@@ -134,26 +134,19 @@ export function spawnDelayPassed(state, building, ticks, halveShare = false) {
 }
 
 /**
- * Finds the road tile a building's walkers enter from: the nearest road tile in the rings around its footprint
- * (an approximation of the native MapHasRoadAccess ring search).
+ * Finds the road tile a building's walkers enter from (native MapHasRoadAccess, game/map/RoadAccess.c): the ring table
+ * of its footprint size is walked in order and the usable road tile of the best road network rank wins
+ * (recruiterRoadAccess). Without the city state the tiles carry no building records and no network labels, so every
+ * usable road tile is unlisted and the first one in ring order wins.
  * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags
  * @param {{x: number, y: number, size: number}} building building footprint fields
  * @param {number} [origin=0] grid index of map tile (0, 0); tile coordinates are map relative
- * @returns {{x: number, y: number} | null} the road tile, or null when no road is near
+ * @param {Object} [state] city state with buildings and largestRoadNetworks, for the rank of the road networks
+ * @returns {{x: number, y: number} | null} the road tile, or null when no ranked road is near
  */
-export function findRoadAccess(grids, building, origin = 0) {
-  const size = Math.max(1, building.size | 0);
-  for (let ring = 1; ring <= ROAD_ACCESS_RADIUS; ring += 1) {
-    for (let y = building.y - ring; y < building.y + size + ring; y += 1) {
-      for (let x = building.x - ring; x < building.x + size + ring; x += 1) {
-        const onRing = x === building.x - ring || x === building.x + size - 1 + ring
-          || y === building.y - ring || y === building.y + size - 1 + ring;
-        if (!onRing || x < 0 || y < 0 || x >= GRID_SIZE || y >= GRID_SIZE) continue;
-        if (isRoadTile(grids, origin + y * GRID_SIZE + x)) return { x, y };
-      }
-    }
-  }
-  return null;
+export function findRoadAccess(grids, building, origin = 0, state = null) {
+  const view = state ? { ...state, grids } : { grids, mapOrigin: origin };
+  return recruiterRoadAccess(view, building.x, building.y, building.size);
 }
 
 /**
@@ -276,7 +269,7 @@ export function patrolSetTarget(state, walker) {
  * @returns {number} the new walker id, or 0 when no walker was created
  */
 export function spawnServiceWalker(state, building, spec) {
-  const road = findRoadAccess(state.grids, building, state.mapOrigin ?? 0);
+  const road = findRoadAccess(state.grids, building, state.mapOrigin ?? 0, state);
   if (!road) return 0;
   building.walkerSpawnDelay = 0;
   const walkerId = createWalkerRecord(state, {
@@ -306,7 +299,7 @@ export function spawnServiceWalker(state, building, spec) {
 export function runGenericService(state, building, spec) {
   if (spec.headOnly && building.prevPartBuildingId) return;
   if (spec.checkSlot && hasValidSlot(state, building, spec.type)) return;
-  if (!findRoadAccess(state.grids, building, state.mapOrigin ?? 0)) return;
+  if (!findRoadAccess(state.grids, building, state.mapOrigin ?? 0, state)) return;
   if (!spawnDelayPassed(state, building, spec.ticks)) return;
   spawnServiceWalker(state, building, spec);
 }
@@ -326,7 +319,7 @@ const MISSIONARY_DELAY = 1;
  */
 export function spawnMissionary(state, building) {
   if (hasValidSlot(state, building, SpawnWalkerType.missionary)) return 0;
-  if (!findRoadAccess(state.grids, building, state.mapOrigin ?? 0)) return 0;
+  if (!findRoadAccess(state.grids, building, state.mapOrigin ?? 0, state)) return 0;
   if ((state.city?.population ?? 0) <= 0) return 0;
   building.walkerSpawnDelay = (building.walkerSpawnDelay ?? 0) + 1;
   if (building.walkerSpawnDelay <= MISSIONARY_DELAY) return 0;
@@ -354,7 +347,7 @@ const WATER_CARRIER_LOW_DESIRABILITY = 30;
 export function spawnWaterCarrier(state, building) {
   if (!building.waterAccessState) return;
   if (hasValidSlot(state, building, SpawnWalkerType.waterCarrier)) return;
-  if (!findRoadAccess(state.grids, building, state.mapOrigin ?? 0)) return;
+  if (!findRoadAccess(state.grids, building, state.mapOrigin ?? 0, state)) return;
   const desirability = state.desirabilityGrid?.[(state.mapOrigin ?? 0) + building.y * GRID_SIZE + building.x] ?? 0;
   if (!spawnDelayPassed(state, building, WATER_CARRIER_TICKS, desirability < WATER_CARRIER_LOW_DESIRABILITY)) return;
   spawnServiceWalker(state, building, { type: SpawnWalkerType.waterCarrier, action: WATER_CARRIER_ACTION, patrol: true });
@@ -416,7 +409,7 @@ export function countAssignedWalkers(state, buildingId, type) {
  * @returns {number} the new walker id, or 0 when no road or no free walker slot exists
  */
 export function spawnAtRoad(state, building, type, action, patrol = false) {
-  const road = findRoadAccess(state.grids, building, state.mapOrigin ?? 0);
+  const road = findRoadAccess(state.grids, building, state.mapOrigin ?? 0, state);
   if (!road) return 0;
   building.walkerSpawnDelay = 0;
   const walkerId = createWalkerRecord(state, { type, x: road.x, y: road.y, direction: 0, owner: building.player ?? 0, maxRoamLength: 0 });
@@ -499,7 +492,7 @@ function isLiveWalker(state, walkerId, type) {
  */
 function hasRoadAccessNear(state, building, limit) {
   void limit;
-  return findRoadAccess(state.grids, building, state.mapOrigin ?? 0) !== null;
+  return findRoadAccess(state.grids, building, state.mapOrigin ?? 0, state) !== null;
 }
 
 /**

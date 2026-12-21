@@ -91,7 +91,7 @@ function divide(numerator, denominator) {
  * @param {number} layer layer index, 0 to 255
  * @returns {boolean} true when the layer is a half layer
  */
-function isHalfLayer(size, layer) {
+export function isHalfLayer(size, layer) {
   return (BENT_HALF_LAYERS[size * BENT_LAYERS_PER_VARIANT + layer] ?? 0) !== 0;
 }
 
@@ -480,7 +480,8 @@ function removeHurriedWalker(state, walker) {
 
 /**
  * Pyramid hurry (native MonumentHurryWork): removes the workers that would be left without a part and records the
- * smallest remaining work in state.pyramidHurryFlag and state.pyramidHurryParts.
+ * smallest remaining work in state.pyramidSpeedupActive (native pyramidHurryFlag, the active byte) and
+ * state.pyramidSpeedupCountdown (native pyramidHurryParts, the speedup countdown cell).
  * @param {Object} state city state with buildings, walkers and pyramidStyle
  * @param {number} months months the hurry lasts (1 for a minor blessing, 2 for a major blessing at band 1)
  * @returns {void}
@@ -522,7 +523,7 @@ export function monumentHurryWork(state, months) {
     id += Math.max(1, parts);
   }
   if (top > 1 && best !== NO_LIMIT) {
-    state.pyramidHurryFlag = 1;
-    state.pyramidHurryParts = best;
+    state.pyramidSpeedupActive = 1;
+    state.pyramidSpeedupCountdown = best;
   }
 }

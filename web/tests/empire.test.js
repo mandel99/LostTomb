@@ -160,8 +160,11 @@ test("displayed amounts scale stored hundredths except unscaled resources", () =
 });
 
 test("scroll clamps to the map", () => {
+  // Native EmpireCheckScrollBoundariesBorrowed (game/commerce/EmpireQueries.c): an offset at or past the bound
+  // (content minus viewport, 1200 - 608 here) becomes the bound minus one.
   assert.equal(clampScroll(-5, 1200, 608), 0);
-  assert.equal(clampScroll(900, 1200, 608), 592);
+  assert.equal(clampScroll(900, 1200, 608), 591);
+  assert.equal(clampScroll(592, 1200, 608), 591);
   assert.equal(clampScroll(100, 1200, 608), 100);
 });
 
@@ -195,7 +198,7 @@ test("routes draw only when open and rebuilt", () => {
 
 test("readEmpire returns empty tables for a missing save section", () => {
   const empty = readEmpire({ sections: {} });
-  assert.deepEqual(empty, { objects: [], routes: [], limits: [], traded: [], scroll: { x: 0, y: 0 }, selected: -1 });
+  assert.deepEqual(empty, { objects: [], routes: [], cities: [], limits: [], traded: [], scroll: { x: 0, y: 0 }, selected: -1 });
 });
 
 test("openTradeRoute pays the cost once and opens a closed trading city", () => {

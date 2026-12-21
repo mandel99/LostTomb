@@ -15,6 +15,7 @@ import { BuildingType } from "./buildMenu.js";
 import { isFarmType } from "./farms.js";
 import { BuildingState } from "./cityState.js";
 import { refreshFloodDepthAround } from "./floodDepth.js";
+import { MessageId, publish } from "./cityMessages.js";
 
 /** Flood states of the calendar (game/simulation/FloodStateIds.h). */
 export const FloodState = Object.freeze({
@@ -237,6 +238,49 @@ export function increaseNextFloodQuality(settings, crtNext) {
 }
 
 /**
+ * Whether the placed temple complex of the city belongs to Osiris (the complex test of FloodManagerGetFloodQuality).
+ * @param {Object} state city state with city and flood.hooks.buildingGroupIndex(state, id)
+ * @returns {boolean} true when the Osiris complex is placed
+ */
+export function hasOsirisComplex(state) {
+  const city = state.city;
+  const hooks = state.flood?.hooks || {};
+  return city.templeComplexPlaced !== 0 && !!hooks.buildingGroupIndex &&
+    hooks.buildingGroupIndex(state, city.templeComplexBuildingId) === OSIRIS_GOD;
+}
+
+/** Nilometer prediction message per quality class (quality plus 19, divided by 20): none, poor, mediocre, good, excellent, perfect. */
+const PREDICTION_CLASS_COUNT = 6;
+const PREDICTION_ROUNDING = 19;
+const PREDICTION_CLASS_WIDTH = 20;
+
+/**
+ * Announces the predicted flood quality when the flood has ended and the map has a floodplain
+ * (FloodManagerFloodPredictionNotification, day 8): raises the event popup and posts the nilometer message; the poor
+ * and mediocre classes use the Osiris texts when the Osiris god is enabled.
+ * @param {Object} state city state with flood, city, godConfig.godStatus, cityMessages and eventPopup
+ * @returns {void}
+ */
+export function floodPredictionNotification(state) {
+  const w = state.flood;
+  if (!w || w.state !== FloodState.Ended || !w.hasFloodplain) return;
+  state.eventPopup = 1;
+  const quality = floodQuality(w.settings, hasOsirisComplex(state));
+  const osirisEnabled = Boolean(state.godConfig?.godStatus?.[OSIRIS_GOD]);
+  let message;
+  switch (Math.trunc((quality + PREDICTION_ROUNDING) / PREDICTION_CLASS_WIDTH)) {
+    case 0: message = MessageId.NilometerPredictionNoInundation; break;
+    case 1: message = osirisEnabled ? MessageId.NilometerPredictionPoorOsiris : MessageId.NilometerPredictionPoor; break;
+    case 2: message = osirisEnabled ? MessageId.NilometerPredictionMediocreOsiris : MessageId.NilometerPredictionMediocre; break;
+    case 3: message = MessageId.NilometerPredictionGood; break;
+    case 4: message = MessageId.NilometerPredictionExcellent; break;
+    case PREDICTION_CLASS_COUNT - 1: message = MessageId.NilometerPredictionPerfect; break;
+    default: return;
+  }
+  if (state.cityMessages) publish(state, message);
+}
+
+/**
  * Starts a flood season (FloodplainSettingsBeginSeason): resets the season to the defaults, takes the last quality
  * and rolls the next one.
  * @param {Object} state city state with flood, city and rng; flood.hooks.buildingGroupIndex(state, id) gives the god
@@ -248,11 +292,7 @@ export function beginFloodSeason(state) {
   s.duration = s.initialDuration;
   s.season = s.initialSeason;
   s.nextQuality = s.initialQuality;
-  const city = state.city;
-  const hooks = w.hooks || {};
-  const osiris = city.templeComplexPlaced !== 0 && !!hooks.buildingGroupIndex &&
-    hooks.buildingGroupIndex(state, city.templeComplexBuildingId) === OSIRIS_GOD;
-  s.lastQuality = floodQuality(s, osiris);
+  s.lastQuality = floodQuality(s, hasOsirisComplex(state));
   computeNextFloodQuality(s, state.rng);
 }
 

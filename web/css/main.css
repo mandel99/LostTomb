@@ -72,7 +72,7 @@ html, body {
 }
 .city-screen .map-canvas {
   position: absolute; left: 0; top: 0; display: block;
-  width: calc(100% - 184px * var(--px)); height: 100%;
+  width: calc(100% - 186px * var(--px)); height: 100%;
 }
 .city-topbar {
   position: absolute; z-index: 1; inset: 0 0 auto 0; height: calc(30px * var(--px));
@@ -99,11 +99,11 @@ html, body {
 }
 .game-textures .city-dropdown { background: none; border-image: var(--ui-outer-panel) 16 fill / 0 round; }
 .city-sidebar {
-  position: absolute; right: 0; top: 0; bottom: 0; width: calc(184px * var(--px));
+  position: absolute; right: 0; top: 0; bottom: 0; width: calc(186px * var(--px));
   overflow-x: hidden; overflow-y: auto; scrollbar-width: none;
   background: linear-gradient(transparent calc(30px * var(--px)), #2a1d0c 0);
 }
-.city-sidebar-frame { position: relative; width: calc(184px * var(--px)); height: calc(768px * var(--px)); }
+.city-sidebar-frame { position: relative; width: calc(186px * var(--px)); height: calc(768px * var(--px)); }
 .city-sidebar-frame [style*="--x"] {
   position: absolute; margin: 0; left: calc(var(--x) * var(--px) * 1px); top: calc(var(--y) * var(--px) * 1px);
 }
@@ -148,8 +148,8 @@ html, body {
   background: #c8a060 no-repeat 0 0 / 100% 100%; white-space: nowrap;
 }
 .city-overlay-menu button.current { outline: 1px solid #ffd070; }
-/* Overlay labels sit 10 game pixels higher than the strip's text line (OverlayMenu label rows). */
-.city-overlay-menu button .glyph-word, .city-overlay-sub button .glyph-word { position: relative; top: calc(-10px * var(--px)); }
+/* Overlay labels sit 9 game pixels higher than the strip's text line, measured against the native menu rows. */
+.city-overlay-menu button .glyph-word, .city-overlay-sub button .glyph-word { position: relative; top: calc(-9px * var(--px)); }
 .city-overlay-sub {
   position: absolute; z-index: 4; top: 0; right: calc(var(--sub-left) * var(--px) * 1px);
   display: grid; row-gap: calc((var(--step) - 20) * var(--px) * 1px);

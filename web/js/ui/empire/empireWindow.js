@@ -34,9 +34,9 @@ const DRAG_THRESHOLD = 4;
 /** Image tags (image groups) of the window. */
 const ImageTag = Object.freeze({
   Arrows: 440, Border: 441, Banner: 491, Dots: 418, Land: 447, Ship: 448, Resources: 713, EmpireMap: 576,
-  Buttons: 403,
+  Buttons: 403, Commerce: 375,
 });
-/** Image group of the world-map buttons (nativeWorldMapButtons imageGroup); help is image 0 and exit image 4. */
+/** Image offsets of the world-map buttons (nativeWorldMapButtons): help is image 0 and exit image 4 of the Buttons group, the commerce overseer image 12 of group 375. */
 const ButtonImage = Object.freeze({ Help: 0, Exit: 4, Commerce: 12 });
 /** Help sits 20 pixels from the left edge; the exit 44 pixels from the right edge; both 44 pixels above the bottom. */
 const HELP_BUTTON = Object.freeze({ left: 20, size: 27 });
@@ -55,6 +55,10 @@ const HORIZONTAL_ROWS = Object.freeze([130, 16]);
 /** The selected city's name under the map (EmpireWindowDrawCityName): its width and distance from the bottom. */
 const NAME_WIDTH = 332;
 const NAME_FROM_BOTTOM = 118;
+/** Bitmap text is drawn this many pixels below its native position (BitmapFontDrawGlyph), as in advisorPage. */
+const TEXT_DROP = 3;
+/** Colour of the map labels in RGB565 (the native pixel-mode colour 43786, about rgb(172, 97, 82)). */
+const LABEL_COLOUR = 43786;
 /** Banner frames of a trading city: the frames read from the banner group (the count is assumed). */
 const BANNER_FRAMES = 4;
 /** Text groups: trade panel, city names and map labels. */
@@ -171,7 +175,7 @@ async function loadArt(context, objects, cache) {
   const resources = await Promise.all(Array.from({ length: LAST_RESOURCE + 1 }, (_, r) => tag(ImageTag.Resources, r)));
   const arrows = await Promise.all([0, 1, 2].map((i) => tag(ImageTag.Arrows, i)));
   const borders = await Promise.all([0, 1, 2, 3].map((i) => tag(ImageTag.Border, i)));
-  const buttonUrls = await Promise.all([ButtonImage.Help, ButtonImage.Exit, ButtonImage.Commerce].map((i) => tag(ImageTag.Buttons, i)));
+  const buttonUrls = await Promise.all([tag(ImageTag.Buttons, ButtonImage.Help), tag(ImageTag.Buttons, ButtonImage.Exit), tag(ImageTag.Commerce, ButtonImage.Commerce)]);
   const buttons = await Promise.all(buttonUrls.map((url) => loadPicture(cache, url)));
   const objectUrls = await Promise.all(ids.map(async (id) => [id, await runtimeImageUrl(context, id)]));
   const load = (url) => loadPicture(cache, url);
@@ -439,7 +443,22 @@ function cityTitle(view) {
   const city = view.selected >= 0 ? view.objects[view.selected] : null;
   if (!city || city.kind !== EmpireObjectKind.City) return [];
   const left = (WINDOW_WIDTH - NAME_WIDTH) / 2;
-  return [centred(left, WINDOW_HEIGHT - NAME_FROM_BOTTOM, NAME_WIDTH, view.texts(CITY_NAMES, city.nameId))];
+  return [centred(left, WINDOW_HEIGHT - NAME_FROM_BOTTOM, NAME_WIDTH, view.texts(CITY_NAMES, city.nameId), "Title")];
+}
+
+/**
+ * One map label line, centred in the label width at a viewport position (native Centered, glyphs dropped by
+ * TEXT_DROP).
+ * @param {string} label label text
+ * @param {number} x left of the label box in the viewport
+ * @param {number} y native top of the text in the viewport
+ * @param {number} colour text colour in RGB565
+ * @returns {HTMLElement} the label node
+ */
+function labelNode(label, x, y, colour) {
+  const node = place(el("span", { class: "empire-label", "data-font": "Small", "data-colour": String(colour) }, label), x, y - TEXT_DROP, LABEL_WIDTH);
+  node.style.textAlign = "center";
+  return node;
 }
 
 /**
@@ -461,9 +480,9 @@ function paintScene(view) {
     const sx = object.x - scroll.x;
     const sy = object.y - scroll.y;
     if (object.kind === EmpireObjectKind.Label) {
-      const node = place(el("span", { class: "empire-label", "data-font": "Small" }, texts(LABEL_TEXTS, object.nameId)), sx, sy, LABEL_WIDTH);
-      node.style.textAlign = "center";
-      nodes.push(node);
+      // Native: black text at the position, then the label colour one pixel up and left (EmpireMapDrawLive).
+      const label = texts(LABEL_TEXTS, object.nameId);
+      nodes.push(labelNode(label, sx, sy, 0), labelNode(label, sx - 1, sy - 1, LABEL_COLOUR));
       continue;
     }
     if (object.kind === EmpireObjectKind.InvasionPoint) continue;
@@ -474,7 +493,7 @@ function paintScene(view) {
     const banner = isTradingCity(object.cityType) && frames.length > 0 ? frames[object.animationFrame % frames.length] : null;
     if (banner) ctx.drawImage(banner, sx + object.imageWidth / 2, sy + object.imageHeight - banner.height);
     const pos = namePlacement(object, sx, sy);
-    const name = place(el("span", { class: "empire-name", "data-font": "Small", "data-colour": String(FontColour.CityName) }, texts(CITY_NAMES, object.nameId)), pos.left, pos.top);
+    const name = place(el("span", { class: "empire-name", "data-font": "Small", "data-colour": String(FontColour.CityName) }, texts(CITY_NAMES, object.nameId)), pos.left, pos.top - TEXT_DROP);
     name.style.transform = pos.transform;
     nodes.push(name);
   }
