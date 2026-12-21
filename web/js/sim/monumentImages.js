@@ -8,7 +8,7 @@
  */
 import { gridIndex, gridTileOfMap } from "../render/cityGeometry.js";
 import { groupRuntimeId } from "./buildingImages.js";
-import { placeSurfaceSquare } from "./surfaceImages.js";
+import { placeSurfaceSquare, refreshEmptyGround, refreshMeadowImages, refreshTreeImages } from "./surfaceImages.js";
 import { floodListsOf } from "./floodBuild.js";
 import { loadSpriteLibrarySlot } from "./spriteSlots.js";
 import { monumentPartTable } from "./projectionRecords.js";
@@ -309,8 +309,8 @@ export function mausoleumQueryImage(state, context, id, orientation) {
 
 /**
  * Redraws a mausoleum part (native MausoleumUpdateMap): a whole square, or tile by tile on the monument site.
- * Not ported: when the part picture is 0 the native call then redraws the trees, the empty ground and the meadow of the
- * part rectangle (MapRefreshTrees, MapRefreshEmptyRegion, MapRefreshMeadow); the port has only whole-map passes for them.
+ * When the part picture is 0 the trees, the empty ground and the meadow of the part rectangle are redrawn
+ * (MapRefreshTrees, MapRefreshEmptyRegion with the exact rectangle, MapRefreshMeadow).
  * @param {Object} state city state
  * @param {Object} grids city grids
  * @param {object | null} context game context
@@ -345,6 +345,11 @@ export function mausoleumUpdateMap(state, grids, context, id, orientation) {
       }
     }
   }
+  if (image !== 0) return;
+  const rect = { left: origin.x, top: origin.y, right: origin.x + size - 1, bottom: origin.y + size - 1 };
+  refreshTreeImages(grids, context, rect);
+  refreshEmptyGround(grids, context, orientation, floodListsOf(state), state, rect);
+  refreshMeadowImages(grids, context, rect);
 }
 
 /** Abu Simbel library and its sprite slot (native Load(c, "AbuSimbel", 26)). */

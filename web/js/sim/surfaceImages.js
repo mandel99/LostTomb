@@ -298,9 +298,11 @@ function groundwaterImage(grids, index, context, orientation, floods, scratch, f
  * @param {Object | null} [state] city state (buildings, pyramidStyle, gridStart); with it the monument site tiles go through
  *   the native RetainBuilding test (retainMonumentTile) and the queued pyramids get their complex temple refresh, without
  *   it every site tile keeps its picture
+ * @param {{left: number, top: number, right: number, bottom: number} | null} [rect] exact grid corners of a region pass
+ *   (native MapRefreshEmptyRegion with exactRectangle); without it the whole map rectangle
  * @returns {void}
  */
-export function refreshEmptyGround(grids, context = null, orientation = 0, lists = undefined, state = null) {
+export function refreshEmptyGround(grids, context = null, orientation = 0, lists = undefined, state = null, rect = null) {
   const total = MAP_SIDE * MAP_SIDE;
   const ids = new Uint32Array(total);
   const eligible = new Uint8Array(total);
@@ -308,9 +310,10 @@ export function refreshEmptyGround(grids, context = null, orientation = 0, lists
   const redrawn = new Uint8Array(total);
   // Monument site tiles that the pass rewrites: the placement gives them back their building and site bits.
   const monument = new Uint8Array(total);
-  // The native MapRefreshEmptyRegion visits the map rectangle only; tiles outside it keep their image and stay empty.
+  // The native MapRefreshEmptyRegion visits its rectangle only; tiles outside it keep their image, which the block
+  // fit test reads.
   const inRect = new Uint8Array(total);
-  forEachRectTile(grids, (index) => {
+  forEachClippedRectTile(grids, rect, (index) => {
     inRect[index] = 1;
   });
   const view = state === null || state.grids === grids ? state : { ...state, grids };
@@ -324,8 +327,8 @@ export function refreshEmptyGround(grids, context = null, orientation = 0, lists
       if (retainMonumentTile(view, index, context, queue)) flags = grids.terrain[index];
       else monument[index] = 1;
     }
-    if ((flags & TERRAIN_EXCLUDED) !== 0) ids[index] = grids.images[index];
-    else if (inRect[index] === 1) eligible[index] = 1;
+    if ((flags & TERRAIN_EXCLUDED) !== 0 || inRect[index] === 0) ids[index] = grids.images[index];
+    else eligible[index] = 1;
     if ((flags & TERRAIN_GROUNDWATER) === 0 || inRect[index] === 0) continue;
     const image = groundwaterImage(grids, index, context, orientation, floods, scratch, flags);
     if (image === null) continue;
@@ -789,12 +792,14 @@ function meadowImage(grids, index, context) {
  * native neighbourhood redraw writes the same tiles, so each eligible tile is computed once here.
  * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, random: Uint8Array, meadow?: Uint8Array, fertility?: Uint8Array}} grids the city grids
  * @param {object | null} context game context with imageTags and runtimeImages; without it the images are 0
+ * @param {{left: number, top: number, right: number, bottom: number} | null} [rect] grid corners of a region pass (native
+ *   MapRefreshMeadow over a rectangle); without it the whole map
  * @returns {void}
  */
-export function refreshMeadowImages(grids, context = null) {
+export function refreshMeadowImages(grids, context = null, rect = null) {
   const isMeadow = (index) => (grids.terrain[index] & TERRAIN_MEADOW) !== 0 && !meadowExcluded(grids.terrain[index]);
   // MapSetMeadowImage rewrites the 3x3 block of each meadow centre inside the diamond, outside tiles of the block included.
-  const reached = neighbourhoodMask(grids, isMeadow);
+  const reached = neighbourhoodMask(grids, isMeadow, rect);
   forEachRectTile(grids, (index) => {
     if (reached[index] === 0 || !isMeadow(index)) return;
     grids.images[index] = meadowImage(grids, index, context);
@@ -901,13 +906,15 @@ function treeImage(grids, context, x, y) {
  * The canal water byte is not in the grids and is not cleared.
  * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, random?: Uint8Array, fertility?: Uint8Array, variation?: Uint8Array}} grids the city grids
  * @param {object | null} context game context with imageTags and runtimeImages
+ * @param {{left: number, top: number, right: number, bottom: number} | null} [rect] grid corners of a region pass (native
+ *   MapRefreshTrees over a rectangle); without it the whole map
  * @returns {void}
  */
-export function refreshTreeImages(grids, context = null) {
+export function refreshTreeImages(grids, context = null, rect = null) {
   const isTree = (index) => (grids.terrain[index] & TERRAIN_TREE) !== 0 && (grids.terrain[index] & TERRAIN_ELEVATED) === 0;
   // The native MapSetTreeImage rewrites the 3x3 block of each tree centre inside the diamond, and a block tile takes the
   // vegetation image only when it is a tree or marsh tile outside the outside-map flag (MapSetVegetationImage).
-  const reached = neighbourhoodMask(grids, isTree);
+  const reached = neighbourhoodMask(grids, isTree, rect);
   forEachRectTile(grids, (index, x, y) => {
     if (reached[index] === 0 || !isTree(index)) return;
     // A tree tile with the outside-map flag takes no image: the marsh branch of MapSetVegetationImage needs a marsh tile.

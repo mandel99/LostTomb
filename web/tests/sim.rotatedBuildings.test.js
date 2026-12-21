@@ -149,3 +149,16 @@ test("a turn removes the rock bits of the last entry and exit flags", async () =
   assert.equal(grids.terrain[3], 8);
   assert.equal(grids.terrain[5], 0);
 });
+
+test("a region tree pass redraws only the trees its centres reach", async () => {
+  const { refreshTreeImages } = await import("../js/sim/surfaceImages.js");
+  const cells = 228 * 228;
+  const grids = { images: new Uint32Array(cells), terrain: new Uint32Array(cells), footprints: new Uint8Array(cells),
+    edges: new Uint8Array(cells), random: new Uint8Array(cells) };
+  const at = (x, y) => y * 228 + x;
+  for (const x of [10, 11, 20]) { grids.terrain[at(x, 10)] = 1; grids.images[at(x, 10)] = 99; }
+  refreshTreeImages(grids, null, { left: 10, top: 10, right: 10, bottom: 10 });
+  assert.equal(grids.images[at(10, 10)], 0);
+  assert.equal(grids.images[at(11, 10)], 0);
+  assert.equal(grids.images[at(20, 10)], 99);
+});

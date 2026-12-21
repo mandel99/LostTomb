@@ -169,11 +169,13 @@ export function forEachAroundCentre(grids, x, y, visit) {
  * rectangle) around a rectangle tile that passes the centre test and lies inside the diamond.
  * @param {object} grids the city grids
  * @param {(index: number) => boolean} isCentre the centre test of the pass loop
+ * @param {{left: number, top: number, right: number, bottom: number} | null} [rect] grid corners of a region pass (the
+ *   centres are taken from it, clipped to the map rectangle); without it the whole map rectangle
  * @returns {Uint8Array} one flag per grid tile, 1 where a block reaches it
  */
-export function neighbourhoodMask(grids, isCentre) {
+export function neighbourhoodMask(grids, isCentre, rect = null) {
   const mask = new Uint8Array(CELL_COUNT);
-  forEachRectTile(grids, (index, x, y) => {
+  forEachClippedRectTile(grids, rect, (index, x, y) => {
     if (!isCentre(index)) return;
     forEachAroundCentre(grids, x, y, (at) => {
       mask[at] = 1;
