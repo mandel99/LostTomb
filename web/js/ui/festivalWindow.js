@@ -9,7 +9,10 @@ import { el, place } from "./dom.js";
 import { nativeWindow } from "./dialogs.js";
 import { tagImageUrl } from "./uiTextures.js";
 import { border, text, centred } from "./advisors/advisorPage.js";
-import { canPlanFestival, holdFestival, selectFestivalGod, selectFestivalSize } from "../sim/festivals.js";
+import {
+  canPlanFestival, festivalBlockPopup, FESTIVAL_DEBT_LIMIT, holdFestival, selectFestivalGod, selectFestivalSize,
+} from "../sim/festivals.js";
+import { familyPopup } from "./popups.js";
 import { Festival, GOD_COUNT } from "../sim/gods.js";
 
 /** Text group of the festival window: god titles (entry 25 + god), size labels (30 + size) and the row names. */
@@ -62,15 +65,19 @@ async function godPortrait(context, god, chosen) {
 }
 
 /**
- * Opens the festival window over the city. Nothing opens while a festival cannot be planned (native popups 88 and
- * 96 are not drawn here yet).
+ * Opens the festival window over the city. While a festival cannot be planned the native popup explains why (no
+ * festival square, or debt) and the window stays shut; a running festival shows nothing.
  * @param {object} context game context with texts and the image tags
  * @param {object} state city state of the simulation
  * @param {Function} [onChanged] called after a festival was held, to redraw the advisor
  * @returns {Promise<void>} resolves when the window closes
  */
 export async function openFestivalWindow(context, state, onChanged) {
-  if (!canPlanFestival(state).ok) return;
+  if (!canPlanFestival(state).ok) {
+    const popup = festivalBlockPopup(state);
+    if (popup !== null) await familyPopup(context, popup);
+    return;
+  }
   const { texts } = context;
   const city = state.city;
   const portraits = [];
@@ -78,7 +85,7 @@ export async function openFestivalWindow(context, state, onChanged) {
     portraits.push(await godPortrait(context, god, god === city.festivalGodChoice));
   }
   await nativeWindow((redraw, close) => {
-    const debt = city.treasury <= -5000;
+    const debt = city.treasury <= FESTIVAL_DEBT_LIMIT;
     const nodes = [place(el("div", { class: "panel" }), PANEL.x, PANEL.y, PANEL.width, PANEL.height)];
     nodes.push(...portraits.flat());
     const choice = city.festivalGodChoice;

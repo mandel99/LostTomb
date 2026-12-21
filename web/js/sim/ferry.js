@@ -10,7 +10,9 @@
  * tables in ringTables.js. Linking a landing pair (linkFerryLanding), its crossing road (ferryUpdateTiles), the
  * queues and the boarding and unloading of passengers, and the boat spawn (spawnFerryBoat, stepFerryBoats) are here.
  *
- * Not ported: the orientation-radius test of a route in the preview (only the water path is checked), the land
+ * The orientation-radius test of a route in the preview is ferryRadiusCovers; the existing-first preview is
+ * ferryPreviewLink. Not ported: the landing orientation equality of the route (the records keep no industry
+ * orientation), the land
  * walkers' cost grid of the crossing (the road flag alone routes them), the sweep of a map flood past a boat (images
  * use the unswept groups), the detachment of followers from a boarding passenger, the warnings of the link stages,
  * and the removal of a crossing when a landing is demolished (the crossing road stays, as native does).
@@ -494,6 +496,57 @@ export function ferryRouteValid(state, grids, firstId, candidate) {
   /* The candidate is a grid tile from the placement cursor; the stored first landing is a map record. */
   const origin = gridTileOfMap(first.x, first.y, state.gridStart ?? 0);
   return crossingBetweenGridTiles(grids, { x: origin.x, y: origin.y, size: first.size }, candidate) !== null;
+}
+
+/**
+ * Whether a tile lies in the search cone of a ferry route (native ConstructionFerryRouteIsValid, the width loop). The
+ * cone starts at (x1, y1) and runs forward up to twice the radius; its width grows to 5 tiles. A view orientation
+ * other than top turns the cone.
+ * @param {number} x1 cone origin column
+ * @param {number} y1 cone origin row
+ * @param {number} x2 tile column to find
+ * @param {number} y2 tile row to find
+ * @param {number} orientation view orientation, a WalkerDirection value
+ * @param {number} radius crossing length from the last scan (native *radius)
+ * @returns {boolean} true when (x2, y2) lies in the cone
+ */
+export function ferryRadiusCovers(x1, y1, x2, y2, orientation, radius) {
+  const limit = radius * 2;
+  let width = 0;
+  let forward = 0;
+  let backward = 0;
+  while (forward <= limit) {
+    for (let a = -width, b = width; a <= width; a += 1, b -= 1) {
+      let dx = a;
+      let dy = backward;
+      if (orientation !== WalkerDirection.top) {
+        if (orientation === WalkerDirection.right) { dx = forward; dy = b; }
+        else if (orientation === WalkerDirection.bottom) { dx = b; dy = forward; }
+        else { dx = backward; dy = a; }
+      }
+      if (x1 + dx === x2 && y1 + dy === y2) return true;
+    }
+    width = Math.min(width + 1, 5);
+    forward += 1;
+    backward -= 1;
+  }
+  return false;
+}
+
+/**
+ * The link stage a landing preview takes when no landing is placed yet (native FerryLanding preview, stage none):
+ * the cell under the cursor holds a landing that still waits for its partner, so it becomes the first landing.
+ * @param {Object} state city state with buildings
+ * @param {number} cellBuildingId building id on the cursor cell, 0 when none
+ * @returns {{ferryState: number, accepted: boolean, firstFerry: number}} the preview stage, whether the link is
+ *   accepted and the first landing (0 when none)
+ */
+export function ferryPreviewLink(state, cellBuildingId) {
+  const landing = state.buildings?.[cellBuildingId];
+  if (landing && landing.buildingType === BuildingType.FerryLanding && (landing.linkedFerryBuildingId ?? 0) < 0) {
+    return { ferryState: FerryLink.existingFirst, accepted: true, firstFerry: cellBuildingId };
+  }
+  return { ferryState: FerryLink.none, accepted: false, firstFerry: 0 };
 }
 
 /**

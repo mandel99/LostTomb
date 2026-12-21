@@ -13,19 +13,23 @@
  * (kingdomExitX, kingdomExitY), state.empire.routes (step, pathLength), state.scenarioEvents, state.eventHooks.isSeaRoute
  * and state.troopRequests[id].requiredStrength (the scenario troop definitions; 1 when absent).
  *
- * Not ported: legions aboard a transport ship and the warships of a sea request (the naval branch dispatches nothing and
- * sea requests report no ready legions), the walking of the legions to the kingdom exit and back (the soldiers hold
- * their kingdom action; the walk is not driven here), the slot detachment of the native walker lists, and the
- * message popups of the request (state.onEvent receives "troops" announcements instead).
+ * The soldiers' walk to the kingdom exit, their absence and their return are run by soldiers.js (the kingdom actions
+ * of SoldierAction). Not ported: legions aboard a transport ship and the warships of a sea request (the naval branch
+ * dispatches nothing and sea requests report no ready legions), the standard bearer's walk, the slot detachment of
+ * the native walker lists, and the message popups of the request (state.onEvent receives "troops" announcements).
  */
 import { BuildingState, WalkerState } from "./cityState.js";
-import { SOLDIER_TYPES } from "./military/soldiers.js";
+import { SOLDIER_TYPES, SoldierAction } from "./military/soldiers.js";
 import { WalkerAction } from "./military/combat.js";
 import { RequestState, RequestItem, troopsRequestDispatched } from "./requests.js";
 import { isEventDue } from "./events.js";
+import { EmpireRouteKind } from "./empire.js";
 
 /** Kingdom soldier actions of the walker motion ids (WalkerMotionIds.h). */
-export const KingdomAction = Object.freeze({ leavingForKingdom: 15, returningFromKingdom: 16 });
+export const KingdomAction = Object.freeze({
+  leavingForKingdom: SoldierAction.leavingForKingdom,
+  returningFromKingdom: SoldierAction.returningFromKingdom,
+});
 /** Highest formation index of the legion table (native loops run over ids 1..49). */
 const FORMATION_LIMIT = 50;
 /** Strength of a legion per soldier; charioteer companies count double (native base 100 and 200). */
@@ -320,4 +324,33 @@ export function processTroopsRequest(state, event) {
     return;
   }
   if (event.state === RequestState.received && --event.monthsLeft < 1) event.monthsLeft = 1;
+}
+
+/**
+ * Empire map marker of a troop request whose army is on the road (native RequestTroopProgress and the request loop of
+ * EmpireMapDrawLive). The army walks out while the request is received (percent from the months left) and back while
+ * it returns; the marker sits on the route path at that share, with the land or the ship picture of the route kind.
+ * The route order of the native city lookup (oursFirst) is not modelled, so the progress is never reversed here.
+ * @param {Object} state city state with empire.routes
+ * @param {Object} event troop request record
+ * @returns {{x: number, y: number, land: boolean} | null} the path tile of the marker and whether it is a land army,
+ *   or null when the request has no army on the road
+ */
+export function troopMarkerPlacement(state, event) {
+  if (event.itemRuntimeValue !== RequestItem.troops || event.isActive === 0) return null;
+  const route = state.empire?.routes?.[event.routeRuntimeValue];
+  const path = route?.path ?? [];
+  if (path.length < 1) return null;
+  const months = Math.max(1, troopTravelMonths(state, event));
+  let percent;
+  if (event.state === RequestState.received) {
+    percent = PERCENT - Math.trunc((event.monthsLeft * PERCENT) / months);
+  } else if (event.state === RequestState.troopsReturn || event.state === RequestState.troopsReturnTooLate) {
+    percent = Math.trunc((event.monthsLeft * PERCENT) / months);
+  } else {
+    return null;
+  }
+  const progress = Math.min(PERCENT, Math.max(0, percent));
+  const point = path[Math.min(path.length - 1, Math.trunc((path.length * progress) / PERCENT))];
+  return { x: point.x, y: point.y, land: route.kind === EmpireRouteKind.Land };
 }

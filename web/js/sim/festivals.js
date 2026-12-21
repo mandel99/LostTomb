@@ -24,6 +24,9 @@ export const FESTIVAL_DEBT_LIMIT = -5000;
 const FESTIVAL_MONTHS = Object.freeze({ [Festival.common]: 2, [Festival.lavish]: 3, [Festival.grand]: 4 });
 /** Wait months set when the first or second festival wait starts (native FestivalHoldAction). */
 const FESTIVAL_WAIT = 12;
+/** Popup ids of the festival refusals (text group 5 title ids; native popups 88 and 96). */
+export const FESTIVAL_NO_SQUARE_POPUP = 88;
+export const FESTIVAL_DEBT_POPUP = 96;
 /** Beer resource withdrawn by the grand festival (CultureMetrics.c CultureBeerResource). */
 const BEER_RESOURCE = 15;
 /** Percent of the celebrants per building group (native festivalPercent table). */
@@ -36,6 +39,36 @@ const CELEBRANT_TYPES = Object.freeze([
   Object.freeze([31, 30, 33, 32, 36, 34, 33]),
 ]);
 const CELEBRANT_GROUPS = CELEBRANT_PERCENT.length;
+/** Celebrant variants (native UniqueBuildingSpawnCelebrant resourceId) per building type. */
+export const CELEBRANT_VARIANT = Object.freeze({ bandstand: 16, booth: 15, pavilion: 17, scribal: 29, temple: 27, other: 40 });
+/** Name sequence of a celebrant: counter slot, name group (native nameGroup) and the counter limit (SequenceNext). */
+const CELEBRANT_SEQUENCE = Object.freeze({
+  [CELEBRANT_VARIANT.booth]: Object.freeze({ slot: 8, group: 263, limit: 31 }),
+  [CELEBRANT_VARIANT.bandstand]: Object.freeze({ slot: 7, group: 264, limit: 31 }),
+  [CELEBRANT_VARIANT.pavilion]: Object.freeze({ slot: 6, group: 265, limit: 15 }),
+  [CELEBRANT_VARIANT.scribal]: Object.freeze({ slot: 0, group: 271, limit: 31 }),
+  [CELEBRANT_VARIANT.other]: Object.freeze({ slot: 14, group: 257, limit: 31 }),
+});
+/** Temple sequences by temple god: counter slot 5 Osiris down to 1 Bast, name groups 266..270 (limit 15). */
+const TEMPLE_SEQUENCE = Object.freeze({
+  osiris: Object.freeze({ slot: 5, group: 266, limit: 15 }),
+  ra: Object.freeze({ slot: 4, group: 267, limit: 15 }),
+  ptah: Object.freeze({ slot: 3, group: 268, limit: 15 }),
+  seth: Object.freeze({ slot: 2, group: 269, limit: 15 }),
+  bast: Object.freeze({ slot: 1, group: 270, limit: 15 }),
+});
+/** Number of celebrant counter slots (the native celebrantCounters array). */
+const CELEBRANT_SLOTS = 15;
+/** Building types of the celebrant variants (native UniqueBuildingSpawnCelebrant switch). */
+const BANDSTAND_TYPES = Object.freeze([BuildingType.Bandstand, BuildingType.Conservatory]);
+const BOOTH_TYPES = Object.freeze([BuildingType.Booth, BuildingType.SenetHouse, BuildingType.JugglerSchool, BuildingType.Zoo]);
+const PAVILION_TYPES = Object.freeze([BuildingType.Pavilion, BuildingType.DanceSchool]);
+const SCRIBAL_TYPES = Object.freeze([BuildingType.ScribalSchool, BuildingType.Library]);
+const TEMPLE_TYPES = Object.freeze([
+  BuildingType.TempleOsiris, BuildingType.TempleRa, BuildingType.TemplePtah, BuildingType.TempleSeth,
+  BuildingType.TempleBast, BuildingType.TempleComplexOsiris, BuildingType.TempleComplexRa, BuildingType.TempleComplexPtah,
+  BuildingType.TempleComplexSeth, BuildingType.TempleComplexBast, BuildingType.TempleGod5, BuildingType.TempleComplexGod5,
+]);
 /** Walker roam length of a celebrant (the festival priest walker uses the same long roam). */
 const CELEBRANT_ROAM = 384;
 const NO_SQUARE = Object.freeze({ x: -1, y: -1 });
@@ -71,9 +104,22 @@ export function syncFestivalSquare(state) {
 export function canPlanFestival(state) {
   const city = state.city;
   if ((city.festivalSize ?? 0) !== Festival.none) return { ok: false, reason: "busy" };
-  if (city.treasury <= FESTIVAL_DEBT_LIMIT) return { ok: false, reason: "debt" };
   if (!festivalSquareOf(state)) return { ok: false, reason: "square" };
+  if (city.treasury <= FESTIVAL_DEBT_LIMIT) return { ok: false, reason: "debt" };
   return { ok: true, reason: "" };
+}
+
+/**
+ * Popup that explains a refused festival (native ReligionFestivalAction): no festival square (88) or a debt at or
+ * below the limit (96). A running festival shows no popup.
+ * @param {Object} state city state
+ * @returns {number | null} the popup id of text group 5, or null when no popup applies
+ */
+export function festivalBlockPopup(state) {
+  const reason = canPlanFestival(state).reason;
+  if (reason === "square") return FESTIVAL_NO_SQUARE_POPUP;
+  if (reason === "debt") return FESTIVAL_DEBT_POPUP;
+  return null;
 }
 
 /**
@@ -147,9 +193,39 @@ function countInUse(buildings, type) {
 }
 
 /**
- * Creates one celebrant on a building with road access (native UniqueBuildingSpawnCelebrant). The celebrant
- * walks to the festival square from its home building.
- * @param {Object} state city state with grids, walkers and mapOrigin
+ * Celebrant variant of a home building (native UniqueBuildingSpawnCelebrant switch): the bandstand and conservatory,
+ * the booth group, the pavilion and dance school, the scribal school and library, the temples, and the rest.
+ * @param {number} type building type
+ * @returns {number} one of the CELEBRANT_VARIANT values
+ */
+export function celebrantVariantOf(type) {
+  if (BANDSTAND_TYPES.includes(type)) return CELEBRANT_VARIANT.bandstand;
+  if (BOOTH_TYPES.includes(type)) return CELEBRANT_VARIANT.booth;
+  if (PAVILION_TYPES.includes(type)) return CELEBRANT_VARIANT.pavilion;
+  if (SCRIBAL_TYPES.includes(type)) return CELEBRANT_VARIANT.scribal;
+  if (TEMPLE_TYPES.includes(type)) return CELEBRANT_VARIANT.temple;
+  return CELEBRANT_VARIANT.other;
+}
+
+/**
+ * Advances a celebrant name counter (native SequenceNext): the walker takes the counter as its name id, and the
+ * counter wraps to 0 once it passes the limit.
+ * @param {number[]} counters celebrant counter slots, changed in place
+ * @param {{slot: number, group: number, limit: number}} sequence the slot, name group and limit
+ * @returns {{nameId: number, nameGroup: number}} the name id and group the walker takes
+ */
+export function nextCelebrantName(counters, sequence) {
+  const nameId = counters[sequence.slot] ?? 0;
+  counters[sequence.slot] = nameId + 1;
+  if (counters[sequence.slot] > sequence.limit) counters[sequence.slot] = 0;
+  return { nameId, nameGroup: sequence.group };
+}
+
+/**
+ * Creates one celebrant on a building with road access (native UniqueBuildingSpawnCelebrant). The celebrant takes
+ * the variant of its home building (resourceId) and the next name of that variant's sequence; it walks to the
+ * festival square from its home building.
+ * @param {Object} state city state with grids, walkers, mapOrigin and optional walkerHooks.templeGod
  * @param {Object} building building record that gets the celebrant
  * @returns {number} the walker id, or 0 when no road or no free walker slot
  */
@@ -166,6 +242,15 @@ export function spawnCelebrant(state, building) {
   walker.buildingId = building.id;
   walker.waitTicks = 0;
   building.walkerId = walkerId;
+  const variant = celebrantVariantOf(building.buildingType);
+  walker.resourceId = variant;
+  state.celebrantCounters ??= new Array(CELEBRANT_SLOTS).fill(0);
+  let sequence = CELEBRANT_SEQUENCE[variant];
+  if (variant === CELEBRANT_VARIANT.temple) {
+    const god = state.walkerHooks?.templeGod ? state.walkerHooks.templeGod(state, building) : "other";
+    sequence = TEMPLE_SEQUENCE[god];
+  }
+  if (sequence) Object.assign(walker, nextCelebrantName(state.celebrantCounters, sequence));
   return walkerId;
 }
 

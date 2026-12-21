@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   canPlanFestival, festivalSquareOf, holdFestival, selectFestivalGod, selectFestivalSize, spawnCelebrants,
-  syncFestivalSquare,
+  syncFestivalSquare, festivalBlockPopup, celebrantVariantOf, nextCelebrantName,
 } from "../js/sim/festivals.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
@@ -122,4 +122,26 @@ test("no celebrant is created without road access", () => {
   state.grids = { terrain: new Uint8Array(GRID_SIZE * GRID_SIZE) };
   state.mapOrigin = 0;
   assert.equal(spawnCelebrants(state, 10), 0);
+});
+
+test("the festival refusal popups follow the native order: no square (88) before debt (96)", () => {
+  const state = makeState({ treasury: -6000 });
+  assert.equal(festivalBlockPopup(state), 96);
+  state.buildings = [];
+  assert.equal(festivalBlockPopup(state), 88);
+  const running = makeState({ festivalSize: Festival.common });
+  assert.equal(festivalBlockPopup(running), null);
+});
+
+test("celebrant variants and name sequences follow the native building switch", () => {
+  assert.equal(celebrantVariantOf(BuildingType.Bandstand), 16);
+  assert.equal(celebrantVariantOf(BuildingType.Zoo), 15);
+  assert.equal(celebrantVariantOf(BuildingType.Library), 29);
+  assert.equal(celebrantVariantOf(BuildingType.TempleRa), 27);
+  assert.equal(celebrantVariantOf(BuildingType.Market), 40);
+  const counters = new Array(15).fill(0);
+  const seq = { slot: 6, group: 265, limit: 1 };
+  assert.deepEqual(nextCelebrantName(counters, seq), { nameId: 0, nameGroup: 265 });
+  assert.deepEqual(nextCelebrantName(counters, seq), { nameId: 1, nameGroup: 265 });
+  assert.equal(counters[6], 0, "the counter wraps to 0 after passing the limit");
 });

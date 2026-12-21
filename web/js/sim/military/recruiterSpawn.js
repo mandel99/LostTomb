@@ -8,8 +8,11 @@
  */
 import { BuildingState, WalkerState } from "../cityState.js";
 import { BuildingType } from "../buildMenu.js";
-import { createWalkerRecord, findRoadAccess, spawnDelayPassed } from "../walkerSpawn.js";
+import { createWalkerRecord, spawnDelayPassed } from "../walkerSpawn.js";
 import { createRecruitSoldier } from "./recruitment.js";
+import { mapTileGridIndex } from "../../render/cityGeometry.js";
+import { roadRingOffset, roadRingStep, RING_SLOTS } from "../ringTables.js";
+import { TERRAIN_BUILDING, TERRAIN_ROAD, TERRAIN_WATER } from "../constructionRequirements.js";
 
 /** Spawn delay table of the recruiter (native SpawnFromRecruiter ticks, by labor share). */
 const RECRUITER_SPAWN_TICKS = Object.freeze([8, 12, 16, 32, 48]);
@@ -19,6 +22,81 @@ export const SENTRY_WALKER_TYPE = 42;
 export const ACTION_GOING_TO_TOWER = 12;
 /** Walker direction facing the top of the map (native WalkerDirectionTop). */
 const DIRECTION_TOP = 0;
+/** Ranked road networks of the city (native RoadNetworkRanks). */
+const ROAD_NETWORK_RANKS = 10;
+/** Rank of a road tile whose network is not ranked (native RankUnlisted); the largest rank that gives access. */
+const RANK_UNLISTED = 11;
+/** Rank a search starts with before any road tile is found (native RankNone). */
+const RANK_NONE = 12;
+/** Largest footprint size with a road ring table (the ring tables cover sizes 0 to 6). */
+const MAX_FOOTPRINT = 6;
+
+/**
+ * Whether a ring tile is a road that can give access: a road that is not water and not a roadblock or a ferry
+ * landing (native Usable with rejectWater).
+ * @param {Object} state city state with buildings
+ * @param {{terrain: ArrayLike<number>, buildingIds?: ArrayLike<number>}} grids city grids
+ * @param {number} index absolute grid index of the tile
+ * @returns {boolean} true when the tile is usable road access
+ */
+function isRoadAccessTile(state, grids, index) {
+  const flags = grids.terrain[index] ?? 0;
+  if ((flags & TERRAIN_BUILDING) !== 0) {
+    const kind = state.buildings?.[grids.buildingIds?.[index] ?? 0]?.buildingType;
+    if (kind === BuildingType.Roadblock || kind === BuildingType.FerryLanding) return false;
+  }
+  return (flags & TERRAIN_ROAD) !== 0 && (flags & TERRAIN_WATER) === 0;
+}
+
+/**
+ * Rank of a road tile among the largest road networks (native Rank): its position in the ranked networks, or
+ * RANK_UNLISTED when its network is not ranked.
+ * @param {Object} state city state with largestRoadNetworks
+ * @param {ArrayLike<number> | undefined} labels road network label per grid tile
+ * @param {number} index absolute grid index of the tile
+ * @returns {number} the rank, 0 (best) to RANK_UNLISTED
+ */
+function roadRankOf(state, labels, index) {
+  const label = labels ? labels[index] : 0;
+  const ranks = state.largestRoadNetworks ?? [];
+  for (let i = 0; i < ranks.length && i < ROAD_NETWORK_RANKS; i += 1) {
+    if (ranks[i].id === label) return i;
+  }
+  return RANK_UNLISTED;
+}
+
+/**
+ * Finds the road tile a building takes its access from (native MapHasRoadAccess): the ring table of its footprint
+ * size is walked in order, and the usable road tile of the best (lowest) rank wins, the first one on a tie. Sizes
+ * below 1 use the 1x1 ring, since the building records of this port may leave the size unset.
+ * @param {Object} state city state with grids, buildings, mapOrigin and largestRoadNetworks
+ * @param {number} x building column in map tiles
+ * @param {number} y building row in map tiles
+ * @param {number} size footprint size
+ * @returns {{x: number, y: number} | null} the access tile in map tiles, or null when no ranked road is in range
+ */
+export function recruiterRoadAccess(state, x, y, size) {
+  const grids = state.grids;
+  if (!grids?.terrain) return null;
+  const footprint = Math.min(MAX_FOOTPRINT, Math.max(1, size | 0));
+  const origin = mapTileGridIndex(x, y, state.mapOrigin ?? 0);
+  let best = RANK_NONE;
+  let bestSlot = -1;
+  for (let slot = 0; slot < RING_SLOTS; slot += 1) {
+    const delta = roadRingOffset(footprint, slot);
+    if (delta === 0) break;
+    const index = origin + delta;
+    if (index < 0 || index >= grids.terrain.length || !isRoadAccessTile(state, grids, index)) continue;
+    const rank = roadRankOf(state, grids.roadNetwork, index);
+    if (rank < best) {
+      best = rank;
+      bestSlot = slot;
+    }
+  }
+  if (bestSlot < 0 || best > RANK_UNLISTED) return null;
+  const [dx, dy] = roadRingStep(footprint, bestSlot);
+  return { x: x + dx, y: y + dy };
+}
 
 /**
  * Sends a tower sentry from a recruiter to an idle tower of its road network (native RecruiterCreateTowerSentry).
@@ -30,8 +108,7 @@ const DIRECTION_TOP = 0;
 export function createTowerSentry(state, recruiterId) {
   const recruiter = state.buildings[recruiterId];
   if (!recruiter || (state.soldiersAvailable ?? 0) <= 0) return 0;
-  const origin = state.mapOrigin ?? 0;
-  const at = findRoadAccess(state.grids, recruiter, origin) ?? { x: recruiter.x, y: recruiter.y };
+  const at = recruiterRoadAccess(state, recruiter.x, recruiter.y, recruiter.size) ?? { x: recruiter.x, y: recruiter.y };
   for (let id = 1; id < state.buildings.length; id += 1) {
     const tower = state.buildings[id];
     if (!tower || tower.state !== BuildingState.InUse || tower.roadNetworkId !== recruiter.roadNetworkId ||
@@ -42,7 +119,7 @@ export function createTowerSentry(state, recruiterId) {
     const sentry = state.walkers[walkerId];
     if (!sentry || walkerId === 0) return 0;
     sentry.actionState = ACTION_GOING_TO_TOWER;
-    const reach = findRoadAccess(state.grids, tower, origin);
+    const reach = recruiterRoadAccess(state, tower.x, tower.y, tower.size);
     if (reach) {
       sentry.destinationX = reach.x;
       sentry.destinationY = reach.y;
@@ -65,7 +142,7 @@ export function createTowerSentry(state, recruiterId) {
  */
 export function spawnFromRecruiter(state, buildingId) {
   const building = state.buildings[buildingId];
-  if (!building || findRoadAccess(state.grids, building, state.mapOrigin ?? 0) === null) return;
+  if (!building || recruiterRoadAccess(state, building.x, building.y, building.size) === null) return;
   if (!spawnDelayPassed(state, building, RECRUITER_SPAWN_TICKS)) return;
   building.walkerSpawnDelay = 0;
   if (!createTowerSentry(state, buildingId)) createRecruitSoldier(state, buildingId);

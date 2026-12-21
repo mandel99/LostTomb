@@ -49,6 +49,9 @@ export const SoldierAction = Object.freeze({
   charging: 19,
   chargeEngaging: 20,
   attacking: 21,
+  leavingForKingdom: 15,
+  returningFromKingdom: 16,
+  awayInKingdom: 17,
 });
 
 /** Layout rows of the charioteer in the two moving layouts (SoldierChariotLayoutWide and Deep). */
@@ -400,6 +403,28 @@ function dismissTick(state, walker, speed) {
 }
 
 /**
+ * Runs the walk of a soldier that leaves the city for a distant request (native SoldierActionLeavingForKingdom): it
+ * walks to the kingdom exit; on arrival, or when rerouted or lost, it turns away, leaves its slot and its tile.
+ * @param {Object} state city state with city kingdomExitX and kingdomExitY, grids and soldierHooks
+ * @param {Object} walker soldier walker record, updated in place
+ * @param {number} speed figure speed of the walker type
+ * @returns {void}
+ */
+function leaveForKingdomTick(state, walker, speed) {
+  walker.formationAtRest = 0;
+  walker.destinationX = state.city?.kingdomExitX ?? walker.destinationX;
+  walker.destinationY = state.city?.kingdomExitY ?? walker.destinationY;
+  walker.destinationGridOffset = gridOffsetOf(state, walker.destinationX, walker.destinationY);
+  moveStep(state, walker, speed);
+  if (walker.direction === WalkerDirection.arrived || walker.direction === WalkerDirection.reroute ||
+      walker.direction === WalkerDirection.lost) {
+    walker.actionState = SoldierAction.awayInKingdom;
+    hookOf(state, "detachSlot", () => {})(state, walker);
+    hookOf(state, "leaveTile", () => {})(state, walker);
+  }
+}
+
+/**
  * Runs one soldier update: the frame and the figure speed, the move order timer, the spot of the walker, then the state
  * switch of the native action (fighting and dying, on ship, at rest, returning, retreating, dismissed, marching and
  * charging) and the walk image. Other states go to hooks.otherAction.
@@ -454,6 +479,14 @@ export function updateSoldier(state, walker) {
     marchTick(state, walker, formation, speed);
   } else if (action === SoldierAction.charging) {
     chargeTick(state, walker, formation, speed);
+  } else if (action === SoldierAction.leavingForKingdom) {
+    leaveForKingdomTick(state, walker, speed);
+  } else if (action === SoldierAction.awayInKingdom) {
+    walker.isGhost = 1;
+    walker.formationAtRest = 1;
+  } else if (action === SoldierAction.returningFromKingdom) {
+    walker.isGhost = 0;
+    returnToRest(state, walker, speed);
   } else {
     hookOf(state, "otherAction", () => {})(state, walker);
   }

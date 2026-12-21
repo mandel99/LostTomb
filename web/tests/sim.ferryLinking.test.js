@@ -6,6 +6,7 @@ import {
   linkFerryLanding, ferryRouteValid, spawnFerryBoat, boardFerryPassengers, unloadFerryPassengers,
   ferryPassengerCount, enqueueFerryPassenger, FERRY_BOAT_TYPE, FerryAction, PassengerAction, FerryLink,
   ferryLandingArrival, FerryArrival, findFerryOnRoute, unlinkFerryLanding, ferryQueueSize, FERRY_QUEUE_CAPACITY,
+  ferryRadiusCovers, ferryPreviewLink,
 } from "../js/sim/ferry.js";
 import { routeCellsTo } from "../js/sim/walkers.js";
 import { waterTileNextTo, roadAccessTile } from "../js/sim/ferryLanding.js";
@@ -245,4 +246,22 @@ test("demolishing a linked landing unlinks its partner and resumes the waiting p
   assert.equal(state.buildings[2].linkedFerryBuildingId, -1);
   assert.equal(state.walkers[5].actionState, 3);
   assert.equal(ferryQueueSize(state, state.buildings[1].ferryQueueId), 0);
+});
+
+test("the route cone reaches the tiles ahead of the view orientation within twice the radius", async () => {
+  const { WalkerDirection } = await import("../js/sim/walkers.js");
+  assert.equal(ferryRadiusCovers(10, 10, 10, 8, WalkerDirection.top, 1), true, "two tiles up at radius 1");
+  assert.equal(ferryRadiusCovers(10, 10, 10, 7, WalkerDirection.top, 1), false, "beyond twice the radius");
+  assert.equal(ferryRadiusCovers(10, 10, 12, 10, WalkerDirection.right, 1), true, "right turns the cone east");
+  assert.equal(ferryRadiusCovers(10, 10, 12, 12, WalkerDirection.right, 1), true, "the cone widens with distance");
+  assert.equal(ferryRadiusCovers(10, 10, 10, 12, WalkerDirection.right, 1), false, "no tile straight across the cone");
+  assert.equal(ferryRadiusCovers(10, 10, 14, 10, WalkerDirection.right, 1), false, "no tile past the reach");
+});
+
+test("a landing waiting for its partner is the existing first landing of the preview", () => {
+  const state = { buildings: [null, { buildingType: BuildingType.FerryLanding, linkedFerryBuildingId: -1 },
+    { buildingType: BuildingType.FerryLanding, linkedFerryBuildingId: 1 }] };
+  assert.deepEqual(ferryPreviewLink(state, 1), { ferryState: FerryLink.existingFirst, accepted: true, firstFerry: 1 });
+  assert.deepEqual(ferryPreviewLink(state, 2), { ferryState: FerryLink.none, accepted: false, firstFerry: 0 });
+  assert.deepEqual(ferryPreviewLink(state, 0), { ferryState: FerryLink.none, accepted: false, firstFerry: 0 });
 });
