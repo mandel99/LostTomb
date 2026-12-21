@@ -10,6 +10,8 @@
  * functions return as the list of record ids to redraw instead of calling a callback.
  */
 import { BuildingType } from "./buildMenu.js";
+import { BuildingState } from "./cityState.js";
+import { storageAmount, storageRootOf } from "./storage.js";
 
 /** Stage values of the royal tomb progression (native TombNeighbours, TombOpensNeighbours, TombDone and friends). */
 export const RoyalTombStage = Object.freeze({
@@ -188,6 +190,7 @@ export function deliverTombGoods(buildings, site) {
   const main = site - part.subtype;
   part.royalTombBusy = 0;
   buildings[main].royalTombStock = (buildings[main].royalTombStock ?? 0) + TOMB_LOAD_AMOUNT;
+  buildings[main].royalTombFetchPending = 0;
   const count = ROYAL_TOMB_PART_COUNTS[part.buildingType];
   const updated = [];
   for (let i = 0; i < count; i++) updated.push(main + i);
@@ -224,4 +227,31 @@ export function royalTombWorkUnit(buildings, building, partCount, hooks) {
   if (stage < 1 || stage > RoyalTombStage.done) return null;
   if (!royalTombTakeWork(record.royalTombRemainingWork, stage)) return null;
   return advanceRoyalTombPart(buildings, building, partCount, hooks);
+}
+
+/**
+ * Finds the storage yard a tomb laborer fetches goods from (native StorageFindSource with requireStock set, for the
+ * tomb goods resource): the nearest in-use storage yard root that holds at least one load of the resource. Distance is
+ * the Manhattan distance from the tomb's main part; the native road-network test does not apply to tombs.
+ * @param {{buildings: Array<Object>, storages?: Array<Object>}} state city state with buildings and storages
+ * @param {number} tomb id of the tomb's main part
+ * @param {number} resource resource id to fetch
+ * @returns {number} root id of the chosen yard, or 0 when no yard holds the resource
+ */
+export function findTombGoodsSource(state, tomb, resource) {
+  const home = state.buildings[tomb];
+  let best = 0;
+  let bestDistance = Infinity;
+  for (let id = 1; id < state.buildings.length; id += 1) {
+    const yard = state.buildings[id];
+    if (!yard || yard.state !== BuildingState.InUse || yard.buildingType !== BuildingType.StorageYard) continue;
+    if (storageRootOf(state, id) !== id) continue;
+    if (storageAmount(state, id, resource) <= 0) continue;
+    const distance = Math.abs(yard.x - home.x) + Math.abs(yard.y - home.y);
+    if (distance < bestDistance) {
+      best = id;
+      bestDistance = distance;
+    }
+  }
+  return best;
 }

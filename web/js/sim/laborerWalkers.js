@@ -29,7 +29,11 @@ import { SledWalkerType } from "./sledWalkers.js";
 import { LaborerImageGroup, walkerImageFacing } from "./walkerImages.js";
 import { deliverStone, monumentIsReady } from "./monuments.js";
 import { updateMausoleumWalker } from "./mausoleumWorkers.js";
-import { deliverTombGoods } from "./royalTombProgress.js";
+import {
+  deliverTombGoods, findTombGoodsSource, isRoyalTombType, tombWantsGoods, TOMB_LOAD_AMOUNT,
+} from "./royalTombProgress.js";
+import { ResourceId } from "./buildMenu.js";
+import { removeStorageLoad } from "./storage.js";
 import { claimPyramidRampPart, PyramidPartField } from "./pyramidCrew.js";
 import { pyramidPartCount } from "./pyramidPlacement.js";
 
@@ -369,6 +373,14 @@ function goToStorage(state, walker, hooks) {
 export function findLaborerWork(state, walker) {
   let best = null;
   let bestDistance = NO_DISTANCE;
+  let bestId = Infinity;
+  /* Native LaborerFindWorkLive: one nearest candidate over all building types, ties to the lowest building id. */
+  const consider = (id, distance, apply) => {
+    if (distance > bestDistance || (distance === bestDistance && id >= bestId)) return;
+    bestDistance = distance;
+    bestId = id;
+    best = apply;
+  };
   for (const site of state.monumentSites ?? []) {
     if (site.complete || monumentIsReady(site)) continue;
     const building = state.buildings?.[site.buildingId];
@@ -376,16 +388,76 @@ export function findLaborerWork(state, walker) {
     const action = haulActionFor(site.kind);
     if (action === null) continue;
     const distance = Math.max(Math.abs(walker.x - building.x), Math.abs(walker.y - building.y));
-    if (distance >= bestDistance) continue;
-    bestDistance = distance;
-    best = { site, building, action };
+    consider(site.buildingId, distance, () => assignLaborer(state, walker, { site, building, action }));
+  }
+  for (const { id, source, building } of tombFetchCandidates(state)) {
+    const distance = Math.max(Math.abs(walker.x - building.x), Math.abs(walker.y - building.y));
+    consider(id, distance, () => assignTombFetch(state, walker, id, source));
   }
   if (!best) {
     walker.state = WalkerState.Dead;
     return false;
   }
-  assignLaborer(state, walker, best);
+  best();
   return true;
+}
+
+/**
+ * Royal tombs that want goods and have a storage yard holding Lamps, in building order (native RoyalTombCheckWorkForWalker,
+ * fetch branch, as one candidate of the laborer's nearest-job search).
+ * @param {Object} state city state with buildings and storages
+ * @returns {Array<{id: number, source: number, building: Object}>} the candidate tombs with their yard
+ */
+function tombFetchCandidates(state) {
+  const buildings = state.buildings ?? [];
+  const candidates = [];
+  for (let id = 1; id < buildings.length; id++) {
+    const tomb = buildings[id];
+    if (!tomb || tomb.state !== BuildingState.InUse || !isRoyalTombType(tomb.buildingType)) continue;
+    if (!tombWantsGoods(buildings, id)) continue;
+    const source = findTombGoodsSource(state, id, ResourceId.Lamps);
+    if (source === 0) continue;
+    candidates.push({ id, source, building: tomb });
+  }
+  return candidates;
+}
+
+/**
+ * Finds a goods fetch for a laborer among the royal tombs (native RoyalTombCheckWorkForWalker, fetch branch): the first
+ * in-use tomb main part, in building order, that wants goods and has a storage yard holding Lamps.
+ * @param {Object} state city state with buildings and storages
+ * @param {Object} walker laborer walker record
+ * @returns {boolean} true when the laborer was sent to a yard for a tomb load
+ */
+export function findTombFetchWork(state, walker) {
+  const first = tombFetchCandidates(state)[0];
+  if (!first) return false;
+  assignTombFetch(state, walker, first.id, first.source);
+  return true;
+}
+
+/**
+ * Sends a laborer to a storage yard to fetch one tomb load (native RoyalTombCheckWorkForWalker, fetch branch): the
+ * walker carries Lamps back to the tomb, the yard is its destination, and the tomb's main part is marked busy until the
+ * load is delivered.
+ * @param {Object} state city state with buildings and the grid start
+ * @param {Object} walker laborer walker record
+ * @param {number} tomb id of the tomb's main part
+ * @param {number} source root id of the yard from findTombGoodsSource
+ * @returns {void}
+ */
+function assignTombFetch(state, walker, tomb, source) {
+  walker.resourceId = ResourceId.Lamps;
+  walker.tombFetch = true;
+  walker.carriedAmount = 0;
+  walker.entertainmentBuildingId = source;
+  walker.leadingWalkerId = 0;
+  walker.targetBuildingId = tomb;
+  walker.waitTicks = 0;
+  walker.actionState = LaborerAction.goingToStorage;
+  setRoute(walker, roadTileOf(state.buildings[source], state));
+  walker.roamLength = 0;
+  state.buildings[tomb].royalTombFetchPending = 1;
 }
 
 /**
@@ -713,16 +785,52 @@ export const pyramidLaborerHooks = Object.freeze({
  */
 function deliverLoadToTomb(state, walker) {
   const site = walker.laborerSiteId ?? walker.targetBuildingId ?? 0;
+  walker.tombFetch = false;
   const result = deliverTombGoods(state.buildings ?? [], site);
   if (result) (state.tombRedraw ??= []).push(...result.updated);
 }
 
 /**
- * Tomb hooks of a laborer (state.laborerHooks overrides them): the delivery of tomb goods.
- * @type {Readonly<{deliverToTomb: Function}>}
+ * Withdraws one tomb load at the yard a fetching laborer reached (native AtStorage with WithdrawLoad). A full load is
+ * carried on to the tomb; a short or missing load goes back to the yard and the laborer gives up and goes idle. A
+ * laborer that is not on a tomb fetch keeps the default: idle.
+ * @param {Object} state city state with buildings and storages
+ * @param {Object} walker laborer walker record; entertainmentBuildingId names the yard, targetBuildingId the tomb
+ * @returns {void}
+ */
+function withdrawTombLoad(state, walker) {
+  if (!walker.tombFetch) {
+    walker.actionState = LaborerAction.idle;
+    return;
+  }
+  const taken = removeStorageLoad(state, walker.entertainmentBuildingId, ResourceId.Lamps, TOMB_LOAD_AMOUNT);
+  if (taken !== TOMB_LOAD_AMOUNT) {
+    if (taken > 0) {
+      const yard = state.buildings[walker.entertainmentBuildingId];
+      yard.resourceId = ResourceId.Lamps;
+      yard.storedAmount = (yard.storedAmount ?? 0) + taken;
+    }
+    walker.carriedAmount = 0;
+    walker.resourceId = 0;
+    walker.tombFetch = false;
+    walker.actionState = LaborerAction.idle;
+    return;
+  }
+  const tomb = state.buildings[walker.targetBuildingId];
+  walker.carriedAmount = TOMB_LOAD_AMOUNT;
+  walker.laborerSiteId = walker.targetBuildingId;
+  walker.actionState = LaborerAction.haulingToTomb;
+  setRoute(walker, roadTileOf(tomb, state));
+}
+
+/**
+ * Tomb hooks of a laborer (state.laborerHooks overrides them): the delivery of tomb goods and the yard withdrawal of
+ * a tomb fetch.
+ * @type {Readonly<{deliverToTomb: Function, atStorage: Function}>}
  */
 export const tombLaborerHooks = Object.freeze({
   deliverToTomb: deliverLoadToTomb,
+  atStorage: withdrawTombLoad,
 });
 
 /**

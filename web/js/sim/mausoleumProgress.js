@@ -28,6 +28,23 @@ const SUBTILE_COST = 400;
 /** Tiles counted by the progress percent (native 288 part tiles of the progress report). */
 const PROGRESS_TILES = 288;
 
+/** Native monumentDefinitions index of the first mausoleum row; rows 25 to 27 are the mausoleum sizes 0 to 2. */
+const MAUSOLEUM_DEFINITION_FIRST = 25;
+
+/**
+ * Mausoleum size of the scenario from its goal definition ids (native ScenarioGetMausoleumSize): the size of the first
+ * of the two goals that is a mausoleum row, else 0. It selects the block sprite libraries (maus{size}_...).
+ * @param {ArrayLike<number> | undefined} goalDefinitionIds goal definition ids of the scenario
+ * @returns {number} mausoleum size from 0 to 2
+ */
+export function mausoleumSizeOfGoals(goalDefinitionIds) {
+  for (let slot = 0; slot < 2; slot++) {
+    const size = (goalDefinitionIds?.[slot] ?? 0) - MAUSOLEUM_DEFINITION_FIRST;
+    if (size >= 0 && size <= 2) return size;
+  }
+  return 0;
+}
+
 /** Bit values of the root's complexProgressFlags (native mausoleum flags). */
 export const MausoleumFlag = Object.freeze({
   lowDone: 1 << 0,

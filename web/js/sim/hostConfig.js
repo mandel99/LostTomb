@@ -27,6 +27,7 @@ import { createGodEffects } from "./godEffects.js";
 import { createFireHooks } from "./destruction.js";
 import { attachShipServices } from "./shipRouting.js";
 import { pyramidStyleOfGoals } from "./pyramidPlacement.js";
+import { mausoleumSizeOfGoals } from "./mausoleumProgress.js";
 import { ensureRoutingGrids } from "./routingGrids.js";
 import { createMonumentRegistry } from "./monumentRegistry.js";
 import { linkNativeHuts } from "./natives.js";
@@ -462,6 +463,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase }) {
   state.mapOrigin = mapOriginOf(state.buildings);
   /* Pyramid style of the scenario goals (native ScenarioGetPyramidStyle over the three goal definition ids). */
   state.pyramidStyle = pyramidStyleOfGoals(info?.requirements);
+  /* Mausoleum size of the scenario goals (native ScenarioGetMausoleumSize); selects the block sprite libraries. */
+  state.mausoleumSize = mausoleumSizeOfGoals(info?.requirements);
   state.monumentAnimation = createMonumentRegistry(state);
   state.rng = createRandomGenerator(state.random?.first ?? 0, state.random?.second ?? 0);
   state.foodConfig = foodConfigOf(state, { laborersByType, houseModels, granaryRoadAccess, ratioPrices: industryRatioPrices(sections.industryActive) });

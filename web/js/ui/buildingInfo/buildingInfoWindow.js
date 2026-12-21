@@ -209,6 +209,7 @@ export async function openTerrainInfo(context, data, tile, placement = {}) {
     walkers,
     climate: data.info?.climate ?? 0,
     orientation: placement.orientation ?? 0,
+    renderer: placement.renderer ?? null,
     onSelectWalker: (walker) => playWalkerSpeech(context, data.state, view, walker),
   };
   if (walkers.length > 0) playWalkerSpeech(context, data.state, view, walkers[0]);

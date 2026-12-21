@@ -6,6 +6,8 @@
  * Field offsets follow the C static asserts that pin each struct member.
  */
 
+import { loadTraderTable } from "./traderRecords.js";
+
 /** Stored value types of the native records. */
 const ValueType = Object.freeze({ U8: "u8", I8: "i8", I16: "i16", U16: "u16", I32: "i32", U32: "u32" });
 
@@ -382,6 +384,8 @@ export const WalkerField = Object.freeze({
   /* Resource the walker carries or serves, and its phrase id (WalkerRecord resourceId and phraseId; the window shows the phrase). */
   resourceId: { offset: 11, type: ValueType.U8 },
   phraseId: { offset: 125, type: ValueType.U8 },
+  /* Index of the trader record of a caravan leader or trade ship (WalkerRecord traderRecordId, after the phrase bytes). */
+  traderRecordId: { offset: 127, type: ValueType.U8 },
   state: { offset: 14, type: ValueType.U8 },
   owner: { offset: 15, type: ValueType.U8 },
   direction: { offset: 17, type: ValueType.U8 },
@@ -591,6 +595,8 @@ export function createCityState(parsed) {
     /** Optional listener: state.onEvent?.(name, data) for newDay, newMonth, newYear and treasuryChanged. */
     onEvent: null,
     /** Tick flag of the native global cleared by stepFlagReset (cityPhases.js). */
+    /** Trader records of the trade caravans and ships (native TraderRecord ring, traderRecords.js). */
+    traderTable: loadTraderTable(sections),
     unusedTickFlag: 0,
     /** Maintenance counters reset by stepResetCounters (cityPhases.js): first..fourth. */
     maintenanceCounters: { first: 0, second: 0, third: 0, fourth: 0 },

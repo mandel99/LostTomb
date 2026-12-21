@@ -12,8 +12,9 @@
  * The mausoleum part table is re-described per view and orientation (mausoleumParts.js, native MausoleumPartDescribe).
  * The royal tomb site rule (native RoyalTombPlacementCheck) is royalTombSiteCheck below; the tomb part tables come
  * from the startup projection (projectionRecords.js, royalTombPartTable), and the four royal tomb types are registered.
- * Abu Simbel and Caesareum use their seeded part tables (monumentPartTable) with the monument site test and no stone
- * cost (native AbuSimbelCanPlace and CaesareumCanPlace withdraw nothing). Their native special-part test is not applied.
+ * Abu Simbel and Caesareum use their seeded part tables (monumentPartTable) and no stone cost (native AbuSimbelCanPlace
+ * and CaesareumCanPlace withdraw nothing). Caesareum uses the generic part tile test (native MonumentTileIsFree); Abu
+ * Simbel uses its own tile test with the special part of kind 9 (native AbuSimbelTileIsFree).
  * Not ported yet: the Alexandria library, the sphinx and the temple complexes.
  */
 import { BuildingType, ResourceId } from "./buildMenu.js";
@@ -193,6 +194,21 @@ export function monumentTileIsFree(terrain) {
   return (terrain & PLACEMENT_BLOCKED_MASK) === 0;
 }
 
+/** Part kind of the special piece of Abu Simbel, the one that needs a free tile (native AbuSimbelTileIsFree). */
+export const ABU_SIMBEL_SPECIAL_KIND = 9;
+
+/**
+ * Abu Simbel tile test (native AbuSimbelTileIsFree, the special-part test of the seeded monument): the special part
+ * (kind 9) needs a tile with no placement blocking bit; every other part needs monument rock with no other bit.
+ * @param {number} terrain terrain word of the tile
+ * @param {number} partKind the kind field of the part
+ * @returns {boolean} true when the tile passes
+ */
+export function abuSimbelTileIsFree(terrain, partKind) {
+  const bits = terrain & PLACEMENT_BLOCKED_MASK;
+  return partKind === ABU_SIMBEL_SPECIAL_KIND ? bits === 0 : bits === ROYAL_ROCK_BITS;
+}
+
 /**
  * Lighthouse tile test (native LighthouseTileIsFree): the tower tile must be free, and the rest of the lighthouse
  * must sit on rock with no other blocking bit.
@@ -242,12 +258,12 @@ const MONUMENT_DEFINITIONS = Object.freeze({
   [BuildingType.AbuSimbel]: Object.freeze({
     kind: MonumentKind.abuSimbel,
     parts: monumentPartTable("abuSimbel"),
-    tileTest: monumentSiteTileIsFree,
+    tileTest: abuSimbelTileIsFree,
   }),
   [BuildingType.Caesareum]: Object.freeze({
     kind: MonumentKind.caesareum,
     parts: monumentPartTable("caesareum"),
-    tileTest: monumentSiteTileIsFree,
+    tileTest: monumentTileIsFree,
   }),
   [BuildingType.SmallRoyalTomb]: royalTombDefinition("small"),
   [BuildingType.MediumRoyalTomb]: royalTombDefinition("medium"),

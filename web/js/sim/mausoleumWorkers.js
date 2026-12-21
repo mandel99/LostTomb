@@ -228,7 +228,7 @@ export function stepMausoleumWork(state) {
  * @returns {void}
  */
 export function updateMausoleumWalker(state, walker) {
-  if (walker.state !== WalkerState.Alive) return;
+  if (walker.state !== WalkerState.Alive || walker.seededRoot) return;
   const buildings = state.buildings ?? [];
   const home = buildings[walker.buildingId];
   const root = buildings[walker.mausoleumRoot];

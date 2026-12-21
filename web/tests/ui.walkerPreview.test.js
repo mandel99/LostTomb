@@ -2,7 +2,7 @@
  * and the enemy layouts of the soldier and ship kinds. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { enemyPanelKind, walkerRuntimeId } from "../js/ui/buildingInfo/walkerInfo.js";
+import { captureOrigin, enemyPanelKind, walkerRuntimeId } from "../js/ui/buildingInfo/walkerInfo.js";
 import { WalkerKind } from "../js/ui/buildingInfo/walkerPhrase.js";
 
 test("enemyPanelKind gives the ship layout to enemy ships and the soldier layout to enemy soldiers", () => {
@@ -25,4 +25,10 @@ test("walkerRuntimeId falls back to the record image id when the type has no wal
   const context = { imageTags: [], runtimeImages: [] };
   assert.equal(walkerRuntimeId(context, { type: 1, imageId: 321, direction: 0, previousDirection: 0, animationFrame: 0 }), 321);
   assert.equal(walkerRuntimeId(context, { type: 1 }), 0);
+});
+
+test("captureOrigin starts the crop at the walker sprite corner and clamps it to the view", () => {
+  assert.deepEqual(captureOrigin({ sx: 100, sy: 80 }, { x: 10, y: 20 }), { x: 90, y: 60 });
+  assert.deepEqual(captureOrigin({ sx: 4, sy: 5 }, { x: 10, y: 20 }), { x: 0, y: 0 });
+  assert.deepEqual(captureOrigin({ sx: 100, sy: 5 }, { x: 0, y: 0 }, 24), { x: 100, y: 24 });
 });

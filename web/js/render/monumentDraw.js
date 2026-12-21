@@ -196,8 +196,6 @@ export function drawPyramidRamps(renderer, record, originX, originY, style) {
   }
 }
 
-/** Scenario mausoleum size of the block sprite libraries (MAUSOLEUM0_EXTRA to MAUSOLEUM2_EXTRA); size 0 until the scenario size is read. */
-const MAUSOLEUM_LIBRARY_SIZE = 0;
 /** Letter of each block part's sprite library name, maus{size}_{stage}{letter} (native MausoleumQueryImage scripts). */
 const MAUSOLEUM_BLOCK_LETTERS = "abcd";
 /** Bit of the root's carpenter flags for block 0 (native MausoleumFlag carpenterFirst; block k uses bit 4 + k). */
@@ -217,15 +215,16 @@ const BLOCK_STAGE_FULL = 65535;
  * @param {number} originX origin x of the part's top-left diamond corner, in backing-store pixels
  * @param {number} originY origin y of the part's top-left diamond corner, in backing-store pixels
  * @param {number} mapOrientation native map orientation (renderer quarter turns times two)
+ * @param {number} size scenario mausoleum size (native mausoleumSize, 0 to 2), the library name's first digit
  * @returns {void}
  */
-function drawMausoleumBlock(renderer, record, kind, rootFlags, originX, originY, mapOrientation) {
+function drawMausoleumBlock(renderer, record, kind, rootFlags, originX, originY, mapOrientation, size) {
   const mask = record.monumentStage ?? 0;
   let stage = 0;
   if (mask >= BLOCK_STAGE_ONE && (rootFlags & (CARPENTER_FLAG_BASE << kind)) !== 0) {
     stage = mask >= BLOCK_STAGE_FULL ? 2 : 1;
   }
-  const library = `maus${MAUSOLEUM_LIBRARY_SIZE}_${stage + 1}${MAUSOLEUM_BLOCK_LETTERS[kind]}`;
+  const library = `maus${size}_${stage + 1}${MAUSOLEUM_BLOCK_LETTERS[kind]}`;
   const variant = Math.trunc(((record.mausoleumOrientation ?? 0) + mapOrientation) / 2) & 1;
   renderer.drawLibraryImage(library, variant, originX, originY);
 }
@@ -239,12 +238,13 @@ function drawMausoleumBlock(renderer, record, kind, rootFlags, originX, originY,
  * @param {number} originX origin x of the part's top-left diamond corner, in backing-store pixels
  * @param {number} originY origin y of the part's top-left diamond corner, in backing-store pixels
  * @param {number} mapOrientation native map orientation (renderer quarter turns times two)
+ * @param {number} size scenario mausoleum size (native mausoleumSize, 0 to 2)
  * @returns {void}
  */
-function drawMausoleumPart(renderer, record, rootFlags, originX, originY, mapOrientation) {
+function drawMausoleumPart(renderer, record, rootFlags, originX, originY, mapOrientation, size) {
   const kind = MAUSOLEUM_PART_ROWS[record.subtype]?.[3] & 255;
   if (kind <= 3) {
-    drawMausoleumBlock(renderer, record, kind, rootFlags, originX, originY, mapOrientation);
+    drawMausoleumBlock(renderer, record, kind, rootFlags, originX, originY, mapOrientation, size);
     return;
   }
   const image = mausoleumPartImage(kind, record.monumentStage ?? 0, record.mausoleumOrientation ?? 0, mapOrientation);
@@ -258,8 +258,9 @@ function drawMausoleumPart(renderer, record, rootFlags, originX, originY, mapOri
  * Draws the stage parts of the building on an anchor tile: the sun temple blocks, the obelisk ground, the work spots of
  * every monument group and the pyramid ramps. Other building types draw nothing.
  * @param {Object} renderer city renderer
- * @param {{registry: Object, style: number, buildings?: Array<Object>, partId?: number}} monuments monument registry,
- *   city pyramid style, and for a mausoleum part the building records and the record id of the part
+ * @param {{registry: Object, style: number, mausoleumSize?: number, buildings?: Array<Object>, partId?: number}} monuments
+ *   monument registry, city pyramid style, scenario mausoleum size, and for a mausoleum part the building records and
+ *   the record id of the part
  * @param {Object | null | undefined} record building record of the tile (a mausoleum part is its own record)
  * @param {number} originX origin x of the building's top-left diamond corner, in backing-store pixels
  * @param {number} originY origin y of the building's top-left diamond corner, in backing-store pixels
@@ -274,7 +275,7 @@ export function drawMonumentStages(renderer, monuments, record, originX, originY
   switch (record.buildingType) {
     case BuildingType.Mausoleum: {
       const rootFlags = monuments.buildings?.[(monuments.partId ?? 0) - record.subtype]?.complexProgressFlags ?? 0;
-      drawMausoleumPart(renderer, record, rootFlags, originX, originY, mapOrientation);
+      drawMausoleumPart(renderer, record, rootFlags, originX, originY, mapOrientation, monuments.mausoleumSize ?? 0);
       return;
     }
     case BuildingType.SmallObelisk:

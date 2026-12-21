@@ -29,6 +29,7 @@ import {
   withdrawMonumentStone, oneObeliskAtATimeBlocks,
 } from "./monumentPlacement.js";
 import { MAUSOLEUM_PART_COUNT } from "./mausoleumParts.js";
+import { SEEDED_MONUMENT_PART_COUNT, seededMonumentRecordIds, writeSeededMonumentRecords } from "./seededMonumentRecords.js";
 import {
   pyramidSpecOf, pyramidPreviewIsAllowed, registerPyramidSite, pyramidPartPlan, pyramidBlockTotal,
 } from "./pyramidPlacement.js";
@@ -336,13 +337,16 @@ export function placeBuilding(grids, state, type, x, y, models) {
     ? contiguousFreeRecord(state, plan.parts.length)
     : type === BuildingType.Mausoleum ? contiguousFreeRecord(state, MAUSOLEUM_PART_COUNT)
     : isRoyalTombType(type) ? contiguousFreeRecord(state, royalTombPartTotal(type))
+    : SEEDED_MONUMENT_PART_COUNT[type] !== undefined ? contiguousFreeRecord(state, SEEDED_MONUMENT_PART_COUNT[type])
     : state.buildings.find((b, i) => i > 0 && b.state === BuildingState.Unused);
   if (!record) return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
   const id = record.id;
   const ids = plan ? pyramidRecordIds(state, id, plan)
     : type === BuildingType.Mausoleum ? { partIds: mausoleumRecordIds(state, id) ?? [], entryId: 0 }
-    : isRoyalTombType(type) ? { partIds: royalTombRecordIds(state, id, royalTombPartTotal(type)) ?? [], entryId: 0 } : null;
-  if ((plan || type === BuildingType.Mausoleum || isRoyalTombType(type)) && (!ids || ids.partIds.length === 0)) return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
+    : isRoyalTombType(type) ? { partIds: royalTombRecordIds(state, id, royalTombPartTotal(type)) ?? [], entryId: 0 }
+    : SEEDED_MONUMENT_PART_COUNT[type] !== undefined ? { partIds: seededMonumentRecordIds(state, id, type) ?? [], entryId: 0 } : null;
+  const seeded = SEEDED_MONUMENT_PART_COUNT[type] !== undefined;
+  if ((plan || type === BuildingType.Mausoleum || isRoyalTombType(type) || seeded) && (!ids || ids.partIds.length === 0)) return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
 
   const parts = isMonumentPlacementType(type)
     ? monumentFootprint(type, x, y, state.cityOrientation ?? 0)
@@ -379,6 +383,7 @@ export function placeBuilding(grids, state, type, x, y, models) {
   if (ids && plan) writePyramidRecords(state, ids, pyramid, plan);
   if (ids && type === BuildingType.Mausoleum) writeMausoleumRecords(state, ids.partIds, parts, state.currentCity, state.cityOrientation ?? 0);
   if (ids && isRoyalTombType(type)) writeRoyalTombRecords(state, type, ids.partIds, parts, state.currentCity);
+  if (ids && seeded) writeSeededMonumentRecords(state, type, ids.partIds, parts, state.currentCity);
   // Each part is a square (or a monument part list); the draw corner is the first part's bottom-left tile. A pyramid
   // stamps each part with its own record id, then its entry tile with the entry record. A mausoleum draws every part
   // at its own corner (its stage images are drawn there), and only the root keeps the building top image.

@@ -128,22 +128,66 @@ export function walkerRuntimeId(context, walker, orientation = 0) {
 }
 
 /**
- * Walker picture inside a list box at (x, y) of the window (native preview of InfoDrawWalkerList): the walker's current
- * image in an unscaled PREVIEW_WIDTH by PREVIEW_HEIGHT window (native GraphicsSaveToBuffer crop, 12 by 48 pixels). The
- * picture is not stretched: it keeps its pixel size, centred horizontally and aligned to the bottom of the strip, and
- * the strip clips what does not fit. A missing image leaves the strip empty.
+ * Top-left corner of a walker's crop in the city view (native InfoPrepareWalkerPictures): the walker's sprite corner,
+ * which is its tile centre minus the sprite offset, clamped so the crop does not start left of or above the limits.
+ * @param {{sx: number, sy: number}} anchor tile centre in backing-store pixels
+ * @param {{x: number, y: number}} offset sprite offset of the walker image
+ * @param {number} [minimumY] top limit of the crop (native menu bar height; 0 when the view has no menu bar)
+ * @returns {{x: number, y: number}} crop origin in backing-store pixels
+ */
+export function captureOrigin(anchor, offset, minimumY = 0) {
+  return { x: Math.max(0, anchor.sx - offset.x), y: Math.max(minimumY, anchor.sy - offset.y) };
+}
+
+/**
+ * Crops a walker picture out of the city map (native InfoPrepareWalkerPreview and InfoPrepareWalkerPictures): the view
+ * is moved so the walker's tile is at the canvas centre, the map is drawn, and the PREVIEW_WIDTH by PREVIEW_HEIGHT
+ * pixels at the walker's sprite corner are copied. The previous camera is restored and the map drawn again.
+ * @param {object} renderer city renderer with its canvas, camera, setCamera, draw, tileCentre and spriteOffsetOf
+ * @param {{x: number, y: number}} walker walker record (map tile)
+ * @param {number} imageId runtime image id of the walker picture
+ * @returns {HTMLCanvasElement} canvas of the crop
+ */
+export function captureWalkerStrip(renderer, walker, imageId) {
+  const saved = { ...renderer.camera };
+  const out = el("canvas", { width: PREVIEW_WIDTH, height: PREVIEW_HEIGHT });
+  try {
+    renderer.setCamera(walker.x, walker.y);
+    renderer.draw();
+    const origin = captureOrigin(renderer.tileCentre(walker.x, walker.y), renderer.spriteOffsetOf(imageId));
+    out.getContext("2d").drawImage(renderer.canvas, origin.x, origin.y, PREVIEW_WIDTH, PREVIEW_HEIGHT,
+      0, 0, PREVIEW_WIDTH, PREVIEW_HEIGHT);
+  } finally {
+    renderer.setCamera(saved.x, saved.y);
+    renderer.draw();
+  }
+  return out;
+}
+
+/**
+ * Walker picture inside a list box at (x, y) of the window (native preview of InfoDrawWalkerList): with the city
+ * renderer, the crop of the rendered city map at the walker (captureWalkerStrip). Without a renderer the walker's sprite
+ * is drawn unscaled, centred horizontally and aligned to the bottom of the strip. The strip clips what does not fit.
+ * A missing image leaves the strip empty.
  * @param {object} context game context with the image tags, runtime images and sprites
  * @param {object} walker walker record
  * @param {number} x left of the strip in window pixels
  * @param {number} y top of the strip in window pixels
  * @param {number} [orientation] city orientation
  * @param {Function} [onClick] click handler of the strip
+ * @param {object | null} [renderer] city renderer the crop is taken from
  * @returns {Promise<object>} the placed strip
  */
-export async function walkerPreviewNode(context, walker, x, y, orientation = 0, onClick = null) {
+export async function walkerPreviewNode(context, walker, x, y, orientation = 0, onClick = null, renderer = null) {
   const strip = el("div", { class: "walker-preview-strip" });
   strip.style.position = "relative";
   strip.style.overflow = "hidden";
+  if (renderer?.canvas) {
+    const imageId = walkerRuntimeId(context, walker, orientation);
+    strip.append(captureWalkerStrip(renderer, walker, imageId));
+    if (onClick) strip.addEventListener("click", onClick);
+    return place(strip, x, y, PREVIEW_WIDTH, PREVIEW_HEIGHT);
+  }
   const picture = el("img", { alt: "", class: "walker-preview" });
   picture.style.position = "absolute";
   picture.style.maxWidth = "none";

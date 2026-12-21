@@ -79,7 +79,7 @@ export async function walkerListNodes(context, walkers, selected = 0, onSelect =
     const box = border(left, BOX_TOP, BOX_SIZE, BOX_SIZE, index === selected);
     const click = onSelect ? () => onSelect(index) : null;
     if (click) box.addEventListener("click", click);
-    nodes.push(box, await walkerPreviewNode(context, walker, left + PREVIEW_INSET, BOX_TOP + PREVIEW_INSET, ctx.orientation, click));
+    nodes.push(box, await walkerPreviewNode(context, walker, left + PREVIEW_INSET, BOX_TOP + PREVIEW_INSET, ctx.orientation, click, ctx.renderer ?? null));
   }
   const walker = walkers[selected];
   if (!TRADER_KINDS.has(walker.type)) nodes.push(...walkerTextNodes(context, walker, ctx));
