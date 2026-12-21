@@ -30,6 +30,7 @@ import { pyramidStyleOfGoals } from "./pyramidPlacement.js";
 import { ensureRoutingGrids } from "./routingGrids.js";
 import { createMonumentRegistry } from "./monumentRegistry.js";
 import { linkNativeHuts } from "./natives.js";
+import { repairKingdomRoute } from "./kingdomAccess.js";
 
 /** Labour category of each building type (BuildingTypeProperties.laborCategory, rows 0 to 236; -1 employs nobody). */
 const LABOR_CATEGORY_BY_TYPE = Object.freeze([
@@ -466,6 +467,9 @@ export function attachHostConfig(state, { parsed, info, models, groupBase }) {
   state.formations = decodeFormations(sections.formations);
   /* The temple wage bonus and the monument completion check are not ported: neutral hook values. */
   state.ratingHooks = { templeWageBonus: 0, hasCompletedMonument: false };
+  /* Kingdom route repair (BuildingUpdateKingdomAccess repair loop, always active natively). The monument position
+     finders and the pyramid entry are not set: their native owners are not ported yet. */
+  state.kingdomHooks = { ...state.kingdomHooks, repairRoute: repairKingdomRoute };
   /* Melee and corpse hooks of the soldiers (military/combat.js), the walker type columns of the figure model, the
      move speeds (the model speed column) and the runtime base image of the soldier image groups. */
   state.soldierHooks = { ...createSoldierCombatHooks(), ...createProjectileHooks() };

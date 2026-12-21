@@ -9,6 +9,7 @@ import {
 import { INDUSTRY_SPECS, renderIndustry } from "./industryPage.js";
 import { renderService } from "./servicePage.js";
 import { fortPage } from "./fortPage.js";
+import { isWharfType, wharfPage } from "./wharfPage.js";
 import { pyramidBuildProgressReport } from "../../../sim/pyramidProgress.js";
 import { ResourceId, BuildingType as Type } from "../../../sim/buildMenu.js";
 import { BuildingState } from "../../../sim/cityState.js";
@@ -146,7 +147,7 @@ export function pyramidRemainderEntry(report) {
 function builtCount(state, type) {
   let count = 0;
   for (const b of state?.buildings ?? []) {
-    if (b.buildingType === type && b.state === BuildingState.InUse && b.player === state.currentCity) count += 1;
+    if (b && b.buildingType === type && b.state === BuildingState.InUse && b.player === state.currentCity) count += 1;
   }
   return count;
 }
@@ -238,42 +239,39 @@ function finishingText(state, report, rule) {
 }
 
 /**
- * Pyramid info page (BuildingInfoMonumentsLive.c InfoMonumentsDrawPyramid): the foreman title, the phase line (site,
- * blocks or finishing), the percent complete, the course line of the frontier and the remainder line of the progress
- * report. Guild service and ramp work are taken as served (see blocksText).
- * @param {object} context game context
- * @param {object} view window view (state, buildingId, heightBlocks, x and y are not used)
- * @returns {object[]} nodes
+ * Text lines of the pyramid info page below the title (native InfoMonumentsDrawPyramid): the phase line (site, blocks or
+ * finishing, or the staging area when the road is missing), the percent line, the course line of the frontier and the
+ * remainder line. Guild service and the ramp work are taken as served (see blocksText).
+ * @param {Object} state city state with buildings, stock and pyramid style
+ * @param {number} buildingId id of the pyramid root
+ * @param {boolean} hasRoadAccess whether the pyramid has a road to its staging area
+ * @returns {{help: number, lines: Array<{y: number, entries: number[], percent: number | null}>}} the help id and the lines
  */
-function pyramidPage(context, view) {
-  const state = view.state;
-  const report = pyramidBuildProgressReport(state, view.buildingId);
+export function pyramidPageLines(state, buildingId, hasRoadAccess) {
+  const report = pyramidBuildProgressReport(state, buildingId);
   const style = state?.pyramidStyle ?? 0;
   const rule = STYLE_RULES[style] ?? STYLE_RULES[0];
-  const width = (WIDTH_BLOCKS - 4) * BLOCK;
-  view.helpId = rule.help;
-  const nodes = frameTitle(context, view.heightBlocks, PYRAMID_TEXT_GROUP, PYRAMID_FOREMAN_ENTRY);
+  const lines = [];
   let y = PYRAMID_TEXT_TOP;
-  const noRoad = !hasRoad(view.building);
-  if (noRoad && report.percent < 100) {
-    nodes.push(multiline(32, y + LINE_HEIGHT, width, [gameText(context, PYRAMID_TEXT_GROUP, TEXT.stagingAreaBlocked)]));
+  if (!hasRoadAccess && report.percent < 100) {
+    lines.push({ y: y + LINE_HEIGHT, entries: [TEXT.stagingAreaBlocked], percent: null });
     y += LINE_HEIGHT;
   } else if (report.phase === PHASE.site) {
-    nodes.push(multiline(32, y, width, [gameText(context, PYRAMID_TEXT_GROUP, siteText(state, report, style))]));
+    lines.push({ y, entries: [siteText(state, report, style)], percent: null });
   } else if (report.phase === PHASE.blocks) {
     const line = blocksText(state, report, rule);
-    if (line?.text) nodes.push(multiline(32, y + line.y, width, [gameText(context, PYRAMID_TEXT_GROUP, line.text)]));
+    if (line?.text) lines.push({ y: y + line.y, entries: [line.text], percent: null });
   } else if (report.phase === PHASE.finishing) {
     const line = finishingText(state, report, rule);
-    if (line.text) nodes.push(multiline(32, y, width, [gameText(context, PYRAMID_TEXT_GROUP, line.text)]));
+    if (line.text) lines.push({ y, entries: [line.text], percent: null });
     else {
-      nodes.push(multiline(32, y, width, [gameText(context, PYRAMID_TEXT_GROUP, TEXT.finishingOutside)]));
-      nodes.push(multiline(32, y + LINE_HEIGHT, width, [gameText(context, PYRAMID_TEXT_GROUP, TEXT.taskIs), " ", report.phasePercent, "%"]));
+      lines.push({ y, entries: [TEXT.finishingOutside], percent: null });
+      lines.push({ y: y + LINE_HEIGHT, entries: [TEXT.taskIs], percent: report.phasePercent });
     }
   }
   y += LINE_HEIGHT;
   if (report.percent < 100) {
-    nodes.push(multiline(32, y + LINE_HEIGHT, width, [gameText(context, PYRAMID_TEXT_GROUP, PYRAMID_PERCENT_ENTRY), " ", report.percent, "%"]));
+    lines.push({ y: y + LINE_HEIGHT, entries: [PYRAMID_PERCENT_ENTRY], percent: report.percent });
     y += LINE_HEIGHT;
   }
   if (report.frontierMain !== 0 || report.frontierCasing !== 0) {
@@ -281,12 +279,30 @@ function pyramidPage(context, view) {
     const needs = report.frontierMain !== 0
       ? (report.frontierCasing !== 0 ? TEXT.courseNeedsBoth : TEXT.courseNeedsMain)
       : TEXT.courseNeedsCasing;
-    nodes.push(multiline(32, y + LINE_HEIGHT, width, [gameText(context, PYRAMID_TEXT_GROUP, courses), gameText(context, PYRAMID_TEXT_GROUP, needs)]));
+    lines.push({ y: y + LINE_HEIGHT, entries: [courses, needs], percent: null });
     y += LINE_HEIGHT;
   }
   const remainder = pyramidRemainderEntry(report);
-  if (remainder >= 0) {
-    nodes.push(multiline(32, PYRAMID_REMAINDER_TOP, width, [gameText(context, PYRAMID_TEXT_GROUP, remainder)]));
+  if (remainder >= 0) lines.push({ y: PYRAMID_REMAINDER_TOP, entries: [remainder], percent: null });
+  return { help: rule.help, lines };
+}
+
+/**
+ * Pyramid info page (BuildingInfoMonumentsLive.c InfoMonumentsDrawPyramid): the foreman title and the lines of
+ * pyramidPageLines.
+ * @param {object} context game context
+ * @param {object} view window view (state, buildingId, heightBlocks, building)
+ * @returns {object[]} nodes
+ */
+function pyramidPage(context, view) {
+  const { help, lines } = pyramidPageLines(view.state, view.buildingId, hasRoad(view.building));
+  view.helpId = help;
+  const width = (WIDTH_BLOCKS - 4) * BLOCK;
+  const nodes = frameTitle(context, view.heightBlocks, PYRAMID_TEXT_GROUP, PYRAMID_FOREMAN_ENTRY);
+  for (const line of lines) {
+    const parts = line.entries.map((entry) => gameText(context, PYRAMID_TEXT_GROUP, entry));
+    if (line.percent !== null) parts.push(" ", line.percent, "%");
+    nodes.push(multiline(32, line.y, width, parts));
   }
   return nodes;
 }
@@ -301,6 +317,7 @@ export async function monumentsPage(context, view) {
   const { type } = view;
   if (INDUSTRY_SPECS.has(type)) return renderIndustry(context, view, INDUSTRY_SPECS.get(type));
   if (type === BuildingType.Pyramid) return pyramidPage(context, view);
+  if (isWharfType(type)) return wharfPage(context, view);
   if (type === BuildingType.BullfightSchool) return renderService(context, view, { help: 0, group: 78 });
   if (GATEHOUSES.has(type)) return described(context, view, GATEHOUSE_HELP, GATEHOUSES.get(type));
   if (type === BuildingType.Roadblock) return described(context, view, ROADBLOCK_HELP, ROADBLOCK_GROUP);

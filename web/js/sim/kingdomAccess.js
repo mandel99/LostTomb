@@ -32,6 +32,7 @@ import { citizenRoutingClass } from "./roadNetworks.js";
 import { MAP_SIDE } from "../render/cityGeometry.js";
 import { DRAW_TILE_FLAG, TERRAIN_KEPT_ON_CLEAR } from "./construction.js";
 import { refreshCanalImage } from "./canalRouting.js";
+import { refreshIrrigationDitches } from "./irrigationDitchImages.js";
 import { refreshCitizenRouting } from "./routingGrids.js";
 import { refreshEmptyGround, refreshGardenImages, refreshMeadowImages } from "./surfaceImages.js";
 
@@ -182,6 +183,7 @@ function refreshRepairedSurface(state) {
   const grids = state.grids;
   refreshCitizenRouting(state, 0, 0, MAP_SIDE - 1, MAP_SIDE - 1);
   const context = state.lifecycleContext ?? null;
+  refreshIrrigationDitches(grids, context);
   for (let index = 0; index < grids.terrain.length; index += 1) {
     if ((grids.terrain[index] & TERRAIN_CANAL) !== 0) refreshCanalImage(grids, state, context, index);
   }

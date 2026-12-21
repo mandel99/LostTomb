@@ -2,7 +2,9 @@
  * Terrain info page of an empty tile (InfoDrawTerrain in BuildingInfoContentLive.c): the title and description of the
  * terrain kind, and the inner list of walkers, which reads "No people in this locality" when there are none.
  */
-import { BLOCK, TITLE_Y, WIDTH, WIDTH_BLOCKS, centred, innerPanel, multiline, gameText, panel } from "../buildingInfoPage.js";
+import { BLOCK, TITLE_Y, WIDTH, WIDTH_BLOCKS, centred, innerPanel, multiline, gameText, panel, text } from "../buildingInfoPage.js";
+import { border } from "../../advisors/advisorPage.js";
+import { WALKER_KIND_GROUP, walkerNameEntry } from "../walkerInfo.js";
 
 /** Terrain info kinds the window shows (TerrainInfoKind of BuildingInfoLive.h). */
 export const TerrainInfo = Object.freeze({ Woodland: 1, EmptyLand: 10 });

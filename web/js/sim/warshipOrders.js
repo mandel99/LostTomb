@@ -129,8 +129,7 @@ export function setWarshipOrder(state, walker, order) {
     assignDock(state, walker, WarshipAction.returningToDock);
     return walker.actionState === WarshipAction.returningToDock;
   }
-  if (!isDockedAtBuilding(state, walker) && (walker.buildingId ?? 0) !== 0) return sailBesideDock(state, walker);
-  return false;
+  return sailBesideDock(state, walker);
 }
 
 /**

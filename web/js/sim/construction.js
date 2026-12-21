@@ -13,18 +13,20 @@ import { BuildingState } from "./cityState.js";
 import { refreshCitizenRouting } from "./routingGrids.js";
 import { BuildingType } from "./buildMenu.js";
 import { MAP_SIDE, gridIndex, mapTileGridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
+import { mausoleumRecordIds, writeMausoleumRecords } from "./mausoleumRecords.js";
 import { roadImage } from "./buildingImages.js";
 import { bridgeImageAt, roadUnderCanal } from "./canalRouting.js";
 import { updateWaterLiftImage, waterLiftImageBases, waterLiftOrientation } from "./waterLifts.js";
 import { buildingSize } from "./buildingSizes.js";
 import { checkPlacement } from "./constructionRequirements.js";
-import { FerryLink, ferryRouteValid, linkFerryLanding, unlinkFerryLanding } from "./ferry.js";
+import { FerryLink, ferryPreviewLink, ferryRouteValid, linkFerryLanding, unlinkFerryLanding } from "./ferry.js";
 import { shorePattern } from "./ferryLanding.js";
 import { WalkerDirection } from "./walkers.js";
 import {
   isMonumentPlacementType, checkMonumentSite, monumentFootprint, registerMonumentSite, monumentStockCovers,
   withdrawMonumentStone, oneObeliskAtATimeBlocks,
 } from "./monumentPlacement.js";
+import { MAUSOLEUM_PART_COUNT } from "./mausoleumParts.js";
 import {
   pyramidSpecOf, pyramidPreviewIsAllowed, registerPyramidSite, pyramidPartPlan, pyramidBlockTotal,
 } from "./pyramidPlacement.js";
@@ -197,6 +199,11 @@ export function canPlace(grids, type, x, y, state = null, models = null) {
   }
   const size = buildingSize(type);
   if (size === 0) return { ok: false, reason: PlacementReason.unsupported, warning: null };
+  // Native FerryLanding preview: a waiting landing under the cursor is the first landing, tested before the footprint.
+  if (type === BuildingType.FerryLanding && state &&
+      ferryPreviewLink(state, grids.buildingIds[gridIndex(x, y)]).accepted) {
+    return { ok: true, reason: null, warning: null };
+  }
   const footprint = checkFootprint(grids, size, x, y);
   if (!footprint.ok) return { ok: false, reason: footprint.reason, warning: null };
   const requirement = checkPlacement(grids, state, type, x, y, models);
@@ -311,6 +318,10 @@ function writePyramidRecords(state, ids, spec, plan) {
  * @returns {{ok: boolean, reason: string | null, id: number, cost: number}} result; id is the record index
  */
 export function placeBuilding(grids, state, type, x, y, models) {
+  // The existing-landing preview does not place a record: a landing on an occupied cell stays refused here.
+  if (type === BuildingType.FerryLanding && grids.buildingIds[gridIndex(x, y)] !== 0) {
+    return { ok: false, reason: PlacementReason.occupied, id: 0, cost: 0 };
+  }
   const check = canPlace(grids, type, x, y, state, models);
   if (!check.ok) return { ok: false, reason: check.reason, id: 0, cost: 0 };
   const city = state.city;
@@ -321,11 +332,13 @@ export function placeBuilding(grids, state, type, x, y, models) {
   // A pyramid takes a run of records as wide as its parts (native contiguous allocation); other types take the first free.
   const record = plan
     ? contiguousFreeRecord(state, plan.parts.length)
+    : type === BuildingType.Mausoleum ? contiguousFreeRecord(state, MAUSOLEUM_PART_COUNT)
     : state.buildings.find((b, i) => i > 0 && b.state === BuildingState.Unused);
   if (!record) return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
   const id = record.id;
-  const ids = plan ? pyramidRecordIds(state, id, plan) : null;
-  if (plan && !ids) return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
+  const ids = plan ? pyramidRecordIds(state, id, plan)
+    : type === BuildingType.Mausoleum ? { partIds: mausoleumRecordIds(state, id) ?? [], entryId: 0 } : null;
+  if ((plan || type === BuildingType.Mausoleum) && (!ids || ids.partIds.length === 0)) return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
 
   const parts = isMonumentPlacementType(type)
     ? monumentFootprint(type, x, y, state.cityOrientation ?? 0)
@@ -359,7 +372,8 @@ export function placeBuilding(grids, state, type, x, y, models) {
       : {}),
   });
 
-  if (ids) writePyramidRecords(state, ids, pyramid, plan);
+  if (ids && plan) writePyramidRecords(state, ids, pyramid, plan);
+  if (ids && type === BuildingType.Mausoleum) writeMausoleumRecords(state, ids.partIds, parts, state.currentCity);
   // Each part is a square (or a monument part list); the draw corner is the first part's bottom-left tile. A pyramid
   // stamps each part with its own record id, then its entry tile with the entry record.
   const stamps = parts.map((part, partIndex) => ({ ...part, id: ids ? ids.partIds[partIndex] : id, image }));
