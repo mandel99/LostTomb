@@ -96,6 +96,8 @@ export function monumentName(context, state, building) {
  * @property {{height?: number, frontierMain?: number, frontierCasing?: number, mainRemaining?: number,
  *   casingRemaining?: number, mainTotal?: number, casingTotal?: number, percent?: number}} [pyramid] pyramid report
  * @property {{material: number, percent: number, materialTotal?: number}} [mausoleum] mausoleum report cells
+ * @property {{material?: number, percent: number}} [caesareum] Caesareum report cells (the percent token reads them)
+ * @property {number} [abuSimbelPercent] Abu Simbel percent (native report cell abuSimbel[3])
  */
 
 /**
@@ -138,6 +140,8 @@ export function monumentTokenValues(context, state, cells) {
     let value;
     if (type === Type.pyramid) value = p.percent;
     else if (type === Type.mausoleum) value = cells.mausoleum?.percent ?? 0;
+    else if (type === Type.caesareum) value = cells.caesareum?.percent ?? 0;
+    else if (type === Type.abuSimbel) value = cells.abuSimbelPercent ?? 0;
     else return null;
     value = Math.min(Math.max(value, 0), COMPLETE);
     return `${value}%`;

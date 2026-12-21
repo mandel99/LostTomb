@@ -6,6 +6,7 @@
  * Not ported here: the Caesareum stage text (MonumentCaesareumStageText), the work camp line, and the needed-material
  * lines of the Caesareum, whose native report reads the stage and material counts of the scripted monument.
  */
+import { expandMonumentText, monumentTokenValues } from "../monumentTokens.js";
 import { BuildingType } from "../../../sim/buildMenu.js";
 import { BuildingState, WalkerState } from "../../../sim/cityState.js";
 import { SeededWalkerType, seededHasFreeSpot, seededProgressPercent, seededStageOf } from "../../../sim/seededMonumentWork.js";
@@ -103,8 +104,12 @@ export function seededMonumentPage(context, view) {
   if (mainEntry) nodes.push(multiline(32, TEXT_TOP, TEXT_WIDTH, [gameText(context, SEEDED_PAGE.group, mainEntry)]));
   const percent = rootRecord ? seededProgressPercent(rootRecord) : 0;
   if (percent < 100) {
-    nodes.push(multiline(32, TEXT_TOP + LINE_HEIGHT, TEXT_WIDTH,
-      [gameText(context, SEEDED_PAGE.group, SEEDED_PAGE.percent), " ", percent, "%"]));
+    // The percent text carries the [monument_name] and [percent_complete] tokens (native MonumentDrawExpanded).
+    const values = monumentTokenValues(context, view.state ?? {}, {
+      buildingId: view.buildingId, buildingType: rootRecord?.buildingType ?? 0, resources: { first: 0, second: 0 },
+      caesareum: { percent }, abuSimbelPercent: percent,
+    });
+    nodes.push(multiline(32, TEXT_TOP + LINE_HEIGHT, TEXT_WIDTH, [expandMonumentText(context, SEEDED_PAGE.percent, values)]));
   }
   return nodes;
 }
