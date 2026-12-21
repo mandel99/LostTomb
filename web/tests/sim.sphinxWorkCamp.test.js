@@ -1,33 +1,9 @@
-// Tests for the sphinx work spots, the work camp laborer spawn and the sled walker helpers.
+// Tests for the work camp laborer spawn and the sled walker helpers.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sphinxWorkPercentages, SphinxWalkerType } from "../js/sim/sphinxWork.js";
 import { campDelayLimit, campSpawnTick, MAX_CAMP_LABORERS } from "../js/sim/workCamp.js";
 import { leaderKeepsSled, sledFollowGap, sledImageGroup, sledFacing, SledAction, SledWalkerType } from "../js/sim/sledWalkers.js";
 import { ResourceId } from "../js/sim/buildMenu.js";
-
-test("sphinx percentages count spots past the current stage per trade", () => {
-  const spots = [
-    { stage: 1, walkerType: SphinxWalkerType.carpenter },
-    { stage: 3, walkerType: SphinxWalkerType.carpenter },
-    { stage: 0, walkerType: SphinxWalkerType.stoneMason },
-    { stage: 2, walkerType: SphinxWalkerType.stoneMason },
-    { stage: 1, walkerType: SphinxWalkerType.stoneMason },
-  ];
-  const r = sphinxWorkPercentages(spots, 2);
-  assert.equal(r.carpenters, 2);
-  assert.equal(r.carpentersDone, 1);
-  assert.equal(r.carpenterPercent, 50);
-  assert.equal(r.masons, 3);
-  assert.equal(r.masonsDone, 2);
-  assert.equal(r.masonPercent, 66);
-});
-
-test("sphinx percentages are zero for a trade without spots", () => {
-  const r = sphinxWorkPercentages([], 1);
-  assert.equal(r.carpenterPercent, 0);
-  assert.equal(r.masonPercent, 0);
-});
 
 test("camp delay limit follows the laborer share bands", () => {
   assert.equal(campDelayLimit(100), 3);

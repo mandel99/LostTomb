@@ -207,6 +207,69 @@ export function segmentTerminalTile(grids, x, y, g = FULL_GEOMETRY) {
   return cell;
 }
 
+/** Terrain bits that stop a segment walk in the building-search modes 3 to 6 (native reject mask of PyramidMapSegmentUpdate). */
+const SEGMENT_SEARCH_REJECT_MASK = 4009744230;
+/** Terrain bits that end a segment walk on a valid terminal in the modes 3 to 6 (native terminal mask). */
+const SEGMENT_SEARCH_TERMINAL_MASK = 3959422835;
+/** Building kinds the missing-tile search reports (native codes 218, 219 and 220: mortuary temple, causeway, valley temple). */
+export const SegmentPieceKind = Object.freeze({ mortuaryTemple: 218, causeway: 219, valleyTemple: 220 });
+
+/**
+ * Whether a 2x2 block of the segment walk is blocked in the building-search modes (native reject test on the three tiles
+ * beside the block's corner).
+ * @param {ArrayLike<number>} terrain terrain flag words
+ * @param {number} cell linear tile of the block's top-left corner
+ * @returns {boolean} true when a neighbouring tile carries a reject bit
+ */
+function searchBlockRejected(terrain, cell) {
+  return ((terrain[cell + 1] ?? 0) & SEGMENT_SEARCH_REJECT_MASK) !== 0 ||
+    ((terrain[cell + 228] ?? 0) & SEGMENT_SEARCH_REJECT_MASK) !== 0 ||
+    ((terrain[cell + 229] ?? 0) & SEGMENT_SEARCH_REJECT_MASK) !== 0;
+}
+
+/**
+ * Walk of the complex-temple segment in the missing-piece search (native PyramidMapSegmentUpdate in mode 3, which sets
+ * the placement block's missingTile and missingType): the first 2x2 block of the walk is the mortuary temple, the blocks
+ * walked east are the causeway and the terminal block on the water is the valley temple. The first block without a
+ * building ends the walk and is reported. The walk never writes the grids.
+ * @param {{terrain: ArrayLike<number>, buildingIds: ArrayLike<number>}} grids grid object with terrain flags and building ids
+ * @param {number} x start column, may be outside the map
+ * @param {number} y start row, may be outside the map
+ * @param {{xMin: number, yMin: number, xMax: number, yMax: number, xCenter: number, yCenter: number}} [g] diamond bounds
+ * @returns {{tile: number, kind: number}} the linear tile and piece kind of the first missing block, or tile 0 when none
+ */
+export function segmentMissingTile(grids, x, y, g = FULL_GEOMETRY) {
+  const terrain = grids.terrain;
+  const ids = grids.buildingIds;
+  const none = { tile: 0, kind: 0 };
+  if (outsideShifted(g, x, y, 0) || outsideShifted(g, x, y, 1)) return none;
+  let cell = y * MAP_SIDE + x;
+  if (searchBlockRejected(terrain, cell)) return none;
+  if (!ids[cell]) return { tile: cell, kind: SegmentPieceKind.mortuaryTemple };
+  let span = 0;
+  let cx = x + 2;
+  cell += 2;
+  if (outsideShifted(g, cx, y, 0)) return none;
+  for (;;) {
+    if (outsideShifted(g, cx, y, 1)) return none;
+    if (searchBlockRejected(terrain, cell)) break;
+    if (!ids[cell]) return { tile: cell, kind: SegmentPieceKind.causeway };
+    span += 1;
+    if (span > SEGMENT_MAX_SPAN) return none;
+    if (y >= g.yMax) return none;
+    cell += 2;
+    cx += 2;
+    if (outsideShifted(g, cx, y, 0)) return none;
+  }
+  if (span === 0) return none;
+  const value = terrain[cell + 1] ?? 0;
+  if ((value & SEGMENT_SEARCH_TERMINAL_MASK) !== 0 || ((terrain[cell + 228] ?? 0) & SEGMENT_SEARCH_REJECT_MASK) !== 0) return none;
+  const record = terrain[cell + 229] ?? 0;
+  if ((record & SEGMENT_SEARCH_TERMINAL_MASK) !== 0 || (value & TERRAIN_WATER) === 0 || (record & TERRAIN_WATER) === 0) return none;
+  if (outsideShifted(g, cx, y, 0) || outsideShifted(g, cx, y, 1)) return none;
+  return ids[cell] ? none : { tile: cell, kind: SegmentPieceKind.valleyTemple };
+}
+
 /**
  * Preview test of a pyramid or mastaba at an anchor (native PyramidPreviewIsAllowed): every part must stay inside the
  * margin at each of its samples, its sample tiles must carry no monument-blocking bit, a complex temple needs a valid

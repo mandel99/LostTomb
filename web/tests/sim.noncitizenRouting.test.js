@@ -24,14 +24,17 @@ function makeGrids(roadCells, citizenValue, noncitizenValue = null) {
   return grids;
 }
 
-test("road kind walks road tiles only, even when the citizen grid is open", () => {
-  const grids = makeGrids([0, 1, 2], BLOCKED);
+test("road kind enters the road costs of the citizen grid only (native ReachRoad)", () => {
+  const grids = makeGrids([], BLOCKED);
+  grids.citizenRouting.fill(3, 0, 3);
+  assert.equal(routeFirstDirection(grids, 0, 2, RouteKind.road), -1);
+  grids.citizenRouting.fill(0, 0, 3);
   assert.equal(routeFirstDirection(grids, 0, 2, RouteKind.road), RIGHT);
-  assert.equal(routeFirstDirection(grids, 0, 2, RouteKind.citizen), -1);
+  assert.equal(routeFirstDirection(grids, 0, 2, RouteKind.citizen), RIGHT);
 });
 
-test("citizen kind uses the citizen grid over open ground", () => {
-  const grids = makeGrids([], 0);
+test("citizen kind enters the extended costs of the citizen grid over open ground (native ReachExtended)", () => {
+  const grids = makeGrids([], 3);
   assert.equal(routeFirstDirection(grids, 0, 2, RouteKind.citizen), RIGHT);
   assert.equal(routeFirstDirection(grids, 0, 2, RouteKind.road), -1);
 });

@@ -10,8 +10,7 @@
  * (CityUndoStorageDeliver, CityUndoStorageLimitExceeded), game/commerce/StorageDeliveryDestination.c (Accepts),
  * game/religion/GodCurses.c (StorageRemoveLoads), game/building/LinkedParts.c (BuildingFollowLink).
  *
- * Not modelled: the pile image of a bay tile (tileImages) that the native refreshes after every change; the web draws
- * no pile images. The stock counters of the city (storageSpace and resourcesStored) follow every change as natively,
+ * The pile image of a bay tile (native tileImages) is refreshed after every change (setBayImage). The stock counters of the city (storageSpace and resourcesStored) follow every change as natively,
  * for the current city (state.city).
  *
  * Read from the city state: buildings (state, buildingType, storageId, subtype, storedAmount, numWorkers, ruinTimer,
@@ -21,6 +20,8 @@
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { scaleValueToPercent } from "./percentage.js";
+import { groupRuntimeId } from "./buildingImages.js";
+import { mapTileGridIndex } from "../render/cityGeometry.js";
 
 /** Resource id of gold, which no storage yard takes (StorageDeliveryDestination). */
 export const GOLD_RESOURCE = 21;
@@ -32,6 +33,13 @@ export const STORAGE_POLICY_GET = 2;
 export const YARD_BAY_LINKS = 8;
 /** Most goods one storage bay holds (native bay limit). */
 export const BAY_CAPACITY = 400;
+/** Image groups of the bay piles (native ImageGroupStorageYardSpace, StorageYardGoods and StorageYardGoodsLate). */
+const GROUP_YARD_SPACE = 352;
+const GROUP_YARD_GOODS = 353;
+const GROUP_YARD_GOODS_LATE = 714;
+/** First resource (oil) whose pile images lie in the late group, and the image rows each resource has. */
+const LATE_PILE_FIRST_RESOURCE = 31;
+const PILE_IMAGES_PER_RESOURCE = 4;
 /** Part chain length after which the link walk gives up (native BuildingFollowLink bound). */
 const FOLLOW_LINK_LIMIT = 525;
 /** First id the city-wide withdraw wraps to and the id bound it stops at (native StorageWithdrawCity). */
@@ -163,7 +171,7 @@ export function storageLimitExceeded(state, buildingId, amount, resource) {
  * Tells whether a storage bay takes another load of a resource (native StorageDeliveryDestination Accepts): the
  * root's policy must take the resource (the walker's own source yard only when it keeps goods for pick-up), the
  * yard stays under the limit, the root is fully staffed, and the bay is empty or holds the resource under its
- * capacity. The understaffed counter of the native destination search is not kept.
+ * capacity. The understaffed counter of the native destination search is state.destinationUnderstaffed.
  * @param {Object} state city state with buildings, storages and laborConfig
  * @param {number} bayId storage bay building id
  * @param {number} resource resource id
@@ -182,7 +190,10 @@ export function storageAccepts(state, bayId, resource, sourceRootId = 0) {
   const limit = policy === STORAGE_POLICY_ACCEPT ? record.acceptAmount?.[resource] ?? 0 : record.getAmount?.[resource] ?? 0;
   if (storageyardResourceAmount(state, rootId, resource) >= limit) return false;
   const laborers = state.laborConfig?.laborersOf?.(root.buildingType) ?? 0;
-  if (scaleValueToPercent(root.numWorkers ?? 0, laborers).value < FULL_STAFF) return false;
+  if (scaleValueToPercent(root.numWorkers ?? 0, laborers).value < FULL_STAFF) {
+    state.destinationUnderstaffed = (state.destinationUnderstaffed ?? 0) + 1;
+    return false;
+  }
   return !((bay.subtype ?? 0) !== 0 && (bay.subtype !== resource || (bay.storedAmount ?? 0) >= BAY_CAPACITY));
 }
 
@@ -199,6 +210,44 @@ function moveCounters(state, resource, delivered) {
   if (!city?.storageSpace || !city.resourcesStored) return;
   city.storageSpace[resource] = ((city.storageSpace[resource] ?? 0) - delivered) >>> 0;
   city.resourcesStored[resource] = ((city.resourcesStored[resource] ?? 0) + delivered) >>> 0;
+}
+
+/**
+ * Pile level of a bay stock (native StorageImageLevel): the image step grows at 200, 300 and 400 goods.
+ * @param {number} amount goods in the bay
+ * @returns {number} 0 to 3
+ */
+export function storageImageLevel(amount) {
+  if (amount === BAY_CAPACITY) return 3;
+  if (amount >= 300 && amount < 400) return 2;
+  if (amount >= 200 && amount < 300) return 1;
+  return 0;
+}
+
+/**
+ * Writes the image of a bay tile into the images grid (native tileImages write of CityUndoStorageDeliver,
+ * StorageWithdraw and StorageRemoveLoads): the pile of the resource at the level of the stock, or the empty space image
+ * when the bay holds nothing. Nothing is written without the images grid or the image context of the host.
+ * @param {Object} state city state with grids.images and evolveContext.imageContext
+ * @param {Object} bay storage bay record (subtype, storedAmount, gridOffset or x and y)
+ * @param {number} resource resource id of the pile
+ * @returns {void}
+ */
+function setBayImage(state, bay, resource) {
+  const images = state.grids?.images;
+  const context = state.evolveContext?.imageContext;
+  if (!images || !context) return;
+  const index = bay.gridOffset ?? mapTileGridIndex(bay.x, bay.y, state.gridStart ?? 0);
+  const full = (bay.storedAmount ?? 0) > 0;
+  const lateResource = resource >= LATE_PILE_FIRST_RESOURCE;
+  const base = groupRuntimeId(context, !full ? GROUP_YARD_SPACE : lateResource ? GROUP_YARD_GOODS_LATE : GROUP_YARD_GOODS);
+  if (base === null) return;
+  let image = base;
+  if (full) {
+    image += (lateResource ? resource - LATE_PILE_FIRST_RESOURCE : resource - 1) * PILE_IMAGES_PER_RESOURCE
+      + storageImageLevel(bay.storedAmount);
+  }
+  images[index] = image;
 }
 
 /**
@@ -243,6 +292,7 @@ export function storageDeliver(state, buildingId, resource, amount) {
     moveCounters(state, resource, 1);
     bay.subtype = resource;
     bay.storedAmount = (((bay.storedAmount ?? 0) + 1) << 16) >> 16;
+    setBayImage(state, bay, resource);
   }
   return remaining;
 }
@@ -292,6 +342,7 @@ export function storageWithdraw(state, buildingId, resource, amount) {
       moveCounters(state, resource, -remaining);
       remaining = 0;
     }
+    setBayImage(state, bay, resource);
   } while (more);
   return remaining;
 }
@@ -349,36 +400,8 @@ export function storageRemoveLoads(state, buildingId, loads) {
       bay.storedAmount = 0;
       bay.subtype = 0;
     }
+    setBayImage(state, bay, resource);
   }
-}
-
-/**
- * Finds the nearest storage bay that accepts a resource for a cart pusher: in-use bays with road access whose yard
- * accepts the resource (native Accepts); distance is the Manhattan distance to the walker. The native search takes the
- * road network and a route-nearest tile instead; the chain from the producer is routed elsewhere in the web.
- * @param {Object} state city state with buildings and storages
- * @param {{x: number, y: number}} walker walker record fields (position)
- * @param {number} resource resource id
- * @param {number} [sourceRootId=0] root id of the walker's source yard, 0 when none
- * @returns {number} building id of the chosen storage bay, or 0 when none accepts the resource
- */
-export function findStorageDestination(state, walker, resource, sourceRootId = 0) {
-  if (resource === GOLD_RESOURCE) return 0;
-  let best = 0;
-  let bestDistance = Infinity;
-  for (let id = 1; state.buildings && id < state.buildings.length; id += 1) {
-    const building = state.buildings[id];
-    if (!building || building.state !== BuildingState.InUse) continue;
-    if (building.buildingType !== BuildingType.StorageRoom || !building.hasRoadAccess) continue;
-    if ((building.distanceFromEntry ?? 0) <= 0) continue;
-    if (!storageAccepts(state, id, resource, sourceRootId)) continue;
-    const distance = Math.abs(building.x - walker.x) + Math.abs(building.y - walker.y);
-    if (distance < bestDistance) {
-      best = id;
-      bestDistance = distance;
-    }
-  }
-  return best;
 }
 
 /**

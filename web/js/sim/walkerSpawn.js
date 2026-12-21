@@ -240,6 +240,9 @@ export function hasValidSlot(state, building, type) {
   return false;
 }
 
+/** Pixels of one tile in the walker pixel position (native WalkerCreate multiplies the tile by 15). */
+const PIXELS_PER_TILE = 15;
+
 /**
  * Creates a walker in the first unused record slot (native WalkerCreate, slot 0 is never used).
  * The record carries every WalkerField value, zero unless set here.
@@ -270,6 +273,8 @@ export function createWalkerRecord(state, fields) {
       direction: fields.direction,
       previousDirection: fields.direction,
       maxRoamLength: fields.maxRoamLength,
+      crossCountryX: fields.x * PIXELS_PER_TILE,
+      crossCountryY: fields.y * PIXELS_PER_TILE,
     });
     state.walkers[id] = record;
     if (state.grids?.tileChain) attachToTile(state.grids.tileChain, record);

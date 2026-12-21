@@ -24,8 +24,9 @@ export const SEEDED_MONUMENT_PART_COUNT = Object.freeze({
 export function seededMonumentRecordIds(state, rootId, buildingType) {
   const count = SEEDED_MONUMENT_PART_COUNT[buildingType];
   if (count === undefined) return null;
-  const ids = [];
-  for (let k = 0; k < count; k++) {
+  /* The root is the record the allocator just took (state created); the run after it must be free. */
+  const ids = [rootId];
+  for (let k = 1; k < count; k++) {
     const id = rootId + k;
     if (state.buildings[id]?.state !== BuildingState.Unused) return null;
     ids.push(id);

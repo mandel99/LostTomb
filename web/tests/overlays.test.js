@@ -120,15 +120,15 @@ test("tile overlays replace building tiles with flat pictures and keep roads and
     buildings: [],
     grids: { fertility: [0, 0, 0, 0, 45] },
   };
-  state.buildings[7] = { buildingType: 1, houseSize: 0 };
-  state.buildings[8] = { buildingType: 1, houseSize: 1 };
-  state.buildings[9] = { buildingType: OverlayBuildingType.Sphinx, houseSize: 0 };
+  state.buildings[7] = { buildingType: 1, houseSize: 0, prevPartBuildingId: 0 };
+  state.buildings[8] = { buildingType: 1, houseSize: 1, prevPartBuildingId: 0 };
+  state.buildings[9] = { buildingType: OverlayBuildingType.Sphinx, houseSize: 0, prevPartBuildingId: 0 };
   assert.equal(overlayTileImage(renderer, state, OVERLAYS.Fire, 1), 3000, "non-house buildings use the first problem picture");
   assert.ok(Array.isArray(overlayTileImage(renderer, state, OVERLAYS.Fire, 3)), "a footprint tile draws its problem parts");
   assert.equal(overlayTileImage(renderer, state, OVERLAYS.Fire, 2), null, "roads keep their image");
   assert.equal(overlayTileImage(renderer, state, OVERLAYS.Fire, 0), null, "ground without a building keeps its image");
   assert.equal(overlayTileImage(renderer, state, OVERLAYS.Fertility, 4), 2000 + fertilityHeight(45));
-  assert.equal(overlayTileImage(renderer, state, OVERLAYS.Fertility, 0), null, "no fertility keeps the image");
+  assert.deepEqual(overlayTileImage(renderer, state, OVERLAYS.Fertility, 0), [{ image: 0, dx: 0, dy: 0 }], "no fertility draws the tile's own picture at the origin");
   state.buildings[7].houseSize = 1;
   assert.equal(overlayTileImage(renderer, state, OVERLAYS.Fire, 1), 3000 + 4, "houses use the house problem picture");
   assert.ok(Array.isArray(overlayTileImage(renderer, state, OVERLAYS.Fire, 3)), "multi-tile parts draw their problem parts");

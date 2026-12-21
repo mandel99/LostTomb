@@ -2,7 +2,7 @@
  * Entertainment advisor page (AdvisorEntertainmentCoverageLive in CoverageAdvisorsLive.c): the venue rows
  * with their shows and coverage, and the entertainment advice below them.
  */
-import { panel, innerPanel, sprite, text, centred, multiline, gameText } from "../advisorPage.js";
+import { panel, innerPanel, sprite, text, centred, centredNumber, multiline, gameText, penLine } from "../advisorPage.js";
 import { coverageTextEntry } from "./educationPage.js";
 
 /** Text group of the page and the portrait image tag and offset of the entertainment advisor. */
@@ -13,6 +13,8 @@ const PANEL_HEIGHT = 19;
 const FIRST_ROW_Y = 80;
 const ROW_STEP = 24;
 const ADVICE_Y = 220;
+/** Font of the venue rows (the native small font id, the heading font of the font table). */
+const ROW_FONT = "White";
 /** Coverage text entries: zero, the low entries (tenths) and the full entry. */
 const COVERAGE = Object.freeze({ zero: 35, low: 36, full: 46 });
 /**
@@ -64,11 +66,11 @@ export async function entertainmentPage(context, data) {
     const y = FIRST_ROW_Y + index * ROW_STEP;
     const shows = row.venue === null ? city.festivalSquareShows ?? 0 : city.venueShows?.[row.venue * 2] ?? 0;
     const amount = (services[row.service] ?? 0) * row.factor;
-    nodes.push(text(40, y, t(row.label), "Small"));
-    nodes.push(centred(150, y, 100, String(services[row.service] ?? 0), "Small"));
-    nodes.push(centred(230, y, 100, String(shows), "Small"));
-    nodes.push(text(340, y, [amount, " ", t(5)], "Small"));
-    nodes.push(centred(470, y, 100, t(coverageTextEntry(coverage[index] ?? 0, COVERAGE.zero, COVERAGE.low, COVERAGE.full)), "Small"));
+    nodes.push(text(40, y, t(row.label), ROW_FONT));
+    nodes.push(centredNumber(150, y, 100, services[row.service] ?? 0, ROW_FONT));
+    nodes.push(centredNumber(230, y, 100, shows, ROW_FONT));
+    nodes.push(penLine(context, 340, y, [{ number: amount }, { text: t(5) }], ROW_FONT));
+    nodes.push(centred(470, y, 100, t(coverageTextEntry(coverage[index] ?? 0, COVERAGE.zero, COVERAGE.low, COVERAGE.full)), ROW_FONT));
   });
   nodes.push(multiline(60, ADVICE_Y, 512, t(entertainmentAdviceEntry(city))));
   return nodes;

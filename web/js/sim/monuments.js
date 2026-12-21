@@ -5,7 +5,7 @@
  * Original owners: game/platform/WindowsSimulation.c (MonumentsStep, TickStepMonuments, and the pyramid step
  * TickStepPyramids), game/monuments/* (MonumentCheckCompletionLive), game/scenario/SavedGameStateRead.c
  * (pyramidSpeedupActive is set while the speedup countdown is above zero).
- * Not ported yet: laborers and sled pullers delivering the stone, and the completion message and popup. The pyramid
+ * Not ported yet: laborers and sled pullers delivering the stone, the completion message of the finished monuments is checked by monumentCompletion.js. The pyramid
  * tick of the speedup (TickStepPyramids) is stepPyramids in simulationTick.js.
  */
 

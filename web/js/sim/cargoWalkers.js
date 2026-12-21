@@ -12,8 +12,8 @@
  * Workshop deliveries go through workshopInput.js for the cart pusher; the loaded warehouseman searches its destination
  * in warehousemanDeliveries.js. The granary warehouseman's idle search and the getter legs follow GranaryIdle,
  * GranaryGettingSourceLive and GranaryTakeFoodLive (warehouseSearch.js). The market buyer's shop and the delivery boys are in bazaar.js. Not ported yet:
- * the ferry queue, the fight and the corpse, and the laborer walkers (monument haul system). The cart pusher still picks its workshop and storage
- * room by tile distance (workshopInput.js, storage.js); its native searches are the same as the warehouseman's.
+ * the ferry queue, the fight and the corpse, and the laborer walkers (monument haul system). The cart pusher chooses its destination with the
+ * warehouseman's native search (chooseDeliveryDestination).
  *
  * Walker fields that the walker record layout does not hold yet are kept as plain properties: resourceId,
  * carriedAmount, destinationBuildingId, cartImage. They are not saved with the city.
@@ -22,14 +22,15 @@ import { BuildingState, WalkerState } from "./cityState.js";
 import { routeTick, serviceRoamTick, WalkerDirection, DIRECTION_COUNT } from "./walkers.js";
 import { buyerShop, marketTraderStock, sendBuyerHome } from "./bazaar.js";
 import { createWalkerRecord } from "./walkerSpawn.js";
-import { buildingOf, storageDeliver, findStorageDestination, storageRecordOf, STORAGE_POLICY_GET } from "./storage.js";
-import { addWorkshopInput, findWorkshopDestination } from "./workshopInput.js";
+import { buildingOf, storageDeliver, storageRecordOf, STORAGE_POLICY_GET } from "./storage.js";
+import { addWorkshopInput } from "./workshopInput.js";
 import { WalkerTypeNumber, cartImageFor, STONE_RESOURCES, walkerImageFacing } from "./walkerImages.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { BuildingType } from "./buildMenu.js";
 import {
   destinationResult, monumentDestination, industryDestination, foodDestination, storageDestination,
-  gettingDestination, requestDestination, unloadIntoBuilding, finishUnload, granaryAddResource,
+  gettingDestination, requestDestination, unloadIntoBuilding, finishUnload, granaryAddResource, chooseDeliveryDestination,
+  releasePendingDelivery, recruiterAddInput,
 } from "./warehousemanDeliveries.js";
 import {
   findYardSource, rankYardGathering, pickupAmount, withdrawFromYardChain, granaryRemoveResource, ROUTE_FINISHED,
@@ -50,6 +51,10 @@ const TRADER_EMPTY_RETURN_LENGTH = 96;
 const PRODUCER_WAIT_TICKS = 30;
 /** Ticks before a cart pusher unloads at a storage yard (UnloadReady delay). */
 const STORAGE_UNLOAD_TICKS = 10;
+/** Ticks the cart waits before unloading at a granary, workshop or recruiter (native UnloadReady delay 5). */
+const UNLOAD_TICKS = 5;
+/** Routing class of a ferry landing tile (native landRouting value 2). */
+const FERRY_ROUTING_CLASS = 2;
 /** Storage order that sends a kind out of the store (native StorageOrderEmpty). */
 const STORAGE_ORDER_EMPTY = 3;
 /** Ticks a warehouseman waits at a granary before the food is taken (native LoadAtGranary, waitTicks above 4). */
@@ -171,29 +176,44 @@ function refreshCart(state, walker) {
 }
 
 /**
- * Chooses the destination of a cart pusher at its producer (native ChooseDestination): the nearest workshop with
- * room for the producer's resource, else the nearest storage room that accepts it. Without either the walker keeps
- * waiting.
+ * Action state a cart pusher takes toward a destination building (native ChooseDestination and DeliveryFinishLive switch).
+ * @param {Object} state city state with buildings
+ * @param {number} target destination building id
+ * @returns {number} the CartPusherAction to start
+ */
+function actionToward(state, target) {
+  switch (buildingOf(state, target)?.buildingType) {
+    case BuildingType.Granary: case BuildingType.GranaryUp: return CartPusherAction.toGranary;
+    case BuildingType.StorageYard: case BuildingType.StorageRoom: case BuildingType.StorageYardUp:
+      return CartPusherAction.toStorageYard;
+    case BuildingType.Recruiter: return CartPusherAction.toRecruiter;
+    default: return CartPusherAction.toWorkshop;
+  }
+}
+
+/**
+ * Chooses the destination of a cart pusher at its producer (native ChooseDestination, which asks
+ * DeliveryChooseDestinationLive): the monument recruiter, a workshop, a storage yard, then a food granary (without and
+ * with the stop override). Without a destination the walker keeps waiting, and the wait reason is 2 when a building was
+ * skipped for lack of staff. The native removal of the route of a stopped resource without trade is not ported.
  * @param {Object} state city state with buildings and storages
  * @param {Object} walker cart pusher record
  * @returns {boolean} true when a destination was chosen
  */
 function chooseCartDestination(state, walker) {
   const producer = buildingOf(state, walker.buildingId);
-  const resource = producer?.resourceId ?? 0;
+  walker.resourceId = producer?.resourceId ?? 0;
+  state.destinationUnderstaffed = 0;
+  const target = chooseDeliveryDestination(state, walker, networkOf(state, walker));
   walker.waitTicks = 0;
-  const workshop = findWorkshopDestination(state, walker, resource);
-  const target = workshop || findStorageDestination(state, walker, resource);
   if (!target) {
-    walker.waitReason = 1;
+    walker.waitReason = state.destinationUnderstaffed !== 0 ? 2 : 1;
     walker.animationFrame = 0;
     return false;
   }
-  const storage = buildingOf(state, target);
-  walker.resourceId = resource;
-  walker.destinationBuildingId = target;
-  walker.actionState = workshop ? CartPusherAction.toWorkshop : CartPusherAction.toStorageYard;
-  setRoute(walker, storage.x, storage.y, state.gridStart);
+  const result = destinationResult(state);
+  walker.actionState = actionToward(state, target);
+  setRoute(walker, result.x, result.y, state.gridStart);
   walker.animationFrame = 0;
   return true;
 }
@@ -230,8 +250,9 @@ function pushCart(state, walker, arrivedAction, blockedAction, checkStorage) {
   if (walker.direction === WalkerDirection.arrived) {
     walker.actionState = arrivedAction;
   } else if (walker.direction === WalkerDirection.reroute) {
+    /* Native RouteEnded: the cart stands still unless its tile is a ferry landing (routing class 2). */
     clearRoute(walker);
-    walker.actionState = CartPusherAction.waiting;
+    if ((state.grids?.citizenRouting?.[walker.gridOffset] ?? 0) !== FERRY_ROUTING_CLASS) walker.actionState = CartPusherAction.waiting;
     walker.waitTicks = 0;
   } else if (walker.direction === WalkerDirection.lost) {
     if (blockedAction) {
@@ -242,7 +263,7 @@ function pushCart(state, walker, arrivedAction, blockedAction, checkStorage) {
     }
   }
   if (checkStorage) {
-    const target = buildingOf(state, walker.destinationBuildingId);
+    const target = buildingOf(state, walker.entertainmentBuildingId);
     if (!target || target.state !== BuildingState.InUse) walker.state = WalkerState.Dead;
   }
 }
@@ -261,21 +282,34 @@ function unloadReady(state, walker, delay) {
 }
 
 /**
- * Ends a delivery: the delivered amount leaves the cart and the cart walks back to its producer.
+ * Ends a delivery (native DeliveryFinishLive): the pending delivery of the destination is released; a fully delivered
+ * load sends the cart back to its source tile, else the rest of the load looks for the next destination.
  * @param {Object} state city state with buildings
  * @param {Object} walker cart pusher record (carriedAmount is updated)
  * @param {number} delivered amount the destination took
  * @returns {void}
  */
 function finishDelivery(state, walker, delivered) {
-  walker.carriedAmount = Math.max(0, (walker.carriedAmount ?? 0) - delivered);
-  const producer = buildingOf(state, walker.buildingId);
-  if (!producer) {
-    walker.state = WalkerState.Dead;
+  releasePendingDelivery(state, walker);
+  const load = walker.carriedAmount ?? 0;
+  if (delivered === load) {
+    walker.actionState = CartPusherAction.returning;
+    walker.waitTicks = 0;
+    setRoute(walker, walker.sourceX ?? walker.x, walker.sourceY ?? walker.y, state.gridStart);
+    walker.carriedAmount = 0;
     return;
   }
-  setRoute(walker, producer.x, producer.y, state.gridStart);
-  walker.actionState = CartPusherAction.returning;
+  walker.carriedAmount = load - delivered;
+  const target = chooseDeliveryDestination(state, walker, networkOf(state, walker));
+  if (!target) {
+    walker.actionState = CartPusherAction.waiting;
+    walker.waitTicks = 0;
+    return;
+  }
+  const result = destinationResult(state);
+  walker.actionState = actionToward(state, target);
+  walker.waitTicks = 0;
+  setRoute(walker, result.x, result.y, state.gridStart);
 }
 
 /**
@@ -296,20 +330,42 @@ export function updateCartPusher(state, walker) {
     case CartPusherAction.toStorageYard:
       pushCart(state, walker, CartPusherAction.atStorageYard, 0, true);
       break;
+    case CartPusherAction.toGranary:
+      pushCart(state, walker, CartPusherAction.atGranary, CartPusherAction.waiting, true);
+      break;
     case CartPusherAction.toWorkshop:
-      pushCart(state, walker, CartPusherAction.atWorkshop, 0, true);
+      pushCart(state, walker, CartPusherAction.atWorkshop, 0, false);
+      break;
+    case CartPusherAction.toRecruiter:
+      pushCart(state, walker, CartPusherAction.atRecruiter, 0, false);
       break;
     case CartPusherAction.atWorkshop:
-      if (unloadReady(state, walker, STORAGE_UNLOAD_TICKS)) {
-        const taken = addWorkshopInput(state, walker.destinationBuildingId, walker.carriedAmount ?? 0,
+      if (unloadReady(state, walker, UNLOAD_TICKS)) {
+        const taken = addWorkshopInput(state, walker.entertainmentBuildingId, walker.carriedAmount ?? 0,
           walker.resourceId ?? 0);
         finishDelivery(state, walker, taken);
       }
       walker.animationFrame = 0;
       break;
+    case CartPusherAction.atRecruiter:
+      if (unloadReady(state, walker, UNLOAD_TICKS)) {
+        const taken = recruiterAddInput(state, walker.entertainmentBuildingId, walker.carriedAmount ?? 0,
+          walker.resourceId ?? 0);
+        finishDelivery(state, walker, taken);
+      }
+      walker.animationFrame = 0;
+      break;
+    case CartPusherAction.atGranary:
+      if (unloadReady(state, walker, UNLOAD_TICKS)) {
+        const added = granaryAddResource(state, walker.entertainmentBuildingId, walker.resourceId ?? 0,
+          walker.carriedAmount ?? 0);
+        finishDelivery(state, walker, added);
+      }
+      walker.animationFrame = 0;
+      break;
     case CartPusherAction.atStorageYard:
       if (unloadReady(state, walker, STORAGE_UNLOAD_TICKS)) {
-        const stored = storageDeliver(state, walker.destinationBuildingId, walker.resourceId ?? 0,
+        const stored = storageDeliver(state, walker.entertainmentBuildingId, walker.resourceId ?? 0,
           walker.carriedAmount ?? 0);
         finishDelivery(state, walker, stored);
       }

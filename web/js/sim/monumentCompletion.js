@@ -1,0 +1,210 @@
+/**
+ * Monument completion check (native MonumentCheckCompletionLive, game/monuments/CompletionLive.c), run once per tick in the
+ * monument step. It walks the building records in id order and posts the completion message of the first monument that has
+ * reached full progress and has not announced it yet: the record's shown flag is set, the event popup is raised and the
+ * monument message (message id MonumentComplete, text phrases taken from the monument kind) is published. At most one message
+ * is posted per call. A monument that is not finished skips the rest of its part records.
+ *
+ * Progress owners: pyramids use the block count of the root and the complex temple piece search (pyramidTempleWork.js), the
+ * sun temple and the mausoleum use their progress reports, Abu Simbel and the Caesareum use seededProgressPercent, the library,
+ * the lighthouse and the four royal tombs use the percent rules of game/monuments/BaseProgress.c below.
+ *
+ * Not ported: the tomb overlay refresh (RoyalTombUpdateMap of every tomb) when a royal tomb completes; the surface refresh is
+ * requested through state.surfaceRefresh when the state has it. The percent of the tombs, the library and Abu Simbel is a
+ * double-precision product here; the native x87 control word of the process is not verified, so a rounding edge could differ.
+ * The unused message phrase slots (the native array leaves slots after the third uninitialised) stay missing.
+ */
+import { BuildingState } from "./cityState.js";
+import { BuildingType } from "./buildMenu.js";
+import { MessageId, PHRASE_MISSING, publish } from "./cityMessages.js";
+import { PyramidStyle, pyramidHasComplexTemple } from "./pyramidPlacement.js";
+import { MASTABA_PART_COUNTS, PYRAMID_PART_COUNTS } from "./pyramidPlacementData.js";
+import { pyramidMissingTemplePiece } from "./pyramidTempleWork.js";
+import { sunTempleProgress } from "./sunTempleProgress.js";
+import { mausoleumProgress } from "./mausoleumProgress.js";
+import { seededProgressPercent } from "./seededMonumentWork.js";
+import { ROYAL_TOMB_PART_COUNTS } from "./royalTombProgress.js";
+
+/** Highest building record id the check walks (exclusive; native loop bound of the building table). */
+const BUILDING_LIMIT = 4000;
+/** Percent at which a monument counts as finished. */
+const COMPLETE_PERCENT = 100;
+/** Obelisk work phase that marks a finished obelisk (pyramidWorkPhase). */
+const OBELISK_DONE_PHASE = 100;
+/** Sphinx stage that marks a finished sphinx. */
+const SPHINX_DONE_STAGE = 16;
+/** Library stage of a finished library, and the scale of one stage in percent (native libraryProgressStep). */
+const LIBRARY_DONE_STAGE = 21;
+const LIBRARY_STAGE_STEP = 0.047619047619047616;
+/** Lighthouse stage of a finished lighthouse. */
+const LIGHTHOUSE_DONE_STAGE = 9;
+/** Royal tomb percent: the parts counted per tomb size, and the stage total of one part (four stages). */
+const TOMB_PROGRESS_PARTS = Object.freeze([9, 10, 21, 31]);
+const TOMB_PART_STAGES = 4;
+/** Percent above which a royal tomb counts as full (native completedThreshold). */
+const TOMB_FULL_THRESHOLD = 99.900000000000006;
+/** Smallest serial a small royal tomb may have to announce itself (-1 is the kept serial of a completed tomb). */
+const SMALL_TOMB_MIN_SERIAL = -1;
+
+/** Text phrase of the message body per monument kind (the title is the phrase before it). */
+export const MonumentCompletionPhrase = Object.freeze({
+  pyramidByStyle: Object.freeze([555, 557, 553, 551, 559]),
+  sphinx: 561,
+  obelisk: 563,
+  sunTemple: 565,
+  library: 567,
+  abuSimbel: 569,
+  caesareum: 571,
+  lighthouse: 573,
+  mausoleum: 575,
+  smallTomb: 577,
+  mediumTomb: 579,
+  largeTomb: 581,
+  grandTomb: 583,
+});
+
+/**
+ * Percent of a royal tomb (native RoyalTombProgress): the sum of the stages of the first parts of the tomb scaled so that
+ * every part at the last stage gives 100; a value above the full threshold counts as 100.
+ * @param {Array<Object>} buildings building records
+ * @param {number} id id of any part of the tomb
+ * @param {number} sizeIndex 0 small, 1 medium, 2 large, 3 grand
+ * @returns {number} the percent, 0 to 100
+ */
+export function royalTombPercent(buildings, id, sizeIndex) {
+  const root = id - (buildings[id].subtype ?? 0);
+  const count = TOMB_PROGRESS_PARTS[sizeIndex];
+  let sum = 0;
+  for (let part = root; part < root + count; part += 1) sum += buildings[part]?.royalTombProgress ?? 0;
+  const value = (100 / (count * TOMB_PART_STAGES)) * sum;
+  return value > TOMB_FULL_THRESHOLD ? 100 : Math.trunc(value);
+}
+
+/**
+ * Percent of a library (native LibraryProgress): its stage scaled over the 21 stages, 100 at the last stage.
+ * @param {Array<Object>} buildings building records
+ * @param {number} id id of any part of the library
+ * @returns {number} the percent
+ */
+function libraryPercent(buildings, id) {
+  const stage = buildings[id - (buildings[id].subtype ?? 0)].monumentStage ?? 0;
+  return stage === LIBRARY_DONE_STAGE ? COMPLETE_PERCENT : Math.trunc(stage * LIBRARY_STAGE_STEP * 100);
+}
+
+/**
+ * Percent of a lighthouse (native LighthouseProgress): ten percent per stage from five, 100 at the last stage.
+ * @param {Array<Object>} buildings building records
+ * @param {number} id id of any part of the lighthouse
+ * @returns {number} the percent
+ */
+function lighthousePercent(buildings, id) {
+  const stage = buildings[id - (buildings[id].subtype ?? 0)].monumentStage ?? 0;
+  return stage === LIGHTHOUSE_DONE_STAGE ? COMPLETE_PERCENT : (stage * 5 + 5) * 2;
+}
+
+/**
+ * Rows of the complex monuments the check handles after the pyramid, the obelisk and the sphinx: the progress, the record
+ * property of the shown flag, the number of further records to skip (part count minus one), the phrase and the royal tomb
+ * index (-1 when the monument is no royal tomb).
+ */
+const COMPLEX_ROWS = Object.freeze({
+  [BuildingType.SunTemple]: { progress: (b, id) => sunTempleProgress(b, id).percent, flag: "complexCompletionShown", skip: 99, phrase: MonumentCompletionPhrase.sunTemple, tomb: -1 },
+  [BuildingType.Mausoleum]: { progress: (b, id) => mausoleumProgress(b, id).percent, flag: "mausoleumCompletionShown", skip: 115, phrase: MonumentCompletionPhrase.mausoleum, tomb: -1 },
+  [BuildingType.AlexandriaLibrary]: { progress: libraryPercent, flag: "complexCompletionShown", skip: 24, phrase: MonumentCompletionPhrase.library, tomb: -1 },
+  [BuildingType.Caesareum]: { progress: (b, id) => seededProgressPercent(b[id - (b[id].subtype ?? 0)]), flag: "complexCompletionShown", skip: 8, phrase: MonumentCompletionPhrase.caesareum, tomb: -1 },
+  [BuildingType.Lighthouse]: { progress: lighthousePercent, flag: "complexCompletionShown", skip: 1, phrase: MonumentCompletionPhrase.lighthouse, tomb: -1 },
+  [BuildingType.AbuSimbel]: { progress: (b, id) => seededProgressPercent(b[id - (b[id].subtype ?? 0)]), flag: "abuSimbelCompletionShown", skip: 15, phrase: MonumentCompletionPhrase.abuSimbel, tomb: -1 },
+  [BuildingType.SmallRoyalTomb]: { progress: (b, id) => royalTombPercent(b, id, 0), flag: "royalTombCompletionShown", skip: ROYAL_TOMB_PART_COUNTS[BuildingType.SmallRoyalTomb] - 1, phrase: MonumentCompletionPhrase.smallTomb, tomb: 0 },
+  [BuildingType.MediumRoyalTomb]: { progress: (b, id) => royalTombPercent(b, id, 1), flag: "royalTombCompletionShown", skip: ROYAL_TOMB_PART_COUNTS[BuildingType.MediumRoyalTomb] - 1, phrase: MonumentCompletionPhrase.mediumTomb, tomb: 1 },
+  [BuildingType.LargeRoyalTomb]: { progress: (b, id) => royalTombPercent(b, id, 2), flag: "royalTombCompletionShown", skip: ROYAL_TOMB_PART_COUNTS[BuildingType.LargeRoyalTomb] - 1, phrase: MonumentCompletionPhrase.largeTomb, tomb: 2 },
+  [BuildingType.GrandRoyalTomb]: { progress: (b, id) => royalTombPercent(b, id, 3), flag: "royalTombCompletionShown", skip: ROYAL_TOMB_PART_COUNTS[BuildingType.GrandRoyalTomb] - 1, phrase: MonumentCompletionPhrase.grandTomb, tomb: 3 },
+});
+
+/**
+ * Tells whether a pyramid is complete (native PyramidIsComplete): no blocks remain on its root, and a complex temple, when
+ * the style and size have one, has no missing piece left.
+ * @param {Object} state city state with buildings, grids and pyramidStyle
+ * @param {number} id id of a pyramid part record
+ * @returns {boolean} true when the pyramid is finished
+ */
+export function pyramidIsComplete(state, id) {
+  const part = state.buildings[id];
+  if (part.buildingType !== BuildingType.Pyramid) return false;
+  const main = state.buildings[id - (part.subtype ?? 0)];
+  if (main.monumentRemainingBlocks >= 1) return false;
+  if (!pyramidHasComplexTemple(state.pyramidStyle ?? 0, main.pyramidSizeVariant)) return true;
+  return pyramidMissingTemplePiece(state, main).tile === 0;
+}
+
+/**
+ * Posts the monument completion message (native CityMessagePost of the monument message): raises the event popup and
+ * publishes the message with the body phrase and the title phrase before it.
+ * @param {Object} state city state with cityMessages
+ * @param {number} bodyPhrase phrase id of the message body, or -1 for none
+ * @returns {void}
+ */
+function postCompletion(state, bodyPhrase) {
+  const phrases = [bodyPhrase, bodyPhrase < 0 ? PHRASE_MISSING : bodyPhrase - 1, PHRASE_MISSING];
+  state.eventPopup = 1;
+  if (state.cityMessages) publish(state, MessageId.MonumentComplete, { argument0: 4294967295, argument1: 0, phrases });
+}
+
+/**
+ * The monument completion check (native MonumentCheckCompletionLive): finds the first finished monument that has not shown
+ * its message and posts it. At most one message per call.
+ * @param {Object} state city state with buildings, city, pyramidStyle and cityMessages
+ * @returns {boolean} true when a message was posted
+ */
+export function checkMonumentCompletion(state) {
+  const buildings = state.buildings;
+  const limit = Math.min(BUILDING_LIMIT, buildings.length);
+  for (let id = 1; id < limit; id += 1) {
+    const b = buildings[id];
+    if (!b || b.state !== BuildingState.InUse) continue;
+    switch (b.buildingType) {
+      case BuildingType.Pyramid: {
+        if (pyramidIsComplete(state, id) && !b.pyramidCompletionShown) {
+          const style = (state.pyramidStyle ?? 0) - 1;
+          const phrase = style >= 0 && style < MonumentCompletionPhrase.pyramidByStyle.length
+            ? MonumentCompletionPhrase.pyramidByStyle[style] : PHRASE_MISSING;
+          b.pyramidCompletionShown = 1;
+          postCompletion(state, phrase);
+          return true;
+        }
+        const counts = state.pyramidStyle === PyramidStyle.mastaba ? MASTABA_PART_COUNTS : PYRAMID_PART_COUNTS;
+        id += (counts[b.pyramidSizeVariant] ?? 1) - 1;
+        continue;
+      }
+      case BuildingType.SmallObelisk:
+      case BuildingType.LargeObelisk:
+        if (b.pyramidWorkPhase === OBELISK_DONE_PHASE && !b.pyramidCompletionShown) {
+          b.pyramidCompletionShown = 1;
+          postCompletion(state, MonumentCompletionPhrase.obelisk);
+          return true;
+        }
+        continue;
+      case BuildingType.Sphinx: {
+        const city = state.city;
+        if (city && city.sphinxStage >= SPHINX_DONE_STAGE && !city.sphinxCompletionShown) {
+          city.sphinxCompletionShown = 1;
+          postCompletion(state, MonumentCompletionPhrase.sphinx);
+          return true;
+        }
+        continue;
+      }
+      default: {
+        const row = COMPLEX_ROWS[b.buildingType];
+        if (!row) continue;
+        const progress = row.progress(buildings, id);
+        if (progress >= COMPLETE_PERCENT && (row.tomb !== 0 || b.serialNumber >= SMALL_TOMB_MIN_SERIAL) && !b[row.flag]) {
+          if (row.tomb >= 0) state.surfaceRefresh?.(state);
+          b[row.flag] = 1;
+          postCompletion(state, row.phrase);
+          return true;
+        }
+        id += row.skip;
+      }
+    }
+  }
+  return false;
+}

@@ -20,8 +20,9 @@ const NO_NEIGHBOUR = -1;
  * @returns {number[] | null} the record ids, or null when the run is not free
  */
 export function royalTombRecordIds(state, rootId, partCount) {
-  const ids = [];
-  for (let k = 0; k < partCount; k++) {
+  /* The root is the record the allocator just took (state created); the run after it must be free. */
+  const ids = [rootId];
+  for (let k = 1; k < partCount; k++) {
     const id = rootId + k;
     if (state.buildings[id]?.state !== BuildingState.Unused) return null;
     ids.push(id);

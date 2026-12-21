@@ -38,7 +38,13 @@ function makeCity() {
       storedAmount: 0, hasRoadAccess: 1, distanceFromEntry: 1, walkerId: 0 },
   ];
   const walkers = [null, ...Array.from({ length: 9 }, () => ({ state: WalkerState.Unused }))];
-  return { buildings, walkers, highestBuildingId: 3, grids: { terrain }, gridStart: 0, orientation: 0 };
+  /* The native destination search walks the routing grid and reads the road access and road network of the buildings. */
+  const citizenRouting = new Int8Array(SIZE * SIZE).fill(-1);
+  for (let x = 2; x <= 12; x += 1) citizenRouting[ROW * SIZE + x] = 0;
+  for (const building of buildings.slice(1)) {
+    Object.assign(building, { roadAccessX: building.x, roadAccessY: building.y, roadNetworkId: 0, distanceFromEntry: 1 });
+  }
+  return { buildings, walkers, highestBuildingId: 3, grids: { terrain, citizenRouting }, gridStart: 0, orientation: 0 };
 }
 
 test("resources map to the workshop input models", () => {
@@ -91,10 +97,10 @@ test("a cart pusher at its producer chooses the workshop and unloads the load in
   walker.waitTicks = 31;
   updateCartPusher(state, walker);
   assert.equal(walker.actionState, CartPusherAction.toWorkshop);
-  assert.equal(walker.destinationBuildingId, 2);
+  assert.equal(walker.entertainmentBuildingId, 2);
   walker.actionState = CartPusherAction.atWorkshop;
   walker.waitTicks = 0;
-  for (let tick = 0; tick < 11; tick += 1) updateCartPusher(state, walker);
+  for (let tick = 0; tick < 6; tick += 1) updateCartPusher(state, walker);
   assert.equal(state.buildings[2].storedAmount, 100);
   assert.equal(walker.actionState, CartPusherAction.returning);
   assert.equal(walker.carriedAmount, 0);

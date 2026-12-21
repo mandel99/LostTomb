@@ -139,6 +139,10 @@ export const CityField = Object.freeze({
   goldIncomePreviousYear: { offset: 18348, type: ValueType.U32 },
   templeComplexBuildingId: { offset: 18220, type: ValueType.U32 },
   monumentBuildingIds: { offset: 18236, type: ValueType.I32, count: 3 },
+  monumentDefinitionIds: { offset: 18224, type: ValueType.I32, count: 3 },
+  sphinxStage: { offset: 17210, type: ValueType.I16 },
+  /* Set once the sphinx completion message was shown (static assert sphinxCompletionShown follows burialGoodsAmount, 10632). */
+  sphinxCompletionShown: { offset: 10632, type: ValueType.I32 },
   /* Labour: ten LaborCategory rows (demand, allocated, covered, buildingCount, priority; 20 bytes each). */
   laborCategories: { offset: 11052, count: 10, stride: 20, fields: {
     demand: { offset: 0, type: ValueType.I32 },
@@ -342,6 +346,8 @@ export const BuildingField = Object.freeze({
   musicianShowDays: { offset: 168, type: ValueType.U8 },
   dancerShowDays: { offset: 169, type: ValueType.U8 },
   templeUpgrade: { offset: 169, type: ValueType.U8 },
+  /** Facing of a temple complex (native industryOrientation of the orientation union: top 0, right 2, bottom 4, left 6). */
+  templeComplexOrientation: { offset: 170, type: ValueType.U8 },
   houseDevolveDelay: { offset: 132, type: ValueType.U8 },
   houseZooAccess: { offset: 134, type: ValueType.U8 },
   /* Houses: goods stock in the house union (beer, pottery, linen, jewelry) and the water and well flags of a house. */
@@ -452,6 +458,8 @@ export const WalkerField = Object.freeze({
   previousDirection: { offset: 18, type: ValueType.U8 },
   routeProgress: { offset: 60, type: ValueType.I16 },
   routeLength: { offset: 62, type: ValueType.I16 },
+  /* Ticks a cross-country walker stays raised over a building tile (native crossCountryTerrainTimer). */
+  crossCountryTerrainTimer: { offset: 64, type: ValueType.U8 },
   progressOnTile: { offset: 57, type: ValueType.I8 },
   /* Home building (WalkerRecord buildingId), wait counter and speed phase (WalkerSpeedScheduleLive). */
   buildingId: { offset: 90, type: ValueType.I16 },

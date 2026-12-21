@@ -63,7 +63,8 @@ test("a finished, ready or unsupported site is not a candidate", () => {
   assert.equal(findLaborerWork(state, walker), false);
   assert.equal(walker.state, WalkerState.Dead);
   assert.equal(haulActionFor(MonumentKind.obelisk), null);
-  assert.equal(haulActionFor(MonumentKind.sunTemple), LaborerAction.haulingToSunTemple);
+  /* The sun temple has no stone counter: its laborers fetch for the waiting mason (sunTempleWorkers.js). */
+  assert.equal(haulActionFor(MonumentKind.sunTemple), null);
 });
 
 test("a laborer leaves its camp, then finds work, when the camp is on the road", () => {
@@ -85,14 +86,17 @@ test("a laborer whose camp is no longer in use dies and frees no slot", () => {
   assert.equal(state.buildings[1].assignedWalkerCount, 1);
 });
 
-test("arrival at the site delivers one load and the laborer rests, then goes idle", () => {
+test("arrival at the sun temple hands the load to the waiting mason and the laborer rests, then goes idle", () => {
   const state = makeState({ stoneNeeded: 1000, kind: MonumentKind.sunTemple });
+  state.walkers.push(null, { id: 2, type: 81, state: WalkerState.Alive, actionState: 10, waitTicks: 5 });
   const walker = makeLaborer({
-    actionState: LaborerAction.haulingToSunTemple, entertainmentBuildingId: 2,
+    actionState: LaborerAction.haulingToSunTemple, entertainmentBuildingId: 2, leadingWalkerId: 2,
     direction: WalkerDirection.arrived,
   });
   updateLaborer(state, walker);
-  assert.equal(state.monumentSites[0].stoneDelivered, 400);
+  assert.equal(state.monumentSites[0].stoneDelivered, 0);
+  assert.equal(state.walkers[2].actionState, 11);
+  assert.equal(state.walkers[2].waitTicks, 0);
   assert.equal(walker.actionState, LaborerAction.resting);
   for (let tick = 0; tick < 43; tick += 1) updateLaborer(state, walker);
   assert.equal(walker.actionState, LaborerAction.idle);

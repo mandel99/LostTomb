@@ -8,17 +8,20 @@
  * game/monuments/PyramidWorkers.c (PyramidCarpenterWorkTick), game/walker/RecordQueries.c (MonumentWorkerResetTravel) and
  * game/walker/TargetExtensions.c (LaborerFindPriorityJob).
  *
- * Ported for the pyramid and mastaba only: the walker states of the other monument kinds (sphinx, obelisk, sun temple,
- * library, caesareum, lighthouse, royal tombs, Abu Simbel, mausoleum) belong to the mausoleum and seeded monument walkers of
- * this port, which keep their own walkers. A builder that reaches a tile of another monument kind goes home. Also not ported:
- * the complex temple branch of the job finder (PyramidAssignWorker mode 1 and the temple work step), the melee of a fighting
- * walker (no hook), the removal of a route (the route is recomputed each tick here), the walker images (no image groups
- * for the builders exist yet) and the corpse animation (a dying walker is removed at once).
+ * Ported for the pyramid, mastaba, mausoleum and sun temple (sunTempleWorkers.js): the walker states of the other monument kinds
+ * (sphinx, obelisk, library, caesareum, lighthouse, royal tombs, Abu Simbel) belong to the seeded monument walkers of this port,
+ * which keep their own walkers. A builder that reaches a tile of another monument kind goes home. Also not ported:
+ * the removal of a route (the route is recomputed each tick here). The complex temple branch is in pyramidTempleWork.js, the
+ * walker images in builderImages.js; the melee and the corpse wait are the walker combat steps of military/combat.js.
  *
  * Interim, not native: the block step is gated on the stone the laborers brought to the site
  * (the native game hands each load to the waiting mason; see pyramidStoneSleds.js).
  */
 import { BuildingState, WalkerState } from "./cityState.js";
+import { mausoleumFindWork, mausoleumWork } from "./mausoleumWorkers.js";
+import { sphinxFindWork, sphinxWalkerWorkTick } from "./sphinxWork.js";
+import { obeliskFindWork, obeliskWalkerWorkTick } from "./obeliskWork.js";
+import { sunTempleFindWork, sunTempleWork } from "./sunTempleWorkers.js";
 import { BuildingType } from "./buildMenu.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { routeTick, roamTick, WalkerDirection } from "./walkers.js";
@@ -29,6 +32,9 @@ import { advancePyramidBlock } from "./pyramidWork.js";
 import { pyramidAvailableWorkerSlot, buildPyramidRamp } from "./pyramidCrew.js";
 import { pyramidRampEntries } from "./pyramidRampTable.js";
 import { PYRAMID_ENTRY_ENTRIES, MASTABA_ENTRY_ENTRIES } from "./pyramidEntranceTables.js";
+import { meleeTick, corpseWaitTick } from "./military/combat.js";
+import { refreshBuilderImage, BuilderKind } from "./builderImages.js";
+import { claimMissingTemplePiece, pyramidTempleWork } from "./pyramidTempleWork.js";
 import { beginMonumentTravel, advanceMonumentTravel, snapMonumentWalkerToTarget, MonumentWalkMode } from "./monumentTravel.js";
 import {
   WorkerType, CarpenterAction, BricklayerAction, StonemasonAction,
@@ -41,6 +47,8 @@ const Motion = Object.freeze({ dying: 4, fighting: 5, onFerry: 6, waitingForFerr
 const MONUMENT_SITE_TERRAIN = 1 << 28;
 /** Ticks of the animation frame cycle of the builders. */
 const FRAME_COUNT = 12;
+/** Ticks a carpenter waits after a mausoleum step before it looks for work again (native MausoleumRest). */
+const MAUSOLEUM_REST_TICKS = 10;
 /** Largest roam of a builder before it goes home. */
 const MAX_ROAM = 512;
 /** Radius of the road search around the home when the roam ends. */
@@ -180,6 +188,7 @@ export function assignPyramidWorker(state, walker, mode) {
         return part;
       }
     }
+    if (mode === 1 && claimMissingTemplePiece(state, walker, root) !== 0) return root;
     root += pyramidPartCount(style, b.pyramidSizeVariant);
   }
   return 0;
@@ -193,8 +202,35 @@ export function assignPyramidWorker(state, walker, mode) {
  * @returns {number} the claimed part id, or 0
  */
 export function findStonemasonJob(state, walker) {
-  if ((state.pyramidStyle ?? 0) === PyramidStyle.mastaba) return 0;
-  return assignPyramidWorker(state, walker, 1);
+  const pyramid = (state.pyramidStyle ?? 0) === PyramidStyle.mastaba ? 0 : assignPyramidWorker(state, walker, 1);
+  if (pyramid !== 0) return pyramid;
+  const sphinx = sphinxFindWork(state, walker);
+  if (sphinx !== 0) return sphinx;
+  const obelisk = obeliskFindWork(state, walker);
+  if (obelisk !== 0) return obelisk;
+  /* Native LaborerFindPriorityJob order: pyramid, sphinx, obelisk, sun temple, library, Abu Simbel, lighthouse, tombs, caesareum, mausoleum. */
+  const sunTemple = sunTempleFindWork(state, walker);
+  if (sunTemple !== 0) return sunTemple;
+  return mausoleumFindWork(state, walker);
+}
+
+/**
+ * The job finder of the carpenter (native LaborerFindMonumentJob): the ramp job of a pyramid first, then the mausoleum.
+ * @param {Object} state city state
+ * @param {Object} walker carpenter record
+ * @returns {number} the claimed part id, or 0 when there is no job
+ */
+export function findCarpenterJob(state, walker) {
+  const ramp = findPyramidRampJob(state, walker);
+  if (ramp !== 0) return ramp;
+  const sphinx = sphinxFindWork(state, walker);
+  if (sphinx !== 0) return sphinx;
+  const obelisk = obeliskFindWork(state, walker);
+  if (obelisk !== 0) return obelisk;
+  /* Native LaborerFindMonumentJob order: ramp, sphinx, obelisk, caesareum, lighthouse, sun temple, library, Abu Simbel, mausoleum. */
+  const sunTemple = sunTempleFindWork(state, walker);
+  if (sunTemple !== 0) return sunTemple;
+  return mausoleumFindWork(state, walker);
 }
 
 /**
@@ -407,7 +443,10 @@ function isPyramidSiteTile(state, walker, gridOffset) {
  * @returns {void}
  */
 function dyingBuilder(state, walker) {
-  endBuilder(state, walker);
+  corpseWaitTick(state, walker);
+  if (walker.state !== WalkerState.Dead) return;
+  const guild = state.buildings[walker.buildingId];
+  if (guild) guild.assignedWalkerCount = Math.max(0, (guild.assignedWalkerCount ?? 0) - 1);
 }
 
 /**
@@ -420,6 +459,7 @@ function dyingBuilder(state, walker) {
 export function updateStonemasonWalker(state, walker) {
   const home = startBuilderTick(state, walker, BuildingType.StonemasonsGuild);
   if (!home) return;
+  let started = false;
   walker.isGhost = 0;
   if (walker.monumentWalkMode > 0) {
     const monument = state.buildings[walker.monumentToBuilding];
@@ -430,7 +470,7 @@ export function updateStonemasonWalker(state, walker) {
   }
   switch (walker.actionState) {
     case Motion.dying: dyingBuilder(state, walker); break;
-    case Motion.fighting: break;
+    case Motion.fighting: meleeTick(state, walker); break;
     case Motion.onFerry: break;
     case Motion.waitingForFerry: waitForFerry(state, walker, StonemasonAction.roaming); break;
     case StonemasonAction.roaming:
@@ -441,7 +481,7 @@ export function updateStonemasonWalker(state, walker) {
       break;
     case StonemasonAction.goingToSite: stonemasonGoToSite(state, walker); break;
     case StonemasonAction.waiting: stonemasonWait(state, walker); break;
-    case StonemasonAction.working: stonemasonWork(state, walker, home); break;
+    case StonemasonAction.working: started = stonemasonWork(state, walker, home); break;
     case StonemasonAction.goingHome: stonemasonGoHome(state, walker, home); break;
     case StonemasonAction.onRamp:
       walkOnPyramidRamp(state, walker, RAMP_MODE_MASON, StonemasonAction.goingHome, StonemasonAction.selectingPiece);
@@ -459,6 +499,17 @@ export function updateStonemasonWalker(state, walker) {
       break;
     default: break;
   }
+  refreshBuilderImage(state, walker, BuilderKind.stonemason, started);
+}
+
+/**
+ * Tells whether a building type is a sphinx or an obelisk, the sites a carpenter or stone mason reaches in the working state
+ * (native StonemasonArrivalState and CarpenterGoToSite work-site types).
+ * @param {number} type building type
+ * @returns {boolean} true for the sphinx and both obelisks
+ */
+function isSphinxOrObelisk(type) {
+  return type === BuildingType.Sphinx || type === BuildingType.SmallObelisk || type === BuildingType.LargeObelisk;
 }
 
 /**
@@ -478,6 +529,16 @@ function stonemasonGoToSite(state, walker) {
       if (state.buildings[tile].buildingType === BuildingType.Pyramid) {
         walker.actionState = StonemasonAction.onRamp;
         resetMonumentTravel(state, walker);
+      } else if (state.buildings[tile].buildingType === BuildingType.Mausoleum) {
+        walker.actionState = StonemasonAction.waiting;
+        walker.waitTicks = 0;
+      } else if (state.buildings[tile].buildingType === BuildingType.SunTemple) {
+        /* Native StonemasonArrivalState: the main part works at once, every other part waits for the load. */
+        walker.actionState = state.buildings[tile].subtype !== 0 ? StonemasonAction.waiting : StonemasonAction.working;
+        walker.waitTicks = 0;
+      } else if (isSphinxOrObelisk(state.buildings[tile].buildingType)) {
+        walker.actionState = StonemasonAction.working;
+        walker.waitTicks = 0;
       } else {
         walker.actionState = StonemasonAction.goingHome;
       }
@@ -524,6 +585,10 @@ function stonemasonWait(state, walker) {
     }
     return;
   }
+  if (site && (site.buildingType === BuildingType.Mausoleum || site.buildingType === BuildingType.SunTemple)) {
+    if (walker.id !== site.monumentWorkerId) walker.actionState = StonemasonAction.goingHome;
+    return;
+  }
   walker.actionState = StonemasonAction.roaming;
   walker.waitTicks = 0;
 }
@@ -533,26 +598,45 @@ function stonemasonWait(state, walker) {
  * @param {Object} state city state
  * @param {Object} walker stone mason record
  * @param {Object} home guild record
- * @returns {void}
+ * @returns {boolean} true when the pyramid work phase began in this step (native `started`, read by the image)
  */
 function stonemasonWork(state, walker, home) {
   const tile = state.grids.buildingIds[walker.destinationGridOffset];
   if (tile === 0) {
-    if (isPyramidSiteTile(state, walker, walker.destinationGridOffset)) walker.actionState = StonemasonAction.goingHome;
-    else {
+    if (isPyramidSiteTile(state, walker, walker.destinationGridOffset)) {
+      pyramidTempleWork(state, walker.entertainmentBuildingId, walker, StonemasonAction.goingHome);
+    } else {
       walker.actionState = StonemasonAction.roaming;
       walker.waitTicks = 0;
     }
-    return;
+    return false;
   }
   const site = state.buildings[tile];
   if (site.buildingType === BuildingType.Pyramid) {
+    const started = site.pyramidWorkPhase === 0;
     pyramidBlockWorkTick(state, tile, walker);
-    return;
+    return started;
+  }
+  if (site.buildingType === BuildingType.Sphinx) {
+    sphinxWalkerWorkTick(state, walker, StonemasonAction.goingHome);
+    return false;
+  }
+  if (site.buildingType === BuildingType.SmallObelisk || site.buildingType === BuildingType.LargeObelisk) {
+    obeliskWalkerWorkTick(state, tile, walker, StonemasonAction.goingHome);
+    return false;
+  }
+  if (site.buildingType === BuildingType.Mausoleum) {
+    mausoleumWork(state, tile, walker, StonemasonAction.goingHome);
+    return false;
+  }
+  if (site.buildingType === BuildingType.SunTemple) {
+    sunTempleWork(state, tile, walker, StonemasonAction.goingHome);
+    return false;
   }
   walker.actionState = StonemasonAction.goingHome;
   walker.destinationX = home.roadAccessX;
   walker.destinationY = home.roadAccessY;
+  return false;
 }
 
 /**
@@ -581,10 +665,11 @@ function stonemasonGoHome(state, walker, home) {
 export function updateBricklayerWalker(state, walker) {
   const home = startBuilderTick(state, walker, BuildingType.BricklayersGuild);
   if (!home) return;
+  let started = false;
   walker.terrainUsage = 1;
   switch (walker.actionState) {
     case Motion.dying: dyingBuilder(state, walker); break;
-    case Motion.fighting: break;
+    case Motion.fighting: meleeTick(state, walker); break;
     case Motion.onFerry: break;
     case Motion.waitingForFerry: waitForFerry(state, walker, BricklayerAction.roaming); break;
     case BricklayerAction.roaming:
@@ -612,7 +697,7 @@ export function updateBricklayerWalker(state, walker) {
         walker.monumentWalkMode = 0;
       }
       break;
-    case BricklayerAction.working: bricklayerWork(state, walker, home); break;
+    case BricklayerAction.working: started = bricklayerWork(state, walker, home); break;
     case BricklayerAction.onRamp:
       walkOnPyramidRamp(state, walker, RAMP_MODE_MASON, BricklayerAction.goingHome, BricklayerAction.selectingPiece);
       break;
@@ -628,6 +713,7 @@ export function updateBricklayerWalker(state, walker) {
       break;
     default: break;
   }
+  refreshBuilderImage(state, walker, BuilderKind.bricklayer, started);
 }
 
 /**
@@ -670,30 +756,33 @@ function bricklayerGoToSite(state, walker) {
  * @param {Object} state city state
  * @param {Object} walker bricklayer record
  * @param {Object} home guild record
- * @returns {void}
+ * @returns {boolean} true when the pyramid work phase began in this step (native `started`, read by the image)
  */
 function bricklayerWork(state, walker, home) {
   const tile = state.grids.buildingIds[walker.destinationGridOffset];
   if (tile === 0) {
-    if (isPyramidSiteTile(state, walker, walker.destinationGridOffset)) walker.actionState = BricklayerAction.goingHome;
-    else {
+    if (isPyramidSiteTile(state, walker, walker.destinationGridOffset)) {
+      pyramidTempleWork(state, walker.entertainmentBuildingId, walker, BricklayerAction.goingHome);
+    } else {
       walker.actionState = BricklayerAction.roaming;
       walker.waitTicks = 0;
     }
-    return;
+    return false;
   }
   if (home.state !== BuildingState.InUse) {
     walker.state = WalkerState.Dead;
-    return;
+    return false;
   }
   const site = state.buildings[tile];
   if (site.buildingType === BuildingType.Pyramid) {
+    const started = site.pyramidWorkPhase === 0;
     pyramidBlockWorkTick(state, tile, walker);
-    return;
+    return started;
   }
   walker.actionState = BricklayerAction.goingHome;
   walker.destinationX = home.roadAccessX;
   walker.destinationY = home.roadAccessY;
+  return false;
 }
 
 /**
@@ -709,7 +798,10 @@ export function updateCarpenterWalker(state, walker) {
   walker.terrainUsage = 1;
   switch (walker.actionState) {
     case Motion.dying: dyingBuilder(state, walker); break;
-    case Motion.fighting: walker.isGhost = 0; break;
+    case Motion.fighting:
+      walker.isGhost = 0;
+      meleeTick(state, walker);
+      break;
     case Motion.onFerry: break;
     case Motion.waitingForFerry: waitForFerry(state, walker, CarpenterAction.roaming); break;
     case CarpenterAction.roaming: carpenterLookForJob(state, walker, home); break;
@@ -723,6 +815,7 @@ export function updateCarpenterWalker(state, walker) {
       break;
     default: break;
   }
+  refreshBuilderImage(state, walker, BuilderKind.carpenter, false);
 }
 
 /**
@@ -740,7 +833,7 @@ function carpenterLookForJob(state, walker, home) {
   }
   walker.waitTicks += 1;
   if (walker.waitTicks > (state.rng.advance().random1_15Bit % TASK_WAIT_SPREAD) + TASK_WAIT_BASE) {
-    if (findPyramidRampJob(state, walker)) {
+    if (findCarpenterJob(state, walker)) {
       walker.actionState = CarpenterAction.goingToSite;
       walker.roamLength = 0;
     }
@@ -777,12 +870,21 @@ function carpenterLookForJob(state, walker, home) {
 function carpenterGoToSite(state, walker) {
   const tile = state.grids.buildingIds[walker.destinationGridOffset];
   walker.isGhost = 0;
-  walker.terrainUsage = 3;
+  const walkSite = tile !== 0 && (state.buildings[tile].buildingType === BuildingType.Mausoleum
+    || state.buildings[tile].buildingType === BuildingType.SunTemple);
+  walker.terrainUsage = walkSite ? 7 : 3;
   moveToDestination(state, walker);
   if (walker.direction === WalkerDirection.arrived) {
     if (tile && state.buildings[tile].buildingType === BuildingType.Pyramid) {
       walker.actionState = CarpenterAction.onRamp;
       resetMonumentTravel(state, walker);
+    } else if (tile && (state.buildings[tile].buildingType === BuildingType.Mausoleum
+      || state.buildings[tile].buildingType === BuildingType.SunTemple)) {
+      walker.actionState = CarpenterAction.working;
+      walker.waitTicks = 0;
+    } else if (tile && isSphinxOrObelisk(state.buildings[tile].buildingType)) {
+      walker.actionState = CarpenterAction.working;
+      walker.waitTicks = 0;
     } else {
       walker.actionState = CarpenterAction.headingHome;
     }
@@ -813,6 +915,23 @@ function carpenterWork(state, walker, home) {
   }
   if (state.buildings[tile].buildingType === BuildingType.Pyramid) {
     carpenterWorkTick(state, tile, walker);
+    return;
+  }
+  if (state.buildings[tile].buildingType === BuildingType.Mausoleum) {
+    mausoleumWork(state, tile, walker, CarpenterAction.roaming);
+    if (walker.actionState === CarpenterAction.roaming) walker.waitTicks = MAUSOLEUM_REST_TICKS;
+    return;
+  }
+  if (state.buildings[tile].buildingType === BuildingType.SunTemple) {
+    sunTempleWork(state, tile, walker, CarpenterAction.headingHome);
+    return;
+  }
+  if (state.buildings[tile].buildingType === BuildingType.Sphinx) {
+    sphinxWalkerWorkTick(state, walker, CarpenterAction.headingHome);
+    return;
+  }
+  if (state.buildings[tile].buildingType === BuildingType.SmallObelisk || state.buildings[tile].buildingType === BuildingType.LargeObelisk) {
+    obeliskWalkerWorkTick(state, tile, walker, CarpenterAction.headingHome);
     return;
   }
   walker.actionState = CarpenterAction.headingHome;

@@ -11,6 +11,8 @@ import { MINIMAP_TYPE_IMAGES } from "./minimapData.js";
 import { buildingTypeOverlayTileIndex } from "./overlays.js";
 
 /** Native terrain bits that TerrainFlag does not name (game/map/TerrainFlags.h), as bit shifts. */
+/** Smallest map image value that counts as a valid tile for the projection extents (CityValidImageGridMinimum). */
+const VALID_IMAGE_MINIMUM = 6;
 const Bit = Object.freeze({
   shrub: 1 << 4,
   outsideMap: 1 << 19,
@@ -248,21 +250,24 @@ export class Minimap {
    *   map index per projected cell (-1 when empty) and the extent of the projected map
    */
   #projection(orientation, terrain) {
-    if (this.#cache && this.#cache.orientation === orientation && this.#cache.terrain === terrain) return this.#cache;
+    const images = this.renderer.images ?? null;
+    if (this.#cache && this.#cache.orientation === orientation && this.#cache.terrain === terrain && this.#cache.images === images) return this.#cache;
     const cells = new Int32Array(PROJECTION_ROWS * PROJECTION_COLUMNS).fill(-1);
     let minRow = Infinity, maxRow = -Infinity, minColumn = Infinity, maxColumn = -Infinity;
     for (let y = 0; y < MAP_SIDE; y++) {
       for (let x = 0; x < MAP_SIDE; x++) {
         const cell = projectedCell(x, y, orientation);
         cells[cell.row * PROJECTION_COLUMNS + cell.column] = gridIndex(x, y);
-        if (terrain && (terrain[gridIndex(x, y)] & Bit.outsideMap)) continue;
+        // Native CityViewCalculateLookup: a cell counts for the extents when its map image is a valid image (at least 6).
+        if (images && images[gridIndex(x, y)] < VALID_IMAGE_MINIMUM) continue;
+        if (!images && terrain && (terrain[gridIndex(x, y)] & Bit.outsideMap)) continue;
         minRow = Math.min(minRow, cell.row);
         maxRow = Math.max(maxRow, cell.row);
         minColumn = Math.min(minColumn, cell.column);
         maxColumn = Math.max(maxColumn, cell.column);
       }
     }
-    this.#cache = { orientation, terrain, cells, minRow, maxRow, minColumn, maxColumn };
+    this.#cache = { orientation, terrain, images, cells, minRow, maxRow, minColumn, maxColumn };
     return this.#cache;
   }
 

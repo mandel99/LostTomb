@@ -2,7 +2,7 @@
 // routing grid (js/sim/routingGrids.js buildWallRouting).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { routeFirstDirection, WalkerDirection } from "../js/sim/walkers.js";
+import { routeFirstDirection, RouteKind, WalkerDirection } from "../js/sim/walkers.js";
 import { citizenRouteEnterable, buildWallRouting } from "../js/sim/routingGrids.js";
 import { MAP_SIDE } from "../js/render/cityGeometry.js";
 
@@ -35,13 +35,14 @@ test("citizen enterability follows the native class rules", () => {
   assert.equal(citizenRouteEnterable(-4, 0), false);
 });
 
-test("citizen route search steps orthogonally only", () => {
+test("citizen route fill is orthogonal; the road usage builds orthogonal steps, the any usage may cut a corner", () => {
   const start = 10 * MAP_SIDE + 10;
   const target = 11 * MAP_SIDE + 11;
   const diagonalOnly = gridsWithOpen([start, target], 0);
   assert.equal(routeFirstDirection(diagonalOnly, start, target), -1);
-  const around = gridsWithOpen([start, start + 1, start + 1 + MAP_SIDE, target], 0);
-  assert.equal(routeFirstDirection(around, start, target), WalkerDirection.right);
+  const around = gridsWithOpen([start, start + 1, start + MAP_SIDE + 1, target], 0);
+  assert.equal(routeFirstDirection(around, start, target, RouteKind.road), WalkerDirection.right);
+  assert.equal(routeFirstDirection(around, start, target, RouteKind.citizen), WalkerDirection.bottomRight);
 });
 
 test("citizen route search passes rubble of class -1 and refuses blocked tiles", () => {

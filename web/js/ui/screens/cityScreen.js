@@ -37,6 +37,7 @@ import {
   openDisplayOptions, openSoundOptions, openSpeedOptions, openDifficultyOptions, openGameOptions,
 } from "../optionsDialogs.js";
 import { confirmQuit } from "../popups.js";
+import { loadSavedMonumentLibraries } from "../../sim/monumentLibraries.js";
 import { openAdvisors, Advisor } from "../advisors/advisorWindow.js";
 import { openBuildingInfo, openTerrainInfo } from "../buildingInfo/buildingInfoWindow.js";
 import { openEmpire } from "../empire/empireWindow.js";
@@ -44,7 +45,7 @@ import { openMessageList } from "../messages/messageList.js";
 import { openMessage } from "../messages/messageDialog.js";
 import { loadMessageQueue, processQueue } from "../../sim/cityMessages.js";
 import { milestonesFromSave } from "../../sim/migration.js";
-import { drawOverlay, overlayDrawsAllTiles, overlayTileImage, OVERLAYS } from "../../render/overlays.js";
+import { drawOverlayColumnAt, overlayDrawsAllTiles, overlayTileImage, OVERLAYS } from "../../render/overlays.js";
 import { openOverlayMenu } from "../city/overlayMenu.js";
 import { saveSettings } from "../../core/settings.js";
 import { buildCityChrome } from "../city/cityChrome.js";
@@ -484,6 +485,7 @@ export const cityScreen = {
           this.chrome.setOverlayCaption(overlay);
           this.map.overlayAllTiles = overlayDrawsAllTiles(overlay);
           this.map.overlayTile = overlay === OVERLAYS.None ? null : (renderer, index) => overlayTileImage(renderer, state, overlay, index);
+          this.map.overlayColumn = overlay === OVERLAYS.None ? null : (renderer, index) => drawOverlayColumnAt(renderer, state, overlay, { houseModels: state.houseModels }, index);
           this.redraw();
         });
         case "rotate": return rotateCityView(this.map, parameter, () => this.redraw(), () => refreshRotatedImages(context, state, this.map, this.map.orientation));
@@ -549,6 +551,11 @@ export const cityScreen = {
       if (id !== 0) drawMonumentStages(renderer, { registry: state.monumentAnimation, style: state.pyramidStyle, mausoleumSize: state.mausoleumSize ?? 0, buildings: state.buildings, partId: id }, state.buildings?.[id], x, y);
     };
     state.evolveContext = { imageContext: context };
+    // Swapped sprite library slots (sphinx stages, obelisk stages) drop the decoded pictures of the slot's image ids.
+    state.spriteSlotContext = context;
+    context.onSpriteSlotChanged = (first, last) => this.map.invalidateImages(first, last);
+    // A saved sphinx and the saved obelisks show their stage libraries (native ConstructionPlaceSphinx / ObeliskUpdateImage at load).
+    loadSavedMonumentLibraries(context, state);
     state.lifecycleContext = { ...context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) };
     this.minimap = new Minimap(this.chrome.minimap, this.map);
     this.minimap.attach(context, state.buildings, () => this.redraw?.());
@@ -556,15 +563,14 @@ export const cityScreen = {
     this.redraw = startMapView(canvas, this.map, this.minimap, controller.signal, construction);
     // "Go to site of event" in a message dialog centres the view on the event tile.
     context.goToTile = (tile) => { this.map.setCamera(tile.x, tile.y); this.redraw(); };
-    // The row passes of the renderer draw the walkers in the native order (bases, walkers, animations, walkers); an
-    // overlay keeps the walkers after its picture, and any walker off the tile chain is drawn by the final pass.
+    // The row passes of the renderer draw the walkers in the native order (bases, walkers, animations, walkers; with an
+    // overlay: walkers, tops and columns, animations), and any walker off the tile chain is drawn by the final pass.
     const drawnWalkers = new Set();
     const walkerBases = new Map();
     this.map.tileWalkers = (ctx, renderer, tile) => {
-      if (this.overlay === OVERLAYS.None) drawTileWalkers(ctx, renderer, state, tile, walkerBases, drawnWalkers);
+      drawTileWalkers(ctx, renderer, state, tile, walkerBases, drawnWalkers);
     };
     this.map.walkerPass = (ctx, renderer) => {
-      if (this.overlay !== OVERLAYS.None) drawOverlay(ctx, renderer, state, this.overlay, { houseModels: state.houseModels });
       drawWalkers(ctx, renderer, state, drawnWalkers);
       drawnWalkers.clear();
       walkerBases.clear();

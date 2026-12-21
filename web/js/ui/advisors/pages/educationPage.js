@@ -2,7 +2,7 @@
  * Education advisor page (AdvisorEducationCoverageLive in CoverageAdvisorsLive.c): the school and library
  * service rows with their coverage, and the education advice below them.
  */
-import { panel, innerPanel, sprite, text, centred, multiline, gameText } from "../advisorPage.js";
+import { panel, innerPanel, sprite, text, centred, centredNumber, multiline, gameText, penLine } from "../advisorPage.js";
 
 /** Text group of the page and the portrait image tag and offset of the education advisor. */
 const TEXTS = 57;
@@ -17,6 +17,8 @@ const ROWS = Object.freeze([
 const FIRST_ROW_Y = 105;
 const ROW_STEP = 20;
 const ADVICE_Y = 180;
+/** Font of the service rows (the native small font id, the heading font of the font table). */
+const ROW_FONT = "White";
 /** Coverage text entries: zero, the low entries (tenths) and the full entry. */
 const COVERAGE = Object.freeze({ zero: 7, low: 8, full: 18 });
 
@@ -64,10 +66,10 @@ export async function educationPage(context, data) {
   ROWS.forEach((row, index) => {
     const y = FIRST_ROW_Y + index * ROW_STEP;
     const amount = (services[row.service] ?? 0) * row.factor;
-    nodes.push(text(40, y, t(row.label), "Small"));
-    nodes.push(centred(150, y, 100, String(services[row.service] ?? 0), "Small"));
-    nodes.push(text(280, y, [amount, " ", t(row.amountLabel)], "Small"));
-    nodes.push(centred(420, y, 200, t(coverageTextEntry(coverage[row.coverage] ?? 0, COVERAGE.zero, COVERAGE.low, COVERAGE.full)), "Small"));
+    nodes.push(text(40, y, t(row.label), ROW_FONT));
+    nodes.push(centredNumber(150, y, 100, services[row.service] ?? 0, ROW_FONT));
+    nodes.push(penLine(context, 280, y, [{ number: amount }, { text: t(row.amountLabel) }], ROW_FONT));
+    nodes.push(centred(420, y, 200, t(coverageTextEntry(coverage[row.coverage] ?? 0, COVERAGE.zero, COVERAGE.low, COVERAGE.full)), ROW_FONT));
   });
   nodes.push(multiline(60, ADVICE_Y, 512, t(educationAdviceEntry(city, coverage))));
   return nodes;

@@ -1,13 +1,14 @@
-// Tests for the mausoleum walkers (js/sim/mausoleumWorkers.js): a laborer raises a single part from stage 0 to ground,
-// and a stonemason lays a block subtile only after a sandstone load is stored in a yard (native MausoleumWalkerWorkTick
-// with the material taken from the storage yards).
+// Tests for the mausoleum work of the native walkers (js/sim/mausoleumWorkers.js): the finder claims parts like the native
+// MausoleumCheckWorkForWalker, a stonemason's block work needs a laborer's sandstone load, and the work step releases the walker.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 import { BuildingType, ResourceId } from "../js/sim/buildMenu.js";
 import { MAUSOLEUM_PART_COUNT, MAUSOLEUM_PART_ROWS } from "../js/sim/mausoleumParts.js";
-import { mausoleumBlockOffset, mausoleumNextSubtile, mausoleumPartKind } from "../js/sim/mausoleumProgress.js";
-import { updateMausoleumWalker, mausoleumWorkNeeds } from "../js/sim/mausoleumWorkers.js";
+import { MausoleumFlag, mausoleumBlockOffset, mausoleumNextSubtile, mausoleumPartKind } from "../js/sim/mausoleumProgress.js";
+import {
+  mausoleumCheckWork, mausoleumFindWork, mausoleumWork, mausoleumWorkerActive,
+} from "../js/sim/mausoleumWorkers.js";
 import { SledWalkerType } from "../js/sim/sledWalkers.js";
 import { addNativeYard } from "./storageFixture.js";
 
@@ -15,10 +16,16 @@ const ROOT = 1;
 const CAMP = 118;
 const YARD = 119;
 const LABORER = SledWalkerType.laborer;
+const CARPENTER = 79;
 const STONEMASON = 81;
+const GOING_TO_SITE = 9;
+const MASON_WAITING = 10;
+const LABORER_GOING_TO_STORAGE = 15;
+const LABORER_RETURNING_TO_MAUSOLEUM = 27;
 
 /**
- * Builds a city with one placed mausoleum (116 part records from ROOT), a work camp, a stonemason guild and a yard.
+ * Builds a city with one placed mausoleum (116 part records from ROOT, each on its own tile), a work camp and a yard that
+ * holds one load of sandstone.
  * @returns {{buildings: Array<Object>, walkers: Array<Object>}} the fixture state
  */
 function mausoleumCity() {
@@ -26,106 +33,140 @@ function mausoleumCity() {
   for (let k = 0; k < MAUSOLEUM_PART_COUNT; k++) {
     buildings[ROOT + k] = {
       id: ROOT + k, state: BuildingState.InUse, buildingType: BuildingType.Mausoleum, subtype: k,
-      monumentStage: 0, complexProgressFlags: 0, nextPartBuildingId: k + 1 < MAUSOLEUM_PART_COUNT ? ROOT + k + 1 : 0,
+      monumentStage: 0, complexProgressFlags: 0, x: 10 + k, y: 20, gridOffset: 1000 + k,
+      nextPartBuildingId: k + 1 < MAUSOLEUM_PART_COUNT ? ROOT + k + 1 : 0,
     };
   }
   buildings[CAMP] = { id: CAMP, state: BuildingState.InUse, buildingType: BuildingType.WorkCamp };
-  const state = { buildings, walkers: [null], city: { resourcesStored: new Array(36).fill(0), storageSpace: new Array(36).fill(0) } };
-  addNativeYard(state, YARD, {}, [{ resource: ResourceId.Sandstone, amount: 0 }]);
+  const state = { buildings, walkers: [null], gridStart: 0, city: { resourcesStored: new Array(36).fill(0), storageSpace: new Array(36).fill(0) } };
+  addNativeYard(state, YARD, { x: 5, y: 5, roadAccessX: 5, roadAccessY: 6 }, [{ resource: ResourceId.Sandstone, amount: 800 }]);
+  state.storages = [null, { buildingId: YARD, inUse: true, resourceState: {} }];
   return state;
 }
 
 /**
- * Creates a walker record of the given type that belongs to a home and works the mausoleum root.
+ * Adds a walker of the given type that belongs to a home.
  * @param {{walkers: Array<Object>}} state fixture state
  * @param {number} type walker type id
- * @param {number} home home building id
  * @returns {Object} the walker record
  */
-function addWalker(state, type, home) {
-  const walker = {
-    id: state.walkers.length, type, state: WalkerState.Alive, buildingId: home, mausoleumRoot: ROOT,
-    targetBuildingId: 0, travelling: false, waitTicks: 0, stoneLoaded: false, actionState: 0,
-  };
+function addWalker(state, type) {
+  const walker = { id: state.walkers.length, type, state: WalkerState.Alive, buildingId: CAMP, actionState: 8, waitTicks: 0, leadingWalkerId: 0 };
   state.walkers.push(walker);
   return walker;
 }
 
 /**
- * Runs walker ticks, skipping the route: the walker is treated as arrived after its claim.
- * @param {{buildings: Array<Object>, walkers: Array<Object>}} state fixture state
- * @param {Object} walker walker record
- * @param {number} ticks number of ticks to run
- * @returns {void}
- */
-function runWork(state, walker, ticks) {
-  for (let t = 0; t < ticks; t++) {
-    if (walker.state !== WalkerState.Alive) return;
-    if (walker.targetBuildingId !== 0) walker.travelling = false;
-    updateMausoleumWalker(state, walker);
-  }
-}
-
-/**
- * First single part (kinds 4 to 10 or 12) of the table, as a part index.
+ * First single part (kinds 4 to 10) of the table, as a part index.
  * @returns {number} part index
  */
 function singlePartIndex() {
   for (let part = 0; part < MAUSOLEUM_PART_COUNT; part++) {
     const kind = mausoleumPartKind(part);
-    if (kind >= 4 && kind <= 10) return part;
+    if (kind >= 4 && kind <= 10 && (MAUSOLEUM_PART_ROWS[part][3] & 3840) === 0) return part;
   }
   return -1;
 }
 
 /**
- * First part that carries a block with a free subtile (block bits in its kind), as a part index.
+ * First part that carries a block with a free subtile, as a part index.
  * @returns {number} part index, or -1 when the table has none
  */
 function blockPartIndex() {
-  for (let part = 0; part < MAUSOLEUM_PART_COUNT; part++) {
+  for (let part = 4; part < MAUSOLEUM_PART_COUNT; part++) {
     const kind = MAUSOLEUM_PART_ROWS[part][3];
-    if (mausoleumBlockOffset(kind) >= 0 && mausoleumNextSubtile(kind, 0) !== 0) return part;
+    if (mausoleumBlockOffset(kind) >= 0 && mausoleumNextSubtile(kind, 0) !== 0 && (kind & 255) > 3) return part;
   }
   return -1;
 }
 
-test("a laborer raises a single part from stage 0 to ground after its work ticks", () => {
+test("a laborer is sent to a single part and raises it from stage 0 to ground after its work ticks", () => {
   const state = mausoleumCity();
-  const part = singlePartIndex();
-  assert.ok(part >= 0, "table has a single part");
-  const laborer = addWalker(state, LABORER, CAMP);
-  runWork(state, laborer, 1);
-  assert.equal(laborer.targetBuildingId, ROOT + part, "laborer claims a free single part");
-  runWork(state, laborer, 60);
-  assert.equal(state.buildings[ROOT + part].monumentStage, 1, "the part rises to ground");
-  assert.equal(laborer.state, WalkerState.Dead, "the laborer ends after its step");
-  assert.equal(state.buildings[ROOT + part].monumentWorkerId ?? 0, 0, "the part is released");
+  const part = ROOT + singlePartIndex();
+  assert.ok(part > ROOT, "table has a single part");
+  const laborer = addWalker(state, LABORER);
+  assert.equal(mausoleumCheckWork(state, part, laborer, false), true);
+  assert.equal(laborer.actionState, 8, "a check without assign changes nothing");
+  assert.equal(mausoleumFindWork(state, laborer) > 0, true, "the finder claims a part");
+  const claimed = state.buildings.findIndex((b) => b && b.monumentWorkerId === laborer.id);
+  assert.ok(claimed > 0);
+  assert.equal(laborer.actionState, LABORER_RETURNING_TO_MAUSOLEUM);
+  assert.equal(laborer.destinationX, state.buildings[claimed].x);
+  assert.equal(laborer.destinationGridOffset, state.buildings[claimed].gridOffset);
+  for (let t = 0; t < 49; t++) mausoleumWork(state, claimed, laborer, 8);
+  assert.equal(state.buildings[claimed].monumentStage, 0, "the part waits for the work ticks");
+  mausoleumWork(state, claimed, laborer, 8);
+  assert.equal(state.buildings[claimed].monumentStage, 1, "the part rises to ground");
+  assert.equal(state.buildings[claimed].monumentWorkerId, 0, "the part is released");
+  assert.equal(laborer.actionState, 8, "the laborer takes the done action");
 });
 
-test("mausoleumWorkNeeds reports laborers, masons and carpenters for a fresh mausoleum", () => {
+test("a held part is released when its walker is gone and the walker kind decides the claim", () => {
   const state = mausoleumCity();
-  const needs = mausoleumWorkNeeds(state.buildings, ROOT);
-  assert.equal(needs.laborer, true);
-  assert.equal(needs.carpenter, true);
-  assert.equal(needs.stoneMason, blockPartIndex() >= 0);
+  const part = ROOT + singlePartIndex();
+  const mason = addWalker(state, STONEMASON);
+  state.buildings[part].monumentWorkerId = mason.id;
+  mason.actionState = 8;
+  assert.equal(mausoleumWorkerActive(state, part), false, "a roaming mason does not hold a part");
+  assert.equal(state.buildings[part].monumentWorkerId, 0);
+  mason.actionState = GOING_TO_SITE;
+  state.buildings[part].monumentWorkerId = mason.id;
+  assert.equal(mausoleumWorkerActive(state, part), true);
 });
 
-test("a stonemason waits without stored sandstone and advances its block once a load is in the yard", () => {
+test("a carpenter needs the low blocks done and a stonemason needs a ground-stage block part", () => {
   const state = mausoleumCity();
-  const part = blockPartIndex();
-  assert.ok(part >= 0, "table has a block part with a free subtile");
-  const block = ROOT + mausoleumBlockOffset(MAUSOLEUM_PART_ROWS[part][3]);
-  const mason = addWalker(state, STONEMASON, CAMP);
-  runWork(state, mason, 1);
-  assert.equal(mason.targetBuildingId, ROOT + part, "mason claims a block part");
-  runWork(state, mason, 60);
-  assert.equal(state.buildings[block].monumentStage, 0, "no sandstone: the block does not advance");
-  assert.equal(mason.state, WalkerState.Alive, "the mason keeps waiting");
-  state.buildings[YARD + 1].storedAmount = 400;
-  state.city.resourcesStored[ResourceId.Sandstone] = 400;
-  runWork(state, mason, 60);
-  assert.notEqual(state.buildings[block].monumentStage, 0, "with sandstone the block subtile is laid");
-  assert.equal(state.buildings[YARD + 1].storedAmount, 0, "one load of sandstone is taken from the yard");
-  assert.equal(mason.state, WalkerState.Dead, "the mason ends after its step");
+  const index = blockPartIndex();
+  assert.ok(index >= 0);
+  const part = ROOT + index;
+  const carpenter = addWalker(state, CARPENTER);
+  const mason = addWalker(state, STONEMASON);
+  assert.equal(mausoleumCheckWork(state, part, carpenter, true), false, "no carpenter work before the low blocks are done");
+  assert.equal(mausoleumCheckWork(state, part, mason, true), false, "no mason work on a part that is not at ground");
+  state.buildings[part].monumentStage = 1;
+  assert.equal(mausoleumCheckWork(state, part, mason, true), true);
+  assert.equal(mason.actionState, GOING_TO_SITE);
+  assert.equal(state.buildings[part].monumentWorkerId, mason.id);
+  state.buildings[ROOT].complexProgressFlags = MausoleumFlag.lowDone;
+  state.buildings[part].monumentWorkerId = 0;
+  assert.equal(mausoleumCheckWork(state, part, carpenter, true), true);
+  assert.equal(carpenter.actionState, GOING_TO_SITE);
+});
+
+test("a laborer fetches sandstone for a waiting stonemason and links to it", () => {
+  const state = mausoleumCity();
+  const index = blockPartIndex();
+  const part = ROOT + index;
+  state.buildings[part].monumentStage = 1;
+  const mason = addWalker(state, STONEMASON);
+  mason.actionState = MASON_WAITING;
+  state.buildings[part].monumentWorkerId = mason.id;
+  const laborer = addWalker(state, LABORER);
+  assert.equal(mausoleumCheckWork(state, part, laborer, true), true);
+  assert.equal(laborer.actionState, LABORER_GOING_TO_STORAGE);
+  assert.equal(laborer.carrierStockIndex, ResourceId.Sandstone);
+  assert.equal(laborer.entertainmentBuildingId, YARD);
+  assert.equal(laborer.leadingWalkerId, mason.id);
+  assert.equal(mason.leadingWalkerId, laborer.id);
+  const second = addWalker(state, LABORER);
+  assert.equal(mausoleumCheckWork(state, part, second, false), false, "with a partner on its way the final check applies: a ground part waits for the started run");
+  state.buildings[ROOT].complexProgressFlags = MausoleumFlag.started | MausoleumFlag.fullDone;
+  assert.equal(mausoleumCheckWork(state, part, second, false), false, "the part is held by the mason");
+});
+
+test("a stonemason's block step adds a subtile after its work ticks and releases the part", () => {
+  const state = mausoleumCity();
+  const index = blockPartIndex();
+  const part = ROOT + index;
+  const block = ROOT + mausoleumBlockOffset(MAUSOLEUM_PART_ROWS[index][3]);
+  state.buildings[part].monumentStage = 1;
+  const mason = addWalker(state, STONEMASON);
+  state.buildings[part].monumentWorkerId = mason.id;
+  mason.actionState = 11;
+  for (let t = 0; t < 49; t++) mausoleumWork(state, part, mason, 12);
+  assert.equal(mason.actionState, 11, "the step is still running");
+  mausoleumWork(state, part, mason, 12);
+  assert.equal(mason.actionState, 12, "the mason goes home after its step");
+  assert.notEqual(state.buildings[block].monumentStage & 255, 0, "a subtile is laid");
+  assert.equal(state.buildings[part].monumentWorkerId, 0);
 });

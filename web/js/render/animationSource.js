@@ -6,6 +6,8 @@
  */
 import { BuildingType } from "../sim/buildMenu.js";
 import { followLink } from "../sim/fire.js";
+import { floodListsOf } from "../sim/floodBuild.js";
+import { determineAvailable, supplyFromState } from "../sim/resourceSupply.js";
 
 /** Columns of the map grid (index = origin + row * GRID_STRIDE + column). */
 const GRID_STRIDE = 228;
@@ -56,19 +58,25 @@ export function housesWaterInRadius(state, buildingId, radius) {
 }
 
 /**
- * Whether a building is a farm with a floodplain tile in its 3 by 3 square (BuildingIsFarm and BuildingHasActiveOccupant).
- * The native query also reads the flood tile list of the map, which is not part of this check.
- * @param {{buildings: Array<Object>, grids: {terrain: ArrayLike<number>}, mapOrigin?: number}} state city state
+ * Whether a building is a farm with an occupied floodplain tile in its 3 by 3 square (BuildingIsFarm and
+ * BuildingHasActiveOccupant, RegionHasBlockingTile with the floodplain mask): a tile blocks when a flood tile of the
+ * map's flood lists lies there and is not a floodplain tile, or when its terrain has the floodplain flag.
+ * @param {{buildings: Array<Object>, grids: {terrain: ArrayLike<number>}, mapOrigin?: number, flood?: Object, floodLists?: Array<Object>}} state city state
  * @param {number} buildingId building id
- * @returns {boolean} true for a farm on floodplain
+ * @returns {boolean} true for a floodplain farm
  */
 export function isFloodplainFarmBuilding(state, buildingId) {
   const b = state.buildings[buildingId];
   if (!b || !FARM_TYPES.has(b.buildingType)) return false;
   const origin = state.mapOrigin ?? 0;
+  const inactive = new Set();
+  for (const list of floodListsOf(state) ?? []) {
+    for (const tile of list?.tiles ?? []) if (!tile.isFloodplain) inactive.add(tile.gridOffset);
+  }
   for (let row = 0; row < OCCUPANCY_SIDE; row++) {
     for (let column = 0; column < OCCUPANCY_SIDE; column++) {
-      if ((state.grids.terrain[origin + (b.y + row) * GRID_STRIDE + b.x + column] & TERRAIN_FLOODPLAIN) !== 0) return true;
+      const index = origin + (b.y + row) * GRID_STRIDE + b.x + column;
+      if (inactive.has(index) || (state.grids.terrain[index] & TERRAIN_FLOODPLAIN) !== 0) return true;
     }
   }
   return false;
@@ -77,12 +85,19 @@ export function isFloodplainFarmBuilding(state, buildingId) {
 /**
  * Builds the animation hooks of a city renderer from the city state.
  * @param {Object} state city state with buildings, grids, laborConfig, mapOrigin, mapWidth and mapHeight
- * @returns {{buildings: Array<Object>, laborers: Function, isFloodplainFarm: Function, housesWaterInRadius: Function,
+ * @returns {{foods: Function, buildings: Array<Object>, walkers: Array<Object>, laborers: Function, isFloodplainFarm: Function, housesWaterInRadius: Function,
  *   isPalace: Function, mainBuilding: Function}} hooks for CityRenderer.animationSource
  */
 export function createAnimationSource(state) {
   return {
+    foods: () => {
+      state.city ??= {};
+      state.city.resourceKnown ??= [];
+      state.city.foodKnown ??= [];
+      return determineAvailable(supplyFromState(state), state.city).foods;
+    },
     buildings: state.buildings,
+    walkers: state.walkers,
     laborers: (type) => state.laborConfig?.laborersOf?.(type) ?? 0,
     isFloodplainFarm: (id) => isFloodplainFarmBuilding(state, id),
     housesWaterInRadius: (id, radius) => housesWaterInRadius(state, id, radius),

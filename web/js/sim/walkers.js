@@ -14,6 +14,7 @@
 import { WalkerState } from "./cityState.js";
 import { provideServiceVisit } from "./serviceProvision.js";
 import { citizenRouteEnterable } from "./routingGrids.js";
+import { nativeLandRoute, hasNativeLandRoute, TerrainUsage } from "./routeSearch.js";
 import { attachToTile, detachFromTile } from "./tileChain.js";
 
 /** Route search kinds: citizen grid (destination walkers), road tiles only (service roamers), noncitizen grid (enemies). */
@@ -343,6 +344,7 @@ export function roamTick(walker, grids, countTiles = true) {
     walker.routeProgress += 1;
     walker.progressOnTile = 0;
   }
+  const heading = walker.direction;
   if (walker.progressOnTile === PROGRESS_MOVE_TILE) {
     moveToNextTile(walker, grids);
     if (countTiles) walker.roamLength += 1;
@@ -350,6 +352,7 @@ export function roamTick(walker, grids, countTiles = true) {
     walker.roamTicksUntilTurn = (walker.roamTicksUntilTurn - 1) & 255;
     if (countTiles && walker.roamLength >= walker.maxRoamLength) walker.state = WalkerState.Dead;
   }
+  advanceMovementPixels(walker, heading);
 }
 
 /** Action of a service roamer that walks back to the road next to its home (native ServiceRoamerActionReturning). */
@@ -419,6 +422,22 @@ export function serviceRoamTick(state, walker) {
 }
 
 /**
+ * The native route of a walker (native WalkerRouteToDestinationLive land branch) when its kind and grids allow it.
+ * @param {Object} grids city grids
+ * @param {number} start grid index of the walker's tile
+ * @param {number} destination grid index of the destination tile
+ * @param {number} kind route kind (RouteKind)
+ * @param {number} [usage] native terrain usage; defaults from the kind
+ * @returns {Uint8Array | null | undefined} the facings, null when no route exists, undefined when the web search applies
+ */
+function nativePath(grids, start, destination, kind, usage) {
+  if (kind === RouteKind.noncitizen || !grids.citizenRouting) return undefined;
+  const useUsage = usage !== undefined && hasNativeLandRoute(usage)
+    ? usage : (kind === RouteKind.road ? TerrainUsage.roads : TerrainUsage.any);
+  return nativeLandRoute(grids, start, destination, useUsage);
+}
+
+/**
  * Finds the facing of the first step of a shortest route from a tile to a destination tile. The citizen and noncitizen
  * kinds search the four orthogonal facings over the tiles their routing grid lets a walker enter (native
  * MapRoutingCitizenFindFirstOfAny); the road kind walks the road tiles in all eight facings, as service roamers do.
@@ -428,10 +447,14 @@ export function serviceRoamTick(state, walker) {
  * @param {number} start grid index of the walker's tile
  * @param {number} destination grid index of the destination tile
  * @param {number} [kind=RouteKind.citizen] route kind (RouteKind)
+ * @param {number} [usage] native terrain usage of the walker; the citizen and road kinds then use the native distance
+ *   fill and path build of routeSearch.js (default: roads for the road kind, any for the citizen kind)
  * @returns {number} facing 0 to 7 of the first step, or -1 when the destination cannot be reached
  */
-export function routeFirstDirection(grids, start, destination, kind = RouteKind.citizen) {
+export function routeFirstDirection(grids, start, destination, kind = RouteKind.citizen, usage = undefined) {
   if (start === destination) return -1;
+  const native = nativePath(grids, start, destination, kind, usage);
+  if (native !== undefined) return native ? native[0] : -1;
   let routing = null;
   if (kind === RouteKind.citizen) routing = grids.citizenRouting ?? null;
   else if (kind === RouteKind.noncitizen) routing = grids.noncitizenRouting ?? null;
@@ -478,12 +501,75 @@ export function routeFirstDirection(grids, start, destination, kind = RouteKind.
  * @returns {number[] | null} the cells after start up to and including destination, [] when they are equal, or null
  *   when no route exists
  */
-export function routeCellsTo(grids, start, destination, kind = RouteKind.citizen) {
+export function routeCellsTo(grids, start, destination, kind = RouteKind.citizen, usage = undefined) {
   if (start === destination) return [];
+  const native = nativePath(grids, start, destination, kind, usage);
+  if (native !== undefined) {
+    if (!native) return null;
+    const route = [];
+    let cell = start;
+    for (const facing of native) {
+      cell += DIRECTION_DELTA[facing];
+      route.push(cell);
+    }
+    return route;
+  }
   if (routeFirstDirection(grids, start, destination, kind) < 0) return null;
   const cells = [];
   for (let cell = destination; cell !== start; cell = routeParent[cell]) cells.push(cell);
   return cells.reverse();
+}
+
+/**
+ * Moves the walker's pixel position one pixel along a facing (native WalkerMovementAdvanceTick): the pixel position
+ * (crossCountryX, crossCountryY) follows every road step, so a walker that leaves the road starts from where it stands.
+ * @param {{crossCountryX?: number, crossCountryY?: number, x: number, y: number}} walker walker record fields
+ * @param {number} heading facing of the step; values outside 0 to 7 leave the position unchanged
+ * @returns {void}
+ */
+export function advanceMovementPixels(walker, heading) {
+  if (heading < 0 || heading >= DIRECTION_COUNT) return;
+  const x = walker.crossCountryX ?? walker.x * PROGRESS_PER_TILE;
+  const y = walker.crossCountryY ?? walker.y * PROGRESS_PER_TILE;
+  walker.crossCountryX = x + DIRECTION_DX[heading];
+  walker.crossCountryY = y + DIRECTION_DY[heading];
+}
+
+/** Native routes the walkers hold (the web counterpart of the route slot): {path, index, cell, destination}. */
+const heldRoutes = new WeakMap();
+
+/**
+ * The facing of the next route step of a walker. The walker keeps the route found at the start of its way (native route
+ * slot) and follows its stored facings; a new route is searched when it has none, stands elsewhere than the route
+ * expects, has a new destination, used up its steps, or the next tile no longer lets a walker in (web guard: the native
+ * terrain check of the step is in walkerRouteSlots.js). Kinds without a native search use the web shortest route.
+ * @param {Object} walker walker record fields (gridOffset, destinationGridOffset, terrainUsage)
+ * @param {Object} grids city grids
+ * @param {number} kind route kind (RouteKind)
+ * @returns {number} facing 0 to 7, or -1 when no route exists
+ */
+function nextRouteFacing(walker, grids, kind) {
+  const usage = walker.terrainUsage ? walker.terrainUsage : undefined;
+  const destination = walker.destinationGridOffset;
+  let held = heldRoutes.get(walker);
+  const next = held && held.index < held.path.length ? walker.gridOffset + DIRECTION_DELTA[held.path[held.index]] : -1;
+  const usable = held && held.destination === destination && held.cell === walker.gridOffset && next >= 0
+    && (next === destination || usage === TerrainUsage.unrestricted
+      || citizenRouteEnterable(grids.citizenRouting[next], grids.terrain[next]));
+  if (!usable) {
+    const path = nativePath(grids, walker.gridOffset, destination, kind, usage);
+    if (path === undefined) return routeFirstDirection(grids, walker.gridOffset, destination, kind, usage);
+    if (path === null) {
+      heldRoutes.delete(walker);
+      return -1;
+    }
+    held = { path, index: 0, cell: walker.gridOffset, destination };
+    heldRoutes.set(walker, held);
+  }
+  const facing = held.path[held.index];
+  held.index += 1;
+  held.cell = walker.gridOffset + DIRECTION_DELTA[facing];
+  return facing;
 }
 
 /**
@@ -501,7 +587,7 @@ export function routeTick(walker, grids, kind = RouteKind.citizen) {
   }
   if (walker.direction >= DIRECTION_COUNT) walker.progressOnTile = PROGRESS_PER_TILE;
   if (advanceProgress(walker)) {
-    const next = routeFirstDirection(grids, walker.gridOffset, walker.destinationGridOffset, kind);
+    const next = nextRouteFacing(walker, grids, kind);
     if (next < 0) {
       walker.direction = WalkerDirection.lost;
       walker.state = WalkerState.Dead;
@@ -511,11 +597,13 @@ export function routeTick(walker, grids, kind = RouteKind.citizen) {
     walker.previousDirection = next;
     walker.progressOnTile = 0;
   }
+  const heading = walker.direction;
   if (walker.progressOnTile === PROGRESS_MOVE_TILE) {
     moveToNextTile(walker, grids);
     walker.animationFrame = (walker.animationFrame + 1) & 255;
     if (walker.gridOffset === walker.destinationGridOffset) walker.direction = WalkerDirection.arrived;
   }
+  advanceMovementPixels(walker, heading);
 }
 
 /** Signed 16-bit range bounds of the native wait counter (WalkerWaitScheduleLive keeps an int16). */

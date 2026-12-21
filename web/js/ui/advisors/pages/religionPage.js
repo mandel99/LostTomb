@@ -3,7 +3,7 @@
  * temples and shrines, festival months, moods, wrath bolts and happy ankhs, the god-count table of the
  * selected mode, and the message about the angriest god.
  */
-import { panel, innerPanel, border, sprite, text, centred, multiline, gameText } from "../advisorPage.js";
+import { panel, innerPanel, border, sprite, text, centred, centredNumber, multiline, gameText, penLine } from "../advisorPage.js";
 import { BuildingType } from "../../../sim/buildMenu.js";
 import { GameFont } from "../../gameFont.js";
 import { el, place } from "../../dom.js";
@@ -38,6 +38,8 @@ const SHRINE_X = 330;
 const COMPLEX_X = 200;
 const MONTHS_X = 390;
 const MOOD_X = 450;
+/** Left of the dash box that stands for the mood of an unknown god. */
+const UNKNOWN_MOOD_X = 460;
 /** Wrath bolts and happy ankhs: ten pixels apart, at row + 62 (native Py(row + 62)), after the mood text (native textWidth). */
 const ICON_STEP = 10;
 const ICON_TOP = 62;
@@ -107,17 +109,18 @@ async function godStatusRow(context, city, data, god) {
   const status = data.info?.godStatus?.[god] ?? 0;
   const enabled = status !== 0;
   const nodes = [
-    text(40, 67 + row, gameText(context, GOD_SHORT_NAMES, god), Font.Normal),
-    text(100, 67 + row, gameText(context, GOD_STATUS, status), Font.Normal),
+    text(40, 67 + row, gameText(context, GOD_SHORT_NAMES, god), Font.Heading),
+    text(100, 67 + row, gameText(context, GOD_STATUS, status), Font.Heading),
     text(40, 87 + row, gameText(context, GOD_NAMES, god), Font.Alternate),
   ];
   if (enabled) {
     const mood = gameText(context, TEXTS, (city.godDisplayedMoods?.[god] ?? 0) / 10 + 20);
-    const moodWidth = context.fonts ? await context.fonts.centringWidth(mood, GameFont[Font.Heading]) : 0;
+    // The icons follow the text width that the mood label's draw left behind (the pen advance, not the centring width).
+    const moodWidth = context.fonts ? await context.fonts.penAdvance(mood, GameFont[Font.Heading]) : 0;
     nodes.push(
-      centred(TEMPLE_X, y, 50, String(godBuildingCount(data, "temple", god)), Font.Heading),
-      centred(SHRINE_X, y, 50, String(godBuildingCount(data, "shrine", god)), Font.Heading),
-      centred(MONTHS_X, y, 50, String(city.godMonthsSinceFestival?.[god] ?? 0), Font.Heading),
+      centredNumber(TEMPLE_X, y, 50, godBuildingCount(data, "temple", god), Font.Heading),
+      centredNumber(SHRINE_X, y, 50, godBuildingCount(data, "shrine", god), Font.Heading),
+      centredNumber(MONTHS_X, y, 50, city.godMonthsSinceFestival?.[god] ?? 0, Font.Heading),
       text(MOOD_X, y, mood, Font.Heading),
     );
     const icons = MOOD_X + moodWidth;
@@ -128,10 +131,10 @@ async function godStatusRow(context, city, data, god) {
       nodes.push(sprite(context, ImageTag.HappyAnkh, 0, icons + j * ICON_STEP, row + ICON_TOP));
     }
   } else {
-    for (const x of [TEMPLE_X, SHRINE_X, MONTHS_X, MOOD_X]) nodes.push(centred(x, y, 50, gameText(context, TEXTS, 37), Font.Heading));
+    for (const x of [TEMPLE_X, SHRINE_X, MONTHS_X, UNKNOWN_MOOD_X]) nodes.push(centred(x, y, 50, gameText(context, TEXTS, 37), Font.Heading));
   }
   nodes.push(data.info?.complexesAllowed?.[god]
-    ? centred(COMPLEX_X, y, 50, String(godBuildingCount(data, "complex", god)), Font.Heading)
+    ? centredNumber(COMPLEX_X, y, 50, godBuildingCount(data, "complex", god), Font.Heading)
     : centred(COMPLEX_X, y, 50, gameText(context, TEXTS, 37), Font.Heading));
   return nodes;
 }
@@ -145,7 +148,7 @@ async function godStatusRow(context, city, data, god) {
 function godMoodRow(city, god) {
   const y = ROW_TOP + god * ROW_STEP;
   const values = [city.godWrathBolts?.[god], city.godHappyAnkhs?.[god], city.godMoods?.[god], city.godDisplayedMoods?.[god]];
-  return values.map((value, column) => centred(MODE_COLUMNS[column], y, 50, String(value ?? 0), Font.Heading));
+  return values.map((value, column) => centredNumber(MODE_COLUMNS[column], y, 50, value ?? 0, Font.Heading));
 }
 
 /**
@@ -185,7 +188,8 @@ function festivalStatus(context, city, month) {
   const nodes = [
     innerPanel(48, 320, 34, 6),
     sprite(context, FESTIVAL_GRAPH_GROUP, 15, 460, 323),
-    text(112, 328, [since, " ", gameText(context, AMOUNT_TEXTS, since === 1 || since === -1 ? 4 : 5), " ", t(15)], Font.Normal),
+    penLine(context, 112, 328, [
+      { amount: { value: since, word: (plural) => gameText(context, AMOUNT_TEXTS, plural ? 5 : 4) } }, { text: t(15) }], Font.Heading),
     border(102, 348, 300, 20),
   ];
   const size = city.festivalSize ?? 0;
@@ -194,13 +198,13 @@ function festivalStatus(context, city, month) {
     const limit = size === 1 ? 2 : size === 2 ? 3 : 4;
     const first = months > limit ? t(53) : t(34);
     const until = months === 1 ? t(54) : gameText(context, MONTH_NAMES, (months + month) % 12);
-    nodes.push(text(102, 352, [first, " ", until], Font.Normal));
+    nodes.push(penLine(context, 102, 352, [{ text: first }, { text: until }], Font.Heading));
   } else if (city.festivalWaitA && city.festivalWaitB) {
-    nodes.push(centred(102, 352, 300, t(52), Font.Normal));
+    nodes.push(centred(102, 352, 300, t(52), Font.Heading));
   } else {
-    nodes.push(centred(102, 352, 300, t(16), Font.Normal));
+    nodes.push(centred(102, 352, 300, t(16), Font.Heading));
   }
-  nodes.push(multiline(56, 373, 380, gameText(context, FESTIVAL_MESSAGES, festivalMessageEntry(city)), Font.Normal));
+  nodes.push(multiline(56, 373, 380, gameText(context, FESTIVAL_MESSAGES, festivalMessageEntry(city)), Font.Heading));
   return nodes;
 }
 

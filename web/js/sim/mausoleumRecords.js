@@ -17,8 +17,9 @@ import { mapTileGridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
  * @returns {number[] | null} the 116 ids, or null when the run is not free
  */
 export function mausoleumRecordIds(state, rootId) {
-  const ids = [];
-  for (let k = 0; k < MAUSOLEUM_PART_COUNT; k++) {
+  /* The root is the record the allocator just took (state created); the run after it must be free. */
+  const ids = [rootId];
+  for (let k = 1; k < MAUSOLEUM_PART_COUNT; k++) {
     const id = rootId + k;
     if (state.buildings[id]?.state !== BuildingState.Unused) return null;
     ids.push(id);

@@ -61,6 +61,13 @@ export const LaborerImageGroup = Object.freeze({
   haul: 160,
 });
 
+/** Builder image groups (game/assets/ImageGroups.h: ImageGroupCarpenter*, ImageGroupBricklayer*, ImageGroupStonemason*); the carpenter has no carry group. */
+export const BuilderImageGroup = Object.freeze({
+  carpenter: Object.freeze({ walk: 180, corpse: 181, work: 182 }),
+  bricklayer: Object.freeze({ walk: 144, corpse: 145, work: 146, carry: 147 }),
+  stonemason: Object.freeze({ walk: 185, corpse: 186, work: 187, carry: 190 }),
+});
+
 /** Sled puller image groups (native SledPullerLive: pullImage is the laborer haul group, walkImage the puller walk group).
  * A puller on side 1 draws haul, a puller on side 0 draws walk. */
 export const SledPullerImageGroup = Object.freeze({ haul: LaborerImageGroup.haul, walk: 161 });

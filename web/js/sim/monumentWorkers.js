@@ -4,8 +4,7 @@
  * Original owners: game/monuments/GuildSpawners.c (GuildSpawnStonemason, GuildSpawnBricklayer, GuildSpawnMonumentWorker and
  * the shared AllowedWalkers and Create rules), game/walker/WalkerTypeIds.h (type ids).
  *
- * Not ported here: a walker of the mausoleum or seeded monument paths keeps its own tick (mausoleumWorkers.js,
- * seededMonumentWork.js); the guild's stock word of the original is the guild's farmProgress field (the same record word).
+ * Not ported here: a walker of the seeded monument path keeps its own tick (seededMonumentWork.js); the guild's stock word of the original is the guild's farmProgress field (the same record word).
  * The labor seeker of a guild (spawnFloodplainWalker) runs through roadAccessChecked on every spawn check, as the native
  * AllowedWalkers does.
  */
@@ -14,10 +13,9 @@ import { BuildingType } from "./buildMenu.js";
 import { spawnAtRoad, laborShare, roadAccessChecked } from "./walkerSpawn.js";
 import { registerWalkerUpdate } from "./walkers.js";
 import { stepPyramidPreparation } from "./pyramidPrep.js";
-import { stepMausoleumWork, updateMausoleumWalker } from "./mausoleumWorkers.js";
 import { stepSeededWork } from "./seededMonumentWork.js";
 import {
-  updateStonemasonWalker, updateBricklayerWalker, updateCarpenterWalker, findPyramidRampJob,
+  updateStonemasonWalker, updateBricklayerWalker, updateCarpenterWalker, findCarpenterJob,
 } from "./monumentBuilders.js";
 import { CarpenterAction } from "./pyramidWorkerSelection.js";
 
@@ -81,7 +79,7 @@ function spawnCarpenter(state, guild, allowed) {
   const walker = state.walkers[walkerId];
   guild.assignedWalkerCount = (guild.assignedWalkerCount ?? 0) + 1;
   walker.roamLength = 0;
-  if (findPyramidRampJob(state, walker)) {
+  if (findCarpenterJob(state, walker)) {
     walker.actionState = CarpenterAction.goingToSite;
     guild.farmProgress = 0;
     guild.storedAmount = Math.max(0, (guild.storedAmount ?? 0) - CARPENTER_DISPATCH_COST);
@@ -139,7 +137,6 @@ function recountGuildWalkers(state) {
  */
 export function stepMonumentWork(state) {
   stepPyramidPreparation(state);
-  stepMausoleumWork(state);
   stepSeededWork(state);
   if (!state.grids?.terrain) return 0;
   recountGuildWalkers(state);
@@ -168,35 +165,27 @@ export function stepMonumentWork(state) {
 }
 
 /**
- * Walker tick of a stone mason or bricklayer: the walkers of the mausoleum and seeded monument paths keep their own tick,
- * the others run the native state machine of their type.
+ * Walker tick of a stone mason or bricklayer: the walkers of the seeded monument path keep their own tick, the others run
+ * the native state machine of their type.
  * @param {Object} state city state with buildings, walkers, grids and pyramidStyle
  * @param {Object} walker mason or bricklayer record
  * @returns {void}
  */
 export function updateMason(state, walker) {
   if (walker.state !== WalkerState.Alive || walker.seededRoot) return;
-  if (walker.mausoleumRoot) {
-    updateMausoleumWalker(state, walker);
-    return;
-  }
   if (walker.type === MasonWalkerType.bricklayer) updateBricklayerWalker(state, walker);
   else updateStonemasonWalker(state, walker);
 }
 
 /**
- * Walker tick of a carpenter: mausoleum and seeded monument carpenters keep their own tick, the others run the native
- * carpenter state machine.
+ * Walker tick of a carpenter: seeded monument carpenters keep their own tick, the others run the native carpenter state
+ * machine.
  * @param {Object} state city state
  * @param {Object} walker carpenter record
  * @returns {void}
  */
 function updateCarpenter(state, walker) {
   if (walker.state !== WalkerState.Alive || walker.seededRoot) return;
-  if (walker.mausoleumRoot) {
-    updateMausoleumWalker(state, walker);
-    return;
-  }
   updateCarpenterWalker(state, walker);
 }
 

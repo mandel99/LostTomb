@@ -52,6 +52,20 @@ export function centred(x, y, width, parts, font = "Black") {
   return place(el("span", { class: "centred", "data-font": font }, [parts].flat().map(String).join("")), x, textTop(y), width);
 }
 
+/**
+ * A number centred in a box (BitmapTextDrawNumberCenteredNative): the blank prefix glyph, the digits and the suffix
+ * space all count in the centring width.
+ * @param {number} x left of the box
+ * @param {number} y native text y of the line
+ * @param {number} width box width in pixels
+ * @param {number} value the number
+ * @param {string} [font] font name of the line
+ * @returns {HTMLElement} the text node
+ */
+export function centredNumber(x, y, width, value, font = "Black") {
+  return centred(x, y, width, `@${value} `, font);
+}
+
 /** Text wrapped to `width` pixels starting at (x, y) (TextDrawMultiline). */
 export function multiline(x, y, width, parts, font = "Black") {
   return place(el("p", { class: "wrapped", "data-wrap": width, "data-font": font }, [parts].flat().map(String).join("")), x, textTop(y), width);
@@ -114,8 +128,7 @@ export async function penLine(context, x, y, runs, font = "White") {
       pen = await fonts.penAdvance(`${prefix}${digits}`, tag);
       const label = word(value !== 1 && value !== -1);
       nodes.push(text(origin + pen, y, label, font));
-      // The native frame shows one more space after an amount's word than the string end alone accounts for.
-      pen += await fonts.penAdvance(label, tag) + space;
+      pen += await fonts.penAdvance(label, tag);
     }
   }
   return nodes;

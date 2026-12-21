@@ -7,9 +7,10 @@ import {
   CartPusherAction,
 } from "../js/sim/cargoWalkers.js";
 import {
-  storageAccepts, storageDeliver, storageWithdraw, findStorageDestination, storageyardResourceAmount,
+  storageAccepts, storageDeliver, storageWithdraw, storageyardResourceAmount,
 } from "../js/sim/storage.js";
-import { addNativeYard } from "./storageFixture.js";
+import { addNativeYard, BAYS_PER_YARD } from "./storageFixture.js";
+import { storageDestination } from "../js/sim/warehousemanDeliveries.js";
 import { cartImageFor, cartSpriteGroup, WalkerTypeNumber, STONE_RESOURCES } from "../js/sim/walkerImages.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 import { BuildingType, ResourceId } from "../js/sim/buildMenu.js";
@@ -43,8 +44,16 @@ function makeCity({ policy = ACCEPT } = {}) {
     id: 1, buildingId: 2, inUse: 1, resourceState, acceptAmount: new Array(37).fill(3200), getAmount: new Array(37).fill(3200),
   }];
   const walkers = [null, ...Array.from({ length: 9 }, () => ({ state: WalkerState.Unused }))];
-  const state = { buildings, storages, walkers, grids: { terrain }, orientation: 0, laborConfig: { laborersOf: () => 1 } };
+  /* The native destination search walks the routing grid and reads the road access and road network of the buildings. */
+  const citizenRouting = new Int8Array(SIZE * SIZE).fill(-1);
+  for (let x = 2; x <= 12; x += 1) citizenRouting[ROW * SIZE + x] = 0;
+  const state = {
+    buildings, storages, walkers, grids: { terrain, citizenRouting }, orientation: 0, laborConfig: { laborersOf: () => 1 },
+  };
   addNativeYard(state, 2, { x: 12, y: ROW });
+  for (const building of state.buildings.slice(1)) {
+    Object.assign(building, { roadAccessX: building.x ?? 0, roadAccessY: building.y ?? 0, roadNetworkId: 0 });
+  }
   return state;
 }
 
@@ -80,10 +89,14 @@ test("storage add and remove keep the stored amount", () => {
   assert.equal(state.buildings[BAY].subtype, 0, "an emptied bay loses its resource");
 });
 
-test("the nearest accepting storage room is the destination", () => {
+test("the storage room reached first by road is the destination of a load", () => {
   const state = makeCity();
-  assert.equal(findStorageDestination(state, { x: 3, y: ROW }, ResourceId.Grain), BAY);
-  assert.equal(findStorageDestination(makeCity({ policy: REFUSE }), { x: 3, y: ROW }, ResourceId.Grain), 0);
+  const walker = { x: 3, y: ROW };
+  const result = { x: 0, y: 0 };
+  /* All bays of a yard share the road tile of the root; of equal candidates the last one listed wins (native nearest). */
+  assert.equal(storageDestination(state, 0, walker, ResourceId.Grain, 0, result), BAY + BAYS_PER_YARD - 1);
+  assert.deepEqual(result, { x: 12, y: ROW });
+  assert.equal(storageDestination(makeCity({ policy: REFUSE }), 0, walker, ResourceId.Grain, 0, { x: 0, y: 0 }), 0);
 });
 
 test("a cart pusher waits at the producer without a storage", () => {

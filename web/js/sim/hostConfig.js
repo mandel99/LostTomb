@@ -32,7 +32,7 @@ import { attachShipServices } from "./shipRouting.js";
 import { pyramidStyleOfGoals } from "./pyramidPlacement.js";
 import { mausoleumSizeOfGoals } from "./mausoleumProgress.js";
 import { ensureRoutingGrids } from "./routingGrids.js";
-import { createMonumentRegistry } from "./monumentRegistry.js";
+import { createMonumentRegistry, loadSavedWorkSpots } from "./monumentRegistry.js";
 import { linkNativeHuts } from "./natives.js";
 import { repairKingdomRoute, removeHighestBuilding } from "./kingdomAccess.js";
 import { monumentAccessPosition, buildingSpecialEntry } from "./buildingAccess.js";
@@ -486,7 +486,10 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   state.pyramidStyle = pyramidStyleOfGoals(info?.requirements);
   /* Mausoleum size of the scenario goals (native ScenarioGetMausoleumSize); selects the block sprite libraries. */
   state.mausoleumSize = mausoleumSizeOfGoals(info?.requirements);
+  /* Goal definition ids of the scenario: the monument slots obelisks and the sphinx register in (obeliskWork.js). */
+  state.goalDefinitionIds = info?.requirements ?? [0, 0, 0];
   state.monumentAnimation = createMonumentRegistry(state);
+  loadSavedWorkSpots(state.monumentAnimation, sections);
   state.rng = createRandomGenerator(state.random?.first ?? 0, state.random?.second ?? 0);
   state.foodConfig = foodConfigOf(state, { laborersByType, houseModels, granaryRoadAccess, ratioPrices: industryRatioPrices(sections.industryActive) });
   state.storages = decodeStorages(sections.storages);

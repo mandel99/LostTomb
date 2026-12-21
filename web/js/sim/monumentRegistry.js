@@ -9,9 +9,7 @@ import {
   ROYAL_TOMB_GROUP_STARTS,
 } from "./monumentSceneData.js";
 import { BuildingType } from "./buildMenu.js";
-import { BuildingState } from "./cityState.js";
-import { MonumentKind } from "./monuments.js";
-import { monumentDefinition } from "./monumentPlacement.js";
+import { obeliskFirstUnfinished } from "./obeliskWork.js";
 
 /** Bindings that one royal tomb group animates (native MonumentAnimateRoyalTombGroup: three spots). */
 const ROYAL_TOMB_GROUP_BINDINGS = 3;
@@ -33,27 +31,55 @@ function groupSpots(group) {
 }
 
 /**
- * Finds the first obelisk of the city that is in use and not finished (native ObeliskFirstUnfinished, the same rule
- * as oneObeliskAtATimeBlocks in monumentPlacement.js).
- * @param {Object} state city state with buildings, currentCity and completedMonuments
+ * Finds the first obelisk of the city that is in use and not finished (native ObeliskFirstUnfinished, obeliskWork.js).
+ * @param {Object} state city state with buildings and city.monumentBuildingIds
  * @returns {number} the building id, or 0 when every obelisk is finished
  */
 export function firstUnfinishedObelisk(state) {
-  const finished = new Set(state.completedMonuments ?? []);
-  const buildings = state.buildings ?? [];
-  for (let i = 1; i < buildings.length; i++) {
-    const b = buildings[i];
-    if (b.state !== BuildingState.InUse || b.player !== state.currentCity) continue;
-    if (monumentDefinition(b.buildingType)?.kind !== MonumentKind.obelisk) continue;
-    if (!finished.has(b.id ?? i)) return i;
+  return obeliskFirstUnfinished(state);
+}
+
+/** Byte size and field offsets of one saved work spot (native MonumentSpotAnimation: five words, then mode, walker, action, reverse). */
+const SAVED_SPOT = Object.freeze({ size: 24, script: 0, sequence: 4, frame: 8, workRemaining: 12, mode: 16, walkerId: 18, walkerAction: 20, reverse: 21 });
+/** Registry groups restored from the saved game, with their section names and spot counts. */
+const SAVED_SPOT_GROUPS = Object.freeze([
+  { section: "sphinxSpots", count: 22, spots: (registry) => registry.sphinx },
+  { section: "smallObeliskSpots", count: 10, spots: (registry) => registry.obelisks.small },
+  { section: "largeObeliskSpots", count: 18, spots: (registry) => registry.obelisks.large },
+]);
+
+/**
+ * Restores the work spots of the sphinx and the two obelisks from the saved game sections (native saved monumentData
+ * sphinx, smallObelisk and largeObelisk). A section that is missing or too short leaves the scene table values.
+ * @param {Object} registry monument animation registry (see createMonumentRegistry)
+ * @param {Object} sections parsed saved game sections, each {data: Uint8Array}
+ * @returns {void}
+ */
+export function loadSavedWorkSpots(registry, sections) {
+  for (const group of SAVED_SPOT_GROUPS) {
+    const data = sections?.[group.section]?.data;
+    if (!data || data.byteLength < group.count * SAVED_SPOT.size) continue;
+    const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+    group.spots(registry).slice(0, group.count).forEach((binding, index) => {
+      const at = index * SAVED_SPOT.size;
+      Object.assign(binding.spot, {
+        script: view.getInt32(at + SAVED_SPOT.script, true),
+        sequence: view.getInt32(at + SAVED_SPOT.sequence, true),
+        frame: view.getInt32(at + SAVED_SPOT.frame, true),
+        workRemaining: view.getInt32(at + SAVED_SPOT.workRemaining, true),
+        mode: view.getInt16(at + SAVED_SPOT.mode, true),
+        walkerId: view.getInt16(at + SAVED_SPOT.walkerId, true),
+        walkerAction: view.getUint8(at + SAVED_SPOT.walkerAction),
+        reverse: view.getUint8(at + SAVED_SPOT.reverse),
+      });
+    });
   }
-  return 0;
 }
 
 /**
  * Builds the monument animation registry of a city from the scene tables. Scripts are copied so the library can
  * switch its positions variant without changing the shared tables.
- * @param {Object} state city state (buildings, currentCity, completedMonuments) read lazily by the obelisk lookup
+ * @param {Object} state city state (buildings, city.monumentBuildingIds) read lazily by the obelisk lookup
  * @returns {Object} registry with scripts, the spot bindings of each group, royalTomb (25 groups of three bindings),
  *   royalTombBindings (flat list), libraryVariant, and obelisks {findIncomplete, buildingTypeOf, small, large, smallType}
  */

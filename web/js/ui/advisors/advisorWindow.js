@@ -33,10 +33,10 @@ export const Advisor = Object.freeze({
 
 /** Help message by advisor id (native advisorHelpTopics, one entry per advisor id). */
 const ADVISOR_HELP_TOPICS = Object.freeze([0, 20, 21, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 373]);
-/** Help button of the frame: image tag and offset of the question mark, placement and size in pixels. */
-const HELP_BUTTON = Object.freeze({ tag: 403, offset: 0, x: 10, width: 27, height: 27 });
-/** Pixels between the bottom of the outer panel and the top of the help button (native panelHeight - 2 blocks). */
-const HELP_BOTTOM_GAP = 32;
+/** Help button of the frame: image tag and offset of the question mark, placement (matched to the reference screenshots; the native record says 11) and size in pixels. */
+const HELP_BUTTON = Object.freeze({ tag: 403, offset: 0, x: 9, width: 27, height: 27 });
+/** Pixels between the bottom of the outer panel and the top of the help button (native panelHeight - 2 blocks, less the button record's y of seven). */
+const HELP_BOTTOM_GAP = 39;
 
 /**
  * Pixel height of the outer panel of a page (the native panelHeight global the frame reads).

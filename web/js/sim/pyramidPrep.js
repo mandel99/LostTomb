@@ -7,8 +7,9 @@
  * Record fields used: pyramidWorkPhase (a stage 2..11 while levelling, 0 once the blocks are laid), pyramidPrepMask
  * (the corner bits levelled in the current stage; PREP_DONE when all four are), x and y (map coordinates of the part).
  *
- * Simplified: the terrain and ground images of levelled tiles are not written, and the worker-claim checks of the
- * native finder are not made (the per-tick levelling passes no claims, as native PyramidLevelOneTile does).
+ * Simplified: the terrain and ground images of levelled tiles are not written. The worker-claim checks of the native finder
+ * are made only when the caller passes the claim test (the laborer search and retarget); the per-tick levelling passes none,
+ * as native PyramidLevelOneTile does.
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
@@ -77,24 +78,32 @@ function cornerDistance(mode, tx, ty, root, far) {
 }
 
 /**
- * Chooses the next corner to level in a pyramid (native PyramidFindLevelTile without worker checks): the part at the
+ * Chooses the next corner to level in a pyramid (native PyramidFindLevelTile): the part at the
  * lowest stage, then the nearest corner by its stage's distance mode. A root at the last stage with all corners done
  * is chosen as the root corner (the tile diagonal to the root).
  * @param {Array<Object>} buildings building records indexed by id
  * @param {number} rootId building id of the root part
  * @param {number} style PyramidStyle value of the monument
+ * @param {((partId: number) => boolean) | null} [claimActive] the native worker check (checkWorkers set): tells whether the
+ *   worker that holds a part still works on it; a part with an active worker is skipped, and the root corner is not
+ *   offered while a worker holds one of the four corner parts. Without it no claims are checked.
  * @returns {{partId: number, bit: number, x: number, y: number} | null} the part, the corner bit (0 for the root
  *   corner) and the tile, or null when no corner is left
  */
-export function findLevelTile(buildings, rootId, style) {
+export function findLevelTile(buildings, rootId, style, claimActive = null) {
   const root = buildings[rootId];
   const variant = root.pyramidSizeVariant;
   const count = pyramidPartCount(style, variant);
   const far = buildings[rootId + (FAR_PART_OFFSETS[variant] ?? 0)] ?? root;
   const stageLimit = style === PyramidStyle.mastaba ? MASTABA_STAGE_LIMIT : PYRAMID_STAGE_LIMIT;
   let best = null;
+  let busy = false;
   for (let partId = rootId; partId < rootId + count; partId++) {
     const part = buildings[partId];
+    if (claimActive && part.pyramidWorkerId >= 1 && claimActive(partId)) {
+      busy = true;
+      continue;
+    }
     let stage = part.pyramidWorkPhase;
     if (stage === 3) stage = 4;
     let mask = part.pyramidPrepMask ?? 0;
@@ -124,7 +133,12 @@ export function findLevelTile(buildings, rootId, style) {
     }
   }
   if (best) return { partId: best.partId, bit: best.bit, x: best.x, y: best.y };
-  if (style !== PyramidStyle.mastaba && root.pyramidWorkPhase === ROOT_READY_STAGE && root.pyramidPrepMask === PREP_DONE) {
+  if (!busy && style !== PyramidStyle.mastaba && root.pyramidWorkPhase === ROOT_READY_STAGE && root.pyramidPrepMask === PREP_DONE) {
+    if (claimActive) {
+      for (let k = 0; k < CORNER_PART_COUNT; k++) {
+        if (buildings[rootId + k].pyramidWorkerId > 0 && claimActive(rootId + k)) return null;
+      }
+    }
     return { partId: rootId, bit: 0, x: root.x + 1, y: root.y + 1 };
   }
   return null;

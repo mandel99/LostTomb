@@ -39,6 +39,7 @@ import { stepTraders as runTradersStep, yearlyTrade } from "./trade.js";
 import { stepMonuments as runMonumentsStep, advancePyramidSpeedupCountdown } from "./monuments.js";
 import { stepPyramidPreparation } from "./pyramidPrep.js";
 import { stepMonumentWork } from "./monumentWorkers.js";
+import { checkMonumentCompletion } from "./monumentCompletion.js";
 import { animateMonumentGroups } from "./monumentAnimation.js";
 import { createCrtRandom } from "./random.js";
 import { WALKER_UPDATES as GATHERER_UPDATES } from "./walkerTypes/gatherers.js";
@@ -315,7 +316,7 @@ function stepWalkerGeneration(state) {
 /** Trade tick (TickStepTraders, phase 32; trade.js): the trade hooks and the land caravan spawn (tradeSpawn.js). */
 function stepTraders(state) { runTradersStep(state); }
 /** Completion of one ready monument per tick (TickStepMonuments, phase 32; monuments.js). */
-function stepMonuments(state) { runMonumentsStep(state); }
+function stepMonuments(state) { runMonumentsStep(state); checkMonumentCompletion(state); }
 /** Active building counts of the venues and houses (TickStepBuildingCounts, phase 33; partial, see cultureCoverage.js). */
 function stepBuildingCounts(state) { countActiveBuildings(state); }
 /** Venue coverage percentages (TickStepServiceCoverage, phase 33; entertainment part, see cultureCoverage.js). */

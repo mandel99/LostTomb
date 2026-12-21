@@ -41,7 +41,7 @@ export const MessageOption = Object.freeze({
 export const MessageId = Object.freeze({
   NoWorkingDock: 316,
   FirstPopulationMilestone: 100, Request: 130, TextTemplate: 131, Gift: 132, CityUnemployment: 135,
-  EmployeesNeeded: 136, CommonFestival: 137, GrandFestival: 139, PharaohRaisesWages: 267,
+  MonumentComplete: 146, EmployeesNeeded: 136, CommonFestival: 137, GrandFestival: 139, PharaohRaisesWages: 267,
   PharaohLowersWages: 268, TradeIncreasesWithCity: 273, TradeDecreasesWithCity: 274,
   PriceIncrease: 277, PriceDecrease: 278, Illness: 301, Disease: 302, Pestilence: 303,
   CompliancePossibleDebens: 309, CompliancePossibleStorageYards: 314, SmallBlessingFromOsiris: 321,

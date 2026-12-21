@@ -83,14 +83,14 @@ test("library variant swaps the library scripts only", () => {
 test("obelisk lookup finds the first unfinished obelisk in use", () => {
   const buildings = [
     null,
-    { state: BuildingState.InUse, player: 1, buildingType: BuildingType.SmallObelisk, id: 1 },
-    { state: BuildingState.InUse, player: 1, buildingType: BuildingType.LargeObelisk, id: 2 },
+    { state: BuildingState.InUse, buildingType: BuildingType.SmallObelisk, pyramidWorkPhase: 100 },
+    { state: BuildingState.InUse, buildingType: BuildingType.LargeObelisk, pyramidWorkPhase: 40 },
   ];
-  const state = { buildings, currentCity: 1, completedMonuments: [1] };
+  const state = { buildings, city: { monumentBuildingIds: [1, 2, 0] } };
   const registry = createMonumentRegistry(state);
   assert.equal(registry.obelisks.findIncomplete(), 2);
   assert.equal(registry.obelisks.buildingTypeOf(2), BuildingType.LargeObelisk);
-  state.completedMonuments.push(2);
+  buildings[2].pyramidWorkPhase = 100;
   assert.equal(registry.obelisks.findIncomplete(), 0);
 });
 

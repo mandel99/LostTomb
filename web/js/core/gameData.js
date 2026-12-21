@@ -23,6 +23,11 @@ export class Texts {
     return this.#table.get(group, index).replace(PLAYER_NAME_TOKEN, playerName).trim();
   }
 
+  /** Returns text `group:index` as stored, with the spaces that the native text width counts at its ends. */
+  getUntrimmed(group, index) {
+    return this.#table.get(group, index);
+  }
+
   /** Returns all strings of a group. */
   group(group) {
     return this.#table.group(group);

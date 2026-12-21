@@ -18,7 +18,7 @@
  * Not ported yet: the Alexandria library, the sphinx and the temple complexes.
  */
 import { BuildingType, ResourceId } from "./buildMenu.js";
-import { BuildingState } from "./cityState.js";
+import { obeliskFirstUnfinished } from "./obeliskWork.js";
 import { yardStockOf, withdrawFromYards } from "./storage.js";
 import { MonumentKind, createMonumentSite } from "./monuments.js";
 import { MAUSOLEUM_PART_ROWS, MAUSOLEUM_STONE, mausoleumParts } from "./mausoleumParts.js";
@@ -469,16 +469,12 @@ export function withdrawMonumentStone(state, type) {
 
 /**
  * Tells whether placing an obelisk is refused by the one-obelisk-at-a-time rule (native ObeliskFirstUnfinished: the
- * current city already has an obelisk in use that is not finished). The web has no obelisk work phase yet, so an
- * obelisk counts as finished only when its building id is in state.completedMonuments.
- * @param {Object | null} state city state with buildings and currentCity, or null to skip the rule
+ * current city has an obelisk in use in a monument slot whose progress byte is below 100).
+ * @param {Object | null} state city state with buildings and city.monumentBuildingIds, or null to skip the rule
  * @param {number} type BuildingType value of the building to place
- * @returns {boolean} true when another obelisk of the current city is still unfinished
+ * @returns {boolean} true when another obelisk of the city is still unfinished
  */
 export function oneObeliskAtATimeBlocks(state, type) {
   if (!state || monumentDefinition(type)?.kind !== MonumentKind.obelisk) return false;
-  const finished = new Set(state.completedMonuments ?? []);
-  return (state.buildings ?? []).some((b, i) => i > 0 && b.state === BuildingState.InUse &&
-    b.player === state.currentCity && monumentDefinition(b.buildingType)?.kind === MonumentKind.obelisk &&
-    !finished.has(b.id ?? i));
+  return obeliskFirstUnfinished(state) > 0;
 }

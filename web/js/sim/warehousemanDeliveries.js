@@ -13,8 +13,7 @@
  * game/commerce/GranaryRepair.c (GranaryAddResource).
  *
  * Not modelled, with the reason: the route slot of WalkerRouteToClosest (the web builds the route while it walks, see
- * walkers.js routeTick), the shared understaffed counter of the destination searches (only the cart pusher reads it
- * and it resets it before its own search), and the kingdom grain supply flag that stops the food searches (the web
+ * walkers.js routeTick), and the kingdom grain supply flag that stops the food searches (the web
  * keeps no such flag, so the food searches run). The pending delivery counters destinationWalkerCount and
  * destinationPayloadTotal of the receiving buildings are plain properties that are not saved with the city.
  */
@@ -335,7 +334,10 @@ export function foodDestination(state, walker, force, resource, network, result)
     if (!g || g.state !== BuildingState.InUse) continue;
     if ((g.buildingType !== BuildingType.Granary && g.buildingType !== BuildingType.GranaryUp) || !g.hasRoadAccess
       || (g.distanceFromEntry ?? 0) <= 0 || g.roadNetworkId !== network) continue;
-    if (laborShare(state, g) < FULL_STAFF) continue;
+    if (laborShare(state, g) < FULL_STAFF) {
+      state.destinationUnderstaffed = (state.destinationUnderstaffed ?? 0) + 1;
+      continue;
+    }
     if (!granaryAccepts(state, g, resource)) continue;
     ids.push(id);
     roadAccessOf(state, result, g, GRANARY_ACCESS_SIZE);
@@ -565,6 +567,28 @@ export function unloadIntoBuilding(state, walker) {
 }
 
 /**
+ * Releases the pending delivery a walker registered at its destination building (the first part of native
+ * WalkerWarehousemanUnloadLive and DeliveryFinishLive): a workshop-like building loses one waiting walker (or one
+ * payload for the brickworks material), a granary loses one walker and the load.
+ * @param {Object} state city state
+ * @param {Object} walker the delivering walker (entertainmentBuildingId names the destination)
+ * @returns {void}
+ */
+export function releasePendingDelivery(state, walker) {
+  const b = buildingOf(state, walker.entertainmentBuildingId);
+  if (!b) return;
+  const type = b.buildingType;
+  if (acceptsIndustryGoods(type)) {
+    const material = industryMaterialResource(b.secondaryResourceModel);
+    if (type === BuildingType.Brickworks && (walker.resourceId ?? 0) === material) bump(b, "destinationPayloadTotal", -1);
+    else bump(b, "destinationWalkerCount", -1);
+  } else if (type === BuildingType.Granary) {
+    bump(b, "destinationWalkerCount", -1);
+    bump(b, "destinationPayloadTotal", -(walker.carriedAmount ?? 0));
+  }
+}
+
+/**
  * Finishes an unload (native WalkerWarehousemanUnloadLive): releases the pending delivery of the destination, then either
  * ends the walker (all delivered), walks it home, or looks for the next destination for the rest of the load.
  * @param {Object} state city state
@@ -576,18 +600,7 @@ export function unloadIntoBuilding(state, walker) {
  * @returns {void}
  */
 export function finishUnload(state, walker, amount, network, finish, hooks) {
-  const b = buildingOf(state, walker.entertainmentBuildingId);
-  if (b) {
-    const type = b.buildingType;
-    if (acceptsIndustryGoods(type)) {
-      const material = industryMaterialResource(b.secondaryResourceModel);
-      if (type === BuildingType.Brickworks && (walker.resourceId ?? 0) === material) bump(b, "destinationPayloadTotal", -1);
-      else bump(b, "destinationWalkerCount", -1);
-    } else if (type === BuildingType.Granary) {
-      bump(b, "destinationWalkerCount", -1);
-      bump(b, "destinationPayloadTotal", -(walker.carriedAmount ?? 0));
-    }
-  }
+  releasePendingDelivery(state, walker);
   const load = walker.carriedAmount ?? 0;
   if (amount === load) {
     walker.waitTicks = 0;

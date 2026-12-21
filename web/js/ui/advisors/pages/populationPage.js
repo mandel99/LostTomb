@@ -3,7 +3,7 @@
  * the selected graph mode, the food supply ratio, the room in houses and the migration report.
  */
 import { el, place } from "../../dom.js";
-import { panel, innerPanel, border, sprite, text, centred, multiline, gameText, penLine } from "../advisorPage.js";
+import { panel, innerPanel, border, sprite, text, centred, centredNumber, multiline, gameText, penLine } from "../advisorPage.js";
 import { tagImageUrl } from "../../uiTextures.js";
 
 /** Text groups: the page (55) and the amount group (8) and the migration detail group (61). */
@@ -196,7 +196,7 @@ function largeGraph(values, x, y, axis, barUrl, lines = false) {
     bar.style.cssText = `position:absolute;left:${index * barWidth}px;top:${GRAPH_HEIGHT - height}px`;
     bars.append(bar);
   });
-  const number = (ny, value) => centred(x - 66, ny, 60, String(value), GRAPH_FONT);
+  const number = (ny, value) => centredNumber(x - 66, ny, 60, value, GRAPH_FONT);
   const nodes = [
     place(bars, x, y, LARGE_WIDTH, GRAPH_HEIGHT),
     number(y - 3, scale),
@@ -218,7 +218,7 @@ function valueAxis(census, t) {
   return (x, y) => {
     if (census) return [centred(x - 80, y + 210, 200, t(9), GRAPH_FONT), centred(x + 280, y + 210, 200, t(10), GRAPH_FONT)];
     const nodes = [];
-    for (let step = 0; step <= 100; step += 10) nodes.push(centred(x - 22 + 4 * step, y + 210, 40, String(step), GRAPH_FONT));
+    for (let step = 0; step <= 100; step += 10) nodes.push(centredNumber(x - 22 + 4 * step, y + 210, 40, step, GRAPH_FONT));
     return nodes;
   };
 }
@@ -361,6 +361,8 @@ export async function populationPage(context, data) {
   const info = data.info ?? {};
   const mode = data.graphMode ?? readGraphMode(data.parsed);
   const t = (entry) => gameText(context, TEXTS, entry);
+  // Texts whose leading or trailing spaces the native text width counts.
+  const raw = (entry) => context.texts.getUntrimmed(TEXTS, entry);
   const nodes = [
     panel(0, 0, 40, 27),
     sprite(context, ImageTag.Portraits, PORTRAIT_OFFSET, 10, 10),
@@ -383,7 +385,8 @@ export async function populationPage(context, data) {
   const delta = city.migrationPercentage ?? 0;
   if (delta < 0) entry += 1;
   else if (delta > 0) entry += 2;
-  nodes.push(penLine(context, 75, FOOD_LINE_Y, [{ text: t(34) }, { number: supply }, { text: t(35) }], "Green"));
+  // The food line text ends in two spaces that the native text width counts before the number.
+  nodes.push(penLine(context, 75, FOOD_LINE_Y, [{ text: raw(34) }, { number: supply }, { text: t(35) }], "Green"));
   nodes.push(text(75, FOOD_DETAIL_Y, t(entry), foodFont(ratio)));
 
   if ((info.kingdomSuppliesGrain ?? 0) !== 0) {
@@ -393,13 +396,13 @@ export async function populationPage(context, data) {
     const months = city.foodMonths ?? 0;
     const granaries = { amount: { value: city.staffedGranaries ?? 0, word: (plural) => gameText(context, AMOUNT_TEXTS, plural ? 7 : 6) } };
     if (months > 0) {
-      nodes.push(penLine(context, 75, GRANARY_Y, [granaries, { text: t(12) },
+      nodes.push(penLine(context, 75, GRANARY_Y, [granaries, { text: raw(12) },
         { amount: { value: months, word: (plural) => gameText(context, AMOUNT_TEXTS, plural ? 5 : 4) } }], "White"));
     } else {
       const workers = city.foodStoredTotal ?? 0;
       const demand = city.foodMonthlyNeed ?? 0;
       const line = workers > Math.trunc(demand / 2) ? 13 : workers <= 0 ? 14 : 15;
-      nodes.push(penLine(context, 75, GRANARY_Y, [granaries, { text: t(line) }], "White"));
+      nodes.push(penLine(context, 75, GRANARY_Y, [granaries, { text: raw(line) }], "White"));
     }
   }
   nodes.push(penLine(context, 75, ROOM_Y, [{ text: t(16) }, { number: city.roomInHouses ?? 0 }, { text: t(17) }], "White"));

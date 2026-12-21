@@ -49,7 +49,7 @@ function rockGrids() {
 /** Builds a city state with a few unused building records and enough treasury. */
 function emptyState() {
   const buildings = [{ id: 0, state: BuildingState.Unused }];
-  for (let id = 1; id < 20; id++) buildings.push({ id, state: BuildingState.Unused });
+  for (let id = 1; id < 200; id++) buildings.push({ id, state: BuildingState.Unused });
   return { buildings, city: { treasury: 1000, resourcesStored: [] }, currentCity: 1, monumentSites: [], onEvent: null };
 }
 
@@ -175,6 +175,8 @@ test("placeBuilding registers a sun temple site with the native stone", () => {
   const result = placeBuilding(grids, state, BuildingType.SunTemple, 60, 60, null);
   assert.equal(result.ok, true);
   assert.equal(grids.buildingIds[gridIndex(57, 52)], result.id);
+  assert.equal(state.buildings[result.id + 99].subtype, 99);
+  assert.equal(state.buildings[result.id + 1].prevPartBuildingId, result.id);
   assert.equal(state.monumentSites.length, 1);
   assert.equal(state.monumentSites[0].kind, MonumentKind.sunTemple);
   assert.equal(state.monumentSites[0].stoneNeeded, 220);
@@ -251,6 +253,7 @@ test("one obelisk at a time: a second obelisk waits until the first is finished"
   const grids = emptyGrids();
   const state = emptyState();
   addGraniteYard(state, 100, 300);
+  state.goalDefinitionIds = [22, 23, 0];
   const first = placeBuilding(grids, state, BuildingType.SmallObelisk, 20, 20, null);
   assert.equal(first.ok, true);
   assert.equal(oneObeliskAtATimeBlocks(state, BuildingType.LargeObelisk), true);
@@ -259,11 +262,13 @@ test("one obelisk at a time: a second obelisk waits until the first is finished"
   assert.equal(second.reason, "one-obelisk");
   assert.equal(yardStockOf(state, ResourceId.Granite), 200);
   assert.equal(oneObeliskAtATimeBlocks(state, BuildingType.Lighthouse), false);
-  state.completedMonuments = [first.id];
+  assert.deepEqual(state.city.monumentBuildingIds, [first.id, 0, 0]);
+  assert.equal(state.buildings[first.id].pyramidWorkPhase, 33);
+  state.buildings[first.id].pyramidWorkPhase = 100;
   assert.equal(oneObeliskAtATimeBlocks(state, BuildingType.LargeObelisk), false);
   assert.equal(placeBuilding(grids, state, BuildingType.LargeObelisk, 60, 60, null).ok, true);
   const other = emptyState();
-  other.buildings[1] = { id: 1, state: BuildingState.InUse, player: 2, buildingType: BuildingType.SmallObelisk };
+  other.buildings[1] = { id: 1, state: BuildingState.InUse, player: 2, buildingType: BuildingType.SmallObelisk, pyramidWorkPhase: 33 };
   assert.equal(oneObeliskAtATimeBlocks(other, BuildingType.SmallObelisk), false);
 });
 

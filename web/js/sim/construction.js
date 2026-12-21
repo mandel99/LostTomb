@@ -16,6 +16,8 @@ import { refreshCitizenRouting } from "./routingGrids.js";
 import { BuildingType } from "./buildMenu.js";
 import { MAP_SIDE, gridIndex, mapTileGridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
 import { mausoleumRecordIds, writeMausoleumRecords } from "./mausoleumRecords.js";
+import { sunTempleRecordIds, writeSunTempleRecords } from "./sunTempleRecords.js";
+import { resetSunTempleSpots } from "./sunTempleWorkers.js";
 import { royalTombPartTotal, royalTombRecordIds, writeRoyalTombRecords } from "./royalTombRecords.js";
 import { isRoyalTombType } from "./royalTombProgress.js";
 import { roadImage } from "./buildingImages.js";
@@ -30,6 +32,12 @@ import {
   isMonumentPlacementType, checkMonumentSite, monumentFootprint, registerMonumentSite, monumentStockCovers,
   withdrawMonumentStone, oneObeliskAtATimeBlocks,
 } from "./monumentPlacement.js";
+import { obeliskCreate } from "./obeliskWork.js";
+import {
+  SPHINX_PART_COUNT, SPHINX_PART_SIDE, sphinxFootprint, sphinxGroupLookup, sphinxPartImages, sphinxRegister,
+  sphinxSiteCheck, writeSphinxRecords,
+} from "./sphinxPlacement.js";
+import { loadSphinxStageLibraries, sphinxResetWorkSpots } from "./sphinxWork.js";
 import { SEEDED_MONUMENT_PART_COUNT, seededMonumentRecordIds, writeSeededMonumentRecords } from "./seededMonumentRecords.js";
 import {
   pyramidSpecOf, pyramidPreviewIsAllowed, registerPyramidSite, pyramidPartPlan, pyramidBlockTotal,
@@ -58,16 +66,16 @@ const UNDO_SKIP_TYPES = new Set([
 const MAX_FOOTPRINT_SIDE = 6;
 
 /** Footprint byte bits kept when a tile is republished (the native keeps the top three bits). */
-const FOOTPRINT_KEPT_BITS = 224;
+export const FOOTPRINT_KEPT_BITS = 224;
 
 /** Edge flag on the corner tile from which a building's image is drawn (native edge flag 64). */
 export const DRAW_TILE_FLAG = 64;
 
 /** Terrain bits kept when a building is placed (native TerrainMaskKeptOnClear). */
-const TERRAIN_KEPT_ON_BUILD = 50671232;
+export const TERRAIN_KEPT_ON_BUILD = 50671232;
 
 /** Terrain flag bit that marks a tile as holding a building (native TerrainFlagBuilding). */
-const TERRAIN_BUILDING = 8;
+export const TERRAIN_BUILDING = 8;
 
 /** Terrain flag bit of a road tile (native TerrainFlagRoad). */
 const TERRAIN_ROAD = 64;
@@ -141,6 +149,7 @@ export const PlacementReason = Object.freeze({
   noFreeRecord: "no-free-record",
   requirement: "requirement",
   oneObelisk: "one-obelisk",
+  onlySphinx: "only-one",
   stone: "stone",
 });
 
@@ -154,6 +163,7 @@ export const PlacementReason = Object.freeze({
  * @returns {Array<{x: number, y: number}>} covered tiles, empty for types without a square footprint
  */
 export function constructionTiles(type, x, y) {
+  if (type === BuildingType.Sphinx) return sphinxFootprint(x, y).flatMap((part) => part.tiles);
   const size = buildingSize(type);
   const tiles = [];
   for (let row = 0; row < size; row++) {
@@ -200,6 +210,11 @@ function checkFootprint(grids, size, x, y) {
  *   first failed check, and warning carries the requirement warning key when reason is requirement
  */
 export function canPlace(grids, type, x, y, state = null, models = null) {
+  if (type === BuildingType.Sphinx) {
+    const site = sphinxSiteCheck((sx, sy) => checkFootprint(grids, SPHINX_PART_SIDE, sx, sy), state, x, y);
+    if (site.onlyOne) return { ok: false, reason: PlacementReason.onlySphinx, warning: null };
+    return { ok: site.ok, reason: site.reason, warning: null };
+  }
   if (isMonumentPlacementType(type)) {
     if (oneObeliskAtATimeBlocks(state, type)) return { ok: false, reason: PlacementReason.oneObelisk, warning: null };
     const site = checkMonumentSite(grids, type, x, y, state?.cityOrientation ?? 0);
@@ -310,6 +325,63 @@ function writePyramidRecords(state, ids, spec, plan) {
 }
 
 /**
+ * Places the sphinx (native ConstructionCommit allocate step and ConstructionPlaceSphinx with creating set): the root
+ * record at the anchor and two more 6 and 12 columns on take a square of 6 tiles each, with the picture of their part for
+ * the view orientation; the sphinx starts at stage 1 with its work spots reset, takes a monument slot and loads its stage
+ * libraries. The first record is captured for undo as every non-monument-run building is.
+ * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain, orientation }
+ * @param {Object} state city state from createCityState (buildings, city, onEvent)
+ * @param {number} x anchor column
+ * @param {number} y anchor row
+ * @param {{[type: number]: {cost?: number}}} models building models by BuildingType
+ * @returns {{ok: boolean, reason: string | null, id: number, cost: number}} result; id is the root record
+ */
+function placeSphinx(grids, state, x, y, models) {
+  const tile = mapTileOfGrid(x, y, state.gridStart);
+  const ids = [];
+  for (let part = 0; part < SPHINX_PART_COUNT; part++) {
+    const id = allocateBuildingRecord(state, state.currentCity, BuildingType.Sphinx, tile.x + part * SPHINX_PART_SIDE, tile.y, 0, 0, null, grids);
+    if (id <= 0) {
+      for (const taken of ids) state.buildings[taken].state = BuildingState.Unused;
+      return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
+    }
+    // The second and third record are allocated in turn, so the first is Created when the next search runs.
+    ids.push(id);
+    captureUndoBuilding(state, id);
+  }
+  const cost = models?.[BuildingType.Sphinx]?.cost ?? 0;
+  state.city.treasury -= cost;
+  state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
+  state.city.sphinxStage = 1;
+  const view = grids.orientation ?? 0;
+  writeSphinxRecords(state, ids, x, y, view, state.currentCity);
+  sphinxResetWorkSpots(state);
+  sphinxRegister(state, ids[0]);
+  const context = state.spriteSlotContext ?? state.lifecycleContext ?? null;
+  const images = context ? sphinxPartImages(view, sphinxGroupLookup(context)) : [0, 0, 0];
+  const tiles = [];
+  sphinxFootprint(x, y).forEach((part, partIndex) => {
+    const sideCode = SPHINX_PART_SIDE - 1;
+    const corner = part.tiles[(SPHINX_PART_SIDE - 1) * SPHINX_PART_SIDE];
+    const cornerIndex = gridIndex(corner.x, corner.y);
+    for (const cell of part.tiles) {
+      const index = gridIndex(cell.x, cell.y);
+      grids.terrain[index] = ((grids.terrain[index] & TERRAIN_KEPT_ON_BUILD) | TERRAIN_BUILDING) >>> 0;
+      grids.buildingIds[index] = ids[partIndex];
+      grids.footprints[index] = (grids.footprints[index] & FOOTPRINT_KEPT_BITS) | sideCode;
+      grids.images[index] = images[partIndex];
+      grids.edges[index] = index === cornerIndex ? DRAW_TILE_FLAG : 0;
+      tiles.push(cell);
+    }
+  });
+  refreshCitizenRouting(state, Math.min(...tiles.map((t) => t.x)) - 1, Math.min(...tiles.map((t) => t.y)) - 1,
+    Math.max(...tiles.map((t) => t.x)) + 1, Math.max(...tiles.map((t) => t.y)) + 1);
+  if (context) loadSphinxStageLibraries(context, 1);
+  finishConstruction(state, cost);
+  return { ok: true, reason: null, id: ids[0], cost };
+}
+
+/**
  * Places a building: checks the site, charges the treasury the model cost, takes the first free building
  * record and writes the building id, image, footprint, edges and terrain flag of every covered tile.
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
@@ -329,6 +401,7 @@ export function placeBuilding(grids, state, type, x, y, models) {
   if (!check.ok) return { ok: false, reason: check.reason, id: 0, cost: 0 };
   const city = state.city;
   if (city.treasury <= CREDIT_LIMIT) return { ok: false, reason: PlacementReason.outOfCredit, id: 0, cost: 0 };
+  if (type === BuildingType.Sphinx) return placeSphinx(grids, state, x, y, models);
   const pyramid = type === BuildingType.Pyramid ? pyramidSpecOf(state) : null;
   const plan = pyramid ? pyramidPartPlan(x, y, pyramid) : null;
   if (plan && plan.parts.length === 0) return { ok: false, reason: PlacementReason.unsupported, id: 0, cost: 0 };
@@ -343,10 +416,12 @@ export function placeBuilding(grids, state, type, x, y, models) {
   const id = record.id;
   const ids = plan ? pyramidRecordIds(state, id, plan)
     : type === BuildingType.Mausoleum ? { partIds: mausoleumRecordIds(state, id) ?? [], entryId: 0 }
+    : type === BuildingType.SunTemple ? { partIds: sunTempleRecordIds(state, id) ?? [], entryId: 0 }
     : isRoyalTombType(type) ? { partIds: royalTombRecordIds(state, id, royalTombPartTotal(type)) ?? [], entryId: 0 }
     : SEEDED_MONUMENT_PART_COUNT[type] !== undefined ? { partIds: seededMonumentRecordIds(state, id, type) ?? [], entryId: 0 } : null;
   const seeded = SEEDED_MONUMENT_PART_COUNT[type] !== undefined;
-  if ((plan || type === BuildingType.Mausoleum || isRoyalTombType(type) || seeded) && (!ids || ids.partIds.length === 0)) {
+  if ((plan || type === BuildingType.Mausoleum || type === BuildingType.SunTemple || isRoyalTombType(type) || seeded)
+    && (!ids || ids.partIds.length === 0)) {
     record.state = BuildingState.Unused;
     return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
   }
@@ -384,6 +459,7 @@ export function placeBuilding(grids, state, type, x, y, models) {
 
   if (ids && plan) writePyramidRecords(state, ids, pyramid, plan);
   if (ids && type === BuildingType.Mausoleum) writeMausoleumRecords(state, ids.partIds, parts, state.currentCity, state.cityOrientation ?? 0);
+  if (ids && type === BuildingType.SunTemple) writeSunTempleRecords(state, ids.partIds, parts, state.currentCity);
   if (ids && isRoyalTombType(type)) writeRoyalTombRecords(state, type, ids.partIds, parts, state.currentCity);
   if (ids && seeded) writeSeededMonumentRecords(state, type, ids.partIds, parts, state.currentCity);
   // Each part is a square (or a monument part list); the draw corner is the first part's bottom-left tile. A pyramid
@@ -422,6 +498,8 @@ export function placeBuilding(grids, state, type, x, y, models) {
   }
   if (type === BuildingType.FerryLanding) linkFerryLanding(state, grids, id);
   registerMonumentSite(state, type, id, models);
+  if (type === BuildingType.SmallObelisk || type === BuildingType.LargeObelisk) obeliskCreate(state, id);
+  if (type === BuildingType.SunTemple) resetSunTempleSpots(state);
   if (pyramid) registerPyramidSite(state, id, pyramid);
   if (type !== BuildingType.TriumphalArch) finishConstruction(state, cost);
   return { ok: true, reason: null, id, cost };
