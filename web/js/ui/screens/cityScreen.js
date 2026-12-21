@@ -29,6 +29,7 @@ import { drawTileWalkers, drawWalkers, preloadWalkerSprites } from "../../render
 import { buildingImage } from "../../sim/buildingImages.js";
 import { gatehousePreview, isGatehouseStripType } from "../../sim/gatehousePlacement.js";
 import { groundImage } from "../../sim/groundImages.js";
+import { WARNING_ORIENTATION, postCityWarning } from "../../sim/cityWarnings.js";
 import { refreshRotatedImages, refreshSurfaceImages, refreshSweepImages } from "../../sim/rotationImages.js";
 import { buildWallRouting } from "../../sim/routingGrids.js";
 import { repairSentries } from "../../sim/military/towerSentry.js";
@@ -139,19 +140,45 @@ function cityScale() {
 let pointerY = 0;
 
 /**
- * Runs a compass part of the city view: 0 faces north, 1 turns right, 2 turns left; then redraws.
+ * Runs a compass part of the city view (native CityRotateCommand): 1 turns right, 2 turns left, 0 faces north (from the
+ * right view one right turn; from the bottom view two left turns and an extra rebuild; from the left view one left
+ * turn; nothing from the top view). Each turn keeps the view centre (rotateKeepingCentre); then the map is rebuilt, the
+ * orientation warning posted and the view redrawn.
  * @param {CityRenderer} map the city map being shown
  * @param {number} part compass part from the click (see compassPart in cityChrome.js)
  * @param {() => void} redraw redraws the city view
- * @param {() => void} refresh rewrites the images of the turned view
+ * @param {(bridgeTurn: number) => void} refresh rebuilds the turned map (native CityRotationRebuild) with the bridge turn
+ * @param {() => void} warn posts the orientation warning
  * @returns {void}
  */
-function rotateCityView(map, part, redraw, refresh) {
-  if (part === 0) map.faceNorth();
-  else map.rotateView(part === 1 ? 1 : -1);
-  refresh();
+function rotateCityView(map, part, redraw, refresh, warn) {
+  // Native bridgeTurn: 1 after a right turn, else the left mapping of MapRotateBridgeSprites.
+  let bridgeTurn = part;
+  if (part === 0) {
+    const orientation = map.orientation;
+    if (orientation === NATIVE_TOP) return;
+    if (orientation === NATIVE_RIGHT) {
+      bridgeTurn = 1;
+      map.rotateKeepingCentre(false);
+    } else {
+      bridgeTurn = 0;
+      map.rotateKeepingCentre(true);
+      if (orientation !== NATIVE_LEFT) {
+        map.rotateKeepingCentre(true);
+        refresh(bridgeTurn);
+      }
+    }
+  } else if (part === 2) map.rotateKeepingCentre(true);
+  else if (part === 1) map.rotateKeepingCentre(false);
+  refresh(bridgeTurn);
+  warn();
   redraw();
 }
+
+/** Native city orientations of the compass command (OrientationTop, OrientationRight, OrientationLeft). */
+const NATIVE_TOP = 0;
+const NATIVE_RIGHT = 2;
+const NATIVE_LEFT = 6;
 
 /**
  * Shows the map view in the canvas and lets the player scroll it by dragging with the mouse or a
@@ -524,14 +551,14 @@ export const cityScreen = {
           this.map.overlayColumn = overlay === OVERLAYS.None ? null : (renderer, index) => drawOverlayColumnAt(renderer, state, overlay, { houseModels: state.houseModels }, index);
           this.redraw();
         });
-        case "rotate": return rotateCityView(this.map, parameter, () => this.redraw(), () => {
+        case "rotate": return rotateCityView(this.map, parameter, () => this.redraw(), (bridgeTurn) => {
           // The simulation's map updates (pyramid parts) read the turned view.
           state.viewTurn = this.map.viewTurn;
-          refreshRotatedImages(context, state, this.map, this.map.orientation);
+          refreshRotatedImages(context, state, this.map, this.map.orientation, bridgeTurn);
           // Native CityRotation: the wall routing is rebuilt, then CityRotationRepairSentries moves sentries off marked tiles.
           if (state.grids?.wallRouting) buildWallRouting(state);
           repairSentries(state);
-        });
+        }, () => postCityWarning(state, WARNING_ORIENTATION, this.map.orientation));
         case "empire": return void openEmpire(context, { state, info, parsed });
         case "undo":
           // Native CitySidebarUndo: the last road, wall or bridge comes back and the view redraws.

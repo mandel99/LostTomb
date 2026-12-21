@@ -36,6 +36,7 @@ import {
   rotateTile,
   scrollToTiles,
   projectedCell,
+  tileFromProjectedCell,
   screenToTile,
   TILE_HALF_HEIGHT,
   TILE_HALF_WIDTH,
@@ -43,7 +44,7 @@ import {
   unrotateTile,
   visibleDiagonalRange,
 } from "./cityGeometry.js";
-import { VIEW_TOP, cameraForCorner, clampCamera, settleCamera, terrainOnMap, viewBounds } from "./cameraBounds.js";
+import { VIEW_TOP, cameraForCorner, clampCamera, cornerCell, settleCamera, terrainOnMap, viewBounds } from "./cameraBounds.js";
 import { countSlotDue, passesFor } from "./animationClock.js";
 
 /** Number of tiles in one city grid. */
@@ -633,6 +634,38 @@ export class CityRenderer {
    */
   rotateView(quarterTurns) {
     this.viewTurn = (((this.viewTurn + quarterTurns) % 4) + 4) % 4;
+  }
+
+  /**
+   * Turns the view a quarter and keeps the tile at the view centre there (native RotateView of CityViewRotateLeft and
+   * CityViewRotateRight): the centre cell of the view (top-left cell plus half the view in tiles) names a map tile,
+   * and after the turn the top-left cell is that tile's new cell less half the view, one column further for a left turn
+   * and two rows lower for a right turn when the new view is top or bottom. A centre off the map keeps the cell.
+   * @param {boolean} left true turns left (native orientation + 2), false turns right (orientation - 2)
+   * @returns {void}
+   */
+  rotateKeepingCentre(left) {
+    const { width, height } = this.#size();
+    let cell = this.pendingCell;
+    if (!cell) {
+      const corner = cornerCell(this.camera, this.viewTurn, width, height);
+      cell = { row: Math.floor(corner.row) & EVEN_ROW_MASK, column: Math.floor(corner.column) };
+    }
+    const { widthTiles, heightTiles } = this.viewport;
+    const centre = tileFromProjectedCell(cell.row + Math.trunc(heightTiles / 2), cell.column + Math.trunc(widthTiles / 2), this.viewTurn);
+    this.rotateView(left ? 1 : -1);
+    let row = cell.row;
+    let column = cell.column;
+    if (centre) {
+      const turned = projectedCell(centre.x, centre.y, this.viewTurn);
+      row = turned.row - Math.trunc(heightTiles / 2);
+      column = turned.column - Math.trunc(widthTiles / 2);
+      const upright = this.viewTurn === Orientation.top || this.viewTurn === Orientation.bottom;
+      if (upright && left) column += 1;
+      if (upright && !left) row += 2;
+    }
+    this.pendingCell = { row, column };
+    this.camera = this.#clampedCamera(this.#savedCamera(row, column));
   }
 
   /**

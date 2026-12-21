@@ -115,3 +115,27 @@ test("the library query follows the native main part chain and the extra parts",
   assert.deepEqual(libraryPartImage(0, 19, 3, group, load), { image: 767001, flags: 0 });
   assert.deepEqual(loads.pop(), ["LibMainb5", 21]);
 });
+
+test("the orientation corners move the draw flag of a footprint to the corner of the view", async () => {
+  const { updateOrientationCorners, rotateBridgeSprites } = await import("../js/sim/rotationImages.js");
+  const cells = 228 * 228;
+  const grids = { terrain: new Uint32Array(cells), footprints: new Uint8Array(cells), edges: new Uint8Array(cells), tileDirection: new Uint8Array(cells) };
+  const at = (x, y) => y * 228 + x;
+  for (let row = 0; row < 2; row++) for (let column = 0; column < 2; column++) {
+    grids.footprints[at(10 + column, 10 + row)] = 1;
+    grids.edges[at(10 + column, 10 + row)] = row * 8 + column;
+  }
+  updateOrientationCorners(grids, 6);
+  assert.equal(grids.edges[at(11, 11)] & 64, 64);
+  assert.equal(grids.edges[at(10, 11)] & 64, 0);
+  assert.equal(grids.edges[at(5, 5)] & 64, 64);
+  updateOrientationCorners(grids, 2);
+  assert.equal(grids.edges[at(10, 10)] & 64, 64);
+  assert.equal(grids.edges[at(11, 11)] & 64, 0);
+  grids.terrain[at(20, 20)] = 4;
+  grids.tileDirection[at(20, 20)] = 1;
+  rotateBridgeSprites(grids, 1);
+  assert.equal(grids.tileDirection[at(20, 20)], 6);
+  rotateBridgeSprites(grids, 2);
+  assert.equal(grids.tileDirection[at(20, 20)], 1);
+});

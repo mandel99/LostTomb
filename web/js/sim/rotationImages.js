@@ -20,7 +20,7 @@ import { refreshFloodplainImages } from "./floodplainImages.js";
 import { sweepOfState } from "./mapSweep.js";
 import { updateDeepWater } from "./deepWater.js";
 import { floodListsOf } from "./floodBuild.js";
-import { attachSurfaceBounds, forEachRectTile } from "./surfaceBounds.js";
+import { attachSurfaceBounds, forEachDiamondTile, forEachRectTile } from "./surfaceBounds.js";
 import { placeEntryExitFlags, refreshPavedImages, refreshRubbleImages } from "./surfaceLoadPasses.js";
 import { refreshIrrigationDitches } from "./irrigationDitchImages.js";
 import { refreshRotatedBuildingImages } from "./rotatedBuildings.js";
@@ -79,19 +79,90 @@ export function refreshRoadImages(context, grids, orientation) {
   });
 }
 
+/** Footprint byte bits of the building size less one (native low nibble of propertyFlags). */
+const FOOTPRINT_SIZE_MASK = 15;
+/** Edge byte bits of the tile position in its footprint (row * 8 + column) and the draw flag. */
+const EDGE_POSITION_MASK = 63;
+const DRAW_TILE_FLAG = 64;
+/** Largest footprint size less one whose draw corner the pass moves (native kind <= 5). */
+const LARGEST_CORNER_KIND = 5;
+/** Footprint row stride of the edge position (native row * 8). */
+const EDGE_ROW = 8;
+/** Terrain bit of water (native TerrainFlagWater), the tiles whose bridge piece turns. */
+const TERRAIN_WATER = 4;
+/** Bridge piece directions (native WalkerDirection) and the turn of a right compass turn (native bridgeTurn 1). */
+const Direction = Object.freeze({ topRight: 1, right: 2, bottomRight: 3, bottom: 4, bottomLeft: 5, left: 6 });
+const RIGHT_TURN = 1;
+
 /**
- * Rewrites the images grid of the roads and the non-house buildings for a surface orientation, so that the
- * sprites follow the turned view. Building images are written on every footprint tile, as placeBuilding does.
- * Surface passes are redrawn first, so no tile keeps an image from the previous orientation.
- * @param {object} context game context with imageTags and runtimeImages
- * @param {{buildings: Array}} state city state holding the building records
- * @param {{images: Uint8Array | Uint32Array, buildingIds: Uint16Array, terrain: Uint32Array, footprints: Uint8Array, random: Uint8Array}} grids the city grids (the map renderer)
+ * Moves the draw flag of every footprint to the corner of the new view (native MapUpdateOrientationCorners): single
+ * tiles keep it, and a tile of a footprint of size 2 to 6 gets it when its position is the bottom-left (view 0),
+ * bottom-right (6), top-right (4) or top-left (2) corner.
+ * @param {object} grids the city grids with footprints and edges
  * @param {number} orientation the new native city orientation (0, 2, 4 or 6)
  * @returns {void}
  */
-export function refreshRotatedImages(context, state, grids, orientation) {
+export function updateOrientationCorners(grids, orientation) {
+  forEachDiamondTile(grids, (index) => {
+    const kind = grids.footprints[index] & FOOTPRINT_SIZE_MASK;
+    let marker = grids.edges[index];
+    const position = marker & EDGE_POSITION_MASK;
+    if (kind === 0) {
+      grids.edges[index] = marker | DRAW_TILE_FLAG;
+      return;
+    }
+    marker &= ~DRAW_TILE_FLAG & 255;
+    grids.edges[index] = marker;
+    if (kind > LARGEST_CORNER_KIND) return;
+    const match = (orientation === 0 && position === kind * EDGE_ROW) || (orientation === 6 && position === kind * (EDGE_ROW + 1)) ||
+      (orientation === 4 && position === kind) || (orientation === 2 && position === 0);
+    if (match) grids.edges[index] = marker | DRAW_TILE_FLAG;
+  });
+}
+
+/**
+ * Turns the bridge pieces on water tiles with the view (native MapRotateBridgeSprites).
+ * @param {object} grids the city grids with terrain and tileDirection (the bridge piece bytes)
+ * @param {number} turn native bridgeTurn: 1 for a right compass turn, else the left mapping
+ * @returns {void}
+ */
+export function rotateBridgeSprites(grids, turn) {
+  if (!grids.tileDirection) return;
+  const right = turn === RIGHT_TURN;
+  forEachDiamondTile(grids, (index) => {
+    if ((grids.terrain[index] & TERRAIN_WATER) === 0) return;
+    const direction = grids.tileDirection[index];
+    let turned;
+    switch (direction) {
+      case Direction.topRight: turned = right ? Direction.left : Direction.bottom; break;
+      case Direction.right: turned = Direction.bottomLeft; break;
+      case Direction.bottomRight: turned = right ? Direction.bottom : Direction.left; break;
+      case Direction.bottom: turned = right ? Direction.topRight : Direction.bottomRight; break;
+      case Direction.bottomLeft: turned = Direction.right; break;
+      case Direction.left: turned = right ? Direction.bottomRight : Direction.topRight; break;
+      default: return;
+    }
+    grids.tileDirection[index] = turned;
+  });
+}
+
+/**
+ * Rebuilds the map for a turned view (native CityRotationRebuild, its map part): the draw corners, the surface passes
+ * (MapRefreshAllTiles), the view-dependent buildings and the bridge pieces. Not ported: the entry and exit flag removal
+ * and placement (MapUpdateEntryExitFlags), since the city screen keeps no scenario entry and exit markers.
+ * @param {object} context game context with imageTags and runtimeImages
+ * @param {{buildings: Array}} state city state holding the building records
+ * @param {object} grids the city grids (the map renderer)
+ * @param {number} orientation the new native city orientation (0, 2, 4 or 6)
+ * @param {number} [bridgeTurn] native bridgeTurn of the compass command
+ * @returns {void}
+ */
+export function refreshRotatedImages(context, state, grids, orientation, bridgeTurn = 0) {
+  attachSurfaceBounds(grids, state);
+  updateOrientationCorners(grids, orientation);
   refreshSurfaceImages(context, state, grids, orientation);
   refreshRotatedBuildingImages(context, state, grids, orientation);
+  rotateBridgeSprites(grids, bridgeTurn);
 }
 
 /** Margin of the deep water update around the refreshed rectangle (native MapRefreshWater: x0 - 5 to x1 + 5). */
