@@ -8,7 +8,9 @@
  * Inputs: state.city (treasury, population, income and expense totals of the year, kingdomRating, prosperityRating),
  * state.difficulty, state.scenario.bailoutAmount, state.scenarioEvents, state.eventPopup, state.cityMessages and the
  * optional state.eventHooks.scheduleFollowup(state, event, id, followup) and calledOff(state, event).
- * The bailout totals refresh (BailoutTotals in the native code) is not ported yet.
+ * Not ported: the bailout totals refresh (BailoutTotals, CityFinanceCalculateTotals in game/city/AdvisorFinance.c). It sums
+ * the player record's income and expense component fields, whose wage, salary and interest copies are written by the advisor
+ * finance refresh, which has no sim owner; the finance page computes its own totals.
  */
 import { EventFlag, EventType } from "./events.js";
 import { publish } from "./cityMessages.js";

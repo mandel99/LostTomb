@@ -214,6 +214,8 @@ export class Minimap {
     this.drawTypes = null;
     /** Buildings of the city by id, set by `attach`. */
     this.buildings = null;
+    /** Supplies the city state (active building counts, grids, walkers), set by the city screen. */
+    this.cityState = null;
     /**
      * Optional `() => {walkers, formations, buildings, heads, overlay, climate}` of the city: walkers by id, formations
      * by id, buildings by id, the walker id grid, the current overlay and the scenario climate. Without it no
@@ -517,7 +519,7 @@ export class Minimap {
     let base = { name: "house", offset: 0 };
     let tint = 0;
     const level = overlay === OVERLAYS.None || overlay === OVERLAYS.HideCliffs ? null
-      : minimapOverlayLevel(overlay, record, { edge: this.renderer.edges?.[tile] ?? 0, orientation: this.renderer.orientation ?? 0, terrain: this.renderer.terrain?.[tile] ?? 0 });
+      : minimapOverlayLevel(overlay, record, { edge: this.renderer.edges?.[tile] ?? 0, orientation: this.renderer.orientation ?? 0, terrain: this.renderer.terrain?.[tile] ?? 0, active: this.cityState?.()?.activeBuildings, state: this.cityState?.(), id, gridOffset: tile });
     if (level !== null) {
       base = { name: "overlay", offset: overlayPictureOffset(level) };
     } else {

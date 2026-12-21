@@ -364,6 +364,7 @@ export const BuildingField = Object.freeze({
   /* Houses: service access levels (BuildingRecord union at the house access block, offsets from building/BuildingRecord.h). */
   houseBoothAccess: { offset: 108, type: ValueType.U8 },
   houseBandstandAccess: { offset: 109, type: ValueType.U8 },
+  housePavilionAccess: { offset: 111, type: ValueType.U8 },
   houseCourthouseAccess: { offset: 112, type: ValueType.U8 },
   houseSenetAccess: { offset: 113, type: ValueType.U8 },
   houseSchoolAccess: { offset: 114, type: ValueType.U8 },

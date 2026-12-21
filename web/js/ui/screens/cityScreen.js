@@ -534,6 +534,7 @@ export const cityScreen = {
     loadSavedMonumentLibraries(context, state);
     state.lifecycleContext = { ...context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) };
     this.minimap = new Minimap(this.chrome.minimap, this.map);
+    this.minimap.cityState = () => state;
     this.minimap.attach(context, state.buildings, () => this.redraw?.());
     this.minimap.walkerSource = () => ({
       walkers: state.walkers, formations: state.formations, buildings: state.buildings,

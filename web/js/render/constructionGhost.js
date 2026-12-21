@@ -14,8 +14,8 @@ const PLACEMENT_MASK_GROUP = 518;
 /** Mask colours of CityBuildingGhost's DrawMask calls (RGB565): a tile that takes the building, and one that blocks it. */
 const MASK_VALID = 8163;
 const MASK_INVALID = 63587;
-/** The placement mask picture in the valid and blocked colours (canvases), set by `loadGhostMask`. */
-let maskCanvases = null;
+/** The decoded placement mask picture (its opaque pixels are the diamond), set by `loadGhostMask`. */
+let maskPicture = null;
 
 /**
  * Loads the placement mask picture and tints it with the two mask colours (ImageDrawMasked ANDs the channels).
@@ -26,14 +26,45 @@ let maskCanvases = null;
 export async function loadGhostMask(context) {
   const first = locateTagImage(context.imageTags, PLACEMENT_MASK_GROUP);
   if (!first) return;
-  const picture = await context.sprites.decode(first.library, first.imageIndex);
-  const canvasOf = (colour) => {
-    const tinted = colourGlyph(picture, colour, false);
-    const canvas = new OffscreenCanvas(tinted.width, tinted.height);
-    canvas.getContext("2d").putImageData(new ImageData(tinted.data, tinted.width, tinted.height), 0, 0);
-    return canvas;
-  };
-  maskCanvases = { valid: canvasOf(MASK_VALID), invalid: canvasOf(MASK_INVALID) };
+  maskPicture = await context.sprites.decode(first.library, first.imageIndex);
+}
+
+/** Channel expansion of the 565 pixel format back to eight bits. */
+const expand5 = (value) => (value << 3) | (value >> 2);
+const expand6 = (value) => (value << 2) | (value >> 4);
+
+/**
+ * Masks the screen under the placement picture (ImageDrawMasked, SpriteRleBlit RleMask): every pixel the picture draws
+ * has its destination channels ANDed with the mask colour, so the terrain and buildings under the tile show through
+ * in the mask colour.
+ * @param {CanvasRenderingContext2D} ctx target context
+ * @param {number} left left of the picture in canvas pixels
+ * @param {number} top top of the picture in canvas pixels
+ * @param {number} colour mask colour in RGB565
+ * @returns {void}
+ */
+function maskScreen(ctx, left, top, colour) {
+  const { width, height, data: shape } = maskPicture;
+  const x0 = Math.max(0, left);
+  const y0 = Math.max(0, top);
+  const x1 = Math.min(ctx.canvas.width, left + width);
+  const y1 = Math.min(ctx.canvas.height, top + height);
+  if (x1 <= x0 || y1 <= y0) return;
+  const screen = ctx.getImageData(x0, y0, x1 - x0, y1 - y0);
+  const red = colour >> 11;
+  const green = (colour >> 5) & 63;
+  const blue = colour & 31;
+  const pixels = screen.data;
+  for (let y = y0; y < y1; y += 1) {
+    for (let x = x0; x < x1; x += 1) {
+      if (shape[((y - top) * width + (x - left)) * 4 + 3] === 0) continue;
+      const at = ((y - y0) * (x1 - x0) + (x - x0)) * 4;
+      pixels[at] = expand5((pixels[at] >> 3) & red);
+      pixels[at + 1] = expand6((pixels[at + 1] >> 2) & green);
+      pixels[at + 2] = expand5((pixels[at + 2] >> 3) & blue);
+    }
+  }
+  ctx.putImageData(screen, x0, y0);
 }
 
 /** Pixel rows of one tile diamond, the step of the sprite's footprint rows. */
@@ -100,9 +131,8 @@ export const GHOST_INVALID_COLOUR = "rgba(224, 56, 56, 0.55)";
  * @returns {void}
  */
 export function drawMaskDiamond(ctx, cx, cy, valid) {
-  if (maskCanvases) {
-    const mask = valid ? maskCanvases.valid : maskCanvases.invalid;
-    ctx.drawImage(mask, Math.round(cx - mask.width / 2), Math.round(cy - TILE_HALF_HEIGHT));
+  if (maskPicture) {
+    maskScreen(ctx, Math.round(cx - maskPicture.width / 2), Math.round(cy - TILE_HALF_HEIGHT), valid ? MASK_VALID : MASK_INVALID);
     return;
   }
   ctx.fillStyle = valid ? GHOST_VALID_COLOUR : GHOST_INVALID_COLOUR;
