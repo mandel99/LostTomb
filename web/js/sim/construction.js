@@ -19,6 +19,8 @@ import { updateWaterLiftImage, waterLiftImageBases, waterLiftOrientation } from 
 import { buildingSize } from "./buildingSizes.js";
 import { checkPlacement } from "./constructionRequirements.js";
 import { FerryLink, ferryRouteValid, linkFerryLanding, unlinkFerryLanding } from "./ferry.js";
+import { shorePattern } from "./ferryLanding.js";
+import { WalkerDirection } from "./walkers.js";
 import {
   isMonumentPlacementType, checkMonumentSite, monumentFootprint, registerMonumentSite, monumentStockCovers,
   withdrawMonumentStone, oneObeliskAtATimeBlocks,
@@ -351,6 +353,9 @@ export function placeBuilding(grids, state, type, x, y, models) {
     housePopulation: 0,
     ...(type === BuildingType.WaterLift
       ? { orientation: waterLiftOrientation(grids, state, gridIndex(x, y), mapTileOfGrid(x, y, state.gridStart).x, mapTileOfGrid(x, y, state.gridStart).y) }
+      : {}),
+    ...(type === BuildingType.FerryLanding
+      ? { industryOrientation: shorePattern(grids, WalkerDirection.top, x, y) }
       : {}),
   });
 

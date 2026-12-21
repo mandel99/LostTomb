@@ -79,7 +79,7 @@ const STORAGE_TYPES = new Set([
 
 /** Monument-page kinds (BuildingInfoMonumentsLive dispatch). */
 const MONUMENT_TYPES = new Set([
-  BuildingType.BullfightSchool, BuildingType.FigFarm, BuildingType.PomegranatesFarm, BuildingType.ChickpeasFarm,
+  BuildingType.Pyramid, BuildingType.BullfightSchool, BuildingType.FigFarm, BuildingType.PomegranatesFarm, BuildingType.ChickpeasFarm,
   BuildingType.WoodCutter, BuildingType.PapyrusMaker, BuildingType.LampMaker, BuildingType.PaintMaker,
   BuildingType.ChariotMaker, BuildingType.Brickworks, BuildingType.Jeweler, BuildingType.Potter,
   BuildingType.Fort, BuildingType.FortArchers, BuildingType.FortInfantry, BuildingType.FortGround,

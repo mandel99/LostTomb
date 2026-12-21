@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 import { SOLDIER_TYPES } from "../js/sim/military/soldiers.js";
 import { RequestState, RequestItem, dispatchRequest, processRequest } from "../js/sim/requests.js";
+import { TransportShipAction, WarshipAction, WARSHIP_TYPE, TRANSPORT_SHIP_TYPE } from "../js/sim/warships.js";
 import {
   requestStrength, applyRequestLosses, resolveTroopsRequest, dispatchLegionsToRequest, recallLegions,
   troopTravelMonths, troopsRequestStatus, TroopsStatus, KingdomAction, eventMonthsRemaining,
@@ -140,4 +141,39 @@ test("the due months of a troop request follow the calendar and count down month
   assert.equal(eventMonthsRemaining(state, event), 4);
   state.year = 11;
   assert.equal(eventMonthsRemaining(state, event), -8);
+});
+
+test("a land request detaches each leaving soldier from its slot", () => {
+  const walkers = [null];
+  const formations = [null, makeLegion(walkers, 1, 2, { isAtFort: 1 })];
+  const detached = [];
+  const state = { formations, walkers, city: { kingdomExitX: 5, kingdomExitY: 6 },
+    soldierHooks: { detachSlot: (_s, w) => detached.push(w.id) } };
+  assert.equal(dispatchLegionsToRequest(state, 3, false), 1);
+  assert.deepEqual(detached, [1, 2]);
+  assert.equal(walkers[1].actionState, KingdomAction.leavingForKingdom);
+});
+
+test("a sea request sends the legion aboard a transport and the kingdom warships", () => {
+  const walkers = [null];
+  const formations = [null, makeLegion(walkers, 1, 1, { shipWalkerId: 9 })];
+  walkers[9] = { id: 9, state: WalkerState.Alive, type: TRANSPORT_SHIP_TYPE, shipFormationId: 1, actionState: 0 };
+  walkers[10] = { id: 10, state: WalkerState.Alive, type: WARSHIP_TYPE, kingdomService: 1, requestEventId: -1, actionState: 0 };
+  walkers[11] = { id: 11, state: WalkerState.Alive, type: WARSHIP_TYPE, kingdomService: 0, requestEventId: -1, actionState: 0 };
+  const state = { formations, walkers, city: { kingdomExitX: 5, kingdomExitY: 6 } };
+  assert.equal(dispatchLegionsToRequest(state, 4, true), 1);
+  assert.equal(formations[1].requestEventId, 4);
+  assert.equal(walkers[9].actionState, TransportShipAction.leaving);
+  assert.equal(walkers[10].requestEventId, 4);
+  assert.equal(walkers[10].actionState, WarshipAction.leaving);
+  assert.equal(walkers[11].requestEventId, -1);
+  assert.equal(walkers[1].actionState, 0);
+});
+
+test("a land request skips legions aboard a transport", () => {
+  const walkers = [null];
+  const formations = [null, makeLegion(walkers, 1, 1, { shipWalkerId: 9 })];
+  const state = { formations, walkers, city: { kingdomExitX: 5, kingdomExitY: 6 } };
+  assert.equal(dispatchLegionsToRequest(state, 4, false), 0);
+  assert.equal(formations[1].requestEventId, -1);
 });

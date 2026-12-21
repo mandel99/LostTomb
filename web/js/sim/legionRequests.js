@@ -14,9 +14,10 @@
  * and state.troopRequests[id].requiredStrength (the scenario troop definitions; 1 when absent).
  *
  * The soldiers' walk to the kingdom exit, their absence and their return are run by soldiers.js (the kingdom actions
- * of SoldierAction). Not ported: legions aboard a transport ship and the warships of a sea request (the naval branch
- * dispatches nothing and sea requests report no ready legions), the standard bearer's walk, the slot detachment of
- * the native walker lists, and the message popups of the request (state.onEvent receives "troops" announcements).
+ * of SoldierAction). A sea request sends the legions aboard a transport and the player warships on kingdom service
+ * (kingdomService on the walker record, which no port control sets yet). Not ported: the recall of a sea request, the
+ * slot links of the native walker lists (state.soldierHooks.detachSlot is called when supplied), and the message popups
+ * of the request (state.onEvent receives "troops" announcements).
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { SOLDIER_TYPES, SoldierAction } from "./military/soldiers.js";
@@ -24,6 +25,7 @@ import { WalkerAction } from "./military/combat.js";
 import { RequestState, RequestItem, troopsRequestDispatched } from "./requests.js";
 import { isEventDue } from "./events.js";
 import { EmpireRouteKind } from "./empire.js";
+import { TRANSPORT_SHIP_TYPE, WARSHIP_TYPE, WarshipAction, TransportShipAction } from "./warships.js";
 
 /** Kingdom soldier actions of the walker motion ids (WalkerMotionIds.h). */
 export const KingdomAction = Object.freeze({
@@ -146,26 +148,70 @@ export function resolveTroopsRequest(state, eventId, required) {
 }
 
 /**
- * Sends the ready land legions to a request (FormationLegionsDispatchToRequest, land branch). Each eligible legion
- * takes the request, leaves the fort and its living soldiers march to the kingdom exit.
+ * Finds the transport ship that carries a legion (native WalkerFindLegionTransportShip).
+ * @param {Object} state city state with walkers
+ * @param {number} formationId legion formation id
+ * @returns {Object|null} the transport ship walker, or null when no ship carries the legion
+ */
+function transportOfLegion(state, formationId) {
+  for (let id = 1; id < (state.walkers?.length ?? 0); id += 1) {
+    const walker = state.walkers[id];
+    if (walker && walker.state !== WalkerState.Unused && walker.type === TRANSPORT_SHIP_TYPE &&
+        walker.shipFormationId === formationId) return walker;
+  }
+  return null;
+}
+
+/**
+ * Sends the player warships on kingdom service to a sea request (native FormationLegionsDispatchToRequest, naval
+ * branch): each ship that is not on a request yet takes it and leaves.
+ * @param {Object} state city state with walkers
+ * @param {number} eventId request event id
+ * @returns {void}
+ */
+function sendWarshipsToRequest(state, eventId) {
+  for (let id = 1; id < (state.walkers?.length ?? 0); id += 1) {
+    const walker = state.walkers[id];
+    if (!walker || walker.state === WalkerState.Unused || walker.type !== WARSHIP_TYPE || !walker.kingdomService) continue;
+    if ((walker.requestEventId ?? -1) >= 0) continue;
+    walker.requestEventId = eventId;
+    walker.actionState = WarshipAction.leaving;
+  }
+}
+
+/**
+ * Sends the ready legions to a request (native FormationLegionsDispatchToRequest). A land request takes the serving
+ * legions on land: each leaves the fort and its living soldiers march to the kingdom exit, leaving their slots. A sea
+ * request takes the legions aboard a transport: the transport leaves, and the player warships on kingdom service leave.
  * @param {Object} state city state with formations, walkers and city kingdom exit
  * @param {number} eventId request event id
- * @param {boolean} naval true for a sea route, which this port does not dispatch
+ * @param {boolean} naval true for a sea route (legions aboard a transport and warships), false for a land route
  * @returns {number} the number of legions sent
  */
 export function dispatchLegionsToRequest(state, eventId, naval = false) {
-  if (naval || eventId < 0) return 0;
+  if (eventId < 0) return 0;
   let sent = 0;
   for (let id = 1; id < FORMATION_LIMIT && id < (state.formations?.length ?? 0); id += 1) {
     const formation = state.formations[id];
     if (!isServingLegion(formation) || formation.requestEventId >= 0) continue;
+    const onShip = (formation.shipWalkerId ?? 0) !== 0;
+    if (naval !== onShip) continue;
     formation.requestEventId = eventId;
     formation.isAtFort = 0;
-    formation.orderX = state.city?.kingdomExitX ?? formation.orderX;
-    formation.orderY = state.city?.kingdomExitY ?? formation.orderY;
-    for (const soldier of livingMembers(state, formation)) soldier.actionState = KingdomAction.leavingForKingdom;
+    if (onShip) {
+      const ship = transportOfLegion(state, id);
+      if (ship) ship.actionState = TransportShipAction.leaving;
+    } else {
+      formation.orderX = state.city?.kingdomExitX ?? formation.orderX;
+      formation.orderY = state.city?.kingdomExitY ?? formation.orderY;
+      for (const soldier of livingMembers(state, formation)) {
+        soldier.actionState = KingdomAction.leavingForKingdom;
+        state.soldierHooks?.detachSlot?.(state, soldier);
+      }
+    }
     sent += 1;
   }
+  if (naval) sendWarshipsToRequest(state, eventId);
   return sent;
 }
 

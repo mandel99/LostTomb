@@ -2,7 +2,7 @@
  * Host effects of the gods (state.godEffects, read by gods.js through its effect helper): the flood quality change
  * of the Osiris blessings and curses, the storage yard count and the storage curse of Seth, the god trade and farm
  * counters of Ra and Osiris, and the curses of godCurses.js and the Bast blessing of godBlessings.js. Other effects of
- * game/religion/GodCurses.c and GodEffects.c (plagues, hailstorms, ships, trade months, pyramid progress) are not
+ * game/religion/GodCurses.c and GodEffects.c (plagues, hailstorms, ships, trade months) are not
  * ported yet, so they are left undefined and gods.js treats them as no-ops.
  */
 import { BuildingState } from "./cityState.js";
@@ -14,6 +14,7 @@ import {
 } from "./godCurses.js";
 import { bastMajorBlessing, ptahMinorBlessing } from "./godBlessings.js";
 import { spawnCelebrants } from "./festivals.js";
+import { monumentHurryWork, pyramidProgressBand } from "./pyramidProgress.js";
 
 /** Flood quality range (percent), as the host clamps it. */
 const FLOOD_QUALITY_MIN = 0;
@@ -61,8 +62,8 @@ function setCityField(state, field, value) {
 /**
  * Creates the god effect table for a city state (state.godEffects). The curses and blessings of the gods are
  * ported here: the flood and storage effects, the Osiris, Ra and Seth counters, and the curses of
- * godCurses.js and the Bast blessing of godBlessings.js. Ptah minor blessing, celebrants and the pyramid hurry are
- * still no-ops.
+ * godCurses.js, the Bast blessing of godBlessings.js, the celebrants and the pyramid progress band and monument hurry
+ * of pyramidProgress.js. Ptah minor blessing is still a no-op.
  * @returns {Object} the effect table read by gods.js
  */
 export function createGodEffects() {
@@ -92,5 +93,7 @@ export function createGodEffects() {
     bastMajorBlessing,
     ptahMinorBlessing,
     spawnCelebrants,
+    pyramidProgressBand,
+    monumentHurryWork,
   };
 }

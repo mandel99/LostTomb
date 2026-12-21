@@ -128,6 +128,16 @@ test("only alive walkers with an image are drawable", () => {
   assert.equal(isDrawableWalker(walker({ imageId: 0 })), false);
 });
 
+test("ghost walkers, such as soldiers away in the kingdom, are not drawn", () => {
+  const ghost = walker({ isGhost: 1 });
+  assert.equal(isDrawableWalker(ghost), false);
+  const drawn = [];
+  const ctx = { drawImage: (...args) => drawn.push(args) };
+  const renderer = { orientation: Orientation.top, tileCentre: () => ({ sx: 0, sy: 0 }), sprites: {}, runtimeImages: [] };
+  drawWalkers(ctx, renderer, { walkers: [ghost] });
+  assert.equal(drawn.length, 0);
+});
+
 test("sprites load once and drawWalkers draws them after they arrive", async () => {
   const drawn = [];
   const bitmap = { close() {} };

@@ -9,6 +9,7 @@ import {
 import { INDUSTRY_SPECS, renderIndustry } from "./industryPage.js";
 import { renderService } from "./servicePage.js";
 import { fortPage } from "./fortPage.js";
+import { pyramidBuildProgressReport } from "../../../sim/pyramidProgress.js";
 
 /** Text entries of the monument text (Described, Text and the tower states). */
 const DESCRIPTION_ENTRY = 1;
@@ -21,6 +22,14 @@ const GATEHOUSE_HELP = 85;
 const ROADBLOCK_HELP = 358;
 const ROADBLOCK_GROUP = 155;
 const TOWER_DESCRIPTION_Y = 220;
+/** Pyramid page: monument text group, foreman title, percent complete and the remainder entries (native 178, 12, 61, 68-72). */
+const PYRAMID_TEXT_GROUP = 178;
+const PYRAMID_FOREMAN_ENTRY = 12;
+const PYRAMID_PERCENT_ENTRY = 61;
+const PYRAMID_TEXT_TOP = 60;
+const PYRAMID_REMAINDER_TOP = 100;
+/** Remainder entries of the pyramid page (MonumentPyramidRemainderText). */
+const REMAINDER = Object.freeze({ needsMain: 68, needsCasing: 69, needsBoth: 70, doneMain: 71, doneBoth: 72 });
 
 /** Text group of each gatehouse type (mud 90, brick 167, clay 168). */
 const GATEHOUSES = Object.freeze(new Map([
@@ -83,6 +92,38 @@ async function towerPage(context, view, tower) {
 }
 
 /**
+ * Remainder entry of a pyramid report (native MonumentPyramidRemainderText).
+ * @param {{percent: number, mainRemaining: number, casingRemaining: number, casingTotal: number}} report pyramid report
+ * @returns {number} the text entry, -1 when nothing remains to show
+ */
+export function pyramidRemainderEntry(report) {
+  if (report.percent >= 100) return report.casingTotal !== 0 ? REMAINDER.doneBoth : REMAINDER.doneMain;
+  if (report.mainRemaining !== 0) return report.casingRemaining !== 0 ? REMAINDER.needsBoth : REMAINDER.needsMain;
+  return report.casingRemaining !== 0 ? REMAINDER.needsCasing : -1;
+}
+
+/**
+ * Pyramid info page (BuildingInfoMonumentsLive.c InfoMonumentsDrawPyramid, reduced): the foreman title, the percent
+ * complete and the remainder line of the progress report.
+ * @param {object} context game context
+ * @param {object} view window view (state, buildingId, heightBlocks)
+ * @returns {object[]} nodes
+ */
+function pyramidPage(context, view) {
+  const report = pyramidBuildProgressReport(view.state, view.buildingId);
+  const width = (WIDTH_BLOCKS - 4) * BLOCK;
+  const nodes = frameTitle(context, view.heightBlocks, PYRAMID_TEXT_GROUP, PYRAMID_FOREMAN_ENTRY);
+  if (report.percent < 100) {
+    nodes.push(multiline(32, PYRAMID_TEXT_TOP, width, [gameText(context, PYRAMID_TEXT_GROUP, PYRAMID_PERCENT_ENTRY), " ", report.percent, "%"]));
+  }
+  const remainder = pyramidRemainderEntry(report);
+  if (remainder >= 0) {
+    nodes.push(multiline(32, PYRAMID_REMAINDER_TOP, width, [gameText(context, PYRAMID_TEXT_GROUP, remainder)]));
+  }
+  return nodes;
+}
+
+/**
  * Monuments page entry point: dispatches on the building type like the native monuments draws.
  * @param {object} context game context
  * @param {object} view window view (type, building, heightBlocks, laborers, cityPopulation)
@@ -91,6 +132,7 @@ async function towerPage(context, view, tower) {
 export async function monumentsPage(context, view) {
   const { type } = view;
   if (INDUSTRY_SPECS.has(type)) return renderIndustry(context, view, INDUSTRY_SPECS.get(type));
+  if (type === BuildingType.Pyramid) return pyramidPage(context, view);
   if (type === BuildingType.BullfightSchool) return renderService(context, view, { help: 0, group: 78 });
   if (GATEHOUSES.has(type)) return described(context, view, GATEHOUSE_HELP, GATEHOUSES.get(type));
   if (type === BuildingType.Roadblock) return described(context, view, ROADBLOCK_HELP, ROADBLOCK_GROUP);

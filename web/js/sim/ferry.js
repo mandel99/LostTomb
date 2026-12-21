@@ -487,15 +487,27 @@ function crossingBetweenGridTiles(grids, first, second) {
  * @param {Object} state city state with the buildings records
  * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags
  * @param {number} firstId building id of the landing already placed
- * @param {{x: number, y: number, size: number}} candidate footprint of the landing being placed
- * @returns {boolean} true when the crossing exists
+ * When the first landing has its stored industry orientation, the candidate's shore facing must be the opposite of
+ * that facing, and the first landing must lie in the orientation cone of the candidate (ferryRadiusCovers), whose
+ * radius is the crossing length (native ConstructionFerryRouteIsValid, orientation == wantedOrientation && matched).
+ * @param {Object} state city state with the buildings records
+ * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags
+ * @param {number} firstId building id of the landing already placed
+ * @param {{x: number, y: number, size: number}} candidate footprint of the landing being placed, grid tile
+ * @returns {boolean} true when the crossing exists and the orientation test passes
  */
 export function ferryRouteValid(state, grids, firstId, candidate) {
   const first = state.buildings?.[firstId];
   if (!first) return false;
   /* The candidate is a grid tile from the placement cursor; the stored first landing is a map record. */
   const origin = gridTileOfMap(first.x, first.y, state.gridStart ?? 0);
-  return crossingBetweenGridTiles(grids, { x: origin.x, y: origin.y, size: first.size }, candidate) !== null;
+  const crossing = crossingBetweenGridTiles(grids, { x: origin.x, y: origin.y, size: first.size }, candidate);
+  if (!crossing) return false;
+  if (first.industryOrientation === undefined) return true;
+  const shore = shorePattern(grids, WalkerDirection.top, candidate.x, candidate.y) * 2;
+  const wanted = (first.industryOrientation * 2 + 4) % 8;
+  return shore === wanted &&
+    ferryRadiusCovers(candidate.x, candidate.y, origin.x, origin.y, shore, crossing.path.length);
 }
 
 /**

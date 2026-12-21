@@ -10,6 +10,7 @@ import { locateRuntimeImage } from "../../core/startup.js";
 import { border, centred, gameText, text } from "../advisors/advisorPage.js";
 import { openAdvisors, Advisor } from "../advisors/advisorWindow.js";
 import { FontColour } from "../gameFont.js";
+import { troopMarkerPlacement } from "../../sim/legionRequests.js";
 import {
   EmpireCityType, EmpireObjectKind, EmpireRouteKind, adjustedLimit, hasTradeLimit, isTradingCity,
   openTradeRoute, raTradeValues, readEmpire, routeIsOpen,
@@ -473,6 +474,11 @@ function paintScene(view) {
     name.style.transform = pos.transform;
     nodes.push(name);
   }
+  for (const event of view.requests ?? []) {
+    const marker = troopMarkerPlacement(view.troopState, event);
+    const picture = marker && (marker.land ? pictures.land : pictures.ship);
+    if (picture) ctx.drawImage(picture, marker.x - scroll.x, marker.y - scroll.y);
+  }
   labels.replaceChildren(...nodes);
 }
 
@@ -520,6 +526,8 @@ export async function openEmpire(context, { state, info, parsed } = {}) {
     pictures,
     objects: empire.objects,
     routes: empire.routes,
+    requests: state?.scenarioEvents ?? [],
+    troopState: { empire: { routes: empire.routes } },
     limits: empire.limits,
     traded: empire.traded,
     onOpenRoute: state?.city ? openRoute : null,

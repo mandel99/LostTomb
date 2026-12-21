@@ -2,15 +2,18 @@
  * Kingdom access: the routing distance field from the kingdom entry, the road access of the houses to it, and the
  * check that the kingdom exit stays reachable (tick phase 21, TickStepKingdomAccess).
  *
- * Original owners: game/building/KingdomAccess.c (BuildingUpdateKingdomAccess, UpdateHouse), game/map/AccessRouting.c
- * (MapRoutingCitizenAccess: the flood from the entry), game/platform/WindowsSimulationKingdomAccess.c (the host hooks).
+ * Original owners: game/building/KingdomAccess.c (BuildingUpdateKingdomAccess, UpdateHouse, PublishNeighbor),
+ * game/map/AccessRouting.c (MapRoutingCitizenAccess: the flood from the entry), game/platform/WindowsSimulationKingdomAccess.c
+ * (the host hooks).
  *
  * Done: the flood from the entry tile (state.grids.routingDistance, distance 1 at the entry), the house access of
  * UpdateHouse (distanceFromEntry, accessFailureTicks, the undo of a house without road access, the pending warning),
- * and the two warnings when the exit is cut off.
+ * the access of the non-house buildings through buildingAccess.js (storage yards, sphinx, temple complexes with the
+ * wide search, storage rooms through their linked part, the default ring search), and the two warnings when the exit
+ * is cut off.
  *
- * Not ported: the access of the non-house buildings (BuildingFindAccess and the position finders; their records keep
- * their values), the native route repair (MapRoutingClearFirstBlocker, canal, wall and garden refreshes). When
+ * Not ported: the position finders of the monuments (sun temple, library, tombs and the other host callbacks) and the
+ * pyramid entrances (BuildingSpecialEntry); their records keep their values. The native route repair (MapRoutingClearFirstBlocker, canal, wall and garden refreshes). When
  * state.kingdomHooks.repairRoute is supplied it runs up to 15 times while the exit stays cut off, and
  * state.kingdomHooks.removeHighestBuilding runs when no repair reconnects it (BuildingRemoveHighestSerial). Without
  * the repair hook the step does nothing after the warnings. The flood uses citizenRoutingClass (roadNetworks.js), not
@@ -20,6 +23,8 @@
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { roadNear } from "./migration.js";
+import { followLink } from "./fire.js";
+import { buildingFindAccess, buildingFindWideAccess, mapSphinxAccessTile } from "./buildingAccess.js";
 import { publish } from "./cityMessages.js";
 import { citizenRoutingClass } from "./roadNetworks.js";
 import { MAP_SIDE } from "../render/cityGeometry.js";
@@ -112,6 +117,94 @@ function updateHouse(state, house, distance, pending) {
   house.accessFailureTicks = 0;
 }
 
+/** Buildings whose access comes from a host position finder or the pyramid entrances, not the ring search. */
+const POSITION_FINDER_KINDS = Object.freeze([
+  BuildingType.SunTemple, BuildingType.AlexandriaLibrary, BuildingType.AbuSimbel, BuildingType.Caesareum,
+  BuildingType.Lighthouse, BuildingType.Mausoleum, BuildingType.SmallRoyalTomb, BuildingType.MediumRoyalTomb,
+  BuildingType.LargeRoyalTomb, BuildingType.GrandRoyalTomb, BuildingType.Pyramid,
+]);
+
+/**
+ * Builds the access map view over the city grids (native AccessMap): the origin, the terrain and routing distance,
+ * the road region labels and the ranked road networks of the city.
+ * @param {Object} state city state with grids and largestRoadNetworks
+ * @returns {Object} the view used by buildingAccess.js
+ */
+function accessMap(state) {
+  const grids = state.grids;
+  return {
+    origin: state.mapOrigin ?? 0,
+    terrain: grids.terrain,
+    routingDistance: grids.routingDistance,
+    regionColor: grids.roadNetwork ?? [],
+    ranked: state.largestRoadNetworks ?? [],
+  };
+}
+
+/**
+ * Stores a found access tile on a building (native PublishNeighbor): the road region, the routing distance of the tile
+ * and the access position.
+ * @param {Object} state city state with grids
+ * @param {Object} building building record to update
+ * @param {number} tile grid index of the access road
+ * @param {number} x access column in map tiles
+ * @param {number} y access row in map tiles
+ * @returns {void}
+ */
+function publishNeighbor(state, building, tile, x, y) {
+  building.roadNetworkId = state.grids.roadNetwork?.[tile] ?? 0;
+  building.distanceFromEntry = (state.grids.routingDistance[tile] ?? 0) % 65536;
+  building.roadAccessX = x;
+  building.roadAccessY = y;
+}
+
+/**
+ * Updates the access of one non-house building (the non-house branch of BuildingUpdateKingdomAccess). Storage yards
+ * and sphinxes use their own search, temple complexes the wide search, storage rooms copy their linked part and every
+ * other kind takes the ring search of its footprint.
+ * @param {Object} state city state with buildings, grids and the city record
+ * @param {Object} building building record of the kind
+ * @param {number} id building id
+ * @returns {void}
+ */
+function updateNonHouse(state, building, id) {
+  const kind = building.buildingType;
+  if (kind === BuildingType.StorageYard || kind === BuildingType.StorageYardUp) {
+    if (!state.city.accessAnchorBuildingId) state.city.accessAnchorBuildingId = id;
+    building.distanceFromEntry = 0;
+    const found = buildingFindAccess(accessMap(state), building.x, building.y, 3);
+    if (found) publishNeighbor(state, building, found.tile, found.x, found.y);
+    return;
+  }
+  building.distanceFromEntry = 0;
+  if (POSITION_FINDER_KINDS.includes(kind)) return;
+  const map = accessMap(state);
+  if (kind === BuildingType.Sphinx) {
+    const sphinx = mapSphinxAccessTile(map.origin, building.x, building.y);
+    /* Possible original bug: MapSphinxAccessTile returns a zero-based tile, but the publishing path reads tile - 1
+     * (PublishNeighbor reads result - 1). Retained. */
+    if (sphinx.tile !== 0) publishNeighbor(state, building, sphinx.tile - 1, sphinx.x, sphinx.y);
+    return;
+  }
+  const templeComplex = (kind >= BuildingType.TempleComplexOsiris && kind <= BuildingType.TempleComplexBast) ||
+    (kind >= BuildingType.TempleComplexGod5 && kind <= BuildingType.TempleComplexGod9);
+  if (templeComplex) {
+    const found = buildingFindWideAccess(map, building.x, building.y, 3);
+    if (found) publishNeighbor(state, building, found.tile, found.x, found.y);
+    return;
+  }
+  if (kind === BuildingType.StorageRoom) {
+    const other = state.buildings[followLink(state.buildings, id)];
+    building.roadNetworkId = other.roadNetworkId;
+    building.distanceFromEntry = other.distanceFromEntry;
+    building.roadAccessX = other.roadAccessX;
+    building.roadAccessY = other.roadAccessY;
+    return;
+  }
+  const found = buildingFindAccess(map, building.x, building.y, building.size);
+  if (found) publishNeighbor(state, building, found.tile, found.x, found.y);
+}
+
 /**
  * Posts a message to the city message table when the message queue exists.
  * @param {Object} state city state
@@ -148,8 +241,9 @@ export function updateKingdomAccess(state) {
   const highest = state.highestBuildingId ?? state.buildings.length - 1;
   for (let id = 1; id <= highest; id += 1) {
     const b = state.buildings[id];
-    if (!b || b.state !== BuildingState.InUse || !b.houseSize) continue;
-    updateHouse(state, b, distance, pending);
+    if (!b || b.state !== BuildingState.InUse) continue;
+    if (b.houseSize) updateHouse(state, b, distance, pending);
+    else updateNonHouse(state, b, id);
   }
 
   if ((distance[exitTile] ?? 0) !== 0) {

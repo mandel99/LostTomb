@@ -332,6 +332,9 @@ export const BuildingField = Object.freeze({
   waterAccessState: { offset: 53, type: ValueType.U8 },
   /* Water lifts: the facing of the intake axis (native orientation union member at the reserved block, waterLifts.js). */
   orientation: { offset: 68, type: ValueType.U8 },
+  /* Ferry landings, docks and industry: the same byte as the orientation union, read by ferry routes (native
+   * industryOrientation, a shore facing 0..3 of a landing; the route wants the opposite facing on the second one). */
+  industryOrientation: { offset: 68, type: ValueType.U8 },
   /* Patrol cycle of a temple: the facing of its next priest patrol target (WalkerPatrolSetTarget). */
   walkerRoamDirection: { offset: 52, type: ValueType.U8 },
   hasWellAccess: { offset: 63, type: ValueType.U8 },

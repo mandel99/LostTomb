@@ -171,12 +171,14 @@ export function figureTopLeft(centre, offset, sprite) {
 }
 
 /**
- * Whether a walker record can be drawn: alive, placed on the map and holding an image.
- * @param {{state: number, imageId: number}} walker walker record fields
+ * Whether a walker record can be drawn: alive, placed on the map, holding an image and not a ghost. A ghost is a
+ * soldier away in the kingdom (awayInKingdom) or another walker that is out of the city; native CityTop and CityGround
+ * skip the ghosts (isGhost != 0).
+ * @param {{state: number, imageId: number, isGhost?: number}} walker walker record fields
  * @returns {boolean} true when the walker should be drawn
  */
 export function isDrawableWalker(walker) {
-  return walker.state === WalkerState.Alive && walker.imageId > 0;
+  return walker.state === WalkerState.Alive && walker.imageId > 0 && !walker.isGhost;
 }
 
 /**
@@ -257,7 +259,7 @@ export function walkerRuntimeImageId(renderer, walker, baseCache, orientation) {
 export function drawWalkers(ctx, renderer, state) {
   const baseCache = new Map();
   for (const walker of state?.walkers ?? []) {
-    if (walker.state !== WalkerState.Alive) continue;
+    if (walker.state !== WalkerState.Alive || walker.isGhost) continue;
     const imageId = walkerRuntimeImageId(renderer, walker, baseCache, renderer.orientation);
     if (imageId <= 0) continue;
     const sprite = walkerSprite(renderer, imageId);
