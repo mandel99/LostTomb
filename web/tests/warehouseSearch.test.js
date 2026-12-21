@@ -98,7 +98,9 @@ test("the gathering rank puts the emptiest kind that has a source first", () => 
   state.storages[1].getAmount[ResourceId.Wood] = 100;
   state.buildings[4].resourceId = ResourceId.Wood;
   state.buildings[4].storedAmount = 25;
-  assert.deepEqual(rankYardGathering(state, 1), { first: ResourceId.Wood, second: 0 });
+  const rank = rankYardGathering(state, 1);
+  assert.equal(rank.first, ResourceId.Wood);
+  assert.equal(rank.second, 0);
 });
 
 test("withdraw takes from the smallest part first and reports what it could not take", () => {

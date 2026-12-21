@@ -43,12 +43,14 @@ import { WALKER_UPDATES as GATHERER_UPDATES } from "./walkerTypes/gatherers.js";
 import { WALKER_UPDATES as CRIME_UPDATES } from "./walkerTypes/crime.js";
 import { updateImmigrant, updateEmigrant, updateHomeless } from "./migrantWalkers.js";
 import { spawnWalkers } from "./walkerSpawn.js";
+import { spawnStorageWarehousemen } from "./storageWalkerSpawn.js";
 import { evolveHouses, decayHouseCulture, calculateHouseCulture, updateBuildingDesirability } from "./houseEvolve.js";
 import { updateDesirabilityGrid } from "./desirability.js";
 import { countActiveBuildings, updateVenueCoverage } from "./cultureCoverage.js";
 import { updateFlood } from "./flood.js";
 import { updateFarms } from "./farms.js";
 import { updateIndustry } from "./industry.js";
+import { stepVegetationGrowth } from "./vegetationGrowth.js";
 import { updateDisease } from "./disease.js";
 import { updateFire, updateBurningRuins } from "./fire.js";
 import { stepLifecycle as runLifecycle } from "./lifecycle.js";
@@ -240,8 +242,11 @@ function stepWorkshopStock(state) { cityPhasesB.stepWorkshopStock(state); }
 function stepDockWater(state) { refreshDockWaterAccess(state); }
 /** Workshop and raw-material production (TickStepProduction, phase 20; industry.js). */
 function stepProduction(state) { updateIndustry(state); }
-/** TODO: port TickStepVegetation (phase 20). */
-function stepVegetation(state) { void state; }
+/**
+ * Vegetation regrowth and the gatherer search (TickStepVegetation, phase 20; vegetationGrowth.js).
+ * @param {Object} state city state
+ */
+function stepVegetation(state) { stepVegetationGrowth(state); }
 /**
  * Phase 21: kingdom entry flood and house road access (TickStepKingdomAccess; kingdomAccess.js).
  * @param {Object} state city state
@@ -281,6 +286,7 @@ function stepWaterAccess(state) { cityPhasesB.stepWaterAccess(state); }
 function stepWalkerGeneration(state) {
   updateFortRecruitTypes(state);
   if (state.grids) spawnWalkers(state);
+  spawnStorageWarehousemen(state);
   updateFarms(state);
 }
 /** Trade tick (TickStepTraders, phase 32; trade.js): the trade hooks and the land caravan spawn (tradeSpawn.js). */

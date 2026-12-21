@@ -190,7 +190,7 @@ function refreshRepairedSurface(state) {
   for (let index = 0; index < grids.terrain.length; index += 1) {
     if ((grids.terrain[index] & TERRAIN_CANAL) !== 0) refreshCanalImage(grids, state, context, index);
   }
-  refreshEmptyGround(grids, context);
+  refreshEmptyGround(grids, context, state.cityOrientation ?? 0, state.flood?.lists ?? state.floodLists);
   refreshMeadowImages(grids, context);
   refreshGardenImages(grids, context, state.cityOrientation ?? 0);
 }

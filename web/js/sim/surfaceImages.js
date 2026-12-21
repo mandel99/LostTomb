@@ -4,8 +4,9 @@
  * turns and used for the ground of cleared land.
  *
  * A tile is eligible when it holds no content: no rock, tree, building, road, water, elevation, dune or marsh bit,
- * and it is neither groundwater, floodplain nor a monument site (those passes are not ported here). Eligible tiles
- * take an image of the empty-ground group chosen by footprint bit 32: group 504 when set, 507 when clear.
+ * and it is neither groundwater, floodplain nor a monument site. Groundwater tiles without content take the groundwater
+ * image (groundwaterImage, native RedrawFloodplain) before the pass; floodplain tiles are drawn by floodplainImages.js.
+ * Eligible tiles take an image of the empty-ground group chosen by footprint bit 32: group 504 when set, 507 when clear.
  * Pass one gives a tile a single image when its random byte has no high bits. Pass two places a 4x4, 3x3 or 2x2
  * block, or a single image, on the tiles that pass one left empty.
  *
@@ -22,7 +23,7 @@
  * building parts of the royal tomb rock rule, and the flood tile check (the grids carry no flood records).
  */
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
-import { groupRuntimeId } from "./buildingImages.js";
+import { groupRuntimeId, roadCrossingOffset } from "./buildingImages.js";
 import { FLOODPLAIN_EDGE_GROUP } from "./floodplainImages.js";
 import {
   NEIGHBOUR_DELTAS, adjacentTerrainAny, countAdjacentFlags, createMatchRecords, createSelection, invertAdjacentFlags,
@@ -145,23 +146,153 @@ function rectangleFits(grids, ids, x, y, size) {
   return true;
 }
 
+/** Terrain bits of a tile of any rock kind (native TerrainMaskAnyRock: rock, ore, second ore and monument rock). */
+const TERRAIN_ANY_ROCK = 2 + 1048576 + 2097152 + 536870912;
+
+/** Native sprite groups of the groundwater images (RedrawFloodplain in game/map/SurfaceTiles.c). */
+const GROUNDWATER_LOW_GROUP = 543;
+const GROUNDWATER_EDGE_GROUP = 549;
+const GROUNDWATER_PLAIN_GROUP = 550;
+const GROUNDWATER_SHORE_GROUP = 553;
+const GROUNDWATER_FULL_GROUP = 561;
+
+/** Records of the floodplain edge table for the groundwater tiles beside floodplain (native floodplainEdges). */
+const GROUNDWATER_EDGE_MATCH = createMatchRecords(FLOODPLAIN_EDGE_RECORDS);
+
+/** Terrain bits that keep a neighbour from a groundwater image (native TerrainMaskNotClearOrFloodplain). */
+const TERRAIN_NOT_CLEAR_OR_FLOOD = (TERRAIN_NOT_CLEAR | TERRAIN_FLOODPLAIN) >>> 0;
+
+/**
+ * Tells whether a tile is blocked for the groundwater image of a neighbour (native NeighborsBlocked): one of its eight
+ * neighbours holds content or floodplain.
+ * @param {Uint32Array} terrain terrain flags of the grid
+ * @param {number} index grid index of the tile
+ * @returns {boolean} true when a neighbour is blocked
+ */
+function neighboursBlocked(terrain, index) {
+  for (let i = 0; i < NEIGHBOUR_DELTAS.length; i++) {
+    if ((terrain[index + NEIGHBOUR_DELTAS[i]] & TERRAIN_NOT_CLEAR_OR_FLOOD) !== 0) return true;
+  }
+  return false;
+}
+
+/**
+ * Chooses the image of a groundwater tile without content (native RedrawFloodplain): a tile beside floodplain takes the
+ * floodplain edge table, otherwise the variant from the fertility, the random byte and the view orientation picks the
+ * groundwater group. A road on the tile turns its variant into the crossing variant.
+ * @param {{terrain: Uint32Array, fertility: Uint8Array, random: Uint8Array}} grids the city grids
+ * @param {number} index grid index of the tile
+ * @param {object | null} context game context with imageTags and runtimeImages
+ * @param {number} orientation surface orientation (Orientation value)
+ * @param {{adjacent: Uint8Array, selection: object}} scratch adjacency array and selection, reused between tiles
+ * @returns {number} runtime image id, or 0 when the group is not loaded
+ */
+function redrawFloodplainImage(grids, index, context, orientation, scratch) {
+  const { adjacent, selection } = scratch;
+  const terrain = grids.terrain;
+  adjacentTerrainAny(adjacent, terrain, index, TERRAIN_FLOODPLAIN);
+  let group;
+  let variant;
+  if (countAdjacentFlags(adjacent) !== 0) {
+    matchRecords(adjacent, orientation, GROUNDWATER_EDGE_MATCH, -1, false, selection);
+    group = FLOODPLAIN_EDGE_GROUP;
+    variant = selection.orientationOffset + 48;
+  } else {
+    const fertility = grids.fertility?.[index] ?? 0;
+    variant = fertility > 100 ? fertility : Math.trunc(fertility / 8);
+    if (fertility > 100) {
+      variant = (variant & 8) !== 0 ? ((variant - (orientation >> 1)) & 3) + (variant & 8) : (variant - orientation) & 7;
+      variant |= 128;
+    }
+    const random = grids.random[index];
+    if (variant < 11) {
+      group = GROUNDWATER_LOW_GROUP;
+      variant += (random % 3) * 12;
+    } else if (variant >= 128) {
+      group = GROUNDWATER_FULL_GROUP;
+      variant &= 127;
+    } else if (neighboursBlocked(terrain, index)) {
+      group = GROUNDWATER_EDGE_GROUP;
+      variant = random % 12;
+    } else {
+      group = GROUNDWATER_PLAIN_GROUP;
+      variant = random % 12;
+      for (let i = 0; i < NEIGHBOUR_DELTAS.length; i++) {
+        const at = index + NEIGHBOUR_DELTAS[i];
+        const fertilityN = Math.min(grids.fertility?.[at] ?? 0, 100);
+        if (Math.trunc(fertilityN / 8) !== 11) {
+          group = GROUNDWATER_SHORE_GROUP;
+          break;
+        }
+        const flags = terrain[at];
+        if ((flags & (TERRAIN_TREE | TERRAIN_MEADOW | TERRAIN_FLOODPLAIN)) !== 0 || neighboursBlocked(terrain, at)) {
+          group = GROUNDWATER_SHORE_GROUP;
+          break;
+        }
+      }
+    }
+  }
+  if ((terrain[index] & TERRAIN_ROAD) !== 0) variant = roadCrossingOffset(variant);
+  const base = groupBase(context, group);
+  return base === 0 ? 0 : base + variant;
+}
+
+/**
+ * Returns the groundwater image of a tile, or null when the native pass leaves the tile alone: a tile with content,
+ * floodplain, a rock, a tree, meadow or dune is skipped, and so is a tile of a flood object that holds a building.
+ * Monument sites are skipped too (their native building retain is not ported).
+ * @param {{terrain: Uint32Array, fertility: Uint8Array, random: Uint8Array}} grids the city grids
+ * @param {number} index grid index of the tile
+ * @param {object | null} context game context with imageTags and runtimeImages
+ * @param {number} orientation surface orientation (Orientation value)
+ * @param {Map<number, {isFloodplain: boolean}>} floods flood tile records by grid index
+ * @param {{adjacent: Uint8Array, selection: object}} scratch reused adjacency array and selection
+ * @returns {number | null} runtime image id, or null when the tile keeps its image
+ */
+function groundwaterImage(grids, index, context, orientation, floods, scratch) {
+  const flags = grids.terrain[index];
+  if ((flags & TERRAIN_MONUMENT_SITE) !== 0) return null;
+  const flood = floods.get(index);
+  if (flood !== undefined && !flood.isFloodplain) {
+    if ((flags & TERRAIN_BUILDING) !== 0) return null;
+  } else if ((flags & TERRAIN_NOT_CLEAR_OR_FLOOD) !== 0) {
+    return null;
+  }
+  if ((flags & (TERRAIN_ANY_ROCK | TERRAIN_TREE | TERRAIN_MEADOW | TERRAIN_FLOODPLAIN | TERRAIN_DUNE)) !== 0) return null;
+  return redrawFloodplainImage(grids, index, context, orientation, scratch);
+}
+
 /**
  * Rewrites the images of every empty tile of the city, the native MapRefreshEmptyRegion over the whole map.
  * Tiles with content keep their images. Each rewritten tile gets its image from the empty-ground group, and the
  * footprint bits below 32 and the building id are cleared as MapPlaceRegionImages does. Blocks of pass two write
  * the image of the block's top-left tile plus the frame of each tile in row-major order.
  * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, buildingIds: Uint16Array, random: Uint8Array}} grids the city grids
+ * Groundwater tiles without content first take the groundwater image (groundwaterImage), in the first loop of the native
+ * MapRefreshEmptyRegion; the block pass sees those images.
  * @param {object | null} context game context with imageTags and runtimeImages; without it every image is 0
+ * @param {number} [orientation] surface orientation (Orientation value), default 0
+ * @param {Array<{tiles: Array<{gridOffset: number, isFloodplain: boolean}>}> | undefined} [lists] flood lists (state.flood.lists)
  * @returns {void}
  */
-export function refreshEmptyGround(grids, context = null) {
+export function refreshEmptyGround(grids, context = null, orientation = 0, lists = undefined) {
   const total = MAP_SIDE * MAP_SIDE;
   const ids = new Uint32Array(total);
   const eligible = new Uint8Array(total);
   const done = new Uint8Array(total);
+  const redrawn = new Uint8Array(total);
   for (let index = 0; index < total; index++) {
     if ((grids.terrain[index] & TERRAIN_EXCLUDED) !== 0) ids[index] = grids.images[index];
     else eligible[index] = 1;
+  }
+  const floods = floodTileByIndex(lists);
+  const scratch = { adjacent: new Uint8Array(NEIGHBOUR_DELTAS.length), selection: createSelection() };
+  for (let index = 0; index < total; index++) {
+    if ((grids.terrain[index] & TERRAIN_GROUNDWATER) === 0) continue;
+    const image = groundwaterImage(grids, index, context, orientation, floods, scratch);
+    if (image === null) continue;
+    ids[index] = image;
+    redrawn[index] = 1;
   }
   for (let index = 0; index < total; index++) {
     if (eligible[index] === 0 || (grids.random[index] & 240) !== 0) continue;
@@ -200,6 +331,7 @@ export function refreshEmptyGround(grids, context = null) {
     }
   }
   for (let index = 0; index < total; index++) {
+    if (redrawn[index] === 1) grids.images[index] = ids[index];
     if (done[index] === 0) continue;
     grids.images[index] = ids[index];
     grids.terrain[index] = (grids.terrain[index] & TERRAIN_KEPT_ON_CLEAR) >>> 0;

@@ -250,8 +250,31 @@ const ROAD_NEIGHBOUR_MASK = 64 + 134217728;
 /** Terrain bit of a canal tile (native TerrainFlagCanal); canal images are not ported. */
 const TERRAIN_CANAL = 256;
 
-/** Terrain bit of a floodplain tile (native TerrainFlagFloodplain); floodplain images are not ported. */
+/** Terrain bit of a floodplain tile (native TerrainFlagFloodplain). */
 const TERRAIN_FLOODPLAIN = 65536;
+
+/** Group of the floodplain edge images whose sprites a road on floodplain keeps (native ImageGroupFloodplainEdge). */
+const FLOODPLAIN_EDGE_ROAD_GROUP = 528;
+
+/** Group of the floodplain road images (native ImageGroupFloodplainRoad). */
+const FLOODPLAIN_ROAD_GROUP = 548;
+
+/** Edge sprite offsets that a road turns into a crossing sprite, with the crossing offset (native MapRoadCanalCrossingImage). */
+const CROSSING_OFFSETS = new Map([[52, 86], [48, 84], [54, 87], [50, 85]]);
+
+/** First and last edge offsets that always take the crossing sprite (native 84..87 test). */
+const CROSSING_ALWAYS_FIRST = 84;
+const CROSSING_ALWAYS_LAST = 87;
+
+/**
+ * Image offset of a floodplain edge or groundwater sprite under a road (native MapRoadCanalCrossingImage): the four
+ * edge offsets 48, 50, 52 and 54 turn into their crossing offsets, every other offset is returned unchanged.
+ * @param {number} offset image offset within the sprite group
+ * @returns {number} the crossing offset, or the offset itself
+ */
+export function roadCrossingOffset(offset) {
+  return CROSSING_OFFSETS.get(offset) ?? offset;
+}
 
 /** Footprint byte bit that blocks a road image (native propertyFlags top bit). */
 const FOOTPRINT_NO_ROAD = 128;
@@ -357,9 +380,35 @@ function matchRoadRow(rows, adjacent) {
 }
 
 /**
+ * Runtime image id of a road on a floodplain tile (native MapSetRoadImage, the floodplain branch). A floodplain edge
+ * sprite that the road turns into a crossing keeps the crossing sprite of the edge group; any other tile takes the
+ * dirt road row that matches its neighbours, in the floodplain road group.
+ * @param {object} context game context with imageTags and runtimeImages
+ * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
+ * @param {number} x tile column
+ * @param {number} y tile row
+ * @param {number} orientation surface orientation
+ * @returns {number} runtime image id, or 0 when a group is not loaded or no row matches
+ */
+function floodplainRoadImage(context, grids, x, y, orientation) {
+  const index = gridIndex(x, y);
+  const edgeBase = groupRuntimeId(context, FLOODPLAIN_EDGE_ROAD_GROUP);
+  if (edgeBase === null) return 0;
+  const saved = grids.images[index] - edgeBase;
+  const crossing = CROSSING_OFFSETS.get(saved) ?? saved;
+  if (crossing !== saved || (saved >= CROSSING_ALWAYS_FIRST && saved <= CROSSING_ALWAYS_LAST)) return edgeBase + crossing;
+  const base = groupRuntimeId(context, FLOODPLAIN_ROAD_GROUP);
+  if (base === null) return 0;
+  const row = matchRoadRow(DIRT_ROAD_ROWS, neighbourRoadFlags(grids, x, y));
+  if (row === null) return 0;
+  return base + row[1][Math.floor(orientation / 2) % 4];
+}
+
+/**
  * Runtime image id of the road drawn on a tile from its neighbours (native MapSetRoadImage). A road is paved
- * when the tile is buildable, otherwise dirt. Tiles with a building, a canal or a floodplain take no road image
- * here (those native paths are not ported), and neither do tiles whose group is not loaded.
+ * when the tile is buildable, otherwise dirt. Floodplain tiles take the floodplain branch (floodplainRoadImage).
+ * Tiles with a building or a canal take no road image here (the canal case is bridgeImageAt), and neither do tiles
+ * whose group is not loaded.
  * The animation frame is always 0, because every road row has one frame.
  * @param {object} context game context with imageTags and runtimeImages (and optional heights, forcePavedRoads)
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
@@ -375,7 +424,10 @@ export function roadImage(context, grids, x, y, options = {}) {
   if ((grids.footprints[index] & FOOTPRINT_NO_ROAD) !== 0) return 0;
   const terrain = grids.terrain[index];
   const forcePaved = context?.forcePavedRoads === true;
-  if (!forcePaved && (terrain & (TERRAIN_CANAL | TERRAIN_FLOODPLAIN)) !== 0) return 0;
+  if (!forcePaved && (terrain & TERRAIN_CANAL) !== 0) return 0;
+  if (!forcePaved && (terrain & TERRAIN_FLOODPLAIN) !== 0) {
+    return floodplainRoadImage(context, grids, x, y, options.orientation ?? 0);
+  }
   const height = context?.heights?.[index] ?? DEFAULT_HEIGHT;
   const buildable = height > 4 || (height >= 1 && ((terrain & TERRAIN_BUILDABLE_BIT) !== 0));
   const paved = forcePaved || buildable;

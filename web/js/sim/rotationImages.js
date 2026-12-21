@@ -48,7 +48,7 @@ export function refreshSurfaceImages(context, state, grids, orientation) {
   refreshRockImages(grids, context, orientation);
   refreshTreeImages(grids, context);
   refreshGardenImages(grids, context, orientation);
-  refreshEmptyGround(grids, context);
+  refreshEmptyGround(grids, context, orientation, lists);
   refreshFloodplainImages(grids, context, lists);
   refreshMeadowImages(grids, context);
   refreshMarshImages(grids, context, orientation);

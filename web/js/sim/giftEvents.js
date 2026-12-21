@@ -3,13 +3,13 @@
  * Original owner: game/events/GiftEvent.c (GiftEventProcess, RoomPhrase, RoomFor), called from
  * game/platform/WindowsSimulation.c (EventsGift). A deben gift is paid into the treasury and counts as carried income
  * of the year; a goods gift is stored in granaries and yards through the host hook state.giftStorage.
- * Not ported here: the player's dialog answers (game/events/GiftButtons.c), the chained follow-up events of the
- * outcomes (EventScheduleFollowup), and the goods storage search (CityUndoStoreAnywhere). Without giftStorage a goods
+ * Dialog answers (acceptGift, refuseGift, laterGift) are in this file; chained follow-ups are in eventFollowup.js.
+ * Not ported here: the goods storage search (CityUndoStoreAnywhere). Without giftStorage a goods
  * gift has no room. The message payload is passed as the 16 phrase slots plus the amount and item fields.
  */
 import { ResourceId } from "./buildMenu.js";
 import { MessageId, publish } from "./cityMessages.js";
-import { EventFlag } from "./events.js";
+import { EventFlag, EventType, processScenarioEvent } from "./events.js";
 
 /** Gift states of the event record (GiftEvent.h). A notice with the alternative phrase is one state lower. */
 export const GiftState = Object.freeze({
@@ -197,4 +197,96 @@ export function processGift(state, event) {
     return;
   }
   countdown(state, event);
+}
+
+/** Dialog answer bits of the gift window (GiftButtons.c: refuse, later, accept). */
+export const GiftDialog = Object.freeze({ refuse: 1, later: 2, accept: 4 });
+
+/**
+ * Gift states that the dialog answers read and write (GiftButtons.c enum). These are not the record states of
+ * GiftState above: the dialog compares its own values, so a later answer on an offered gift (state 2) takes the
+ * too-late branch, as the native code does.
+ */
+const DialogGiftState = Object.freeze({
+  offered: 1, offerAgain: 2, offeredAgain: 3, offerLast: 4, accepted: 6, refused: 7, tooLate: 8,
+});
+
+/**
+ * Finds the active gift event that a shown message is about (GiftForMessage): the first active gift with the same
+ * amount and item. Clears the unused phrase of the payload first, as the native ShownGift does.
+ * @param {Object} state city state with scenarioEvents
+ * @param {{amount: number, item: number, unusedPhraseB: number}} payload the shown message payload
+ * @returns {Object|null} the gift event, or null when none matches
+ */
+export function shownGift(state, payload) {
+  payload.unusedPhraseB = 0;
+  for (const event of state.scenarioEvents ?? []) {
+    if (event.type === EventType.giftFromPharaoh && event.isActive !== 0
+        && payload.amount === event.amountRuntimeValue && payload.item === event.itemRuntimeValue) {
+      return event;
+    }
+  }
+  return null;
+}
+
+/**
+ * The player accepts the shown gift (GiftAccept): the gift is processed as accepted and the city records the item as
+ * received. Nothing happens without the accept button in the dialog flags or without a matching gift.
+ * @param {Object} state city state with scenarioEvents and city
+ * @param {{amount: number, item: number, unusedPhraseB: number}} payload the shown message payload
+ * @param {number} dialogFlags buttons shown in the gift dialog (GiftDialog bits)
+ * @returns {boolean} true when the gift was accepted
+ */
+export function acceptGift(state, payload, dialogFlags) {
+  if ((dialogFlags & GiftDialog.accept) === 0) return false;
+  const event = shownGift(state, payload);
+  if (!event) return false;
+  event.state = DialogGiftState.accepted;
+  processScenarioEvent(state, event);
+  if (state.city) {
+    state.city.giftReceived ??= [];
+    state.city.giftReceived[event.itemRuntimeValue] = 1;
+  }
+  return true;
+}
+
+/**
+ * The player refuses the shown gift (GiftRefuse): the gift is processed as refused.
+ * @param {Object} state city state with scenarioEvents
+ * @param {{amount: number, item: number, unusedPhraseB: number}} payload the shown message payload
+ * @param {number} dialogFlags buttons shown in the gift dialog (GiftDialog bits)
+ * @returns {boolean} true when the gift was refused
+ */
+export function refuseGift(state, payload, dialogFlags) {
+  if ((dialogFlags & GiftDialog.refuse) === 0) return false;
+  const event = shownGift(state, payload);
+  if (!event) return false;
+  event.state = DialogGiftState.refused;
+  processScenarioEvent(state, event);
+  return true;
+}
+
+/**
+ * The player asks for more time (GiftLater): an offer is asked again after one month, a second ask is the last
+ * notice, and any other state is too late and processed as such.
+ * @param {Object} state city state with scenarioEvents
+ * @param {{amount: number, item: number, unusedPhraseB: number}} payload the shown message payload
+ * @param {number} dialogFlags buttons shown in the gift dialog (GiftDialog bits)
+ * @returns {boolean} true when the answer was recorded
+ */
+export function laterGift(state, payload, dialogFlags) {
+  if ((dialogFlags & GiftDialog.later) === 0) return false;
+  const event = shownGift(state, payload);
+  if (!event) return false;
+  if (event.state === DialogGiftState.offered) {
+    event.state = DialogGiftState.offerAgain;
+    event.monthsLeft = 1;
+  } else if (event.state === DialogGiftState.offeredAgain) {
+    event.state = DialogGiftState.offerLast;
+    event.monthsLeft = 1;
+  } else {
+    event.state = DialogGiftState.tooLate;
+    processScenarioEvent(state, event);
+  }
+  return true;
 }

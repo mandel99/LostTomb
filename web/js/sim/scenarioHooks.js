@@ -16,6 +16,7 @@ import { BuildingType } from "./buildMenu.js";
 import { clearUnavailableTradeStatus } from "./empireTrade.js";
 import { routeCity, routeIsOpen } from "./empire.js";
 import { processGift } from "./giftEvents.js";
+import { scheduleFollowup } from "./eventFollowup.js";
 import { processRequest } from "./requests.js";
 
 /** Health range of the city rating (percent). */
@@ -134,6 +135,10 @@ export function createEventHooks() {
     /** The Pharaoh's gift offer and its outcome (giftEvents.js). */
     processGift(st, event) {
       processGift(st, event);
+    },
+    /** Chained follow-up of an outcome (eventFollowup.js, EventScheduleFollowup). The second id is the parent id the caller passes; the template is the fourth argument, and the reason is optional. */
+    scheduleFollowup(st, parent, parentId, templateId, reason = 0) {
+      return scheduleFollowup(st, parent, templateId, reason);
     },
   };
 }

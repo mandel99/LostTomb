@@ -6,8 +6,8 @@
  * Grids are a plain object { images, buildingIds, footprints, edges, terrain } of typed arrays, each
  * MAP_SIDE x MAP_SIDE, indexed by y * MAP_SIDE + x. The per-type site requirements (farms, wells, quarries, docks,
  * towers, roadblocks) are in constructionRequirements.js and run from canPlace. Clear land is clearLandArea.
- * Not ported yet: the canal and floodplain road images, the clear-land bridges and monuments, the wall and gatehouse
- * strips, the venue plazas and the monument sites.
+ * Walls are laid by wallPlacement.js (placeWallStrip). Road images on floodplain tiles come from buildingImages.js.
+ * Not ported yet: the gatehouse strips, the venue plazas and the monument sites.
  */
 import { BuildingState } from "./cityState.js";
 import { refreshCitizenRouting } from "./routingGrids.js";

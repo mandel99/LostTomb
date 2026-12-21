@@ -39,6 +39,8 @@ const HEAVY_RESOURCES = new Set([
   ResourceId.Bricks, ResourceId.PlainStone, ResourceId.Limestone, ResourceId.Granite,
   ResourceId.Sandstone, ResourceId.Marble,
 ]);
+/** Stored amount a granary must hold of a food kind before it is a source (native StorageFindSource FullLoad). */
+const FULL_LOAD = 400;
 /** Storage yard building types that a withdraw works on (native StorageYard and StorageYardUp). */
 const YARD_TYPES = new Set([BuildingType.StorageYard, BuildingType.StorageYardUp]);
 /** Number of storage records scanned by the source search (native slot count). */
@@ -110,19 +112,29 @@ export function yardResourceAmount(state, buildingId, resource) {
 }
 
 /**
- * Finds the nearest yard that a warehouseman can fetch a goods kind from (native StorageFindSource with
- * requireStock 0): the yard must be in use, not the home, on the home's road network unless the home fetches
- * that kind itself, hold some of the kind and not be set to fetch it. The nearest by region distance wins; a tie
- * keeps the first storage record.
- * @param {Object} state city state with buildings, storages and city.resourceStockpiled
- * @param {number} homeId building id of the warehouseman's yard
+ * Tells whether a goods kind is a food that a granary keeps (native granaryResource: Grain to GameMeat).
  * @param {number} resource goods kind id
- * @returns {number} building id of the source yard, or 0 when none
+ * @returns {boolean} true for the food kinds
+ */
+function isGranaryResource(resource) {
+  return resource >= ResourceId.Grain && resource <= ResourceId.GameMeat;
+}
+
+/**
+ * Finds the nearest source a warehouseman can fetch a goods kind from (native StorageFindSource with requireStock 0):
+ * the source must be in use, not the home, and on the home's road network unless the home fetches that kind itself.
+ * A storage yard source must hold some of the kind and not be set to fetch it; a granary source (food kinds only)
+ * must hold a full load and not be set to fetch the kind. The nearest by region distance wins; a tie keeps the
+ * first storage record.
+ * @param {Object} state city state with buildings, storages and city.resourceStockpiled
+ * @param {number} homeId building id of the warehouseman's yard or granary
+ * @param {number} resource goods kind id
+ * @returns {number} building id of the source, or 0 when none
  */
 export function findYardSource(state, homeId, resource) {
   const home = buildingOf(state, homeId);
   if (!home || !state.storages || stockpiledOf(state, resource) !== 0) return 0;
-  const homeFetches = home.buildingType === BuildingType.StorageYard
+  const homeFetches = (home.buildingType === BuildingType.StorageYard || home.buildingType === BuildingType.Granary)
     && storageRecordOf(state, home)?.resourceState?.[resource] === STORAGE_POLICY_GET;
   const sameNetwork = !homeFetches;
   let best = 0;
@@ -134,10 +146,15 @@ export function findYardSource(state, homeId, resource) {
     const source = buildingOf(state, id);
     if (!source || source.state !== BuildingState.InUse || id === homeId) continue;
     if (sameNetwork && source.roadNetworkId !== home.roadNetworkId) continue;
-    if (source.buildingType !== BuildingType.StorageYard) continue;
     const policy = record.resourceState?.[resource] ?? 0;
-    const total = yardPartTotal(state, id, resource);
-    if (total <= 0 || policy === STORAGE_POLICY_GET) continue;
+    if (source.buildingType === BuildingType.Granary) {
+      if (!isGranaryResource(resource) || policy === STORAGE_POLICY_GET) continue;
+      if ((source.granaryResourceStored?.[resource] ?? 0) < FULL_LOAD) continue;
+    } else if (source.buildingType === BuildingType.StorageYard) {
+      if (yardPartTotal(state, id, resource) <= 0 || policy === STORAGE_POLICY_GET) continue;
+    } else {
+      continue;
+    }
     const distance = mapDistanceWithPenalty(source.x, source.y, home.x, home.y,
       home.distanceFromEntry ?? 0, source.distanceFromEntry ?? 0);
     if (distance < bestDistance) {
@@ -176,25 +193,80 @@ export function rankYardGathering(state, homeId) {
     else percent = Math.trunc((amount * 100) / capacity);
     values.set(r, percent);
   }
-  if (!gather) return { first: 0, second: 0 };
+  if (!gather) return { first: 0, second: 0, firstPercent: 100, secondPercent: 100, firstSource: 0, secondSource: 0 };
   let first = 0;
   let second = 0;
+  let firstSource = 0;
+  let secondSource = 0;
   let firstPercent = 100;
   let secondPercent = 100;
   for (let r = YARD_RESOURCE_FIRST; r < YARD_RESOURCE_END; r += 1) {
-    if (stockpiledOf(state, r) !== 0 || findYardSource(state, homeId, r) === 0) continue;
+    if (stockpiledOf(state, r) !== 0) continue;
+    const source = findYardSource(state, homeId, r);
+    if (source === 0) continue;
     const value = values.get(r);
     if (value < firstPercent) {
       secondPercent = firstPercent;
       second = first;
+      secondSource = firstSource;
       firstPercent = value;
       first = r;
+      firstSource = source;
     } else if (value < secondPercent) {
       secondPercent = value;
       second = r;
+      secondSource = source;
     }
   }
-  return { first, second };
+  return { first, second, firstPercent, secondPercent, firstSource, secondSource };
+}
+
+/**
+ * Chooses which of the two ranked goods kinds a warehouseman takes and what it does (native StorageChooseWanted).
+ * A single kind takes the first slot when it is below half full (action 2 fetches it), or below full (action 1);
+ * with two kinds the percents pick the slots. The outputs keep the native defaults (0) when no rule applies.
+ * @param {number} firstPercent fullness percent of the first kind
+ * @param {number} secondPercent fullness percent of the second kind
+ * @param {number} count number of kinds wanted (StorageCountWanted)
+ * @returns {{chooseSecond: number, preferFirst: number, action: number}} the first slot (chooseSecond), the second
+ *   slot (preferFirst) and the action (0 none, 1 or 2 the fetch kind)
+ */
+export function chooseStorageWanted(firstPercent, secondPercent, count) {
+  const out = { chooseSecond: 0, preferFirst: 0, action: 0 };
+  if (count === 0) return out;
+  if (count === 1) {
+    out.preferFirst = 1;
+    if (firstPercent < 50) {
+      out.chooseSecond = 1;
+      out.action = 2;
+    } else if (firstPercent < 100) {
+      out.action = 1;
+    }
+    return out;
+  }
+  if (firstPercent > 100 && secondPercent > 100) {
+    out.action = 0;
+    out.preferFirst = 0;
+    out.chooseSecond = 0;
+  }
+  if (firstPercent < 50 && secondPercent > 100) {
+    out.action = 2;
+    out.preferFirst = 1;
+    out.chooseSecond = 1;
+  }
+  if (firstPercent < 100) {
+    if (secondPercent > 100) {
+      out.action = 1;
+      out.preferFirst = 1;
+      out.chooseSecond = 0;
+    }
+    if (secondPercent < 100) {
+      out.action = 2;
+      out.preferFirst = 0;
+      out.chooseSecond = 1;
+    }
+  }
+  return out;
 }
 
 /**
@@ -207,6 +279,23 @@ export function pickupAmount(resource) {
   return HEAVY_RESOURCES.has(resource) || resource === ResourceId.Weapons || resource === ResourceId.Chariots
     ? PICKUP_HEAVY
     : PICKUP_LIGHT;
+}
+
+/**
+ * Takes up to an amount of a food kind from a granary's stock (the warehouseman's pick-up from a granary source). Only
+ * granaryResourceStored of the kind is reduced; the native GranaryRemoveResource is not decoded, so the granary's food
+ * totals are not adjusted (unverified).
+ * @param {{granaryResourceStored?: number[]}} granary granary building record
+ * @param {number} resource goods kind id
+ * @param {number} amount amount to take
+ * @returns {number} the amount that was NOT taken (the same convention as withdrawFromYardChain)
+ */
+export function withdrawFromGranary(granary, resource, amount) {
+  if (amount <= 0 || !granary?.granaryResourceStored) return Math.max(0, amount);
+  const stock = granary.granaryResourceStored[resource] ?? 0;
+  const taken = Math.min(stock, amount);
+  granary.granaryResourceStored[resource] = stock - taken;
+  return amount - taken;
 }
 
 /**

@@ -27,7 +27,7 @@ import { WalkerTypeNumber, cartImageFor, STONE_RESOURCES, walkerImageFacing } fr
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { BuildingType } from "./buildMenu.js";
 import {
-  findYardSource, rankYardGathering, pickupAmount, withdrawFromYardChain, ROUTE_FINISHED,
+  findYardSource, rankYardGathering, pickupAmount, withdrawFromYardChain, withdrawFromGranary, ROUTE_FINISHED,
 } from "./warehouseSearch.js";
 
 /** Width of the city grid in cells; a grid offset is y * this plus x (game/map: 228 cells per row). */
@@ -423,7 +423,10 @@ function loaded(state, walker, next) {
 function withdrawLoad(state, walker, next) {
   const resource = walker.carrierStockIndex ?? 0;
   const amount = pickupAmount(resource);
-  const remaining = withdrawFromYardChain(state, walker.entertainmentBuildingId, resource, amount);
+  const source = buildingOf(state, walker.entertainmentBuildingId);
+  const remaining = source?.buildingType === BuildingType.Granary
+    ? withdrawFromGranary(source, resource, amount)
+    : withdrawFromYardChain(state, walker.entertainmentBuildingId, resource, amount);
   walker.carriedAmount = amount - remaining;
   loaded(state, walker, next);
 }
@@ -462,7 +465,7 @@ function yardIdle(state, walker) {
 
 /**
  * Runs one tick of an idle warehouseman (native Idle). A walker whose yard no longer holds its slot dies. After the
- * wait it searches for a source (yardIdle); granary yards keep the walker idle, since their search is not ported.
+ * wait it searches for a source (yardIdle), for a storage yard or a granary alike.
  * @param {Object} state city state with buildings and grids
  * @param {Object} walker warehouseman record
  * @returns {void}
@@ -478,8 +481,7 @@ function warehousemanIdle(state, walker) {
     walker.state = WalkerState.Dead;
   }
   walker.waitTicks = (walker.waitTicks ?? 0) + 1;
-  const granary = home.buildingType === BuildingType.Granary || home.buildingType === BuildingType.GranaryUp;
-  if (walker.waitTicks > IDLE_SEARCH_TICKS && !granary && !yardIdle(state, walker)) return;
+  if (walker.waitTicks > IDLE_SEARCH_TICKS && !yardIdle(state, walker)) return;
   walker.animationFrame = 0;
 }
 

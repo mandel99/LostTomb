@@ -23,6 +23,7 @@ import "./warships.js";
 import { scaleValueToPercent } from "./percentage.js";
 import { decodeScenarioEvents } from "../assets/saveFile.js";
 import { createEventHooks, createEventTrade, createVictoryHooks } from "./scenarioHooks.js";
+import { readEmpire } from "./empire.js";
 import { createGodEffects } from "./godEffects.js";
 import { createFireHooks } from "./destruction.js";
 import { attachShipServices } from "./shipRouting.js";
@@ -497,6 +498,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase }) {
   state.scenarioEvents = sections.events ? decodeScenarioEvents(sections.events) : [];
   state.trade = createEventTrade(sections.resourcePrices, state);
   state.eventHooks = createEventHooks();
+  /* Empire objects and routes of the save: the trade and route hooks read state.empire. */
+  state.empire = readEmpire({ sections });
   state.victoryHooks = createVictoryHooks();
   /* God effects of the curses and blessings that are ported (godEffects.js); the others stay no-ops. */
   state.godEffects = createGodEffects();

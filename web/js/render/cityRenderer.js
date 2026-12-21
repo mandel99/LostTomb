@@ -110,8 +110,12 @@ function readSingleU32(section, fallback) {
 
 /** Edge flag of the tile from which a tile's image is drawn (CityDrawGround draws only these tiles). */
 const DRAW_TILE_FLAG = 64;
+/** Bridge piece bytes in tileDirection: the first and the last piece of the bridge sprite set (BridgePlacement.c). */
+const BRIDGE_PIECE_FIRST = 1;
+const BRIDGE_PIECE_LAST = 15;
 /** Image groups of ImageGroups.h that the ground pass uses. */
 export const GroundGroup = Object.freeze({
+  bridge: 560,
   riverbank: 516,
   clearedLand: 517,
   deepWater: 558,
@@ -318,6 +322,7 @@ export class CityRenderer {
      */
     this.monumentDraw = null;
     this.images = null;
+    this.tileDirection = null;
     this.buildingIds = null;
     this.footprints = null;
     this.terrain = null;
@@ -365,6 +370,8 @@ export class CityRenderer {
   async load(parsed) {
     const s = parsed.sections;
     this.images = readGrid(s.images, BYTES_PER_U32, false);
+    // Bridge piece per tile (native tileDirection, saved as buildingDamage); 1 to 15 are bridge pieces.
+    this.tileDirection = readGrid(s.buildingDamage, BYTES_PER_U8, false);
     this.buildingIds = readGrid(s.buildingIds, BYTES_PER_U16, true);
     this.footprints = readGrid(s.footprints, BYTES_PER_U8, false);
     this.terrain = readGrid(s.terrain, BYTES_PER_U32, false);
@@ -680,6 +687,25 @@ export class CityRenderer {
       if (tomb !== null && imageId >= tomb + TOMB_SKIP_FROM && imageId < tomb + TOMB_SKIP_TO) return;
     }
     this.#drawTile(index, sx, sy, SG3_LAYER.body, imageId);
+    this.#drawBridgePiece(index, sx, sy);
+  }
+
+  /**
+   * Draws the bridge piece of a water tile over its ground (native bridge sprites): the piece byte of tileDirection is
+   * an offset from the bridge image group. Bytes outside the bridge pieces (1 to 15) and tiles without water are not
+   * bridges, so they draw nothing.
+   * @param {number} index grid index of the tile
+   * @param {number} sx diamond centre x in backing-store pixels
+   * @param {number} sy diamond centre y in backing-store pixels
+   * @returns {void}
+   */
+  #drawBridgePiece(index, sx, sy) {
+    const piece = this.tileDirection?.[index] ?? 0;
+    if (piece < BRIDGE_PIECE_FIRST || piece > BRIDGE_PIECE_LAST) return;
+    if ((this.terrain[index] & TerrainFlag.water) === 0) return;
+    const base = this.#groupRuntimeId(GroundGroup.bridge);
+    if (base === null) return;
+    this.#drawTile(index, sx, sy, SG3_LAYER.body, base + piece);
   }
 
   /**

@@ -14,6 +14,7 @@ import { canPlace, clearLandArea, constructionTiles, placeBuilding, placeRoadLin
 import { committedAnchors, dragPreview } from "../../sim/constructionDrag.js";
 import { canalImageBases } from "../../sim/canalRouting.js";
 import { placeWaterBridge } from "../../sim/waterBridges.js";
+import { isWallType, placeWallStrip } from "../../sim/wallPlacement.js";
 import { drawGhost, drawGhostCost } from "../../render/constructionGhost.js";
 import { pyramidFootprintTiles, pyramidSpecOf } from "../../sim/pyramidPlacement.js";
 import { monumentLiftAt } from "../../render/monumentStages.js";
@@ -318,6 +319,9 @@ export const cityScreen = {
           if (construction.type === BuildingType.Road) placeRoadLine(this.map, state, start.x, start.y, tile.x, tile.y, models, context);
           else clearLandArea(this.map, state, start.x, start.y, tile.x, tile.y, { models, roadContext: context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) });
           construction.roadStart = null;
+        } else if (isWallType(construction.type)) {
+          // A wall tap lays a one-tile strip (native ConstructionCommit with the first and last tile equal).
+          placeWallStrip(this.map, state, construction.type, tile.x, tile.y, tile.x, tile.y, models);
         } else {
           const type = construction.type;
           const image = buildingImage(context, type, { orientation: this.map.orientation, random: Math.trunc(Math.random() * 256) });
@@ -367,6 +371,8 @@ export const cityScreen = {
           placeRoadTiles(this.map, state, committedAnchors(preview), models, context);
         } else if (type === BuildingType.SmallBridge || type === BuildingType.LargeBridge) {
           placeWaterBridge(this.map, state, type, to.x, to.y, models);
+        } else if (isWallType(type)) {
+          placeWallStrip(this.map, state, type, from.x, from.y, to.x, to.y, models);
         } else {
           for (const anchor of committedAnchors(preview)) {
             if (!canPlace(this.map, type, anchor.x, anchor.y, state, models).ok) continue;

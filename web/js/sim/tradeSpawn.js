@@ -7,7 +7,7 @@
  * Original owner: game/commerce/TraderSpawn.c (TraderSpawnUpdate; the land branch).
  * Sea cities send a trade ship from the river entry (state.city.riverEntryX, riverEntryY; -1 or missing means no
  * entry) when the city has a dock; the ship's behaviour is in walkerTypes/tradeShips.js. The sea branch uses the sea
- * entry delay (30 ticks) and the sea cooldown. Not ported: the luxury kinds count and the dock warning message.
+ * entry delay (30 ticks) and the sea cooldown. Not ported: the luxury kinds count. The no-dock warning is posted at most every 384 ticks.
  * The trade fees come from the route limits (WindowsSimulation.c passes the limits table as tradeFees).
  */
 import { EmpireObjectKind, EmpireRouteKind, RESOURCE_COUNT, hasTradeLimit, raTradeValues } from "./empire.js";
@@ -16,6 +16,7 @@ import { createTraderRecord } from "./traderRecords.js";
 import { TraderType, TradeCaravanAction } from "./walkerTypes/traders.js";
 import { WalkerDirection } from "./walkers.js";
 import { BuildingState } from "./cityState.js";
+import { MessageId, publish } from "./cityMessages.js";
 import { BuildingType } from "./buildMenu.js";
 import { SHIP_IMPORT_BALANCE, SHIP_SPAWN_WAIT, TRADE_SHIP_TYPE, TradeShipAction } from "./walkerTypes/tradeShips.js";
 
@@ -36,6 +37,8 @@ const CARAVAN_WAIT_TICKS = 10;
 const DONKEYS_PER_CARAVAN = 2;
 /** Ticks between spawn attempts of a sea city (TraderSpawn.c: 30 for a ship, 4 for a caravan). */
 const SEA_ENTRY_DELAY = 30;
+/** Ticks between repeated no-dock warnings (native dockWarningTimer, 384 ticks). */
+const DOCK_WARNING_TICKS = 384;
 
 /**
  * Counts a cooldown down to zero (TraderSpawn.c Cooldown).
@@ -121,6 +124,23 @@ function spawnShip(state, city) {
 }
 
 /**
+ * Posts the no-working-dock warning of a sea city (TraderSpawn.c): the popup is raised and the message published when
+ * the warning timer has run out; otherwise the timer counts down. The timer lives in state.dockWarningTimer.
+ * @param {Object} state city state with the message queue (cityMessages) and dockWarningTimer
+ * @returns {void}
+ */
+function warnNoWorkingDock(state) {
+  const timer = state.dockWarningTimer ?? 0;
+  if (timer >= 1) {
+    state.dockWarningTimer = timer - 1;
+    return;
+  }
+  state.eventPopup = 1;
+  if (state.cityMessages) publish(state, MessageId.NoWorkingDock);
+  state.dockWarningTimer = DOCK_WARNING_TICKS;
+}
+
+/**
  * Tells whether the state has a river entry for the ships (TraderSpawn.c: the entry coordinates are not -1).
  * @param {{city: Object}} state city state
  * @returns {boolean} true when the entry is set
@@ -166,7 +186,11 @@ export function spawnTradeCaravans(state) {
     if (!city || city.kind !== EmpireObjectKind.City || city.index < 1 || !city.isOpen) continue;
     const sea = empire.routes[city.routeId]?.kind === EmpireRouteKind.Sea;
     if (sea) {
-      if (docks < 1 || !hasRiverEntry(state)) continue;
+      if (docks < 1) {
+        warnNoWorkingDock(state);
+        continue;
+      }
+      if (!hasRiverEntry(state)) continue;
       entry.seaTradeCities += 1;
     } else {
       if (empire.routes[city.routeId]?.kind !== EmpireRouteKind.Land) continue;

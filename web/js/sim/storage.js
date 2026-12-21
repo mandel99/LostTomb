@@ -203,8 +203,8 @@ export function findStorageDestination(state, walker, resource, sourceRootId = 0
 }
 
 /**
- * Stock of one resource summed over every storage yard of the city (native StorageyardResourceAmount use). Only the
- * root part of each in-use yard is counted; the root's chain holds the goods.
+ * Stock of one resource summed over every storage yard of the city (native StorageyardResourceAmount use). Each
+ * in-use yard contributes the stored amounts of all its parts (storageAmount), not only the root part.
  * @param {{buildings: Array<Object>}} state city state with buildings
  * @param {number} resource resource id
  * @returns {number} the stored amount over all yards
