@@ -1,14 +1,15 @@
 /**
  * City screen: loads the scenario or saved game and shows the map with the city interface (top bar menus,
  * funds, population, date and the sidebar). The menu rows and sidebar buttons run the actions of the
- * original city window (WindowsMenuState.c, CityInputProgramData.c). Not wired yet: the "go to problem" and "start timer"
- * buttons of the command row (cityChrome.js COMMAND_BUTTONS); every menu row and the other sidebar buttons run their action.
+ * original city window (WindowsMenuState.c, CityInputProgramData.c). Not wired yet: the "start timer" button of the command
+ * row (cityChrome.js COMMAND_BUTTONS); every menu row and the other sidebar buttons run their action.
  */
 import { el } from "../dom.js";
 import { CityRenderer } from "../../render/cityRenderer.js";
 import { MAP_SIDE } from "../../render/cityGeometry.js";
 import { Minimap } from "../../render/minimap.js";
 import { ensureTileChain } from "../../sim/tileChain.js";
+import { sidebarProblem } from "../../sim/cityProblem.js";
 import { createCityState } from "../../sim/cityState.js";
 import { advanceTick } from "../../sim/simulationTick.js";
 import { canPlace, clearLandArea, constructionTiles, placeBuilding, placeRoadTiles } from "../../sim/construction.js";
@@ -536,6 +537,16 @@ export const cityScreen = {
           if (sidebarUndo(state)) { this.chrome.update(); this.redraw(); }
           return undefined;
         case "messages": return void openMessageList(context, state);
+        case "problem": {
+          // Native CitySidebarProblem: the view moves to the next disaster or invasion (the button parameter is 1).
+          const tile = sidebarProblem(state, performance.now());
+          if (tile >= 0) {
+            const x = tile % MAP_SIDE;
+            this.map.focusTile(x, (tile - x) / MAP_SIDE);
+            this.redraw();
+          }
+          return undefined;
+        }
         case "advisors": return void openAdvisors(context, { state, info, parsed }, this.advisor ?? Advisor.Labor);
         // Overseers menu rows: the row parameter is the advisor number (native 40A0E0 reads it from the button parameter).
         case "advisor": return void openAdvisors(context, { state, info, parsed }, parameter);
