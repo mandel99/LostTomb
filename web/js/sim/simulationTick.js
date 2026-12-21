@@ -6,7 +6,8 @@
  * (FinanceLoad/FinanceStore, which map the CityRecord fields to the ledger).
  */
 import { advanceTickCounter, advanceDay, advanceYear, emitCalendarEvent } from "./gameTime.js";
-import { AGE_BUCKET_COUNT } from "./cityState.js";
+import { AGE_BUCKET_COUNT, WalkerState } from "./cityState.js";
+import { attachToTile, ensureTileChain } from "./tileChain.js";
 import {
   collectMonthlyTaxes, payMonthlyInterest, payMonthlySalary, payMonthlyWages, rolloverYearlyFinance,
 } from "./finance.js";
@@ -658,6 +659,40 @@ export function runDayStep(state) {
   emitCalendarEvent(state, "newDay", { day: state.day, month: state.month, year: state.year, totalDays: state.totalDays });
 }
 
+/** Map column bound and the two columns of the sweep front strip (native CityTickPhase: 228, 229 and 230 minus the column). */
+const SWEEP_COLUMN_LIMIT = 228;
+const SWEEP_STRIP_LEFT = 229;
+const SWEEP_STRIP_RIGHT = 230;
+/** Walker type of the fish shoals (walker/WalkerTypeIds.h FishWalker). */
+const FISH_WALKER_TYPE = 95;
+
+/**
+ * Advances the map sweep of the river of blood (native CityTickPhase sweep branch). While it runs, the water and marsh
+ * images of the two-column strip at the front are rewritten; when it ends, the whole map is rewritten and every fish
+ * shoal is attached to its tile again (when the city has a tile chain). The image rewrites go through state.sweepRefresh(state, rect), with rect in map
+ * tiles ({left, top, right, bottom}) or null for the whole map; without the hook only the countdown runs.
+ * @param {Object} state city state with sweepCountdown, sweepTotal, mapWidth, mapHeight and walkers
+ * @returns {void}
+ */
+export function advanceMapSweep(state) {
+  if ((state.sweepCountdown ?? 0) <= 0) return;
+  state.sweepCountdown -= 1;
+  if (state.sweepCountdown === 0) {
+    state.sweepRefresh?.(state, null);
+    const chain = ensureTileChain(state);
+    for (const walker of chain ? state.walkers : []) {
+      if (walker && walker.id > 0 && walker.state !== WalkerState.Unused && walker.type === FISH_WALKER_TYPE) attachToTile(chain, walker);
+    }
+  } else {
+    const column = Math.trunc(((state.sweepTotal ?? 0) - state.sweepCountdown) / 2);
+    if (column < SWEEP_COLUMN_LIMIT) {
+      state.sweepRefresh?.(state, {
+        left: SWEEP_STRIP_LEFT - column, top: 0, right: SWEEP_STRIP_RIGHT - column, bottom: (state.mapHeight ?? 0) - 1,
+      });
+    }
+  }
+}
+
 /**
  * City tick dispatcher: runs the current phase, the sound and sweep countdowns, advances the tick counter and
  * runs the day step after the last phase, then the pyramid step while it is active (CityTickPhase).
@@ -665,9 +700,7 @@ export function runDayStep(state) {
  */
 export function cityTickPhase(state) {
   runTickPhase(state);
-  /* Not ported: the three sound countdowns (audio close, no simulation state) and the water and marshland image
-     refresh of the map sweep (CityTickPhase); only the sweep countdown itself is advanced. */
-  if ((state.sweepCountdown ?? 0) > 0) state.sweepCountdown -= 1;
+  advanceMapSweep(state);
   advancePyramidSpeedupCountdown(state);
   tickSoundCountdowns(state);
   if (advanceTickCounter(state)) runDayStep(state);

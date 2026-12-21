@@ -28,7 +28,7 @@ import { drawTileWalkers, drawWalkers, preloadWalkerSprites } from "../../render
 import { buildingImage } from "../../sim/buildingImages.js";
 import { gatehousePreview, isGatehouseStripType } from "../../sim/gatehousePlacement.js";
 import { groundImage } from "../../sim/groundImages.js";
-import { refreshRotatedImages, refreshSurfaceImages } from "../../sim/rotationImages.js";
+import { refreshRotatedImages, refreshSurfaceImages, refreshSweepImages } from "../../sim/rotationImages.js";
 import { buildWallRouting } from "../../sim/routingGrids.js";
 import { repairSentries } from "../../sim/military/towerSentry.js";
 import { LegionCommandMode, legionMapInput } from "../../sim/military/legionTarget.js";
@@ -600,6 +600,8 @@ export const cityScreen = {
     rebuildMapImages(context, state, this.map, this.map.orientation);
     // Later collapses and flood-list builds refresh the surface images through the simulation (fire.js, floodBuild.js).
     state.surfaceRefresh = (s) => refreshSurfaceImages(context, s, this.map, this.map.orientation);
+    // The map sweep of the river of blood rewrites the water and marsh images at its front (native CityTickPhase).
+    state.sweepRefresh = (s, rect) => refreshSweepImages(context, s, this.map, this.map.orientation, rect);
     // Pyramid parts still under construction are drawn raised (monumentStages.js).
     // Building animations follow the native gating by workers, stock and shows (buildingAnimationOffset.js).
     this.map.animationSource = createAnimationSource(state);

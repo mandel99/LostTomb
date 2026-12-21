@@ -101,6 +101,47 @@ export function refreshRoadImages(context, grids, orientation) {
  */
 export function refreshRotatedImages(context, state, grids, orientation) {
   refreshSurfaceImages(context, state, grids, orientation);
+  refreshRotatedBuildingImages(context, state, grids, orientation);
+}
+
+/**
+ * Rewrites the images of the map sweep of the river of blood (native CityTickPhase sweep branch): the water images
+ * (MapRefreshWater), the marsh images (MapRefreshMarshland), then the view-dependent building images. The deep-water
+ * update that the native water call asks for (its flags argument) is not ported (see surfaceImages.js).
+ * @param {object} context game context with imageTags and runtimeImages
+ * @param {Object} state city state with the sweep, the flood lists, gridStart and buildings
+ * @param {object} grids the city grids (the map renderer)
+ * @param {number} orientation the surface orientation (Orientation value)
+ * @param {{left: number, top: number, right: number, bottom: number} | null} rect map-tile rectangle, null for the whole map
+ * @returns {void}
+ */
+export function refreshSweepImages(context, state, grids, orientation, rect) {
+  let gridRect = null;
+  if (rect) {
+    const first = gridTileOfMap(Math.max(rect.left, 0), Math.max(rect.top, 0), state.gridStart ?? 0);
+    const last = gridTileOfMap(Math.min(rect.right, (state.mapWidth ?? MAP_SIDE) - 1),
+      Math.min(rect.bottom, (state.mapHeight ?? MAP_SIDE) - 1), state.gridStart ?? 0);
+    gridRect = { left: first.x, top: first.y, right: last.x, bottom: last.y };
+    if (gridRect.right < gridRect.left || gridRect.bottom < gridRect.top) gridRect = null;
+    if (!gridRect) return refreshRotatedBuildingImages(context, state, grids, orientation);
+  }
+  const sweep = sweepOfState(state);
+  attachSurfaceBounds(grids, state);
+  refreshWaterShoreImages(grids, context, orientation, floodListsOf(state), gridRect, sweep);
+  refreshMarshImages(grids, context, orientation, gridRect, sweep);
+  refreshRotatedBuildingImages(context, state, grids, orientation);
+}
+
+/**
+ * Rewrites the building images that depend on the view (native MapRefreshRotatedBuildingImages, the saved-game step
+ * InitRotatedBuildings that the map sweep also runs): gatehouses, pyramids from their roots and the other buildings.
+ * @param {object} context game context with imageTags and runtimeImages
+ * @param {{buildings: Array}} state city state holding the building records
+ * @param {object} grids the city grids (the map renderer)
+ * @param {number} orientation the surface orientation (Orientation value)
+ * @returns {void}
+ */
+export function refreshRotatedBuildingImages(context, state, grids, orientation) {
   for (const building of state.buildings) {
     if (!building || building.state !== BuildingState.InUse || isHouseType(building.buildingType)) continue;
     // Native MapRefreshRotatedBuildingImages: a gatehouse redraws its four parts for the new view.
