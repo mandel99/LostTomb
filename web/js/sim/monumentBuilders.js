@@ -34,6 +34,7 @@ import { findRoadWithin } from "./walkerTypes/common.js";
 import { PyramidStyle, pyramidPartCount } from "./pyramidPlacement.js";
 import { partHasPendingWork, isHalfLayer } from "./pyramidProgress.js";
 import { advancePyramidBlock } from "./pyramidWork.js";
+import { updatePyramidPart } from "./pyramidImages.js";
 import { pyramidAvailableWorkerSlot, buildPyramidRamp } from "./pyramidCrew.js";
 import { pyramidRampEntries } from "./pyramidRampTable.js";
 import { PYRAMID_ENTRY_ENTRIES, MASTABA_ENTRY_ENTRIES } from "./pyramidEntranceTables.js";
@@ -330,8 +331,11 @@ export function pyramidBlockWorkTick(state, partId, walker) {
   walker.waitTicks = ((walker.waitTicks + 1) << 16) >> 16;
   if (walker.waitTicks < delay) return false;
   const style = state.pyramidStyle ?? 0;
-  advancePyramidBlock(buildings, partId, blockArithmetic(state, main));
+  const advanced = advancePyramidBlock(buildings, partId, blockArithmetic(state, main));
   walker.waitTicks = 0;
+  // Native PyramidBlockWorkTickLive redraws the part, and with the ramp shaped style the parts whose ramps were taken away.
+  updatePyramidPart(state, partId);
+  for (const piece of advanced.ramped) updatePyramidPart(state, piece);
   if (style === PyramidStyle.stepped && main.monumentRemainingBlocks === 0) return true;
   if (b.pyramidWorkPhase === PHASE_REMOVING && buildings[root].pyramidWorkPhase !== 0) {
     if (actions.ready === 0) finish();
@@ -358,7 +362,7 @@ function carpenterWorkTick(state, partId, walker) {
     && (b.pyramidWorkerId === walker.id || !pyramidWorkerClaimActive(state, partId))) {
     walker.waitTicks += 1;
     if (walker.waitTicks >= RAMP_TICKS) {
-      buildPyramidRamp(buildings, partId, style);
+      buildPyramidRamp(buildings, partId, style, (piece) => updatePyramidPart(state, piece));
       walker.actionState = CarpenterAction.headingHome;
       b.pyramidWorkerId = 0;
       walker.monumentWalkMode = 0;

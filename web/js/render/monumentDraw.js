@@ -43,7 +43,7 @@ const SUN_TEMPLE_BLOCKS_BY_STAGE = Object.freeze({ 1: 1, 10: 1, 11: 1, 2: 2, 8: 
 const ROYAL_TOMB_BINDINGS = 3;
 /** Number of view directions of the map (MONUMENT_ANIM_VIEWS). */
 const VIEWS = MONUMENT_ANIM_VIEWS;
-/** Pyramid style value of the pyramid with the ramp shapes (native PyramidStyle 3, not drawn yet). */
+/** Pyramid style value of the pyramid with the ramp shapes (native PyramidStyle 3, drawn by render/pyramidDraw.js). */
 const RAMP_SHAPED_STYLE = 3;
 
 /**

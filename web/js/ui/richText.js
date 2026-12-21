@@ -35,6 +35,7 @@ function visible(word) {
 /**
  * Breaks rich text into lines no wider than `width`. `measure(text)` gives a text's width as the
  * original measures words (glyph width + 1, spaces 4). Returns lines `{ text, indent, picture? }`;
+ * `segments` splits the text into plain and link pieces (`link` is the message number or null);
  * a picture line holds the picture number and stands for its height in empty lines.
  */
 export function richTextLines(content, width, measure) {
@@ -47,6 +48,8 @@ export function richTextLines(content, width, measure) {
     indent = false;
     let used = lineIndent;
     let line = "";
+    /** Pieces of the line: plain text and link words (a word after "@<n>" is a link to message n). */
+    let segments = [];
     let picture;
     while (position < text.length && used < width) {
       const word = nextWord(text, position);
@@ -69,10 +72,17 @@ export function richTextLines(content, width, measure) {
         if (code[2]) picture = Number(code[3]);
         position += code.index + code[0].length;
       } else position += word.length;
-      line += line ? chunk : chunk.trimStart();
+      const piece = line ? chunk : chunk.trimStart();
+      line += piece;
+      const gap = /^ */.exec(piece)[0];
+      const link = /^@(\d+)/.exec(piece.slice(gap.length));
+      if (gap) segments.push({ text: gap, link: null });
+      segments.push({ text: visible(piece.slice(gap.length)), link: link ? Number(link[1]) : null });
       if (code) break;
     }
-    lines.push({ text: visible(line).trimEnd(), indent: lineIndent });
+    const last = segments.at(-1);
+    if (last) last.text = last.text.trimEnd();
+    lines.push({ text: visible(line).trimEnd(), indent: lineIndent, segments: segments.filter((segment) => segment.text) });
     if (picture !== undefined) lines.push({ text: "", indent: 0, picture });
   }
   return lines;

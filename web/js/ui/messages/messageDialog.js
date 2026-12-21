@@ -8,7 +8,10 @@ import { nativeWindow } from "../dialogs.js";
 import { panel, innerPanel, multiline, centred, text, gameText } from "../advisors/advisorPage.js";
 import { topbarYear } from "../city/cityChrome.js";
 import { windowImageButton, ImageTag, HelpCloseOffset } from "../buildingInfo/buildingInfoPage.js";
-import { GameFont } from "../gameFont.js";
+import { GameFont, splitWords } from "../gameFont.js";
+import { listScrollbar } from "../scrollbar.js";
+import { groupRuntimeId } from "../../sim/buildingImages.js";
+import { locateRuntimeImage } from "../../core/startup.js";
 import { richTextLines } from "../richText.js";
 import { messageTokens, formatMessageText, MessageSubtype, NO_MESSAGE } from "../../sim/cityMessages.js";
 import { MAP_SIDE } from "../../render/cityGeometry.js";
@@ -61,6 +64,9 @@ const BODY_FRAME_WIDTH_TRIM = 2;
 /** Padding under the body frame in pixels: 48 for a help page, 32 for a message. */
 const PADDING_HELP = 48;
 const PADDING_MESSAGE = 32;
+/** Message layout type of a help page (its page history gets a back button) and the history depth (DialogControlsLive.c). */
+const TYPE_HELP = 0;
+const HISTORY_LIMIT = 199;
 /** Message layout type of a message (MessageTypeMessage). */
 const TYPE_MESSAGE = 2;
 /** Top of the body below a centred title, and below a title placed by its own position. */
@@ -72,6 +78,21 @@ const TITLE_TOP = 14;
 const BODY_DROP_DEFAULT = 56;
 const BODY_DROP_TUTORIAL = 6;
 const BODY_DROP_EVENT = 86;
+/** Back button of a help page that was reached by a link (DialogControlsLive.c: tag 359, offset 8, 31 x 20) and its label (text group 12, entry 0). */
+const BACK_BUTTON = Object.freeze({ tag: 359, offset: 8, x: 16, rise: 36, width: 31, height: 20, tipImage: 10, labelX: 52, labelRise: 31 });
+const BACK_LABEL_GROUP = 12;
+/** Scrollbar of a long body (MessageDialogDrawLive.c, DialogControlsLive.c, UiDrawSliderThumb): arrows 26 high, track 46 left of the box's right edge. */
+const SCROLL = Object.freeze({ arrowHeight: 26, trackInset: 46, trackTop: 26, thumbLeft: 6, thumbTop: 26, thumbTrim: 77, trackTrim: 2, columnWidth: 4 });
+/** A link's hit rectangle around its word (RichTextAddLink: 2 pixels left and right, from 1 above to 13 below the line). */
+const LINK = Object.freeze({ padX: 2, top: -1, height: 14 });
+/** Pixels between a wrapped subtitle and the body frame below it (MessageDialogDrawLive.c). */
+const SUBTITLE_GAP = 4;
+/** Pixels the body frame keeps below a picture (MessageDialogDrawLive.c ExtendImage). */
+const PICTURE_GAP = 8;
+/** Image group of the message pictures (ImageGroupTradePanel, the base MessageDialogDrawLive.c is bound to), the second trade-panel group, and the first picture number that belongs to it. */
+const PICTURE_GROUP = 10;
+const PICTURE_ALT_FIRST = 1000;
+const PICTURE_GROUP_ALT = 749;
 /** Vertical offset of the date line below the body top. */
 const DATE_DROP = 6;
 
@@ -107,14 +128,6 @@ function tokenLookup(context) {
 }
 
 /**
- * The texts of a message to draw: the layout's title and subtitle, and the body with its tokens replaced.
- * A token the lookup cannot resolve leaves the body as the record text.
- * @param {Object} context game context
- * @param {{title: string, subtitle: string, content: string}} layout message layout record
- * @param {{phrases: number[]} | null} [record] filed city message, which supplies the token values
- * @returns {{title: string, subtitle: string, body: string}} texts to draw
- */
-/**
  * Opens a message dialog by its message type with no record (the help message of the message list). The date
  * line is the city's current date.
  * @param {Object} context game context
@@ -122,29 +135,62 @@ function tokenLookup(context) {
  * @param {number} messageType message id
  * @returns {Promise<void>} resolves when the dialog closes
  */
-export async function openMessageType(context, state, messageType) {
+export async function openMessageType(context, state, messageType, history = [], scrollTop = 0) {
   const layout = messageLayout(context, messageType);
   if (!layout) return;
   const texts = messageTexts(context, layout, null);
   let closeWindow = null;
   const date = { year: state.year, month: state.month };
+  // A help page reached by links keeps the pages before it (DialogControlsLive.c: up to 199) for the back button.
   const parts = await dialogParts(context, layout, date, texts, {
     help: () => { closeWindow?.(true); void openMessageType(context, state, HELP_PAGE); },
     close: () => closeWindow?.(true),
     goToSite: null,
+    back: layout.type === TYPE_HELP && history.length > 0
+      ? () => { closeWindow?.(true); void openMessageType(context, state, history.at(-1).page, history.slice(0, -1), history.at(-1).scroll); }
+      : null,
   });
+  parts.follow = (target, scroll) => {
+    if (!messageLayout(context, target) || history.length >= HISTORY_LIMIT) return;
+    closeWindow?.(true);
+    void openMessageType(context, state, target, [...history, { page: messageType, scroll }]);
+  };
   await nativeWindow((_redraw, close) => {
     closeWindow = close;
     const frame = place(el("div", { class: "message-dialog" }), 0, 0);
     frame.append(...dialogNodes(context, layout, date, texts, parts, null));
+    if (scrollTop > 0) requestAnimationFrame(() => { parts.clip.scrollTop = scrollTop; });
     return [frame];
   }, null, "city-window messages-window");
 }
 
+/**
+ * The texts of a message to draw: the layout's title and subtitle, and the body with its tokens replaced.
+ * A token the lookup cannot resolve leaves the body as the record text.
+ * @param {Object} context game context
+ * @param {{title: string, subtitle: string, content: string}} layout message layout record
+ * @param {{phrases: number[]} | null} [record] filed city message, which supplies the token values
+ * @returns {{title: string, subtitle: string, body: string}} texts to draw
+ */
 export function messageTexts(context, layout, record = null) {
   const values = messageTokens(record ?? { phrases: [] }, tokenLookup(context));
   const body = formatMessageText(layout.content, values);
   return { title: layout.title, subtitle: layout.subtitle, body: body ?? layout.content };
+}
+
+/**
+ * Top of the body frame below the title and the wrapped subtitle (MessageDialogDrawLive.c): a subtitle that ends below
+ * the usual top pushes the frame 4 pixels under its last line.
+ * @param {Object} layout message layout record
+ * @param {number} subtitleHeight pixel height of the wrapped subtitle, 0 without one
+ * @returns {number} body top in pixels from the box top
+ */
+function bodyTopOf(layout, subtitleHeight, pictures = []) {
+  let base = layout.titleX === 0 ? TITLE_BODY_TOP : RAW_TITLE_BODY_TOP;
+  // A picture pushes the frame under its bottom edge plus 8 pixels (ExtendImage).
+  for (const picture of pictures) base = Math.max(base, picture.y + picture.height + PICTURE_GAP);
+  const bottom = layout.subtitleX > 0 ? layout.subtitleY + subtitleHeight : 0;
+  return bottom > base ? bottom + SUBTITLE_GAP : base;
 }
 
 /**
@@ -165,7 +211,6 @@ async function dialogParts(context, layout, date, texts, actions) {
   const monthText = gameText(context, MONTHS_GROUP, date.month);
   // The year starts after the month's pen advance (its glyphs and the end space) and the 12-pixel gap.
   const monthAdvance = context.fonts ? await context.fonts.advance(`${monthText} `, GameFont.White) : 0;
-  const bodyTop = layout.titleX === 0 ? TITLE_BODY_TOP : RAW_TITLE_BODY_TOP;
   const yearX = left + BODY_FRAME_LEFT + monthAdvance + YEAR_GAP;
   const help = isMessage
     ? await windowImageButton(context, { tag: ImageTag.HelpClose, offset: HelpCloseOffset.Help, x: left + HELP_BUTTON.x, y: bottom - HELP_BUTTON.rise, width: HELP_BUTTON.width, height: HELP_BUTTON.height },
@@ -178,10 +223,65 @@ async function dialogParts(context, layout, date, texts, actions) {
     ? await windowImageButton(context, { tag: EXTRA_BUTTON.tag, offset: 0, tipImage: TIP_IMAGE.Extra, x: left + EXTRA_BUTTON.x, y: top + bodyTop + EXTRA_BUTTON.drop, width: EXTRA_BUTTON.size, height: EXTRA_BUTTON.size },
       gameText(context, GO_TO_SITE_GROUP, GO_TO_SITE_ENTRY), actions.goToSite)
     : null;
-  // The body is broken like RichTextDraw: bodyWidth * 16 - 16 pixels wide, a paragraph's first line indented.
-  const bodyWidth = (layout.boxWidth - BODY_FRAME_WIDTH_TRIM) * BLOCK - BODY_TEXT_TRIM;
-  const lines = richTextLines(texts.body, bodyWidth, await context.fonts.measurer(GameFont.White));
-  return { yearX, lines, help, dismiss, extra };
+  // The wrapped subtitle is 16 pixels a line; it can push the body frame down.
+  let subtitleHeight = 0;
+  if (layout.subtitleX > 0) {
+    const starts = await context.fonts.lineStarts(splitWords(texts.subtitle.trim()), GameFont.Small, layout.boxWidth * BLOCK - layout.subtitleX - INSET_X);
+    subtitleHeight = (starts.size + 1) * BODY_LINE;
+  }
+  // Message pictures: runtime image (group base + number - 1), as MessageDialogDrawLive.c draws image and secondImage.
+  const pictures = [];
+  for (const [id, x, y] of [[layout.image1Id, layout.image1X, layout.image1Y], [layout.image2Id, layout.image2X, layout.image2Y]]) {
+    // Numbers from 1000 on index the second trade-panel group (MessageDialogDrawLive.c: image - 1001).
+    const base = groupRuntimeId(context, id < PICTURE_ALT_FIRST ? PICTURE_GROUP : PICTURE_GROUP_ALT);
+    const location = id > 0 && base !== null ? locateRuntimeImage(context.runtimeImages ?? [], base + (id < PICTURE_ALT_FIRST ? id - 1 : id - PICTURE_ALT_FIRST - 1)) : null;
+    const url = location ? await context.sprites.imageUrl(location.library, location.imageIndex).catch(() => null) : null;
+    if (!url) continue;
+    const size = await new Promise((resolve) => { const probe = new Image(); probe.onload = () => resolve(probe); probe.onerror = () => resolve(null); probe.src = url; });
+    if (size) pictures.push({ url, x, y, width: size.naturalWidth, height: size.naturalHeight });
+  }
+  const bodyTop = bodyTopOf(layout, subtitleHeight, pictures);
+  const padding = layout.type ? PADDING_MESSAGE : PADDING_HELP;
+  const available = layout.boxHeight - Math.trunc((bodyTop + padding) / BLOCK);
+  // The body is broken like RichTextDraw: first counted 4 blocks narrower than the box; more lines than fit make it scroll.
+  const measure = await context.fonts.measurer(GameFont.White);
+  const textWidth = (blocks) => blocks * BLOCK - BODY_TEXT_TRIM;
+  let lines = richTextLines(texts.body, textWidth(layout.boxWidth - SCROLL.columnWidth), measure);
+  const scrolls = lines.length > available - 2;
+  let scrollNodes = [];
+  let clip = null;
+  let frameBlocks = layout.boxWidth - BODY_FRAME_WIDTH_TRIM;
+  if (scrolls) {
+    frameBlocks = layout.boxWidth - SCROLL.columnWidth;
+    clip = place(el("div", { class: "message-body" }), left + BODY_FRAME_LEFT + BODY_CLIP_INSET, top + bodyTop + BODY_CLIP_INSET,
+      frameBlocks * BLOCK - 2 * BODY_CLIP_INSET, (available - 1) * BLOCK - 2 * BODY_CLIP_INSET);
+    const columnX = left + BODY_FRAME_LEFT + frameBlocks * BLOCK - 1;
+    const bodyHeight = available - 1;
+    scrollNodes = await listScrollbar(context, { element: clip }, {
+      up: { x: columnX, y: top + bodyTop },
+      down: { x: columnX, y: top + bodyTop + bodyHeight * BLOCK - SCROLL.arrowHeight },
+      track: { x: left + layout.boxWidth * BLOCK - SCROLL.trackInset, y: top + bodyTop + SCROLL.trackTop, widthBlocks: 2, heightBlocks: bodyHeight - SCROLL.trackTrim },
+      thumb: { x: left + BODY_FRAME_LEFT + frameBlocks * BLOCK + SCROLL.thumbLeft, y: top + bodyTop + SCROLL.thumbTop },
+      travel: bodyHeight * BLOCK - SCROLL.thumbTrim,
+      rows: available - 1,
+    });
+  } else {
+    lines = richTextLines(texts.body, textWidth(layout.boxWidth - BODY_FRAME_WIDTH_TRIM), measure);
+  }
+  // Link words: their pen offsets inside the line (the text before them, drawn in the body font).
+  for (const line of lines) {
+    let before = "";
+    for (const segment of line.segments ?? []) {
+      segment.x = await context.fonts.advance(before, GameFont.White);
+      segment.width = await context.fonts.advance(segment.text, segment.link === null ? GameFont.White : GameFont.Link);
+      before += segment.text;
+    }
+  }
+  const back = actions.back
+    ? await windowImageButton(context, { tag: BACK_BUTTON.tag, offset: BACK_BUTTON.offset, tipImage: BACK_BUTTON.tipImage, x: left + BACK_BUTTON.x, y: bottom - BACK_BUTTON.rise, width: BACK_BUTTON.width, height: BACK_BUTTON.height },
+      gameText(context, BACK_LABEL_GROUP, 0), actions.back)
+    : null;
+  return { yearX, lines, help, dismiss, extra, pictures, bodyTop, available, frameBlocks, clip, scrollNodes, back, subtitleHeight };
 }
 
 /**
@@ -200,22 +300,22 @@ function dialogNodes(context, layout, date, texts, parts, record) {
   const left = layout.boxX;
   const top = layout.boxY;
   const nodes = [place(el("div", { class: "panel" }), left, top, width, layout.boxHeight * BLOCK)];
-  let bodyTop;
+  const { bodyTop } = parts;
   if (layout.titleX === 0) {
     nodes.push(centred(left, top + (layout.subtype === MessageSubtype.Tutorial ? layout.titleY : TITLE_TOP), width, texts.title, "Title"));
-    bodyTop = TITLE_BODY_TOP;
   } else {
     nodes.push(text(left + layout.titleX, top + layout.titleY, texts.title, "Title"));
-    bodyTop = RAW_TITLE_BODY_TOP;
   }
   if (layout.subtitleX > 0) {
-    nodes.push(multiline(left + layout.subtitleX, top + layout.subtitleY, width - layout.subtitleX - INSET_X, texts.subtitle, "Heading"));
+    nodes.push(multiline(left + layout.subtitleX, top + layout.subtitleY, width - layout.subtitleX - INSET_X, texts.subtitle, "Small"));
   }
   // The body frame: from 16 pixels in, as wide as the box less two blocks, as tall as what is left under the title.
   const isMessage = layout.type === TYPE_MESSAGE;
-  const padding = layout.type ? PADDING_MESSAGE : PADDING_HELP;
-  const available = layout.boxHeight - Math.trunc((bodyTop + padding) / BLOCK);
-  nodes.push(innerPanel(left + BODY_FRAME_LEFT, top + bodyTop, layout.boxWidth - BODY_FRAME_WIDTH_TRIM, available - 1));
+  const { available, frameBlocks } = parts;
+  for (const picture of parts.pictures) {
+    nodes.push(place(el("img", { class: "advisor-sprite message-picture", alt: "", src: picture.url }), left + picture.x, top + picture.y));
+  }
+  nodes.push(innerPanel(left + BODY_FRAME_LEFT, top + bodyTop, frameBlocks, available - 1));
   if (isMessage && layout.subtype !== MessageSubtype.Tutorial) {
     nodes.push(text(left + DATE_LEFT, top + bodyTop + DATE_DROP, gameText(context, MONTHS_GROUP, date.month), "White"));
     // Year drawn in mode 0: a BC year starts with a blank and two spaces separate the number and the era word.
@@ -229,17 +329,32 @@ function dialogNodes(context, layout, date, texts, parts, record) {
   if (isMessage && event) nodes.push(text(left + GO_TO_SITE_X, top + bodyTop + GO_TO_SITE_DROP, gameText(context, GO_TO_SITE_GROUP, GO_TO_SITE_ENTRY), "White"));
   const drop = !isMessage ? DATE_DROP : layout.subtype === MessageSubtype.Tutorial ? BODY_DROP_TUTORIAL : event ? BODY_DROP_EVENT : BODY_DROP_DEFAULT;
   // The body text is clipped to the frame less 3 pixels all round (MessageDialogDrawLive clipLeft/Top/Right/Bottom); a body of more
-  // lines than fit scrolls inside that rectangle.
+  // lines than fit scrolls inside that rectangle, with the scrollbar beside it.
   const clipLeft = left + BODY_FRAME_LEFT + BODY_CLIP_INSET;
   const clipTop = top + bodyTop + BODY_CLIP_INSET;
-  const clip = place(el("div", { class: "message-body" }), clipLeft, clipTop,
-    (layout.boxWidth - BODY_FRAME_WIDTH_TRIM) * BLOCK - 2 * BODY_CLIP_INSET, (available - 1) * BLOCK - 2 * BODY_CLIP_INSET);
+  const clipHeight = (available - 1) * BLOCK - 2 * BODY_CLIP_INSET;
+  const clip = parts.clip ?? place(el("div", { class: "message-body" }), clipLeft, clipTop, frameBlocks * BLOCK - 2 * BODY_CLIP_INSET, clipHeight);
   parts.lines.forEach((line, index) => {
-    if (line.text) clip.append(text(left + BODY_FRAME_LEFT + BODY_TEXT_LEFT + line.indent - clipLeft, top + bodyTop + drop + index * BODY_LINE + RICH_TEXT_DROP - clipTop, line.text, "White"));
+    // One element per line holds its pieces: plain text in the white font, link words in the red one, each link over a hit button.
+    const lineX = left + BODY_FRAME_LEFT + BODY_TEXT_LEFT + line.indent - clipLeft;
+    const lineY = top + bodyTop + drop + index * BODY_LINE + RICH_TEXT_DROP - clipTop;
+    const row = place(el("div", { class: "message-line" }), lineX, lineY);
+    for (const segment of line.segments ?? []) {
+      const piece = text(segment.x, 0, segment.text, segment.link === null ? "White" : "Link");
+      row.append(piece);
+      if (segment.link === null || !parts.follow) continue;
+      const hit = place(el("button", { type: "button", class: "image-button message-link", "aria-label": segment.text }), segment.x - LINK.padX, LINK.top, segment.width + 2 * LINK.padX, LINK.height);
+      hit.addEventListener("click", () => parts.follow(segment.link, clip.scrollTop));
+      row.append(hit);
+    }
+    clip.append(row);
   });
-  // The last line's bottom keeps the scrollable height.
-  clip.append(place(el("span", { class: "message-body-end" }), 0, drop + parts.lines.length * BODY_LINE));
-  nodes.push(clip);
+  // A spacer gives the scroll its range: the last line stays one line from the bottom, as the native scroll maximum (lines less visible lines).
+  clip.append(place(el("span", { class: "message-body-end" }), 0, Math.max(0, parts.lines.length - (available - 2)) * BODY_LINE + clipHeight - 1));
+  nodes.push(clip, ...parts.scrollNodes);
+  if (parts.back) {
+    nodes.push(parts.back, text(left + BACK_BUTTON.labelX, top + layout.boxHeight * BLOCK - BACK_BUTTON.labelRise, gameText(context, BACK_LABEL_GROUP, 0), "White"));
+  }
   nodes.push(...[parts.help, parts.dismiss, parts.extra].filter(Boolean));
   return nodes;
 }

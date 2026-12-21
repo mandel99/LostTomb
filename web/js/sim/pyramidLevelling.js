@@ -12,6 +12,7 @@
 import { BuildingType } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
 import { findLevelTile, levelTile } from "./pyramidPrep.js";
+import { pyramidLevelHooks } from "./pyramidImages.js";
 import { pyramidWorkerClaimActive } from "./pyramidWorkerSelection.js";
 import { levelWaitTicks } from "./pyramidTileStage.js";
 import { setCrossCountry, crossCountryAdvance } from "./military/projectiles.js";
@@ -65,7 +66,7 @@ function levelCornerAt(state, x, y) {
       break;
     }
   }
-  levelTile(state.buildings, partId, bit, state.pyramidStyle ?? 0);
+  levelTile(state.buildings, partId, bit, state.pyramidStyle ?? 0, pyramidLevelHooks(state, { x, y }));
 }
 
 /**

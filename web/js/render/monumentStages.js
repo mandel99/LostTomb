@@ -2,8 +2,8 @@
  * Construction-stage lift of pyramid parts (native PyramidDrawPart in game/rendering/PyramidDraw.c): a part that is
  * still being built is drawn raised by the height of its layer, which is 90 pixels per layer, or the bent-pyramid
  * height table for the bent style. The lift is applied to the top of the part's tile by the city renderer's
- * monumentLift hook (cityRenderer.js). The stage images of the scene tables (MonumentSceneData.c) and the ramps and
- * walkers of the native draw are not ported yet.
+ * monumentLift hook (cityRenderer.js) for the tiles that the pyramid part hook leaves to the ordinary draw. The whole part, with
+ * its ramps and walkers, is drawn by render/pyramidDraw.js.
  */
 import { BuildingType } from "../sim/buildMenu.js";
 

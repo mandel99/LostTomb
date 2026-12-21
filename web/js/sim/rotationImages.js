@@ -23,6 +23,7 @@ import { attachSurfaceBounds, forEachRectTile } from "./surfaceBounds.js";
 import { placeEntryExitFlags, refreshPavedImages, refreshRubbleImages } from "./surfaceLoadPasses.js";
 import { refreshIrrigationDitches } from "./irrigationDitchImages.js";
 import { gatehouseUpdateMap, isGatehouseStripType } from "./gatehousePlacement.js";
+import { refreshPyramidPartImages } from "./pyramidImages.js";
 
 /** Terrain bits of a road and of a submerged road (the native road flags; see construction.js). */
 const TERRAIN_ROAD = 64;
@@ -103,6 +104,11 @@ export function refreshRotatedImages(context, state, grids, orientation) {
     // Native MapRefreshRotatedBuildingImages: a gatehouse redraws its four parts for the new view.
     if (isGatehouseStripType(building.buildingType)) {
       gatehouseUpdateMap(context, state, grids, building.id, state.godConfig?.godStatus ?? state.godStatus ?? null, orientation);
+      continue;
+    }
+    // Native MapRefreshRotatedBuildingImages: a pyramid redraws its parts from its root, every other part is skipped.
+    if (building.buildingType === BuildingType.Pyramid) {
+      if (building.subtype === 0) refreshPyramidPartImages(state, building.id, { context, rotation: orientation });
       continue;
     }
     const anchor = mapTileGridIndex(building.x, building.y, state.gridStart);

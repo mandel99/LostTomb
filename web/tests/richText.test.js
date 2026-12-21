@@ -12,7 +12,7 @@ test("rich text breaks lines before the word that reaches the width", () => {
 
 test("@P indents the next line by 50 pixels and @L only breaks it", () => {
   const lines = richTextLines("one@P two @L three", 200, measure);
-  assert.deepEqual(lines, [
+  assert.deepEqual(lines.map(({ text, indent }) => ({ text, indent })), [
     { text: "one", indent: 0 },
     { text: "two", indent: 50 },
     { text: "three", indent: 0 },
@@ -25,4 +25,9 @@ test("link markers draw nothing", () => {
 
 test("a paragraph code inside a word keeps the rest of the word for the next line", () => {
   assert.deepEqual(richTextLines("beyond.@POur story", 200, measure).map((line) => line.text), ["beyond.", "Our story"]);
+});
+
+test("a word after a link marker is a link segment", () => {
+  const [line] = richTextLines("see @12here now", 200, measure);
+  assert.deepEqual(line.segments.map(({ text, link }) => [text, link]), [["see", null], [" ", null], ["here", 12], [" ", null], ["now", null]]);
 });

@@ -24,6 +24,7 @@ import { resetSunTempleSpots } from "./sunTempleWorkers.js";
 import { resetMonumentSpots } from "./monumentStageWork.js";
 import { royalTombPartTotal, royalTombRecordIds, writeRoyalTombRecords } from "./royalTombRecords.js";
 import { royalTombUpdateMap } from "./royalTombImages.js";
+import { markPyramidCorners, refreshPyramidPartImages } from "./pyramidImages.js";
 import { isRoyalTombType } from "./royalTombProgress.js";
 import { roadImage } from "./buildingImages.js";
 import { bridgeImageAt, roadUnderCanal } from "./canalRouting.js";
@@ -639,9 +640,15 @@ export function placeBuilding(grids, state, type, x, y, models) {
       grids.terrain[index] = ((grids.terrain[index] & TERRAIN_KEPT_ON_BUILD) | TERRAIN_BUILDING) >>> 0;
       grids.buildingIds[index] = part.id;
       grids.footprints[index] = (grids.footprints[index] & FOOTPRINT_KEPT_BITS) | sideCode;
-      grids.images[index] = part.image;
+      // A pyramid part keeps the ground picture until its own map update (native PyramidStampFootprint writes no picture).
+      if (!(type === BuildingType.Pyramid && ids && part.id !== ids.entryId)) grids.images[index] = part.image;
       grids.edges[index] = index === cornerIndex ? DRAW_TILE_FLAG : 0;
     }
+  }
+  // Native BuildingConstructionAddToMap (Pyramid): the corner parts enter stage 3, then every part draws its picture.
+  if (ids && plan && state && type === BuildingType.Pyramid) {
+    markPyramidCorners(state, ids.partIds[0]);
+    refreshPyramidPartImages(state, ids.partIds[0]);
   }
   // A tower tile is also a gatehouse tile (native ConstructionLoad Tower: Building|Gatehouse), and the walls around it are redrawn.
   if (isTowerType(type) && state) {

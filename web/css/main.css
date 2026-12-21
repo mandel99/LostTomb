@@ -92,12 +92,11 @@ html, body {
 }
 .city-menus button { all: unset; cursor: pointer; }
 .city-dropdown {
-  position: absolute; z-index: 20; left: calc(var(--left) * 1px); top: calc(18px * var(--px));
-  display: grid; padding: calc(12px * var(--px)) calc(24px * var(--px)) calc(8px * var(--px)) calc(8px * var(--px));
-  row-gap: calc(4px * var(--px)); background: var(--sand);
-  /* A low screen scrolls the rows instead of cutting them off. */
-  box-sizing: border-box; max-height: calc(100dvh - 18px * var(--px)); overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain;
+  position: absolute; z-index: 20; left: calc(var(--left) * 1px); top: calc(27px * var(--px));
+  display: block; box-sizing: border-box; width: calc(var(--w) * var(--px) * 1px); height: calc(var(--h) * var(--px) * 1px);
+  padding: calc(3px * var(--px)) 0 0 calc(8px * var(--px)); background: var(--sand); overflow: hidden;
 }
+.city-dropdown button { display: block; height: calc(var(--row) * var(--px) * 1px); }
 .city-dropdown button { white-space: nowrap; text-align: left; }
 .game-textures .city-dropdown { background: none; border-image: var(--ui-outer-panel) 16 fill / 0 round; }
 .city-sidebar {
@@ -513,6 +512,8 @@ dialog.city-window::backdrop { background: #000; }
 /* Body text of a message dialog: clipped to the body frame, scrolling when it has more lines than fit. */
 .native-frame .message-body { overflow: hidden auto; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-y; }
 .native-frame .message-body-end { width: 1px; height: 1px; }
+.native-frame .message-line { width: 0; height: 0; }
+.native-frame button.message-link { all: unset; cursor: pointer; position: absolute; left: calc(var(--x) * var(--px, 1) * 1px); top: calc(var(--y) * var(--px, 1) * 1px); width: calc(var(--w) * var(--px, 1) * 1px); height: calc(var(--h) * var(--px, 1) * 1px); }
 .native-frame .advisor-column { background-image: var(--piece); background-repeat: repeat-y; background-size: 100% calc(var(--px, 1) * 1px); image-rendering: pixelated; }
 .game-textures .native-frame .border-box.focused.painted { background-image: var(--paint-hover, var(--paint)); }
 /* Message list rows: the painted band shows only under the pointer (MessageListDraw), not on every row. */

@@ -25,7 +25,7 @@ export const LEVEL_WAIT_TICKS = 50;
 const CORNER_MASK_BY_OFFSET = Object.freeze(new Map([[0, 1], [1, 2], [GRID_ROW, 4], [GRID_ROW + 1, 8]]));
 
 /** Special stage entries [part, tile offset] of each size variant of the pyramid styles (native pyramidRegularSpecial). */
-const REGULAR_SPECIAL = Object.freeze([
+export const REGULAR_SPECIAL = Object.freeze([
   Object.freeze([[4, 0], [7, 1], [12, 228], [15, 229]]),
   Object.freeze([[16, 0], [21, 1], [30, 228], [35, 229]]),
   Object.freeze([[36, 0], [43, 1], [56, 228], [63, 229]]),
@@ -35,7 +35,7 @@ const REGULAR_SPECIAL = Object.freeze([
 ]);
 
 /** Special stage entries [part, tile offset] of each size variant of the mastaba style (native pyramidMastabaSpecial). */
-const MASTABA_SPECIAL = Object.freeze([
+export const MASTABA_SPECIAL = Object.freeze([
   Object.freeze([[1, 0], [2, 1], [8, 228], [9, 229]]),
   Object.freeze([[10, 0], [12, 1], [18, 228], [20, 229]]),
   Object.freeze([[21, 0], [24, 1], [32, 228], [35, 229]]),

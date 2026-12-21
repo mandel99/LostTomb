@@ -14,6 +14,7 @@
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { PyramidStyle, pyramidPartCount } from "./pyramidPlacement.js";
+import { pyramidLevelHooks } from "./pyramidImages.js";
 
 /** Mask of all four corner bits of a part; a stage whose corners are all levelled (native PrepDone). */
 export const PREP_DONE = 15;
@@ -47,6 +48,9 @@ const CORNER_DX = Object.freeze([0, 1, 0, 1]);
 
 /** Corner offsets in y of a part's four corners (native cornerDy). */
 const CORNER_DY = Object.freeze([0, 0, 1, 1]);
+
+/** Grid offsets of the four corner tiles of a part (native cornerOffsets). */
+const CORNER_TILE_OFFSETS = Object.freeze([0, 1, 228, 229]);
 
 /** Distance that never wins a corner comparison (native Far). */
 const FAR = 99999;
@@ -150,14 +154,15 @@ export function findLevelTile(buildings, rootId, style, claimActive = null) {
  * @param {Array<Object>} buildings building records indexed by id
  * @param {number} rootId building id of the root part
  * @param {number} style PyramidStyle value of the monument
+ * @param {{refresh: (rootId: number) => void} | null} [images] map picture hooks (native PyramidRefreshPartImages after the block phase starts)
  * @returns {void}
  */
-export function checkSitePrepared(buildings, rootId, style) {
+export function checkSitePrepared(buildings, rootId, style, images = null) {
   const variant = buildings[rootId].pyramidSizeVariant;
   const count = pyramidPartCount(style, variant);
   for (let i = 0; ; i++) {
     if (count <= i) {
-      startBlockPhase(buildings, rootId, style);
+      startBlockPhase(buildings, rootId, style, images);
       return;
     }
     const part = buildings[rootId + i];
@@ -178,11 +183,13 @@ export function checkSitePrepared(buildings, rootId, style) {
  * @param {Array<Object>} buildings building records indexed by id
  * @param {number} rootId building id of the root part
  * @param {number} style PyramidStyle value of the monument
+ * @param {{refresh: (rootId: number) => void} | null} [images] map picture hooks (native PyramidRefreshPartImages)
  * @returns {void}
  */
-export function startBlockPhase(buildings, rootId, style) {
+export function startBlockPhase(buildings, rootId, style, images = null) {
   const count = pyramidPartCount(style, buildings[rootId].pyramidSizeVariant);
   for (let i = 0; i < count; i++) buildings[rootId + i].pyramidWorkPhase = 0;
+  images?.refresh(rootId);
 }
 
 /**
@@ -192,9 +199,12 @@ export function startBlockPhase(buildings, rootId, style) {
  * @param {number} partId building id of the part whose corner is levelled
  * @param {number} bit corner bit of the part (0 for the root corner)
  * @param {number} style PyramidStyle value of the monument
+ * @param {{tile: number, levelImage: (tile: number) => void, refresh: (rootId: number) => void} | null} [images] map picture hooks:
+ *   the grid index of the corner tile, the ground picture of a levelled tile (native LevelTileImage) and the part picture refresh
+ *   (native PyramidRefreshPartImages)
  * @returns {void}
  */
-export function levelTile(buildings, partId, bit, style) {
+export function levelTile(buildings, partId, bit, style, images = null) {
   const part = buildings[partId];
   const rootId = partId - part.subtype;
   if (part.pyramidPrepMask === PREP_DONE) {
@@ -208,15 +218,23 @@ export function levelTile(buildings, partId, bit, style) {
         buildings[partId + k].pyramidWorkPhase = phase + 1;
         buildings[partId + k].pyramidPrepMask = PREP_DONE;
       }
+      images?.refresh(partId);
+      checkSitePrepared(buildings, partId, style, images);
+      return;
     } else if (part.subtype !== 0) {
       return;
     }
   } else {
     const bitToSet = part.pyramidWorkPhase === LEVELLED_STAGE ? PREP_DONE : bit;
     part.pyramidPrepMask = (part.pyramidPrepMask ?? 0) | bitToSet;
-    if (part.pyramidWorkPhase === 3) part.pyramidWorkPhase = 4;
+    if (part.pyramidWorkPhase === 3) {
+      part.pyramidWorkPhase = 4;
+      for (const offset of CORNER_TILE_OFFSETS) images?.levelImage(part.gridOffset + offset);
+    }
   }
-  checkSitePrepared(buildings, rootId, style);
+  if (part.pyramidWorkPhase < LEVELLED_STAGE) images?.levelImage(images.tile);
+  checkSitePrepared(buildings, rootId, style, images);
+  images?.refresh(rootId);
 }
 
 /**
@@ -225,12 +243,14 @@ export function levelTile(buildings, partId, bit, style) {
  * @param {Array<Object>} buildings building records indexed by id
  * @param {number} rootId building id of the root part
  * @param {number} style PyramidStyle value of the monument
+ * @param {((tile: number) => {tile: number, levelImage: Function, refresh: Function}) | null} [imagesOf] map picture hooks for a corner tile
+ *   (the grid index of the tile) or null
  * @returns {void}
  */
-export function stepPyramidPrep(buildings, rootId, style) {
+export function stepPyramidPrep(buildings, rootId, style, imagesOf = null) {
   const found = findLevelTile(buildings, rootId, style);
-  if (found) levelTile(buildings, found.partId, found.bit, style);
-  else startBlockPhase(buildings, rootId, style);
+  if (found) levelTile(buildings, found.partId, found.bit, style, imagesOf ? imagesOf(found) : null);
+  else startBlockPhase(buildings, rootId, style, imagesOf ? imagesOf(null) : null);
 }
 
 /**
@@ -246,7 +266,7 @@ export function stepPyramidPreparation(state) {
   for (let id = 1; id < buildings.length; id++) {
     const root = buildings[id];
     if (!root || root.state !== BuildingState.InUse || root.buildingType !== BuildingType.Pyramid) continue;
-    if (root.pyramidWorkPhase > 1) stepPyramidPrep(buildings, id, style);
+    if (root.pyramidWorkPhase > 1) stepPyramidPrep(buildings, id, style, (corner) => pyramidLevelHooks(state, corner));
     id += Math.max(1, pyramidPartCount(style, root.pyramidSizeVariant)) - 1;
   }
 }

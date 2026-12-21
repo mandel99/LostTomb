@@ -523,6 +523,8 @@ export const cityScreen = {
           this.redraw();
         });
         case "rotate": return rotateCityView(this.map, parameter, () => this.redraw(), () => {
+          // The simulation's map updates (pyramid parts) read the turned view.
+          state.viewTurn = this.map.orientation;
           refreshRotatedImages(context, state, this.map, this.map.orientation);
           // Native CityRotation: the wall routing is rebuilt, then CityRotationRepairSentries moves sentries off marked tiles.
           if (state.grids?.wallRouting) buildWallRouting(state);
@@ -607,6 +609,7 @@ export const cityScreen = {
       if (id !== 0) drawMonumentStages(renderer, { registry: state.monumentAnimation, style: state.pyramidStyle, mausoleumSize: state.mausoleumSize ?? 0, buildings: state.buildings, partId: id }, state.buildings?.[id], x, y);
     };
     state.evolveContext = { imageContext: context };
+    state.viewTurn = this.map.orientation;
     // Swapped sprite library slots (sphinx stages, obelisk stages) drop the decoded pictures of the slot's image ids.
     state.spriteSlotContext = context;
     context.onSpriteSlotChanged = (first, last) => this.map.invalidateImages(first, last);

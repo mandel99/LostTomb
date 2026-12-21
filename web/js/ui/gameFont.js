@@ -23,6 +23,7 @@ export const GameFont = Object.freeze({
   Green: 636,
   White: 637,
   Red: 638,
+  Link: 639,
   Title: 640,
   Heading: 641,
 });

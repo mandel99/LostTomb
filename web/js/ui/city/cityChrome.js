@@ -50,8 +50,11 @@ const TOP_TEXT_Y = 2;
 const MENU_LEFT = 10;
 const MENU_TOP = 3;
 const MENU_SPACING = 16;
-/** RGB565 colour of the selected menu header (CityMenuBarDraw). */
-const MENU_HIGHLIGHT_COLOUR = 64193;
+/** Pixels per layout block, and the distance between dropdown rows (the rows' relative y steps). */
+const BLOCK = 16;
+const DROPDOWN_ROW = 20;
+/** Pixels the drawn panel is shorter than its block height (measured on the reference frames). */
+const DROPDOWN_TRIM = 6;
 
 /** Advisor numbers opened by the rows of the Overseers menu (the rows' parameters). */
 const ADVISORS = [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
@@ -262,7 +265,7 @@ function rowEntry(context, entry, action) {
 }
 
 /** Opens a dropdown of one game menu under its title; `run(action, parameter)` runs a chosen row. */
-function openDropdown(context, menu, title, run, close) {
+function openDropdown(context, menu, title, run, close, widthBlocks) {
   const rows = menu.rows.map(([entry, action, parameter]) => {
     const row = el("button", { type: "button", role: "menuitem", "data-font": "Black" }, context.texts.get(menu.group, rowEntry(context, entry, action)));
     // The row under the pointer is drawn in the Red font (highlightFont, tag 638); the others in Black.
@@ -279,6 +282,10 @@ function openDropdown(context, menu, title, run, close) {
   });
   const list = el("div", { class: "city-dropdown", role: "menu" }, rows);
   list.style.setProperty("--left", title.offsetLeft);
+  // MenuDropdownDraw: the panel is the group's widest text in blocks plus 2 wide, and (rows * 20 + 20) / 16 blocks high; rows are 20 pixels apart.
+  list.style.setProperty("--w", widthBlocks * BLOCK);
+  list.style.setProperty("--h", Math.trunc((menu.rows.length * DROPDOWN_ROW + DROPDOWN_ROW) / BLOCK) * BLOCK - DROPDOWN_TRIM);
+  list.style.setProperty("--row", DROPDOWN_ROW);
   return list;
 }
 
@@ -294,29 +301,28 @@ export async function buildCityChrome(root, context, map, city) {
   const header = await tagImageUrl(context, ImageGroup.Sidebar, SidebarPicture.Header);
   const menus = el("nav", { class: "city-menus", "aria-label": "Game" });
   let openMenu = null;
+  // Panel widths of the four menus in blocks (UiLayoutInitColumnWidths: widest entry of the menu's text group, without its title, / 16 + 2).
+  const menuBlocks = await Promise.all(GAME_MENUS.map(async (menu) => {
+    const widths = await Promise.all(texts.group(menu.group).slice(1).map((entry) => context.fonts.centringWidth(entry, GameFont.Black)));
+    return Math.trunc(Math.max(1, ...widths) / BLOCK) + 2;
+  }));
   /** Closes the open dropdown. */
   const closeMenu = () => {
     openMenu?.list.remove();
     openMenu?.title.removeAttribute("aria-expanded");
-    openMenu?.title.removeAttribute("data-colour");
     openMenu = null;
   };
   GAME_MENUS.forEach((menu, menuIndex) => {
     // data-tip-menu is the menu bar header focus the hover rules read (1 to 4).
     const title = el("button", { type: "button", class: "city-menu-title", "data-font": "Black", "aria-haspopup": "menu", "data-tip-menu": menuIndex + 1 }, texts.get(menu.group, 0));
-    // The selected header is drawn in the Black font tinted with the highlight colour (CityMenuBarDraw: 64193).
-    const mark = (on) => (on ? title.setAttribute("data-colour", MENU_HIGHLIGHT_COLOUR) : title.removeAttribute("data-colour"));
-    title.addEventListener("pointerenter", () => mark(true));
-    title.addEventListener("pointerleave", () => !title.hasAttribute("aria-expanded") && mark(false));
     title.addEventListener("click", (event) => {
       event.stopPropagation();
       const wasOpen = openMenu?.title === title;
       closeMenu();
       if (wasOpen) return;
-      const list = openDropdown(context, menu, title, city.run, closeMenu);
+      const list = openDropdown(context, menu, title, city.run, closeMenu, menuBlocks[menuIndex]);
       menus.append(list);
       title.setAttribute("aria-expanded", "true");
-      mark(true);
       openMenu = { title, list };
     });
     // Moving over another title while a menu is open opens that one, as in the original menu bar.

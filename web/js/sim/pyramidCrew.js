@@ -81,9 +81,11 @@ export function pyramidAvailableWorkerSlot(buildings, partId, style) {
  * @param {Array<Object>} buildings building records indexed by id
  * @param {number} partId id of the part whose ramp is built
  * @param {number} style PyramidStyle value of the monument
+ * @param {((partId: number) => void) | null} [update] map picture update of a part, called after its ramp is set (native
+ *   PyramidUpdatePieceImage), for the part and for the linked part
  * @returns {void}
  */
-export function buildPyramidRamp(buildings, partId, style) {
+export function buildPyramidRamp(buildings, partId, style, update = null) {
   const part = buildings[partId];
   if (style === PyramidStyle.mastaba || pyramidAvailableWorkerSlot(buildings, partId, style) === 0) return;
   const rootId = partId - part[PyramidPartField.subtype];
@@ -105,7 +107,11 @@ export function buildPyramidRamp(buildings, partId, style) {
     }
     if (height === 0) continue;
     part[heightField] = height;
-    if (style === PyramidStyle.stepped && link !== 0) buildings[link + rootId][heightField] = height;
+    update?.(partId);
+    if (style === PyramidStyle.stepped && link !== 0) {
+      buildings[link + rootId][heightField] = height;
+      update?.(link + rootId);
+    }
     return;
   }
 }
