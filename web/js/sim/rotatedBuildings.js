@@ -3,10 +3,10 @@
  * helpers in game/map/RotatedBuildings.c, with MapBuildingTilesAddWater of game/map/WaterBuildingImages.c). The pass runs
  * after a view turn, at the end of the saved-game load (InitRotatedBuildings) and in the map sweep.
  *
- * Ported kinds: shrines, statues, gatehouses, the sphinx, the waterfront buildings, water lifts, venues, the pyramid entry
- * tile, the mortuary temple, causeway and valley temple, the royal tombs and the pyramids. Not ported: the temple
- * complexes, the sun temple, the mausoleum, the library, the Caesareum, the lighthouse and Abu Simbel, whose native
- * update functions (TempleComplexUpdateMap, SunTempleUpdateMap, MausoleumUpdateMap, LibraryUpdateMap,
+ * Ported kinds: shrines, statues, gatehouses, the sphinx, the waterfront buildings, water lifts, venues, the temple
+ * complexes, the pyramid entry tile, the mortuary temple, causeway and valley temple, the royal tombs and the pyramids.
+ * Not ported: the sun temple, the mausoleum, the library, the Caesareum, the lighthouse and Abu Simbel, whose native
+ * update functions (SunTempleUpdateMap, MausoleumUpdateMap, LibraryUpdateMap,
  * MonumentUpdateImageParts, LighthouseUpdateMap) are not written in this port; their tiles keep their image.
  */
 import { BuildingType } from "./buildMenu.js";
@@ -22,6 +22,8 @@ import { isRoyalTombType } from "./royalTombProgress.js";
 import { updateWaterLiftImage, waterLiftImageBases } from "./waterLifts.js";
 import { isVenueType } from "./venues.js";
 import { addVenueTiles } from "./savedGameImages.js";
+import { floodListsOf } from "./floodBuild.js";
+import { templeComplexUpdateMap } from "./templeComplexImages.js";
 
 /** Terrain bits (native TerrainFlagWater, Building, Road) and the bits a cleared tile keeps (TerrainMaskKeptOnClear). */
 const TERRAIN_WATER = 4;
@@ -62,6 +64,9 @@ const WATER_GROUPS = new Map([
   [BuildingType.WarshipWharf, [525, 724]], [BuildingType.Dock, [546, 729]], [BuildingType.FerryLanding, [520, 728]],
 ]);
 const DOCK_UP_GROUP = 524;
+/** Temple complex types the pass redraws (native: Osiris, Ra, Ptah, Seth and Bast only). */
+const TEMPLE_COMPLEX_TYPES = new Set([BuildingType.TempleComplexOsiris, BuildingType.TempleComplexRa, BuildingType.TempleComplexPtah,
+  BuildingType.TempleComplexSeth, BuildingType.TempleComplexBast]);
 /** Pyramid entry tile, mortuary temple, causeway and valley temple groups. */
 const ENTRY_TILE_GROUP = 497;
 const MORTUARY_TEMPLE_GROUP = 760;
@@ -79,7 +84,9 @@ function groupBase(context, group) {
 }
 
 /**
- * Places a building square at its record position (native Square: MapPlaceSurfaceSquare over size x size).
+ * Places a building square at its record position (native Square: MapPlaceSurfaceSquare over size x size, which also
+ * refreshes the empty ground around it).
+ * @param {object | null} context game context
  * @param {Object} state city state with gridStart
  * @param {Object} grids city grids
  * @param {Object} building building record
@@ -88,10 +95,10 @@ function groupBase(context, group) {
  * @param {number} orientation native city orientation
  * @returns {void}
  */
-function square(state, grids, building, image, terrain, orientation) {
+function square(context, state, grids, building, image, terrain, orientation) {
   const tile = gridTileOfMap(building.x, building.y, state.gridStart ?? 0);
   const size = building.size || 1;
-  placeSurfaceSquare(grids, tile.x, tile.y, size, size, image, terrain, orientation, building.id);
+  placeSurfaceSquare(grids, tile.x, tile.y, size, size, image, terrain, orientation, building.id, { context, lists: floodListsOf(state) });
 }
 
 /**
@@ -213,13 +220,13 @@ export function refreshRotatedBuildingImages(context, state, grids, orientation)
     if (!building || building.state === BuildingState.Unused) continue;
     const type = building.buildingType;
     if (SHRINE_GROUPS.has(type)) {
-      square(state, grids, building, groupBase(context, SHRINE_GROUPS.get(type)), TERRAIN_BUILDING, orientation);
+      square(context, state, grids, building, groupBase(context, SHRINE_GROUPS.get(type)), TERRAIN_BUILDING, orientation);
     } else if (STATUE_GROUPS.has(type)) {
-      square(state, grids, building, statueImage(context, building, orientation), TERRAIN_BUILDING, orientation);
+      square(context, state, grids, building, statueImage(context, building, orientation), TERRAIN_BUILDING, orientation);
     } else if (isGatehouseStripType(type)) {
       gatehouseUpdateMap(context, state, grids, building.id, state.godConfig?.godStatus ?? state.godStatus ?? null, turn);
     } else if (type === BuildingType.Sphinx) {
-      square(state, grids, building, sphinxImage(context, building.subtype ?? 0, orientation), TERRAIN_BUILDING, orientation);
+      square(context, state, grids, building, sphinxImage(context, building.subtype ?? 0, orientation), TERRAIN_BUILDING, orientation);
     } else if (WATER_GROUPS.has(type) || type === BuildingType.DockUp) {
       waterBuilding(context, state, grids, building, orientation);
     } else if (type === BuildingType.WaterLift) {
@@ -227,12 +234,14 @@ export function refreshRotatedBuildingImages(context, state, grids, orientation)
       updateWaterLiftImage(grids, state, building.id);
     } else if (isVenueType(type)) {
       addVenueTiles(context, state, grids, building, orientation);
+    } else if (TEMPLE_COMPLEX_TYPES.has(type)) {
+      templeComplexUpdateMap(state, grids, context, building.id, orientation);
     } else if (type === BuildingType.PyramidEntryTile) {
-      square(state, grids, building, groupBase(context, ENTRY_TILE_GROUP), TERRAIN_BUILDING | TERRAIN_ROAD, orientation);
+      square(context, state, grids, building, groupBase(context, ENTRY_TILE_GROUP), TERRAIN_BUILDING | TERRAIN_ROAD, orientation);
     } else if (type === BuildingType.MortuaryTemple || type === BuildingType.Causeway || type === BuildingType.ValleyTemple) {
       const group = type === BuildingType.MortuaryTemple ? MORTUARY_TEMPLE_GROUP : type === BuildingType.Causeway ? CAUSEWAY_GROUP : VALLEY_TEMPLE_GROUP;
       const image = groupBase(context, group) + (type === BuildingType.ValleyTemple ? turn : turn & 1);
-      if (image !== 0) square(state, grids, building, image, TERRAIN_BUILDING, orientation);
+      if (image !== 0) square(context, state, grids, building, image, TERRAIN_BUILDING, orientation);
     } else if (isRoyalTombType(type)) {
       royalTombUpdateMap(state, building.id, { grids, context });
     }

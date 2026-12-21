@@ -36,3 +36,21 @@ test("a waterfront footprint flags the view corner and keeps the water bit", () 
   assert.equal(grids.edges[10 * 228 + 10] & 64, 0);
   assert.equal(grids.images[11 * 228 + 11], 555);
 });
+
+test("a temple complex places its three parts by facing and view and the upgrade picture", async () => {
+  const { templeComplexUpdateMap } = await import("../js/sim/templeComplexImages.js");
+  const cells = 228 * 228;
+  const grids = { terrain: new Uint32Array(cells), buildingIds: new Uint16Array(cells), footprints: new Uint8Array(cells), images: new Uint32Array(cells), edges: new Uint8Array(cells) };
+  const buildings = [];
+  buildings[5] = { id: 5, x: 50, y: 50, orientation: 0, prevPartBuildingId: 0, nextPartBuildingId: 6, templeUpgrade: 1 };
+  buildings[6] = { id: 6, x: 53, y: 50, prevPartBuildingId: 5, nextPartBuildingId: 7 };
+  buildings[7] = { id: 7, x: 56, y: 50, prevPartBuildingId: 6, nextPartBuildingId: 0 };
+  const state = { gridStart: 0, buildings, city: { templeComplexBuildingId: 5 } };
+  templeComplexUpdateMap(state, grids, context, 5, 0);
+  assert.equal(grids.images[50 * 228 + 50], base(569));
+  assert.equal(grids.images[50 * 228 + 53], base(570));
+  assert.equal(grids.images[50 * 228 + 56], base(575) + 2);
+  assert.equal(grids.buildingIds[52 * 228 + 58], 7);
+  assert.equal(grids.images[48 * 228 + 50], base(573) + 0);
+  assert.equal(grids.buildingIds[48 * 228 + 50], 5);
+});
