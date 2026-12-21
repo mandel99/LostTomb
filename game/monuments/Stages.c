@@ -68,7 +68,7 @@ int32_t PyramidPairWaitingMason(
         styleFivePairs, frontierParts, frontierCount, &secondSide);
     int32_t walkerId;
     if (pairedId < 1) return -1;
-    walkerId = buildings[pairedId].walkerId;
+    walkerId = buildings[pairedId].pyramidWorkerId; /* the native reads the part's pyramid worker word, not the walker slot */
     if (walkerId != 0) {
         if (walkers[walkerId].type == Bricklayer)
             return walkers[walkerId].actionState == BricklayerActionWaiting ? walkerId : 0;
@@ -898,11 +898,9 @@ uint8_t LighthouseHasFreeSpotForType(
 
 static int32_t MonumentFindWorkForWalker(
     const MonumentWorkAssignment *assignments, int32_t count,
-    const BuildingRecord *buildings,
-    const WalkerRecord *walkers, int32_t buildingId,
+    int32_t phase, const WalkerRecord *walkers, int32_t buildingId,
     int32_t walkerId)
 {
-    const int32_t phase = buildings[buildingId].monumentStage;
     for (int32_t index = 0; index < count; ++index) {
         const MonumentWorkAssignment *a = &assignments[index];
         const MonumentWorkSpot *spot = SpotOf(a->building);
@@ -918,8 +916,10 @@ static int32_t MonumentFindWorkForWalker(
 }
 
 /* Complete C translations of Pharaoh.exe 0x00420430, 0x00420910,
- * 0x00420C40, 0x00420F50 and 0x00421230. Native building/walker table
- * lookups are represented by the explicit current-monument and worker type. */
+ * 0x00420C40, 0x00420F50 and 0x00421230. The sun temple, Caesareum and
+ * lighthouse read monumentStage of the asked part; the library reads it of
+ * the root record (part id minus subtype) and Abu Simbel reads its own
+ * abuSimbelStage of the root. The asked part id is returned. */
 int32_t SunTempleFindWorkForWalker(
     const MonumentWorkAssignment assignments[13],
     const BuildingRecord *buildings,
@@ -927,7 +927,7 @@ int32_t SunTempleFindWorkForWalker(
     int32_t walkerId)
 {
     return MonumentFindWorkForWalker(
-        assignments, 13, buildings, walkers, buildingId, walkerId);
+        assignments, 13, buildings[buildingId].monumentStage, walkers, buildingId, walkerId);
 }
 
 int32_t LibraryFindWorkForWalker(
@@ -937,7 +937,7 @@ int32_t LibraryFindWorkForWalker(
     int32_t walkerId)
 {
     return MonumentFindWorkForWalker(
-        assignments, 27, buildings, walkers, buildingId, walkerId);
+        assignments, 27, buildings[buildingId - buildings[buildingId].subtype].monumentStage, walkers, buildingId, walkerId);
 }
 
 int32_t AbuSimbelFindWorkForWalker(
@@ -947,7 +947,7 @@ int32_t AbuSimbelFindWorkForWalker(
     int32_t walkerId)
 {
     return MonumentFindWorkForWalker(
-        assignments, 56, buildings, walkers, buildingId, walkerId);
+        assignments, 56, buildings[buildingId - buildings[buildingId].subtype].abuSimbelStage, walkers, buildingId, walkerId);
 }
 
 int32_t CaesareumFindWorkForWalker(
@@ -957,7 +957,7 @@ int32_t CaesareumFindWorkForWalker(
     int32_t walkerId)
 {
     return MonumentFindWorkForWalker(
-        assignments, 27, buildings, walkers, buildingId, walkerId);
+        assignments, 27, buildings[buildingId].monumentStage, walkers, buildingId, walkerId);
 }
 
 int32_t LighthouseFindWorkForWalker(
@@ -967,7 +967,7 @@ int32_t LighthouseFindWorkForWalker(
     int32_t walkerId)
 {
     return MonumentFindWorkForWalker(
-        assignments, 15, buildings, walkers, buildingId, walkerId);
+        assignments, 15, buildings[buildingId].monumentStage, walkers, buildingId, walkerId);
 }
 
 static int32_t MonumentFindBuildingForWalker(
