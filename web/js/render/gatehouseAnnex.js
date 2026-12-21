@@ -59,7 +59,7 @@ export function drawGatehouseAnnex(renderer, building, godStatuses, gridStart) {
   const statue = renderer.groupRuntimeId(STATUE_GROUP);
   const godPicture = renderer.groupRuntimeId(GATE_GODS[god]);
   const direction = building.orientation ?? 0;
-  const mapOrientation = renderer.orientation * 2;
+  const mapOrientation = renderer.orientation;
   let facing = direction + mapOrientation;
   if (facing > 7) facing -= 8;
   const flipped = FLIPPED_FACINGS.has(facing);

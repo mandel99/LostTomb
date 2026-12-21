@@ -97,6 +97,15 @@ function terrainAt(grids, index) {
 }
 
 /**
+ * Quarter turn of the view (Orientation value) from the native city orientation the grids carry (0, 2, 4 or 6).
+ * @param {{orientation?: number}} grids city grids
+ * @returns {number} 0 to 3
+ */
+function viewTurnOf(grids) {
+  return Math.trunc((grids.orientation ?? 0) / 2);
+}
+
+/**
  * Turns a side of the native table into the view side: a turned view (right or left) swaps the axes.
  * @param {number} eastWest 1 for an east-west side, 0 for a north-south side
  * @param {number} orientation view orientation (Orientation value)
@@ -133,7 +142,7 @@ function canalAxisOf(grids, index) {
 export function roadUnderCanal(grids, index) {
   const axis = canalAxisOf(grids, index);
   if (axis < 0) return false;
-  const eastWest = turnedSide(axis, grids.orientation ?? Orientation.top);
+  const eastWest = turnedSide(axis, viewTurnOf(grids));
   const first = eastWest !== 0 ? terrainAt(grids, index + 1) : terrainAt(grids, index - MAP_SIDE);
   const second = eastWest !== 0 ? terrainAt(grids, index - 1) : terrainAt(grids, index + MAP_SIDE);
   return (first & TERRAIN_ROAD) === 0 && (second & TERRAIN_ROAD) === 0;
@@ -171,7 +180,7 @@ export function canPlaceRoadOnCanalObject(grids, index, objects = new Set(), dis
   if (OBJECT_SIDE_ZERO.has(offset)) side = 0;
   else if (OBJECT_SIDE_ONE.has(offset)) side = 1;
   else return false;
-  side = turnedSide(side, grids.orientation ?? Orientation.top);
+  side = turnedSide(side, viewTurnOf(grids));
   if (side !== 0) {
     if ((terrainAt(grids, index - MAP_SIDE) & TERRAIN_ROAD) !== 0 || reached(index - MAP_SIDE)) return false;
     if ((terrainAt(grids, index + MAP_SIDE) & TERRAIN_ROAD) !== 0) return false;
@@ -208,7 +217,7 @@ export function canPlaceCanalOnRoad(grids, state, index) {
   if (ROAD_SIDE_ONE.has(offset)) side = 1;
   else if (ROAD_SIDE_ZERO.has(offset)) side = 0;
   else return false;
-  side = turnedSide(side, grids.orientation ?? Orientation.top);
+  side = turnedSide(side, viewTurnOf(grids));
   if (side !== 0) {
     if ((terrainAt(grids, index - MAP_SIDE) & TERRAIN_CANAL) !== 0) return false;
     return (terrainAt(grids, index + MAP_SIDE) & TERRAIN_CANAL) === 0;
@@ -366,7 +375,7 @@ export function canalImageAt(grids, state, context, index, alternate) {
   if (!Number.isFinite(base)) return null;
   const row = matchChannelRow(canalNeighbourFlags(grids, state, index));
   const flags = terrainAt(grids, index);
-  let offset = row.offsets[(grids.orientation ?? 0) % 4];
+  let offset = row.offsets[viewTurnOf(grids)];
   if ((flags & TERRAIN_ROAD) !== 0) {
     if (row.value === 0) offset = (terrainAt(grids, index - MAP_SIDE) & TERRAIN_ROAD) === 0 ? 1 : 0;
     offset += isBuildableTile(context, grids, index) ? 42 : 15;
@@ -428,7 +437,7 @@ export function bridgeImageAt(grids, state, context, index) {
     offset = (terrainAt(grids, index - 1) & TERRAIN_CANAL) !== 0 ? 0 : 1;
     if (offset === 1 && (terrainAt(grids, index + 1) & TERRAIN_CANAL) !== 0) offset = 0;
   } else {
-    offset = row.offsets[(grids.orientation ?? 0) % 4];
+    offset = row.offsets[viewTurnOf(grids)];
   }
   if (isBuildableTile(context, grids, index)) return base + offset + saved + 42;
   let image = base + offset + saved + 15;

@@ -630,7 +630,7 @@ function buildingProblemImage(renderer, building, gridOffset, state) {
   if (base === null) return null;
   const houseShift = building.houseSize !== 0 ? HOUSE_PROBLEM_OFFSET : 0;
   if (building.buildingType === OverlayBuildingType.StorageYard) {
-    const shift = STORAGE_YARD_SHIFT[renderer.orientation ?? 0] ?? { dx: 0, dy: 0 };
+    const shift = STORAGE_YARD_SHIFT[renderer.viewTurn ?? 0] ?? { dx: 0, dy: 0 };
     return buildingParts(2).map((part) => ({ image: base + part.kind + houseShift, dx: part.dx + shift.dx, dy: part.dy + shift.dy }));
   }
   if (building.buildingType === OverlayBuildingType.StorageRoom) return [];
@@ -697,7 +697,7 @@ function templeComplexEdges(renderer, building, gridOffset, state, base) {
   const facing = (building.templeComplexOrientation ?? 0) >> 1;
   const grid = COMPLEX_EDGE_GRIDS[facing];
   if (grid === undefined || (building.templeComplexOrientation & 1) !== 0) return [];
-  const view = renderer.orientation ?? 0;
+  const view = renderer.viewTurn ?? 0;
   const here = gridXY(gridOffset);
   const hereTurned = rotateTile(here.x, here.y, view);
   const baseX = building.x + COMPLEX_PART_OFFSETS[facing].x;

@@ -48,7 +48,7 @@ function isHouseType(type) {
  * @param {object} context game context with imageTags and runtimeImages
  * @param {object} state city state holding the flood lists
  * @param {object} grids the city grids (the map renderer)
- * @param {number} orientation the surface orientation (Orientation value)
+ * @param {number} orientation the native city orientation (0, 2, 4 or 6)
  * @param {{markers?: {entry: {x: number, y: number}, exit: {x: number, y: number}}}} [options] optional entry and exit markers
  * @returns {void}
  */
@@ -78,7 +78,7 @@ export function refreshSurfaceImages(context, state, grids, orientation, options
  * Rewrites the image of every road tile without a building from its neighbours (native MapRefreshRoads).
  * @param {object} context game context with imageTags and runtimeImages
  * @param {object} grids the city grids (the map renderer)
- * @param {number} orientation the surface orientation (Orientation value)
+ * @param {number} orientation the native city orientation (0, 2, 4 or 6)
  * @returns {void}
  */
 export function refreshRoadImages(context, grids, orientation) {
@@ -97,7 +97,7 @@ export function refreshRoadImages(context, grids, orientation) {
  * @param {object} context game context with imageTags and runtimeImages
  * @param {{buildings: Array}} state city state holding the building records
  * @param {{images: Uint8Array | Uint32Array, buildingIds: Uint16Array, terrain: Uint32Array, footprints: Uint8Array, random: Uint8Array}} grids the city grids (the map renderer)
- * @param {number} orientation the new surface orientation (Orientation value)
+ * @param {number} orientation the new native city orientation (0, 2, 4 or 6)
  * @returns {void}
  */
 export function refreshRotatedImages(context, state, grids, orientation) {
@@ -116,7 +116,7 @@ const DEEP_WATER_MARGIN = 5;
  * @param {object} context game context with imageTags and runtimeImages
  * @param {Object} state city state with the sweep, the flood lists, gridStart and buildings
  * @param {object} grids the city grids (the map renderer)
- * @param {number} orientation the surface orientation (Orientation value)
+ * @param {number} orientation the native city orientation (0, 2, 4 or 6)
  * @param {{left: number, top: number, right: number, bottom: number} | null} rect map-tile rectangle, null for the whole map
  * @returns {void}
  */
@@ -149,7 +149,7 @@ export function refreshSweepImages(context, state, grids, orientation, rect) {
  * @param {object} context game context with imageTags and runtimeImages
  * @param {{buildings: Array}} state city state holding the building records
  * @param {object} grids the city grids (the map renderer)
- * @param {number} orientation the surface orientation (Orientation value)
+ * @param {number} orientation the native city orientation (0, 2, 4 or 6)
  * @returns {void}
  */
 export function refreshRotatedBuildingImages(context, state, grids, orientation) {
@@ -157,12 +157,12 @@ export function refreshRotatedBuildingImages(context, state, grids, orientation)
     if (!building || building.state !== BuildingState.InUse || isHouseType(building.buildingType)) continue;
     // Native MapRefreshRotatedBuildingImages: a gatehouse redraws its four parts for the new view.
     if (isGatehouseStripType(building.buildingType)) {
-      gatehouseUpdateMap(context, state, grids, building.id, state.godConfig?.godStatus ?? state.godStatus ?? null, orientation);
+      gatehouseUpdateMap(context, state, grids, building.id, state.godConfig?.godStatus ?? state.godStatus ?? null, Math.trunc(orientation / 2));
       continue;
     }
     // Native MapRefreshRotatedBuildingImages: a pyramid redraws its parts from its root, every other part is skipped.
     if (building.buildingType === BuildingType.Pyramid) {
-      if (building.subtype === 0) refreshPyramidPartImages(state, building.id, { context, rotation: orientation });
+      if (building.subtype === 0) refreshPyramidPartImages(state, building.id, { context, rotation: Math.trunc(orientation / 2) });
       continue;
     }
     const anchor = mapTileGridIndex(building.x, building.y, state.gridStart);

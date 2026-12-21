@@ -408,7 +408,8 @@ export class CityRenderer {
     this.footprints = null;
     this.terrain = null;
     this.edges = null;
-    this.orientation = 0;
+    /** Quarter turn of the view, 0 to 3 (Orientation); the native orientation is the orientation getter. */
+    this.viewTurn = 0;
     this.camera = { x: MAP_SIDE / 2, y: MAP_SIDE / 2 };
     this.bitmaps = new Map();
     /** Images of named sprite libraries loaded on demand (see drawLibraryImage). */
@@ -503,7 +504,8 @@ export class CityRenderer {
     this.desirability = new Int8Array(readGrid(s.desirability, BYTES_PER_U8, false).buffer);
     // Per-tile variation tag the tree pass reads (255 when the tile has no tag).
     this.variation = s.variation ? readGrid(s.variation, BYTES_PER_U8, false) : new Uint8Array(CELL_COUNT).fill(255);
-    this.orientation = readSingleU32(s.cityOrientation, 0);
+    // The save holds the native city orientation (0, 2, 4 or 6); the view keeps its quarter turn.
+    this.viewTurn = Math.trunc(readSingleU32(s.cityOrientation, 0) / 2);
     this.spriteFrames = new Uint8Array(CELL_COUNT);
     this.animationFrames = new Uint8Array(CELL_COUNT);
     this.buildingTypes = decodeBuildingTypes(s.buildings);
@@ -532,7 +534,7 @@ export class CityRenderer {
    */
   #savedCamera(cellRow, cellColumn) {
     const { width, height } = this.#size();
-    return cameraForCorner(cellRow, cellColumn, this.orientation, width, height);
+    return cameraForCorner(cellRow, cellColumn, this.viewTurn, width, height);
   }
 
   /**
@@ -554,7 +556,7 @@ export class CityRenderer {
    * @returns {void}
    */
   focusTile(x, y) {
-    const cell = projectedCell(x, y, this.orientation);
+    const cell = projectedCell(x, y, this.viewTurn);
     const { widthTiles, heightTiles } = this.viewport;
     const row = (cell.row - Math.trunc(heightTiles / 2)) & EVEN_ROW_MASK;
     const column = cell.column - Math.trunc(widthTiles / 2);
@@ -571,7 +573,7 @@ export class CityRenderer {
    */
   scrollBy(dx, dy) {
     this.pendingCell = null;
-    const move = scrollToTiles(dx, dy, this.orientation);
+    const move = scrollToTiles(dx, dy, this.viewTurn);
     this.camera = this.#clampedCamera({ x: this.camera.x + move.x, y: this.camera.y + move.y });
   }
 
@@ -583,7 +585,7 @@ export class CityRenderer {
   #clampedCamera(camera) {
     if (!this.terrain) return camera;
     const { width, height } = this.#size();
-    return clampCamera(camera, this.orientation, this.#viewBounds(), width, height, this.viewport);
+    return clampCamera(camera, this.viewTurn, this.#viewBounds(), width, height, this.viewport);
   }
 
   /**
@@ -595,7 +597,7 @@ export class CityRenderer {
     if (!this.terrain) return;
     this.pendingCell = null;
     const { width, height } = this.#size();
-    this.camera = settleCamera(this.camera, this.orientation, this.#viewBounds(), width, height, this.viewport);
+    this.camera = settleCamera(this.camera, this.viewTurn, this.#viewBounds(), width, height, this.viewport);
   }
 
   /**
@@ -604,14 +606,23 @@ export class CityRenderer {
    */
   #viewBounds() {
     const key = this.#boundsKey;
-    if (!key || key.orientation !== this.orientation || key.terrain !== this.terrain) {
+    if (!key || key.orientation !== this.viewTurn || key.terrain !== this.terrain) {
       this.#boundsKey = {
-        orientation: this.orientation,
+        orientation: this.viewTurn,
         terrain: this.terrain,
-        bounds: viewBounds(this.orientation, terrainOnMap(this.terrain)),
+        bounds: viewBounds(this.viewTurn, terrainOnMap(this.terrain)),
       };
     }
     return this.#boundsKey.bounds;
+  }
+
+  /**
+   * Native city orientation of the view (cityOrientation: 0 top, 2 right, 4 bottom, 6 left), the unit of the map passes
+   * that read grids.orientation; the drawing code uses the quarter turn viewTurn.
+   * @returns {number} the orientation, viewTurn times two
+   */
+  get orientation() {
+    return this.viewTurn * 2;
   }
 
   /**
@@ -621,7 +632,7 @@ export class CityRenderer {
    * @returns {void}
    */
   rotateView(quarterTurns) {
-    this.orientation = (((this.orientation + quarterTurns) % 4) + 4) % 4;
+    this.viewTurn = (((this.viewTurn + quarterTurns) % 4) + 4) % 4;
   }
 
   /**
@@ -630,7 +641,7 @@ export class CityRenderer {
    * @returns {void}
    */
   faceNorth() {
-    this.orientation = Orientation.top;
+    this.viewTurn = Orientation.top;
   }
 
   /**
@@ -663,7 +674,7 @@ export class CityRenderer {
     if (!this.images) return null;
     this.#applySavedCamera();
     const { width, height } = this.#size();
-    return screenToTile(px, py, width, height, this.camera, this.orientation);
+    return screenToTile(px, py, width, height, this.camera, this.viewTurn);
   }
 
   /**
@@ -675,7 +686,7 @@ export class CityRenderer {
   tileCentre(x, y) {
     this.#applySavedCamera();
     const { width, height } = this.#size();
-    return tileCentre(x, y, width, height, this.camera, this.orientation);
+    return tileCentre(x, y, width, height, this.camera, this.viewTurn);
   }
 
   /**
@@ -819,11 +830,11 @@ export class CityRenderer {
    */
   visibleQuad() {
     const { width, height } = this.#size();
-    const cam = rotateTile(this.camera.x, this.camera.y, this.orientation);
+    const cam = rotateTile(this.camera.x, this.camera.y, this.viewTurn);
     const corners = [[0, 0], [width, 0], [width, height], [0, height]];
     return corners.map(([px, py]) => {
       const p = isoPoint(px - width / 2, py - height / 2, cam.a, cam.b);
-      return unrotateTile(p.a, p.b, this.orientation);
+      return unrotateTile(p.a, p.b, this.viewTurn);
     });
   }
 
@@ -884,7 +895,7 @@ export class CityRenderer {
         for (let frame = 0; first !== null && frame < count; frame++) want(first + frame, SG3_LAYER.full);
       }
       const sprites = storageYardTopSprites(type).slice();
-      if (building) sprites.push(...topSprites(type, building, animated), ...stockSprites(type, building, this.orientation));
+      if (building) sprites.push(...topSprites(type, building, animated), ...stockSprites(type, building, this.viewTurn));
       for (const sprite of sprites) {
         const first = this.#groupRuntimeId(sprite.group);
         if (first !== null) want(first + sprite.index, SG3_LAYER.full);
@@ -937,7 +948,7 @@ export class CityRenderer {
    * @returns {void}
    */
   #drawPass(width, height, pass, advance) {
-    const cam = rotateTile(this.camera.x, this.camera.y, this.orientation);
+    const cam = rotateTile(this.camera.x, this.camera.y, this.viewTurn);
     const baseA = Math.round(cam.a);
     const baseB = Math.round(cam.b);
     const range = visibleDiagonalRange(width, height);
@@ -950,7 +961,7 @@ export class CityRenderer {
         if (((sum + diff) & 1) !== 0) continue;
         const a = baseA + (sum + diff) / 2;
         const b = baseB + (sum - diff) / 2;
-        const tile = unrotateTile(a, b, this.orientation);
+        const tile = unrotateTile(a, b, this.viewTurn);
         if (!insideMap(tile.x, tile.y)) continue;
         const index = gridIndex(tile.x, tile.y);
         const { sx, sy } = this.#centreOf(a, b, cam);
@@ -1022,7 +1033,7 @@ export class CityRenderer {
       if (((sum + diff) & 1) !== 0) continue;
       const a = baseA + (sum + diff) / 2;
       const b = baseB + (sum - diff) / 2;
-      const tile = unrotateTile(a, b, this.orientation);
+      const tile = unrotateTile(a, b, this.viewTurn);
       if (!insideMap(tile.x, tile.y)) continue;
       const index = gridIndex(tile.x, tile.y);
       if (notClear !== null && ((this.terrain[index] & TERRAIN_MASK_NOT_CLEAR) !== 0) !== notClear) continue;
@@ -1045,7 +1056,7 @@ export class CityRenderer {
       if (((sum + diff) & 1) !== 0) continue;
       const a = baseA + (sum + diff) / 2;
       const b = baseB + (sum - diff) / 2;
-      const tile = unrotateTile(a, b, this.orientation);
+      const tile = unrotateTile(a, b, this.viewTurn);
       if (!insideMap(tile.x, tile.y)) continue;
       const index = gridIndex(tile.x, tile.y);
       if ((this.edges[index] & DRAW_TILE_FLAG) === 0) continue;
@@ -1100,7 +1111,7 @@ export class CityRenderer {
       // DetailAnimation draws the storage yard top image again over its animation.
       if (building) this.#drawDetailSprites(storageYardTopSprites(type), sx, sy);
     }
-    if (building) this.#drawDetailSprites(stockSprites(type, building, this.orientation), sx, sy);
+    if (building) this.#drawDetailSprites(stockSprites(type, building, this.viewTurn), sx, sy);
   }
 
   /**
@@ -1124,7 +1135,7 @@ export class CityRenderer {
       this.#drawAnimation(index, sx, sy);
       this.#drawDetailSprites(storageYardTopSprites(type), sx, sy);
     }
-    this.#drawDetailSprites(stockSprites(type, building, this.orientation), sx, sy);
+    this.#drawDetailSprites(stockSprites(type, building, this.viewTurn), sx, sy);
   }
 
   /**

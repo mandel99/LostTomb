@@ -120,7 +120,7 @@ function addVenueTiles(context, state, grids, building, orientation) {
 function addOwnedTiles(context, state, grids, building, orientation) {
   const type = building.buildingType;
   if (isGatehouseStripType(type)) {
-    gatehouseUpdateMap(context, state, grids, building.id, state.godConfig?.godStatus ?? state.godStatus ?? null, orientation);
+    gatehouseUpdateMap(context, state, grids, building.id, state.godConfig?.godStatus ?? state.godStatus ?? null, Math.trunc(orientation / 2));
   } else if (isRoyalTombType(type)) {
     royalTombUpdateMap(state, building.id, { grids, context });
   } else if (type === BuildingType.WaterLift) {
@@ -186,7 +186,7 @@ function writeBuildingTiles(context, state, grids, saved, orientation) {
   // Native BuildingConstructionAddToMap (Pyramid, not creating): the root part redraws every part of its monument.
   for (const building of state.buildings) {
     if (!building || building.state === BuildingState.Unused || building.buildingType !== BuildingType.Pyramid || building.subtype !== 0) continue;
-    refreshPyramidPartImages(state, building.id, { context, rotation: orientation });
+    refreshPyramidPartImages(state, building.id, { context, rotation: Math.trunc(orientation / 2) });
   }
   // Tiles that carry a building id outside the footprint square and that no venue plaza wrote keep the loaded image.
   for (let index = 0; index < grids.buildingIds.length; index++) {

@@ -332,14 +332,14 @@ function legionGroupBase(renderer, group, baseCache) {
  * @returns {void}
  */
 export function drawFigure(ctx, renderer, state, walker, baseCache, centreOverride = null) {
-  const imageId = walkerRuntimeImageId(renderer, walker, baseCache, renderer.orientation);
+  const imageId = walkerRuntimeImageId(renderer, walker, baseCache, renderer.viewTurn);
   if (imageId <= 0) return;
   const sprite = walkerSprite(renderer, imageId);
   if (!sprite) return;
-  const facing = imageFacing(figureFacing(walker), renderer.orientation);
+  const facing = imageFacing(figureFacing(walker), renderer.viewTurn);
   // Map x and y are relative to the map's start; the renderer works in grid columns and rows.
   const centre = centreOverride ?? renderer.tileCentre(walker.gridOffset % GRID_SIZE, Math.trunc(walker.gridOffset / GRID_SIZE));
-  const offset = figureOffset(walker, facing, renderer.orientation);
+  const offset = figureOffset(walker, facing, renderer.viewTurn);
   const { left, top } = figureTopLeft(centre, offset, sprite);
   const cartId = cartRuntimeImageId(renderer, walker, baseCache);
   const cart = cartId > 0 ? walkerSprite(renderer, cartId) : null;
@@ -388,7 +388,7 @@ export function drawFigure(ctx, renderer, state, walker, baseCache, centreOverri
     case CartType.deliveryMan:
     case CartType.docker:
     case CartType.warehouseman: {
-      let facing = (walker.direction | 0) + renderer.orientation;
+      let facing = (walker.direction | 0) + renderer.viewTurn;
       if (facing >= DIRECTION_COUNT) facing -= DIRECTION_COUNT;
       if (facing === FACING_BOTTOM_RIGHT) {
         figure();

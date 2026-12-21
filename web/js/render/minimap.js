@@ -326,10 +326,10 @@ export class Minimap {
   #viewCell() {
     const { renderer } = this;
     if (renderer.canvas) {
-      const corner = cornerCell(renderer.camera, renderer.orientation, renderer.canvas.width, renderer.canvas.height);
+      const corner = cornerCell(renderer.camera, renderer.viewTurn, renderer.canvas.width, renderer.canvas.height);
       return { row: Math.floor(corner.row) & ~1, column: Math.floor(corner.column) };
     }
-    return projectedCell(Math.floor(renderer.camera.x), Math.floor(renderer.camera.y), renderer.orientation);
+    return projectedCell(Math.floor(renderer.camera.x), Math.floor(renderer.camera.y), renderer.viewTurn);
   }
 
   /**
@@ -342,7 +342,7 @@ export class Minimap {
    */
   #buildFrame(columns, rows) {
     const { renderer } = this;
-    const projection = this.#projection(renderer.orientation, renderer.terrain ?? null);
+    const projection = this.#projection(renderer.viewTurn, renderer.terrain ?? null);
     const camera = this.#viewCell();
     const { widthTiles, heightTiles } = this.renderer.viewport ?? this.viewport;
     const roomX = projection.maxColumn - projection.minColumn - columns;
@@ -409,7 +409,7 @@ export class Minimap {
    */
   #paintPictures(image, frame, columns, rows) {
     const { renderer } = this;
-    const bounds = viewBounds(renderer.orientation, terrainOnMap(renderer.terrain ?? null));
+    const bounds = viewBounds(renderer.viewTurn, terrainOnMap(renderer.terrain ?? null));
     const lastRow = (bounds.maxRow - 1) & ~1;
     const walkerContext = this.walkerSource?.() ?? null;
     const overlay = walkerContext?.overlay ?? OVERLAYS.None;

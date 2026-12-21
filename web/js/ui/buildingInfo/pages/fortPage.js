@@ -228,7 +228,7 @@ async function companyNodes(context, view, company) {
     : company.walkerType === SOLDIER_TYPES.archer ? ImageGroup.archer : ImageGroup.infantry;
   for (let index = 0; index < BUTTON_COUNT; index += 1) {
     const x = BUTTON_LEFT + index * BUTTON_STEP;
-    const picture = buttonPicture(company, index, state.orientation ?? 0);
+    const picture = buttonPicture(company, index, state.cityOrientation ?? 0);
     nodes.push(border(BORDER_LEFT + index * BUTTON_STEP, BORDER_TOP, BUTTON_SIZE, BUTTON_SIZE, orderSelected(company, index)));
     const onclick = index < BUTTON_COUNT - 1
       ? () => { legionOrderButton(state, company.id, index); view.redraw?.(); }

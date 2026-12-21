@@ -269,7 +269,7 @@ function drawMausoleumPart(renderer, record, rootFlags, originX, originY, mapOri
 export function drawMonumentStages(renderer, monuments, record, originX, originY) {
   if (!record || !monuments?.registry) return;
   const { registry } = monuments;
-  const mapOrientation = renderer.orientation * 2;
+  const mapOrientation = renderer.orientation;
   const context = monumentDrawContext(renderer, registry, mapOrientation);
   const variant = Math.trunc(mapOrientation / 2) & 1;
   switch (record.buildingType) {

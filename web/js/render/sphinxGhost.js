@@ -106,7 +106,7 @@ function markers(ctx, grids, origin, view, left, top, red) {
  * @returns {void}
  */
 export function drawSphinxGhost(ctx, renderer, grids, anchor, city) {
-  const view = renderer.orientation;
+  const view = renderer.viewTurn;
   const { sx, sy } = renderer.tileCentre(anchor.x, anchor.y);
   const px = sx - TILE_HALF_WIDTH;
   const py = sy - TILE_HALF_HEIGHT;

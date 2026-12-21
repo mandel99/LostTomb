@@ -264,7 +264,7 @@ export const cityScreen = {
     /** Opens the info window of the building on `tile`, if there is one. */
     const showBuildingInfo = (tile) => {
       const buildingId = this.map.buildingIds?.[tile.y * MAP_SIDE + tile.x] ?? 0;
-      const placement = { mouseY: pointerY, orientation: this.map.orientation, renderer: this.map };
+      const placement = { mouseY: pointerY, orientation: this.map.viewTurn, renderer: this.map };
       if (buildingId > 0) openBuildingInfo(context, { state, info, parsed }, buildingId, placement);
       else openTerrainInfo(context, { state, info, parsed }, tile, placement);
     };
@@ -293,7 +293,7 @@ export const cityScreen = {
     /** Top-left cell of the view that the camera chunks store (settleCamera's whole column and even row). */
     const cameraCell = () => {
       if (this.map.pendingCell) return this.map.pendingCell;
-      const corner = cornerCell(this.map.camera, this.map.orientation, canvas.width, canvas.height);
+      const corner = cornerCell(this.map.camera, this.map.viewTurn, canvas.width, canvas.height);
       return { row: Math.floor(corner.row) & ~1, column: Math.floor(corner.column) };
     };
     /** Writes the live game into a saved-game file of the game folder (save dialog callback, month-end autosave). */
@@ -374,7 +374,7 @@ export const cityScreen = {
         const spec = pyramidSpecOf(state);
         if (isGatehouseStripType(construction.type)) {
           // Native GhostDrawGatehouse: the part pictures when the strip fits, else the red and green tile masks.
-          const gate = gatehousePreview(grids, state, context, tile.x, tile.y, state.buildRotation ?? 0, this.map.orientation, info.godStatus ?? []);
+          const gate = gatehousePreview(grids, state, context, tile.x, tile.y, state.buildRotation ?? 0, this.map.viewTurn, info.godStatus ?? []);
           construction.ghost = {
             tiles: [], valid: gate.fits, cells: gate.fits && gate.parts.length > 0 ? undefined : gate.cells, parts: gate.parts, anchor: tile,
           };
@@ -526,7 +526,7 @@ export const cityScreen = {
         });
         case "rotate": return rotateCityView(this.map, parameter, () => this.redraw(), () => {
           // The simulation's map updates (pyramid parts) read the turned view.
-          state.viewTurn = this.map.orientation;
+          state.viewTurn = this.map.viewTurn;
           refreshRotatedImages(context, state, this.map, this.map.orientation);
           // Native CityRotation: the wall routing is rebuilt, then CityRotationRepairSentries moves sentries off marked tiles.
           if (state.grids?.wallRouting) buildWallRouting(state);
@@ -595,6 +595,8 @@ export const cityScreen = {
 
     this.map = new CityRenderer(canvas, context);
     await this.map.load(parsed);
+    // The native city orientation (cityOrientation, 0, 2, 4 or 6) that the map updates read follows the view.
+    Object.defineProperty(state, "cityOrientation", { get: () => this.map.orientation, configurable: true });
     // The walkers move on the map grids that the renderer holds.
     state.grids = this.map;
     // The god statuses of the save pick the god picture of a new gatehouse (native GatehouseUpdateMap).
@@ -631,7 +633,7 @@ export const cityScreen = {
       if (id !== 0) drawMonumentStages(renderer, { registry: state.monumentAnimation, style: state.pyramidStyle, mausoleumSize: state.mausoleumSize ?? 0, buildings: state.buildings, partId: id }, state.buildings?.[id], x, y);
     };
     state.evolveContext = { imageContext: context };
-    state.viewTurn = this.map.orientation;
+    state.viewTurn = this.map.viewTurn;
     // Swapped sprite library slots (sphinx stages, obelisk stages) drop the decoded pictures of the slot's image ids.
     state.spriteSlotContext = context;
     context.onSpriteSlotChanged = (first, last) => this.map.invalidateImages(first, last);

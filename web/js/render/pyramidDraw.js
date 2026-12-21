@@ -138,8 +138,8 @@ export function drawPyramidPart(renderer, state, index, x, y, walkerDraw) {
   if (!part || part.buildingType !== BuildingType.Pyramid) return false;
   const image = renderer.images[index];
   const style = { style: state.pyramidStyle ?? 0, bricks: renderer.groupRuntimeId(MonumentImageGroup.pyramidBricks) ?? 0 };
-  const orientation = renderer.orientation * 2;
-  const turn = renderer.orientation;
+  const orientation = renderer.orientation;
+  const turn = renderer.viewTurn;
   const size = part.pyramidSizeVariant;
   const stage = part.pyramidWorkPhase;
   const blocks = part.pyramidWorkColumn;

@@ -176,7 +176,7 @@ export function gatehouseUpdateMap(context, state, grids, id, godStatuses = null
   const building = state.buildings[id];
   if (!building) return;
   const origin = gridTileOfMap(building.x, building.y, state.gridStart ?? 0);
-  const orientation = viewOrientation ?? state.cityOrientation ?? grids.orientation ?? 0;
+  const orientation = viewOrientation ?? Math.trunc((state.cityOrientation ?? grids.orientation ?? 0) / 2);
   const direction = building.orientation ?? 0;
   const godGroup = GATE_GODS[gatehouseGod(godStatuses)];
   const view = gatehouseView(direction, orientation);

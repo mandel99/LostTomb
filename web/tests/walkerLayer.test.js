@@ -133,7 +133,7 @@ test("ghost walkers, such as soldiers away in the kingdom, are not drawn", () =>
   assert.equal(isDrawableWalker(ghost), false);
   const drawn = [];
   const ctx = { drawImage: (...args) => drawn.push(args) };
-  const renderer = { orientation: Orientation.top, tileCentre: () => ({ sx: 0, sy: 0 }), sprites: {}, runtimeImages: [] };
+  const renderer = { viewTurn: Orientation.top, tileCentre: () => ({ sx: 0, sy: 0 }), sprites: {}, runtimeImages: [] };
   drawWalkers(ctx, renderer, { walkers: [ghost] });
   assert.equal(drawn.length, 0);
 });
@@ -144,7 +144,7 @@ test("sprites load once and drawWalkers draws them after they arrive", async () 
   let ready = 0;
   const renderer = {
     disposed: false,
-    orientation: Orientation.top,
+    viewTurn: Orientation.top,
     runtimeImages: [{ name: "lib", count: 10, first: 1, last: 10, skip: 0 }],
     sprites: {
       library: async () => ({ images: [{ animation: { offsetX: 3, offsetY: 4 } }] }),

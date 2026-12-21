@@ -463,7 +463,7 @@ function placeSphinx(grids, state, x, y, models) {
   state.city.treasury -= cost;
   state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
   state.city.sphinxStage = 1;
-  const view = grids.orientation ?? 0;
+  const view = Math.trunc((grids.orientation ?? 0) / 2);
   writeSphinxRecords(state, ids, x, y, view, state.currentCity);
   sphinxResetWorkSpots(state);
   sphinxRegister(state, ids[0]);
