@@ -503,8 +503,11 @@ export function placeBuilding(grids, state, type, x, y, models) {
       grids.edges[index] = index === cornerIndex ? DRAW_TILE_FLAG : 0;
     }
   }
-  // The native tomb constructor redraws every part after writing the records (updateMap of each part).
-  if (ids && isRoyalTombType(type)) for (const partId of ids.partIds) royalTombUpdateMap(state, partId, { grids });
+  // The native tomb constructor redraws every part after writing the records (updateMap of each part), then refreshes all tiles.
+  if (ids && isRoyalTombType(type)) {
+    for (const partId of ids.partIds) royalTombUpdateMap(state, partId, { grids });
+    state?.surfaceRefresh?.(state);
+  }
   if (state) {
     const tiles = stamps.flatMap((part) => part.tiles);
     refreshCitizenRouting(state, Math.min(...tiles.map((t) => t.x)) - 1, Math.min(...tiles.map((t) => t.y)) - 1,
