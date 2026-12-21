@@ -10,8 +10,8 @@
  * Not ported yet: the gatehouse strips, the venue plazas and the monument sites.
  */
 import { BuildingState } from "./cityState.js";
-import { findFreeRecordSlot, undoIdsOf } from "./buildingAllocator.js";
-import { postCityWarning, WARNING_DATA_LIMIT } from "./cityWarnings.js";
+import { allocateBuildingRecord } from "./buildingAllocator.js";
+import { captureUndoBuilding, finishConstruction } from "./undoArming.js";
 import { refreshCitizenRouting } from "./routingGrids.js";
 import { BuildingType } from "./buildMenu.js";
 import { MAP_SIDE, gridIndex, mapTileGridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
@@ -30,7 +30,6 @@ import {
   isMonumentPlacementType, checkMonumentSite, monumentFootprint, registerMonumentSite, monumentStockCovers,
   withdrawMonumentStone, oneObeliskAtATimeBlocks,
 } from "./monumentPlacement.js";
-import { MAUSOLEUM_PART_COUNT } from "./mausoleumParts.js";
 import { SEEDED_MONUMENT_PART_COUNT, seededMonumentRecordIds, writeSeededMonumentRecords } from "./seededMonumentRecords.js";
 import {
   pyramidSpecOf, pyramidPreviewIsAllowed, registerPyramidSite, pyramidPartPlan, pyramidBlockTotal,
@@ -39,6 +38,21 @@ export { buildingSize };
 
 /** Tiles kept clear at each map edge; native MapEmptyRectangleFits and MapGridSizeReachesOutside use 3. */
 export const MAP_MARGIN = 3;
+
+/** Record run each monument commit asks the allocator for (native ConstructionCommit switch); other types take one. */
+const CONTIGUOUS_RUN = Object.freeze({
+  [BuildingType.Pyramid]: 144, [BuildingType.SunTemple]: 100, [BuildingType.AbuSimbel]: 16,
+  [BuildingType.AlexandriaLibrary]: 25, [BuildingType.Caesareum]: 9, [BuildingType.SmallRoyalTomb]: 167,
+  [BuildingType.MediumRoyalTomb]: 158, [BuildingType.LargeRoyalTomb]: 437, [BuildingType.GrandRoyalTomb]: 513,
+  [BuildingType.Lighthouse]: 2, [BuildingType.Mausoleum]: 116,
+});
+
+/** Types whose first record is not captured in the undo list (native skipInitialization: the monuments with a run). */
+const UNDO_SKIP_TYPES = new Set([
+  BuildingType.SunTemple, BuildingType.AbuSimbel, BuildingType.AlexandriaLibrary, BuildingType.Caesareum,
+  BuildingType.SmallRoyalTomb, BuildingType.MediumRoyalTomb, BuildingType.LargeRoyalTomb, BuildingType.GrandRoyalTomb,
+  BuildingType.Lighthouse, BuildingType.Mausoleum,
+]);
 
 /** Largest footprint side stored in the low bits of the footprints grid (native propertyFlags, 2 to 6). */
 const MAX_FOOTPRINT_SIDE = 6;
@@ -221,28 +235,6 @@ export function canPlace(grids, type, x, y, state = null, models = null) {
 }
 
 /**
- * Finds the first run of free building records as long as count (record ids from 1), for the root of a pyramid.
- * @param {Object} state city state with buildings
- * @param {number} count number of records the run needs
- * @returns {Object | null} the record at the start of the run, or null when no run fits
- */
-function contiguousFreeRecord(state, count) {
-  const id = findFreeRecordSlot(state, count, undoIdsOf(state));
-  return id ? state.buildings[id] : null;
-}
-
-/**
- * The first free building record (native BuildingAllocate search with no run length), found by the allocator slot
- * search so the undo list is respected.
- * @param {Object} state city state with buildings
- * @returns {Object | undefined} the record, or undefined when the table is full
- */
-function firstFreeRecord(state) {
-  const id = findFreeRecordSlot(state, 0, undoIdsOf(state));
-  return id ? state.buildings[id] : undefined;
-}
-
-/**
  * Chooses the record ids of a pyramid's parts and its entry tile without writing them (native PyramidCreateParts:
  * part k takes the record after part k-1; the entry tile takes the first free record that is not a part).
  * @param {Object} state city state with buildings
@@ -340,25 +332,24 @@ export function placeBuilding(grids, state, type, x, y, models) {
   const pyramid = type === BuildingType.Pyramid ? pyramidSpecOf(state) : null;
   const plan = pyramid ? pyramidPartPlan(x, y, pyramid) : null;
   if (plan && plan.parts.length === 0) return { ok: false, reason: PlacementReason.unsupported, id: 0, cost: 0 };
-  // A pyramid takes a run of records as wide as its parts (native contiguous allocation); other types take the first free.
-  const record = plan
-    ? contiguousFreeRecord(state, plan.parts.length)
-    : type === BuildingType.Mausoleum ? contiguousFreeRecord(state, MAUSOLEUM_PART_COUNT)
-    : isRoyalTombType(type) ? contiguousFreeRecord(state, royalTombPartTotal(type))
-    : SEEDED_MONUMENT_PART_COUNT[type] !== undefined ? contiguousFreeRecord(state, SEEDED_MONUMENT_PART_COUNT[type])
-    : firstFreeRecord(state);
-  if (!record) {
-    // Native BuildingAllocate failure: the data-limit warning is posted for a full record table.
-    postCityWarning(state, WARNING_DATA_LIMIT);
-    return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
-  }
+  // The record run of the commit (native ConstructionCommit switch) and the allocator write of the starting fields
+  // (BuildingAllocate). The monument kinds skip the undo capture of the first record.
+  const contiguous = CONTIGUOUS_RUN[type] ?? 0;
+  const tile = mapTileOfGrid(x, y, state.gridStart);
+  const allocated = allocateBuildingRecord(state, state.currentCity, type, tile.x, tile.y, contiguous, 0, null, grids);
+  const record = allocated > 0 ? state.buildings[allocated] : undefined;
+  if (!record) return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
+  if (!UNDO_SKIP_TYPES.has(type)) captureUndoBuilding(state, allocated);
   const id = record.id;
   const ids = plan ? pyramidRecordIds(state, id, plan)
     : type === BuildingType.Mausoleum ? { partIds: mausoleumRecordIds(state, id) ?? [], entryId: 0 }
     : isRoyalTombType(type) ? { partIds: royalTombRecordIds(state, id, royalTombPartTotal(type)) ?? [], entryId: 0 }
     : SEEDED_MONUMENT_PART_COUNT[type] !== undefined ? { partIds: seededMonumentRecordIds(state, id, type) ?? [], entryId: 0 } : null;
   const seeded = SEEDED_MONUMENT_PART_COUNT[type] !== undefined;
-  if ((plan || type === BuildingType.Mausoleum || isRoyalTombType(type) || seeded) && (!ids || ids.partIds.length === 0)) return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
+  if ((plan || type === BuildingType.Mausoleum || isRoyalTombType(type) || seeded) && (!ids || ids.partIds.length === 0)) {
+    record.state = BuildingState.Unused;
+    return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
+  }
 
   const parts = isMonumentPlacementType(type)
     ? monumentFootprint(type, x, y, state.cityOrientation ?? 0)
@@ -382,7 +373,6 @@ export function placeBuilding(grids, state, type, x, y, models) {
     y: mapTileOfGrid(x, y, state.gridStart).y,
     gridOffset: gridIndex(x, y),
     buildingType: type,
-    subtype: 0,
     housePopulation: 0,
     ...(type === BuildingType.WaterLift
       ? { orientation: waterLiftOrientation(grids, state, gridIndex(x, y), mapTileOfGrid(x, y, state.gridStart).x, mapTileOfGrid(x, y, state.gridStart).y) }
@@ -433,6 +423,7 @@ export function placeBuilding(grids, state, type, x, y, models) {
   if (type === BuildingType.FerryLanding) linkFerryLanding(state, grids, id);
   registerMonumentSite(state, type, id, models);
   if (pyramid) registerPyramidSite(state, id, pyramid);
+  if (type !== BuildingType.TriumphalArch) finishConstruction(state, cost);
   return { ok: true, reason: null, id, cost };
 }
 
@@ -655,6 +646,7 @@ function markPartChain(state, id, link) {
     if (node <= 0) break;
     const part = state.buildings[node];
     if (!part) break;
+    captureUndoBuilding(state, node);
     part.state = BuildingState.DeletedByPlayer;
     part.demolitionMarked = true;
   }
@@ -690,10 +682,11 @@ function demolishBuildingAt(grids, state, id, groundImage) {
       grids.images[index] = groundImage ? groundImage(grids, tx, ty) : 0;
     }
   }
+  captureUndoBuilding(state, id);
+  record.state = BuildingState.DeletedByPlayer;
+  record.demolitionMarked = true;
   markPartChain(state, id, "prevPartBuildingId");
   markPartChain(state, id, "nextPartBuildingId");
   if (record.buildingType === BuildingType.FerryLanding) unlinkFerryLanding(state, id);
-  record.state = BuildingState.DeletedByPlayer;
-  record.demolitionMarked = true;
   return true;
 }

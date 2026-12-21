@@ -11,8 +11,10 @@
  *
  * Spawned here: the generic services, entertainers, stocked patrols, gatherers, hunters, water carriers, missionary and
  * recruiter. The tax collector, storage, shipwright and guild spawns live in storageWalkerSpawn.js, cityPhasesB.js and
- * industry.js; the work camp laborers are in workCamp.js. No owner exists yet for the market, ferry boat, dock, wharf, fishing wharf gold carrier,
- * native hut and meeting place, native crops, fort and academy spawns of WalkerGenerationLive.c. The missionary of the mission post is spawnMissionary
+ * industry.js; the work camp laborers are in workCamp.js. The labor seeker of a building with few houses covered (native
+ * WorkCampSpawnFloodplainWalker, walker type 5) is spawnFloodplainWalker, called from roadAccessChecked. The ferry boat spawn is in ferry.js.
+ * No owner exists yet for the market (its goods search, supply and buyers need the bazaar stock fields, not in the city state),
+ * dock (the Docker slots), wharf, fishing wharf gold carrier, native hut and meeting place, native crops, fort and academy spawns of WalkerGenerationLive.c. The missionary of the mission post is spawnMissionary
  * (population and road access; the native spawn gate of the natives is not ported). The labor seeker is not spawned here: the native creates it from the house service visit
  * (game/population/ServiceProvision.c, HouseServiceLaborSeeker). The road access is the native ring search
  * (game/map/RoadAccess.c, MapHasRoadAccess) of recruiterSpawn.js.
@@ -20,8 +22,9 @@
 import { BuildingState, WalkerField, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { scaleValueToPercent } from "./percentage.js";
-import { isRoadTile } from "./walkers.js";
+import { isRoadTile, registerWalkerUpdate, serviceRoamTick } from "./walkers.js";
 import { spawnFromRecruiter, recruiterRoadAccess } from "./military/recruiterSpawn.js";
+import { isFloodplainFarm } from "./farmTypes.js";
 
 /** Width of the city grid in cells (game/map: 228 cells per row). */
 const GRID_SIZE = 228;
@@ -50,6 +53,10 @@ const ACTION_SERVICE = 8;
 const ACTION_CLINIC = 1;
 /** Roam length of a service walker, in tiles (ServiceRoamersLive.c LongRoam). */
 const LONG_ROAM = 384;
+/** Houses-covered limit of the labor seeker check for most spawns (native HasRoadAccess 50). */
+const ROAD_LIMIT = 50;
+/** Houses-covered limit of the architect, courthouse, police and firehouse spawns (native GenericService 100). */
+const SERVICE_LIMIT = 100;
 
 /** Spawn-delay tables by laborer share (native Interval tables, indexed by share band 100, 75, 50, 25, below). */
 const FAST_TICKS = Object.freeze([3, 7, 15, 29, 44]);
@@ -77,10 +84,10 @@ export const GENERIC_SERVICE_SPAWNS = new Map([
   [BuildingType.DanceSchool, { type: SpawnWalkerType.dancer, ticks: MIDDLE_TICKS, checkSlot: false, action: ACTION_SERVICE, patrol: false }],
   [BuildingType.JugglerSchool, { type: SpawnWalkerType.juggler, ticks: FAST_TICKS, checkSlot: false, action: ACTION_SERVICE, patrol: false }],
   [BuildingType.BullfightSchool, { type: SpawnWalkerType.senetPlayer, ticks: VERY_SLOW_TICKS, checkSlot: false, action: ACTION_SERVICE, patrol: false }],
-  [BuildingType.ArchitectPost, { type: SpawnWalkerType.architect, ticks: IMMEDIATE_TICKS, checkSlot: true, action: ACTION_SERVICE, patrol: false }],
-  [BuildingType.Courthouse, { type: SpawnWalkerType.magistrate, ticks: IMMEDIATE_TICKS, checkSlot: true, action: ACTION_SERVICE, patrol: false }],
-  [BuildingType.PoliceStation, { type: SpawnWalkerType.constable, ticks: IMMEDIATE_TICKS, checkSlot: true, action: ACTION_SERVICE, patrol: false }],
-  [BuildingType.Firehouse, { type: SpawnWalkerType.fireman, ticks: IMMEDIATE_TICKS, checkSlot: true, action: ACTION_SERVICE, patrol: false }],
+  [BuildingType.ArchitectPost, { limit: SERVICE_LIMIT, type: SpawnWalkerType.architect, ticks: IMMEDIATE_TICKS, checkSlot: true, action: ACTION_SERVICE, patrol: false }],
+  [BuildingType.Courthouse, { limit: SERVICE_LIMIT, type: SpawnWalkerType.magistrate, ticks: IMMEDIATE_TICKS, checkSlot: true, action: ACTION_SERVICE, patrol: false }],
+  [BuildingType.PoliceStation, { limit: SERVICE_LIMIT, type: SpawnWalkerType.constable, ticks: IMMEDIATE_TICKS, checkSlot: true, action: ACTION_SERVICE, patrol: false }],
+  [BuildingType.Firehouse, { limit: SERVICE_LIMIT, type: SpawnWalkerType.fireman, ticks: IMMEDIATE_TICKS, checkSlot: true, action: ACTION_SERVICE, patrol: false }],
   [BuildingType.Physician, { type: SpawnWalkerType.physician, ticks: FAST_TICKS, checkSlot: true, action: ACTION_CLINIC, patrol: true }],
   [BuildingType.Dentist, { type: SpawnWalkerType.dentist, ticks: FAST_TICKS, checkSlot: true, action: ACTION_CLINIC, patrol: true }],
   [BuildingType.Apothecary, { type: SpawnWalkerType.herbalist, ticks: FAST_TICKS, checkSlot: true, action: ACTION_CLINIC, patrol: true }],
@@ -147,6 +154,69 @@ export function spawnDelayPassed(state, building, ticks, halveShare = false) {
 export function findRoadAccess(grids, building, origin = 0, state = null) {
   const view = state ? { ...state, grids } : { grids, mapOrigin: origin };
   return recruiterRoadAccess(view, building.x, building.y, building.size);
+}
+
+/** Walker type id of the labor seeker (game/walker/WalkerTypeIds.h Citizen). */
+export const LABOR_SEEKER_TYPE = 5;
+/** Action state of a new labor seeker (game/building/WorkCamp.c WorkCampSpawnFloodplainWalker). */
+const LABOR_SEEKER_ACTION = 1;
+
+/**
+ * Keeps one labor seeker for a building (native WorkCampSpawnFloodplainWalker): none for a floodplain farm or in a city
+ * without population; a missing walker is created on the given road tile with a patrol target, and a stale second slot
+ * (unused walker, other type or other home) is cleared.
+ * @param {Object} state city state with buildings, walkers and city.population
+ * @param {Object} building building record (walkerId2 is the labor seeker slot)
+ * @param {{x: number, y: number}} road road tile the building's walkers enter from (native road access result)
+ * @returns {void}
+ */
+export function spawnFloodplainWalker(state, building, road) {
+  if (isFloodplainFarm(state, building.id) || (state.city?.population ?? 0) < 1) return;
+  const slot = building.walkerId2 ?? 0;
+  if (slot === 0) {
+    const id = createWalkerRecord(state, { type: LABOR_SEEKER_TYPE, x: road.x, y: road.y, direction: 0, owner: building.player ?? 0, maxRoamLength: LONG_ROAM });
+    building.walkerId2 = id;
+    if (id === 0) return;
+    const walker = state.walkers[id];
+    walker.actionState = LABOR_SEEKER_ACTION;
+    walker.buildingId = building.id;
+    if (state.grids?.terrain) patrolSetTarget(state, walker);
+    return;
+  }
+  const walker = state.walkers[slot];
+  if (!walker || walker.state === WalkerState.Unused || walker.type !== LABOR_SEEKER_TYPE || walker.buildingId !== building.id) building.walkerId2 = 0;
+}
+
+/**
+ * One tick of a labor seeker (native WalkerLaborSeekerActionLive): it dies when its home is not in use or no longer
+ * lists it in the second walker slot, otherwise it roams like a service walker (long roam).
+ * @param {Object} state city state with buildings
+ * @param {Object} walker labor seeker record
+ * @returns {void}
+ */
+function updateLaborSeeker(state, walker) {
+  const home = state.buildings[walker.buildingId];
+  if (!home || home.state !== BuildingState.InUse || home.walkerId2 !== walker.id) {
+    walker.state = WalkerState.Dead;
+    return;
+  }
+  walker.maxRoamLength = LONG_ROAM;
+  serviceRoamTick(state, walker);
+}
+registerWalkerUpdate(LABOR_SEEKER_TYPE, updateLaborSeeker);
+
+/**
+ * Road access with the labor seeker check (native HasRoadAccess): the road tile of the building, and when its houses
+ * covered are at most the limit the labor seeker is kept up (spawnFloodplainWalker).
+ * @param {Object} state city state with grids
+ * @param {Object} building building record
+ * @param {number} limit houses-covered limit (native 50 or 100)
+ * @returns {{x: number, y: number} | null} the road tile, or null without road access
+ */
+export function roadAccessChecked(state, building, limit) {
+  const road = findRoadAccess(state.grids, building, state.mapOrigin ?? 0, state);
+  if (road && (building.housesCovered ?? 0) <= limit) spawnFloodplainWalker(state, building, road);
+  return road;
 }
 
 /**
@@ -299,7 +369,7 @@ export function spawnServiceWalker(state, building, spec) {
 export function runGenericService(state, building, spec) {
   if (spec.headOnly && building.prevPartBuildingId) return;
   if (spec.checkSlot && hasValidSlot(state, building, spec.type)) return;
-  if (!findRoadAccess(state.grids, building, state.mapOrigin ?? 0, state)) return;
+  if (!roadAccessChecked(state, building, spec.limit ?? ROAD_LIMIT)) return;
   if (!spawnDelayPassed(state, building, spec.ticks)) return;
   spawnServiceWalker(state, building, spec);
 }
@@ -491,8 +561,7 @@ function isLiveWalker(state, walkerId, type) {
  * @returns {boolean} true when a road tile touches the building
  */
 function hasRoadAccessNear(state, building, limit) {
-  void limit;
-  return findRoadAccess(state.grids, building, state.mapOrigin ?? 0, state) !== null;
+  return roadAccessChecked(state, building, limit) !== null;
 }
 
 /**

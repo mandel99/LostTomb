@@ -27,9 +27,6 @@ const EDGE_DRAW_BUILDING = 1 << 6;
 /** Native sidebar view: widthTiles and heightTiles of the 1024-pixel screen with the sidebar. */
 const DEFAULT_VIEWPORT = Object.freeze({ widthTiles: 14, heightTiles: 50 });
 
-/** Rows of the projection between the screen top and the native view's top (CityViewTop 30 over half a tile of 30). */
-const VIEW_TOP_ROWS = 30 / (30 / 2);
-
 /** Kinds of walker on a tile, as given by `minimap.state.walkerKinds`. */
 export const WalkerKind = Object.freeze({ none: 0, walker: 1, hostile: 2, animal: 3 });
 
@@ -278,7 +275,7 @@ export class Minimap {
     const { renderer } = this;
     if (renderer.canvas) {
       const corner = cornerCell(renderer.camera, renderer.orientation, renderer.canvas.width, renderer.canvas.height);
-      return { row: Math.floor(corner.row + VIEW_TOP_ROWS) & ~1, column: Math.floor(corner.column) };
+      return { row: Math.floor(corner.row) & ~1, column: Math.floor(corner.column) };
     }
     return projectedCell(Math.floor(renderer.camera.x), Math.floor(renderer.camera.y), renderer.orientation);
   }

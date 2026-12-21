@@ -16,7 +16,7 @@ import { rolloverYearlyFinance } from "../js/sim/finance.js";
  */
 function undoRecord(overrides) {
   return {
-    active: 1, enabled: 1, ticks: 5, kind: BuildingType.Dock, count: 1, earthquake: 0, redraw: 0,
+    mode: 1, ready: 1, ticks: 5, kind: BuildingType.Dock, count: 1, earthquake: 0, redraw: 0,
     ids: [3], snapshot: [{ gridOffset: 100, buildingType: BuildingType.Road }], ...overrides,
   };
 }
@@ -28,7 +28,7 @@ test("undo timer does nothing without a timer and cancels when the ticks run out
   const undo = undoRecord({ ticks: 0 });
   state.undoTimer = undo;
   updateUndoTimer(state);
-  assert.equal(undo.active, 0);
+  assert.equal(undo.mode, 0);
   assert.equal(undo.redraw, 1);
   assert.deepEqual(undo.ids, [0]);
 });
@@ -38,7 +38,7 @@ test("undo timer counts down a timer-only kind without the building checks", () 
   const state = { buildings: [], undoTimer: undo };
   updateUndoTimer(state);
   assert.equal(undo.ticks, 3);
-  assert.equal(undo.active, 1);
+  assert.equal(undo.mode, 1);
 });
 
 test("undo timer cancels when a stored building was undone or moved", () => {
@@ -46,10 +46,10 @@ test("undo timer cancels when a stored building was undone or moved", () => {
   const building = { state: BuildingState.InUse, gridOffset: 100, buildingType: BuildingType.Road };
   const state = { buildings: [null, null, null, building], undoTimer: undo };
   updateUndoTimer(state);
-  assert.equal(undo.active, 1);
+  assert.equal(undo.mode, 1);
   building.state = BuildingState.Undo;
   updateUndoTimer(state);
-  assert.equal(undo.active, 0);
+  assert.equal(undo.mode, 0);
 });
 
 test("flood countdown of player one steps down only above zero", () => {

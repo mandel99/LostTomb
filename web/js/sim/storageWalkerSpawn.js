@@ -14,7 +14,7 @@
  * game/commerce/IndustryDelivery.c (StorageYardDispatch), game/commerce/StorageQueries.c (GranaryResourceToSend),
  * game/population/HouseEconomy.c (GranaryRemoveResource).
  *
- * Read from the city state: buildings (state, buildingType, numWorkers, walkerId, walkerId2, hasRoadAccess, roadAccessX,
+ * Read from the city state: buildings (state, buildingType, numWorkers, walkerId, shipwrightBoatId, hasRoadAccess, roadAccessX,
  * roadAccessY, roadNetworkId, player, storageId, storedAmount, resourceId, nextPartBuildingId, subtype is resourceId),
  * walkers, storages (resourceState, getAmount), city.resourceStockpiled, city.workshopSpace, city.granaryFoodTotals
  * and laborConfig.
@@ -23,7 +23,7 @@ import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { WalkerTypeNumber } from "./walkerImages.js";
 import { WalkerDirection } from "./walkers.js";
-import { createWalkerRecord, laborShare } from "./walkerSpawn.js";
+import { createWalkerRecord, laborShare, spawnFloodplainWalker } from "./walkerSpawn.js";
 import { WarehousemanAction } from "./cargoWalkers.js";
 import {
   rankYardGathering, chooseStorageWanted, granaryRemoveResource, withdrawFromYardChain,
@@ -36,7 +36,7 @@ import { recruiterCounts, legionCount } from "./warehousemanDeliveries.js";
 const MIN_LABOR_SHARE = 50;
 /** Building fields of the two warehouseman slots (native walkerId and shipwrightBoatId, the second storage slot). */
 const FIRST_SLOT = "walkerId";
-const SECOND_SLOT = "walkerId2";
+const SECOND_SLOT = "shipwrightBoatId";
 /** Storage order that sends a kind out of the store (native StorageOrderEmpty). */
 const STORAGE_ORDER_EMPTY = 3;
 /** Goods kinds a yard gathers or sends: the native loops run over kinds 1 to 35. */
@@ -378,6 +378,9 @@ function fetchLeg(state, building, rank, first, second) {
   return walkerId;
 }
 
+/** Houses-covered limit under which a storage keeps its labor seeker (native StorageDispatch 100). */
+const FLOODPLAIN_WALKER_LIMIT = 100;
+
 /**
  * Runs the storage dispatch of one storage yard or granary (native StorageDispatch): the outgoing dispatch first
  * (sendOutgoingLoad), then the fetch leg when the dispatch gathers (0).
@@ -388,6 +391,9 @@ function fetchLeg(state, building, rank, first, second) {
 export function spawnStorageWarehouseman(state, building) {
   if (!state.walkers || !state.storages || building.state !== BuildingState.InUse) return 0;
   if (!building.hasRoadAccess) return 0;
+  if ((building.housesCovered ?? 0) <= FLOODPLAIN_WALKER_LIMIT) {
+    spawnFloodplainWalker(state, building, { x: building.roadAccessX, y: building.roadAccessY });
+  }
   const first = liveSlot(state, building, FIRST_SLOT);
   const second = liveSlot(state, building, SECOND_SLOT);
   if (first && second) return 0;

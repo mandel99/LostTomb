@@ -41,7 +41,10 @@ function makeYardState(overrides = {}) {
   buildings[4] = { id: 4, state: BuildingState.InUse, buildingType: BuildingType.StorageRoom, x: 5, y: 5, size: 1,
     nextPartBuildingId: 0, prevPartBuildingId: 1, storedAmount: 0, resourceId: 0 };
   return {
-    buildings, storages: [null, homeRecord, sourceRecord], city: { resourceStockpiled: new Array(RESOURCE_COUNT).fill(0) },
+    buildings, storages: [null, homeRecord, sourceRecord], city: {
+      resourceStockpiled: new Array(RESOURCE_COUNT).fill(0), resourceKnown: new Array(RESOURCE_COUNT).fill(1),
+      foodKnown: new Array(RESOURCE_COUNT).fill(1),
+    },
     gridStart: 0, mapOrigin: 0,
   };
 }

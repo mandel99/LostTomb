@@ -7,8 +7,12 @@
  * ships wait at their building, sail to a dock and unload their passengers on the road beside a building.
  * Image groups: the warship draws the carpenter walk, corpse and work groups, as the native host binds them; the transport
  * ship draws its own groups and the swept groups where a sweep has passed (shipHooks.swept).
- * The legion boarding, landing and drowning of the transports live in shipLegion.js. Not ported yet: the slot links and
- * the ram choice of the attack action and the passenger train followers of the unload. The transport ship uses the boat
+ * The legion boarding, landing and drowning of the transports live in shipLegion.js. A damaged ship sails to the best
+ * shipyard (shipFindBestDock of shipyardQueue.js, native TransportAssignDock) and joins its queue (enqueueShip); nothing
+ * serves that queue yet (BuildingQueuePop of the shipwright repair). Not ported yet, from NavalBehavior.c: the ram of
+ * WarshipMoveToAttack (WarshipFindRamTarget, ram divisors and sound, dust), the separate WarshipEvade (the evade state
+ * sails with WarshipSailToDestination here) and WarshipAttackShip (the attacking-ship state runs
+ * moveToAttack here), and the passenger train followers of the unload. The transport ship uses the boat
  * dock and evade functions (boatMoveToDock, boatEvade, exported at the end) as native WalkerTransportShipActionLive does;
  * the warship evades with its own WarshipEvade, and trade ships and fishing boats call no boat function natively.
  * The shipyard queue is in shipyardQueue.js.
@@ -17,8 +21,9 @@ import { WalkerDirection, DIRECTION_COUNT, PROGRESS_PER_TILE, PROGRESS_MOVE_TILE
   registerWalkerUpdate, speedScheduleStep } from "./walkers.js";
 import { WalkerState, BuildingState } from "./cityState.js";
 import { scaleValueToPercent, PERCENTAGE_SCALE_OK } from "./percentage.js";
-import { peekShipStep, enterShipCell, detachShipRoute, createShipHooks, dockWaterPoint } from "./shipRouting.js";
+import { peekShipStep, enterShipCell, detachShipRoute, dockWaterPoint } from "./shipRouting.js";
 import { waterTileNextTo, roadAccessTile } from "./ferryLanding.js";
+import { dockOrderRank, shipFindBestDock, enqueueShip } from "./shipyardQueue.js";
 import { createProjectile, ProjectileType, unitTargetDirection } from "./military/projectiles.js";
 import { ShipImageGroup } from "./walkerImages.js";
 import { boatSpeedTick } from "./boatSpeed.js";
@@ -251,22 +256,54 @@ function dyingTick(walker) {
 }
 
 /**
- * Sends a damaged ship to the nearest dock with a water route (native assignDock, through the dock claim of shipRouting).
+ * Sends a ship to the best shipyard (native TransportAssignDock): the shipyard comes from shipFindBestDock. Without one a
+ * warship or transport ship waits at its building; otherwise the ship takes the return action, keeps its previous facing
+ * as direction, remembers the shipyard (entertainmentBuildingId) and sails to the water tile beside it. The native water
+ * search leaves the destination as it was when no water touches the shipyard; the same holds here.
  * @param {Object} state city state
  * @param {Object} walker the ship
  * @param {number} returnAction the action state the ship takes while it sails back
  * @returns {void}
  */
 export function assignDock(state, walker, returnAction) {
-  const dockId = createShipHooks().claimDock(state, walker);
-  if (!dockId) return;
-  const point = dockWaterPoint(state, dockId);
-  if (!point) return;
-  walker.dockId = dockId;
-  walker.destinationX = point.x;
-  walker.destinationY = point.y;
+  const dockId = shipFindBestDock(state, walker);
+  if (dockId <= 0) {
+    if (walker.type === TRANSPORT_SHIP_TYPE || walker.type === WARSHIP_TYPE) walker.actionState = WarshipAction.waitingAtWharf;
+    return;
+  }
   walker.actionState = returnAction;
+  const building = state.buildings[dockId];
+  const water = waterTileNextTo(state.grids, building.x, building.y, building.size);
+  walker.sourceX = walker.x;
+  walker.sourceY = walker.y;
+  walker.direction = walker.previousDirection;
+  walker.entertainmentBuildingId = dockId;
+  if (water) {
+    walker.destinationX = water.x;
+    walker.destinationY = water.y;
+  }
   detachShipRoute(walker);
+}
+
+/**
+ * Handles a ship that reached its shipyard (the arrival part of native WarshipReturnToDockLive and TransportSailToDock):
+ * a shipyard that holds a rank while another one is better sends the ship on (assignDock); otherwise the ship joins the
+ * queue of the shipyard and takes the docked action.
+ * @param {Object} state city state
+ * @param {Object} walker the ship, updated in place
+ * @param {number} sailAction the action state of a ship that is sent on
+ * @param {number} dockedAction the docked action state
+ * @returns {void}
+ */
+function arriveAtShipyard(state, walker, sailAction, dockedAction) {
+  walker.waitTicks = 0;
+  const shipyardId = walker.entertainmentBuildingId;
+  if (dockOrderRank(state, shipyardId) >= 1 && shipFindBestDock(state, walker) !== shipyardId) {
+    assignDock(state, walker, sailAction);
+    return;
+  }
+  enqueueShip(state, walker, shipyardId);
+  walker.actionState = dockedAction;
 }
 
 /**
@@ -579,7 +616,6 @@ export function updateWarship(state, walker) {
     case WarshipAction.movingToAttack:
     case WarshipAction.attackingShip:
       moving = moveToAttack(state, walker);
-      fireAtEnemy(state, walker);
       break;
     case WarshipAction.hunting:
     case WarshipAction.patrolling:
@@ -633,8 +669,8 @@ function routeEnd(walker) {
 }
 
 /**
- * Sails a warship back to its dock (native WarshipReturnToDockLive). The ship is docked on arrival (the dock queue is not
- * ported); a blocked route is dropped and a lost route turns the ship into a corpse.
+ * Sails a warship back to its shipyard (native WarshipReturnToDockLive). On arrival it joins the shipyard queue or is sent
+ * to a better shipyard; a blocked route is dropped and a lost route turns the ship into a corpse.
  * @param {Object} state city state
  * @param {Object} walker the warship, updated in place
  * @returns {boolean} true while the ship is moving
@@ -642,8 +678,7 @@ function routeEnd(walker) {
 function returnToDock(state, walker) {
   moveShip(state, walker, false);
   if (walker.direction === WalkerDirection.arrived) {
-    walker.waitTicks = 0;
-    walker.actionState = WarshipAction.docked;
+    arriveAtShipyard(state, walker, WarshipAction.returningToDock, WarshipAction.docked);
     return false;
   }
   if (walker.direction === WalkerDirection.reroute) detachShipRoute(walker);
@@ -783,8 +818,11 @@ export function updateTransportShip(state, walker) {
       moving = false;
       break;
     case TransportShipAction.moving:
+      moving = boatMoveToDock(state, walker, moving);
+      break;
     case TransportShipAction.holdingPosition:
       moving = boatMoveToDock(state, walker, moving);
+      transportDocked(state, walker);
       break;
     case TransportShipAction.evading:
       moving = boatEvade(state, walker, moving);
@@ -804,7 +842,6 @@ export function updateTransportShip(state, walker) {
       if (sailToLanding(state, walker)) moving = false;
       break;
     case TransportShipAction.docked:
-      transportDocked(state, walker);
       moving = false;
       break;
     case TransportShipAction.leaving:
@@ -823,8 +860,8 @@ export function updateTransportShip(state, walker) {
 }
 
 /**
- * Sails a transport ship at its type speed to its dock or landing (native Sail, the sailing actions of the transport).
- * The ship is docked on arrival, and a blocked route is dropped; the legion steps are not ported.
+ * Sails a transport ship at its type speed to its shipyard (native TransportSailToDock). On arrival it joins the shipyard
+ * queue or is sent to a better shipyard; a blocked or lost route is dropped.
  * @param {Object} state city state
  * @param {Object} walker the transport ship, updated in place
  * @returns {boolean} true when the ship arrived
@@ -832,8 +869,7 @@ export function updateTransportShip(state, walker) {
 function landingSail(state, walker) {
   const direction = moveAtTypeSpeed(state, walker);
   if (direction === WalkerDirection.arrived) {
-    walker.waitTicks = 0;
-    walker.actionState = TransportShipAction.docked;
+    arriveAtShipyard(state, walker, TransportShipAction.sailingToDock, TransportShipAction.docked);
     return true;
   }
   if (direction === WalkerDirection.reroute || direction === WalkerDirection.lost) detachShipRoute(walker);

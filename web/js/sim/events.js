@@ -12,13 +12,14 @@
  * buildPayload(state, event, phrases), chain(state, event, target, action), isChainTarget(state, event, target),
  * changeHealth(state, delta), destroyFirstBuilding(state, kind), locusts(state), frogPlague(state, amount),
  * hailstorm(state), bloodRiver(state, amount), crimeWave(state, amount), mummies(state, amount),
- * processGift(state, event), request(state, event), cityStatusChange(state, event), breakTile(state, x, y),
+ * processGift(state, event), request(state, event), cityImage(state, city), breakTile(state, x, y),
  * tileFree(state, x, y), trade: { prices, routeLimits, resourceCount, routeOpen(route), cityForRoute(route),
  * statusUpdate(resource), cityCount(sea), setTraderCooldown(sea, months) }.
  */
 import { publish } from "./cityMessages.js";
 import { increaseNextFloodQuality, decreaseNextFloodQuality } from "./flood.js";
 import { clampRating } from "./ratings.js";
+import { applyCityStatus, statusAnnouncement, statusChangeCity } from "./scenarioEffects.js";
 
 /** Event types (ScenarioEventType in game/events/EventQueries.h). */
 export const EventType = Object.freeze({
@@ -413,6 +414,25 @@ function floodChange(state, event, amount) {
 }
 
 /**
+ * City status change: the city of the route changes type with its announcement and popup (EventProcessCityStatusChange).
+ * @param {Object} state city state with state.empire
+ * @param {Object} event event record
+ * @returns {void}
+ */
+function cityStatusChange(state, event) {
+  if (!isEventDue(state, event)) return;
+  markFired(event);
+  const city = statusChangeCity(state, event);
+  if (city) {
+    const { message, none } = statusAnnouncement(event.subtype);
+    const phrases = announcement(state, event, none);
+    applyCityStatus(state, event, city);
+    post(state, message, { phrases });
+  }
+  chain(state, event, event.onCompleted, 0);
+}
+
+/**
  * Runs the handler of one event for its type (EventProcess). Unknown and no-op types do nothing.
  * @param {Object} state city state with scenarioEvents
  * @param {Object} event event record
@@ -436,7 +456,7 @@ export function processScenarioEvent(state, event) {
     case EventType.priceDecrease: priceChange(state, event, false); break;
     case EventType.reputationIncrease: reputationChange(state, event, true); break;
     case EventType.reputationDecrease: reputationChange(state, event, false); break;
-    case EventType.cityStatusChange: state.eventHooks?.cityStatusChange?.(state, event); break;
+    case EventType.cityStatusChange: cityStatusChange(state, event); break;
     case EventType.message: messageEvent(state, event); break;
     case EventType.floodWorse: floodChange(state, event, 0); break;
     case EventType.floodBetter: floodChange(state, event, FLOOD_BETTER); break;

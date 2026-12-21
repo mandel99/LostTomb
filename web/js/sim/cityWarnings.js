@@ -5,9 +5,12 @@
  * game/ui/WarningIds.h.
  *
  * The state lives on state.cityWarnings (five slots, created on first use) and state.warningRedraw (native redraw
- * flag). The native gates (enabled, construction enabled, editor active) are read from state.warningGate; a state
- * without it uses DEFAULT_WARNING_GATE, the native gate values of a new game. The text width and box of the native
- * record are drawing concerns and are not stored.
+ * flag). The native gates are three cells (CityWarningContext in game/platform/WindowsCityMessages.c): the warnings
+ * setting (host settings.warnings, 1 by default in game/runtime/SettingsLoad.c), the current window id byte (a warning
+ * posts only when it is not the front menu id 0; the city window id is 1) and the editor flag. They are read from
+ * state.warningGate; without it the gate is built from state.hostSettings.warnings, state.currentWindowId and
+ * state.editorActive, with the native defaults (settings 1, city window, editor off). The text width and box of the
+ * native record are drawing concerns and are not stored.
  */
 
 /** Number of warning slots of the city strip (native loop over five records). */
@@ -22,8 +25,24 @@ export const WARNING_DATA_LIMIT = 65;
 export const TEXT_GROUP_ORIENTATION = 17;
 /** Text group of the numbered warnings (native TextSelect group 19, line message minus 2). */
 export const TEXT_GROUP_WARNINGS = 19;
-/** Gate values of a state without warningGate: warnings enabled, construction enabled, editor inactive. */
-export const DEFAULT_WARNING_GATE = Object.freeze({ enabled: 1, constructionEnabled: 1, editorActive: 0 });
+/** Window id of the city view (game/ui/WindowIds.h WindowCity); the front menu id is 0 and blocks warnings. */
+export const WINDOW_CITY = 1;
+/** Default of the warnings setting (game/runtime/SettingsLoad.c: warnings = 1). */
+export const DEFAULT_WARNINGS_SETTING = 1;
+
+/**
+ * Builds the three gate cells of CityWarningPost for a state.
+ * @param {Object} state city state; warningGate overrides everything
+ * @returns {{enabled: number, constructionEnabled: number, editorActive: number}} the gate values
+ */
+export function warningGateOf(state) {
+  if (state.warningGate) return state.warningGate;
+  return {
+    enabled: state.hostSettings?.warnings ?? DEFAULT_WARNINGS_SETTING,
+    constructionEnabled: (state.currentWindowId ?? WINDOW_CITY) !== 0 ? 1 : 0,
+    editorActive: state.editorActive ?? 0,
+  };
+}
 
 /**
  * Returns the warning slots of the state, creating the five empty records on first use.
@@ -51,7 +70,7 @@ export function cityWarningSlots(state) {
  * @returns {boolean} true when the warning was posted
  */
 export function postCityWarning(state, message, orientation = 0) {
-  const gate = state.warningGate ?? DEFAULT_WARNING_GATE;
+  const gate = warningGateOf(state);
   if (!gate.enabled || (message === WARNING_EDITOR_SUPPRESSED && gate.editorActive === 1) || !gate.constructionEnabled) {
     return false;
   }

@@ -14,7 +14,9 @@
  * swept(state, x, y) tells whether a sweep passed. Without step a ship does not move: a leaving ship is removed.
  * Goods are exchanged by the dock pusher (walkerTypes/dockPushers.js), which a docked ship asks for at its first
  * tick at the dock. The ship's sailing follows the boat speed cadence (boatSpeed.js, WalkerUpdateBoatSpeed). The
- * once-per-visit timing (DOCK_TICKS) is not verified.
+ * departure follows ShipDocked, TradeShipAssignmentInvalid and TradeShipCanLeaveDock (shipRouting.js hooks). Not ported:
+ * the blocked-ship message counter of ShipToDock. The ship asks for its pusher at its first docked tick; natively the dock
+ * building spawns up to three pushers by its workers (WalkerGenerationLive DockSlots, dock.dockWalkerIds).
  */
 import { WalkerDirection, PROGRESS_PER_TILE } from "../walkers.js";
 import { setDead, setImage, imageFacing } from "./common.js";
@@ -57,8 +59,6 @@ const DOCK_SLOTS = 10;
 /** Corpse frames before the wreck (TraderLive.c: waitTicks below 33) and wreck frames (23). */
 const CORPSE_FRAMES = 33;
 const WRECK_FRAMES = 23;
-/** Ticks a ship spends at a dock before it can cast off (assumed; see the header). */
-const DOCK_TICKS = 10;
 /** Ticks a ship waits at the river entry before it spawns the first time (TraderSpawn.c waitTicks 10). */
 export const SHIP_SPAWN_WAIT = 10;
 /** Ship cargo balance at spawn (TraderSpawn.c shipImportBalance 12). */
@@ -153,6 +153,47 @@ function requeue(state, walker, dockId) {
 }
 
 /**
+ * Runs the docked state of a ship (native ShipDocked): a ship whose dock is no longer valid queues again or leaves; a
+ * ship that may cast off clears the dock's work counters and queues again; the ship then faces away from the shore as the
+ * dock's orientation says (0 right, 1 bottom, 2 left, else top).
+ * @param {Object} state city state with buildings and shipHooks
+ * @param {Object} walker ship walker record
+ * @returns {void}
+ */
+function dockedShip(state, walker) {
+  const dockId = walker.entertainmentBuildingId;
+  const dock = state.buildings?.[dockId];
+  const hooks = state.shipHooks ?? {};
+  if (!walker.dockServed) {
+    walker.dockServed = true;
+    walker.loadedAtDock = 0;
+    if (dock) ensureDockPusher(state, dockId);
+  }
+  if (hooks.assignmentInvalid ? hooks.assignmentInvalid(state, walker) : false) {
+    walker.carrierStockIndex = (hooks.dockSlot ? hooks.dockSlot(state, dockId) : 0) + 1;
+    walker.dockWaitTicks = 0;
+    if (walker.carrierStockIndex < DOCK_SLOTS) {
+      walker.actionState = TradeShipAction.waiting;
+      walker.waitTicks = 0;
+    } else {
+      leave(state, walker);
+      if (dock) dock.boatWalkerId = 0;
+    }
+  } else if (hooks.canLeaveDock ? hooks.canLeaveDock(state, walker) : true) {
+    if (dock) {
+      dock.farmProgress = 0;
+      dock.dockBusyTicks = 0;
+    }
+    walker.dockWaitTicks = 0;
+    if (requeue(state, walker, dockId) && dock) dock.boatWalkerId = 0;
+  }
+  const orientation = dock?.industryOrientation ?? 3;
+  walker.direction = orientation === 0 ? WalkerDirection.right : orientation === 1 ? WalkerDirection.bottom
+    : orientation === 2 ? WalkerDirection.left : WalkerDirection.top;
+  walker.animationFrame = 0;
+}
+
+/**
  * Sets the ship's image: the sail, the idle hull or the sinking frames, with the swept groups when a sweep passed
  * (native ShipImage; the facing is the walker's direction after the city orientation).
  * @param {Object} state city state with the optional orientation and shipHooks
@@ -189,6 +230,11 @@ function shipImage(state, walker, moving) {
  */
 export function updateTradeShip(state, walker) {
   walker.waitTicks ??= 0;
+  const berth = walker.entertainmentBuildingId ? state.buildings?.[walker.entertainmentBuildingId] : null;
+  if (berth && berth.boatWalkerId === walker.id) {
+    const point = state.shipHooks?.dockPoint ? state.shipHooks.dockPoint(state, walker.entertainmentBuildingId) : null;
+    berth.boatWalkerId = point && point.x === walker.destinationX && point.y === walker.destinationY ? walker.id : 0;
+  }
   walker.isBoat = 1;
   walker.isGhost = 0;
   walker.cartImageId = 0;
@@ -221,6 +267,7 @@ export function updateTradeShip(state, walker) {
       if (walker.direction === WalkerDirection.arrived) {
         walker.actionState = TradeShipAction.docked;
         walker.waitTicks = 0;
+        walker.dockServed = false;
       } else if (walker.direction === WalkerDirection.reroute) {
         walker.actionState = TradeShipAction.waiting;
         walker.waitTicks = 0;
@@ -242,22 +289,10 @@ export function updateTradeShip(state, walker) {
       }
       walker.animationFrame = 0;
       break;
-    case TradeShipAction.docked: {
+    case TradeShipAction.docked:
       moving = false;
-      const dockId = walker.entertainmentBuildingId;
-      if (walker.waitTicks === 0) {
-        walker.loadedAtDock = 0;
-        if (dockId && state.buildings?.[dockId]) ensureDockPusher(state, dockId);
-      }
-      walker.waitTicks += 1;
-      const canLeave = state.shipHooks?.canLeaveDock ? state.shipHooks.canLeaveDock(state, walker) : true;
-      if (walker.waitTicks > DOCK_TICKS && canLeave) {
-        if (state.buildings?.[dockId]) state.buildings[dockId].boatWalkerId = 0;
-        requeue(state, walker, dockId);
-      }
-      walker.animationFrame = 0;
+      dockedShip(state, walker);
       break;
-    }
     case TradeShipAction.leaving:
       moveShip(state, walker);
       if (walker.direction === WalkerDirection.arrived || walker.direction === WalkerDirection.lost) setDead(walker);

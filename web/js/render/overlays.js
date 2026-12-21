@@ -46,7 +46,7 @@ const HEIGHT_BANDS = Object.freeze([
 export const OverlayBuildingType = Object.freeze({
   Bandstand: 30, Booth: 31, Pavilion: 33, BullfightSchool: 37, PoliceStation: 55, Bazaar: 70, Granary: 71,
   FishingWharf: 76, Oracle: 98, BurningRuin: 99, Courthouse: 184, BazaarUp: 190, GranaryUp: 191, Sphinx: 210,
-  Zoo: 226, TempleFirst: 65, TempleLast: 69,
+  Zoo: 226, TempleFirst: 65, TempleLast: 69, FestivalSquare: 209,
 });
 
 /** Resource ids a bazaar column counts (Grain to GameMeat, ResourceIds.h). */
@@ -76,14 +76,28 @@ const DESIRABILITY_FLOOR = -10;
 export const COLUMN_GROUP = 372;
 /** Image groups of the overlay tiles (OverlayTiles.c enum). */
 export const TileGroup = Object.freeze({
-  meadow: 507, problem: 517, desirability: 554, desirabilityHouse: 555, levelShades: 542,
+  meadow: 507, problem: 517, desirability: 554, desirabilityHouse: 555, levelShades: 542, waterTile: 556, waterHouse: 557,
 });
 /** Offset of the house problem pictures after the building ones (OverlayTiles.c, GroupProblem + 4). */
 const HOUSE_PROBLEM_OFFSET = 4;
 /** Column sprite offset from the column picture base (OverlayColumnDraw: the cap is two pictures on). */
 const CAP_OFFSET = 2;
 /** Terrain flags of the tile rules (TerrainFlag, as the renderer reads them). */
-const TILE_FLAG = Object.freeze({ building: 8, garden: 32, road: 64, canal: 256 });
+const TILE_FLAG = Object.freeze({
+  tree: 1, rock: 2, water: 4, building: 8, shrub: 16, garden: 32, road: 64, groundwater: 128, canal: 256, elevation: 512,
+  accessRamp: 1024, rubble: 4096, wellAccess: 8192, wall: 16384, marshland: 262144, oreRock: 1048576,
+  secondOreRock: 2097152, dune: 33554432, deepWater: 67108864, monumentRock: 536870912, monumentFloor: 1 << 30,
+});
+/** What a road or canal has to go around (TerrainMaskObstacle): rock of any kind and the blocking ground bits. */
+const OBSTACLE_MASK = TILE_FLAG.rock | TILE_FLAG.oreRock | TILE_FLAG.secondOreRock | TILE_FLAG.monumentRock | TILE_FLAG.tree
+  | TILE_FLAG.water | TILE_FLAG.shrub | TILE_FLAG.garden | TILE_FLAG.elevation | TILE_FLAG.rubble | TILE_FLAG.marshland
+  | TILE_FLAG.dune | TILE_FLAG.deepWater;
+/** Terrain bits the water ground tile reads (TerrainMaskGroundwaterWellAccess). */
+const WATER_BITS = TILE_FLAG.groundwater | TILE_FLAG.wellAccess;
+/** Mask of the meadow variants a wall tile picks from the random grid. */
+const MEADOW_VARIANTS_MASK = 7;
+/** Buildings the water overlay shows as they are (overlay building list of the water overlay): well and water supply. */
+const WATER_SHOWN_TYPES = new Set([92, 180]);
 /** Grid footprint mask: the low nibble holds the part of a multi-tile building (CityGround.c). */
 const FOOTPRINT_MASK = 15;
 /** Royal tombs and Abu Simbel keep their own image under every overlay (CityGround.c SpecialBuilding). */
@@ -449,7 +463,8 @@ function goodsTile(renderer, pair, terrain, building) {
  * @returns {number | null} runtime image id to draw instead of the tile's own image, or null
  */
 export function overlayTileImage(renderer, state, overlayId, gridOffset) {
-  if (overlayId === OVERLAYS.None || overlayId === OVERLAYS.Water || overlayId === OVERLAYS.HideCliffs) return null;
+  if (overlayId === OVERLAYS.None || overlayId === OVERLAYS.HideCliffs) return null;
+  if (overlayId === OVERLAYS.Water) return waterTileImage(renderer, state, gridOffset);
   const terrain = renderer.terrain?.[gridOffset] ?? 0;
   const buildingId = renderer.buildingIds?.[gridOffset] ?? 0;
   const building = buildingId > 0 ? state?.buildings?.[buildingId] : undefined;
@@ -471,9 +486,79 @@ export function overlayTileImage(renderer, state, overlayId, gridOffset) {
     return base === null ? null : base + level;
   }
   if ((terrain & TILE_FLAG.building) === 0 || (terrain & (TILE_FLAG.road | TILE_FLAG.canal)) !== 0) return null;
+  return buildingProblemImage(renderer, building, gridOffset);
+}
+
+/**
+ * Flat problem picture of a building tile (OverlayDrawBuildingProblems without the multi-tile edges).
+ * @param {Object} renderer city renderer (groupRuntimeId, footprints)
+ * @param {Object | undefined} building building of the tile
+ * @param {number} gridOffset grid index of the tile
+ * @returns {number | null} runtime image id, or null to keep the normal tile
+ */
+function buildingProblemImage(renderer, building, gridOffset) {
   if (building === undefined || ((renderer.footprints?.[gridOffset] ?? 0) & FOOTPRINT_MASK) !== 0) return null;
+  // The festival square, and a booth, bandstand or pavilion on garden or road ground, keep their own picture.
+  if (building.buildingType === OverlayBuildingType.FestivalSquare) return null;
+  const venue = building.buildingType === OverlayBuildingType.Booth || building.buildingType === OverlayBuildingType.Bandstand
+    || building.buildingType === OverlayBuildingType.Pavilion;
+  if (venue && ((renderer.terrain?.[gridOffset] ?? 0) & (TILE_FLAG.garden | TILE_FLAG.road)) !== 0) return null;
   const base = renderer.groupRuntimeId?.(TileGroup.problem) ?? null;
   return base === null ? null : base + (building.houseSize !== 0 ? HOUSE_PROBLEM_OFFSET : 0);
+}
+
+/**
+ * Water overlay picture of a ground tile (OverlayDrawWaterGround): the ground tile by its groundwater and well
+ * access, the water picture of a building the overlay does not show, the meadow of a wall, and the normal tile
+ * (null) for obstacles.
+ * @param {Object} renderer city renderer (terrain, random, groupRuntimeId)
+ * @param {Object} state city state (buildings)
+ * @param {number} gridOffset grid index of the tile
+ * @returns {number | null} runtime image id, or null to keep the normal tile
+ */
+function waterTileImage(renderer, state, gridOffset) {
+  const terrain = renderer.terrain?.[gridOffset] ?? 0;
+  const buildingId = renderer.buildingIds?.[gridOffset] ?? 0;
+  const building = buildingId > 0 ? state?.buildings?.[buildingId] : undefined;
+  const shown = building !== undefined && WATER_SHOWN_TYPES.has(building.buildingType);
+  if ((terrain & (OBSTACLE_MASK | TILE_FLAG.road | TILE_FLAG.canal | TILE_FLAG.accessRamp)) !== 0) {
+    if ((terrain & TILE_FLAG.building) === 0 || shown) return null;
+    return buildingProblemImage(renderer, building, gridOffset);
+  }
+  if ((terrain & TILE_FLAG.monumentFloor) !== 0) return waterBuildingImage(renderer, building, terrain, terrain);
+  if ((terrain & TILE_FLAG.wall) !== 0) {
+    const meadow = renderer.groupRuntimeId?.(TileGroup.meadow) ?? null;
+    return meadow === null ? null : meadow + ((renderer.random?.[gridOffset] ?? 0) & MEADOW_VARIANTS_MASK);
+  }
+  if ((terrain & TILE_FLAG.building) !== 0) {
+    if (shown) return null;
+    return waterBuildingImage(renderer, building, terrain & WATER_BITS, terrain & WATER_BITS);
+  }
+  const base = renderer.groupRuntimeId?.(TileGroup.waterTile) ?? null;
+  if (base === null) return null;
+  if ((terrain & TILE_FLAG.wellAccess) !== 0) return base + 2;
+  return (terrain & WATER_BITS) === TILE_FLAG.groundwater ? base + 1 : base;
+}
+
+/**
+ * Water picture of a building tile (DrawWaterHouseTiles): a house with water service keeps its problem picture,
+ * every other building tile shows the water tile (or house tile) by well access and groundwater.
+ * @param {Object} renderer city renderer
+ * @param {Object | undefined} building building of the tile
+ * @param {number} highBits terrain bits tested for well access
+ * @param {number} compareBits terrain bits compared with groundwater alone
+ * @returns {number | null} runtime image id, or null
+ */
+function waterBuildingImage(renderer, building, highBits, compareBits) {
+  const house = building !== undefined && building.houseSize !== 0;
+  if (house && building.houseWaterService !== 0) {
+    const problem = renderer.groupRuntimeId?.(TileGroup.problem) ?? null;
+    return problem === null ? null : problem + HOUSE_PROBLEM_OFFSET;
+  }
+  const base = renderer.groupRuntimeId?.(house ? TileGroup.waterHouse : TileGroup.waterTile) ?? null;
+  if (base === null) return null;
+  if ((highBits & TILE_FLAG.wellAccess) !== 0) return base + 2;
+  return compareBits === TILE_FLAG.groundwater ? base + 1 : base;
 }
 
 /**

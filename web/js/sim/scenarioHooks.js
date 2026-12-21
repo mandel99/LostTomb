@@ -8,9 +8,9 @@
  * Gifts from the Pharaoh run in giftEvents.js; the trade routes (open, city, limits, status) read the empire data
  * (state.empire, empire.js) and the status rules of empireTrade.js.
  * The locust, frog and hailstorm events run the native effects (startLocusts, frogPlague, hailstorm). Not ported yet,
- * and so left undefined (events.js then does nothing): the city status change, the destruction of the first building of
- * a kind (EventsDestroyFirst, CityDestroyFirstOfType), the river of blood (CityHealthSweep), the crime wave
- * (CriminalsSpawnWorst), the mummies (the effect spawn of the god effects) and the trader cooldowns.
+ * and so left undefined (events.js then does nothing):
+ * the mummies (the effect spawn of the god effects and the mummy walker are not ported). The destruction of the
+ * first building of a kind, the river of blood, the crime wave and the city status change are in scenarioEffects.js.
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
@@ -21,6 +21,7 @@ import { chainFollowup, isChainTarget, scheduleFollowup } from "./eventFollowup.
 import { processRequest } from "./requests.js";
 import { startLocusts } from "./locusts.js";
 import { frogPlague, hailstorm } from "./godCurses.js";
+import { bloodRiver, crimeWave, destroyFirstBuilding } from "./scenarioEffects.js";
 
 /** Health range of the city rating (percent). */
 const HEALTH_MIN = 0;
@@ -96,8 +97,8 @@ export function routeLimitsOf(rowsOf) {
 /**
  * Builds the trade sub-state of the scenario events: the price table, the trade limits and the route hooks of the
  * empire (state.empire, read when a hook runs). A route is open when its city is open; a demand change on a closed
- * route changes the limit without a popup. Trader cooldowns and the city counts of sea and land trade are not ported,
- * so no trader is counted.
+ * route changes the limit without a popup. The city counts and trader cooldowns are the fields of the city record
+ * (seaTradeCities, landTradeCities, seaTraderCooldown, landTraderCooldown) that the trader spawn keeps.
  * @param {{data: Uint8Array}|undefined} priceSection the resourcePrices section
  * @param {Object} [state] city state that holds the empire data and the city trade statuses
  * @returns {Object} the trade state read by events.js (prices, resourceCount, routeLimits and route hooks)
@@ -114,8 +115,12 @@ export function createEventTrade(priceSection, state = null) {
     statusUpdate: (resource) => {
       if (state?.empire && state.city) clearUnavailableTradeStatus(state, resource);
     },
-    cityCount: () => 0,
-    setTraderCooldown: () => {},
+    cityCount: (sea) => (sea ? state?.city?.seaTradeCities : state?.city?.landTradeCities) ?? 0,
+    setTraderCooldown: (sea, months) => {
+      if (!state?.city) return;
+      if (sea) state.city.seaTraderCooldown = months;
+      else state.city.landTraderCooldown = months;
+    },
   };
 }
 
@@ -138,6 +143,18 @@ export function createEventHooks() {
     /** Locust plague event (CheatLocusts, CityLocustsStart). */
     locusts(st) {
       startLocusts(st);
+    },
+    /** First gold mine or clay pit in use turns to rubble (EventsDestroyFirst, CityDestroyFirstOfType). */
+    destroyFirstBuilding(st, kind) {
+      return destroyFirstBuilding(st, kind);
+    },
+    /** River of blood (CheatHealthSweep, CityHealthSweep). */
+    bloodRiver(st, rate) {
+      bloodRiver(st, rate);
+    },
+    /** Crime wave (CheatCriminals, CriminalsSpawnWorst). */
+    crimeWave(st, count) {
+      crimeWave(st, count);
     },
     /** Frog plague event (CheatFrogs, FrogPlague of the god effects). */
     frogPlague(st, strength) {

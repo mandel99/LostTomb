@@ -1,7 +1,8 @@
 /**
  * Work camp laborer spawning: a camp with its laborer share spawns one laborer each time its delay counter passes the
  * band delay, up to four laborers at once. Original owner: game/building/WorkCamp.c (WorkCampSpawnLaborers).
- * The floodplain citizen walker (WorkCampSpawnFloodplainWalker) is not ported here.
+ * The labor seeker of a camp (WorkCampSpawnFloodplainWalker) is spawnFloodplainWalker of walkerSpawn.js; the camp spawn
+ * loop that calls it is not in this module.
  */
 
 /** Most laborers one work camp keeps assigned at once (native MaxLaborers). */

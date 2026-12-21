@@ -245,6 +245,9 @@ export const CityField = Object.freeze({
   resourcePermissions: { offset: 10422, type: ValueType.I16, count: 36 },
   resourceStockpiled: { offset: 10888, type: ValueType.I32, count: 36 },
   resourcesStored: { offset: 18672, type: ValueType.U32, count: 36 },
+  /* Known flags that keep a food or goods kind listed once it was seen (native foodKnown, resourceKnown). */
+  foodKnown: { offset: 10636, type: ValueType.U8, count: 9 },
+  resourceKnown: { offset: 10645, type: ValueType.U8, count: 36 },
   /* Warehouse space and workshop stock tables (cityPhasesB.js stepWarehouseStock and stepWorkshopStock). */
   storageSpace: { offset: 18528, type: ValueType.U32, count: 36 },
   workshopStock: { offset: 15460, type: ValueType.I32, count: 40 },
@@ -357,6 +360,17 @@ export const BuildingField = Object.freeze({
   houseFood: { offset: 84, type: ValueType.I16, count: 8 },
   granaryFood: { offset: 86, type: ValueType.I16, count: 9 },
   granaryResourceStored: { offset: 86, type: ValueType.I16, count: 36 },
+  /* Bazaar stock: the market slots (resourceStock, from the same word as the granary stock), the word before them, the four
+   * luxury demand timers (pottery, jewelry, linen, beer) and the market slot the buyer fetches (building/BuildingRecord.h). */
+  resourceStock: { offset: 86, type: ValueType.I16, count: 36 },
+  stockSlotNone: { offset: 84, type: ValueType.I16 },
+  bazaarSupply: { offset: 158, type: ValueType.I16, count: 4 },
+  bazaarFetchSlot: { offset: 172, type: ValueType.U8 },
+  /* Second walker slot (static assert walkerId2 == 44), the second buyer or warehouseman slot (shipwrightBoatId == 182)
+   * and the second market trader slot (traderWalkerId == 180, the union of farmLaborerId). */
+  walkerId2: { offset: 44, type: ValueType.I16 },
+  shipwrightBoatId: { offset: 182, type: ValueType.I16 },
+  traderWalkerId: { offset: 180, type: ValueType.I16 },
   /* Granary road access, distance from the entry and the storage record of a granary. */
   hasRoadAccess: { offset: 68, type: ValueType.U8 },
   distanceFromEntry: { offset: 32, type: ValueType.I16 },
@@ -411,6 +425,15 @@ export const WalkerField = Object.freeze({
   destinationY: { offset: 38, type: ValueType.I16 },
   destinationGridOffset: { offset: 40, type: ValueType.I32 },
   actionState: { offset: 56, type: ValueType.U8 },
+  /* Source tile (static assert sourceX == 44) of the walkers. */
+  sourceX: { offset: 44, type: ValueType.I16 },
+  sourceY: { offset: 46, type: ValueType.I16 },
+  /* Bazaar buyer: sources visited, the market slots it fetches, the sources it stopped at and the amounts loaded
+   * (static asserts carriedGoods == 156, buyerAmounts == 188 of commerce/BuyerLoad.c and BuyerDispatch.c). */
+  buyerSourceCount: { offset: 147, type: ValueType.U8 },
+  carriedGoods: { offset: 156, type: ValueType.I32, count: 4 },
+  buyerSources: { offset: 172, type: ValueType.I32, count: 4 },
+  buyerAmounts: { offset: 188, type: ValueType.I32, count: 4 },
   /* Image and movement state (walker/WalkerRecord.h; the walker layer reads these native names). */
   animationFrame: { offset: 1, type: ValueType.U8 },
   imageId: { offset: 4, type: ValueType.I32 },
@@ -456,6 +479,22 @@ export const WalkerField = Object.freeze({
   targetedByWalkerId: { offset: 132, type: ValueType.I16 },
   createdSequence: { offset: 134, type: ValueType.I16 },
   targetWalkerCreatedSequence: { offset: 136, type: ValueType.I16 },
+  /* Monument travel of the stone masons, bricklayers and laborers on a pyramid (WalkerRecord monumentFromBuilding to
+   * monumentTravelLength share their bytes with the cross-country pair and target; monumentWalkMode is also pyramidWalkMode). */
+  monumentFromBuilding: { offset: 74, type: ValueType.I16 },
+  monumentFromPosition: { offset: 76, type: ValueType.I16 },
+  monumentToBuilding: { offset: 78, type: ValueType.I16 },
+  monumentToPosition: { offset: 80, type: ValueType.I16 },
+  monumentTravelProgress: { offset: 82, type: ValueType.I16 },
+  monumentTravelLength: { offset: 84, type: ValueType.I16 },
+  monumentWalkMode: { offset: 288, type: ValueType.I16 },
+  /* Ghost flag, partner walker, terrain use, carried stock index and retry count (WalkerRecord isGhost, leadingWalkerId,
+   * terrainUsage, carrierStockIndex and retryCount). */
+  isGhost: { offset: 101, type: ValueType.U8 },
+  leadingWalkerId: { offset: 104, type: ValueType.I16 },
+  terrainUsage: { offset: 114, type: ValueType.U8 },
+  carrierStockIndex: { offset: 122, type: ValueType.U8 },
+  retryCount: { offset: 340, type: ValueType.U8 },
 });
 
 /**

@@ -11,11 +11,12 @@ import { Minimap } from "../../render/minimap.js";
 import { createCityState } from "../../sim/cityState.js";
 import { advanceTick } from "../../sim/simulationTick.js";
 import { canPlace, clearLandArea, constructionTiles, placeBuilding, placeRoadLine, placeRoadTiles } from "../../sim/construction.js";
+import { backupConstruction } from "../../sim/undoArming.js";
 import { committedAnchors, dragPreview } from "../../sim/constructionDrag.js";
 import { canalImageBases } from "../../sim/canalRouting.js";
 import { placeWaterBridge } from "../../sim/waterBridges.js";
 import { isWallType, placeWallStrip } from "../../sim/wallPlacement.js";
-import { drawGhost, drawGhostCost } from "../../render/constructionGhost.js";
+import { loadGhostMask, drawGhost, drawGhostCost } from "../../render/constructionGhost.js";
 import { pyramidFootprintTiles, pyramidSpecOf } from "../../sim/pyramidPlacement.js";
 import { monumentLiftAt } from "../../render/monumentStages.js";
 import { drawMonumentStages } from "../../render/monumentDraw.js";
@@ -47,6 +48,7 @@ import { saveSettings } from "../../core/settings.js";
 import { buildCityChrome } from "../city/cityChrome.js";
 import { cityHintEntry } from "../city/cityHint.js";
 import { buildMenuRows, sidebarCategoryEnabled, BuildingType } from "../../sim/buildMenu.js";
+import { canProduceResource, canProducePotentially, supplyFromState } from "../../sim/resourceSupply.js";
 
 /** Loads the parsed game file for the given start parameters. */
 async function loadGameFile(gameFolder, { savePath, mapPath, missionIndex }) {
@@ -55,6 +57,9 @@ async function loadGameFile(gameFolder, { savePath, mapPath, missionIndex }) {
   const pak = parseMissionPak(await gameFolder.readBytes("mission1.pak"));
   return parseSaveGame(pak.getScenario(missionIndex));
 }
+
+/** Build categories that bypass the popup: housing, clear land and roads (CitySidebarBuildClick). */
+const DIRECT_CATEGORIES = new Set([1, 2, 3]);
 
 /** Next value of each setting a menu row switches (MenuCycleTooltips and the Menu*Toggle owners). */
 const SETTING_TOGGLES = Object.freeze({
@@ -309,13 +314,20 @@ export const cityScreen = {
       godStatus: info.godStatus,
       buildings: state.buildings,
       models: buildingCosts(context),
+      // The rows follow what the empire can produce or import now (EmpireCanProduceResource and the import gates).
+      empire: {
+        canProduce: (resource) => canProduceResource(supplyFromState(state), resource),
+        canProducePotentially: (resource) => canProducePotentially(supplyFromState(state), resource),
+        canImport: (resource) => supplyFromState(state).canImport(resource),
+      },
     };
     /** Opens the build popup of a category; a row with a submenu opens that one, others pick the building. */
     const openBuildMenu = (category) => {
       void this.chrome.setCategory(category);
       const rows = buildMenuRows(buildMenu, category);
-      // A category with a single building (housing, roads, clear land) starts it without a popup.
-      if (rows.length === 1 && (rows[0].submenu === null || rows[0].submenu === undefined)) return void construction.start(rows[0].type);
+      // Housing, clear land and roads start their first item without a popup (CitySidebarBuildClick); the other
+      // categories open the popup even with a single row.
+      if (DIRECT_CATEGORIES.has(category) && rows.length > 0 && (rows[0].submenu === null || rows[0].submenu === undefined)) return void construction.start(rows[0].type);
       this.chrome.openBuildPopup(rows, (row) => {
         if (row.submenu !== null && row.submenu !== undefined) openBuildMenu(row.submenu);
         else construction.start(row.type);
@@ -364,6 +376,8 @@ export const cityScreen = {
         if (!tile) return;
         if (construction.type === null) return void showBuildingInfo(tile);
         construction.hover(tile);
+        // Native ConstructionBegin: the undo backup runs at the first tile of a construction (a road's second tap commits).
+        if (!construction.roadStart) backupConstruction(state, construction.type);
         const models = buildMenu.models;
         if (construction.type === BuildingType.Road || construction.type === BuildingType.ClearLand) {
           // Roads and cleared areas run from the first tap to the second.
@@ -393,6 +407,7 @@ export const cityScreen = {
       drawing: () => construction.type !== null,
       /** Starts a drag at `tile`, the tile where the button or finger went down. */
       dragStart: (tile) => {
+        if (construction.type !== null) backupConstruction(state, construction.type);
         construction.roadStart = null;
         construction.dragFrom = tile ?? null;
         construction.dragTo = tile ?? null;
@@ -519,6 +534,7 @@ export const cityScreen = {
     state.lifecycleContext = { ...context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) };
     this.minimap = new Minimap(this.chrome.minimap, this.map);
     this.minimap.attach(context, state.buildings, () => this.redraw?.());
+    loadGhostMask(context).then(() => this.redraw?.());
     this.redraw = startMapView(canvas, this.map, this.minimap, controller.signal, construction);
     // "Go to site of event" in a message dialog centres the view on the event tile.
     context.goToTile = (tile) => { this.map.setCamera(tile.x, tile.y); this.redraw(); };
@@ -549,9 +565,18 @@ export const cityScreen = {
       if (name === "victory" || name === "defeat") void handleOutcome(context, name, data, outcomeActions);
     };
     let lastTick = performance.now();
+    // The P key toggles the pause of the city window (WM_CHAR in WindowProcedureKeys.c); a paused game runs no tick
+    // and shows the "Game paused" banner. A dialog stands for another window and leaves the key alone.
+    state.gamePaused = false;
+    addEventListener("keydown", (event) => {
+      if ((event.key !== "p" && event.key !== "P") || event.ctrlKey || event.altKey || event.metaKey || event.repeat) return;
+      if (document.querySelector("dialog[open]") || event.target?.closest?.("input, textarea")) return;
+      state.gamePaused = !state.gamePaused;
+      this.chrome.setPaused(state.gamePaused);
+    }, { signal: controller.signal });
     const step = (now) => {
       if (controller.signal.aborted) return;
-      if (document.querySelector("dialog[open]")) lastTick = now;
+      if (document.querySelector("dialog[open]") || state.gamePaused) lastTick = now;
       else if (isTickDue({ lastTickMs: lastTick, nowMs: now, gameSpeed: context.settings?.gameSpeed ?? 100 })) {
         lastTick = now;
         advanceTick(state);

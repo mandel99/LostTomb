@@ -21,8 +21,6 @@ const DIAMOND_ROWS = 30;
 import {
   MAP_SIDE,
   Orientation,
-  cameraPlacingTile,
-  tileFromProjectedCell,
   DIAMOND_LEFT,
   DIAMOND_TOP,
   FOOTPRINT_CODE_MASK,
@@ -38,7 +36,7 @@ import {
   unrotateTile,
   visibleDiagonalRange,
 } from "./cityGeometry.js";
-import { clampCamera, settleCamera, terrainOnMap, viewBounds } from "./cameraBounds.js";
+import { cameraForCorner, clampCamera, settleCamera, terrainOnMap, viewBounds } from "./cameraBounds.js";
 
 /** Number of tiles in one city grid. */
 const CELL_COUNT = MAP_SIDE * MAP_SIDE;
@@ -402,8 +400,8 @@ export class CityRenderer {
    */
   #applySavedCamera() {
     if (!this.pendingCell) return;
+    // The saved corner stays in force until the camera is moved, so a canvas resize keeps the saved view.
     this.camera = this.#clampedCamera(this.#savedCamera(this.pendingCell.row, this.pendingCell.column));
-    this.pendingCell = null;
   }
 
   /**
@@ -415,10 +413,8 @@ export class CityRenderer {
    * @returns {{x: number, y: number}} camera in map tiles, the map centre when the cell is not on the map
    */
   #savedCamera(cellRow, cellColumn) {
-    const tile = tileFromProjectedCell(cellRow, cellColumn, this.orientation);
-    if (!tile) return { x: MAP_SIDE / 2, y: MAP_SIDE / 2 };
     const { width, height } = this.#size();
-    return cameraPlacingTile(tile, DIAMOND_LEFT - width / 2, DIAMOND_TOP - height / 2, this.orientation);
+    return cameraForCorner(cellRow, cellColumn, this.orientation, width, height);
   }
 
   /**
@@ -428,6 +424,7 @@ export class CityRenderer {
    * @returns {void}
    */
   setCamera(x, y) {
+    this.pendingCell = null;
     this.camera = this.#clampedCamera({ x, y });
   }
 
@@ -439,6 +436,7 @@ export class CityRenderer {
    * @returns {void}
    */
   scrollBy(dx, dy) {
+    this.pendingCell = null;
     const move = scrollToTiles(dx, dy, this.orientation);
     this.camera = this.#clampedCamera({ x: this.camera.x + move.x, y: this.camera.y + move.y });
   }
@@ -461,6 +459,7 @@ export class CityRenderer {
    */
   settleView() {
     if (!this.terrain) return;
+    this.pendingCell = null;
     const { width, height } = this.#size();
     this.camera = settleCamera(this.camera, this.orientation, this.#viewBounds(), width, height, this.viewport);
   }

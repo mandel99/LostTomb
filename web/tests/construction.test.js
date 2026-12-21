@@ -105,7 +105,7 @@ test("placeBuilding stops at the credit limit and when no record is free", () =>
   const broke = placeBuilding(grids, emptyState(-5000), BuildingType.HouseCrudeHut, 40, 41, MODELS);
   assert.equal(broke.reason, PlacementReason.outOfCredit);
   const full = emptyState(1000);
-  full.buildings = [{ id: 0, state: 0 }];
+  full.buildings = Array.from({ length: 4000 }, (_, id) => ({ id, state: id === 0 ? 0 : 1 }));
   assert.equal(placeBuilding(emptyGrids(), full, BuildingType.HouseCrudeHut, 40, 41, MODELS).reason, PlacementReason.noFreeRecord);
 });
 

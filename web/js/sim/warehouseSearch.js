@@ -8,10 +8,10 @@
  *
  * The yard parts are read through the part links of storage.js (nextPartBuildingId) and their goods kind through
  * resourceId, the field storage.js writes; the native record keeps the kind in subtype. The granary sources of the
- * search are in findYardSource, and the goods kinds ranked are every storable resource: the native list comes from the
- * empire's availability (resourceSupply.js determineAvailable), which the web cannot feed yet: state.allowedBuildings
- * and state.giftResources are never filled and the save's known flags are not read, so a rebuilt list would drop kinds
- * the native list holds.
+ * search are in findYardSource. The goods kinds ranked are the native lists of CityResourceDetermineAvailable
+ * (resourceSupply.js determineAvailable): the goods the empire can produce, import or receive by events, or that the
+ * player knows, for a yard, and the foods for a granary. The list is rebuilt at each ranking here; when the native
+ * rebuilds it is not read from the C source.
  *
  * Read from the city state: buildings (state, buildingType, x, y, roadAccessX, roadAccessY, roadNetworkId,
  * distanceFromEntry, resourceId, storedAmount, nextPartBuildingId, storageId, resourceStock), storages
@@ -20,6 +20,7 @@
 import { BuildingState } from "./cityState.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { buildingOf, storageRecordOf, STORAGE_POLICY_GET } from "./storage.js";
+import { determineAvailable, supplyFromState } from "./resourceSupply.js";
 
 /** Parts of a storage yard after its root that the native walks (StorageFindSource, StorageWithdraw). */
 const YARD_PARTS = 8;
@@ -31,9 +32,6 @@ const WITHDRAW_PART_LIMIT = 401;
 const PICKUP_LIGHT = 400;
 /** Pick-up amount of a heavy cart load, or of weapons and chariots (native PickupAmount). */
 const PICKUP_HEAVY = 100;
-/** First goods kind of the yard list (native Grain) and the first id past the storable goods (ResourceStorableEnd). */
-const YARD_RESOURCE_FIRST = ResourceId.Grain;
-const YARD_RESOURCE_END = 36;
 /** Walker route state that means the route finished (native RouteFinished, WarehousemanLive.c). */
 export const ROUTE_FINISHED = 9;
 /** Goods kinds that take a heavy cart (native HeavyCart). */
@@ -180,10 +178,16 @@ export function rankYardGathering(state, homeId) {
   const home = buildingOf(state, homeId);
   const record = storageRecordOf(state, home);
   if (!home || !record?.resourceState) return { first: 0, second: 0 };
+  state.city ??= {};
+  state.city.resourceKnown ??= [];
+  state.city.foodKnown ??= [];
+  const available = determineAvailable(supplyFromState(state), state.city);
+  const isGranary = home.buildingType === BuildingType.Granary || home.buildingType === BuildingType.GranaryUp;
+  const kinds = isGranary ? available.foods : available.resources;
   const values = new Map();
   let percent = 100;
   let gather = false;
-  for (let r = YARD_RESOURCE_FIRST; r < YARD_RESOURCE_END; r += 1) {
+  for (const r of kinds) {
     values.set(r, 100);
     if (record.resourceState[r] !== STORAGE_POLICY_GET) continue;
     gather = true;
@@ -202,7 +206,7 @@ export function rankYardGathering(state, homeId) {
   let secondSource = 0;
   let firstPercent = 100;
   let secondPercent = 100;
-  for (let r = YARD_RESOURCE_FIRST; r < YARD_RESOURCE_END; r += 1) {
+  for (const r of kinds) {
     if (stockpiledOf(state, r) !== 0) continue;
     const source = findYardSource(state, homeId, r);
     if (source === 0) continue;
@@ -374,4 +378,85 @@ export function withdrawFromYardChain(state, buildingId, resource, amount) {
     }
   } while (more);
   return remaining;
+}
+
+/** Distance bound of the getter source search (native bestDistance start) and the stock under which the distance doubles. */
+const GETTER_FAR_DISTANCE = 10000;
+const GETTER_NEAR_STOCK = 400;
+/** Most food a getter granary takes in one trip (native GranaryTakeFoodLive limit). */
+const TAKE_FOOD_LIMIT = 800;
+/** Last food kind the getter granary policies read (native loop r <= 8). */
+const GETTER_FOOD_LAST = 8;
+
+/**
+ * Finds the granary that holds the most food a getter granary wants (native GranaryGettingSourceLive): the granaries of the
+ * last granary supply list on the getter's road network that hold some food the getter gets and the source does not get;
+ * under 401 units the distance counts double. The native passes the getter's road x as both of its coordinates of the
+ * distance. The result tile is the source granary's road access.
+ * @param {Object} state city state with buildings, storages and granarySupply (food.js calculateGranarySupply)
+ * @param {number} getterId building id of the getter granary
+ * @param {{x: number, y: number}} result result pair, written with the source's road access tile
+ * @returns {number} the source granary id, or 0 when none holds food for the getter
+ */
+export function granaryGettingSource(state, getterId, result) {
+  const getter = buildingOf(state, getterId);
+  const wanted = storageRecordOf(state, getter)?.resourceState ?? [];
+  let count = 0;
+  for (let r = 1; r <= GETTER_FOOD_LAST; r += 1) if (wanted[r] === STORAGE_POLICY_GET) count += 1;
+  if (!getter || count <= 0) return 0;
+  const supply = state.granarySupply;
+  let best = 0;
+  let bestDistance = GETTER_FAR_DISTANCE;
+  for (let i = 0; i < (supply?.candidateCount ?? 0); i += 1) {
+    const id = supply.candidateIds[i];
+    const source = buildingOf(state, id);
+    if (!source || source.roadNetworkId !== getter.roadNetworkId) continue;
+    const held = storageRecordOf(state, source)?.resourceState ?? [];
+    let stock = 0;
+    for (let r = 1; r <= GETTER_FOOD_LAST; r += 1) {
+      if (wanted[r] === STORAGE_POLICY_GET && held[r] !== STORAGE_POLICY_GET) stock += source.granaryResourceStored?.[r] ?? 0;
+    }
+    if (stock <= 0) continue;
+    let distance = mapDistanceWithPenalty(source.roadAccessX, source.roadAccessY, getter.roadAccessX, getter.roadAccessX,
+      getter.distanceFromEntry ?? 0, source.distanceFromEntry ?? 0);
+    if (stock <= GETTER_NEAR_STOCK) distance += distance;
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = id;
+    }
+  }
+  const chosen = buildingOf(state, best);
+  result.x = chosen?.roadAccessX ?? 0;
+  result.y = chosen?.roadAccessY ?? 0;
+  return best;
+}
+
+/**
+ * Takes the food a getter granary wants most from a source granary (native GranaryTakeFoodLive): the food kind with the
+ * largest stock among the kinds the getter gets and the source does not get, at most 800 and the getter's free space
+ * (its stock slot 0), removed from the source.
+ * @param {Object} state city state
+ * @param {number} getterId building id of the getter granary
+ * @param {number} sourceId building id of the source granary
+ * @returns {{amount: number, food: number}} the amount taken and its food kind (0 when nothing)
+ */
+export function granaryTakeFood(state, getterId, sourceId) {
+  const getter = buildingOf(state, getterId);
+  const source = buildingOf(state, sourceId);
+  const wanted = storageRecordOf(state, getter)?.resourceState ?? [];
+  const held = storageRecordOf(state, source)?.resourceState ?? [];
+  let best = 0;
+  let food = 0;
+  for (let r = 1; r <= GETTER_FOOD_LAST; r += 1) {
+    if (wanted[r] !== STORAGE_POLICY_GET || held[r] === STORAGE_POLICY_GET) continue;
+    if ((source?.granaryResourceStored?.[r] ?? 0) > best) {
+      best = source.granaryResourceStored[r];
+      food = r;
+    }
+  }
+  if (best > TAKE_FOOD_LIMIT) best = TAKE_FOOD_LIMIT;
+  const space = getter?.granaryResourceStored?.[0] ?? 0;
+  if (best > space) best = space;
+  granaryRemoveResource(state, source, food, best);
+  return { amount: best, food };
 }

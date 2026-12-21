@@ -9,7 +9,7 @@
  * - The walker does not travel to its part: a claimed part is worked from where the walker stands.
  * - A guild spawns only while a pyramid still has blocks to lay; the native spawners (GuildSpawners.c) have no such
  *   gate, the walker's own update ends its work, which is not ported.
- * - The floodplain walker of a guild with few houses covered (spawnFloodplainWalker) is not ported.
+ * - The labor seeker of a guild (spawnFloodplainWalker) is kept only while the guild loop runs, i.e. while pyramid work remains.
  * - The carpenter (GuildSpawnMonumentWorker) and the tomb artisan are not spawned here.
  * - A mason with no free part waits idle instead of failing, so a guild does not spawn and drop walkers each tick.
  *
@@ -19,7 +19,7 @@ import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { pyramidPartCount } from "./pyramidPlacement.js";
 import { claimPyramidWorkPart, tickPyramidWork, PyramidPartField, PyramidWorkPhase } from "./pyramidCrew.js";
-import { spawnAtRoad, laborShare } from "./walkerSpawn.js";
+import { spawnAtRoad, laborShare, roadAccessChecked } from "./walkerSpawn.js";
 import { registerWalkerUpdate } from "./walkers.js";
 import { consumeSiteStone, pyramidSiteOf, stepPyramidStoneSleds, STONE_PER_BLOCK } from "./pyramidStoneSleds.js";
 import { stepPyramidPreparation } from "./pyramidPrep.js";
@@ -51,15 +51,20 @@ const GUILD_WALKERS = new Map([
   [BuildingType.StonemasonsGuild, MasonWalkerType.stoneMason],
 ]);
 
+/** Houses-covered limit under which a guild keeps its labor seeker (native AllowedWalkers 50). */
+const GUILD_FLOODPLAIN_LIMIT = 50;
+
 /**
  * Walkers a guild may keep at once from its laborer share (native AllowedWalkers, without the minimum-one quirk of the
- * carpenter): a guild with no house covered shows the problem flag.
+ * carpenter): a guild with no house covered shows the problem flag, and one without road access allows none; a guild
+ * with few houses covered keeps its labor seeker (spawnFloodplainWalker).
  * @param {Object} state city state with laborConfig
  * @param {Object} guild guild building record
  * @returns {number} 0 to 4 walkers
  */
 function allowedGuildWalkers(state, guild) {
   if ((guild.housesCovered ?? 0) < 1) guild.problemFlag = GUILD_NO_HOUSES_PROBLEM;
+  if (!roadAccessChecked(state, guild, GUILD_FLOODPLAIN_LIMIT)) return 0;
   const percent = laborShare(state, guild);
   return GUILD_WALKER_BANDS.find((band) => percent >= band.percent)?.walkers ?? 0;
 }

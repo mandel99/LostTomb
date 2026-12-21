@@ -3,10 +3,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  findWarshipEnemy, updateWarship, updateTransportShip, unloadTransportPassengers, WarshipAction,
+  assignDock, findWarshipEnemy, updateWarship, updateTransportShip, unloadTransportPassengers, WarshipAction,
   TransportShipAction, WARSHIP_TYPE, TRANSPORT_SHIP_TYPE,
 } from "../js/sim/warships.js";
 import { WalkerState, BuildingState } from "../js/sim/cityState.js";
+import { BuildingType } from "../js/sim/buildMenu.js";
 import { SHIP_IMAGE_GROUPS } from "../js/sim/walkerImages.js";
 import { MAP_SIDE } from "../js/render/cityGeometry.js";
 import { waterTileNextTo } from "../js/sim/ferryLanding.js";
@@ -151,4 +152,27 @@ test("a warship draws the carpenter groups that the native host binds, and a tra
   });
   updateTransportShip(state, state.walkers[dying]);
   assert.ok(state.walkers[dying].imageId >= bases[703] && state.walkers[dying].imageId < bases[703] + 8);
+});
+
+test("a damaged warship sails to the best shipyard and joins its queue on arrival", () => {
+  const state = makeState();
+  state.buildings[2] = { id: 2, x: 20, y: 20, size: 3, buildingType: BuildingType.Shipwright, state: BuildingState.InUse, numWorkers: 5, repairQueueId: 1 };
+  state.shipOrders = [{ rank: 0 }, { rank: 1 }];
+  const ship = placeShip(state, 1, WARSHIP_TYPE, 9, 9, { buildingId: 1, hitPoints: 10, maximumHitPoints: 100, previousDirection: 3 });
+  assignDock(state, state.walkers[ship], WarshipAction.returningToDock);
+  assert.equal(state.walkers[ship].actionState, WarshipAction.returningToDock);
+  assert.equal(state.walkers[ship].entertainmentBuildingId, 2);
+  Object.assign(state.walkers[ship], {
+    x: state.walkers[ship].destinationX, y: state.walkers[ship].destinationY, direction: 8,
+  });
+  updateWarship(state, state.walkers[ship]);
+  assert.equal(state.walkers[ship].actionState, WarshipAction.docked);
+  assert.deepEqual(state.shipQueues[1], [ship]);
+});
+
+test("without a shipyard the damaged ship waits at its wharf", () => {
+  const state = makeState();
+  const ship = placeShip(state, 1, WARSHIP_TYPE, 9, 9, { buildingId: 1, actionState: WarshipAction.sailing });
+  assignDock(state, state.walkers[ship], WarshipAction.returningToDock);
+  assert.equal(state.walkers[ship].actionState, WarshipAction.waitingAtWharf);
 });

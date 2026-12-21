@@ -46,11 +46,14 @@ test("a new house takes the reserved id of the city record", () => {
   assert.equal(state.buildings[1].serialNumber, 5);
 });
 
-test("initNewGameAllocation starts the serial at zero", () => {
-  const state = { allocation: { nextSerial: 9 }, highestBuildingId: 12 };
+test("initNewGameAllocation clears the records, the serial and the highest id ever, not the highest id", () => {
+  const state = { allocation: { nextSerial: 9 }, highestBuildingId: 12, highestBuildingEver: 20, buildings: [{ id: 1, state: 1 }] };
   initNewGameAllocation(state);
   assert.deepEqual(state.allocation, { nextSerial: 0 });
-  assert.equal(state.highestBuildingId, 0);
+  assert.equal(state.highestBuildingEver, 0);
+  assert.equal(state.highestBuildingId, 12);
+  assert.equal(state.buildings.length, 4000);
+  assert.equal(state.buildings[1].state, BuildingState.Unused);
 });
 
 test("a full record table posts the data-limit warning", () => {

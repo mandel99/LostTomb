@@ -499,6 +499,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   state.imageGroupBases = imageGroupBasesOf(groupBase);
   /* Scenario events of the save (records with named fields), the price table and the event and victory hooks. */
   state.scenarioEvents = sections.events ? decodeScenarioEvents(sections.events) : [];
+  /* Scenario building permissions by AllowedBuilding slot (the native allowedBuildings table of the scenario). */
+  state.allowedBuildings = info?.allowedBuildingSlots ?? [];
   state.trade = createEventTrade(sections.resourcePrices, state);
   state.eventHooks = createEventHooks();
   /* Reason phrase table of the outcomes (auto reason phrases.txt, eventReasonPhrases.js). */

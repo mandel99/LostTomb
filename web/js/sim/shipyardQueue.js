@@ -7,8 +7,8 @@
  * The order record of a slot, state.shipOrders[slot] = {rank}, gives the rank of the shipyard for the ships; a shipyard
  * without a slot has no rank (-1).
  *
- * Not ported: the debug message of a full queue (the native outputDebug), and ShipFindBestDock, which chooses a dock for a
- * ship from these ranks.
+ * Ships choose a shipyard from these ranks (shipFindBestDock) and join its queue (enqueueShip, state.shipQueues).
+ * Not ported: the debug message of a full queue (the native outputDebug).
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
@@ -85,3 +85,51 @@ export function dockOrderRank(state, buildingId) {
     || !building.repairQueueId) return -1;
   return state.shipOrders?.[building.repairQueueId]?.rank ?? 0;
 }
+
+/**
+ * Chooses the shipyard a ship sails to for repair (native ShipFindBestDock): among the in-use, staffed shipyards that hold
+ * a rank, the lowest rank wins and the squared tile distance to the ship breaks ties. The native comparison is made on
+ * signed 32-bit values; the starting bounds are rank 200 and distance 100000.
+ * @param {Object} state city state with buildings and shipOrders
+ * @param {Object} walker the ship
+ * @returns {number} the shipyard building id, 0 when none qualifies
+ */
+export function shipFindBestDock(state, walker) {
+  let bestId = 0;
+  let bestRank = 200;
+  let bestDistance = 100000;
+  for (let id = 1; id < state.buildings.length; id += 1) {
+    const building = state.buildings[id];
+    const rank = dockOrderRank(state, id);
+    if (!building || building.state !== BuildingState.InUse || building.buildingType !== BuildingType.Shipwright
+      || !building.numWorkers || rank < 0 || rank > bestRank) continue;
+    const dx = building.x - walker.x;
+    const dy = building.y - walker.y;
+    const distance = (dx * dx + dy * dy) | 0;
+    if (rank < bestRank || distance < bestDistance) {
+      bestId = id;
+      bestRank = rank;
+      bestDistance = distance;
+    }
+  }
+  return bestId;
+}
+
+/**
+ * Puts a ship into the queue of a shipyard (native WalkerEnqueueForBuilding): a shipyard without a queue slot and a dying
+ * ship are not queued. The queue is state.shipQueues[repairQueueId], the walker ids in arrival order.
+ * @param {Object} state city state with buildings
+ * @param {Object} walker the ship
+ * @param {number} buildingId shipyard building id
+ * @returns {boolean} true when the ship was queued
+ */
+export function enqueueShip(state, walker, buildingId) {
+  const queueId = state.buildings[buildingId]?.repairQueueId ?? 0;
+  if (!queueId || walker.actionState === DYING_ACTION) return false;
+  state.shipQueues ??= [];
+  (state.shipQueues[queueId] ??= []).push(walker.id);
+  return true;
+}
+
+/** Walker action state of a dying walker (native WalkerActionDying). */
+const DYING_ACTION = 4;

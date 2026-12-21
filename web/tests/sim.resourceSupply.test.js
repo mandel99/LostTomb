@@ -87,3 +87,13 @@ test("the supply view of a state reads the open trading city for the import gate
   assert.equal(view.canImport(ResourceId.Gold), false);
   assert.equal(canProduceResource(view, ResourceId.Pottery), true);
 });
+
+test("a gift event lists its resource and the goods made from it", () => {
+  const events = [{ type: 23, itemValue: ResourceId.Clay, itemMin: 0, itemMax: 0 }];
+  const view = { ...supply(), events };
+  const known = emptyKnown();
+  const { resources } = determineAvailable(view, known);
+  assert.ok(resources.includes(ResourceId.Clay), "the gift itself");
+  assert.ok(resources.includes(ResourceId.Pottery), "pottery follows from the gifted clay");
+  assert.ok(!resources.includes(ResourceId.Beer), "beer has no gifted barley");
+});

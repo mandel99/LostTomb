@@ -35,7 +35,7 @@ function makeCity({ yardHasGrain = true, granaryHasGrain = true } = {}) {
   const buildings = [null,
     { id: 1, state: BuildingState.InUse, buildingType: BuildingType.StorageYard, x: 20, y: 5, storageId: 1,
       hasRoadAccess: 1, roadAccessX: 20, roadAccessY: 5, roadNetworkId: 1, distanceFromEntry: 1,
-      walkerId: 0, walkerId2: 0, numWorkers: 10, player: 0 },
+      walkerId: 0, shipwrightBoatId: 0, numWorkers: 10, player: 0 },
     { id: 2, state: BuildingState.InUse, buildingType: BuildingType.StorageYard, x: 6, y: 5, storageId: 2,
       hasRoadAccess: 1, roadAccessX: 6, roadAccessY: 5, roadNetworkId: 1, distanceFromEntry: 1,
       nextPartBuildingId: 3, prevPartBuildingId: 0, walkerId: 0, numWorkers: 0 },
@@ -58,7 +58,7 @@ function makeCity({ yardHasGrain = true, granaryHasGrain = true } = {}) {
   buildings[4].granaryResourceStored = new Array(37).fill(0);
   const walkers = [null, ...Array.from({ length: 12 }, () => ({ state: WalkerState.Unused }))];
   return {
-    buildings, storages, walkers, city: { resourceStockpiled: [] }, grids: {},
+    buildings, storages, walkers, city: { resourceStockpiled: [], resourceKnown: new Array(36).fill(1), foodKnown: new Array(36).fill(1) }, grids: {},
     laborConfig: { laborersOf: () => 10 },
   };
 }
@@ -97,8 +97,8 @@ test("a yard with a live warehouseman in both slots spawns nothing more", () => 
   const state = makeCity();
   const home = state.buildings[1];
   home.walkerId = spawnStorageWarehouseman(state, home);
-  home.walkerId2 = spawnStorageWarehouseman(state, home);
-  assert.notEqual(home.walkerId2, 0);
+  home.shipwrightBoatId = spawnStorageWarehouseman(state, home);
+  assert.notEqual(home.shipwrightBoatId, 0);
   assert.equal(spawnStorageWarehouseman(state, home), 0);
 });
 

@@ -92,3 +92,27 @@ test("a senet house without stored goods spawns nothing", () => {
   assert.equal(senet.walkerId, 0);
   assert.equal(senet.storedAmount, 1);
 });
+
+test("a building with few houses covered keeps one labor seeker in its second walker slot", async () => {
+  const { spawnFloodplainWalker, LABOR_SEEKER_TYPE } = await import("../js/sim/walkerSpawn.js");
+  const walkers = Array.from({ length: 6 }, () => ({ state: 0, type: 0, buildingId: 0 }));
+  const state = { walkers, buildings: [], city: { population: 10 } };
+  const building = { id: 3, buildingType: 0, walkerId2: 0, player: 0 };
+  state.buildings[3] = building;
+  spawnFloodplainWalker(state, building, { x: 5, y: 6 });
+  assert.ok(building.walkerId2 > 0);
+  const walker = state.walkers[building.walkerId2];
+  assert.equal(walker.type, LABOR_SEEKER_TYPE);
+  assert.equal(walker.buildingId, 3);
+  assert.equal(walker.actionState, 1);
+  assert.equal(walker.x, 5);
+  const before = building.walkerId2;
+  spawnFloodplainWalker(state, building, { x: 5, y: 6 });
+  assert.equal(building.walkerId2, before);
+  walker.buildingId = 9;
+  spawnFloodplainWalker(state, building, { x: 5, y: 6 });
+  assert.equal(building.walkerId2, 0);
+  state.city.population = 0;
+  spawnFloodplainWalker(state, building, { x: 5, y: 6 });
+  assert.equal(building.walkerId2, 0);
+});

@@ -8,7 +8,7 @@
  *
  * The supply object: `cities` (empire objects, the array index is the native city index), `canImport(resource)` and
  * `canImportPotentially(resource)` (the import gates, see empireTrade.js), `allowedBuildings` (scenario permissions by
- * AllowedBuilding slot) and `giftResources` (resources given by an event, a Set of resource codes).
+ * AllowedBuilding slot) and `events` (the scenario events, state.scenarioEvents).
  */
 import { EmpireCityType, EmpireObjectKind, raTradeValues } from "./empire.js";
 import { ResourceId } from "./buildMenu.js";
@@ -32,14 +32,50 @@ function ownCitySells(supply, resource) {
     && city.cityType === EmpireCityType.Ours && (city.sold ?? []).includes(resource));
 }
 
+/** Scenario event type of a gift from Pharaoh (native EventGiftFromPharaoh). */
+const EVENT_GIFT_FROM_PHARAOH = 23;
+
 /**
- * Whether a resource is available from an event gift (CityResourceAvailableFromEvents without the recipes).
- * @param {{giftResources?: Set<number>}} supply supply
+ * Whether a resource is available from the scenario events (native CityResourceAvailableFromEvents): a gift event names
+ * it, or its recipe inputs are produced, imported or given by events. Goods without a recipe are not available.
+ * @param {object} supply supply with `events`
  * @param {number} resource resource code
- * @returns {boolean} true when an event gives the resource
+ * @returns {boolean} true when the events give the resource
  */
 function giftAvailable(supply, resource) {
-  return Boolean(supply.giftResources?.has(resource));
+  for (let i = (supply.events ?? []).length - 1; i >= 0; i -= 1) {
+    const event = supply.events[i];
+    if (event.type === EVENT_GIFT_FROM_PHARAOH
+      && (event.itemValue === resource || event.itemMin === resource || event.itemMax === resource)) return true;
+  }
+  const produces = (r) => canProduceResource(supply, r) || canProducePotentially(supply, r);
+  if (resource === ResourceId.Bricks) {
+    if (produces(ResourceId.Clay) && giftAvailable(supply, ResourceId.Straw)) return true;
+    if (giftAvailable(supply, ResourceId.Clay) && canProduceResource(supply, ResourceId.Grain)) return true;
+    if (supply.canImportPotentially(ResourceId.Clay) && giftAvailable(supply, ResourceId.Straw)) return true;
+    if (giftAvailable(supply, ResourceId.Clay) && supply.canImportPotentially(ResourceId.Straw)) return true;
+    return giftAvailable(supply, ResourceId.Clay) && giftAvailable(supply, ResourceId.Straw);
+  }
+  if (resource === ResourceId.Lamps) {
+    if (!canProduceResource(supply, ResourceId.Clay) && !canProducePotentially(supply, ResourceId.Clay)
+      && !giftAvailable(supply, ResourceId.Clay) && !giftAvailable(supply, ResourceId.Pottery)) return false;
+    return supply.canImportPotentially(ResourceId.Oil);
+  }
+  switch (resource) {
+    case ResourceId.Weapons:
+      if (!supply.allowedBuildings?.[ALLOWED_WEAPONSMITH]) return false;
+      return giftAvailable(supply, ResourceId.Copper);
+    case ResourceId.Pottery: return giftAvailable(supply, ResourceId.Clay);
+    case ResourceId.Beer: return giftAvailable(supply, ResourceId.Barley);
+    case ResourceId.Linen: return giftAvailable(supply, ResourceId.Flax);
+    case ResourceId.LuxuryGoods: return giftAvailable(supply, ResourceId.Gems);
+    case ResourceId.Papyrus: return giftAvailable(supply, ResourceId.Reeds);
+    case ResourceId.Chariots:
+      if (!supply.allowedBuildings?.[ALLOWED_CHARIOT_MAKER]) return false;
+      return giftAvailable(supply, ResourceId.Wood);
+    case ResourceId.Paint: return giftAvailable(supply, ResourceId.Henna);
+    default: return false;
+  }
 }
 
 /**
@@ -144,9 +180,8 @@ export function determineAvailable(supply, known) {
 
 /**
  * Supply view of the city state: the import gates of the trade rules (empireTrade.js) and the scenario permissions.
- * `state.empire` holds the empire objects, `state.allowedBuildings` the permissions and `state.giftResources` the
- * resources given by events (a Set of resource codes).
- * @param {{city: object, empire?: object, allowedBuildings?: number[], giftResources?: Set<number>}} state city state
+ * `state.empire` holds the empire objects, `state.allowedBuildings` the permissions and `state.scenarioEvents` the events.
+ * @param {{city: object, empire?: object, allowedBuildings?: number[], scenarioEvents?: object[]}} state city state
  * @returns {object} supply (see the module comment)
  */
 export function supplyFromState(state) {
@@ -155,7 +190,7 @@ export function supplyFromState(state) {
   return {
     cities: empire.objects ?? [],
     allowedBuildings: state.allowedBuildings ?? [],
-    giftResources: state.giftResources ?? new Set(),
+    events: state.scenarioEvents ?? [],
     canImport: (resource) => canTradeResource(empire, resource, true, true, ra),
     canImportPotentially: (resource) => canTradeResource(empire, resource, true, false, ra),
   };

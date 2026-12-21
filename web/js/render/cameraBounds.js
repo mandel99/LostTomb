@@ -15,6 +15,9 @@ import {
   unrotateTile,
 } from "./cityGeometry.js";
 
+/** Screen row where the native city view starts, under the top bar (CityViewTop of CityView.h). */
+export const VIEW_TOP = 30;
+
 /** Native CityProjectionCenterX: the projected row probed for the column limits. */
 const PROBE_ROW = 228;
 /** Native CityProjectionCenterY: the projected column probed for the row limits. */
@@ -83,7 +86,8 @@ export function terrainOnMap(terrain) {
 
 /**
  * Projected cell of the view's top-left corner for a camera, the native cameraY (row) and cameraX (column).
- * The canvas centre is the camera tile, so the corner depends on the canvas size.
+ * The canvas centre is the camera tile, so the corner depends on the canvas size; the view starts VIEW_TOP pixels
+ * below the canvas top.
  * @param {{x: number, y: number}} camera camera tile (fractions allowed)
  * @param {number} orientation one of Orientation
  * @param {number} width canvas width in pixels
@@ -92,7 +96,7 @@ export function terrainOnMap(terrain) {
  */
 export function cornerCell(camera, orientation, width, height) {
   const cam = rotateTile(camera.x, camera.y, orientation);
-  const p = isoPoint(-width / 2, -height / 2, cam.a, cam.b);
+  const p = isoPoint(-width / 2, VIEW_TOP - height / 2, cam.a, cam.b);
   const tile = unrotateTile(p.a, p.b, orientation);
   return projectedPosition(tile.x, tile.y, orientation);
 }
@@ -119,6 +123,22 @@ function shiftCamera(camera, orientation, dRow, dColumn) {
     x: camera.x + (d * dRow - b * dColumn) / det,
     y: camera.y + (-c * dRow + a * dColumn) / det,
   };
+}
+
+/**
+ * Camera tile whose view has the given projected cell at its top-left corner, the way the native view is placed
+ * from the saved cameraY (row) and cameraX (column). The projection is affine, so one shift from any camera is exact.
+ * @param {number} row projected row of the corner cell
+ * @param {number} column projected column of the corner cell
+ * @param {number} orientation one of Orientation
+ * @param {number} width canvas width in pixels
+ * @param {number} height canvas height in pixels
+ * @returns {{x: number, y: number}} the camera tile
+ */
+export function cameraForCorner(row, column, orientation, width, height) {
+  const start = { x: MAP_SIDE / 2, y: MAP_SIDE / 2 };
+  const corner = cornerCell(start, orientation, width, height);
+  return shiftCamera(start, orientation, row - corner.row, column - corner.column);
 }
 
 /**

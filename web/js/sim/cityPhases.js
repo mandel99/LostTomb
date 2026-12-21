@@ -267,7 +267,7 @@ export function stepTaxCollectorDecay(state) {
  * @param {Object} b building record
  * @returns {boolean} true for a house in use with people
  */
-function isInhabitedHouse(b) {
+export function isInhabitedHouse(b) {
   return b.state === BuildingState.InUse && b.houseSize !== 0 && b.housePopulation !== 0;
 }
 
@@ -292,7 +292,7 @@ function keepsWalker(state, buildingId, walkerId, type) {
  * @param {Object} cfg criminal config (scenarioName, robberWarning, selectText)
  * @returns {boolean} true when robbers can steal
  */
-function robbersHaveTarget(state, cfg) {
+export function robbersHaveTarget(state, cfg) {
   cfg.selectText?.(state, ROBBER_TEXT_GROUP, cfg.robberWarning);
   if (TOMB_KINDS.includes(cfg.scenarioName.charAt(SCENARIO_KIND_INDEX))) {
     const highest = highestBuildingId(state);
@@ -314,7 +314,7 @@ function robbersHaveTarget(state, cfg) {
  * @param {number} buildingId house id
  * @param {boolean} robber true for a robber, false for a thief
  */
-function spawnCriminal(state, cfg, buildingId, robber) {
+export function spawnCriminal(state, cfg, buildingId, robber) {
   const b = state.buildings[buildingId];
   if (b.walkerId > 0) {
     if (keepsWalker(state, buildingId, b.walkerId, WALKER_TYPE_THIEF)) return;

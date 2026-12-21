@@ -109,7 +109,7 @@ test("the return to the fort marches every eligible member in the column layout 
   assert.equal(state.walkers[2].actionState, WAITING_FOR_FERRY);
 });
 
-test("a docked transport turns to the nearest enemy only every twenty ticks", () => {
+test("a transport that holds its position turns to the nearest enemy only every twenty ticks", () => {
   const cells = MAP_SIDE * MAP_SIDE;
   const walkers = Array.from({ length: 6 }, () => ({ state: WalkerState.Unused }));
   const state = {
@@ -124,7 +124,8 @@ test("a docked transport turns to the nearest enemy only every twenty ticks", ()
   };
   const base = { state: WalkerState.Alive, direction: 0, previousDirection: 0, waitTicks: 0, hitPoints: 100,
     maximumHitPoints: 100, buildingId: 1, requestEventId: -1, shipOrder: 0, animationFrame: 0, attackTimer: 0,
-    combatDelay: 0, damage: 0, formationIndex: 0, actionState: TransportShipAction.docked };
+    combatDelay: 0, damage: 0, formationIndex: 0, actionState: TransportShipAction.holdingPosition,
+    destinationX: 9, destinationY: 9 };
   walkers[1] = { ...base, id: 1, type: TRANSPORT_SHIP_TYPE, x: 9, y: 9 };
   walkers[2] = { state: WalkerState.Alive, id: 2, type: ENEMY_TRANSPORT_TYPE, x: 9, y: 12, actionState: 0,
     hitPoints: 100, maximumHitPoints: 100, direction: 0, previousDirection: 0, waitTicks: 0 };
@@ -133,5 +134,5 @@ test("a docked transport turns to the nearest enemy only every twenty ticks", ()
   assert.equal(walkers[1].previousDirection, 0);
   updateTransportShip(state, walkers[1]);
   assert.equal(walkers[1].previousDirection, expected);
-  assert.equal(walkers[1].actionState, TransportShipAction.docked);
+  assert.equal(walkers[1].actionState, TransportShipAction.holdingPosition);
 });

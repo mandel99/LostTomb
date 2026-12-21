@@ -363,7 +363,7 @@ export class GameFonts {
  * headings and button labels with a width. Returns null for other text.
  */
 function centringBox(element) {
-  if (!element.closest(".native-frame, .city-sidebar-frame")) return null;
+  if (!element.closest(".native-frame, .city-sidebar-frame, .city-build-popup")) return null;
   const box = element.closest("button, h1, h2, h3, .centred");
   const width = box && Number(box.style.getPropertyValue("--w"));
   if (!width) return null;

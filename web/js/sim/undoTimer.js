@@ -2,9 +2,10 @@
  * Undo timer of the last player construction (TickStepUndoTimer, every tick before the city phases).
  * Original owner: game/map/TerrainUpdatesLive.c (MapUpdateUndoTimer), run by game/platform/WindowsSimulation.c
  * (NativeUndo) at the start of SimulationTickRun.
- * The timer lives on state.undoTimer: active and enabled flags, the ticks left, the construction kind, the building
- * ids and their snapshots (gridOffset and buildingType per id), the redraw flag and the earthquake flag. The undo tool
- * that arms the timer is not ported, so without a state.undoTimer the step does nothing.
+ * The timer lives on state.undoTimer: the mode flag (native buildingUndo available cell, also read by the allocator)
+ * and the ready flag (native undoReady cell), the ticks left, the construction kind, the building ids and their
+ * snapshots (gridOffset and buildingType per id), the redraw flag and the earthquake flag. The timer is armed by
+ * undoArming.js (construction begin, capture and finish); without a state.undoTimer the step does nothing.
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
@@ -21,7 +22,7 @@ const TIMER_ONLY_KINDS = new Set([
  * @param {Object} undo undo timer record
  */
 function cancelUndo(undo) {
-  undo.active = 0;
+  undo.mode = 0;
   undo.redraw = 1;
 }
 
@@ -56,7 +57,7 @@ function snapshotChanged(building, snap) {
  */
 export function updateUndoTimer(state) {
   const undo = state.undoTimer;
-  if (!undo || undo.active !== 1 || undo.enabled !== 1) return;
+  if (!undo || undo.mode !== 1 || undo.ready !== 1) return;
   if (undo.ticks <= 0 || undo.earthquake) {
     cancelUndo(undo);
     clearUndoRecords(undo);

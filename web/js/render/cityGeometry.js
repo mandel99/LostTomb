@@ -14,7 +14,7 @@ export const MAP_SIDE = 228;
 export const TILE_HALF_WIDTH = 30;
 export const TILE_HALF_HEIGHT = 15;
 /** Offset from a diamond's centre to its top-left corner (the drawn image origin). */
-export const DIAMOND_LEFT = 29;
+export const DIAMOND_LEFT = 30;
 export const DIAMOND_TOP = 15;
 
 /** City orientation values stored in the save's cityOrientation section (OrientationIds.h). */

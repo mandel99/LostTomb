@@ -10,6 +10,9 @@
 import { BuildingType } from "./buildMenu.js";
 import { BuildingState, WalkerState } from "./cityState.js";
 import { startNewProduction } from "./industry.js";
+import { CROP_ROW, isFarmType, isFarmBuilding, onFloodplain, isFloodplainFarm } from "./farmTypes.js";
+
+export { CROP_ROW, isFarmType, isFloodplainFarm };
 
 /** Farm progress limit (FarmInitialization.c: FarmMaxProgressInitialize). */
 export const FARM_MAX_PROGRESS = 2000;
@@ -28,8 +31,6 @@ const WALKER_ON_FERRY = 6;
 const WALKER_WAIT_FOR_FERRY = 7;
 /** Walker type of the farm laborer (walker/WalkerTypeIds.h: Laborer). */
 const LABORER_WALKER_TYPE = 85;
-/** Terrain flag of a floodplain tile (TerrainFlagFloodplain), used when no hook decides the floodplain. */
-const TERRAIN_FLOODPLAIN = 65536;
 /** Warning messages of the food storage check (FarmHarvest.c: WarningBuildGranary, WarningBuildGranaries). */
 const WARNING_BUILD_GRANARY = 204;
 const WARNING_BUILD_GRANARIES = 205;
@@ -41,71 +42,11 @@ const EXPECTED_FLOOR = 800;
 const BUILDING_LIMIT = 4000;
 
 /**
- * Crop row of each farm building type (FarmHarvest.c switch). Farm types are the keys.
- * The crop row indexes the harvest-enabled table; row 6 is not used by any farm.
- */
-export const CROP_ROW = Object.freeze({
-  [BuildingType.BarleyFarm]: 0,
-  [BuildingType.FlaxFarm]: 1,
-  [BuildingType.GrainFarm]: 2,
-  [BuildingType.LettuceFarm]: 3,
-  [BuildingType.PomegranatesFarm]: 4,
-  [BuildingType.ChickpeasFarm]: 5,
-  [BuildingType.FigFarm]: 7,
-  [BuildingType.ReedGatherer]: 8,
-  [BuildingType.HennaFarm]: 9,
-});
-
-/**
- * Whether a building type is a farm (the types of the crop table).
- * @param {number} type building type
- * @returns {boolean} true for farm types
- */
-export function isFarmType(type) {
-  return Object.prototype.hasOwnProperty.call(CROP_ROW, type);
-}
-
-/**
  * Wraps a value to a signed 16-bit integer (native int16 store).
  * @param {number} value integer value
  * @returns {number} the int16 value
  */
 function int16(value) { return ((value + 32768) & 65535) - 32768; }
-
-/**
- * Whether a building is a farm and in use by the city.
- * @param {Object} state city state
- * @param {number} id building id
- * @returns {boolean} true for an in-use farm building
- */
-function isFarmBuilding(state, id) {
-  const b = state.buildings[id];
-  return !!b && isFarmType(b.buildingType);
-}
-
-/**
- * Whether a building stands on floodplain. Uses the floodplain hook, or the terrain flag of its grid tile.
- * @param {Object} state city state
- * @param {number} id building id
- * @returns {boolean} true on floodplain
- */
-function onFloodplain(state, id) {
-  const hooks = state.farmHooks || {};
-  if (hooks.isOnFloodplain) return !!hooks.isOnFloodplain(state, id);
-  const b = state.buildings[id];
-  const terrain = state.grids && state.grids.terrain;
-  return !!terrain && (terrain[b.gridOffset] & TERRAIN_FLOODPLAIN) !== 0;
-}
-
-/**
- * Whether a building is a farm standing on floodplain (BuildingIsFloodplainFarm).
- * @param {Object} state city state
- * @param {number} id building id
- * @returns {boolean} true for a floodplain farm
- */
-export function isFloodplainFarm(state, id) {
-  return isFarmBuilding(state, id) && onFloodplain(state, id);
-}
 
 /**
  * Grows one farm by its capacity for the tick (native FarmGrow). A farm under an industry curse only counts down.

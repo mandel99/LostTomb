@@ -8,8 +8,12 @@
  * Original owners: game/walker/TraderLive.c (WalkerDockPusherActionLive, PusherUnloadAtYard, PusherLoadAtYard,
  * PusherWaitUnload, PusherWaitLoad, PusherTargetCheck), game/platform/WindowsSimulation.c (DockImportDestination,
  * DockExportDestination, DockBuyIntoYard, DockSellFromYard), game/walker/WalkerActionIds.h (DockerAction).
- * Not ported: the per-dock farmProgress slot that orders several pushers (one pusher per dock here), the Docker
- * destination lists (FishingTradeSelectDestination, FishingSelectDestination), and the ship balance of ShipBuyFromYard.
+ * Not ported (the web keeps one pusher per dock and one trade resource per ship, which differs from the native): the
+ * farmProgress slot that orders up to three pushers (dock.dockWalkerIds, spawned by WalkerGenerationLive DockSlots by the
+ * dock's workers), the destination choice of FishingTradeSelectDestination and FishingSelectDestination (a docked ship
+ * with loads held, tradeLoadsHeld below 12 for an export; the yard from the native import and export yard searches, with
+ * the player's import and export resource cursors), PusherWaitUnload and PusherWaitLoad, and the yard trade of
+ * ShipBuyIntoYard and ShipSellFromYard with the ship's load counters.
  * The walk timings (10, 20, 80 and 120 ticks) are the native values.
  */
 import { WalkerState, BuildingState } from "../cityState.js";

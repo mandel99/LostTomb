@@ -15,7 +15,7 @@
  */
 import { WalkerDirection, generalDirection } from "./walkers.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
-import { BuildingState } from "./cityState.js";
+import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { TRADE_HOOKS } from "./trade.js";
 import { landFarthestOnLine, nearestFreeLand } from "./shipLanding.js";
@@ -27,6 +27,8 @@ import { floodMoveWalkerToDryTile } from "./floodWalkers.js";
 export const TERRAIN_WATER = 4;
 /** Ticks a ship spends at a dock before it can cast off (native TradeShipCanLeaveDock dockWaitTicks limit). */
 const DOCK_LEAVE_TICKS = 10;
+/** Action state of an idle dock pusher (native DockerActionIdle). */
+const DOCKER_IDLE = 8;
 /** Neighbour order of the native water routing blocks: north, east, south, west (WaterRouting.c WaterRoutingBuildDistance). */
 const NEIGHBOURS = Object.freeze([[0, -1], [1, 0], [0, 1], [-1, 0]]);
 /** The eight neighbours of a tile, used to find a land tile beside a water tile. */
@@ -368,7 +370,21 @@ export function createShipHooks() {
      */
     dockSlot: (state, dockId) => Math.max(0, dockIds(state).indexOf(dockId)),
     /**
-     * Native TradeShipCanLeaveDock: a ship leaves at once when the dock is idle or unstaffed, else after the wait.
+     * Native TradeShipAssignmentInvalid: the ship's dock is gone, is not a dock, has no workers or lists another boat.
+     * @param {Object} state city state
+     * @param {Object} walker ship walker record (entertainmentBuildingId is its dock)
+     * @returns {boolean} true when the ship has no valid dock
+     */
+    assignmentInvalid(state, walker) {
+      const dock = state.buildings[walker.entertainmentBuildingId];
+      if (!dock || dock.state !== BuildingState.InUse) return true;
+      if (dock.buildingType !== BuildingType.Dock && dock.buildingType !== BuildingType.DockUp) return true;
+      if ((dock.numWorkers ?? 0) <= 0) return true;
+      return dock.boatWalkerId !== walker.id;
+    },
+    /**
+     * Native TradeShipCanLeaveDock: a ship may cast off at once from a dock that is not in use or has no workers; else it
+     * waits while a pusher of the dock still works, then counts ten ticks (the count stays at eleven).
      * @param {Object} state city state
      * @param {Object} walker ship walker record (entertainmentBuildingId is its dock)
      * @returns {boolean} true when the ship may cast off
@@ -377,8 +393,14 @@ export function createShipHooks() {
       const dock = state.buildings[walker.entertainmentBuildingId];
       if (!dock || dock.state !== BuildingState.InUse || (dock.buildingType !== BuildingType.Dock
         && dock.buildingType !== BuildingType.DockUp) || (dock.numWorkers ?? 0) <= 0) return true;
+      for (const pusherId of dock.dockWalkerIds ?? [dock.dockPusherId ?? 0]) {
+        const pusher = pusherId ? state.walkers[pusherId] : null;
+        if (pusher && pusher.state === WalkerState.Alive && pusher.actionState !== DOCKER_IDLE) return false;
+      }
       walker.dockWaitTicks = (walker.dockWaitTicks ?? 0) + 1;
-      return walker.dockWaitTicks >= DOCK_LEAVE_TICKS;
+      if (walker.dockWaitTicks < DOCK_LEAVE_TICKS) return false;
+      walker.dockWaitTicks = DOCK_LEAVE_TICKS + 1;
+      return true;
     },
     /**
      * Moves the ship one tile on water (see stepShipOnWater).

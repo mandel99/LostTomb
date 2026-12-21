@@ -109,6 +109,12 @@ const CATEGORY_PICTURE = Object.freeze({ x: 11, y: 211 });
  * 622 (x - 228 and x + 200 with x 422) and the centred text 4 pixels down, 460 pixels wide. Its text group is 62.
  */
 const HINT = Object.freeze({ x: 193, y: 30, width: 464, height: 20, capGroup: 403, cap: 16, capX: [1, 429], capY: 2, textY: -7, textWidth: 460, group: 62 });
+/**
+ * "Game paused" banner (CityMissionStatus): an outer panel of 28 by 3 blocks, 448 by 48 pixels, centred in the
+ * 840-pixel view at y 40, with its text (group 13, entry 2) centred 18 pixels below the panel top (native y 58, less
+ * the 3-pixel glyph offset). While the game is paused the hint strip moves 70 pixels down (WarningDrawLive).
+ */
+const PAUSED = Object.freeze({ viewWidth: 840, width: 448, height: 48, y: 40, textY: 8, group: 13, entry: 2, hintShift: 70 });
 /** Message count drawn over the messages button: native y 453 less the 3-pixel glyph offset (see TOP_TEXT_Y). */
 const MESSAGE_COUNT = Object.freeze({ x: 47, y: 450, width: 32 });
 /** The count is drawn in white with a black shadow one pixel up-left (SidebarDrawMessageCount). */
@@ -124,6 +130,8 @@ const BUILD_POPUP_TOPS = Object.freeze([
 ]);
 const BUILD_POPUP_ROW_TOP = 110;
 const BUILD_POPUP_ROW_STEP = 24;
+/** Width over which a popup row's text is centred (CityBuildPopupDrawForeground, PopupText). */
+const POPUP_TEXT_WIDTH = 176;
 /** Money suffix after a cost ("Db", the native popup postfix). */
 const MONEY_POSTFIX = "Db";
 
@@ -329,6 +337,15 @@ export async function buildCityChrome(root, context, map, city) {
     return cap;
   }));
   hintBar.append(...hintCaps, hintText);
+  const pausedBanner = el("div", { class: "panel city-paused", hidden: true });
+  pausedBanner.style.left = `calc(${(PAUSED.viewWidth - PAUSED.width) / 2} * var(--px) * 1px)`;
+  pausedBanner.style.top = `calc(${PAUSED.y} * var(--px) * 1px)`;
+  pausedBanner.style.width = `calc(${PAUSED.width} * var(--px) * 1px)`;
+  pausedBanner.style.height = `calc(${PAUSED.height} * var(--px) * 1px)`;
+  const pausedText = el("span", { class: "centred", "data-font": "Black" }, texts.get(PAUSED.group, PAUSED.entry));
+  pausedText.style.top = `calc(${PAUSED.textY} * var(--px) * 1px)`;
+  pausedText.style.width = `calc(${PAUSED.width} * var(--px) * 1px)`;
+  pausedBanner.append(pausedText);
   const categoryPicture = place(el("img", { alt: "", class: "sprite" }), CATEGORY_PICTURE.x, CATEGORY_PICTURE.y);
   // The count is the small font: black (colour 0) one pixel up-right, white (65535) over it (SidebarDrawMessageCount).
   const messageShadow = place(el("span", { class: "centred", "data-font": "Small", "data-colour": "0" }), MESSAGE_COUNT.x + MESSAGE_SHADOW.dx, MESSAGE_COUNT.y + MESSAGE_SHADOW.dy, MESSAGE_COUNT.width);
@@ -339,7 +356,7 @@ export async function buildCityChrome(root, context, map, city) {
   frame.style.setProperty("--w", SIDEBAR_WIDTH);
 
   root.classList.add("city-screen");
-  root.replaceChildren(map, topbar, sidebar, hintBar);
+  root.replaceChildren(map, topbar, sidebar, hintBar, pausedBanner);
 
   const commands = Object.fromEntries([...frame.querySelectorAll("[data-action]")].map((node) => [node.dataset.action, node]));
 
@@ -360,6 +377,16 @@ export async function buildCityChrome(root, context, map, city) {
     hintEntry = entry;
     hintBar.hidden = entry === null;
     hintText.textContent = entry === null ? "" : texts.get(HINT.group, entry);
+  };
+
+  /**
+   * Shows or hides the paused banner; the hint strip moves down by the banner shift while the game is paused.
+   * @param {boolean} paused true while the game is paused (the P key)
+   * @returns {void}
+   */
+  const setPaused = (paused) => {
+    pausedBanner.hidden = !paused;
+    hintBar.style.top = `calc(${HINT.y + (paused ? PAUSED.hintShift : 0)} * var(--px) * 1px)`;
   };
 
   /** Redraws the changing texts and button states from the city. */
@@ -396,7 +423,7 @@ export async function buildCityChrome(root, context, map, city) {
     popup = el("div", { class: "city-build-popup", role: "menu" },
       rows.map((row) => {
         const item = el("button", { type: "button", role: "menuitem" },
-          el("span", { "data-font": "Black" }, texts.get(...row.text)),
+          el("span", { "data-font": "Black", class: "centred popup-name" }, texts.get(...row.text)),
           el("span", { "data-font": "Black", class: "cost" }, row.cost ? `${row.cost}${MONEY_POSTFIX}` : ""));
         // The focused row is drawn with the green font (tag 636), the others with the normal one.
         const font = (name) => item.querySelectorAll("[data-font]").forEach((span) => (span.dataset.font = name));
@@ -409,6 +436,7 @@ export async function buildCityChrome(root, context, map, city) {
         });
         return item;
       }));
+    popup.querySelectorAll(".popup-name").forEach((name) => name.style.setProperty("--w", POPUP_TEXT_WIDTH));
     popup.style.setProperty("--top", top);
     popup.style.setProperty("--step", BUILD_POPUP_ROW_STEP);
     root.append(popup);
@@ -423,5 +451,5 @@ export async function buildCityChrome(root, context, map, city) {
   await setCategory(START_CATEGORY);
   setHint(null);
   update();
-  return { update, setCategory, setBuildEnabled, setHint, minimap, closeMenu, openBuildPopup, closeBuildPopup };
+  return { update, setPaused, setCategory, setBuildEnabled, setHint, minimap, closeMenu, openBuildPopup, closeBuildPopup };
 }

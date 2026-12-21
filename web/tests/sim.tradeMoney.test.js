@@ -34,6 +34,8 @@ function makeCity({ stock = 0, bonusMonths = 0 } = {}) {
     walkers: [],
     city: {
       treasury: 500, tradeIncomeCurrentYear: 0, tradeExpenseCurrentYear: 0, raExportsBonusMonths: bonusMonths,
+      tradeStatus: Object.assign(new Array(36).fill(0), { [WHEAT]: 2 }), tradeAmountHundreds: new Array(36).fill(0),
+      resourcesStored: Object.assign(new Array(36).fill(0), { [WHEAT]: stock }),
     },
     trade: { prices },
   };

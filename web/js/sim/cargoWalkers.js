@@ -10,10 +10,10 @@
  * (WalkerMarketTraderActionLive).
  *
  * Workshop deliveries go through workshopInput.js for the cart pusher; the loaded warehouseman searches its destination
- * in warehousemanDeliveries.js. Not ported yet: the granary getter legs of the warehouseman (GranaryIdle without a
- * load: GranaryGettingSourceLive, the take-food legs), the market buyer's shop (through the optional
- * state.cargoHooks.shop), the market trader's stock check (state.cargoHooks.marketStock), the ferry queue, the fight and
- * the corpse, and the laborer walkers (monument haul system). The cart pusher still picks its workshop and storage
+ * in warehousemanDeliveries.js. The granary warehouseman's idle search and the getter legs follow GranaryIdle,
+ * GranaryGettingSourceLive and GranaryTakeFoodLive (warehouseSearch.js). Not ported yet: the market buyer's shop
+ * (through the optional state.cargoHooks.shop), the market trader's stock check (state.cargoHooks.marketStock), the
+ * ferry queue, the fight and the corpse, and the laborer walkers (monument haul system). The cart pusher still picks its workshop and storage
  * room by tile distance (workshopInput.js, storage.js); its native searches are the same as the warehouseman's.
  *
  * Walker fields that the walker record layout does not hold yet are kept as plain properties: resourceId,
@@ -33,6 +33,7 @@ import {
 } from "./warehousemanDeliveries.js";
 import {
   findYardSource, rankYardGathering, pickupAmount, withdrawFromYardChain, granaryRemoveResource, ROUTE_FINISHED,
+  granaryGettingSource, granaryTakeFood,
 } from "./warehouseSearch.js";
 
 /** Width of the city grid in cells; a grid offset is y * this plus x (game/map: 228 cells per row). */
@@ -90,6 +91,10 @@ export const WarehousemanAction = Object.freeze({
   returnFood: 14,
   toGranarySource: 18,
   loadAtGranary: 19,
+  toGetterSource: 12,
+  takeFood: 13,
+  toYardForGranary: 20,
+  loadAtYardForGranary: 21,
 });
 
 /** Market buyer action states (WalkerActionIds.h MarketBuyerAction). */
@@ -348,6 +353,7 @@ function detachWarehouseman(state, walker) {
   if (!home) return;
   if (home.walkerId === walker.id) home.walkerId = 0;
   if (home.walkerId2 === walker.id) home.walkerId2 = 0;
+  if (home.shipwrightBoatId === walker.id) home.shipwrightBoatId = 0;
   if (home.thirdStorageWalkerId === walker.id) home.thirdStorageWalkerId = 0;
 }
 
@@ -509,6 +515,31 @@ function carryLoad(state, walker) {
 }
 
 /**
+ * Idle search of an empty warehouseman of a granary (native GranaryIdle without a load): it fetches food that its granary
+ * gets from the granary that holds the most (granaryGettingSource), else from the nearest source of the kind it was last
+ * sent for (a storage yard or a granary); without a source it waits.
+ * @param {Object} state city state with buildings and storages
+ * @param {Object} walker warehouseman record with no load
+ * @returns {void}
+ */
+function granaryIdleEmpty(state, walker) {
+  const result = destinationResult(state);
+  let found = granaryGettingSource(state, walker.buildingId, result);
+  if (found) {
+    headTo(state, walker, found, WarehousemanAction.toGranarySource);
+    return;
+  }
+  found = findYardSource(state, walker.buildingId, walker.carrierStockIndex ?? 0);
+  if (found) {
+    headTo(state, walker, found, state.buildings[found].buildingType === BuildingType.StorageYard
+      ? WarehousemanAction.toYardForGranary : WarehousemanAction.toGranarySource);
+    return;
+  }
+  walker.actionState = WarehousemanAction.idle;
+  refreshCart(state, walker);
+}
+
+/**
  * Searches the source of an empty warehouseman in its yard (native YardIdle, branch without goods). The two kinds
  * the yard is emptiest in are ranked; the first is taken unless the yard's third warehouseman has the second. The
  * nearest source yard of that kind is walked to, or the walker dies when there is none. A walker that holds a load
@@ -555,11 +586,16 @@ function warehousemanIdle(state, walker) {
     return;
   }
   if (home.state !== BuildingState.InUse
-    || (home.walkerId !== walker.id && home.walkerId2 !== walker.id && home.thirdStorageWalkerId !== walker.id)) {
+    || (home.walkerId !== walker.id && home.walkerId2 !== walker.id
+      && home.shipwrightBoatId !== walker.id && home.thirdStorageWalkerId !== walker.id)) {
     walker.state = WalkerState.Dead;
   }
   walker.waitTicks = (walker.waitTicks ?? 0) + 1;
-  if (walker.waitTicks > IDLE_SEARCH_TICKS && !yardIdle(state, walker)) return;
+  if (walker.waitTicks > IDLE_SEARCH_TICKS) {
+    const granaryHome = home.buildingType === BuildingType.Granary || home.buildingType === BuildingType.GranaryUp;
+    if (granaryHome && !walker.resourceId) granaryIdleEmpty(state, walker);
+    else if (!yardIdle(state, walker)) return;
+  }
   walker.animationFrame = 0;
 }
 
@@ -608,6 +644,29 @@ export function updateWarehouseman(state, walker) {
         loaded(state, walker, home?.buildingType === BuildingType.Granary ? WarehousemanAction.returnFood
           : WarehousemanAction.returnGoods);
       }
+      walker.animationFrame = 0;
+      break;
+    case WarehousemanAction.toGetterSource:
+      if (travelOrEnd(state, walker)) walker.actionState = WarehousemanAction.takeFood;
+      break;
+    case WarehousemanAction.takeFood:
+      walker.waitTicks = (walker.waitTicks ?? 0) + 1;
+      if (walker.waitTicks > GRANARY_LOAD_WAIT_TICKS) {
+        const taken = granaryTakeFood(state, walker.buildingId, walker.entertainmentBuildingId);
+        walker.carriedAmount = taken.amount;
+        walker.resourceId = taken.food;
+        walker.actionState = WarehousemanAction.returnFood;
+        walker.waitTicks = 0;
+        headHome(state, walker);
+      }
+      walker.animationFrame = 0;
+      break;
+    case WarehousemanAction.toYardForGranary:
+      if (travelOrEnd(state, walker)) walker.actionState = WarehousemanAction.loadAtYardForGranary;
+      break;
+    case WarehousemanAction.loadAtYardForGranary:
+      walker.waitTicks = (walker.waitTicks ?? 0) + 1;
+      if (walker.waitTicks > GRANARY_LOAD_WAIT_TICKS) withdrawLoad(state, walker, WarehousemanAction.returnFood);
       walker.animationFrame = 0;
       break;
     case WarehousemanAction.unloading:

@@ -5,26 +5,32 @@
  * definitions (game/building/AllocationDefinitions.c).
  *
  * Only house kinds are ported. Industry, farm, ferry, shrine, statue and other kinds throw, because their
- * resource, link and repair branches are not ported. The native serial counter is state.allocation.nextSerial
+ * resource, link and repair branches: the records of the other kinds are written by allocateBuildingRecord (the ferry
+ * landing link stays with ferry.js). The native serial counter is state.allocation.nextSerial
  * (initNewGameAllocation sets it for a new city); when state.allocation is absent it is not written. The reserved id
  * is the allocationReservedId field of the city record (state.city, native players[owner]). The undo list is read from
  * state.undoTimer (undoIdsOf). A full record table posts the data-limit warning (cityWarnings.js). The water-nearby
  * flag uses the perimeter table of the footprint size (native MapPatternHasWater).
  */
 import { BuildingType, ResourceId } from "./buildMenu.js";
+import { WorkshopInput } from "./workshopInputIds.js";
 import { BuildingState } from "./cityState.js";
 import { postCityWarning, WARNING_DATA_LIMIT } from "./cityWarnings.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { updateHouseHealth } from "./disease.js";
 import { PERIMETER_TILE_DELTAS } from "./buildingAccess.js";
 import { TERRAIN_WATER } from "./shipRouting.js";
+import { buildingFireProof, buildingSize } from "./buildingSizes.js";
+import { isFloodplainFarm } from "./farmTypes.js";
+import { enqueueRepair } from "./shipyardQueue.js";
+import { resetBazaarRecord } from "./bazaarStock.js";
 
 /** Number of building record slots of the native table (the allocator fails at this id). */
 const RECORD_SLOTS = 4000;
 /** Number of entries of the native undo id table (BuildingAllocationUndo ids, 525 entries). */
 const UNDO_ID_SLOTS = 525;
 /** Workshop input model without a secondary input (native WorkshopInputNone). */
-const WORKSHOP_INPUT_NONE = 0;
+const WORKSHOP_INPUT_NONE = WorkshopInput.None;
 /** Initial house sentiment of a new house record (native 50). */
 const NEW_HOUSE_SENTIMENT = 50;
 /** Mask of the random byte that gives the spawn wait (native & 127). */
@@ -136,25 +142,109 @@ export function isPortedHouseKind(kind) {
   return kind >= BuildingType.HouseCrudeHut && kind <= BuildingType.HousePalatialEstate;
 }
 
+/** Orientation byte of a statue: the build rotation is split in an angle and a quarter (native BuildingAllocate). */
+const STATUE_QUARTERS = 4;
+
 /**
- * Allocates a house record at a tile (native BuildingAllocate for the house kinds). Writes the state (created),
- * owner, type, size, house size, level, sentiment, risks, tile position and the spawn random fields in the native
- * order, then raises the highest building id. The house population and stock are left to the caller.
- * @param {Object} state city state with buildings, grids, houseModels, gridStart and highestBuildingId
+ * Workshop input models and resources a new record of a kind starts with (the native switch of BuildingAllocate):
+ * the resource id, the primary input model (subtype) and the secondary input model. A missing entry keeps the default
+ * (no resource, subtype and secondary model unchanged).
+ */
+const RECORD_KIND_FIELDS = Object.freeze(new Map([
+  [BuildingType.GrainFarm, { resourceId: ResourceId.Grain }],
+  [BuildingType.LettuceFarm, { resourceId: ResourceId.Lettuce }],
+  [BuildingType.PomegranatesFarm, { resourceId: ResourceId.Pomegranates }],
+  [BuildingType.FlaxFarm, { resourceId: ResourceId.Flax }],
+  [BuildingType.HennaFarm, { resourceId: ResourceId.Henna }],
+  [BuildingType.ChickpeasFarm, { resourceId: ResourceId.Chickpeas }],
+  [BuildingType.BarleyFarm, { resourceId: ResourceId.Barley }],
+  [BuildingType.CattleRanch, { resourceId: ResourceId.Meat, subtype: WorkshopInput.Straw }],
+  [BuildingType.FigFarm, { resourceId: ResourceId.Figs }],
+  [BuildingType.ReedGatherer, { resourceId: ResourceId.Reeds }],
+  [BuildingType.StoneQuarry, { resourceId: ResourceId.PlainStone }],
+  [BuildingType.SandstoneQuarry, { resourceId: ResourceId.Sandstone }],
+  [BuildingType.LimestoneQuarry, { resourceId: ResourceId.Limestone }],
+  [BuildingType.GraniteQuarry, { resourceId: ResourceId.Granite }],
+  [BuildingType.GoldMine, { resourceId: ResourceId.Gold }],
+  [BuildingType.CopperMine, { resourceId: ResourceId.Copper }],
+  [BuildingType.GemstoneMine, { resourceId: ResourceId.Gems }],
+  [BuildingType.WoodCutter, { resourceId: ResourceId.Wood }],
+  [BuildingType.ClayPit, { resourceId: ResourceId.Clay }],
+  [BuildingType.Brewery, { resourceId: ResourceId.Beer, subtype: WorkshopInput.Barley }],
+  [BuildingType.Weaver, { resourceId: ResourceId.Linen, subtype: WorkshopInput.Flax }],
+  [BuildingType.PapyrusMaker, { resourceId: ResourceId.Papyrus, subtype: WorkshopInput.Reeds }],
+  [BuildingType.Brickworks, { resourceId: ResourceId.Bricks, subtype: WorkshopInput.Clay, secondary: WorkshopInput.Straw }],
+  [BuildingType.LampMaker, { resourceId: ResourceId.Lamps, subtype: WorkshopInput.Oil, secondary: WorkshopInput.Pottery }],
+  [BuildingType.PaintMaker, { resourceId: ResourceId.Paint, subtype: WorkshopInput.Henna }],
+  [BuildingType.ChariotMaker, { resourceId: ResourceId.Chariots, subtype: WorkshopInput.Wood }],
+  [BuildingType.Weaponsmith, { resourceId: ResourceId.Weapons, subtype: WorkshopInput.Copper }],
+  [BuildingType.Jeweler, { resourceId: ResourceId.LuxuryGoods, subtype: WorkshopInput.Gems }],
+  [BuildingType.Potter, { resourceId: ResourceId.Pottery, subtype: WorkshopInput.Clay }],
+  [BuildingType.CarpentersGuild, { resourceId: ResourceId.ResourceNone, subtype: WorkshopInput.Wood }],
+  [BuildingType.ArtisansGuild, { resourceId: ResourceId.ResourceNone, subtype: WorkshopInput.Paint, secondary: WorkshopInput.Clay }],
+  [BuildingType.BricklayersGuild, { resourceId: ResourceId.ResourceNone, subtype: WorkshopInput.None }],
+  [BuildingType.StonemasonsGuild, { resourceId: ResourceId.ResourceNone, subtype: WorkshopInput.None }],
+  [BuildingType.Recruiter, { resourceId: ResourceId.ResourceNone, subtype: WorkshopInput.Weapons, secondary: WorkshopInput.Chariots }],
+  [BuildingType.Shipwright, { resourceId: ResourceId.ResourceNone, subtype: WorkshopInput.Wood, repairQueue: true }],
+  [BuildingType.VillagePalaceUp, { resourceId: ResourceId.ResourceNone, subtype: WorkshopInput.Gold }],
+  [BuildingType.TownPalaceUp, { resourceId: ResourceId.ResourceNone, subtype: WorkshopInput.Gold }],
+  [BuildingType.CityPalace, { resourceId: ResourceId.ResourceNone, subtype: WorkshopInput.Gold }],
+  [BuildingType.Library, { resourceId: ResourceId.ResourceNone, subtype: WorkshopInput.Papyrus }],
+  [BuildingType.ScribalSchool, { resourceId: ResourceId.ResourceNone, subtype: WorkshopInput.Papyrus }],
+  [BuildingType.Mortuary, { resourceId: ResourceId.ResourceNone, subtype: WorkshopInput.Linen }],
+  [BuildingType.SenetHouse, { resourceId: ResourceId.ResourceNone, subtype: WorkshopInput.Beer }],
+  [BuildingType.Zoo, { resourceId: ResourceId.ResourceNone, subtype: WorkshopInput.GameMeat, secondary: WorkshopInput.Straw }],
+]));
+
+/** Free space a new granary record starts with (native 3200). */
+const GRANARY_FREE_SPACE = 3200;
+/** Building types whose assigned walker count starts at zero (native list of BuildingAllocate; floodplain farms too). */
+const ASSIGNED_WALKER_RESET_TYPES = Object.freeze([
+  BuildingType.HuntingLodge, BuildingType.WoodCutter, BuildingType.CarpentersGuild, BuildingType.BricklayersGuild,
+  BuildingType.StonemasonsGuild, BuildingType.ArtisansGuild, BuildingType.ReedGatherer, BuildingType.WorkCamp,
+]);
+
+/**
+ * Orientation byte of a new record: shrines and the upward gatehouse take the build rotation, statues combine the
+ * rotation angle with the city orientation (native BuildingAllocate).
+ * @param {Object} record the building record
+ * @param {number} rotation build rotation (state.buildRotation, 0 when the port has no rotation yet)
+ * @param {number} orientation city orientation (state.cityOrientation)
+ * @returns {void}
+ */
+function writeOrientation(record, rotation, orientation) {
+  const type = record.buildingType;
+  if ((type >= BuildingType.ShrineOsiris && type <= BuildingType.ShrineGod9) || type === BuildingType.GatehouseUp) {
+    record.orientation = rotation & 255;
+  } else if (type >= BuildingType.SmallStatue && type <= BuildingType.LargeStatue) {
+    const angle = rotation % STATUE_QUARTERS;
+    let quarter = Math.trunc((rotation + STATUE_QUARTERS) / STATUE_QUARTERS);
+    if (quarter >= STATUE_QUARTERS) quarter = 0;
+    let value = Math.trunc(orientation / 2) + quarter + 1;
+    if (value >= STATUE_QUARTERS) value -= STATUE_QUARTERS;
+    record.orientation = ((angle << 4) + value) & 255;
+  }
+}
+
+/**
+ * Allocates a building record of any kind at a tile (native BuildingAllocate). Writes the state (created), owner, type,
+ * size, serial, sentiment, house size, subtype, risks, orientation, resource and input models, tile position, spawn
+ * random fields, fire proof flag, nearby-water flag and the per-type starting fields, then raises the highest building
+ * id. The ferry landing link is made by ferry.js. A shipwright takes a repair queue slot.
+ * @param {Object} state city state with buildings, grids, houseModels (houses only), gridStart and highestBuildingId
  * @param {number} owner player index
- * @param {number} kind house BuildingType
+ * @param {number} kind BuildingType
  * @param {number} x map column
  * @param {number} y map row
  * @param {number} contiguous run length of the footprint (0 for a single slot)
  * @param {number} selected record id to use, or 0 to search for a free slot
  * @param {Iterable<number> | null | undefined} undoIds ids of the undo list; undefined or null reads undoIdsOf(state)
+ * @param {Object} [grids] city grids (terrain and random), by default state.grids
  * @returns {number} the record id, or 0 when no slot is free or the selected record is taken (the data-limit warning
  *   is posted then)
  */
-export function allocateHouseRecord(state, owner, kind, x, y, contiguous = 0, selected = 0, undoIds = null) {
-  if (!isPortedHouseKind(kind)) {
-    throw new Error(`allocateHouseRecord: building kind ${kind} is not ported`);
-  }
+export function allocateBuildingRecord(state, owner, kind, x, y, contiguous = 0, selected = 0, undoIds = null,
+  grids = state.grids) {
   const undo = undoIds ?? undoIdsOf(state);
   let id = selected;
   if (!id) {
@@ -173,43 +263,90 @@ export function allocateHouseRecord(state, owner, kind, x, y, contiguous = 0, se
   record.player = owner;
   if (state.city?.allocationReservedId !== undefined) record.reservedId = state.city.allocationReservedId;
   record.buildingType = kind;
-  record.size = houseFootprintSize(kind);
+  record.size = buildingSize(kind);
   if (allocation) {
     record.serialNumber = allocation.nextSerial;
     allocation.nextSerial += 1;
   }
   record.houseSentiment = NEW_HOUSE_SENTIMENT;
   record.distanceFromEntry = 0;
-  record.houseSize = houseFootprintSize(kind);
-  record.subtype = kind - BuildingType.HouseCrudeHut;
+  const house = isPortedHouseKind(kind);
+  record.houseSize = house ? houseFootprintSize(kind) : 0;
+  record.subtype = house ? kind - BuildingType.HouseCrudeHut : WORKSHOP_INPUT_NONE;
   record.secondaryResourceModel = WORKSHOP_INPUT_NONE;
-  record.resourceId = ResourceId.ResourceNone;
-  record.houseCrimeRisk = state.houseModels[record.subtype].crimeBase;
-  record.houseMalariaRisk = 0;
-  record.housePlagueRisk = 0;
-  updateHouseHealth(state, id, 1);
-  record.isFireProof = 0;
+  if (house) {
+    record.houseCrimeRisk = state.houseModels?.[record.subtype]?.crimeBase ?? 0;
+    record.houseMalariaRisk = 0;
+    record.housePlagueRisk = 0;
+    updateHouseHealth(state, id, 1);
+  } else {
+    record.houseCrimeRisk = 0;
+  }
+  writeOrientation(record, state.buildRotation ?? 0, state.cityOrientation ?? 0);
+  const fields = RECORD_KIND_FIELDS.get(kind);
+  record.resourceId = fields?.resourceId ?? ResourceId.ResourceNone;
+  if (fields?.subtype !== undefined) record.subtype = fields.subtype;
+  if (fields?.secondary !== undefined) record.secondaryResourceModel = fields.secondary;
+  if (fields?.repairQueue) enqueueRepair(state, id);
+  if (kind === BuildingType.Granary || kind === BuildingType.GranaryUp) record.granaryFreeSpace = GRANARY_FREE_SPACE;
   const cell = mapTileGridIndex(x, y, state.gridStart);
   record.x = x;
   record.y = y;
   record.gridOffset = cell;
-  const random = state.grids?.random?.[cell] ?? 0;
+  const random = grids?.random?.[cell] ?? 0;
   const value = random & SPAWN_WAIT_MASK;
   record.spawnWaitRandom = value;
   record.walkerRoamDirection = value & ROAM_DIRECTION_MASK;
-  record.hasWaterNearby = ringHasWater(state.grids.terrain, cell, record.size);
+  record.isFireProof = buildingFireProof(kind);
+  record.hasWaterNearby = ringHasWater(grids.terrain, cell, record.size);
+  if (kind === BuildingType.Booth || kind === BuildingType.Bandstand || kind === BuildingType.Pavilion) {
+    record.bazaarPotterySupply = 0;
+    record.bazaarJewelrySupply = 0;
+    record.bazaarLinenSupply = 0;
+    record.bazaarBeerSupply = 0;
+    record.jugglerShowDays = 0;
+    record.musicianShowDays = 0;
+    record.templeUpgrade = 0;
+  }
+  if (kind === BuildingType.Bazaar || kind === BuildingType.BazaarUp) {
+    /* A new bazaar starts with empty market slots, no demand timers and no buyer fetch slot. */
+    resetBazaarRecord(record);
+  }
+  if (ASSIGNED_WALKER_RESET_TYPES.includes(kind) || isFloodplainFarm(state, id)) record.assignedWalkerCount = 0;
   if ((state.highestBuildingId ?? 0) <= id) state.highestBuildingId = id;
   return id;
 }
 
 /**
- * Starts the serial counter and the highest building id of a new city (native BuildingClearAll, which zeroes the
- * highest id ever and the next building serial). Sets state.allocation to {nextSerial: 0} and state.highestBuildingId
- * to 0; the record table itself is not cleared here.
- * @param {Object} state city state
+ * Allocates a house record at a tile (native BuildingAllocate for the house kinds; allocateBuildingRecord does the
+ * work). The house population and stock are left to the caller.
+ * @param {Object} state city state with buildings, grids, houseModels, gridStart and highestBuildingId
+ * @param {number} owner player index
+ * @param {number} kind house BuildingType
+ * @param {number} x map column
+ * @param {number} y map row
+ * @param {number} contiguous run length of the footprint (0 for a single slot)
+ * @param {number} selected record id to use, or 0 to search for a free slot
+ * @param {Iterable<number> | null | undefined} undoIds ids of the undo list; undefined or null reads undoIdsOf(state)
+ * @returns {number} the record id, or 0 on failure
+ */
+export function allocateHouseRecord(state, owner, kind, x, y, contiguous = 0, selected = 0, undoIds = null) {
+  if (!isPortedHouseKind(kind)) {
+    throw new Error(`allocateHouseRecord: building kind ${kind} is not a house`);
+  }
+  return allocateBuildingRecord(state, owner, kind, x, y, contiguous, selected, undoIds);
+}
+
+/**
+ * Clears the building records of a new custom scenario (native BuildingClearAll, called only by the custom scenario
+ * setup of game/platform/WindowsCustomScenario.c): every record is zeroed, and the highest id ever and the next
+ * serial are 0. The highest building id (a different saved cell) is not touched. A mission start keeps the serial of
+ * its saved game (hostConfig.js reads nextBuildingSerial), so it does not call this.
+ * @param {Object} state city state with buildings
  * @returns {void}
  */
 export function initNewGameAllocation(state) {
+  state.buildings = Array.from({ length: RECORD_SLOTS }, (_, id) => ({ id, state: BuildingState.Unused }));
   state.allocation = { nextSerial: 0 };
-  state.highestBuildingId = 0;
+  state.highestBuildingEver = 0;
 }

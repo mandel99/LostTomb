@@ -7,6 +7,8 @@ import {
 } from "../js/sim/trade.js";
 import { BuildingState } from "../js/sim/cityState.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
+import { TradeMode } from "../js/sim/empireTrade.js";
+import { tradeCanExport, exportableResource } from "../js/sim/trade.js";
 
 /** Resource used by the tests (a storable good, not gold). */
 const WHEAT = 5;
@@ -28,7 +30,21 @@ function makeCity({ stock = 0, resource = WHEAT } = {}) {
     buildings: [null, yard],
     storages: [null, { resourceState: [] }],
     walkers: [],
+    city: exportCity(stock),
   };
+}
+
+/**
+ * Builds the city record of the fixtures: wheat is set to export and the stock above the kept amount (zero hundreds).
+ * @param {number} stock stored wheat
+ * @returns {Object} city record
+ */
+function exportCity(stock) {
+  const tradeStatus = new Array(36).fill(0);
+  tradeStatus[WHEAT] = TradeMode.export;
+  const resourcesStored = new Array(36).fill(0);
+  resourcesStored[WHEAT] = stock;
+  return { treasury: 0, tradeStatus, tradeAmountHundreds: new Array(36).fill(0), resourcesStored };
 }
 
 test("largestYardStock picks the resource with the most goods", () => {
@@ -119,4 +135,33 @@ test("a trader leaves its load only when the whole load fits, and keeps it other
   assert.equal(TRADE_HOOKS.tradeImport(state, walker, YARD), 0);
   assert.equal(walker.tradeResource, WHEAT);
   assert.equal(state.buildings[YARD].storedAmount, 350);
+});
+
+test("the export rules follow the trade status and the kept stock", () => {
+  const state = makeCity({ stock: 300 });
+  assert.equal(tradeCanExport(state, {}, WHEAT), true);
+  state.city.tradeAmountHundreds[WHEAT] = 3;
+  assert.equal(tradeCanExport(state, {}, WHEAT), false);
+  state.city.tradeAmountHundreds[WHEAT] = 0;
+  state.city.tradeStatus[WHEAT] = TradeMode.import;
+  assert.equal(tradeCanExport(state, {}, WHEAT), false);
+  state.city.tradeStatus[WHEAT] = TradeMode.exportSurplus;
+  state.exportKeep = [];
+  state.exportKeep[WHEAT] = 300;
+  assert.equal(tradeCanExport(state, {}, WHEAT), false);
+});
+
+test("the export takes the last stocked room, not the largest stock", () => {
+  const state = makeCity({ stock: 100 });
+  const other = 6;
+  state.city.tradeStatus[other] = TradeMode.export;
+  state.city.resourcesStored[other] = 900;
+  state.buildings[YARD].nextPartBuildingId = 2;
+  state.buildings[2] = {
+    state: BuildingState.InUse, buildingType: BuildingType.StorageRoom, resourceId: other, storedAmount: 900,
+    nextPartBuildingId: 0, prevPartBuildingId: YARD,
+  };
+  assert.equal(exportableResource(state, YARD), other);
+  state.buildings[2].storedAmount = 50;
+  assert.equal(exportableResource(state, YARD), 0, "a short stock of the last room ends the walk");
 });
