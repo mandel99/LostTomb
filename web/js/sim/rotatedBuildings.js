@@ -4,10 +4,10 @@
  * after a view turn, at the end of the saved-game load (InitRotatedBuildings) and in the map sweep.
  *
  * Ported kinds: shrines, statues, gatehouses, the sphinx, the waterfront buildings, water lifts, venues, the temple
- * complexes, the pyramid entry tile, the mortuary temple, causeway and valley temple, the royal tombs and the pyramids.
- * Not ported: the sun temple, the mausoleum, the library, the Caesareum, the lighthouse and Abu Simbel, whose native
- * update functions (SunTempleUpdateMap, MausoleumUpdateMap, LibraryUpdateMap,
- * MonumentUpdateImageParts, LighthouseUpdateMap) are not written in this port; their tiles keep their image.
+ * complexes, the sun temple, the Caesareum, the lighthouse, the pyramid entry tile, the mortuary temple, causeway and
+ * valley temple, the royal tombs and the pyramids. Not ported: the mausoleum, the library and Abu Simbel, whose native
+ * update functions (MausoleumUpdateMap, LibraryUpdateMap, MonumentUpdateImageParts with AbuSimbelQueryImage) are not
+ * written in this port; their tiles keep their image.
  */
 import { BuildingType } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
@@ -24,6 +24,7 @@ import { isVenueType } from "./venues.js";
 import { addVenueTiles } from "./savedGameImages.js";
 import { floodListsOf } from "./floodBuild.js";
 import { templeComplexUpdateMap } from "./templeComplexImages.js";
+import { caesareumUpdateMap, lighthouseUpdateMap, sunTempleUpdateMap } from "./monumentImages.js";
 
 /** Terrain bits (native TerrainFlagWater, Building, Road) and the bits a cleared tile keeps (TerrainMaskKeptOnClear). */
 const TERRAIN_WATER = 4;
@@ -236,6 +237,12 @@ export function refreshRotatedBuildingImages(context, state, grids, orientation)
       addVenueTiles(context, state, grids, building, orientation);
     } else if (TEMPLE_COMPLEX_TYPES.has(type)) {
       templeComplexUpdateMap(state, grids, context, building.id, orientation);
+    } else if (type === BuildingType.SunTemple) {
+      sunTempleUpdateMap(state, grids, context, building.id, orientation);
+    } else if (type === BuildingType.Caesareum) {
+      caesareumUpdateMap(state, grids, context, building.id, orientation);
+    } else if (type === BuildingType.Lighthouse) {
+      lighthouseUpdateMap(state, grids, context, building.id, orientation);
     } else if (type === BuildingType.PyramidEntryTile) {
       square(context, state, grids, building, groupBase(context, ENTRY_TILE_GROUP), TERRAIN_BUILDING | TERRAIN_ROAD, orientation);
     } else if (type === BuildingType.MortuaryTemple || type === BuildingType.Causeway || type === BuildingType.ValleyTemple) {

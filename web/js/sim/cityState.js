@@ -472,6 +472,10 @@ export const BuildingField = Object.freeze({
   venueHasPlaza: { offset: 216, type: ValueType.I32 },
   /* Farm and industry progress share one WORD (native union; static assert farmProgress == 84). */
   farmProgress: { offset: 84, type: ValueType.I16 },
+  /* Abu Simbel stage counter of the root and the sun temple picture variant (static asserts abuSimbelStage == 84 in
+     monuments/BaseProgress.c and sunTempleVariant == 84 in monuments/ConstructionLive.c, separate union members). */
+  abuSimbelStage: { offset: 84, type: ValueType.I32 },
+  sunTempleVariant: { offset: 84, type: ValueType.I32 },
   /* Farm workers and industry pauses (static asserts assignedWalkerCount == 166, farmLaborDays == 167, farmLaborerId == 180). */
   assignedWalkerCount: { offset: 166, type: ValueType.U8 },
   farmLaborDays: { offset: 167, type: ValueType.U8 },

@@ -54,3 +54,22 @@ test("a temple complex places its three parts by facing and view and the upgrade
   assert.equal(grids.images[48 * 228 + 50], base(573) + 0);
   assert.equal(grids.buildingIds[48 * 228 + 50], 5);
 });
+
+test("the sun temple, Caesareum and lighthouse queries follow the native stage and view rules", async () => {
+  const { sunTempleQueryImage, caesareumQueryImage, lighthouseQueryImage } = await import("../js/sim/monumentImages.js");
+  const buildings = [];
+  buildings[10] = { id: 10, subtype: 0, monumentStage: 13, sunTempleVariant: 1 };
+  buildings[11] = { id: 11, subtype: 28, monumentStage: 2 };
+  buildings[12] = { id: 12, subtype: 2, monumentStage: 3 };
+  buildings[13] = { id: 13, subtype: 99, monumentStage: 0 };
+  const state = { buildings };
+  assert.deepEqual(sunTempleQueryImage(state, context, 10, 2), { image: base(565) + 1, flags: 0 });
+  assert.deepEqual(sunTempleQueryImage(state, context, 11, 2), { image: base(568) + 3 + 2, flags: 0 });
+  assert.deepEqual(sunTempleQueryImage(state, context, 12, 2), { image: 0, flags: 5 });
+  assert.deepEqual(sunTempleQueryImage(state, context, 13, 0), { image: base(759), flags: 7 });
+  buildings[20] = { id: 20, subtype: 0, monumentStage: 3 };
+  buildings[22] = { id: 22, subtype: 2, monumentStage: 0 };
+  assert.deepEqual(caesareumQueryImage(state, context, 22, 2), { image: base(764) + 8, flags: 0 });
+  buildings[30] = { id: 30, subtype: 1, monumentStage: 0 };
+  assert.deepEqual(lighthouseQueryImage(state, context, 30, 9), { image: 0, flags: 9 });
+});
