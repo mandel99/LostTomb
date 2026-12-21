@@ -78,8 +78,7 @@ export function repairRate(share) {
  */
 export function serveShipQueue(state, shipwright) {
   if ((shipwright.housesCovered ?? 0) <= 0) shipwright.problemFlag = PROBLEM_NO_COVERAGE;
-  const road = roadAccessChecked(state, shipwright, ROAD_LIMIT);
-  if (!road) return;
+  if (!roadAccessChecked(state, shipwright, ROAD_LIMIT)) return;
   const order = (shipwright.boatWalkerId ?? 0) & 65535;
   const kind = order & ORDER_KIND_MASK;
   const free = Boolean(state.cheatAllowAll);
@@ -102,7 +101,7 @@ export function serveShipQueue(state, shipwright) {
   const rate = repairRate(laborShare(state, shipwright));
   const type = order & ORDER_ID_MASK;
   if (kind === ORDER_BUILD) {
-    buildBoat(state, shipwright, road, type, rate, free);
+    buildBoat(state, shipwright, type, rate, free);
     return;
   }
   const ship = state.walkers[type];
@@ -125,16 +124,15 @@ export function serveShipQueue(state, shipwright) {
  * The build order branch of the shipyard spawn (native SpawnFromShipwright, order kind 4096): without a wharf for the
  * boat the order is dropped; progress grows by the staffing rate (none for a transport or warship without stored goods
  * and without free boats; the order is dropped when a fishing boat is what the city needs) and at the threshold the boat
- * is created at the road access of the shipyard, if the shipyard has water beside it.
+ * is created on the water tile beside the shipyard (the native spawn reads the result cell of the water search), if there is one.
  * @param {Object} state city state
  * @param {Object} shipwright shipyard record
- * @param {{x: number, y: number}} road road tile of the shipyard (native road access result)
  * @param {number} type boat walker type of the order
  * @param {number} rate progress per day by staffing
  * @param {boolean} free whether boats cost nothing (cheat mode)
  * @returns {void}
  */
-function buildBoat(state, shipwright, road, type, rate, free) {
+function buildBoat(state, shipwright, type, rate, free) {
   const destination = shipwrightBoatDestination(state, type);
   if (!destination) {
     shipwright.boatWalkerId = 0;
@@ -152,8 +150,9 @@ function buildBoat(state, shipwright, road, type, rate, free) {
   shipwright.farmProgress = ((shipwright.farmProgress ?? 0) + progressRate) << 16 >> 16;
   if (shipwright.farmProgress < BUILD_THRESHOLD) return;
   shipwright.farmProgress = 0;
-  if (!waterTileNextTo(state.grids, shipwright.x, shipwright.y, shipwright.size)) return;
-  const walkerId = createWalkerRecord(state, { type, x: road.x, y: road.y, direction: 0, owner: shipwright.player ?? 0, maxRoamLength: 0 });
+  const water = waterTileNextTo(state.grids, shipwright.x, shipwright.y, shipwright.size);
+  if (!water) return;
+  const walkerId = createWalkerRecord(state, { type, x: water.x, y: water.y, direction: 0, owner: shipwright.player ?? 0, maxRoamLength: 0 });
   if (!walkerId) return;
   const boat = state.walkers[walkerId];
   boat.actionState = WAITING_ACTION;

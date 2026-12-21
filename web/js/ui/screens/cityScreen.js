@@ -8,6 +8,7 @@ import { el } from "../dom.js";
 import { CityRenderer } from "../../render/cityRenderer.js";
 import { MAP_SIDE } from "../../render/cityGeometry.js";
 import { Minimap } from "../../render/minimap.js";
+import { ensureTileChain } from "../../sim/tileChain.js";
 import { createCityState } from "../../sim/cityState.js";
 import { advanceTick } from "../../sim/simulationTick.js";
 import { canPlace, clearLandArea, constructionTiles, placeBuilding, placeRoadLine, placeRoadTiles } from "../../sim/construction.js";
@@ -569,6 +570,10 @@ export const cityScreen = {
     state.lifecycleContext = { ...context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) };
     this.minimap = new Minimap(this.chrome.minimap, this.map);
     this.minimap.attach(context, state.buildings, () => this.redraw?.());
+    this.minimap.walkerSource = () => ({
+      walkers: state.walkers, formations: state.formations, buildings: state.buildings,
+      heads: ensureTileChain(state)?.gridHeads ?? null, overlay: this.overlay, climate: info.climate ?? 0,
+    });
     loadGhostMask(context).then(() => this.redraw?.());
     this.redraw = startMapView(canvas, this.map, this.minimap, controller.signal, construction);
     // Hover tooltips (game/ui/TooltipHoverLive.c): the controller reads this city's map, state and overlay.

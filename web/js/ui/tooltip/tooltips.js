@@ -13,6 +13,10 @@
 import { TooltipKind, TooltipWindow, createHoverMemory, resolveHover } from "./hoverRules.js";
 import { resolveOverlayTooltip } from "./overlayRules.js";
 import { advisorArrowFocus, advisorFocus } from "./advisorRows.js";
+import { luxuryPanelText } from "./goodsText.js";
+import { luxuryPanelWidth } from "./panelLayout.js";
+import { countLuxuryKinds } from "../../sim/luxuryKinds.js";
+import { firstVisibleRow } from "../advisors/pages/tradePage.js";
 import { createTooltipLayer } from "./tooltipLayer.js";
 import { MAP_SIDE } from "../../render/cityGeometry.js";
 import { OVERLAYS } from "../../render/overlays.js";
@@ -25,6 +29,11 @@ const TOOLTIP_TEXT_GROUP = 68;
 const TOP_INFO_TOP = 3;
 const TOP_INFO_BOTTOM = 18;
 const TOP_INFO_WIDTH = 128;
+/** Trade advisor id, luxury goods resource, the trade statuses that list luxury kinds and the rows the list shows. */
+const ADVISOR_TRADE = 6;
+const LUXURY_GOODS = 19;
+const LUXURY_STATUSES = Object.freeze([1, 3]);
+const TRADE_VISIBLE_ROWS = 15;
 /** Terrain flag of a road tile (TerrainFlags.h). */
 const TERRAIN_ROAD = 64;
 
@@ -106,6 +115,24 @@ export function installTooltips(context) {
     };
   };
 
+  /**
+   * Trade list as the last draw left it: the number of resources and the visible row of the luxury goods when it
+   * lists several kinds (ResourceListDrawLive fills the marker row only for that row; the price view leaves it empty).
+   */
+  const tradePageState = () => {
+    const record = city?.state;
+    const ids = record?.resourceIds ?? [];
+    let luxuryRow = null;
+    const status = record?.city?.tradeStatus?.[LUXURY_GOODS] ?? 0;
+    if ((record?.city?.resourceListFilter ?? 0) === 0 && LUXURY_STATUSES.includes(status) && countLuxuryKinds(record).total > 1) {
+      const start = firstVisibleRow(record.city.resourceScroll ?? 1, ids.length);
+      for (let row = 0; row < TRADE_VISIBLE_ROWS && start - 1 + row < ids.length; row += 1) {
+        if (ids[start - 1 + row] === LUXURY_GOODS) luxuryRow = row;
+      }
+    }
+    return { listed: ids.length, luxuryRow };
+  };
+
   /** Inputs of the hover rules for the advisor window. */
   const advisorInput = (target, win, scale) => {
     const frameElement = win.dialog.querySelector(".native-frame");
@@ -115,7 +142,7 @@ export function installTooltips(context) {
     const x = (pointer.x - rect.left) / scale;
     const y = (pointer.y - rect.top) / scale;
     return {
-      advisor, imageFocus: focusOf(target, "image"), focus: advisorFocus(advisor, x, y),
+      advisor, imageFocus: focusOf(target, "image"), focus: advisorFocus(advisor, x, y, { trade: advisor === ADVISOR_TRADE ? tradePageState() : null }),
       arrowFocus: advisorArrowFocus(advisor, x, y), mansionPlaced: (city?.state.city?.mansionPlaced ?? 1) !== 0,
       origin: { x: rect.left / scale, y: rect.top / scale },
     };
@@ -150,7 +177,11 @@ export function installTooltips(context) {
     }
     const result = resolveHover({ ...input, mode, nowMs: now, window: win.name }, memory);
     let spec = null;
-    if (result?.textId) {
+    if (result?.kind === TooltipKind.Luxury) {
+      const kinds = countLuxuryKinds(city?.state ?? {});
+      const names = luxuryPanelText(kinds.counts, (group, entry) => context.texts.get(group, entry));
+      spec = { kind: TooltipKind.Luxury, text: names, width: luxuryPanelWidth(kinds.total) };
+    } else if (result?.textId) {
       spec = result.kind === TooltipKind.Senate
         ? { kind: TooltipKind.Senate, values: senateValues() }
         : { kind: TooltipKind.Text, text: context.texts.get(TOOLTIP_TEXT_GROUP, result.textId) };

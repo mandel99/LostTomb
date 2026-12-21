@@ -1,0 +1,149 @@
+/**
+ * The heat grid of the city: an attacking walker heats the tile of a wall, gate or building it fights, and a tile whose heat
+ * passes its threshold collapses. Original owners: game/city/CellCollapse.c (CityCellAddHeat, CityCellCollapse, RobberyLosses).
+ *
+ * Not ported (native steps with no web counterpart; the hooks of state.fireHooks run them when the host supplies them):
+ * killSentriesAt (wall tile without a building), undoVenueRemove (booth, bandstand, pavilion and festival square),
+ * repairSentries, refreshWallRegion, refreshChannelRegion and the noncitizen and wall routing rebuild after the collapse.
+ * The citizen routing rebuild is the existing routingDirty refresh of clearBuildingRect.
+ */
+import { BuildingType } from "./buildMenu.js";
+import { BuildingState } from "./cityState.js";
+import { adjustByPercentage } from "./percentage.js";
+import { followLink, destroyLinkedParts } from "./fire.js";
+import { clearBuildingRect } from "./destruction.js";
+import { TERRAIN_WALL } from "./constructionRequirements.js";
+
+/** Width of the native grid (GridWidth). */
+const GRID_WIDTH = 228;
+/** Collapse count ceiling of the player (native 12). */
+const COLLAPSE_COUNT_LIMIT = 12;
+/** Percent of the savings or the building money lost to a robbery by difficulty (native rates table). */
+const ROBBERY_RATES = Object.freeze([0, 15, 30, 60, 100]);
+
+/** Warning ids of the robbery messages (native literals 199 to 202). */
+const WARNING_MANSION_ROBBED = 199;
+const WARNING_CITY_PALACE_ROBBED = 200;
+const WARNING_VILLAGE_PALACE_ROBBED = 201;
+const WARNING_COURTHOUSE_ROBBED = 202;
+
+/** Building types that keep their property when they collapse (native KeepsProperty). */
+const KEEPS_PROPERTY = new Set([
+  BuildingType.HouseCrudeHut, BuildingType.HouseSturdyHut, BuildingType.FortGround, BuildingType.PoliceStation,
+  BuildingType.Fort, BuildingType.MudGatehouse, BuildingType.MudTower, BuildingType.ArchitectPost, BuildingType.Well,
+  BuildingType.BrickGatehouse, BuildingType.Gatehouse, BuildingType.BrickTower, BuildingType.Tower,
+  BuildingType.MudGatehouseUp, BuildingType.BrickGatehouseUp, BuildingType.GatehouseUp,
+]);
+
+/** Monument types that never collapse (native BuildingTypeIsMonument). */
+const MONUMENT_TYPES = new Set([
+  BuildingType.Pyramid, BuildingType.SmallObelisk, BuildingType.LargeObelisk, BuildingType.Sphinx, BuildingType.SunTemple,
+  BuildingType.Mausoleum, BuildingType.AlexandriaLibrary, BuildingType.Caesareum, BuildingType.Lighthouse,
+  BuildingType.SmallRoyalTomb, BuildingType.AbuSimbel, BuildingType.MediumRoyalTomb, BuildingType.LargeRoyalTomb,
+  BuildingType.GrandRoyalTomb,
+]);
+
+/** Building types that store the treasury funds (native BuildingStoresTreasuryFunds). */
+const TREASURY_TYPES = new Set([
+  BuildingType.VillagePalace, BuildingType.TownPalace, BuildingType.TaxCollector, BuildingType.TaxCollectorUp,
+  BuildingType.Courthouse, BuildingType.VillagePalaceUp, BuildingType.TownPalaceUp, BuildingType.CityPalace,
+]);
+
+/**
+ * Applies the money losses of a collapsed building (native RobberyLosses): a mansion loses a share of the personal
+ * savings, a treasury building a share of its money value; other buildings only count the collapse.
+ * @param {Object} state city state with city, buildings and difficulty
+ * @param {number} id collapsed building id
+ * @returns {void}
+ */
+function robberyLosses(state, id) {
+  const city = state.city;
+  const b = state.buildings[id];
+  const rate = ROBBERY_RATES[state.difficulty ?? 0];
+  const warn = state.fireHooks?.postWarning;
+  city.collapseCount = (city.collapseCount ?? 0) + 1;
+  if (b.buildingType >= BuildingType.PersonalMansion && b.buildingType <= BuildingType.DynastyMansion) {
+    const amount = adjustByPercentage(city.personalSavings, rate);
+    if (amount !== 0) {
+      city.personalSavings -= amount;
+      city.savingsLost = (city.savingsLost ?? 0) + amount;
+      warn?.(state, WARNING_MANSION_ROBBED);
+    }
+    return;
+  }
+  if (!TREASURY_TYPES.has(b.buildingType)) return;
+  const amount = adjustByPercentage(b.moneyValue | 0, rate);
+  if (amount === 0) return;
+  state.fireHooks?.refreshMoneyValues?.(state);
+  state.moneyPopup = 1;
+  city.robberyCount = ((city.robberyCount ?? 0) + 1) | 0;
+  city.stolenAmountTotal = (city.stolenAmountTotal ?? 0) + amount;
+  city.stolenAmountCurrentYear = (city.stolenAmountCurrentYear ?? 0) + amount;
+  city.treasury -= amount;
+  switch (b.buildingType) {
+    case BuildingType.VillagePalace: case BuildingType.TownPalace: case BuildingType.TaxCollector: case BuildingType.TaxCollectorUp:
+      warn?.(state, WARNING_VILLAGE_PALACE_ROBBED);
+      break;
+    case BuildingType.Courthouse:
+      warn?.(state, WARNING_COURTHOUSE_ROBBED);
+      break;
+    default:
+      warn?.(state, WARNING_CITY_PALACE_ROBBED);
+  }
+}
+
+/**
+ * Collapses one grid cell (native CityCellCollapse): an empty wall tile is cleared, a building loses its footprint, turns
+ * into rubble, may cost money and clears its linked parts. Monuments are left alone.
+ * @param {Object} state city state with grids, buildings and fireHooks
+ * @param {number} x map column
+ * @param {number} y map row
+ * @param {number} cell grid index of the cell
+ * @returns {void}
+ */
+export function collapseCell(state, x, y, cell) {
+  const hooks = state.fireHooks || {};
+  const grids = state.grids;
+  if (grids.buildingIds[cell] < 1) {
+    if (grids.terrain[cell] & TERRAIN_WALL) hooks.killSentriesAt?.(state, x, y);
+    clearBuildingRect(state, 0, x, y, 1, 1);
+  } else {
+    const id = followLink(state.buildings, grids.buildingIds[cell]);
+    const b = state.buildings[id];
+    if (MONUMENT_TYPES.has(b.buildingType)) return;
+    if (b.buildingType === BuildingType.GatehouseUp) {
+      hooks.clearComplexParts?.(state, id);
+    } else if (b.buildingType === BuildingType.Booth || b.buildingType === BuildingType.Bandstand
+      || b.buildingType === BuildingType.Pavilion || b.buildingType === BuildingType.FestivalSquare) {
+      hooks.undoVenueRemove?.(state, id);
+    } else {
+      clearBuildingRect(state, id, b.x, b.y, b.size, b.size);
+    }
+    if (b.state === BuildingState.InUse) {
+      if (!KEEPS_PROPERTY.has(b.buildingType)) robberyLosses(state, id);
+      if ((state.city.collapseCount ?? 0) >= COLLAPSE_COUNT_LIMIT) state.city.collapseCount = COLLAPSE_COUNT_LIMIT;
+      b.state = BuildingState.Rubble;
+      hooks.dust?.(state, b.x, b.y, b.size, true);
+      destroyLinkedParts(state, id, 0);
+    }
+  }
+  hooks.repairSentries?.(state);
+}
+
+/**
+ * Raises the heat of a grid cell by one and collapses the cell above the threshold (native CityCellAddHeat, a WORD
+ * grid). The heat grid is created on first use and is saved as the heat chunk.
+ * @param {Object} state city state with grids and gridStart
+ * @param {number} cell grid index of the cell
+ * @param {number} threshold heat above which the cell collapses
+ * @returns {void}
+ */
+export function addHeat(state, cell, threshold) {
+  const grids = state.grids;
+  grids.heat ??= new Int16Array(grids.terrain.length);
+  grids.heat[cell] += 1;
+  if (threshold < grids.heat[cell]) {
+    const offset = cell - (state.gridStart ?? 0);
+    collapseCell(state, offset % GRID_WIDTH, Math.floor(offset / GRID_WIDTH), cell);
+  }
+}

@@ -80,7 +80,7 @@ test("an idle shipyard orders a fishing boat, builds it and launches it to the w
   assert.equal(boat.actionState, 8);
   assert.equal(boat.hitPoints, 30);
   assert.equal(boat.maximumHitPoints, 30);
-  assert.equal(boat.x, 14);
+  assert.equal(boat.x, 17);
 });
 
 test("a transport order needs 100 stored goods, uses them and initialises the ship", () => {

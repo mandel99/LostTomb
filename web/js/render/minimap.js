@@ -8,7 +8,8 @@ import { TerrainFlag } from "./cityRenderer.js";
 import { locateTagImage } from "../core/startup.js";
 import { cornerCell, viewBounds, terrainOnMap } from "./cameraBounds.js";
 import { MINIMAP_TYPE_IMAGES } from "./minimapData.js";
-import { buildingTypeOverlayTileIndex } from "./overlays.js";
+import { buildingTypeOverlayTileIndex, OVERLAYS } from "./overlays.js";
+import { LandKind, minimapWalkerLandKind, minimapWalkerOtherKind, minimapWalkerShipKind } from "./minimapWalkers.js";
 
 /** Native terrain bits that TerrainFlag does not name (game/map/TerrainFlags.h), as bit shifts. */
 /** Smallest map image value that counts as a valid tile for the projection extents (CityValidImageGridMinimum). */
@@ -69,6 +70,9 @@ export const MinimapColour = Object.freeze({
   hostile: rgb(24, 0, 255),
 });
 
+/** Highlight colour of hostile walkers by climate (MinimapDraw, 16-bit colours expanded to 8 bits per channel). */
+const HOSTILE_COLOUR = Object.freeze({ 0: rgb(24, 0, 255), 1: rgb(123, 0, 0), other: rgb(8, 0, 123) });
+
 /** Colour of the view rectangle: the 16-bit view colour of MinimapDraw expanded to 8 bits per channel. */
 const VIEW_RECT_COLOUR = rgb(231, 227, 90);
 
@@ -116,12 +120,13 @@ const CellGroup = Object.freeze({
   trees: { tag: 412, count: 8 },
   water: { tag: 414, count: 4 },
   road: { tag: 415, count: 4 },
-  building: { tag: 416, count: 1 },
+  building: { tag: 416, count: 5 },
   house: { tag: 417, count: 5 },
   garden: { tag: 420, count: 10 },
   black: { tag: 421, count: 1 },
   dune: { tag: 480, count: 4 },
   special: { tag: 492, count: 70 },
+  overlay: { tag: 418, count: 6 },
 });
 
 /** Terrain bits the cell picture choice (TerrainImage in Minimap.c) tests, as numbers named by TerrainFlags.h. */
@@ -136,6 +141,12 @@ const Special = Object.freeze({ garden: 50, monument: 55, wall: 60 });
 const FOOTPRINT_MASK = 15;
 /** Building type of the water lift, drawn with the picture before the garden group (MinimapDrawBuilding). */
 const WATER_LIFT = 90;
+/** Building types drawn with the road picture when they stand on a road (Booth, Bandstand, Pavilion, FestivalSquare). */
+const ROAD_VENUES = new Set([30, 31, 33, 209]);
+/** Offset of the city defenses wall picture inside the overlay group (MinimapDraw). */
+const OVERLAY_WALL = 5;
+/** Terrain bits of brick and stone walls (TerrainMaskAnyWall). */
+const ANY_WALL = (1 << 22) | (1 << 23);
 /** Footprint sizes drawn as one picture of the building's footprint group (MinimapDrawBuilding). */
 const MAX_SINGLE_FOOTPRINT = 4;
 const FOUR_PICTURE_FOOTPRINT = 5;
@@ -181,6 +192,12 @@ export class Minimap {
     this.pictures = null;
     /** Buildings of the city by id, set by `attach`. */
     this.buildings = null;
+    /**
+     * Optional `() => {walkers, formations, buildings, heads, overlay, climate}` of the city: walkers by id, formations
+     * by id, buildings by id, the walker id grid, the current overlay and the scenario climate. Without it no
+     * walkers are drawn by #paintPictures.
+     */
+    this.walkerSource = null;
   }
 
   /**
@@ -353,7 +370,7 @@ export class Minimap {
   /**
    * Copies the native cell pictures into the pixel buffer in the scan order of MinimapDraw: black outside the
    * visible map, a building's pictures where its tile is drawn, otherwise the terrain picture (TerrainImage).
-   * Walker cells are not drawn (the walker kinds of the native callbacks are not ported).
+   * Walker marks come from `walkerSource`.
    * @param {ImageData} image pixel buffer of the whole canvas
    * @param {object} frame origin and projection from #buildFrame
    * @param {number} columns box width in projected cells
@@ -364,6 +381,8 @@ export class Minimap {
     const { renderer } = this;
     const bounds = viewBounds(renderer.orientation, terrainOnMap(renderer.terrain ?? null));
     const lastRow = (bounds.maxRow - 1) & ~1;
+    const walkerContext = this.walkerSource?.() ?? null;
+    const overlay = walkerContext?.overlay ?? OVERLAYS.None;
     for (let row = 0; row < rows; row++) {
       const shift = row & 1 ? -1 : 0;
       for (let col = 0; col < columns; col++) {
@@ -377,6 +396,7 @@ export class Minimap {
           this.#blit(image, this.pictures.black[0], x, row, true);
           continue;
         }
+        if (walkerContext && this.#paintWalkerPair(image, walkerContext, tile, x, row)) continue;
         const building = renderer.buildingIds ? renderer.buildingIds[tile] : 0;
         if ((flags & Cell.building) && building !== 0) {
           if (!renderer.edges || (renderer.edges[tile] & EDGE_DRAW_BUILDING) === 0) continue;
@@ -384,9 +404,46 @@ export class Minimap {
           this.#blit(image, this.pictures.special[(flags & Cell.monumentSite) ? Special.monument : Special.wall], x, row, true);
           continue;
         }
+        if ((flags & ANY_WALL) !== 0 && overlay === OVERLAYS.CityDefenses) {
+          this.#blit(image, this.pictures.overlay[OVERLAY_WALL], x, row, true);
+          continue;
+        }
         this.#blit(image, this.#terrainPicture(flags, renderer.random?.[tile] ?? 0, renderer.tileDirection?.[tile] ?? 0), x, row, true);
       }
     }
+  }
+
+  /**
+   * Draws the two-pixel walker mark of a tile as MinimapDraw does: the walker colour, the climate highlight for
+   * hostile soldiers and ships, black for dangerous animals; a tile without a shown walker draws nothing.
+   * @param {ImageData} image pixel buffer of the whole canvas
+   * @param {{walkers: Array<Object>, formations: Array<Object>, buildings: Array<Object>, heads: Int16Array, overlay: number, climate: number}} context city walkers
+   * @param {number} tile map index of the tile
+   * @param {number} x pixel column of the cell
+   * @param {number} y pixel row of the cell
+   * @returns {boolean} true when the tile shows a walker (its terrain is not drawn)
+   */
+  #paintWalkerPair(image, context, tile, x, y) {
+    const head = context.heads?.[tile] ?? 0;
+    if (head === 0) return false;
+    const first = minimapWalkerLandKind(context.walkers, context.formations, head);
+    const second = minimapWalkerShipKind(context.walkers, head);
+    const third = minimapWalkerOtherKind(context.overlay, context.walkers, context.buildings, head);
+    if (!first && !second && !third) return false;
+    let colour = MinimapColour.walker;
+    if (first === LandKind.hostile || (first === 0 && second === 2)) colour = HOSTILE_COLOUR[context.climate] ?? HOSTILE_COLOUR.other;
+    else if (first === LandKind.animal) colour = MinimapColour.black;
+    const width = this.canvas.width;
+    for (let dx = 0; dx < 2; dx++) {
+      const px = x + dx;
+      if (px < 0 || px >= width || y < 0 || y >= this.canvas.height) continue;
+      const p = (y * width + px) * 4;
+      image.data[p] = (colour >> 16) & 255;
+      image.data[p + 1] = (colour >> 8) & 255;
+      image.data[p + 2] = colour & 255;
+      image.data[p + 3] = 255;
+    }
+    return true;
   }
 
   /**
@@ -437,6 +494,8 @@ export class Minimap {
         base = { group: p.special, offset: kind * 5 };
       }
     }
+    // Venues standing on a road use the road building picture (MinimapDrawBuilding).
+    if (ROAD_VENUES.has(record.buildingType) && ((this.renderer.terrain?.[tile] ?? 0) & Cell.road) !== 0) base = { group: p.building, offset: 0 };
     const footprint = (this.renderer.footprints?.[tile] ?? 0) & FOOTPRINT_MASK;
     const at = (offset) => base.group[base.offset + offset];
     if (footprint === 0) this.#blit(image, at(0), x, y, true);

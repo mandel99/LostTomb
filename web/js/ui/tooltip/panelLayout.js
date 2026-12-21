@@ -141,3 +141,39 @@ export function layoutSenatePanel(input) {
   const rows = SENATE_LABELS.map((_, row) => ({ labelX: x + PADDING, valueX: x + SENATE_VALUE_X, y: y + PADDING + row * SENATE_ROW_HEIGHT }));
   return { x, y, width: SENATE_WIDTH, height: SENATE_HEIGHT, rows };
 }
+
+/** Small panel (luxury and walker goods, game/ui/TooltipGoods.c DrawSmallBox): height, text padding, gaps to the pointer. */
+const SMALL_HEIGHT = 20;
+const SMALL_PADDING = 5;
+const SMALL_BELOW = 10;
+const SMALL_ABOVE = -32;
+/** Luxury panel: width of each kind and the extra width; the walker panel adds this to the text width. */
+const LUXURY_KIND_WIDTH = 60;
+const LUXURY_EXTRA_WIDTH = 50;
+const WALKER_EXTRA_WIDTH = 20;
+
+/**
+ * Width of the luxury panel for a number of kinds (TooltipDrawLuxuryGoods).
+ * @param {number} kinds number of luxury kinds the cities offer
+ * @returns {number} the box width
+ */
+export const luxuryPanelWidth = (kinds) => kinds * LUXURY_KIND_WIDTH + LUXURY_EXTRA_WIDTH;
+
+/**
+ * Width of the walker goods panel for its text (TooltipDrawWalkerGoods).
+ * @param {number} textWidth pen advance of the text
+ * @returns {number} the box width
+ */
+export const walkerPanelWidth = (textWidth) => textWidth + WALKER_EXTRA_WIDTH;
+
+/**
+ * Lays out the small one-line panel (DrawSmallBox).
+ * @param {{mouseX: number, mouseY: number, width: number}} input pointer position and box width
+ * @returns {{x: number, y: number, width: number, height: number, text: {x: number, y: number}}} the box
+ */
+export function layoutSmallPanel(input) {
+  const { mouseX, mouseY, width } = input;
+  const x = mouseX < width + MOUSE_GAP ? mouseX + MOUSE_GAP : mouseX - width - MOUSE_GAP;
+  const y = mouseY < LOWER_HALF_Y ? mouseY + SMALL_BELOW : mouseY + SMALL_ABOVE;
+  return { x, y, width, height: SMALL_HEIGHT, text: { x: x + SMALL_PADDING, y: y + SMALL_PADDING } };
+}

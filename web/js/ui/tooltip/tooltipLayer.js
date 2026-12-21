@@ -8,7 +8,7 @@ import { GameFont } from "../gameFont.js";
 import { richTextLines } from "../richText.js";
 import {
   TooltipColour, SENATE_LABELS, SENATE_PERCENT_ROWS, SENATE_TEXT_GROUP, layoutComposedPanel, layoutPlainPanel,
-  layoutSenatePanel, rgb565Css,
+  layoutSenatePanel, layoutSmallPanel, rgb565Css,
 } from "./panelLayout.js";
 import { TooltipKind } from "./hoverRules.js";
 
@@ -111,7 +111,11 @@ export function createTooltipLayer(context) {
       let box;
       let key;
       let make;
-      if (spec.kind === TooltipKind.Senate) {
+      if (spec.kind === TooltipKind.Luxury || spec.kind === TooltipKind.WalkerGoods) {
+        box = layoutSmallPanel(spec);
+        key = `small:${spec.text}:${box.width}:${scale}`;
+        make = async () => [frameNode(box, scale), textNode(spec.text, box.text.x - box.x, box.text.y - box.y - TEXT_DROP, TooltipColour.Text, scale)];
+      } else if (spec.kind === TooltipKind.Senate) {
         box = layoutSenatePanel(spec);
         key = `senate:${spec.values.join(",")}`;
         make = () => buildSenate(box, spec.values, scale);

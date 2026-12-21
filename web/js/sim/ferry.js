@@ -20,11 +20,13 @@ import { MAP_SIDE, gridIndex, gridTileOfMap, mapTileGridIndex } from "../render/
 import { WalkerDirection, waitScheduleStep, advanceProgress, routeCellsTo } from "./walkers.js";
 import { WalkerState, BuildingState } from "./cityState.js";
 import { nearestFreeLand } from "./shipLanding.js";
-import { attachToTile, detachFromTile } from "./tileChain.js";
+import { attachToTile, detachFromTile, ensureTileChain } from "./tileChain.js";
 import { BuildingType } from "./buildMenu.js";
 import { shorePattern, NO_SHORE_PATTERN, waterTileNextTo, roadAccessTile } from "./ferryLanding.js";
 import { ferryBoatImage } from "./walkerImages.js";
-import { laborShare, createWalkerRecord } from "./walkerSpawn.js";
+import { laborShare, createWalkerRecord, hasValidSlot, spawnFloodplainWalker } from "./walkerSpawn.js";
+import { detachRouteSlot } from "./walkerRouteSlots.js";
+import { removeHeldRoute } from "./walkers.js";
 import {
   TERRAIN_TREE, TERRAIN_WATER, TERRAIN_BUILDING, TERRAIN_ROAD, TERRAIN_FLOODPLAIN,
 } from "./constructionRequirements.js";
@@ -818,7 +820,89 @@ export function boardFerryPassengers(state, ferryId, buildingId, count) {
     walker.actionState = PassengerAction.onFerry;
     walker.imageId = 0;
     path.children[i] = id;
+    if (walker.cartImageId) walker.cartImageId = 0;
+    detachFromRoad(state, walker);
+    for (const follower of followersOf(state, id)) detachFromRoad(state, follower);
   }
+}
+
+/**
+ * Takes a walker off the road and the map (native Detach of FerryBoarding.c): it gives up its route and leaves the tile list
+ * of its tile.
+ * @param {Object} state city state with the walkers and the tile chain
+ * @param {Object} walker walker record
+ * @returns {void}
+ */
+function detachFromRoad(state, walker) {
+  detachRouteSlot(state, walker);
+  removeHeldRoute(walker);
+  const chain = ensureTileChain(state);
+  if (chain) detachFromTile(chain, walker);
+}
+
+/** Walker types that follow a leader (native CaravanDonkey, DeliveryBoy, Sled and SledPuller of WalkerTypeIds.h). */
+const FollowerType = Object.freeze({ caravanDonkey: 21, deliveryBoy: 66, sled: 86, sledPuller: 96 });
+/** Walker types of the leaders they look for (TradeCaravan, BazaarBuyer, Laborer). */
+const LeaderType = Object.freeze({ tradeCaravan: 19, bazaarBuyer: 39, laborer: 85 });
+/** Links a follower chain is followed up (native loops of eight). */
+const CHAIN_LINKS = 8;
+
+/**
+ * The leader of a following walker (native CaravanLeaderOfDonkey, DeliveryBoyFindBuyer and WalkerTrainLeader).
+ * @param {Object} state city state with walkers
+ * @param {Object} walker the follower
+ * @returns {number} the leader walker id, or 0 when the walker has none or is no follower
+ */
+function leaderOf(state, walker) {
+  const typeOf = (id) => state.walkers[id]?.type ?? 0;
+  const leadingOf = (id) => state.walkers[id]?.leadingWalkerId ?? 0;
+  if (walker.type === FollowerType.caravanDonkey) {
+    const leader = walker.leadingWalkerId ?? 0;
+    if (typeOf(leader) === LeaderType.tradeCaravan) return leader;
+    return typeOf(leader) === FollowerType.caravanDonkey ? leadingOf(leader) : 0;
+  }
+  if (walker.type === FollowerType.deliveryBoy || walker.type === FollowerType.sled || walker.type === FollowerType.sledPuller) {
+    const wanted = walker.type === FollowerType.deliveryBoy ? LeaderType.bazaarBuyer : LeaderType.laborer;
+    let current = walker.leadingWalkerId ?? 0;
+    for (let link = 0; link < CHAIN_LINKS; link += 1) {
+      if (typeOf(current) === wanted) return current;
+      current = leadingOf(current);
+    }
+  }
+  return 0;
+}
+
+/**
+ * Lists the walkers that follow a leader (donkeys, delivery boys, sleds and their pullers).
+ * @param {Object} state city state with walkers
+ * @param {number} leaderId the leader walker id
+ * @returns {Object[]} the follower records
+ */
+function followersOf(state, leaderId) {
+  const followers = [];
+  for (let id = 1; id < state.walkers.length; id += 1) {
+    const walker = state.walkers[id];
+    if (walker && leaderOf(state, walker) === leaderId) followers.push(walker);
+  }
+  return followers;
+}
+
+/**
+ * Puts a walker on a tile (native Position of TransportUnloadLive): both positions, the grid offset and the pixel position.
+ * @param {Object} state city state with gridStart
+ * @param {Object} walker walker record
+ * @param {number} x tile column
+ * @param {number} y tile row
+ * @returns {void}
+ */
+function placeWalker(state, walker, x, y) {
+  walker.previousX = x;
+  walker.x = x;
+  walker.previousY = y;
+  walker.y = y;
+  walker.gridOffset = mapTileGridIndex(x, y, state.gridStart ?? 0);
+  walker.crossCountryX = x * PIXELS_PER_TILE;
+  walker.crossCountryY = y * PIXELS_PER_TILE;
 }
 
 /**
@@ -839,18 +923,23 @@ export function unloadFerryPassengers(state, ferryId, buildingId) {
     path.children[i] = 0;
     const walker = state.walkers[id];
     if (!id || !walker || walker.state !== WalkerState.Alive || walker.actionState !== PassengerAction.onFerry) continue;
-    if (access) {
-      walker.x = access.x;
-      walker.y = access.y;
-      walker.gridOffset = mapTileGridIndex(access.x, access.y, state.gridStart ?? 0);
-    }
+    if (access) placeWalker(state, walker, access.x, access.y);
     walker.actionState = walker.actionStateBeforeWait;
     walker.progressOnTile = PROGRESS_ON_LANDING;
+    const chain = ensureTileChain(state);
+    if (chain) attachToTile(chain, walker);
+    for (const follower of followersOf(state, id)) {
+      placeWalker(state, follower, walker.x, walker.y);
+      walker.progressOnTile = PROGRESS_ON_LANDING;
+      if (chain) attachToTile(chain, follower);
+    }
   }
 }
 
 /** Progress along a tile given to a passenger that steps off a boat (native progressOnTile 15). */
 const PROGRESS_ON_LANDING = 15;
+/** Pixels of one tile in the cross-country position (native x * 15). */
+const PIXELS_PER_TILE = 15;
 
 /**
  * Sets the road tiles of a crossing, or clears them when the crossing is removed (native FerryUpdateTiles). The water
@@ -913,6 +1002,9 @@ export function linkFerryLanding(state, grids, buildingId) {
   return { linked: false };
 }
 
+/** Houses-covered limit of the labor seeker check of the landing road access (native HasRoadAccess 50). */
+const SPAWN_ROAD_LIMIT = 50;
+
 /**
  * Tries to spawn a ferry boat at a linked landing (native SpawnFerryBoat). The landing needs road access and a water
  * tile beside it; the boat comes after a delay that shortens with the staffing of the landing.
@@ -923,7 +1015,9 @@ export function linkFerryLanding(state, grids, buildingId) {
 export function spawnFerryBoat(state, landingId) {
   const landing = state.buildings[landingId];
   const grids = state.grids;
-  if (!landing || !grids || !roadAccessTile(grids, state, landing.x, landing.y, landing.size)) return 0;
+  const road = landing && grids ? roadAccessTile(grids, state, landing.x, landing.y, landing.size) : null;
+  if (!road) return 0;
+  if ((landing.housesCovered ?? 0) <= SPAWN_ROAD_LIMIT) spawnFloodplainWalker(state, landing, road);
   const share = laborShare(state, landing);
   const other = landing.linkedFerryBuildingId ?? 0;
   if (other < 0 || share < 1) return 0;
@@ -931,8 +1025,7 @@ export function spawnFerryBoat(state, landingId) {
   landing.walkerSpawnDelay = (landing.walkerSpawnDelay + 1) % 256;
   if (landing.walkerSpawnDelay <= delay) return 0;
   landing.walkerSpawnDelay = 0;
-  const current = state.walkers[landing.walkerId];
-  if (current && current.state === WalkerState.Alive && current.type === FERRY_BOAT_TYPE) return 0;
+  if (hasValidSlot(state, landing, FERRY_BOAT_TYPE)) return 0;
   const water = waterTileNextTo(grids, landing.x, landing.y, landing.size);
   if (!water) return 0;
   const walkerId = createWalkerRecord(state, {

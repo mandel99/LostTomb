@@ -11,9 +11,9 @@
  * The stored path is the native land route (routeSearch.js nativeLandRoute: distance fill, path build, step limit). Unresolved
  * against the native code: the water and boat routes are not ported; a city without routing grids has no native route and the
  * web route search stands in. The terrain check (checkNextTerrain, also used by the route
- * tick of walkers.js through setTerrainCheckHook) is complete for land walkers, with the ferry landing branch. Unresolved: the
- * heat that an attacking walker adds to the tile of a building (native CityCellAddHeat, which collapses buildings) has no
- * web counterpart; it is applied only when state.walkerHooks.addHeat exists. The boat branch of the check is not ported.
+ * tick of walkers.js through setTerrainCheckHook) is complete for land walkers, with the ferry landing branch. The heat that an
+ * attacking walker adds to a building tile is cellHeat.js addHeat (state.walkerHooks.addHeat overrides it). The boat branch of the
+ * check is not ported.
  */
 import { WalkerState } from "./cityState.js";
 import {
@@ -25,6 +25,7 @@ import { BuildingType } from "./buildMenu.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { nearestFreeLand } from "./shipLanding.js";
 import { attachToTile, detachFromTile } from "./tileChain.js";
+import { addHeat } from "./cellHeat.js";
 import { FERRY_QUEUE_CAPACITY, enqueueFerryPassenger, relocateTurnedAwayWalker } from "./ferry.js";
 
 /** Number of route slots; slot 0 means no slot (native routeOwners table size). */
@@ -324,7 +325,7 @@ export function checkNextTerrain(state, walker, link = null) {
       walker.attackDirection = direction;
       walker.direction = DIRECTION_ATTACK;
       if (((state.tick ?? 0) & 3) === 0) {
-        state.walkerHooks?.addHeat?.(state, tile, (value === 1 || value === 2) ? HEAT_LIGHT : value === 3 ? HEAT_CLASS_THREE : HEAT_OTHER);
+        (state.walkerHooks?.addHeat ?? addHeat)(state, tile, (value === 1 || value === 2) ? HEAT_LIGHT : value === 3 ? HEAT_CLASS_THREE : HEAT_OTHER);
       }
     }
     return;
