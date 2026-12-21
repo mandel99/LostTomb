@@ -4,7 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   RoyalTombStage, TOMB_CHAMBER_GROUND, TOMB_KEPT_SERIAL, ROYAL_TOMB_PART_COUNTS, advanceRoyalTombPart,
-  completeRoyalTomb, isRoyalTombType, royalTombStageFinished, royalTombTakeWork, royalTombWorkerRow,
+  completeRoyalTomb, deliverTombGoods, isRoyalTombType, royalTombStageFinished, royalTombTakeWork, royalTombWorkerRow,
+  royalTombWorkUnit, spendTombSpot, tombWantsGoods, TOMB_LOAD_AMOUNT, TOMB_SPOT_COST,
 } from "../js/sim/royalTombProgress.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 
@@ -111,4 +112,46 @@ test("completing a tomb fills its stock, finishes the parts past the ground and 
   assert.equal(buildings[11].royalTombProgress, 0);
   assert.equal(buildings[12].serialNumber, TOMB_KEPT_SERIAL);
   assert.equal(buildings[12].royalTombCompletionShown, 1);
+});
+
+test("a tomb load raises the main part's stock, clears the busy flag and lists the tomb parts", () => {
+  const buildings = tombRecords(3, [-1, -1, -1, -1, -1, -1]);
+  buildings[12].royalTombBusy = 1;
+  assert.equal(tombWantsGoods(buildings, 10), true);
+  const result = deliverTombGoods(buildings, 12);
+  assert.equal(result.main, 10);
+  assert.equal(result.updated.length, ROYAL_TOMB_PART_COUNTS[BuildingType.SmallRoyalTomb]);
+  assert.equal(result.updated[2], 12);
+  assert.equal(buildings[10].royalTombStock, TOMB_LOAD_AMOUNT);
+  assert.equal(buildings[12].royalTombBusy, 0);
+  assert.equal(tombWantsGoods(buildings, 10), false);
+});
+
+test("a site that is not a royal tomb part takes no load", () => {
+  const buildings = tombRecords(1, [-1, -1, -1, -1, -1, -1]);
+  buildings[3] = { buildingType: BuildingType.Mausoleum, subtype: 0 };
+  assert.equal(deliverTombGoods(buildings, 3), null);
+  assert.equal(deliverTombGoods(buildings, 10).main, 10);
+});
+
+test("a tomb advances when goods arrive: the spot cost comes from the stock and the stage's work completes", () => {
+  const buildings = tombRecords(2, [-1, -1, -1, -1, -1, -1]);
+  const hooks = { victoryGoalsReached: () => false, progressOf: () => 0 };
+  buildings[10].royalTombProgress = 1;
+  buildings[10].royalTombRemainingWork = [2, 0, 0];
+  assert.equal(spendTombSpot(buildings, 10), false);
+  deliverTombGoods(buildings, 10);
+  assert.equal(spendTombSpot(buildings, 10), true);
+  assert.equal(buildings[10].royalTombStock, TOMB_LOAD_AMOUNT - TOMB_SPOT_COST);
+  assert.equal(royalTombWorkUnit(buildings, 10, 2, hooks), null);
+  const done = royalTombWorkUnit(buildings, 10, 2, hooks);
+  assert.equal(done.completed, false);
+  assert.equal(buildings[10].royalTombProgress, 2);
+});
+
+test("work on a part at stage 0 takes nothing", () => {
+  const buildings = tombRecords(1, [-1, -1, -1, -1, -1, -1]);
+  buildings[10].royalTombRemainingWork = [1, 0, 0];
+  assert.equal(royalTombWorkUnit(buildings, 10, 1, { victoryGoalsReached: () => false, progressOf: () => 0 }), null);
+  assert.equal(buildings[10].royalTombRemainingWork[0], 1);
 });

@@ -177,3 +177,22 @@ export const ROYAL_TOMB_RECTANGLES = Object.freeze({
   [14,-11,1,512],
   ],
 });
+
+/**
+ * Part seed rows of the Abu Simbel (native abuSimbelSeeds in game/monuments/MonumentObjects.c): [dx, dy, size, kind],
+ * sixteen parts in native order. Kind 9 is the stairs part, which uses the open-tile test; the rest need rock.
+ */
+export const ABU_SIMBEL_RECTANGLES = Object.freeze([
+  [1, 7, 3, 5], [1, -11, 3, 6], [-5, 4, 3, 0], [-5, 1, 3, 0], [-5, -2, 3, 0], [-5, -5, 3, 0], [-5, -8, 3, 0],
+  [-2, 7, 3, 1], [-2, -11, 3, 2], [-5, 7, 3, 3], [-5, -11, 3, 4], [-2, -2, 3, 7], [1, -2, 3, 8], [4, -2, 3, 9],
+  [-2, 1, 6, 10], [-2, -8, 6, 11],
+]);
+
+/**
+ * Part seed rows of the Caesareum (native caesareumSeeds in game/monuments/MonumentObjects.c): [dx, dy, size, kind],
+ * nine square parts in native order.
+ */
+export const CAESAREUM_RECTANGLES = Object.freeze([
+  [-7, -7, 5, 0], [-7, -2, 5, 1], [-7, 3, 5, 2], [-2, -7, 5, 3], [-2, -2, 5, 4], [-2, 3, 5, 5], [3, -7, 5, 6],
+  [3, -2, 5, 7], [3, 3, 5, 8],
+]);

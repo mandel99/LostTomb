@@ -5,9 +5,12 @@
  * The native pass marks a tomb when its flag is set or a laborer on a storage, haul or tomb action refers to it. The
  * second array the native code tests is never set, so every marked flag is cleared.
  */
-import { BuildingType } from "./buildMenu.js";
+import { BuildingType, ResourceId } from "./buildMenu.js";
 import { LaborerAction } from "./laborerWalkers.js";
 
+/** Resource the tomb laborers haul: the native tomb goods carrier index, which is the Lamps resource (34). Each load adds
+ * 400 work points to the tomb stock (native LoadAmount); no stone is withdrawn when a royal tomb is placed. */
+export const TOMB_GOODS_RESOURCE = ResourceId.Lamps;
 /** Walker type of the labourers (WalkerTypeIds Laborer). */
 const LABORER_WALKER_TYPE = 85;
 /** Royal tomb building types, in the order of the request flags. */

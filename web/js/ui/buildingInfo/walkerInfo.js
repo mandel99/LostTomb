@@ -85,8 +85,9 @@ export function walkerNameEntry(walker) {
   return { group: walker.nameGroup, entry: walker.nameId ?? 0 };
 }
 
-/** Side of a walker picture in a list box (native preview of 12 by 48 pixels inside the box at 2, 2). */
-export const PREVIEW_SIZE = 48;
+/** Width and height of a walker picture strip in a list box (native preview crop of 12 by 48 pixels inside the box at 2, 2). */
+export const PREVIEW_WIDTH = 12;
+export const PREVIEW_HEIGHT = 48;
 
 /** Enemy ship kinds, whose panel shows the kind as a single line at the top (native WalkerText group 64 at 28, 108). */
 const ENEMY_SHIP_KINDS = new Set([WalkerKind.EnemyTransport, WalkerKind.EnemyWarship, WalkerKind.EgyptianWarship,
@@ -128,21 +129,37 @@ export function walkerRuntimeId(context, walker, orientation = 0) {
 
 /**
  * Walker picture inside a list box at (x, y) of the window (native preview of InfoDrawWalkerList): the walker's current
- * image, drawn inside a box of PREVIEW_SIZE pixels. A missing image leaves the box empty.
+ * image in an unscaled PREVIEW_WIDTH by PREVIEW_HEIGHT window (native GraphicsSaveToBuffer crop, 12 by 48 pixels). The
+ * picture is not stretched: it keeps its pixel size, centred horizontally and aligned to the bottom of the strip, and
+ * the strip clips what does not fit. A missing image leaves the strip empty.
  * @param {object} context game context with the image tags, runtime images and sprites
  * @param {object} walker walker record
- * @param {number} x left of the picture in window pixels
- * @param {number} y top of the picture in window pixels
+ * @param {number} x left of the strip in window pixels
+ * @param {number} y top of the strip in window pixels
  * @param {number} [orientation] city orientation
- * @param {Function} [onClick] click handler of the picture
- * @returns {Promise<object>} the placed picture
+ * @param {Function} [onClick] click handler of the strip
+ * @returns {Promise<object>} the placed strip
  */
 export async function walkerPreviewNode(context, walker, x, y, orientation = 0, onClick = null) {
-  const picture = el("img", { alt: "", class: "advisor-sprite walker-preview" });
-  picture.style.maxWidth = `${PREVIEW_SIZE}px`;
-  picture.style.maxHeight = `${PREVIEW_SIZE}px`;
+  const strip = el("div", { class: "walker-preview-strip" });
+  strip.style.position = "relative";
+  strip.style.overflow = "hidden";
+  const picture = el("img", { alt: "", class: "walker-preview" });
+  picture.style.position = "absolute";
+  picture.style.maxWidth = "none";
+  picture.style.maxHeight = "none";
   const location = locateRuntimeImage(context.runtimeImages ?? [], walkerRuntimeId(context, walker, orientation));
-  if (location) picture.src = (await context.sprites.imageUrl(location.library, location.imageIndex)) ?? "";
-  if (onClick) picture.addEventListener("click", onClick);
-  return place(picture, x, y, PREVIEW_SIZE, PREVIEW_SIZE);
+  if (location) {
+    const decoded = await context.sprites.decode(location.library, location.imageIndex);
+    picture.src = (await context.sprites.imageUrl(location.library, location.imageIndex)) ?? "";
+    if (decoded) {
+      picture.style.width = `${decoded.width}px`;
+      picture.style.height = `${decoded.height}px`;
+      picture.style.left = `${Math.floor(PREVIEW_WIDTH / 2) - Math.floor(decoded.width / 2)}px`;
+      picture.style.top = `${PREVIEW_HEIGHT - decoded.height}px`;
+    }
+  }
+  strip.append(picture);
+  if (onClick) strip.addEventListener("click", onClick);
+  return place(strip, x, y, PREVIEW_WIDTH, PREVIEW_HEIGHT);
 }

@@ -325,6 +325,8 @@ export class CityRenderer {
     this.orientation = 0;
     this.camera = { x: MAP_SIDE / 2, y: MAP_SIDE / 2 };
     this.bitmaps = new Map();
+    /** Images of named sprite libraries loaded on demand (see drawLibraryImage). */
+    this.libraryImages = new Map();
     this.disposed = false;
     /** Slot state of the animation frame (see advanceAnimation). */
     this.animation = { lastUpdateTick: new Uint32Array(ANIMATION_SLOT_COUNT), updateDue: new Uint8Array(ANIMATION_SLOT_COUNT) };
@@ -526,6 +528,47 @@ export class CityRenderer {
   }
 
   /**
+   * Draws the image of a named sprite library (a Data .sg3 file that the game loads on demand, such as the mausoleum
+   * block libraries) with its origin at (x, y), as drawRuntimeImage does. The image is the first group's first image
+   * less the variant (native SpriteLibraryLoadFile result of MausoleumQueryImage). Nothing is drawn until the image is
+   * decoded; onImageReady is called then.
+   * @param {string} library sprite library name
+   * @param {number} variant 0 or 1, subtracted from the group's first image index
+   * @param {number} x origin x in backing-store pixels
+   * @param {number} y origin y in backing-store pixels
+   * @returns {void}
+   */
+  drawLibraryImage(library, variant, x, y) {
+    const key = `${library}#${variant}`;
+    let entry = this.libraryImages.get(key);
+    if (!entry) {
+      entry = { state: ImageState.loading, bitmap: null, offsetX: 0, offsetY: 0 };
+      this.libraryImages.set(key, entry);
+      this.sprites.library(library).then((sg3) => {
+        const index = (sg3.groups[0]?.firstImage ?? Number.NaN) - variant;
+        const animation = sg3.images[index]?.animation;
+        if (!animation) throw new RangeError(`${library} has no image ${index}`);
+        entry.offsetX = animation.offsetX;
+        entry.offsetY = animation.offsetY;
+        return this.sprites.bitmap(library, index, SG3_LAYER.full);
+      }).then((bitmap) => {
+        if (!bitmap) {
+          entry.state = ImageState.failed;
+          return;
+        }
+        if (this.disposed) return bitmap.close?.();
+        entry.bitmap = bitmap;
+        entry.state = ImageState.ready;
+        this.onImageReady?.();
+      }, () => {
+        entry.state = ImageState.failed;
+      });
+    }
+    if (entry.state !== ImageState.ready) return;
+    this.ctx.drawImage(entry.bitmap, Math.round(x - entry.offsetX), Math.round(y - entry.offsetY));
+  }
+
+  /**
    * Sprite offset of a runtime image (the amount ImageDraw takes off its origin), zero while it is not loaded.
    * @param {number} imageId runtime image id
    * @returns {{x: number, y: number}} the offset in pixels
@@ -556,6 +599,8 @@ export class CityRenderer {
   dispose() {
     for (const entry of this.bitmaps.values()) entry.bitmap?.close?.();
     this.bitmaps.clear();
+    for (const entry of this.libraryImages.values()) entry.bitmap?.close?.();
+    this.libraryImages.clear();
     this.images = null;
     this.buildingIds = null;
     this.footprints = null;

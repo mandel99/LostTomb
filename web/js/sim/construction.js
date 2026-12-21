@@ -14,6 +14,8 @@ import { refreshCitizenRouting } from "./routingGrids.js";
 import { BuildingType } from "./buildMenu.js";
 import { MAP_SIDE, gridIndex, mapTileGridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
 import { mausoleumRecordIds, writeMausoleumRecords } from "./mausoleumRecords.js";
+import { royalTombPartTotal, royalTombRecordIds, writeRoyalTombRecords } from "./royalTombRecords.js";
+import { isRoyalTombType } from "./royalTombProgress.js";
 import { roadImage } from "./buildingImages.js";
 import { bridgeImageAt, roadUnderCanal } from "./canalRouting.js";
 import { updateWaterLiftImage, waterLiftImageBases, waterLiftOrientation } from "./waterLifts.js";
@@ -333,12 +335,14 @@ export function placeBuilding(grids, state, type, x, y, models) {
   const record = plan
     ? contiguousFreeRecord(state, plan.parts.length)
     : type === BuildingType.Mausoleum ? contiguousFreeRecord(state, MAUSOLEUM_PART_COUNT)
+    : isRoyalTombType(type) ? contiguousFreeRecord(state, royalTombPartTotal(type))
     : state.buildings.find((b, i) => i > 0 && b.state === BuildingState.Unused);
   if (!record) return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
   const id = record.id;
   const ids = plan ? pyramidRecordIds(state, id, plan)
-    : type === BuildingType.Mausoleum ? { partIds: mausoleumRecordIds(state, id) ?? [], entryId: 0 } : null;
-  if ((plan || type === BuildingType.Mausoleum) && (!ids || ids.partIds.length === 0)) return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
+    : type === BuildingType.Mausoleum ? { partIds: mausoleumRecordIds(state, id) ?? [], entryId: 0 }
+    : isRoyalTombType(type) ? { partIds: royalTombRecordIds(state, id, royalTombPartTotal(type)) ?? [], entryId: 0 } : null;
+  if ((plan || type === BuildingType.Mausoleum || isRoyalTombType(type)) && (!ids || ids.partIds.length === 0)) return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
 
   const parts = isMonumentPlacementType(type)
     ? monumentFootprint(type, x, y, state.cityOrientation ?? 0)
@@ -374,6 +378,7 @@ export function placeBuilding(grids, state, type, x, y, models) {
 
   if (ids && plan) writePyramidRecords(state, ids, pyramid, plan);
   if (ids && type === BuildingType.Mausoleum) writeMausoleumRecords(state, ids.partIds, parts, state.currentCity, state.cityOrientation ?? 0);
+  if (ids && isRoyalTombType(type)) writeRoyalTombRecords(state, type, ids.partIds, parts, state.currentCity);
   // Each part is a square (or a monument part list); the draw corner is the first part's bottom-left tile. A pyramid
   // stamps each part with its own record id, then its entry tile with the entry record. A mausoleum draws every part
   // at its own corner (its stage images are drawn there), and only the root keeps the building top image.

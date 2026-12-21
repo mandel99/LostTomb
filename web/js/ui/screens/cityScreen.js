@@ -448,7 +448,7 @@ export const cityScreen = {
     this.map.monumentLift = (renderer, index) => monumentLiftAt(state, renderer.buildingIds, index);
     this.map.monumentDraw = (renderer, index, x, y) => {
       const id = renderer.buildingIds?.[index] ?? 0;
-      if (id !== 0) drawMonumentStages(renderer, { registry: state.monumentAnimation, style: state.pyramidStyle }, state.buildings?.[id], x, y);
+      if (id !== 0) drawMonumentStages(renderer, { registry: state.monumentAnimation, style: state.pyramidStyle, buildings: state.buildings, partId: id }, state.buildings?.[id], x, y);
     };
     state.evolveContext = { imageContext: context };
     state.lifecycleContext = { ...context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) };

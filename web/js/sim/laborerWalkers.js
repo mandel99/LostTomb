@@ -29,6 +29,7 @@ import { SledWalkerType } from "./sledWalkers.js";
 import { LaborerImageGroup, walkerImageFacing } from "./walkerImages.js";
 import { deliverStone, monumentIsReady } from "./monuments.js";
 import { updateMausoleumWalker } from "./mausoleumWorkers.js";
+import { deliverTombGoods } from "./royalTombProgress.js";
 import { claimPyramidRampPart, PyramidPartField } from "./pyramidCrew.js";
 import { pyramidPartCount } from "./pyramidPlacement.js";
 
@@ -594,7 +595,7 @@ export function updateLaborer(state, walker) {
     walker.state = WalkerState.Dead;
     return;
   }
-  const hooks = { ...pyramidLaborerHooks, ...(state.laborerHooks ?? {}) };
+  const hooks = { ...pyramidLaborerHooks, ...tombLaborerHooks, ...(state.laborerHooks ?? {}) };
   runAction(state, walker, home, hooks);
   if (walker.state === WalkerState.Dead) {
     releasePyramidPart(state, walker);
@@ -701,6 +702,27 @@ export const pyramidLaborerHooks = Object.freeze({
   findWork: findPyramidRampWork,
   pyramidStep: pyramidRampStep,
   releaseSite: releasePyramidPart,
+});
+
+/**
+ * Tomb delivery hook of a laborer: a load reaching a royal tomb part adds its goods to the tomb stock (native
+ * DeliverToTomb). The part ids to redraw are collected in state.tombRedraw.
+ * @param {Object} state city state with buildings
+ * @param {Object} walker laborer walker record; laborerSiteId (or targetBuildingId) names the tomb part
+ * @returns {void}
+ */
+function deliverLoadToTomb(state, walker) {
+  const site = walker.laborerSiteId ?? walker.targetBuildingId ?? 0;
+  const result = deliverTombGoods(state.buildings ?? [], site);
+  if (result) (state.tombRedraw ??= []).push(...result.updated);
+}
+
+/**
+ * Tomb hooks of a laborer (state.laborerHooks overrides them): the delivery of tomb goods.
+ * @type {Readonly<{deliverToTomb: Function}>}
+ */
+export const tombLaborerHooks = Object.freeze({
+  deliverToTomb: deliverLoadToTomb,
 });
 
 /**

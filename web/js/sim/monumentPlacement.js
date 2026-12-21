@@ -12,7 +12,9 @@
  * The mausoleum part table is re-described per view and orientation (mausoleumParts.js, native MausoleumPartDescribe).
  * The royal tomb site rule (native RoyalTombPlacementCheck) is royalTombSiteCheck below; the tomb part tables come
  * from the startup projection (projectionRecords.js, royalTombPartTable), and the four royal tomb types are registered.
- * Not ported yet: the other monument families (Abu Simbel, Caesareum, Alexandria library), and the sphinx and temple complexes.
+ * Abu Simbel and Caesareum use their seeded part tables (monumentPartTable) with the monument site test and no stone
+ * cost (native AbuSimbelCanPlace and CaesareumCanPlace withdraw nothing). Their native special-part test is not applied.
+ * Not ported yet: the Alexandria library, the sphinx and the temple complexes.
  */
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
@@ -20,7 +22,7 @@ import { yardStockOf, withdrawFromYards } from "./storage.js";
 import { MonumentKind, createMonumentSite } from "./monuments.js";
 import { MAUSOLEUM_PART_ROWS, MAUSOLEUM_STONE, mausoleumParts } from "./mausoleumParts.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
-import { ROYAL_TOMB_SPECIAL_PART, royalTombPartTable } from "./projectionRecords.js";
+import { ROYAL_TOMB_SPECIAL_PART, monumentPartTable, royalTombPartTable } from "./projectionRecords.js";
 
 /** Tiles from each map edge that a monument part may not reach (native MapGridSizeReachesOutside margin). */
 export const MONUMENT_MARGIN = 3;
@@ -236,6 +238,16 @@ const MONUMENT_DEFINITIONS = Object.freeze({
     describeParts: (orientation) => mausoleumParts(orientation, orientation),
     tileTest: monumentSiteTileIsFree,
     stoneNeeded: MAUSOLEUM_STONE,
+  }),
+  [BuildingType.AbuSimbel]: Object.freeze({
+    kind: MonumentKind.abuSimbel,
+    parts: monumentPartTable("abuSimbel"),
+    tileTest: monumentSiteTileIsFree,
+  }),
+  [BuildingType.Caesareum]: Object.freeze({
+    kind: MonumentKind.caesareum,
+    parts: monumentPartTable("caesareum"),
+    tileTest: monumentSiteTileIsFree,
   }),
   [BuildingType.SmallRoyalTomb]: royalTombDefinition("small"),
   [BuildingType.MediumRoyalTomb]: royalTombDefinition("medium"),

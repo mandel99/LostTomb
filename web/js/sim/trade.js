@@ -16,6 +16,7 @@ import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { RESOURCE_COUNT } from "./empire.js";
 import { countTraded } from "./empireTrade.js";
+import { countTraderTrade } from "./traderRecords.js";
 import { setTreasury } from "./finance.js";
 import { adjustByPercentage } from "./percentage.js";
 import { spawnTradeCaravans } from "./tradeSpawn.js";
@@ -244,6 +245,7 @@ export const TRADE_HOOKS = Object.freeze({
    */
   recordBought(state, walker, resource) {
     if (resource > 0 && resource < RESOURCE_COUNT) ensureTradeStats(state).bought[resource] += 1;
+    countTraderTrade(state, walker, resource, true);
     if (walker.tradeCityId) countTraded(state, walker.tradeCityId, resource);
   },
   /**
@@ -255,6 +257,7 @@ export const TRADE_HOOKS = Object.freeze({
    */
   recordSold(state, walker, resource) {
     if (resource > 0 && resource < RESOURCE_COUNT) ensureTradeStats(state).sold[resource] += 1;
+    countTraderTrade(state, walker, resource, false);
     if (walker.tradeCityId) countTraded(state, walker.tradeCityId, resource);
   },
 });

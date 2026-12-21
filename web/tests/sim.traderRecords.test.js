@@ -1,0 +1,45 @@
+/** Tests of the per-trader records: the ring of records created for caravan leaders and trade ships, and the bought and
+ * sold counts per resource. */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { TRADER_RECORD_COUNT, countTraderTrade, createTraderRecord, traderRecordOf } from "../js/sim/traderRecords.js";
+
+test("createTraderRecord gives each walker its own cleared record and wraps the ring after the last entry", () => {
+  const state = {};
+  const first = { traderRecordId: 7 };
+  createTraderRecord(state, first);
+  assert.equal(first.traderRecordId, 0);
+  const second = {};
+  createTraderRecord(state, second);
+  assert.equal(second.traderRecordId, 1);
+  for (let i = 2; i < TRADER_RECORD_COUNT; i += 1) createTraderRecord(state, {});
+  const wrapped = {};
+  createTraderRecord(state, wrapped);
+  assert.equal(wrapped.traderRecordId, 0);
+});
+
+test("countTraderTrade counts bought and sold goods per resource in the walker's record", () => {
+  const state = {};
+  const caravan = {};
+  createTraderRecord(state, caravan);
+  countTraderTrade(state, caravan, 5, true);
+  countTraderTrade(state, caravan, 5, true);
+  countTraderTrade(state, caravan, 9, false);
+  const record = traderRecordOf(state, caravan);
+  assert.equal(record.boughtCount, 2);
+  assert.equal(record.boughtResources[5], 2);
+  assert.equal(record.soldCount, 1);
+  assert.equal(record.soldResources[9], 1);
+});
+
+test("countTraderTrade ignores walkers without a record and resources outside the table", () => {
+  const state = {};
+  countTraderTrade(state, { traderRecordId: 3 }, 4, true);
+  assert.equal(traderRecordOf(state, { traderRecordId: 3 }), null);
+  const caravan = {};
+  createTraderRecord(state, caravan);
+  countTraderTrade(state, caravan, 0, true);
+  countTraderTrade(state, caravan, 36, false);
+  assert.equal(traderRecordOf(state, caravan).boughtCount, 0);
+  assert.equal(traderRecordOf(state, caravan).soldCount, 0);
+});

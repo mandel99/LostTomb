@@ -6,7 +6,15 @@ import { BLOCK, TITLE_Y, WIDTH, WIDTH_BLOCKS, centred, innerPanel, multiline, ga
 import { border } from "../../advisors/advisorPage.js";
 import { ENEMY_FORMATION_GROUP, ENEMY_FORMATION_OFFSET, WALKER_KIND_GROUP, enemyPanelKind, selectedWalkerIndex,
   walkerNameEntry, walkerPreviewNode } from "../walkerInfo.js";
-import { phraseEntry, phraseGroup, phraseTop, portraitImage } from "../walkerPhrase.js";
+import { WalkerKind, phraseEntry, phraseGroup, phraseTop, portraitImage } from "../walkerPhrase.js";
+import { ImageTag } from "../buildingInfoPage.js";
+import { hasTradeLimit, raTradeValues } from "../../../sim/empire.js";
+import { traderRecordOf, TRADER_RESOURCE_COUNT } from "../../../sim/traderRecords.js";
+import { TradeCaravanAction } from "../../../sim/walkerTypes/traders.js";
+import { TradeShipAction } from "../../../sim/walkerTypes/tradeShips.js";
+import { isUnitResource } from "../../advisors/pages/tradePage.js";
+import { el } from "../../dom.js";
+import { tagImageUrl } from "../../uiTextures.js";
 
 /** Terrain info kinds the window shows (TerrainInfoKind of BuildingInfoLive.h). */
 export const TerrainInfo = Object.freeze({ Woodland: 1, EmptyLand: 10 });
@@ -74,7 +82,7 @@ export async function walkerListNodes(context, walkers, selected = 0, onSelect =
     nodes.push(box, await walkerPreviewNode(context, walker, left + PREVIEW_INSET, BOX_TOP + PREVIEW_INSET, ctx.orientation, click));
   }
   const walker = walkers[selected];
-  nodes.push(...walkerTextNodes(context, walker, ctx));
+  if (!TRADER_KINDS.has(walker.type)) nodes.push(...walkerTextNodes(context, walker, ctx));
   nodes.push(...await walkerDetailNodes(context, walker, ctx));
   return nodes;
 }
@@ -116,6 +124,10 @@ function walkerTextNodes(context, walker, ctx = {}) {
  */
 async function walkerDetailNodes(context, walker, ctx) {
   const nodes = [border(DETAIL_LEFT, DETAIL_TOP, DETAIL_WIDTH, DETAIL_HEIGHT)];
+  if (TRADER_KINDS.has(walker.type)) {
+    nodes.push(...await traderNodes(context, walker, ctx));
+    return nodes;
+  }
   const portrait = portraitImage(walker, ctx);
   if (portrait) nodes.push(await sprite(context, portrait.group, portrait.offset, PORTRAIT_LEFT, PORTRAIT_TOP));
   const top = phraseTop(walker.type);
@@ -123,6 +135,145 @@ async function walkerDetailNodes(context, walker, ctx) {
   const entry = phraseEntry(walker);
   if (top !== null && group !== NO_TEXT_GROUP && entry !== null) {
     nodes.push(multiline(PHRASE_LEFT, top, PHRASE_WIDTH, [gameText(context, group, entry)]));
+  }
+  return nodes;
+}
+
+/** Walker kinds with the trader panel (native InfoDrawWalker calls TraderInfo for these). */
+const TRADER_KINDS = new Set([WalkerKind.TradeCaravan, WalkerKind.TradeShip, WalkerKind.CaravanDonkey]);
+/** Trader panel layout (native TraderInfo at x + 40): kind and city line, action line, buy row and sell row. */
+const TRADER_LEFT = 40;
+const TRADER_KIND_TOP = 110;
+const TRADER_ACTION_TOP = 150;
+const TRADER_BUY_TOP = 170;
+const TRADER_SELL_TOP = 200;
+/** Text group of the trader texts (native WalkerText group 129) and entries: buy 2, sell 3, bought 4, sold 5. */
+const TRADER_TEXT_GROUP = 129;
+const TRADER_BUY_ENTRY = 2;
+const TRADER_SELL_ENTRY = 3;
+const TRADER_BOUGHT_ENTRY = 4;
+const TRADER_SOLD_ENTRY = 5;
+/** City name groups (native classical names use group 21, the others group 195). */
+const CITY_NAMES_GROUP = 195;
+const CLASSICAL_CITY_NAMES_GROUP = 21;
+/** Action entries of group 129 (native TraderInfo): ship waiting 6, docked 7, leaving 8, other 9. */
+const SHIP_ACTION = Object.freeze({ atWaitingPoint: 6, docked: 7, leaving: 8, other: 9 });
+/** Caravan action entries: trading 10, leaving 8 after trade or 13 before, to the yard 12, other 8. */
+const CARAVAN_ACTION = Object.freeze({ trading: 10, leavingTraded: 8, leavingEmpty: 13, toYard: 12, other: 8 });
+/** Trader text colour (native WalkerText with the green font) and the first resource index of the goods. */
+const TRADER_FONT = "Green";
+const FIRST_RESOURCE = 1;
+
+/**
+ * Text entry of a trader's action line (native TraderInfo): the ship entries for trade ships, the caravan entries for
+ * caravan leaders and donkeys.
+ * @param {number} type walker type (TradeShip, or the caravan kinds)
+ * @param {number} action walker action state
+ * @param {boolean} traded whether the trader has bought or sold anything
+ * @returns {number} entry of group 129
+ */
+function traderActionEntry(type, action, traded) {
+  if (type === WalkerKind.TradeShip) {
+    if (action === TradeShipAction.atWaitingPoint) return SHIP_ACTION.atWaitingPoint;
+    if (action === TradeShipAction.docked) return SHIP_ACTION.docked;
+    if (action === TradeShipAction.leaving) return SHIP_ACTION.leaving;
+    return SHIP_ACTION.other;
+  }
+  if (action === TradeCaravanAction.trading) return CARAVAN_ACTION.trading;
+  if (action === TradeCaravanAction.leaving) return traded ? CARAVAN_ACTION.leavingTraded : CARAVAN_ACTION.leavingEmpty;
+  if (action === TradeCaravanAction.toYard) return CARAVAN_ACTION.toYard;
+  return CARAVAN_ACTION.other;
+}
+
+/**
+ * Goods a city trades with the player that the route allows (native CityTradeRow): the resources of the city's list
+ * that have a trade limit for the current player's RA values.
+ * @param {Array<number>} goods resource ids the city buys or sells
+ * @param {{limits: number[][]}} empire empire data
+ * @param {object} city city object of the route
+ * @param {object} state city state (for the RA trade values)
+ * @returns {number[]} resource ids in resource order
+ */
+function cityGoods(goods, empire, city, state) {
+  const ra = raTradeValues(state);
+  const resources = [];
+  for (let resource = FIRST_RESOURCE; resource < TRADER_RESOURCE_COUNT; resource += 1) {
+    if (goods.includes(resource) && hasTradeLimit(city, empire.limits, resource, ra)) resources.push(resource);
+  }
+  return resources;
+}
+
+/**
+ * One trader row: a heading followed by the goods (native TraderRow and CityTradeRow). Each good is drawn as its
+ * resource picture, with its amount before it when `amounts` is given. Native amounts are hundredths for the unit
+ * resources and whole units, multiplied by 100 for the others.
+ * @param {object} context game context with texts and image tags
+ * @param {number} top row top in window pixels
+ * @param {string} heading text of the heading
+ * @param {Array<{resource: number, amount?: number}>} goods goods of the row
+ * @returns {Promise<object>} the row node
+ */
+async function traderRow(context, top, heading, goods) {
+  const row = el("div", { class: "trader-row" });
+  row.style.position = "absolute";
+  row.style.left = `${TRADER_LEFT}px`;
+  row.style.top = `${top}px`;
+  row.style.display = "flex";
+  row.style.alignItems = "center";
+  row.style.whiteSpace = "nowrap";
+  row.append(el("span", { class: "advisor-text", "data-font": TRADER_FONT }, heading));
+  for (const { resource, amount } of goods) {
+    if (amount !== undefined) {
+      const shown = isUnitResource(resource) ? amount : amount * 100;
+      row.append(el("span", { class: "advisor-text", "data-font": TRADER_FONT }, ` ${shown}`));
+    }
+    const picture = el("img", { alt: "", class: "advisor-sprite" });
+    picture.src = (await tagImageUrl(context, ImageTag.Resources, resource)) ?? "";
+    row.append(picture);
+  }
+  return row;
+}
+
+/**
+ * Trader panel of a caravan leader, a donkey (through its leader) or a trade ship (native TraderInfo): the city line,
+ * the action line, and the goods the trader bought and sold, or the goods the route allows before its first trade.
+ * @param {object} context game context with texts and image tags
+ * @param {object} walker selected walker (a donkey is shown with its leader's record)
+ * @param {{state?: object}} ctx view context with the city state
+ * @returns {Promise<object[]>} nodes of the panel
+ */
+async function traderNodes(context, walker, ctx) {
+  const state = ctx.state;
+  if (!state?.walkers) return [];
+  let leader = walker;
+  if (leader.type === WalkerKind.CaravanDonkey) leader = state.walkers[leader.leadingWalkerId] ?? leader;
+  if (leader.type === WalkerKind.CaravanDonkey) leader = state.walkers[leader.leadingWalkerId] ?? leader;
+  const empire = state.empire ?? { objects: [], limits: [] };
+  const cityId = leader.tradeCityId ?? 0;
+  const city = empire.objects[cityId];
+  const record = traderRecordOf(state, leader);
+  const traded = Boolean(record && (record.soldCount || record.boughtCount));
+  const names = ctx.classicalNames ? CLASSICAL_CITY_NAMES_GROUP : CITY_NAMES_GROUP;
+  const cityName = city ? gameText(context, names, city.nameId) : "";
+  const nodes = [text(TRADER_LEFT, TRADER_KIND_TOP, [gameText(context, WALKER_KIND_GROUP, walker.type), " ", cityName], TRADER_FONT),
+    text(TRADER_LEFT, TRADER_ACTION_TOP, gameText(context, TRADER_TEXT_GROUP, traderActionEntry(leader.type, leader.actionState, traded)), TRADER_FONT)];
+  if (!city) return nodes;
+  const boughtGoods = [];
+  const soldGoods = [];
+  if (traded && record) {
+    for (let r = FIRST_RESOURCE; r < TRADER_RESOURCE_COUNT; r += 1) {
+      if (record.boughtResources[r]) boughtGoods.push({ resource: r, amount: record.boughtResources[r] });
+      if (record.soldResources[r]) soldGoods.push({ resource: r, amount: record.soldResources[r] });
+    }
+  }
+  if (traded) {
+    nodes.push(await traderRow(context, TRADER_BUY_TOP, gameText(context, TRADER_TEXT_GROUP, TRADER_BOUGHT_ENTRY), boughtGoods));
+    nodes.push(await traderRow(context, TRADER_SELL_TOP, gameText(context, TRADER_TEXT_GROUP, TRADER_SOLD_ENTRY), soldGoods));
+  } else {
+    const buys = cityGoods(city.bought ?? [], empire, city, state).map((resource) => ({ resource }));
+    const sells = cityGoods(city.sold ?? [], empire, city, state).map((resource) => ({ resource }));
+    nodes.push(await traderRow(context, TRADER_BUY_TOP, gameText(context, TRADER_TEXT_GROUP, TRADER_BUY_ENTRY), buys));
+    nodes.push(await traderRow(context, TRADER_SELL_TOP, gameText(context, TRADER_TEXT_GROUP, TRADER_SELL_ENTRY), sells));
   }
   return nodes;
 }
@@ -150,7 +301,7 @@ export async function terrainPage(context, view) {
       view.redraw?.();
     };
     const ctx = { buildings: view.state?.buildings, climate: view.climate ?? 0, orientation: view.orientation ?? 0,
-      formations: view.state?.formations ?? [] };
+      formations: view.state?.formations ?? [], state: view.state, classicalNames: view.state?.classicalNames === true };
     nodes.push(...await walkerListNodes(context, walkers, selected, onSelect, ctx));
   }
   nodes.push(multiline(DESCRIPTION_X, heightBlocks * BLOCK - DESCRIPTION_UP, (WIDTH_BLOCKS - 4) * BLOCK,

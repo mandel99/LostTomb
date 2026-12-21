@@ -152,3 +152,76 @@ export function completeRoyalTomb(buildings, main, partCount) {
   }
   return ids;
 }
+
+/** Work points one tomb load adds to the main part's stock (native LoadAmount in DeliverToTomb). */
+export const TOMB_LOAD_AMOUNT = 400;
+
+/** Work points a laborer spends from the stock to take a work spot (native SpotCost). */
+export const TOMB_SPOT_COST = 100;
+
+/** Stock below which the main part sends a laborer to fetch another load (native FetchLimit). */
+export const TOMB_FETCH_LIMIT = 400;
+
+/**
+ * Tells whether a tomb's main part wants another load of goods (native RoyalTombCheckWorkForWalker fetch test): the
+ * part is the main part, nothing is already on its way, and its stock is below the fetch limit.
+ * @param {Array<Object>} buildings building records by id
+ * @param {number} main id of the main part
+ * @returns {boolean} true when a laborer should fetch goods for this tomb
+ */
+export function tombWantsGoods(buildings, main) {
+  const root = buildings[main];
+  return root.subtype === 0 && !root.royalTombFetchPending && (root.royalTombStock ?? 0) < TOMB_FETCH_LIMIT;
+}
+
+/**
+ * Delivers one load of tomb goods to the part a laborer hauled to (native DeliverToTomb): the laborer's busy flag on
+ * the site is cleared, the load is added to the main part's stock, and the tomb's part ids are returned for redraw.
+ * @param {Array<Object>} buildings building records by id
+ * @param {number} site id of the part the laborer delivers to (any part of the tomb)
+ * @returns {{main: number, updated: number[]} | null} the main part and the record ids to redraw, or null when the
+ *   site is not a royal tomb part
+ */
+export function deliverTombGoods(buildings, site) {
+  const part = buildings[site];
+  if (!part || !isRoyalTombType(part.buildingType)) return null;
+  const main = site - part.subtype;
+  part.royalTombBusy = 0;
+  buildings[main].royalTombStock = (buildings[main].royalTombStock ?? 0) + TOMB_LOAD_AMOUNT;
+  const count = ROYAL_TOMB_PART_COUNTS[part.buildingType];
+  const updated = [];
+  for (let i = 0; i < count; i++) updated.push(main + i);
+  return { main, updated };
+}
+
+/**
+ * Takes the spot cost from a tomb's stock for one laborer taking a work spot (native RoyalTombCheckWorkForWalker).
+ * @param {Array<Object>} buildings building records by id
+ * @param {number} main id of the main part
+ * @returns {boolean} true when the stock covered the cost and was reduced, false when the stock is short
+ */
+export function spendTombSpot(buildings, main) {
+  const root = buildings[main];
+  if ((root.royalTombStock ?? 0) < TOMB_SPOT_COST) return false;
+  root.royalTombStock -= TOMB_SPOT_COST;
+  return true;
+}
+
+/**
+ * Finishes one unit of tomb work on a part (native RoyalTombWorkTableTick tail): the stage's remaining work is counted
+ * down, and when it reaches zero the part advances (native RoyalTombPartCheckStageDone, through advanceRoyalTombPart).
+ * Parts at stage 0 have no work and are left alone.
+ * @param {Array<Object>} buildings building records by id
+ * @param {number} building id of the part worked on
+ * @param {number} partCount number of parts of the tomb
+ * @param {{victoryGoalsReached: () => boolean, progressOf: (main: number) => number}} hooks city checks for
+ *   advanceRoyalTombPart
+ * @returns {ReturnType<typeof advanceRoyalTombPart> | null} the advance result when the stage finished, else null
+ */
+export function royalTombWorkUnit(buildings, building, partCount, hooks) {
+  const record = buildings[building];
+  const stage = record.royalTombProgress;
+  if (stage < 1 || stage > RoyalTombStage.done) return null;
+  if (!royalTombTakeWork(record.royalTombRemainingWork, stage)) return null;
+  return advanceRoyalTombPart(buildings, building, partCount, hooks);
+}

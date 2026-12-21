@@ -6,7 +6,13 @@
  * Words are unsigned 32-bit values, so every product and difference wraps the way the native x86 code does.
  */
 import { MAP_SIDE, TILE_HALF_HEIGHT, TILE_HALF_WIDTH } from "../render/cityGeometry.js";
-import { ROYAL_TOMB_RECTANGLES } from "./projectionRecordData.js";
+import { ABU_SIMBEL_RECTANGLES, CAESAREUM_RECTANGLES, ROYAL_TOMB_RECTANGLES } from "./projectionRecordData.js";
+
+/** Seed rows of the non-tomb monuments that the startup projects, keyed by monument name. */
+const MONUMENT_SEED_ROWS = Object.freeze({ abuSimbel: ABU_SIMBEL_RECTANGLES, caesareum: CAESAREUM_RECTANGLES });
+
+/** Cached part tables of the seeded monuments, keyed by monument name. */
+const seededPartTables = new Map();
 
 /** Special part index of each royal tomb (native defaults shaftPart: the part the tomb's special tile test uses). */
 export const ROYAL_TOMB_SPECIAL_PART = Object.freeze({ small: 166, medium: 10, large: 436, grand: 31 });
@@ -137,4 +143,22 @@ export function royalTombPartTable(tomb) {
     tombPartTables.set(tomb, Object.freeze(parts));
   }
   return tombPartTables.get(tomb);
+}
+
+/**
+ * Part table of a seeded monument (Abu Simbel or Caesareum) for placement: signed tile offsets, square size and kind of
+ * each part, in native order, projected with the startup settings. Computed once per monument and cached.
+ * @param {"abuSimbel" | "caesareum"} monument monument name
+ * @returns {ReadonlyArray<{dx: number, dy: number, size: number, kind: number}>} frozen part table
+ */
+export function monumentPartTable(monument) {
+  const rows = MONUMENT_SEED_ROWS[monument];
+  if (!rows) throw new Error(`unknown seeded monument: ${monument}`);
+  if (!seededPartTables.has(monument)) {
+    const records = rows.map(([x, y, size, kind]) => createProjectionRecord(x, y, size, kind));
+    const parts = projectionRecordsUpdate(records, records.length, startupProjectionSettings()).map((record) =>
+      Object.freeze({ dx: record.mapX | 0, dy: record.mapY | 0, size: record.preservedWord2, kind: record.preservedWord3 }));
+    seededPartTables.set(monument, Object.freeze(parts));
+  }
+  return seededPartTables.get(monument);
 }

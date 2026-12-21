@@ -12,6 +12,7 @@
  */
 import { EmpireObjectKind, EmpireRouteKind, RESOURCE_COUNT, hasTradeLimit, raTradeValues } from "./empire.js";
 import { createWalkerRecord } from "./walkerSpawn.js";
+import { createTraderRecord } from "./traderRecords.js";
 import { TraderType, TradeCaravanAction } from "./walkerTypes/traders.js";
 import { WalkerDirection } from "./walkers.js";
 import { BuildingState } from "./cityState.js";
@@ -80,6 +81,7 @@ function spawnCaravan(state, city) {
   if (leader === 0) return 0;
   const caravan = state.walkers[leader];
   caravan.tradeCityId = city.index;
+  createTraderRecord(state, caravan);
   caravan.actionState = TradeCaravanAction.waiting;
   caravan.waitTicks = CARAVAN_WAIT_TICKS;
   let follower = leader;
@@ -111,6 +113,7 @@ function spawnShip(state, city) {
   record.shipImportBalance = SHIP_IMPORT_BALANCE;
   record.tradeLoadsHeld = 0;
   record.tradeCityId = city.index;
+  createTraderRecord(state, record);
   record.actionState = TradeShipAction.waiting;
   record.waitTicks = SHIP_SPAWN_WAIT;
   record.carrierStockIndex = 0;
