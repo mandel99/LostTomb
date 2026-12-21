@@ -6,6 +6,7 @@
 import { panel, innerPanel, border, sprite, text, centred, multiline, gameText } from "../advisorPage.js";
 import { BuildingType } from "../../../sim/buildMenu.js";
 import { GameFont } from "../../gameFont.js";
+import { el, place } from "../../dom.js";
 
 /** Text groups: the page labels, the god names and the god-status labels. */
 const TEXTS = 59;
@@ -41,6 +42,8 @@ const MOOD_X = 450;
 const ICON_STEP = 10;
 const ICON_TOP = 62;
 const MODE_COLUMNS = Object.freeze([210, 245, 310, 360]);
+/** The festival button row under the gods (native ROW(102, 348, 402, 368)). */
+const FESTIVAL_ROW = Object.freeze({ x: 102, y: 348, width: 300, height: 20 });
 
 /**
  * Number of icons drawn for a value in tenths (one wrath bolt or happy ankh per ten points).
@@ -232,5 +235,8 @@ export async function religionPage(context, data) {
   }
   nodes.push(multiline(60, 272, 512, gameText(context, MESSAGES, religionMessageEntry(city)), Font.Normal));
   nodes.push(...festivalStatus(context, city, data.state?.month ?? 0));
+  /* The festival row opens the festival window (native ReligionFestivalAction, row 102..402 by 348..368). */
+  nodes.push(place(el("button", { type: "button", class: "plain", onclick: () => data.festivalWindow?.() }),
+    FESTIVAL_ROW.x, FESTIVAL_ROW.y, FESTIVAL_ROW.width, FESTIVAL_ROW.height));
   return nodes;
 }

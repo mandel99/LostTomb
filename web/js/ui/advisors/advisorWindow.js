@@ -22,6 +22,7 @@ import { educationPage } from "./pages/educationPage.js";
 import { entertainmentPage } from "./pages/entertainmentPage.js";
 import { dispatchRequest, sendGift } from "../../sim/requests.js";
 import { legionReturnToFort } from "../../sim/legionRoute.js";
+import { openFestivalWindow } from "../festivalWindow.js";
 import { openLaborPriority, setLaborPriority, changeWageRate } from "../../sim/laborActions.js";
 
 /** Advisor ids in tab order (AdvisorIds.h). */
@@ -148,6 +149,8 @@ export async function openAdvisors(context, data, advisor) {
   let nodes = [];
   let redraw = null;
   let close = null;
+  /** Opens the festival window of the religion page; a held festival redraws the advisor. */
+  data.festivalWindow ??= () => openFestivalWindow(context, data.state ?? {}, () => void show());
   data.requestActions ??= {
     /** Dispatches the goods or money of one kingdom request, then redraws the page. */
     dispatch: (id) => { dispatchRequest(data.state ?? {}, id); void show(); },

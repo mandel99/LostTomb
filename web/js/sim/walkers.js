@@ -13,6 +13,10 @@
  */
 import { WalkerState } from "./cityState.js";
 import { provideServiceVisit } from "./serviceProvision.js";
+import { citizenRouteEnterable } from "./routingGrids.js";
+
+/** Route search kinds: citizen grid (destination walkers), road tiles only (service roamers), noncitizen grid (enemies). */
+export const RouteKind = Object.freeze({ citizen: 0, road: 1, noncitizen: 2 });
 
 /** Width and height of the city grids (game/map: 228 cells per row). */
 const GRID_SIZE = 228;
@@ -76,6 +80,8 @@ const DIRECTION_DY = Object.freeze([-1, -1, 0, 1, 1, 1, 0, -1]);
 const DIRECTION_DELTA = Object.freeze([-228, -227, 1, 229, 228, 227, -1, -229]);
 /** Orthogonal facings, in the order the roam chooser reads them (top, right, bottom, left). */
 const ORTHOGONAL_DIRECTIONS = Object.freeze([0, 2, 4, 6]);
+/** All eight facings in order, used by the road-only route search. */
+const ALL_DIRECTIONS = Object.freeze([0, 1, 2, 3, 4, 5, 6, 7]);
 
 /** Visit stamps for the route search; a generation number avoids clearing the arrays on every search. */
 const visitStamp = new Uint32Array(GRID_CELLS);
@@ -311,7 +317,7 @@ export function roamTick(walker, grids, countTiles = true) {
   /* A patrolling walker first walks its route to the patrol target, until the route reports arrival (native movement
    * before WalkerServiceRoamLive). */
   if (!walker.roamChoseDestination && walker.destinationGridOffset !== 0 && walker.direction !== WalkerDirection.arrived) {
-    routeTick(walker, grids);
+    routeTick(walker, grids, RouteKind.road);
     if (walker.state !== WalkerState.Alive) return;
   }
   /* Native WalkerUpdateRouteDirection: a walker without a route whose destination is its own tile has arrived, which
@@ -382,7 +388,7 @@ function roadTileNearHome(grids, building, origin = 0) {
 export function serviceRoamTick(state, walker) {
   const grids = state.grids;
   if (walker.actionState === SERVICE_RETURNING_ACTION) {
-    routeTick(walker, grids);
+    routeTick(walker, grids, RouteKind.road);
     if (walker.direction === WalkerDirection.arrived || walker.direction === WalkerDirection.reroute
       || walker.direction === WalkerDirection.lost) {
       walker.state = WalkerState.Dead;
@@ -402,22 +408,33 @@ export function serviceRoamTick(state, walker) {
     walker.destinationX = road.x;
     walker.destinationY = road.y;
     walker.destinationGridOffset = road.gridOffset;
-    routeTick(walker, grids);
+    routeTick(walker, grids, RouteKind.road);
     return;
   }
   roamTick(walker, grids, false);
 }
 
 /**
- * Finds the facing of the first step of a shortest road route from a tile to a destination tile. The search
- * walks the road tiles in all eight facings and stops when the destination is reached.
- * @param {{terrain: ArrayLike<number>}} grids city grids holding the terrain flags
+ * Finds the facing of the first step of a shortest route from a tile to a destination tile. The citizen and noncitizen
+ * kinds search the four orthogonal facings over the tiles their routing grid lets a walker enter (native
+ * MapRoutingCitizenFindFirstOfAny); the road kind walks the road tiles in all eight facings, as service roamers do.
+ * A kind whose grid is missing falls back to the road search.
+ * @param {{terrain: ArrayLike<number>, citizenRouting?: ArrayLike<number>, noncitizenRouting?: ArrayLike<number>}} grids
+ *   city grids holding the terrain flags and routing grids
  * @param {number} start grid index of the walker's tile
  * @param {number} destination grid index of the destination tile
+ * @param {number} [kind=RouteKind.citizen] route kind (RouteKind)
  * @returns {number} facing 0 to 7 of the first step, or -1 when the destination cannot be reached
  */
-export function routeFirstDirection(grids, start, destination) {
+export function routeFirstDirection(grids, start, destination, kind = RouteKind.citizen) {
   if (start === destination) return -1;
+  let routing = null;
+  if (kind === RouteKind.citizen) routing = grids.citizenRouting ?? null;
+  else if (kind === RouteKind.noncitizen) routing = grids.noncitizenRouting ?? null;
+  const steps = routing ? ORTHOGONAL_DIRECTIONS : ALL_DIRECTIONS;
+  const enterable = (cell) => (routing
+    ? citizenRouteEnterable(routing[cell], grids.terrain[cell]) || cell === destination
+    : isRoadTile(grids, cell) || cell === destination);
   routeGeneration += 1;
   let head = 0;
   let tail = 0;
@@ -426,11 +443,12 @@ export function routeFirstDirection(grids, start, destination) {
   let found = false;
   while (head < tail && !found) {
     const cell = routeQueue[head++];
-    for (let d = 0; d < DIRECTION_COUNT && !found; d += 1) {
+    for (let k = 0; k < steps.length && !found; k += 1) {
+      const d = steps[k];
       if (!hasNeighbour(cell, d)) continue;
       const next = cell + DIRECTION_DELTA[d];
       if (visitStamp[next] === routeGeneration) continue;
-      if (next !== destination && !isRoadTile(grids, next)) continue;
+      if (!enterable(next)) continue;
       visitStamp[next] = routeGeneration;
       routeParent[next] = cell;
       routeQueue[tail++] = next;
@@ -452,12 +470,13 @@ export function routeFirstDirection(grids, start, destination) {
  * @param {{terrain: ArrayLike<number>}} grids city grids holding the terrain flags
  * @param {number} start grid index the walker stands on (not listed)
  * @param {number} destination grid index of the route end (listed last)
+ * @param {number} [kind=RouteKind.citizen] route kind, as in routeFirstDirection
  * @returns {number[] | null} the cells after start up to and including destination, [] when they are equal, or null
- *   when no road route exists
+ *   when no route exists
  */
-export function routeCellsTo(grids, start, destination) {
+export function routeCellsTo(grids, start, destination, kind = RouteKind.citizen) {
   if (start === destination) return [];
-  if (routeFirstDirection(grids, start, destination) < 0) return null;
+  if (routeFirstDirection(grids, start, destination, kind) < 0) return null;
   const cells = [];
   for (let cell = destination; cell !== start; cell = routeParent[cell]) cells.push(cell);
   return cells.reverse();
@@ -468,16 +487,17 @@ export function routeCellsTo(grids, start, destination) {
  * chooses the next facing at each tile end, and is lost when no road route exists.
  * @param {Object} walker walker record fields (gridOffset, destinationGridOffset, direction)
  * @param {{terrain: ArrayLike<number>}} grids city grids holding the terrain flags
+ * @param {number} [kind=RouteKind.citizen] route kind, as in routeFirstDirection
  * @returns {void}
  */
-export function routeTick(walker, grids) {
+export function routeTick(walker, grids, kind = RouteKind.citizen) {
   if (walker.gridOffset === walker.destinationGridOffset) {
     walker.direction = WalkerDirection.arrived;
     return;
   }
   if (walker.direction >= DIRECTION_COUNT) walker.progressOnTile = PROGRESS_PER_TILE;
   if (advanceProgress(walker)) {
-    const next = routeFirstDirection(grids, walker.gridOffset, walker.destinationGridOffset);
+    const next = routeFirstDirection(grids, walker.gridOffset, walker.destinationGridOffset, kind);
     if (next < 0) {
       walker.direction = WalkerDirection.lost;
       walker.state = WalkerState.Dead;
@@ -606,6 +626,18 @@ export function selectWalkerImage(walker, group) {
   return (group.base + walkerFacing(walker) * frames + frame) | 0;
 }
 
+/** Hook run before a route walker moves: (state, walkerId) => true when the walker holds its position this tick. */
+let routeArrivalHook = null;
+
+/**
+ * Installs the route arrival hook (the ferry landing step of ferry.js, set by the simulation tick).
+ * @param {((state: Object, walkerId: number) => boolean) | null} hook hook, or null to remove it
+ * @returns {void}
+ */
+export function setRouteArrivalHook(hook) {
+  routeArrivalHook = hook;
+}
+
 /**
  * Runs the walker tick for every live walker of the city, in record order: roaming service walkers roam, walkers
  * with a route destination walk to it, and finished walkers are removed. Image ids are updated for the types that
@@ -640,7 +672,8 @@ export function updateWalkers(state) {
     } else if (ROAMING_TYPES.includes(walker.type)) {
       serviceRoamTick(state, walker);
     } else if (walker.destinationGridOffset !== 0) {
-      routeTick(walker, grids);
+      const holds = routeArrivalHook ? routeArrivalHook(state, id) : false;
+      if (!holds) routeTick(walker, grids);
     }
     /* Native UpdateCycleLive: a walker that died this tick is deleted, which frees its building's walker slot. */
     if (walker.state === WalkerState.Dead) {

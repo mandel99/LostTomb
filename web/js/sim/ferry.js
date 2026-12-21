@@ -16,7 +16,7 @@
  * and the removal of a crossing when a landing is demolished (the crossing road stays, as native does).
  */
 import { MAP_SIDE, gridIndex, gridTileOfMap, mapTileGridIndex } from "../render/cityGeometry.js";
-import { WalkerDirection, waitScheduleStep, advanceProgress } from "./walkers.js";
+import { WalkerDirection, waitScheduleStep, advanceProgress, routeCellsTo } from "./walkers.js";
 import { WalkerState, BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { shorePattern, NO_SHORE_PATTERN, waterTileNextTo, roadAccessTile } from "./ferryLanding.js";
@@ -606,6 +606,26 @@ export function ferryLandingArrival(state, walkerId, landingId, cells) {
   const boat = state.walkers[landing.walkerId];
   if (boat) boat.waitTicks = 0;
   return FerryArrival.queued;
+}
+
+/**
+ * Route arrival step of a walker that stands on a ferry landing tile, run before its route move (installed by the
+ * simulation tick as the route arrival hook). A passenger that waits for or sits on a ferry holds its position; a walker
+ * whose route reaches a staffed linked landing joins the queue and holds; other walkers keep their route.
+ * @param {Object} state city state with grids, buildings, walkers, ferryQueues
+ * @param {number} walkerId walker index in state.walkers
+ * @returns {boolean} true when the walker holds its position this tick
+ */
+export function ferryRouteArrival(state, walkerId) {
+  const walker = state.walkers[walkerId];
+  if (!walker || !state.grids?.buildingIds) return false;
+  if (walker.actionState === PassengerAction.onFerry || walker.actionState === PassengerAction.waitingForFerry) return true;
+  const landingId = state.grids.buildingIds[walker.gridOffset] ?? 0;
+  if (landingId === 0 || walker.gridOffset === walker.destinationGridOffset) return false;
+  if (state.buildings[landingId]?.buildingType !== BuildingType.FerryLanding) return false;
+  const cells = routeCellsTo(state.grids, walker.gridOffset, walker.destinationGridOffset);
+  if (!cells) return false;
+  return ferryLandingArrival(state, walkerId, landingId, cells) === FerryArrival.queued;
 }
 
 /**

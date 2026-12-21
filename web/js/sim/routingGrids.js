@@ -6,9 +6,12 @@
  *
  * Done: the full citizen cost table of MapRoutingUpdateCitizenRect for each tile, the whole-map initialisation and the
  * rectangle refresh that construction and clearing call.
+ * The wall routing grid (state.grids.wallRouting, MapRoutingInitializeWalls) is built at attach time and not refreshed,
+ * as the native init step is not repeated.
  * Not ported: the flood-tile branch (the Nile flood image records), the road-link clear of water tiles that need the
  * native tile direction, the ferry tile updates of the landing records, the cleared-rubble side effect (a building
- * tile without a building record keeps its previous cost), the wall routing grid and the noncitizen grid. The water routing grid is floodDepth.js.
+ * tile without a building record keeps its previous cost). The noncitizen grid (state.grids.noncitizenRouting) is in
+ * this file too. The water routing grid is floodDepth.js.
  * The water-lift cost uses the building orientation as stored by the web port.
  */
 import { MAP_SIDE } from "../render/cityGeometry.js";
@@ -36,6 +39,19 @@ const FLAG_MONUMENT_SITE = 268435456;
 const FLAG_MONUMENT_FLOOR = 1073741824;
 /** Native TerrainMaskNotClearOrFloodplain: the flags that make a clear tile unroutable, with the floodplain flag. */
 const MASK_NOT_CLEAR_OR_FLOODPLAIN = 4009744255;
+
+/** Terrain flag of a wall tile (TerrainFlagWall) and of a gatehouse tile (TerrainFlagGatehouse). */
+const FLAG_WALL = 16384;
+const FLAG_GATE = 32768;
+/** Native wall neighbour mask (49152): a neighbour that is a wall or a gatehouse. */
+const WALL_NEIGHBOUR_MASK = 49152;
+/** Wall neighbour offsets per city orientation / 2: three grid steps each (native MapRoutingInitializeWalls). */
+const WALL_NEIGHBOURS = Object.freeze([
+  Object.freeze([228, 229, 1]), Object.freeze([228, 227, -1]),
+  Object.freeze([-228, -229, -1]), Object.freeze([-228, -227, 1]),
+]);
+/** Wall routing value of a passable wall tile (the wall grid holds 0 there and -1 elsewhere). */
+const WALL_PASSABLE = 0;
 
 /** Citizen costs (native byte values as signed bytes). */
 const COST_BLOCKED = -1;
@@ -145,6 +161,153 @@ export function updateCitizenRect(state, x1, y1, x2, y2) {
 }
 
 /**
+ * Whether a citizen routing value lets a walker step onto the tile (native RoutingTileIsEnterable): costs 0 to 4,
+ * the -3 class, and a rubble tile of class -1.
+ * @param {number} value signed citizen routing byte
+ * @param {number} flags terrain flags of the tile
+ * @returns {boolean} true when the walker may enter the tile
+ */
+export function citizenRouteEnterable(value, flags) {
+  if (value >= 5) return false;
+  return value >= 0 || value === -3 || (value === -1 && (flags & FLAG_RUBBLE) !== 0);
+}
+
+/**
+ * Builds the wall routing grid (native MapRoutingInitializeWalls): a wall tile whose three inner neighbours on the city
+ * orientation's side are walls or gatehouses is passable (0), a gatehouse tile is passable, all else is -1. Stored as
+ * state.grids.wallRouting.
+ * @param {Object} state city state with grids (terrain), mapOrientation, mapOrigin, mapWidth, mapHeight
+ * @returns {Int8Array} the wall routing grid
+ */
+export function buildWallRouting(state) {
+  const grids = state.grids;
+  const terrain = grids.terrain;
+  const walls = new Int8Array(terrain.length).fill(-1);
+  const origin = state.mapOrigin ?? 0;
+  const width = state.mapWidth ?? MAP_SIDE;
+  const height = state.mapHeight ?? MAP_SIDE;
+  const orientation = state.mapOrientation ?? 0;
+  const sides = orientation % 2 === 0 && orientation >= 0 && orientation <= 6 ? WALL_NEIGHBOURS[orientation / 2] : null;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const tile = origin + y * MAP_SIDE + x;
+      const flags = terrain[tile];
+      if ((flags & FLAG_WALL) !== 0) {
+        if (!sides) continue;
+        let count = 0;
+        for (let n = 0; n < 3; n += 1) {
+          if ((terrain[tile + sides[n]] & WALL_NEIGHBOUR_MASK) !== 0) count += 1;
+        }
+        if (count === 3) walls[tile] = WALL_PASSABLE;
+      } else if ((flags & FLAG_GATE) !== 0) {
+        walls[tile] = WALL_PASSABLE;
+      }
+    }
+  }
+  grids.wallRouting = walls;
+  return walls;
+}
+
+/** Noncitizen routing values (native NoncitizenRoutingValue); 4 is the gatehouse and 5 the fort cost. */
+const NONCITIZEN_BLOCKED = -1;
+const NONCITIZEN_GATEHOUSE = 4;
+const NONCITIZEN_RAMP = 2;
+const NONCITIZEN_WALL = 3;
+const NONCITIZEN_FORT = 5;
+/** Native noncitizen mask 33816593: dune, marshland, shrub and tree tiles cost 0. */
+const NONCITIZEN_OPEN_MASK = 33816593;
+/** Building types that block a noncitizen walker (native NoncitizenBlockedBuildingType). */
+const NONCITIZEN_BLOCKED_TYPES = new Set([
+  "NativeHut", "NativeMeeting", "NativeCrops", "BurningRuin", "FerryLanding", "Pyramid", "SmallObelisk",
+  "LargeObelisk", "Sphinx", "SunTemple", "PyramidEntryTile", "Mausoleum", "AlexandriaLibrary", "Caesareum",
+  "Lighthouse", "SmallRoyalTomb", "AbuSimbel", "MediumRoyalTomb", "LargeRoyalTomb", "GrandRoyalTomb",
+].map((name) => BuildingType[name]).filter((type) => type !== undefined));
+
+/**
+ * Noncitizen cost of a building tile (the building branch of NoncitizenRoutingValue).
+ * @param {Object} state city state with buildings
+ * @param {number} id building id stored in the grid (0 when the tile has no record)
+ * @returns {number} the signed cost byte
+ */
+function noncitizenBuildingCost(state, id) {
+  const type = state.buildings?.[id]?.buildingType ?? 0;
+  if (type === BuildingType.StorageYard) return 1;
+  if (type === BuildingType.GatehouseUp) return NONCITIZEN_GATEHOUSE;
+  if (NONCITIZEN_BLOCKED_TYPES.has(type)) return NONCITIZEN_BLOCKED;
+  if (type === BuildingType.Fort) return NONCITIZEN_FORT;
+  if (type === BuildingType.FortGround) return 0;
+  return 1;
+}
+
+/**
+ * Noncitizen routing value of one tile (the branch order of NoncitizenRoutingValue: enemies and animals).
+ * @param {Object} state city state with grids (terrain, buildingIds) and buildings
+ * @param {number} index grid index
+ * @returns {number} the signed cost byte
+ */
+export function noncitizenCostAt(state, index) {
+  const grids = state.grids;
+  const flags = grids.terrain[index];
+  if ((flags & FLAG_OUTSIDE_MAP) !== 0 || (flags & (FLAG_WATER | FLAG_FLOODPLAIN)) === (FLAG_WATER | FLAG_FLOODPLAIN)) {
+    return NONCITIZEN_BLOCKED;
+  }
+  if ((flags & FLAG_GATEHOUSE) !== 0) return NONCITIZEN_GATEHOUSE;
+  if ((flags & (FLAG_ROAD | FLAG_MONUMENT_FLOOR)) !== 0) return 0;
+  if ((flags & FLAG_GARDEN) !== 0) return 0;
+  if ((flags & FLAG_ACCESS_RAMP) !== 0) return NONCITIZEN_RAMP;
+  if ((flags & FLAG_BUILDING) !== 0) return noncitizenBuildingCost(state, grids.buildingIds[index] ?? 0);
+  if ((flags & FLAG_CANAL) !== 0) return 0;
+  if ((flags & FLAG_WALL) !== 0) return NONCITIZEN_WALL;
+  if ((flags & NONCITIZEN_OPEN_MASK) !== 0) return 0;
+  if ((flags & FLAG_RUBBLE) !== 0) return 0;
+  return (flags & MASK_NOT_CLEAR_OR_FLOODPLAIN) !== 0 ? NONCITIZEN_BLOCKED : 0;
+}
+
+/**
+ * Refreshes the noncitizen routing grid over a rectangle of the map (native MapRoutingUpdateLandNoncitizenRect).
+ * The rectangle is clipped to the map; the grid is created on first use.
+ * @param {Object} state city state with grids (terrain, buildingIds), buildings, mapOrigin, mapWidth, mapHeight
+ * @param {number} x1 left column
+ * @param {number} y1 top row
+ * @param {number} x2 right column
+ * @param {number} y2 bottom row
+ * @returns {void}
+ */
+export function updateNoncitizenRect(state, x1, y1, x2, y2) {
+  const grids = state.grids;
+  if (!grids?.terrain || !grids.buildingIds) return;
+  if (!grids.noncitizenRouting || grids.noncitizenRouting.length !== grids.terrain.length) {
+    grids.noncitizenRouting = new Int8Array(grids.terrain.length).fill(NONCITIZEN_BLOCKED);
+  }
+  const origin = state.mapOrigin ?? 0;
+  const width = state.mapWidth ?? MAP_SIDE;
+  const height = state.mapHeight ?? MAP_SIDE;
+  const left = Math.max(0, x1);
+  const top = Math.max(0, y1);
+  const right = Math.min(width - 1, x2);
+  const bottom = Math.min(height - 1, y2);
+  for (let y = top; y <= bottom; y += 1) {
+    for (let x = left; x <= right; x += 1) {
+      const index = origin + y * MAP_SIDE + x;
+      grids.noncitizenRouting[index] = signedByte(noncitizenCostAt(state, index));
+    }
+  }
+}
+
+/**
+ * Builds the whole noncitizen routing grid (native MapRoutingInitializeNoncitizen). Stored as
+ * state.grids.noncitizenRouting.
+ * @param {Object} state city state with grids, buildings
+ * @returns {Int8Array} the noncitizen routing grid
+ */
+export function buildNoncitizenRouting(state) {
+  const grids = state.grids;
+  grids.noncitizenRouting = new Int8Array(grids.terrain.length).fill(NONCITIZEN_BLOCKED);
+  updateNoncitizenRect(state, 0, 0, (state.mapWidth ?? MAP_SIDE) - 1, (state.mapHeight ?? MAP_SIDE) - 1);
+  return grids.noncitizenRouting;
+}
+
+/**
  * Builds the whole citizen routing grid (native MapRoutingInitializeCitizen): every cell starts blocked, then the map is
  * refreshed. Stored as state.grids.citizenRouting.
  * @param {Object} state city state with grids, buildings
@@ -167,6 +330,8 @@ export function ensureRoutingGrids(state) {
   const grids = state.grids;
   if (!grids?.terrain || !grids.buildingIds) return false;
   if (!grids.citizenRouting) buildCitizenRouting(state);
+  if (!grids.noncitizenRouting) buildNoncitizenRouting(state);
+  if (!grids.wallRouting) buildWallRouting(state);
   if (!grids.floodDepth) buildFloodDepth(state);
   return true;
 }
@@ -182,6 +347,6 @@ export function ensureRoutingGrids(state) {
  * @returns {void}
  */
 export function refreshCitizenRouting(state, x1, y1, x2, y2) {
-  if (!state.grids?.citizenRouting) return;
-  updateCitizenRect(state, x1, y1, x2, y2);
+  if (state.grids?.citizenRouting) updateCitizenRect(state, x1, y1, x2, y2);
+  if (state.grids?.noncitizenRouting) updateNoncitizenRect(state, x1, y1, x2, y2);
 }

@@ -1,0 +1,125 @@
+// Tests for the festival planning and celebrants (js/sim/festivals.js) on synthetic city states.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  canPlanFestival, festivalSquareOf, holdFestival, selectFestivalGod, selectFestivalSize, spawnCelebrants,
+  syncFestivalSquare,
+} from "../js/sim/festivals.js";
+import { BuildingState, WalkerState } from "../js/sim/cityState.js";
+import { BuildingType } from "../js/sim/buildMenu.js";
+import { Festival } from "../js/sim/gods.js";
+import { FESTIVAL_PRIEST_TYPE, FestivalPriestAction } from "../js/sim/walkerTypes/hunters.js";
+
+/** Grid edge length of the city map (native 228 cells per row). */
+const GRID_SIZE = 228;
+/** Terrain flag of a road tile (walkers.js ROAD_FLAG). */
+const ROAD_FLAG = 64;
+
+/**
+ * Builds a city state with a festival square, a treasury and the festival costs.
+ * @param {Object} [overrides] city field overrides
+ * @returns {Object} city state
+ */
+function makeState(overrides = {}) {
+  const city = {
+    treasury: 1000, festivalSize: Festival.none, festivalMonthsLeft: 0, festivalWaitA: 0, festivalWaitB: 0,
+    festivalGod: 0, festivalGodChoice: 1, festivalSizeChoice: Festival.common, festivalCosts: [10, 20, 40],
+    festivalGrandBeer: 100, festivalGrandUnavailable: 0, resourcesStored: new Array(36).fill(0),
+    specialExpensesCurrentYear: 0,
+    ...overrides,
+  };
+  const buildings = [null, {
+    id: 1, state: BuildingState.InUse, buildingType: BuildingType.FestivalSquare, x: 20, y: 30, size: 2, player: 0,
+    numWorkers: 0, houseSize: 0, housePopulation: 0, walkerId: 0, prevPartBuildingId: 0,
+  }];
+  return { city, buildings, godConfig: { godStatus: [1, 1, 1, 1, 1] }, walkers: [{ state: WalkerState.Unused }] };
+}
+
+test("the festival square is the first festival square in use, and state.festival follows it", () => {
+  const state = makeState();
+  assert.deepEqual(festivalSquareOf(state), { x: 20, y: 30 });
+  assert.deepEqual(syncFestivalSquare(state), { x: 20, y: 30 });
+  state.buildings[1].state = BuildingState.Unused;
+  assert.equal(festivalSquareOf(state), null);
+  assert.deepEqual(syncFestivalSquare(state), { x: -1, y: -1 });
+});
+
+test("planning is blocked by a running festival, debt or a missing square", () => {
+  assert.deepEqual(canPlanFestival(makeState()), { ok: true, reason: "" });
+  assert.equal(canPlanFestival(makeState({ festivalSize: Festival.lavish })).reason, "busy");
+  assert.equal(canPlanFestival(makeState({ treasury: -5000 })).reason, "debt");
+  const noSquare = makeState();
+  noSquare.buildings[1] = null;
+  assert.equal(canPlanFestival(noSquare).reason, "square");
+});
+
+test("only enabled gods can be chosen for the festival", () => {
+  const state = makeState();
+  state.godConfig.godStatus[2] = 0;
+  assert.equal(selectFestivalGod(state, 2), false);
+  assert.equal(selectFestivalGod(state, 3), true);
+  assert.equal(state.city.festivalGodChoice, 3);
+});
+
+test("the size needs a square, the treasury and beer for the grand festival", () => {
+  assert.equal(selectFestivalSize(makeState(), Festival.lavish), true);
+  const noSquare = makeState();
+  noSquare.buildings[1] = null;
+  assert.equal(selectFestivalSize(noSquare, Festival.lavish), false);
+  assert.equal(selectFestivalSize(makeState({ treasury: -5000 }), Festival.lavish), false);
+  assert.equal(selectFestivalSize(makeState({ festivalGrandUnavailable: 1 }), Festival.grand), false);
+});
+
+test("holding a common festival pays the small cost and sets two months and the first wait", () => {
+  const state = makeState();
+  assert.equal(holdFestival(state), true);
+  assert.equal(state.city.festivalSize, Festival.common);
+  assert.equal(state.city.festivalMonthsLeft, 2);
+  assert.equal(state.city.festivalWaitA, 12);
+  assert.equal(state.city.treasury, 990);
+  assert.equal(state.city.specialExpensesCurrentYear, 10);
+});
+
+test("a second festival during the first wait sets the second wait and adds the first wait to the months", () => {
+  const state = makeState({ festivalSizeChoice: Festival.grand, festivalWaitA: 5 });
+  assert.equal(holdFestival(state), true);
+  assert.equal(state.city.festivalWaitB, 12);
+  assert.equal(state.city.festivalMonthsLeft, 4);
+  assert.equal(state.city.treasury, 960);
+});
+
+test("the grand festival takes its beer from the stores", () => {
+  const state = makeState({ festivalSizeChoice: Festival.grand, festivalGrandBeer: 100 });
+  state.city.resourcesStored[15] = 150;
+  holdFestival(state);
+  assert.equal(state.city.resourcesStored[15], 50);
+});
+
+test("celebrants spawn on a staffed building in use that has road access", () => {
+  const state = makeState();
+  state.buildings.push({
+    id: 2, state: BuildingState.InUse, buildingType: 60, x: 10, y: 10, size: 1, player: 0,
+    numWorkers: 5, houseSize: 0, housePopulation: 0, walkerId: 0, prevPartBuildingId: 0,
+  });
+  state.grids = { terrain: new Uint8Array(GRID_SIZE * GRID_SIZE) };
+  state.grids.terrain[10 * GRID_SIZE + 11] = ROAD_FLAG;
+  state.mapOrigin = 0;
+  state.walkers.push({ state: WalkerState.Unused });
+  assert.equal(spawnCelebrants(state, 10), 1);
+  const walker = state.walkers[1];
+  assert.equal(walker.type, FESTIVAL_PRIEST_TYPE);
+  assert.equal(walker.actionState, FestivalPriestAction.created);
+  assert.equal(walker.buildingId, 2);
+  assert.equal(state.buildings[2].walkerId, 1);
+});
+
+test("no celebrant is created without road access", () => {
+  const state = makeState();
+  state.buildings.push({
+    id: 2, state: BuildingState.InUse, buildingType: 60, x: 10, y: 10, size: 1, player: 0,
+    numWorkers: 5, houseSize: 0, housePopulation: 0, walkerId: 0, prevPartBuildingId: 0,
+  });
+  state.grids = { terrain: new Uint8Array(GRID_SIZE * GRID_SIZE) };
+  state.mapOrigin = 0;
+  assert.equal(spawnCelebrants(state, 10), 0);
+});

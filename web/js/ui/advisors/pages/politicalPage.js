@@ -61,6 +61,9 @@ const GOODS_LEFT = 40;
 const AMOUNT_LEFT = 66;
 const MONTHS_LEFT = 310;
 const STATUS_LEFT = 80;
+/** Popup message group (Pharaoh_Text group 5) and the "Dispatch goods?" body of the dispatch popup (entry 7). */
+const POPUP_TEXTS = 5;
+const DISPATCH_CAPTION = 7;
 /** Dispatch button at the right end of a request row, and the gift buttons under the list. */
 const DISPATCH_LEFT = 470;
 const DISPATCH_TOP = 8;
@@ -73,6 +76,8 @@ const GIFT_HEIGHT = 28;
 const GIFT_STEP = 170;
 /** Status code of a dispatchable request (RequestDispatchStatus returns the request id + 1 when ready). */
 const DISPATCH_READY = 1;
+/** Status of a troop request whose land legions are ready (troopsRequestStatus in legionRequests.js). */
+const TROOPS_READY = -2;
 
 /**
  * Whether a request item is an unscaled amount (native amounts of these items are not multiplied by 100).
@@ -168,8 +173,9 @@ export async function politicalPage(context, data) {
     nodes.push(text(AMOUNT_LEFT, top + 6, [amount, " ", goods(requestLabelEntry(item, amount))], HEADING_FONT));
     nodes.push(text(MONTHS_LEFT, top + 6, [data.monthsLeft?.(request) ?? 0, " ", months(MONTHS_ENTRY)], HEADING_FONT));
     nodes.push(text(GOODS_LEFT, top + 24, [available, " ", t(item === ITEM_TREASURY ? Entry.AvailableTreasury : Entry.AvailableGoods), "  ", t(requestStatusEntry(available, amount))], HEADING_FONT));
-    const ready = (statuses.get(request.id) ?? 0) >= DISPATCH_READY;
-    nodes.push(place(button("\u25B6", () => actions.dispatch?.(request.id), { disabled: !ready, className: "dispatch" }), DISPATCH_LEFT, top + DISPATCH_TOP, DISPATCH_WIDTH, DISPATCH_HEIGHT));
+    const status = statuses.get(request.id) ?? 0;
+    const ready = status >= DISPATCH_READY || status === TROOPS_READY;
+    nodes.push(place(button(gameText(context, POPUP_TEXTS, DISPATCH_CAPTION), () => actions.dispatch?.(request.id), { disabled: !ready, className: "dispatch" }), DISPATCH_LEFT, top + DISPATCH_TOP, DISPATCH_WIDTH, DISPATCH_HEIGHT));
   });
   if (rows.length === 0) {
     nodes.push(multiline(EMPTY_LEFT, EMPTY_TOP, EMPTY_WIDTH, t(Entry.NoRequests), HEADING_FONT));

@@ -5,7 +5,7 @@
  * Original owner: game/walker/SoldierTickLive.c (SoldierTickLive, RangedTick, FormationDestination, Word).
  *
  * Optional hooks, read from state.soldierHooks (a missing hook does nothing or returns the neutral value):
- *   move(state, walker, speed)             one route step (default: routeTick on state.grids)
+ *   move(state, walker, speed)             one route step (default: routeTick on state.grids, noncitizen routes)
  *   melee(state, walker), corpseTick(state, walker)   the fight and the dying wait (combat.js)
  *   refreshTile(state, walker)             WalkerRefreshTileOrdinal
  *   detachSlot(state, walker)              WalkerDetachSlotLink
@@ -16,7 +16,7 @@
  * Not ported: the enemy sound effects (native NativeReturnZero, a no-op) and the ghost flag of the regroup step.
  * Inputs (state): walkers, formations, walkerTypes, figureSpeeds, grids, city (enemiesInCity), soldierHooks.
  */
-import { generalDirection, routeTick, WalkerDirection } from "../walkers.js";
+import { generalDirection, routeTick, RouteKind, WalkerDirection } from "../walkers.js";
 import { WalkerState } from "../cityState.js";
 import { WalkerAction } from "./combat.js";
 import { spotOf } from "./soldiers.js";
@@ -111,7 +111,7 @@ function isStopDirection(direction) {
 function moveOne(state, walker, speed) {
   const move = hookOf(state, "move");
   if (move) move(state, walker, speed);
-  else routeTick(walker, state.grids);
+  else routeTick(walker, state.grids, RouteKind.noncitizen);
 }
 
 /**

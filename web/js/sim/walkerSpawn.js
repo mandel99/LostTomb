@@ -20,6 +20,7 @@ import { BuildingState, WalkerField, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { scaleValueToPercent } from "./percentage.js";
 import { isRoadTile } from "./walkers.js";
+import { spawnFromRecruiter } from "./military/recruiterSpawn.js";
 
 /** Width of the city grid in cells (game/map: 228 cells per row). */
 const GRID_SIZE = 228;
@@ -588,6 +589,7 @@ export const SPECIAL_SPAWNS = Object.freeze({
   [BuildingType.HuntingLodge]: (state, building) => spawnHunters(state, building),
   [BuildingType.WaterSupply]: (state, building) => spawnWaterCarrier(state, building),
   [BuildingType.MissionPost]: (state, building) => spawnMissionary(state, building),
+  [BuildingType.Recruiter]: (state, building) => spawnFromRecruiter(state, building.id),
 });
 
 /**

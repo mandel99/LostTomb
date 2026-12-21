@@ -111,7 +111,8 @@ test("dispatch status lists pending requests: ready, short of money, or troops",
     makeRequest({ id: 2, isActive: 1, state: RequestState.finished }),
   ];
   const state = makeState({ treasury: 300 }, events);
-  assert.deepEqual(dispatchRows(state), [{ id: 0, status: 1 }, { id: 1, status: -2 }]);
+  // No legion exists, so the troop request reports no legions on land (TroopsStatus.noLegionsOnLand).
+  assert.deepEqual(dispatchRows(state), [{ id: 0, status: 1 }, { id: 1, status: -4 }]);
   state.city.treasury = 150;
   assert.equal(dispatchRows(state)[0].status, -1);
   assert.equal(isPendingRequest(events[2]), false);

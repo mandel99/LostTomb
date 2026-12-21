@@ -11,11 +11,12 @@
  * state.city (treasury, personalSavings, carriedIncomeCurrentYear, kingdomRating, ignoredRequestPenalty, giftCount,
  * giftSent, resourcesStored). Optional host hooks: state.eventHooks.chain(state, event, target, outcome) and
  * state.eventHooks.isSeaRoute(state, route); state.onEvent("request", {...}) receives the announcements.
- * Troop requests (item 37 with a route) need the legion state, which is not ported; they are skipped here.
+ * Troop requests (item 37 with a route) run their state machine and legion state in legionRequests.js.
  */
 import { EventFlag, EventType, isEventDue } from "./events.js";
 import { clampRating } from "./ratings.js";
 import { scaleValueToPercent, PERCENTAGE_SCALE_OK } from "./percentage.js";
+import { processTroopsRequest, dispatchTroopsRequest, troopsRequestStatus } from "./legionRequests.js";
 
 /** Request states (RequestState in game/events/EventActions.h). */
 export const RequestState = Object.freeze({
@@ -153,7 +154,10 @@ function finishDispatched(state, event) {
  * @returns {void}
  */
 export function processRequest(state, event) {
-  if (event.itemRuntimeValue === RequestItem.troops) return;
+  if (event.itemRuntimeValue === RequestItem.troops) {
+    processTroopsRequest(state, event);
+    return;
+  }
   if (event.state === RequestState.finished || event.state === RequestState.ignored) return;
   if (event.state === RequestState.dispatched || event.state === RequestState.dispatchedLate) {
     finishDispatched(state, event);
@@ -169,14 +173,14 @@ export function processRequest(state, event) {
 
 /**
  * Dispatch status of one pending request (RequestDispatchStatus): the request id + 1 when it can be dispatched,
- * -1 when the treasury or the storage is short, and -2 for a troop request (its legions are not ported).
+ * -1 when the treasury or the storage is short, and the troop codes of legionRequests.js for a troop request.
  * @param {Object} state city state with city treasury and resourcesStored
  * @param {Object} event pending request record
  * @returns {number} the status code
  */
 function statusOf(state, event) {
   const city = state.city;
-  if (event.itemRuntimeValue === RequestItem.troops) return -2;
+  if (event.itemRuntimeValue === RequestItem.troops) return troopsRequestStatus(state, event);
   if (event.itemRuntimeValue === RequestItem.treasury) {
     return city.treasury <= event.amountRuntimeValue ? -1 : event.id + 1;
   }
@@ -206,7 +210,7 @@ export function dispatchRequest(state, eventId) {
   const events = state.scenarioEvents ?? [];
   if (eventId < 0 || eventId >= events.length) return false;
   const event = events[eventId];
-  if (event.itemRuntimeValue === RequestItem.troops) return false;
+  if (event.itemRuntimeValue === RequestItem.troops) return dispatchTroopsRequest(state, eventId);
   const city = state.city;
   const amount = event.amountRuntimeValue;
   event.state = event.state !== RequestState.normal ? RequestState.dispatchedLate : RequestState.dispatched;
@@ -299,7 +303,7 @@ function troopsRequestLossPercent(surplusPercent) {
  * Resolves the dispatch of a troops request (native ScenarioTroopsRequestDispatched). A forced resolution
  * (city.forceRequestResolution, set by the Ra-style god effect) is used up and the request is met without losses.
  * Below the required strength the request fails and the legion loses all of it. Otherwise the request is met and the
- * losses follow the surplus. The legion's losses are applied by the caller (the legion state is not ported).
+ * losses follow the surplus. The legion losses are applied by legionRequests.js (resolveTroopsRequest).
  * @param {Object} state city state with city.forceRequestResolution
  * @param {number} required strength the request needs
  * @param {number} strength strength of the legion that dispatches it
