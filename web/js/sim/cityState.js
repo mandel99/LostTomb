@@ -119,6 +119,11 @@ export const CityField = Object.freeze({
   initialRank: { offset: 17484, type: ValueType.I32 },
   carriedIncomePreviousYear: { offset: 17492, type: ValueType.U32 },
   templeComplexPlaced: { offset: 17528, type: ValueType.I16 },
+  /** Donate dialog amount, gift dialog size 0..2, the three gift name variants and costs (CityRecord, PlayerRecord.h). */
+  donationAmount: { offset: 17500, type: ValueType.I32 },
+  giftChoice: { offset: 17752, type: ValueType.I32 },
+  giftNameIndex: { offset: 17768, type: ValueType.I32, count: 3 },
+  giftCost: { offset: 17780, type: ValueType.I32, count: 3 },
   giftSent: { offset: 17756, type: ValueType.I32 },
   giftCount: { offset: 17760, type: ValueType.I32 },
   tributeUnpaid: { offset: 17640, type: ValueType.I32 },

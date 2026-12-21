@@ -8,7 +8,7 @@
  *
  * The four totals are the saved formationTotal0..3 chunks: [0] soldiers of the player legions (a charioteer legion adds half
  * its members again), [1] player legions with members, [2] soldiers of enemy companies, [3] enemy companies with members.
- * Not ported here: the update of the soldier strength map that the counter triggers (UpdateSoldierStrength), and the
+ * The strength update the counter triggers is soldierStrength.js (UpdateSoldierStrength). Not ported here: the
  * invasion event data (first formation id, formation count, ignore-soldiers flag) of the enemy update, which the event
  * records of the port do not name.
  */

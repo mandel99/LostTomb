@@ -5,13 +5,14 @@
  *
  * FloodsBuild also clears the meadow, marsh and dune bits of a grouped tile and sets its groundwater bit. The
  * sprite passes of the surface images (rotationImages.js) read the lists, so the lists are built at map load
- * before the images are refreshed. The flood simulation itself (flood.js) still needs state.flood and is not run
- * from here: the lists are kept in state.floodLists.
+ * before the images are refreshed. The lists are kept in state.floodLists and in the flood world of the city
+ * (state.flood, floodWorld.js), which the build creates or refills (the end of FloodsBuild).
  *
  * Not ported: MapRefreshSurroundingEmpty after each tile. The surface refresh that follows the build covers the
  * empty-ground images of the same tiles.
  */
 import { MAP_SIDE } from "../render/cityGeometry.js";
+import { installFloodWorld } from "./floodWorld.js";
 
 /** Number of flood lists (native FloodWorld lists, 30). */
 export const FLOOD_LIST_COUNT = 30;
@@ -197,6 +198,7 @@ export function buildFloodLists(state, x0 = 0, y0 = 0, x1 = undefined, y1 = unde
     progress += 1;
   }
   state.floodLists = lists;
+  installFloodWorld(state, { lists, hasFloodplain, progress });
   // Native FloodsBuild ends with MapRefreshAllTiles: the surface images follow the new flood lists.
   if (state.surfaceRefresh) state.surfaceRefresh(state);
   return { lists, hasFloodplain, progress };

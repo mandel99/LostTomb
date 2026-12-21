@@ -38,6 +38,9 @@ import { repairKingdomRoute, removeHighestBuilding } from "./kingdomAccess.js";
 import { monumentAccessPosition, buildingSpecialEntry } from "./buildingAccess.js";
 import { LIBRARY_PART_WIDTHS } from "./monumentPlacement.js";
 import { pyramidEntranceMap } from "./pyramidEntranceTables.js";
+import { createFarmHooks } from "./farmOperations.js";
+import { updateSoldierStrength } from "./military/soldierStrength.js";
+import { isFloodplainFarm } from "./farmTypes.js";
 
 /** Labour category of each building type (BuildingTypeProperties.laborCategory, rows 0 to 236; -1 employs nobody). */
 const LABOR_CATEGORY_BY_TYPE = Object.freeze([
@@ -122,7 +125,7 @@ const HUT_SHARE_MINIMUM = 10;
 /** Saved single-value chunks that the port keeps as same-named flat state fields (written back by sim/saveGameWriter.js). */
 const SAVED_COUNTER_CHUNKS = Object.freeze([
   "locustCountdown", "hailstormCountdown", "frogsCountdown", "pyramidSpeedupCountdown",
-  "sweepTotal", "sweepCountdown", "soldiersAvailable", "mummyLimit", "highestBuildingEver",
+  "sweepTotal", "sweepCountdown", "soldiersAvailable", "mummyLimit", "highestBuildingEver", "repairAttempts", "repairFailures",
 ]);
 
 /**
@@ -270,8 +273,7 @@ function laborConfigOf(state, laborersByType) {
   return {
     categoryOf: (type) => LABOR_CATEGORY_BY_TYPE[type] ?? -1,
     laborersOf: (type) => laborersByType.get(type) ?? 0,
-    /* Floodplain farms are not ported: no farm counts as flooded, so every farm keeps its category. */
-    isFloodplainFarm: () => false,
+    isFloodplainFarm: (st, id) => isFloodplainFarm(st, id),
     resourcePermitted: (st, id) => (st.city.resourcePermissions?.[st.buildings[id].resourceId] ?? 0) !== 0,
     availableWorkers: (st) => st.city.laborAvailable ?? 0,
     get priorities() {
@@ -490,6 +492,7 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   /* Map size of the scenario, read by the disease and service walkers (scenario info mapWidth and mapHeight). */
   state.mapWidth = info?.mapWidth ?? state.mapWidth;
   state.mapHeight = info?.mapHeight ?? state.mapHeight;
+  state.gridBorder = info?.gridBorder ?? state.gridBorder;
   state.mapOrigin = mapOriginOf(state.buildings);
   /* Pyramid style of the scenario goals (native ScenarioGetPyramidStyle over the three goal definition ids). */
   state.pyramidStyle = pyramidStyleOfGoals(info?.requirements);
@@ -500,6 +503,9 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   state.monumentAnimation = createMonumentRegistry(state);
   loadSavedWorkSpots(state.monumentAnimation, sections);
   state.rng = createRandomGenerator(state.random?.first ?? 0, state.random?.second ?? 0);
+  state.farmHooks = createFarmHooks();
+  /* ProductionResourceBlocked: BuildingResourceIsPermitted, a nonzero resource permission word. */
+  state.industryHooks = { ...state.industryHooks, resourceBlocked: (st, id) => (st.city.resourcePermissions?.[st.buildings[id].resourceId] ?? 0) !== 0 };
   state.foodConfig = foodConfigOf(state, { laborersByType, houseModels, granaryRoadAccess, ratioPrices: industryRatioPrices(sections.industryActive) });
   state.storages = decodeStorages(sections.storages);
   /* Formation (company) records of the save, named fields in native order (military/formations.js). */
@@ -520,7 +526,7 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   };
   /* Melee and corpse hooks of the soldiers (military/combat.js), the walker type columns of the figure model, the
      move speeds (the model speed column) and the runtime base image of the soldier image groups. */
-  state.soldierHooks = { ...createSoldierCombatHooks(), ...createProjectileHooks(), ...createPlayerSoldierHooks() };
+  state.soldierHooks = { ...createSoldierCombatHooks(), ...createProjectileHooks(), ...createPlayerSoldierHooks(), updateSoldierStrength };
   /* Enemy soldier movement and combat tick (military/soldierTick.js, native SoldierTickLive). */
   state.enemySoldierTick = enemySoldierTick;
   state.walkerTypes = walkerTypesOf(models?.figure);

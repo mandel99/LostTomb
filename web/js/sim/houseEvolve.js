@@ -975,6 +975,42 @@ function evolveHouse(ctx, id) {
 }
 
 /**
+ * Repairs the map position of a house at the start of its tick (BuildingHouseRepairMapPosition, TypeQueries.c): clears
+ * the no-space flag; a house whose grid offset and tile no longer match its record is searched on the id grid, row by
+ * row over the map (one attempt counted); a house that is not found becomes rubble (one failure counted).
+ * @param {Object} state city state with buildings, gridStart, mapWidth, mapHeight and gridBorder
+ * @param {number} id house building id
+ * @param {{buildingIds: ArrayLike<number>}} grids the city grids holding the building id grid
+ * @returns {void}
+ */
+export function repairHouseMapPosition(state, id, grids) {
+  const house = state.buildings[id];
+  const start = state.gridStart ?? state.mapOrigin ?? 0;
+  const ids = grids.buildingIds;
+  house.houseNoSpaceToExpand = 0;
+  if (house.gridOffset === start + house.y * MAP_SIDE + house.x && ids[house.gridOffset] === id) return;
+  state.repairAttempts = (state.repairAttempts ?? 0) + 1;
+  const width = state.mapWidth ?? MAP_SIDE;
+  const height = state.mapHeight ?? MAP_SIDE;
+  const border = state.gridBorder ?? MAP_SIDE - width;
+  let tile = start;
+  for (let row = 0; row < height; row++) {
+    for (let column = 0; column < width; column++, tile++) {
+      if (ids[tile] === id) {
+        const relative = tile - start;
+        house.gridOffset = tile;
+        house.x = relative % MAP_SIDE;
+        house.y = Math.trunc(relative / MAP_SIDE);
+        return;
+      }
+    }
+    tile += border;
+  }
+  house.state = BuildingState.Rubble;
+  state.repairFailures = (state.repairFailures ?? 0) + 1;
+}
+
+/**
  * Runs the daily house evolution (HouseCheckEvolutions by type, in building id order). Frozen houses only refresh
  * their image; otherwise each house tries to merge, evolve, expand, split or shrink by its level.
  * @param {Object} state city state with buildings, grids, the highest building id and optional houseModels
@@ -990,6 +1026,7 @@ export function evolveHouses(state, context = {}) {
     const record = state.buildings[id];
     if (!record || record.state !== BuildingState.InUse) continue;
     if (record.buildingType < HOUSE_FIRST || record.buildingType > HOUSE_LAST) continue;
+    repairHouseMapPosition(state, id, ctx.grids);
     evolveHouse(ctx, id);
   }
   if (ctx.routingDirty) {

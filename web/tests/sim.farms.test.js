@@ -73,12 +73,25 @@ test("a floodplain farm harvests only while the flood is imminent and doubles un
   assert.equal(state.osirisDoubleYieldUsed, true);
 });
 
-test("updateFarms lists the in-use floodplain farms that deliver on day 7 while the flood is imminent", () => {
-  const state = makeState({}, { farmHooks: { growthPercentage: () => 2, isOnFloodplain: () => true } });
+test("updateFarms sends a cart with the loads of a floodplain farm with road access on day 7 while the flood is imminent", () => {
+  const state = makeState({ hasRoadAccess: 1 }, { farmHooks: { growthPercentage: () => 2, isOnFloodplain: () => true } });
+  state.walkers = [undefined, ...Array.from({ length: 4 }, () => ({ state: 0 }))];
   state.day = 7;
   state.flood.state = 1;
   const deliveries = updateFarms(state);
   assert.deepEqual(deliveries, [{ buildingId: 1, loads: 16 }]);
+  const farm = state.buildings[1];
+  assert.equal(state.walkers[farm.walkerId].carriedAmount, 16);
+  assert.equal(state.walkers[farm.walkerId].waitTicks, 30);
+  assert.equal(state.walkers[farm.farmLaborerId].carriedAmount, 100, "a grain farm also sends a straw cart");
+  assert.equal(state.walkers[farm.farmLaborerId].resourceId, 9);
+});
+
+test("updateFarms asks no farm without road access or with a delivery cart out", () => {
+  const state = makeState({}, { farmHooks: { growthPercentage: () => 2, isOnFloodplain: () => true } });
+  state.day = 7;
+  state.flood.state = 1;
+  assert.deepEqual(updateFarms(state), []);
 });
 
 test("the food warning reports a gap of over 50 and a gap of over 3200 with the larger message", () => {

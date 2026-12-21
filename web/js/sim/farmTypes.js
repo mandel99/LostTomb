@@ -43,8 +43,34 @@ export function isFarmBuilding(state, id) {
   return !!b && isFarmType(b.buildingType);
 }
 
+/** Map row stride of the grids and the farm side (the 3 by 3 region of RegionHasBlockingTile). */
+const ROW_STRIDE = 228;
+const FARM_SIDE = 3;
+/** Flood tiles that are not floodplain, by flood lists array (the objects that block in RegionHasBlockingTile). */
+const inactiveTilesByLists = new WeakMap();
+
 /**
- * Whether a building stands on floodplain. Uses the floodplain hook, or the terrain flag of its grid tile.
+ * Grid offsets of the flood-list tiles that are not floodplain tiles. A flood tile record with the floodplain byte
+ * zero blocks a region test of the floodplain mask (OccupancyQuery.c RegionHasBlockingTile, mask bit 65536).
+ * @param {Object} state city state with flood.lists or floodLists
+ * @returns {Set<number>} grid offsets, empty without flood lists
+ */
+function inactiveFloodTiles(state) {
+  const lists = state.flood?.lists ?? state.floodLists;
+  if (!lists) return new Set();
+  let tiles = inactiveTilesByLists.get(lists);
+  if (!tiles) {
+    tiles = new Set();
+    for (const list of lists) for (const tile of list?.tiles ?? []) if (!tile.isFloodplain) tiles.add(tile.gridOffset);
+    inactiveTilesByLists.set(lists, tiles);
+  }
+  return tiles;
+}
+
+/**
+ * Whether a building stands on floodplain (BuildingHasActiveOccupant: the 3 by 3 region test with the floodplain mask).
+ * A tile blocks when its terrain has the floodplain flag or when it lies in a flood list as a non-floodplain tile. The
+ * floodplain hook of `state.farmHooks` overrides the test.
  * @param {Object} state city state
  * @param {number} id building id
  * @returns {boolean} true on floodplain
@@ -54,7 +80,16 @@ export function onFloodplain(state, id) {
   if (hooks.isOnFloodplain) return !!hooks.isOnFloodplain(state, id);
   const b = state.buildings[id];
   const terrain = state.grids && state.grids.terrain;
-  return !!terrain && (terrain[b.gridOffset] & TERRAIN_FLOODPLAIN) !== 0;
+  if (!terrain) return false;
+  const origin = state.gridStart ?? state.mapOrigin ?? 0;
+  const inactive = inactiveFloodTiles(state);
+  for (let row = 0; row < FARM_SIDE; row += 1) {
+    for (let column = 0; column < FARM_SIDE; column += 1) {
+      const index = origin + (b.y + row) * ROW_STRIDE + b.x + column;
+      if (inactive.has(index) || (terrain[index] & TERRAIN_FLOODPLAIN) !== 0) return true;
+    }
+  }
+  return false;
 }
 
 /**

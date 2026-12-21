@@ -240,6 +240,7 @@ const META = Object.freeze({
   mapWidth: 44,
   mapHeight: 48,
   mapGridStart: 52,
+  mapGridBorder: 56,
   title: 60,
   titleBytes: 64,
   description: 124,
@@ -506,6 +507,8 @@ export function scenarioInfo(parsed) {
     mapHeight: i32(META.mapHeight),
     // Grid offset of the map's first tile; map coordinates are relative to it.
     gridStart: i32(META.mapGridStart),
+    // Tiles between the end of a map row and the next row in the grid scans (ScenarioMetadata mapGridBorder).
+    gridBorder: i32(META.mapGridBorder),
     // River entry and exit tiles of the ships (signed WORD pairs; -1 means none).
     riverEntry: { x: i16(META.riverEntryX), y: i16(META.riverEntryY) },
     riverExit: { x: i16(META.riverExitX), y: i16(META.riverExitY) },

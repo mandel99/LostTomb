@@ -208,7 +208,7 @@ export function updateIndustry(state) {
  * @param {Object} b producer record
  * @returns {boolean} true when the slot holds a live cart pusher
  */
-function hasLiveDelivery(state, b) {
+export function hasLiveDelivery(state, b) {
   const walker = state.walkers?.[b.walkerId];
   return !!walker && walker.type === WalkerTypeNumber.cartPusher && walker.state !== WalkerState.Dead &&
     walker.state !== WalkerState.Unused;

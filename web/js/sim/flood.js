@@ -363,7 +363,7 @@ export function processFloodList(state, list, mode, percent, all) {
  * fertility follows the depth, and buildings on it are destroyed (farms keep their footprint unless Osiris
  * protects them); walkers on it are killed. A drained tile loses its water and the stranded ships move off.
  * Map and routing refreshes go through `state.flood.hooks.refreshTile(state, tile)`.
- * @param {Object} state city state with grids (terrain, buildingIds, footprint, fertility), buildings, city, walkers
+ * @param {Object} state city state with grids (terrain, buildingIds, footprints, fertility), buildings, city, walkers
  * @param {{gridOffset: number, x: number, y: number, depth: number, isFloodplain: boolean}} tile floodplain tile
  * @param {boolean} flooded true to flood, false to drain
  * @returns {void}
@@ -410,7 +410,7 @@ export function updateFloodTile(state, tile, flooded) {
     for (let y = 0; y < FARM_SIZE; y += 1) {
       const row = start + y * GRID_STRIDE;
       for (let x = 0; x < FARM_SIZE; x += 1) {
-        grids.footprint[row + x] = FARM_FOOTPRINT;
+        grids.footprints[row + x] = FARM_FOOTPRINT;
         terrain[row + x] |= TERRAIN.BUILDING;
       }
     }
@@ -447,7 +447,7 @@ function floodBuilding(state, id, tile) {
       const i = start + GRID_STRIDE * y + x;
       const a = grids.terrain[i];
       if (a & TERRAIN.BUILDING) {
-        grids.footprint[i] = 0;
+        grids.footprints[i] = 0;
         grids.terrain[i] = a & ~TERRAIN.BUILDING;
       } else {
         full = false;

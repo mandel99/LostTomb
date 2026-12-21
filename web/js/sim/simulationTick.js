@@ -57,6 +57,7 @@ import { updateDesirabilityGrid } from "./desirability.js";
 import { countActiveBuildings, updateVenueCoverage } from "./cultureCoverage.js";
 import { updateFlood, floodPredictionNotification, FloodState } from "./flood.js";
 import { updateFarms } from "./farms.js";
+import { flushFloodSurface } from "./floodWorld.js";
 import { updateIndustry } from "./industry.js";
 import { stepVegetationGrowth } from "./vegetationGrowth.js";
 import { updateDisease } from "./disease.js";
@@ -168,6 +169,7 @@ export function advancePlayerOneCountdown(state) {
 /** Flood update of the tick (updateFloods, flood.js; game/simulation/FloodSimulation.c). */
 function updateFloods(state) {
   if (state.rng) updateFlood(state);
+  flushFloodSurface(state);
   /* SimulationTickRun: at the flood crest the pending Osiris farm destruction (value 2) ends. */
   if (state.flood?.state === FloodState.Crest && state.city?.osirisFloodDestroysFarms === OSIRIS_FARM_DESTRUCTION_PENDING) {
     state.city.osirisFloodDestroysFarms = 0;

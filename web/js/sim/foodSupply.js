@@ -111,14 +111,16 @@ function farmQuality(state, building) {
 }
 
 /**
- * Yield capacity of a farm with its full laborer count (FoodSupplyFarmCapacity with configured set). An upgraded temple
- * doubles the yield of grain and barley farms. The result is at least 1.
+ * Yield capacity of a farm (FoodSupplyFarmCapacity). The configured form counts the full laborer count of the building
+ * model, the other form the workers present. An upgraded temple doubles the yield of grain and barley farms. The result
+ * is at least 1.
  * @param {Object} state city state with foodConfig.laborersOf
  * @param {Object} building farm record
+ * @param {boolean} [configured] true to use the laborers of the building model, false for numWorkers
  * @returns {number} the capacity
  */
-function farmCapacity(state, building) {
-  const workers = state.foodConfig.laborersOf(building.buildingType);
+export function farmCapacity(state, building, configured = true) {
+  const workers = configured ? state.foodConfig.laborersOf(building.buildingType) : building.numWorkers;
   let value = farmQuality(state, building) * (PRODUCE_PER_WORKER * SOIL_SCALE) * workers * CAPACITY_MULTIPLIER;
   if (building.templeUpgrade && isFarmType(building.buildingType) && DOUBLED_FARMS.has(building.buildingType)) value *= 2;
   const result = trunc(value);

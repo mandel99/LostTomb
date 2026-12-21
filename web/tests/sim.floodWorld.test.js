@@ -1,0 +1,163 @@
+// Tests for the flood world, the farm operations and the farm laborers (floodWorld.js, farmOperations.js, farmLabor.js).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { installFloodWorld, flushFloodSurface, moveStrandedWalkers } from "../js/sim/floodWorld.js";
+import { FloodState } from "../js/sim/flood.js";
+import { onFloodplain } from "../js/sim/farmTypes.js";
+import { reduceFarmFertility, buildingRegionHasWater, createFarmHooks } from "../js/sim/farmOperations.js";
+import { findFarmWork, clearFarmMarks, laborerArriveAtFarm, reachableLandRoad } from "../js/sim/farmLabor.js";
+import { updateFarms } from "../js/sim/farms.js";
+import { BuildingType } from "../js/sim/buildMenu.js";
+import { BuildingState, WalkerState } from "../js/sim/cityState.js";
+
+const SIDE = 228;
+const TERRAIN_FLOODPLAIN = 65536;
+const TERRAIN_WATER = 4;
+
+/**
+ * Builds a small city state with a farm on floodplain tiles.
+ * @param {Object} overrides fields replaced on the state
+ * @returns {Object} city state
+ */
+function makeState(overrides = {}) {
+  const cells = SIDE * 30;
+  const farm = {
+    id: 1, state: BuildingState.InUse, buildingType: BuildingType.GrainFarm, x: 10, y: 10, size: 3,
+    farmLaborerId: 0, farmLaborDays: 0, distanceFromEntry: 5, hasRoadAccess: 1, assignedWalkerCount: 0,
+    numWorkers: 0, farmProgress: 0, resourceId: 3, roadAccessX: 9, roadAccessY: 10, subtype: 0, storedAmount: 0,
+    secondaryResourceModel: 0, secondaryInputStock: 0, waterAccessState: 0,
+  };
+  const state = {
+    tick: 0, day: 0, month: 0, year: 0, gridStart: 0, mapOrigin: 0, highestBuildingId: 1,
+    city: { resourcePermissions: new Array(36).fill(0), osirisFloodDestroysFarms: 0 },
+    grids: {
+      terrain: new Uint32Array(cells), buildingIds: new Uint16Array(cells), footprints: new Uint8Array(cells),
+      fertility: new Uint8Array(cells).fill(50), noncitizenRouting: new Int8Array(cells).fill(-1),
+    },
+    buildings: [undefined, farm],
+    walkers: [undefined],
+    foodConfig: { laborersOf: () => 10 },
+    ...overrides,
+  };
+  for (let row = 0; row < 3; row += 1) for (let column = 0; column < 3; column += 1) state.grids.terrain[(10 + row) * SIDE + 10 + column] = TERRAIN_FLOODPLAIN;
+  return state;
+}
+
+test("the first flood build creates the world with the saved settings and later builds keep the calendar", () => {
+  const settings = { season: 200, duration: 60, quality: 40, nextQuality: 80 };
+  const state = makeState({ floodSettings: settings });
+  const lists = [{ tiles: [], cursor: null, recedePasses: 0 }];
+  const world = installFloodWorld(state, { lists, hasFloodplain: true, progress: 7 });
+  assert.equal(state.flood, world);
+  assert.equal(world.settings, settings);
+  assert.equal(world.hasFloodplain, true);
+  assert.equal(world.progress, 7);
+  assert.equal(world.currentList, 30);
+  world.state = FloodState.Crest;
+  const later = [{ tiles: [], cursor: null, recedePasses: 0 }];
+  installFloodWorld(state, { lists: later, hasFloodplain: false, progress: 0 });
+  assert.equal(state.flood, world);
+  assert.equal(world.state, FloodState.Crest);
+  assert.equal(world.lists, later);
+  assert.equal(world.hasFloodplain, false);
+});
+
+test("the surface is refreshed once after a tile refresh marked the world", () => {
+  const state = makeState();
+  let refreshes = 0;
+  state.surfaceRefresh = () => { refreshes += 1; };
+  installFloodWorld(state, { lists: [], hasFloodplain: true, progress: 1 });
+  flushFloodSurface(state);
+  assert.equal(refreshes, 0);
+  state.flood.hooks.refreshTile(state, { x: 11, y: 11 });
+  state.flood.hooks.refreshTile(state, { x: 12, y: 11 });
+  flushFloodSurface(state);
+  flushFloodSurface(state);
+  assert.equal(refreshes, 1);
+});
+
+test("a farm is on floodplain when a tile of its 3 by 3 area is floodplain or a non-floodplain flood tile", () => {
+  const state = makeState();
+  assert.equal(onFloodplain(state, 1), true);
+  for (let row = 0; row < 3; row += 1) for (let column = 0; column < 3; column += 1) state.grids.terrain[(10 + row) * SIDE + 10 + column] = 0;
+  assert.equal(onFloodplain(state, 1), false);
+  state.floodLists = [{ tiles: [{ gridOffset: 12 * SIDE + 12, isFloodplain: false }] }];
+  assert.equal(onFloodplain(state, 1), true);
+});
+
+test("a harvest keeps the share of the fertility of a floodplain farm, at least 1", () => {
+  const state = makeState();
+  state.grids.fertility[10 * SIDE + 10] = 3;
+  reduceFarmFertility(state, 1, 80);
+  assert.equal(state.grids.fertility[11 * SIDE + 11], 10);
+  assert.equal(state.grids.fertility[10 * SIDE + 10], 1);
+  state.grids.terrain[11 * SIDE + 11] |= TERRAIN_WATER;
+  assert.equal(buildingRegionHasWater(state, 1), true);
+});
+
+test("the farm search skips farms while the flood is imminent, rising or at its crest", () => {
+  const state = makeState({ flood: { state: FloodState.Rising } });
+  const walker = { id: 2, x: 8, y: 10, state: WalkerState.Alive };
+  assert.equal(findFarmWork(state, walker), false);
+  assert.equal(walker.state, WalkerState.Alive);
+});
+
+test("a laborer is sent to the nearest reachable farm and arriving gives the farm its workers", () => {
+  const state = makeState({ flood: { state: FloodState.None }, locustCountdown: 0 });
+  state.grids.terrain[10 * SIDE + 9] = 64;
+  state.grids.noncitizenRouting.fill(1);
+  state.buildings[3] = { id: 3, state: BuildingState.InUse, buildingType: BuildingType.WorkCamp, farmLaborDays: 0, monumentLaborDays: 0 };
+  const walker = { id: 2, x: 8, y: 10, state: WalkerState.Alive, buildingId: 3, entertainmentBuildingId: 0 };
+  state.walkers[2] = walker;
+  assert.equal(findFarmWork(state, walker), true);
+  assert.equal(walker.entertainmentBuildingId, 1);
+  assert.equal(walker.actionState, 10);
+  assert.equal(state.buildings[1].farmLaborerId, 2);
+  laborerArriveAtFarm(state, walker);
+  assert.equal(walker.state, WalkerState.Dead);
+  const farm = state.buildings[1];
+  assert.deepEqual([farm.farmLaborDays, farm.assignedWalkerCount, farm.farmLaborerId, farm.numWorkers], [96, 1, 0, 10]);
+  assert.equal(state.buildings[3].farmLaborDays, 32);
+});
+
+test("a farm without a land route is marked and the marks are cleared at the end of the search", () => {
+  const state = makeState({ flood: { state: FloodState.None } });
+  state.grids.terrain[10 * SIDE + 9] = 64;
+  const walker = { id: 2, x: 8, y: 10, state: WalkerState.Alive };
+  assert.equal(reachableLandRoad(state, 8, 10, 9, 10), false);
+  assert.equal(findFarmWork(state, walker), false);
+  assert.equal(state.buildings[1].farmLaborerId, -1);
+  clearFarmMarks(state);
+  assert.equal(state.buildings[1].farmLaborerId, 0);
+});
+
+test("a floodplain farm delivers its harvest in the imminent flood on a harvest day", () => {
+  const state = makeState({ flood: { state: FloodState.Imminent }, osirisDoubleFarmYield: false });
+  state.walkers = [undefined, ...Array.from({ length: 5 }, () => ({ state: WalkerState.Unused }))];
+  state.farmHooks = createFarmHooks();
+  state.farmHooks.placeFarm = () => {};
+  const farm = state.buildings[1];
+  farm.buildingType = BuildingType.LettuceFarm;
+  farm.farmProgress = 1000;
+  farm.numWorkers = 10;
+  const deliveries = updateFarms(state);
+  assert.equal(deliveries.length, 1);
+  assert.equal(deliveries[0].loads, 50 << 3);
+  assert.equal(farm.numWorkers, 0);
+  assert.equal(farm.farmProgress, 0);
+  assert.equal(state.walkers[farm.walkerId].carriedAmount, 400);
+});
+
+test("a ship on a drained tile moves two tiles toward the water", () => {
+  const state = makeState();
+  const offset = 15 * SIDE + 15;
+  state.grids.terrain[offset + 1] = TERRAIN_WATER;
+  state.grids.terrain[offset + SIDE + 1] = TERRAIN_WATER;
+  state.grids.terrain[offset - SIDE + 1] = TERRAIN_WATER;
+  const ship = { id: 1, type: 20, state: WalkerState.Alive, x: 15, y: 15, gridOffset: offset, crossCountryX: 0, crossCountryY: 0 };
+  state.walkers[1] = ship;
+  moveStrandedWalkers(state, offset);
+  assert.equal(ship.x, 17);
+  assert.equal(ship.gridOffset, offset + 2);
+  assert.equal(ship.crossCountryX, 32);
+});

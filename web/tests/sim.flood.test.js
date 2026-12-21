@@ -30,7 +30,7 @@ function makeState(overrides = {}) {
     rng: fixedRng(0),
     grids: {
       terrain: new Array(size).fill(0), buildingIds: new Array(size).fill(0),
-      footprint: new Array(size).fill(0), fertility: new Array(size).fill(0), random: new Array(size).fill(0),
+      footprints: new Array(size).fill(0), fertility: new Array(size).fill(0), random: new Array(size).fill(0),
     },
     buildings: [undefined],
     walkers: [undefined],

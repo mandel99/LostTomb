@@ -22,7 +22,7 @@
  *   work-site steps run through hooks: pyramidStep, workSite, deliverToTomb, releaseSite, detachSlot, melee,
  *   corpseTick, arriveAtFarm, queuedForFerry, crossCountryAdvance, crossCountrySetup, roadWithin, leaveTile, roamTarget,
  *   findWork. Without a hook the walker goes idle, or the corpse is removed.
- * - Farm laborers are not assigned here; the farm finder (farms.js) owns that path.
+ * - Farm laborers are assigned by the farm part of the work search (farmLabor.js).
  * - Native move speeds are not scaled: each tick runs one slotMoveTick (walkerRouteSlots.js).
  * - The laborer image uses the walk, haul, work and corpse groups of LaborerImageGroup; the corpse keeps its last image.
  */
@@ -59,6 +59,7 @@ import { PYRAMID_ENTRY_ENTRIES, MASTABA_ENTRY_ENTRIES } from "./pyramidEntranceT
 import { partHasPendingWork } from "./pyramidProgress.js";
 import { beginMonumentTravel, advanceMonumentTravel } from "./monumentTravel.js";
 import { resetMonumentTravel } from "./monumentBuilders.js";
+import { findFarmWork, clearFarmMarks, laborerArriveAtFarm } from "./farmLabor.js";
 import {
   BricklayerAction, StonemasonAction, WorkerType, findWaitingMason, laborerDeliverBlock, laborerPairWithMason,
   pyramidWorkerClaimActive, walkOnPyramidRamp,
@@ -394,7 +395,7 @@ function roam(state, walker, home, hooks) {
  * @returns {void}
  */
 function goToFarm(state, walker, hooks) {
-  const site = state.buildings?.[walker.laborerSiteId];
+  const site = state.buildings?.[walker.entertainmentBuildingId];
   if (!site || site.state !== BuildingState.InUse) {
     findWork(state, walker, hooks);
     return;
@@ -404,7 +405,7 @@ function goToFarm(state, walker, hooks) {
   const direction = moveAlongRoute(state, walker);
   if (direction === WalkerDirection.arrived) {
     if (hooks.arriveAtFarm) hooks.arriveAtFarm(state, walker);
-    else walker.state = WalkerState.Dead;
+    else laborerArriveAtFarm(state, walker);
   } else if (direction === WalkerDirection.reroute) {
     hooks.detachSlot?.(state, walker);
   } else if (direction === WalkerDirection.lost) {
@@ -464,6 +465,19 @@ function goToStorage(state, walker, hooks) {
  * @returns {boolean} true when the laborer was assigned to a site or a tomb fetch
  */
 export function findLaborerWork(state, walker) {
+  const farmFound = findFarmWork(state, walker);
+  const assigned = farmFound ? walker.state !== WalkerState.Dead : findMonumentWork(state, walker);
+  clearFarmMarks(state);
+  return assigned;
+}
+
+/**
+ * The monument part of the laborer's work search (CollectMonuments and the nearest candidate); see findLaborerWork.
+ * @param {Object} state city state with monumentSites and buildings
+ * @param {Object} walker laborer walker record
+ * @returns {boolean} true when the laborer was assigned
+ */
+function findMonumentWork(state, walker) {
   let best = null;
   let bestDistance = NO_DISTANCE;
   let bestId = Infinity;
