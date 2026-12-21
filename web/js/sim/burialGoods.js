@@ -115,6 +115,17 @@ function storedLoads(state, resource) {
 }
 
 /**
+ * Amount the dialog shows for a chosen number of loads (MonumentsOverseerBurialGoodsDrawForeground): goods counted one by
+ * one show the number itself, the other goods a hundred per load.
+ * @param {number} resource resource id
+ * @param {number} loads chosen amount
+ * @returns {number} the displayed amount
+ */
+export function burialDisplayAmount(resource, loads) {
+  return SINGLE_UNIT_GOODS.has(resource) ? loads : Math.imul(loads, UNITS_PER_LOAD);
+}
+
+/**
  * Opens the dialog on the provision of a button (MonumentsOverseerBurialGoodsOpen). Nothing opens for a button without a
  * provision; a fully delivered provision or a missing stock shows a popup instead.
  * @param {Object} state city state with scenarioMetadata and city

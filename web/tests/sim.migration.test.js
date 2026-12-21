@@ -194,3 +194,25 @@ test("a homeless walker with no house to join leaves by the kingdom exit", () =>
   assert.equal(walker.waitTicks, 0);
   assert.equal(walker.destinationGridOffset, KINGDOM_EXIT_Y * GRID_STRIDE + KINGDOM_EXIT_X);
 });
+
+test("a homeless walker skips houses without entry distance, room or a free walker slot", () => {
+  const buildings = [
+    undefined,
+    makeHouse(6, 5, { housePopulationRoom: 3, distanceFromEntry: 0 }),
+    makeHouse(7, 5, { housePopulationRoom: 0 }),
+    makeHouse(8, 5, { housePopulationRoom: 3, immigrantWalkerId: 9 }),
+    makeHouse(30, 5, { housePopulationRoom: 3 }),
+    makeHouse(12, 12, { housePopulationRoom: 3 }),
+  ];
+  const state = makeState({ buildings });
+  const walker = {
+    id: 1, state: WalkerState.Alive, type: MigrantWalkerType.homeless, x: 5, y: 5, actionState: ACTION_START,
+    waitTicks: 51, targetBuildingId: 0, destinationGridOffset: 0, direction: 0, progressOnTile: 0,
+  };
+  state.walkers[1] = walker;
+  updateHomeless(state, walker);
+  // The only qualifying house is the one at (12, 12) and (30, 5) is farther; the map has no road, so the walker dies.
+  assert.equal(walker.state, WalkerState.Dead);
+  assert.equal(buildings[5].immigrantWalkerId, 0);
+  for (const id of [1, 2, 3, 4]) assert.equal(buildings[id].immigrantWalkerId, id === 3 ? 9 : 0);
+});

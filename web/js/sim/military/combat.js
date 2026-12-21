@@ -15,6 +15,7 @@ import { WalkerState } from "../cityState.js";
 import { SOLDIER_TYPES } from "./soldiers.js";
 import { FormationLayout } from "./formationIds.js";
 import { scaleValueToPercent } from "../percentage.js";
+import { walkerCombatSound, walkerKindSound } from "../walkerSoundRequests.js";
 
 /** Walker action states shared with the soldiers (WalkerMotionIds.h WalkerAction). */
 export const WalkerAction = Object.freeze({ dying: 4, fighting: 5 });
@@ -337,7 +338,10 @@ export function meleeTick(state, walker) {
   const damage = attack ? Math.max(Math.trunc(((DEFENSE_CAP - defense) * attack) / DEFENSE_CAP), 0) : 0;
   const total = (victim.damage + (damage & 255)) & 255;
   victim.damage = total;
-  if (total <= limit) return;
+  if (total <= limit) {
+    walkerCombatSound(state, walker);
+    return;
+  }
 
   if (!isDangerousAnimal(victim.type) && !isHerdAnimal(victim.type) && victim.type !== CombatType.criminal &&
       walker.owner === currentPlayer) {
@@ -345,6 +349,7 @@ export function meleeTick(state, walker) {
   }
   victim.actionState = WalkerAction.dying;
   victim.waitTicks = 0;
+  walkerKindSound(state, victim);
   formationContactLoss(state, victim.formationIndex);
 }
 

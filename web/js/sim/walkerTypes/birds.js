@@ -5,17 +5,18 @@
  * Original owners: game/walker/BirdLive.c (WalkerBirdActionLive, Graze, Fly, Flee; FlyGroup 153, DeathGroup 154),
  * game/walker/AnimalChoices.c (the spot search, see herdAnimals.js).
  *
- * Not ported: the animal count of the player (state.walkerHooks.countAnimal) and the die hook
- * (state.walkerHooks.die). The reaction is sim/animalReact.js; the flight uses the doubled speed mode.
+ * The die sound is state.walkerHooks.die or
+ * the request of sim/walkerSoundRequests.js. The reaction is sim/animalReact.js; the flight uses the doubled speed mode.
  */
 import { WalkerDirection, removeHeldRoute } from "../walkers.js";
 import { setDead, setImage, moveWalker } from "./common.js";
 import { corpseWaitTick } from "../military/combat.js";
+import { walkerKindSound } from "../walkerSoundRequests.js";
 import { reactHerdAnimal } from "../animalReact.js";
 import { buildingOf } from "../storage.js";
 import { BuildingState } from "../cityState.js";
 import { BuildingType } from "../buildMenu.js";
-import { AnimalAction, findAnimalSpot, ANIMAL_SPOT_OFFSETS, TERRAIN_USAGE_ANIMAL } from "./herdAnimals.js";
+import { AnimalAction, countAnimal, findAnimalSpot, ANIMAL_SPOT_OFFSETS, TERRAIN_USAGE_ANIMAL } from "./herdAnimals.js";
 
 /** Walker type id of the birds (game/walker/WalkerTypeIds.h Birds). */
 export const BIRD_TYPE = 68;
@@ -112,6 +113,7 @@ export function updateBird(state, walker) {
   walker.framesPerImage ??= 8;
   walker.waitTicks ??= 0;
   walker.frameTick += 1;
+  countAnimal(state);
   const lodge = buildingOf(state, walker.hunterBuildingId);
   if (!lodge || lodge.buildingType !== BuildingType.HuntingLodge || (lodge.assignedWalkerCount ?? 0) === 0
     || lodge.state !== BuildingState.InUse || (lodge.numWorkers ?? 0) === 0) walker.hunterBuildingId = 0;
@@ -140,7 +142,7 @@ export function updateBird(state, walker) {
       fly(state, walker);
       break;
     case AnimalAction.killed:
-      if (walker.waitTicks === 0) state.walkerHooks?.die?.(state, walker);
+      if (walker.waitTicks === 0) (state.walkerHooks?.die ?? walkerKindSound)(state, walker);
       walker.waitTicks += 1;
       if (walker.waitTicks > KILLED_LIMIT) walker.actionState = DYING;
       break;

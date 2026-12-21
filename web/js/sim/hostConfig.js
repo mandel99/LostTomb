@@ -401,6 +401,42 @@ export function walkerTypesOf(figureModel) {
   return types;
 }
 
+/** Invasion inputs of the scenario metadata (ScenarioMetadata field byte positions, little endian). */
+const InvasionMetadata = Object.freeze({
+  enemyKind: 36, landEntryX: 908, landEntryY: 910, landExitX: 912, landExitY: 914,
+  invasionPointX: 744, invasionPointY: 776, seaLandingX: 1260, seaLandingY: 1272,
+});
+/** Invasion strength percentages by difficulty (native table read by InvasionBind). */
+const INVASION_DIFFICULTY_PERCENT = Object.freeze([40, 60, 80, 100, 120]);
+/** Count of invasion point slots the launch code indexes (eight land and eight sea slots) and of sea landing points. */
+const INVASION_POINT_COUNT = 16;
+const SEA_LANDING_COUNT = 3;
+
+/**
+ * Reads the invasion launch inputs of the scenario metadata like the native InvasionBind: the invasion entry is the land
+ * exit tile and the invasion exit the land entry tile; the 16 point slots are signed 16-bit values (land slots 0 to 7,
+ * sea slots 8 to 15); a point is unset when its x is -1.
+ * @param {{data: Uint8Array}|undefined} section scenario metadata section
+ * @returns {{enemyKind: number, entry: {x: number, y: number}, exit: {x: number, y: number}, invasionPoints: Array<{x: number, y: number}>, seaPoints: Array<{x: number, y: number}>}|null} the inputs, or null without the section
+ */
+export function invasionInputsOf(section) {
+  if (!section?.data) return null;
+  const view = new DataView(section.data.buffer, section.data.byteOffset, section.data.byteLength);
+  const i32 = (offset) => (offset + 4 <= view.byteLength ? view.getInt32(offset, true) : 0);
+  const i16 = (offset) => view.getInt16(offset, true);
+  return {
+    enemyKind: i16(InvasionMetadata.enemyKind),
+    entry: { x: i16(InvasionMetadata.landExitX), y: i16(InvasionMetadata.landExitY) },
+    exit: { x: i16(InvasionMetadata.landEntryX), y: i16(InvasionMetadata.landEntryY) },
+    invasionPoints: Array.from({ length: INVASION_POINT_COUNT }, (_, i) => ({
+      x: i16(InvasionMetadata.invasionPointX + i * 2), y: i16(InvasionMetadata.invasionPointY + i * 2),
+    })),
+    seaPoints: Array.from({ length: SEA_LANDING_COUNT }, (_, i) => ({
+      x: i32(InvasionMetadata.seaLandingX + i * 4), y: i32(InvasionMetadata.seaLandingY + i * 4),
+    })),
+  };
+}
+
 /**
  * Runtime base image of each soldier and standard bearer image group (the walker image group bases of the save),
  * resolved on first read through the caller's group lookup and cached once known.
@@ -546,6 +582,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   state.imageGroupBases = imageGroupBasesOf(groupBase);
   /* Scenario events of the save (records with named fields), the price table and the event and victory hooks. */
   state.scenarioEvents = sections.events ? decodeScenarioEvents(sections.events) : [];
+  /* Invasion launch inputs (entry, exit, point slots, sea landings, enemy kind and the difficulty percentages). */
+  Object.assign(state, invasionInputsOf(sections.scenario) ?? {}, { difficultyPercent: INVASION_DIFFICULTY_PERCENT });
   /* Scenario building permissions by AllowedBuilding slot (the native allowedBuildings table of the scenario). */
   state.allowedBuildings = info?.allowedBuildingSlots ?? [];
   state.trade = createEventTrade(sections.resourcePrices, state);

@@ -121,6 +121,8 @@ export const CityField = Object.freeze({
   initialRank: { offset: 17484, type: ValueType.I32 },
   carriedIncomePreviousYear: { offset: 17492, type: ValueType.U32 },
   templeComplexPlaced: { offset: 17528, type: ValueType.I16 },
+  /** Herd animals, birds and predators ticked in this walker cycle (CityRecord animalCount). */
+  animalCount: { offset: 17530, type: ValueType.I16 },
   /** Building id of the palace and whether a palace is placed (CityRecord palaceBuildingId, palacePlaced). */
   palaceBuildingId: { offset: 10128, type: ValueType.I32 },
   palacePlaced: { offset: 17542, type: ValueType.I16 },

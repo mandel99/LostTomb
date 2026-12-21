@@ -21,6 +21,7 @@ import { AnimalAction } from "./herdAnimals.js";
 import { isHerdAnimal, corpseWaitTick } from "../military/combat.js";
 import { createProjectile, unitTargetDirection } from "../military/projectiles.js";
 import { huntPalette } from "../animalTerrain.js";
+import { requestWalkerSound, MELEE_VARIANT } from "../walkerSoundRequests.js";
 import { CORPSE_FRAMES } from "./herdAnimals.js";
 import { createLandRouting, routeFindLandFallbackIndex } from "../vegetationGrowth.js";
 
@@ -62,6 +63,8 @@ const SHOOT_DISTANCE = 2;
 const SHOOT_TICKS = 300;
 /** Tick of the bow sound and of the arrow (SoundTick). */
 const SOUND_TICK = 9;
+/** Sound group of the bow by palette 0 to 2 (HunterLive: 16, 14 and 15; the other palettes are silent). */
+const BOW_SOUNDS = Object.freeze([16, 14, 15]);
 /** Ticks before a blocked hunter searches again (RetryTicks), ticks of packing (PackTicks), ferry wait (FerryWaitTicks). */
 const RETRY_TICKS = 20;
 const PACK_TICKS = 18;
@@ -292,7 +295,8 @@ export function updateHunter(state, walker) {
     case HunterAction.shooting:
       shotFrame = walker.waitTicks;
       if (walker.waitTicks === SOUND_TICK) {
-        state.walkerHooks?.playSound?.(state, walker, huntPalette(state));
+        if (state.walkerHooks?.playSound) state.walkerHooks.playSound(state, walker, huntPalette(state));
+        else if (BOW_SOUNDS[huntPalette(state)] !== undefined) requestWalkerSound(state, walker, BOW_SOUNDS[huntPalette(state)], MELEE_VARIANT);
         createProjectile(state, walker.id, walker.x, walker.y, walker.destinationX, walker.destinationY, ARROW_PROJECTILE);
       }
       if (shotFrame >= SHOT_FRAMES) shotFrame = 0;

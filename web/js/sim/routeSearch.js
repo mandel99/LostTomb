@@ -318,6 +318,22 @@ export function landReachable(grids, start, destination, rule, state = null) {
 }
 
 /**
+ * Fills the distances over the noncitizen routing grid from a tile without a destination, every tile with a non-negative
+ * cost being entered (native MapReachableCitizen, whose "citizen routes" are the noncitizen grid, called with a destination
+ * outside the map as BuildEnemyRouting does). The result is the shared distance grid.
+ * @param {Object} grids city grids with terrain and noncitizenRouting
+ * @param {number} start grid index of the start tile
+ * @param {Object | null} [state] city state for the fighting test of the walker tile chain
+ * @returns {Int32Array | null} the shared distance grid (0 where not reached), or null without the routing grid
+ */
+export function nonnegativeDistancesFrom(grids, start, state = null) {
+  if (!grids?.noncitizenRouting || !grids.terrain) return null;
+  const chain = (state ? ensureTileChain(state) : null) ?? grids.tileChain ?? null;
+  fillDistances(grids, grids.noncitizenRouting, ReachRule.nonnegative, start, -1, chain);
+  return distance;
+}
+
+/**
  * Fills the weighted distances from a tile with a step limit and no destination (native MapRoutingWeightedDistances
  * called with a destination outside the map, as FormationEnemyMoveTo does). The result is the shared distance grid.
  * @param {Object} grids city grids with noncitizenRouting

@@ -16,6 +16,9 @@ import { religionPage } from "./pages/religionPage.js";
 import { financePage } from "./pages/financePage.js";
 import { summaryPage } from "./pages/summaryPage.js";
 import { monumentsPage } from "./pages/monumentsPage.js";
+import { burialPage } from "./burialDialog.js";
+import { openBurialGoods, backBurialGoods, selectAllBurialGoods, increaseBurialGoods, decreaseBurialGoods, consumeBurialGoods } from "../../sim/burialGoods.js";
+import { familyPopup } from "../popups.js";
 import { populationPage } from "./pages/populationPage.js";
 import { healthPage } from "./pages/healthPage.js";
 import { educationPage } from "./pages/educationPage.js";
@@ -208,6 +211,28 @@ export async function openAdvisors(context, data, advisor) {
     /** Leaves the donate or gift window for the request page (RequestDialogBack). */
     closeDialog: () => { data.requestDialog = null; void show(); },
   };
+  data.burialActions ??= {
+    /** Opens the burial goods window on a provision row (native MonumentSendAction), or shows the popup of a row that cannot open. */
+    open: (index) => {
+      const result = openBurialGoods(data.state ?? {}, index);
+      if (result.opened) {
+        data.burialDialog = true;
+        void show();
+      } else if (result.popup !== null) {
+        void familyPopup(context, result.popup);
+      }
+    },
+    /** Leaves the window without sending (BurialBackAction). */
+    back: () => { backBurialGoods(data.state ?? {}); data.burialDialog = false; void show(); },
+    /** Chooses the largest amount that can be sent (BurialAllAction). */
+    selectAll: () => { selectAllBurialGoods(data.state ?? {}); void show(); },
+    /** Raises the chosen amount by one load. */
+    increase: () => { increaseBurialGoods(data.state ?? {}); void show(); },
+    /** Lowers the chosen amount by one load (a click is the left button pressed). */
+    decrease: () => { decreaseBurialGoods(data.state ?? {}, true); void show(); },
+    /** Sends the chosen amount and returns to the advisor page (BurialSendAction). */
+    send: () => { consumeBurialGoods(data.state ?? {}, { mapRefresh: data.mapRefresh }); data.burialDialog = false; void show(); },
+  };
   data.laborActions ??= {
     /** Opens the priority popup of a sector (native LaborAdvisorOpenPriority), then redraws the page. */
     openPriority: (category) => { data.laborPopup = openLaborPriority(data.state ?? {}, category); void show(); },
@@ -236,9 +261,10 @@ export async function openAdvisors(context, data, advisor) {
     tabs.forEach((tab, index) => { tab.dataset.tipImage = String(TipImage.FirstTab + index); });
     /* The donate and gift windows replace the request page and the help button (RequestDialogFrame). */
     const dialog = current === Advisor.Political && data.requestDialog ? (data.requestDialog === "donate" ? donatePage : giftPage) : null;
-    const page = dialog ?? ADVISOR_PAGES[current];
+    const burial = current === Advisor.Monuments && data.burialDialog ? burialPage : null;
+    const page = burial ?? dialog ?? ADVISOR_PAGES[current];
     const pageNodes = page ? (await Promise.all([await page(context, data)].flat(Infinity))).flat(Infinity) : [];
-    const help = dialog ? null : await helpButton(context, data, current, pagePanelHeight(pageNodes));
+    const help = dialog || burial ? null : await helpButton(context, data, current, pagePanelHeight(pageNodes));
     nodes = [
       place(el("img", { alt: "", class: "advisor-sprite", src: background ?? "", "data-tip-advisor": current }),
         -(SCREEN_WIDTH - AREA_WIDTH) / 2, -(SCREEN_HEIGHT - AREA_HEIGHT) / 2),
@@ -252,7 +278,7 @@ export async function openAdvisors(context, data, advisor) {
 
   /** Switches to another advisor, or closes the window for the city button. */
   function pick(next) {
-    if (data.requestDialog) return;
+    if (data.requestDialog || data.burialDialog) return;
     if (next === Advisor.None) return close?.();
     if (next === current) return;
     current = next;
@@ -262,14 +288,19 @@ export async function openAdvisors(context, data, advisor) {
 
   /* A right-click inside the donate or gift window returns to the request page instead of closing the advisors. */
   const onContextMenu = (event) => {
-    if (!data.requestDialog || !event.target.closest?.(".advisors-window")) return;
+    if ((!data.requestDialog && !data.burialDialog) || !event.target.closest?.(".advisors-window")) return;
     event.preventDefault();
     event.stopPropagation();
+    if (data.burialDialog) {
+      /* A right click in the burial window returns to the advisors (native input: right click -> window 7). */
+      data.burialDialog = false;
+    }
     data.requestDialog = null;
     void show();
   };
   document.addEventListener("contextmenu", onContextMenu, true);
   data.requestDialog = null;
+  data.burialDialog = false;
   await show();
   return nativeWindow((again, done) => {
     redraw = again;

@@ -44,6 +44,9 @@ const BOAT_CAPACITY = 16;
 const SEA_EVENT_ID = 140;
 /** Highest formation record that an invasion may use (native loop bound 49). */
 const FORMATION_RECORD_COUNT = 49;
+/** First formation record that an invading company may take and the morale it starts with (native 10 and 100). */
+const FIRST_COMPANY_RECORD = 10;
+const COMPANY_START_MORALE = 100;
 /** Soldiers in one formation before a group splits into more formations (native capacity, 16). */
 const GROUP_SPLIT_LIMIT = 16;
 /** Flag bit of a scenario event that has fired (ScenarioEventFlag fired, events.js EventFlag.fired). */
@@ -111,8 +114,9 @@ function createInvader(state, type, x, y, direction) {
 }
 
 /**
- * Allocates the first free formation record for an invading company (the native allocator is not in the C source;
- * only the fields that the launch reads are set).
+ * Allocates the first free formation record for an invading company (native FormationAllocateGroup): records 10 to 49
+ * are searched; a free record that has a herd kind is only marked in use and skipped; the double line layout becomes the
+ * tight line for a company facing up or down and the turned tight line otherwise.
  * @param {Object} state city state with formations
  * @param {number} type walker type of the company
  * @param {number} rank formation layout of the company
@@ -122,12 +126,21 @@ function createInvader(state, type, x, y, direction) {
  * @returns {number} formation id, or 0 when the table is full
  */
 function allocateInvasionFormation(state, type, rank, direction, x, y) {
-  for (let id = 1; id <= FORMATION_RECORD_COUNT; id += 1) {
+  for (let id = FIRST_COMPANY_RECORD; id <= FORMATION_RECORD_COUNT; id += 1) {
     const f = state.formations[id];
     if (!f || f.state !== BuildingState.Unused) continue;
+    if (f.herdKind !== 0) {
+      f.state = BuildingState.InUse;
+      continue;
+    }
+    let layout = rank;
+    if (layout === FormationLayout.EnemyDoubleLine) {
+      layout = direction === WalkerDirection.top || direction === WalkerDirection.bottom
+        ? FormationLayout.TightLine : FormationLayout.TightLineTurned;
+    }
     Object.assign(f, {
-      state: BuildingState.InUse, isLegion: 0, walkerType: type, layout: rank, orientation: direction,
-      x, y, orderX: x, orderY: y, homeX: x, homeY: y, requestEventId: -1, moveOrderTicks: 0, moveOrderActive: 0,
+      homeX: x, homeY: y, state: BuildingState.InUse, isLegion: 0, owner: 0, walkerType: type, legionId: id - FIRST_COMPANY_RECORD,
+      layout, morale: COMPANY_START_MORALE,
     });
     return id;
   }

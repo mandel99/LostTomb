@@ -6,14 +6,13 @@
  *
  * Movement uses the route tick of walkers.js (routeTick), one progress step per tick. Not ported yet: the
  * cross-country walk into a house (the walker enters on the tick after it reaches the road), the per-type speed
- * schedule (the route tick moves every tick), melee and the dying wait tick, the slot link detaches, and the native
- * house search order (closestHouseWithRoom takes the nearest house by Manhattan distance).
+ * schedule (the route tick moves every tick), melee and the dying wait tick, and the slot link detaches.
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { PROGRESS_PER_TILE, WalkerDirection, routeTick } from "./walkers.js";
 import {
-  MigrantAction, addDisplacedToCensus, changeCityPopulation, gridOffsetOf, houseCapacity, houseIdList, isHouseType,
+  MigrantAction, addDisplacedToCensus, changeCityPopulation, gridOffsetOf, houseCapacity, isHouseType,
   isPlagued, joinHouse, limitWalkerGroup, num, roadNear,
 } from "./migration.js";
 
@@ -65,20 +64,26 @@ function setRoute(walker, gridOffset) {
   walker.roamLength = 0;
 }
 
+/** Search limit of the nearest-house query (HousePopulationClosestWithRoom starts its best distance here). */
+const CLOSEST_HOUSE_LIMIT = 1000;
+
 /**
- * Finds the house with room nearest to a point (HousePopulationClosestWithRoom; Manhattan distance, first on ties).
+ * Finds the nearest house that can take a homeless group (HousePopulationClosestWithRoom): in use, with a house
+ * size, reachable from the entry (distanceFromEntry above zero), with room and without a walker already on the way.
+ * The distance is the larger of the two axis distances; the first house wins ties.
  * @param {Object} state city state
  * @param {number} x point x
  * @param {number} y point y
- * @returns {number} building id of the house, or 0 when no house has room
+ * @returns {number} building id of the house, or 0 when no house qualifies
  */
 function closestHouseWithRoom(state, x, y) {
   let best = 0;
-  let bestDistance = Infinity;
-  for (const id of houseIdList(state)) {
+  let bestDistance = CLOSEST_HOUSE_LIMIT;
+  for (let id = 1; id < state.buildings.length; id += 1) {
     const house = state.buildings[id];
-    if (num(house.housePopulationRoom) <= 0) continue;
-    const distance = Math.abs(num(house.x) - x) + Math.abs(num(house.y) - y);
+    if (!isLiveHouse(house) || num(house.distanceFromEntry) <= 0 || num(house.housePopulationRoom) <= 0 ||
+        num(house.immigrantWalkerId) !== 0) continue;
+    const distance = Math.max(Math.abs(num(house.x) - x), Math.abs(num(house.y) - y));
     if (distance < bestDistance) {
       bestDistance = distance;
       best = id;

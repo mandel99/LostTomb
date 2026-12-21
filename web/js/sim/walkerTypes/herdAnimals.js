@@ -7,8 +7,8 @@
  * search), game/platform/WindowsSimulation.c (herdShortOffsets, walkerCorpseOffsets).
  *
  * The herd formation (spawn and roaming of the herd) is in sim/herdUpdate.js, the reaction to danger in
- * sim/animalReact.js. Not ported: the animal count of the player (state.walkerHooks.countAnimal), the melee hook
- * and the die sound; predator and amphibious animals use another spot rule (not ported).
+ * sim/animalReact.js. Not ported: the melee hook;
+ * the die sound is state.walkerHooks.dieSound or the request of sim/walkerSoundRequests.js. Predator and amphibious animals use another spot rule (not ported).
  */
 import { BuildingState } from "../cityState.js";
 import { reactHerdAnimal } from "../animalReact.js";
@@ -21,6 +21,7 @@ import { ensureTileChain } from "../tileChain.js";
 import { animalTerrainAllowed, predatorRule } from "../animalTerrain.js";
 import { setDead, setImage, imageFacing, moveWalker } from "./common.js";
 import { corpseWaitTick } from "../military/combat.js";
+import { walkerKindSound } from "../walkerSoundRequests.js";
 
 /** Walker type ids of the herd animals (game/walker/WalkerTypeIds.h). */
 export const HerdType = Object.freeze({ ostrich: 69, antelope: 70 });
@@ -149,14 +150,23 @@ function waitFromRandom(state, walker) {
 }
 
 /**
+ * Counts one animal tick in the player's animal count (native animalCount of the city record, a 16-bit counter that the
+ * walker cycle clears).
+ * @param {Object} state city state with the city record
+ * @returns {void}
+ */
+export function countAnimal(state) {
+  if (state.city) state.city.animalCount = ((((state.city.animalCount ?? 0) + 1) & 65535) << 16) >> 16;
+}
+
+/**
  * Counts one animal tick and keeps the hunter lodge link only while the lodge works (native Begin, first part).
  * @param {Object} state city state
  * @param {Object} walker animal walker record
  * @returns {boolean} true when the image frame changes this tick
  */
 function begin(state, walker) {
-  state.walkerHooks?.countAnimal?.(state, walker);
-  
+  countAnimal(state);
   walker.terrainUsage = TERRAIN_USAGE_ANIMAL;
   walker.useCrossCountry = 0;
   walker.isGhost = 0;
@@ -270,7 +280,7 @@ function commonAction(state, walker, due, ostrich) {
       if (due) (state.walkerHooks?.react ?? reactHerdAnimal)(state, walker);
       break;
     case AnimalAction.killed:
-      if (walker.waitTicks === 0) state.walkerHooks?.dieSound?.(state, walker);
+      if (walker.waitTicks === 0) (state.walkerHooks?.dieSound ?? walkerKindSound)(state, walker);
       walker.waitTicks += 1;
       if (walker.waitTicks > KILLED_LIMIT) walker.actionState = DYING;
       break;

@@ -8,9 +8,10 @@
  * game/walker/TargetExtensions.c (WalkerChooseRandomAction), game/walker/RandomDestinationLive.c,
  * game/walker/WaterDestinationLive.c, game/walker/AnimalChoices.c (AnimalChooseAction).
  *
- * Not ported: the hyena, asp, lion and scorpion (the stalker walkers of the same file), the fight and die sounds (the hooks
- * state.walkerHooks.sound and state.walkerHooks.dieSound run when supplied), the player's animal count, the clock seed of
- * the C random generator that the hunt takes from the host, and the side-show cheat view of the hippo.
+ * The hyena, asp, lion and scorpion of the same C file are walkerTypes/stalkers.js. Not ported: the fight and die sounds as
+ * played audio (the hooks state.walkerHooks.sound and state.walkerHooks.dieSound run when supplied; sim/walkerSoundRequests.js
+ * queues them for the host), the clock seed of the C random generator that the hunt takes from
+ * the host, and the side-show cheat view of the hippo.
  */
 import { WalkerState } from "../cityState.js";
 import { WalkerDirection, removeHeldRoute } from "../walkers.js";
@@ -20,7 +21,8 @@ import { meleeTick, corpseWaitTick, isDangerousAnimal } from "../military/combat
 import { predatorRule } from "../animalTerrain.js";
 import { ringTerrainSearch, spiralCallbackSearch, tileTarget, TERRAIN_WATER } from "../animalSearch.js";
 import { moveWalker } from "./common.js";
-import { AnimalAction, findAnimalSpot } from "./herdAnimals.js";
+import { AnimalAction, countAnimal, findAnimalSpot } from "./herdAnimals.js";
+import { requestWalkerSound, walkerKindSound, MELEE_VARIANT } from "../walkerSoundRequests.js";
 
 /** Walker types of the two predators ported here (WalkerTypeIds.h). */
 export const CROCODILE_TYPE = 82;
@@ -30,20 +32,20 @@ export const PredatorAction = Object.freeze({
   huntMoving: 13, movingAlt2: 19, hunting: 20, following: 21, wandering: 23, chasing: 25, yawning: 26,
 });
 /** Motion actions shared with every walker (WalkerMotionIds.h): fighting and dying. */
-const FIGHTING = 5;
-const DYING = 4;
+export const FIGHTING = 5;
+export const DYING = 4;
 /** Grazing action of the herd animals, the same number as the predators' second moving action. */
 const GRAZING_ALT = 19;
 /** Terrain usage of the predators: open terrain, which lets them swim (TerrainUsageIds.h). */
 const TERRAIN_USAGE_OPEN = 6;
 /** Route results the actions read (the native RouteFinished and RouteReached): the terrain check refused the next tile, and the walker stands on its destination. */
-const FINISHED = WalkerDirection.reroute;
-const REACHED = WalkerDirection.arrived;
+export const FINISHED = WalkerDirection.reroute;
+export const REACHED = WalkerDirection.arrived;
 /** Frames the animation counter wraps at. */
-const ANIMATION_FRAMES = 12;
+export const ANIMATION_FRAMES = 12;
 /** Turns of a hunt, killed corpse delay and the number of rest ticks per resting unit. */
-const KILLED_TICKS = 500;
-const REST_UNIT_TICKS = 5;
+export const KILLED_TICKS = 500;
+export const REST_UNIT_TICKS = 5;
 /** Rest wait of a failed trip. */
 const FAILED_TRIP_WAIT = 100;
 /** Cells per grid row. */
@@ -68,7 +70,7 @@ const SHORT_SPOT_OFFSETS = Object.freeze([
  * @param {Object} state city state with rng
  * @returns {{random1_15Bit: number, seed1: number}} generator values after the advance
  */
-function roll(state) {
+export function roll(state) {
   return state.rng.advance();
 }
 
@@ -77,7 +79,7 @@ function roll(state) {
  * @param {Object} walker walker record
  * @returns {void}
  */
-function detach(walker) {
+export function detach(walker) {
   removeHeldRoute(walker);
   walker.destinationGridOffset = 0;
 }
@@ -104,7 +106,7 @@ function surroundedByWater(state, walker) {
  * @param {number} factor share of the speed of the walker type (1 normal, 0.5 swimming, 2 chasing)
  * @returns {void}
  */
-function move(state, walker, factor) {
+export function move(state, walker, factor) {
   moveWalker(state, walker, factor, true);
 }
 
@@ -113,17 +115,18 @@ function move(state, walker, factor) {
  * @param {Object} state city state
  * @param {Object} walker walker record
  * @param {boolean} home true for the herd's home point, false for its destination
+ * @param {number[][]} [offsets] the sixteen spot offsets (the short ring of the crocodile and hippo, the far spots of the stalkers)
  * @returns {boolean} true when the walker found a spot
  */
-function leaveForSpot(state, walker, home) {
+export function leaveForSpot(state, walker, home, offsets = SHORT_SPOT_OFFSETS) {
   const herd = state.formations[walker.formationIndex];
   const x = home ? herd.homeX : herd.destinationX;
   const y = home ? herd.homeY : herd.destinationY;
   const spot = findAnimalSpot(state, x, y, roll(state).random1_15Bit & 15, walker.x, walker.y, 0);
   if (spot < 0 || spot >= 16) return false;
   detach(walker);
-  walker.destinationX = SHORT_SPOT_OFFSETS[spot][0] + x;
-  walker.destinationY = SHORT_SPOT_OFFSETS[spot][1] + y;
+  walker.destinationX = offsets[spot][0] + x;
+  walker.destinationY = offsets[spot][1] + y;
   walker.actionState = AnimalAction.moving;
   return true;
 }
@@ -268,7 +271,7 @@ function searchTarget(state, walker) {
  * @param {Object} walker walker record
  * @returns {void}
  */
-function hunt(state, walker) {
+export function hunt(state, walker) {
   if (!isDangerousAnimal(walker.type) || walker.state === WalkerState.Unused) return;
   const action = walker.actionState;
   if (action === AnimalAction.killed || action === DYING || action === FIGHTING || action === PredatorAction.following) return;
@@ -290,7 +293,7 @@ function hunt(state, walker) {
  * @param {Object} walker walker record
  * @returns {void}
  */
-function startWandering(walker) {
+export function startWandering(walker) {
   walker.direction = walker.previousDirection;
   walker.actionState = PredatorAction.wandering;
   walker.waitTicks = (walker.animalRestUnits ?? 0) * REST_UNIT_TICKS;
@@ -340,7 +343,7 @@ function copyLeader(state, walker, leader) {
  * @param {number} leader walker id of the followed walker
  * @returns {boolean} true when the tile was copied
  */
-function followLeader(state, walker, leader) {
+export function followLeader(state, walker, leader) {
   if (leader === 0) return false;
   const l = state.walkers[leader];
   if (l.x === walker.destinationX && l.y === walker.destinationY) return false;
@@ -354,7 +357,7 @@ function followLeader(state, walker, leader) {
  * @param {Object} walker walker record
  * @returns {number} the facing offset of the image
  */
-function sheetDirection(state, walker) {
+export function sheetDirection(state, walker) {
   const dir = walker.direction - (state.orientation ?? 0);
   return dir < 0 ? dir + 8 : dir;
 }
@@ -422,7 +425,7 @@ function hippoImage(state, walker, swims) {
  * @param {Object} walker walker record
  * @returns {boolean} true when a frame of the animation was completed this tick
  */
-function advanceFrames(walker) {
+export function advanceFrames(walker) {
   walker.frameTick += 1;
   if (walker.frameTick < walker.framesPerImage) return false;
   walker.frameTick = 0;
@@ -431,15 +434,19 @@ function advanceFrames(walker) {
 }
 
 /**
- * Plays the sound hook of a predator when supplied.
+ * Plays a sound of a predator: the hook of the host when supplied, otherwise the request for the host's sound player
+ * (the fight sound of the animal, or the death sound of its type).
  * @param {Object} state city state
  * @param {Object} walker walker record
  * @param {string} name hook name
  * @param {number} sound sound number
  * @returns {void}
  */
-function playHook(state, walker, name, sound) {
-  state.walkerHooks?.[name]?.(state, walker, sound, 2);
+export function playHook(state, walker, name, sound) {
+  const hook = state.walkerHooks?.[name];
+  if (hook) hook(state, walker, sound, 2);
+  else if (name === "dieSound") walkerKindSound(state, walker);
+  else requestWalkerSound(state, walker, sound, MELEE_VARIANT);
 }
 
 /**
@@ -449,6 +456,7 @@ function playHook(state, walker, name, sound) {
  * @returns {void}
  */
 export function crocodileTick(state, walker) {
+  countAnimal(state);
   const swims = surroundedByWater(state, walker);
   if (swims) walker.framesPerImage = 11;
   const completed = advanceFrames(walker);
@@ -533,6 +541,7 @@ export function crocodileTick(state, walker) {
  * @returns {void}
  */
 export function hippoTick(state, walker) {
+  countAnimal(state);
   const completed = advanceFrames(walker);
   walker.terrainUsage = TERRAIN_USAGE_OPEN;
   walker.useCrossCountry = 0;

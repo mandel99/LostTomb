@@ -157,14 +157,20 @@ export class SoundEffects {
   }
 
   /**
-   * Plays a sound at a volume from 0 to 1 unless it is already playing. A prepared sound starts
-   * synchronously, inside the input handler that asked for it, which phones require.
+   * Plays a sound at a volume from 0 to 1 unless it is already playing, with a stereo position from -1 (left) to 1 (right).
+   * A prepared sound starts synchronously, inside the input handler that asked for it, which phones require.
    */
-  play(path, volume = 1) {
+  play(path, volume = 1, pan = 0) {
     if (this.#playing.has(path)) return;
     const buffer = this.#ready.get(path);
     if (!buffer) {
-      void this.#buffer(path);
+      // The native sample cache loads a file the moment it is asked for (DigitalSoundLoadSampleCache), so the first play
+      // waits for the decode and then sounds.
+      this.#playing.add(path);
+      void this.#buffer(path).then((loaded) => {
+        this.#playing.delete(path);
+        if (loaded) this.play(path, volume, pan);
+      });
       return;
     }
     const audio = audioOutput();
@@ -172,7 +178,13 @@ export class SoundEffects {
     const gain = audio.createGain();
     gain.gain.value = Math.min(1, Math.max(0, volume));
     source.buffer = buffer;
-    source.connect(gain).connect(audio.destination);
+    if (pan !== 0) {
+      const panner = audio.createStereoPanner();
+      panner.pan.value = Math.min(1, Math.max(-1, pan));
+      source.connect(gain).connect(panner).connect(audio.destination);
+    } else {
+      source.connect(gain).connect(audio.destination);
+    }
     this.#playing.add(path);
     source.addEventListener("ended", () => this.#playing.delete(path));
     source.start();

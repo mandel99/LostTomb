@@ -65,6 +65,7 @@ import { buildMenuRows, sidebarCategoryEnabled, BuildingType, BuildMenuGroup } f
 import { monumentMenuTool } from "../../sim/monumentMenu.js";
 import { loadSphinxStageLibraries } from "../../sim/sphinxWork.js";
 import { canProduceResource, canProducePotentially, supplyFromState } from "../../sim/resourceSupply.js";
+import { playWalkerSounds } from "../walkerSound.js";
 
 /** Tint word of a building marked for demolition (RGB565; the native tint written in decimal). */
 const DEMOLITION_TINT = 63587;
@@ -613,6 +614,7 @@ export const cityScreen = {
         lastTick = now;
         advanceTick(state);
         context.ambient?.sync(state, context.settings);
+        playWalkerSounds(state, this.map, context.effects, context.settings);
         processQueue(state);
         // Water and building animations step with the game frames, then the view is drawn again.
         this.map.advanceAnimation();

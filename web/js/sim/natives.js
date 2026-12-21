@@ -441,6 +441,7 @@ function updateMissionary(state, walker) {
 export function beginNativeCycle(state) {
   const city = state.city;
   city.attackingNatives = 0;
+  city.animalCount = 0;
   if ((city.lawBreach ?? 0) > 0) city.lawBreach -= 1;
 }
 

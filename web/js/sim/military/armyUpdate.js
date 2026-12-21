@@ -2,8 +2,8 @@
  * Army tick for the invading enemy companies (ArmyUpdate.c, FormationEnemyUpdate and UpdateEnemy). Each in-use
  * enemy company counts its timers down, takes the stance chosen by the phase timers (enemyArmyTiming.js) and,
  * when it halts, stops on its current tile. Native sources: game/military/ArmyUpdate.c.
- * Not ported yet: the army destination planning (PlanArmy; its results are read from the invasion event), the walker resets (resetEnemyWalkers), the regroup
- * and attack moves, the flee of a company without morale and the missile attack. legionUpdate (the player legions)
+ * The full enemy tick of the game (PlanArmy, the walker resets, the regroup and attack moves, the flee of a company
+ * without morale) is enemyArmyPlan.js; the helpers here are the shared army views and the timer step. legionUpdate (the player legions)
  * is ported; the positions, morale and regroup of the legions are other natives, not this function.
  * The caller supplies the invasion armies (state.invasionArmies, keyed by invasion event id) and the Roman
  * distance of a company (state.romanDistanceOf(formation)); without both, the step does nothing.

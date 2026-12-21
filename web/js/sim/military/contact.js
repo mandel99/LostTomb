@@ -4,12 +4,14 @@
  * The scan visits the eight tiles around a walker; the first walker of the chain that the category rules allow becomes
  * the opponent, both walkers enter the fighting action and meleeTick (combat.js) takes over.
  * Original owner: game/walker/Contact.c.
- * Not ported: the fight sounds (WalkerKindSound, WalkerCombatSound, which also draw random numbers for some types).
+ * The fight sounds (WalkerKindSound, WalkerCombatSound) are requests of sim/walkerSoundRequests.js; the death cry of most
+ * walker types draws a number from the C runtime generator.
  * Inputs (state): walkers, formations, walkerTypes, buildings, city (templeComplexPlaced, templeComplexBuildingId,
  * walkerContactCounter), currentPlayer (default 0), grids.walkerIds (tile chain heads).
  */
 import { WalkerState } from "../cityState.js";
 import { generalDirection } from "../walkers.js";
+import { walkerCombatSound, walkerKindSound } from "../walkerSoundRequests.js";
 import { BuildingType } from "../buildMenu.js";
 import { SoldierAction } from "./soldiers.js";
 import {
@@ -133,7 +135,10 @@ export function contactDamage(state, id, targetId) {
   }
   const accumulated = ((target.damage | 0) + (damage & 255)) & 255;
   target.damage = accumulated;
-  if (accumulated <= modelOf(state, target.type).maximumDamage) return;
+  if (accumulated <= modelOf(state, target.type).maximumDamage) {
+    walkerCombatSound(state, attacker);
+    return;
+  }
   if (!isDangerousAnimal(target.type) && !isHerdAnimal(target.type) && target.type !== CombatType.criminal &&
       attacker.owner === currentPlayer) {
     const formation = state.formations[group];
@@ -141,6 +146,7 @@ export function contactDamage(state, id, targetId) {
   }
   target.actionState = WalkerAction.dying;
   target.waitTicks = 0;
+  walkerKindSound(state, target);
   formationContactLoss(state, targetGroup);
 }
 

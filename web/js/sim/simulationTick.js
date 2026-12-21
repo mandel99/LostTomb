@@ -32,6 +32,7 @@ import { WALKER_UPDATES as PLAGUE_CITIZEN_UPDATES } from "./walkerTypes/plagueCi
 import { WALKER_UPDATES as HUNTER_UPDATES } from "./walkerTypes/hunters.js";
 import "./walkerTypes/hunterSpear.js";
 import { WALKER_UPDATES as PREDATOR_UPDATES } from "./walkerTypes/predators.js";
+import { WALKER_UPDATES as STALKER_UPDATES } from "./walkerTypes/stalkers.js";
 import { moveContact } from "./military/contact.js";
 import { meleeTick, corpseWaitTick } from "./military/combat.js";
 import { WALKER_UPDATES as FISHING_BOAT_UPDATES } from "./walkerTypes/fishingBoats.js";
@@ -78,9 +79,9 @@ import {
 } from "./calendarSteps.js";
 import { runInvasionEvents } from "./military/invasionLaunch.js";
 import { stepDebtBailout as runDebtBailout, stepDebtPenalty, payYearlyTribute } from "./debtSteps.js";
-import { legionUpdate, stepEnemyCompanies } from "./military/armyUpdate.js";
+import { legionUpdate } from "./military/armyUpdate.js";
+import { updateEnemyArmies } from "./military/enemyArmyPlan.js";
 import { updateHerds } from "./herdUpdate.js";
-import { setEnemiesFleeing } from "./military/enemyFlee.js";
 import { WALKER_UPDATES as SOLDIER_UPDATES } from "./military/soldiers.js";
 import { ENEMY_SOLDIER_UPDATES } from "./military/enemySoldiers.js";
 import { decayServiceVisits } from "./serviceDecay.js";
@@ -112,6 +113,7 @@ for (const [type, update] of Object.entries(FROG_UPDATES)) registerWalkerUpdate(
 for (const [type, update] of Object.entries(PLAGUE_CITIZEN_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(HUNTER_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(PREDATOR_UPDATES)) registerWalkerUpdate(Number(type), update);
+for (const [type, update] of Object.entries(STALKER_UPDATES)) registerWalkerUpdate(Number(type), update);
 setMoveContactHook(moveContact);
 setGenericCombatHook((state, walker) => (walker.actionState === 5 ? meleeTick(state, walker) : corpseWaitTick(state, walker)));
 for (const [type, update] of Object.entries(FISHING_BOAT_UPDATES)) registerWalkerUpdate(Number(type), update);
@@ -237,8 +239,7 @@ export function stepArmies(state, second) {
     if (state.walkers) legionUpdate(state, armyThreats(state));
   }
   stepSoldierStrengthTicks(state);
-  setEnemiesFleeing(state);
-  stepEnemyCompanies(state);
+  updateEnemyArmies(state);
   updateHerds(state);
 }
 /**

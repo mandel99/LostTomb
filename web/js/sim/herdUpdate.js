@@ -7,9 +7,8 @@
  * (FormationEnemyMoveTo), game/walker/RecordQueries.c (HerdAnimalsCountActionForBuilding),
  * game/platform/WindowsSimulationFormationData.c (armyHerdRules).
  *
- * The predator herds (herd kind 1, native UpdateVariantHerd) spawn the crocodile and the hippo. Not ported: the herds of the
- * asp, lion, hyena and scorpion, because the web has no walker action for those animals yet; their herds keep the formation
- * record and spawn nothing. The C random generator of the roaming radius is the city generator (as in gods.js crtRandom).
+ * The predator herds (herd kind 1, native UpdateVariantHerd) spawn the crocodile, hippo, hyena, asp, lion or scorpion of the
+ * scenario row. The C random generator of the roaming radius is the city generator (as in gods.js crtRandom).
  */
 import { createWalkerRecord } from "./walkerSpawn.js";
 import { gridOffsetOf } from "./migration.js";
@@ -18,6 +17,7 @@ import { ensureTileChain } from "./tileChain.js";
 import { animalTerrainAllowed, scenarioClimate, predatorRule } from "./animalTerrain.js";
 import { crtRandom } from "./gods.js";
 import { CROCODILE_TYPE, HIPPO_TYPE } from "./walkerTypes/predators.js";
+import { HYENA_TYPE, ASP_TYPE, LION_TYPE, SCORPION_TYPE } from "./walkerTypes/stalkers.js";
 import { BuildingType } from "./buildMenu.js";
 import { ANIMAL_SPOT_OFFSETS, AnimalAction } from "./walkerTypes/herdAnimals.js";
 import { SOLDIER_FORMATION_SPOTS } from "./military/soldierTables.js";
@@ -188,7 +188,7 @@ function roamTarget(state, f, radius, mode) {
  * @param {number} y target row
  * @returns {{x: number, y: number} | null} the spot found, or null
  */
-function enemyMoveTo(state, f, id, x, y) {
+export function enemyMoveTo(state, f, id, x, y) {
   const grids = state.grids;
   const origin = state.mapOrigin ?? state.gridStart ?? 0;
   const base = f.layout * 16;
@@ -293,8 +293,8 @@ function updateHerd(state, f, id, rule, fast) {
   }
 }
 
-/** Predator types whose walker action is ported (the others keep an empty herd). */
-const PORTED_PREDATORS = new Set([CROCODILE_TYPE, HIPPO_TYPE]);
+/** Predator types whose walker action is ported (all six of the scenario rows). */
+const PORTED_PREDATORS = new Set([CROCODILE_TYPE, HIPPO_TYPE, HYENA_TYPE, ASP_TYPE, LION_TYPE, SCORPION_TYPE]);
 /** The sixteen offsets around a short-range herd point (native herdShortOffsets, used to place a predator). */
 const SHORT_OFFSETS = Object.freeze([
   [0, 0], [0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1],

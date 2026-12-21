@@ -23,7 +23,7 @@ function launchState(over = {}) {
   const walkers = [null];
   for (let i = 1; i < 200; i += 1) walkers.push({ id: i, state: WalkerState.Unused });
   const formations = [null];
-  for (let i = 1; i < 50; i += 1) formations.push({ state: BuildingState.Unused });
+  for (let i = 1; i < 50; i += 1) formations.push({ state: BuildingState.Unused, herdKind: 0 });
   const points = Array.from({ length: 16 }, () => null);
   points[0] = { x: 0, y: 10 };
   return {
@@ -183,7 +183,7 @@ test("a fort creates a recruit in its legion and takes the infantry weapon", () 
   for (let i = 1; i < 20; i += 1) walkers.push({ id: i, state: WalkerState.Unused });
   const formations = [null, { state: BuildingState.InUse, isLegion: 1, requestEventId: -1, recruitType: 2,
     shipWalkerId: 0, buildingId: 1, walkerType: 12, strength: 50, memberCount: 3, morale: 50 }];
-  for (let i = 2; i < 50; i += 1) formations.push({ state: BuildingState.Unused });
+  for (let i = 2; i < 50; i += 1) formations.push({ state: BuildingState.Unused, herdKind: 0 });
   const state = { grids: { terrain }, mapOrigin: 0, buildings: [null, fort], formations, walkers };
   const created = createRecruitSoldier(state, 1, { findAcademy: () => 0, trainingBonus: () => 0 });
   assert.equal(created, 1);
