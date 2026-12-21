@@ -10,7 +10,8 @@
  */
 import { WalkerState } from "../cityState.js";
 import { registerWalkerUpdate } from "../walkers.js";
-import { crossCountryAdvance } from "../military/projectiles.js";
+import { walkerCrossCountryAdvance } from "../military/projectiles.js";
+import { ensureTileChain } from "../tileChain.js";
 import { AnimalAction } from "./herdAnimals.js";
 import { HunterAction } from "./hunters.js";
 import { huntPalette } from "../animalTerrain.js";
@@ -36,17 +37,18 @@ const ROTATED_GROUP = 39;
 const SHADOW_GROUP = 40;
 
 /**
- * Finds the first walker of a type on the tile of a walker (native WalkerFindTypeOnCurrentTile).
+ * Finds the first walker of a type in the walker list of a walker's tile (native WalkerFindTypeOnCurrentTile).
  * @param {Object} state city state with walkers
  * @param {Object} arrow the arrow walker
  * @param {number} type walker type to find
  * @returns {number} walker id, or 0 when none stands on the tile
  */
 function findTypeOnTile(state, arrow, type) {
-  for (let id = 1; id < state.walkers.length; id += 1) {
-    const other = state.walkers[id];
-    if (other && id !== arrow.id && other.state === WalkerState.Alive && other.type === type
-      && other.x === arrow.x && other.y === arrow.y) return id;
+  const chain = ensureTileChain(state);
+  let id = chain ? chain.gridHeads[arrow.gridOffset] ?? 0 : 0;
+  while (id > 0) {
+    if (state.walkers[id].type === type) return id;
+    id = state.walkers[id].nextWalkerIdOnSameTile ?? 0;
   }
   return 0;
 }
@@ -64,7 +66,7 @@ export function hunterSpearTick(state, arrow) {
   if (arrow.progressOnTile > MAX_AGE) arrow.state = WalkerState.Dead;
   arrow.animationFrame += 1;
   if (arrow.animationFrame >= ARROW_FRAMES) arrow.animationFrame = 0;
-  const arrived = crossCountryAdvance(arrow, ARROW_STEPS);
+  const arrived = walkerCrossCountryAdvance(state, arrow, ARROW_STEPS);
   let target = 0;
   for (const type of PREY_TYPES) {
     target = findTypeOnTile(state, arrow, type);

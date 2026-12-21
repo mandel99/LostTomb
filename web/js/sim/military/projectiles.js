@@ -9,8 +9,8 @@
  * Positions use the cross-country pixel grid (15 pixels per tile). A projectile keeps its cross-country setup in
  * walker.crossCountrySetup and its shooter in walker.ownerWalkerId.
  * Gaps: the facing rule of a formation hit uses directionIsSameOrAdjacent (the native spear facing, also used for the
- * arrow facing hook); the flight does not move the walker on the tile chain (tileChain.js), so victims are found by equal tile coordinates
- * instead of the native chain walk (RecordQueries.c WalkerFindCombatTargetOnTile and WalkerFindProjectileVictimOnTile); the
+ * arrow facing hook); the flight moves the walker on the tile chain (walkerCrossCountryAdvance) and the victims are found by
+ * the native chain walk (RecordQueries.c WalkerFindCombatTargetOnTile and WalkerFindProjectileVictimOnTile); the
  * building bitfield of the path check is read from grids.bitfields when present; the ranking flag of the second target
  * class is hasLegionAboard (a transport carrying a legion ranks 40); spears hit boats by hit points (isSpearBoat); spears draw
  * the hunter sprite (the enemy sprite test in SpearLive.c never holds). Type 59 (arrow) is the enemy arrow kind
@@ -26,6 +26,7 @@ import {
 } from "./combat.js";
 import { FormationLayout } from "./formationIds.js";
 import { gridOffsetOf } from "./soldiers.js";
+import { attachToTile, detachFromTile, ensureTileChain } from "../tileChain.js";
 import { SpearImageGroup } from "../walkerImages.js";
 
 /** Projectile walker types (game/walker/WalkerTypeIds.h): arrow, javelin, bolt and spear. */
@@ -375,6 +376,39 @@ export function crossCountryAdvance(walker, steps) {
   return arrived;
 }
 
+/** Terrain bit of a building tile and the ticks a cross-country walker keeps the building timer (native Motion.c). */
+const TERRAIN_BUILDING_FLAG = 8;
+const BUILDING_TIMER_TICKS = 8;
+
+/**
+ * Moves a walker along its cross-country setup on the tile chain (native WalkerCrossCountryAdvance): the walker leaves
+ * its tile list, each step counts its missile phase down and moves a pixel until the target is reached, then the tile
+ * position, grid offset and building timer follow the pixel position and the walker joins the list of its new tile.
+ * @param {Object} state city state with grids (terrain and the tile chain), walkers and gridStart
+ * @param {Object} walker walker record with crossCountrySetup, updated in place
+ * @param {number} steps number of pixel steps
+ * @returns {number} 1 when the walker has arrived, else 0
+ */
+export function walkerCrossCountryAdvance(state, walker, steps) {
+  const chain = ensureTileChain(state);
+  if (chain) detachFromTile(chain, walker);
+  const setup = walker.crossCountrySetup;
+  let arrived = 0;
+  for (let step = 0; step < steps; step += 1) {
+    walker.missileDamage = walker.missileDamage > 0 ? walker.missileDamage - 1 : 0;
+    if (!setup || crossCountryAdvance(walker, 1) === 1) {
+      arrived = 1;
+      break;
+    }
+  }
+  walker.gridOffset = gridOffsetOf(state, walker.x, walker.y);
+  const terrain = state.grids?.terrain;
+  if (terrain && (terrain[walker.gridOffset] & TERRAIN_BUILDING_FLAG) !== 0) walker.crossCountryTerrainTimer = BUILDING_TIMER_TICKS;
+  else if ((walker.crossCountryTerrainTimer ?? 0) > 0) walker.crossCountryTerrainTimer -= 1;
+  if (chain) attachToTile(chain, walker);
+  return arrived;
+}
+
 /**
  * Tells whether a projectile flight from a tile to a target tile crosses no tree, wall, gatehouse or building (native
  * WalkerProjectilePathClear). The flight runs in pixels from the tile centre; the first blocking cell ends it. A flight
@@ -500,18 +534,21 @@ export function findRangedTarget(state, walker, maximumDistance) {
  * @returns {number} walker id, or 0 when none
  */
 function findCombatTargetOnTile(state, walker) {
-  for (let id = 1; id < state.walkers.length; id += 1) {
+  const chain = ensureTileChain(state);
+  let id = chain ? chain.gridHeads[walker.gridOffset] ?? 0 : 0;
+  while (id > 0) {
     const other = state.walkers[id];
-    if (id === walker.id || other.state !== WalkerState.Alive || other.x !== walker.x || other.y !== walker.y) continue;
-    if (other.actionState === DYING_ACTION) continue;
-    const type = other.type;
-    const enemy = (type >= TypeId.enemyArcher && type <= TypeId.kingdomSoldier) ||
-      (type === TypeId.indigenousNative && other.actionState === INDIGENOUS_ALERT_ACTION) ||
-      type === TypeId.crocodile || type === TypeId.hyena || type === TypeId.scorpion || type === TypeId.asp ||
-      type === TypeId.lion || type === TypeId.hippo || type === TypeId.mummy || type === TypeId.bedouinInfantry ||
-      type === TypeId.egyptianWarship || type === TypeId.egyptianTransport || type === TypeId.enemyWarship ||
-      type === TypeId.enemyTransport;
-    if (enemy) return id;
+    if (other.actionState !== DYING_ACTION) {
+      const type = other.type;
+      const enemy = (type >= TypeId.enemyArcher && type <= TypeId.kingdomSoldier) ||
+        (type === TypeId.indigenousNative && other.actionState === INDIGENOUS_ALERT_ACTION) ||
+        type === TypeId.crocodile || type === TypeId.hyena || type === TypeId.scorpion || type === TypeId.asp ||
+        type === TypeId.lion || type === TypeId.hippo || type === TypeId.mummy || type === TypeId.bedouinInfantry ||
+        type === TypeId.egyptianWarship || type === TypeId.egyptianTransport || type === TypeId.enemyWarship ||
+        type === TypeId.enemyTransport;
+      if (enemy) return id;
+    }
+    id = other.nextWalkerIdOnSameTile ?? 0;
   }
   return 0;
 }
@@ -525,13 +562,15 @@ function findCombatTargetOnTile(state, walker) {
  * @returns {number} walker id, or 0 when none
  */
 function findProjectileVictimOnTile(state, walker) {
-  for (let id = 1; id < state.walkers.length; id += 1) {
+  const chain = ensureTileChain(state);
+  let id = chain ? chain.gridHeads[walker.gridOffset] ?? 0 : 0;
+  while (id > 0) {
     const other = state.walkers[id];
-    if (id === walker.id || other.state !== WalkerState.Alive || other.x !== walker.x || other.y !== walker.y) continue;
     const type = other.type;
     if (other.actionState !== DYING_ACTION && type !== TypeId.walkerNone && type !== TypeId.explosion &&
         type !== TypeId.standardBearer && type !== TypeId.mapFlag && type !== TypeId.flotsam &&
         (type < TypeId.indigenousNative || type > TypeId.ferryBoat) && type < TypeId.carpenter) return id;
+    id = other.nextWalkerIdOnSameTile ?? 0;
   }
   return 0;
 }
@@ -645,7 +684,7 @@ function arrowTick(state, walker) {
   walker.useCrossCountry = 1;
   walker.progressOnTile = signedByte(walker.progressOnTile + 1);
   if (walker.progressOnTile > PROJECTILE_MAX_TICKS) walker.state = WalkerState.Dead;
-  const hit = crossCountryAdvance(walker, PROJECTILE_STEPS);
+  const hit = walkerCrossCountryAdvance(state, walker, PROJECTILE_STEPS);
   const targetId = findCombatTargetOnTile(state, walker);
   if (targetId) {
     arrowHit(state, walker, targetId, false);
@@ -671,7 +710,7 @@ function enemyArrowTick(state, walker) {
   walker.useCrossCountry = 1;
   walker.progressOnTile = signedByte(walker.progressOnTile + 1);
   if (walker.progressOnTile > PROJECTILE_MAX_TICKS) walker.state = WalkerState.Dead;
-  const hit = crossCountryAdvance(walker, PROJECTILE_STEPS);
+  const hit = walkerCrossCountryAdvance(state, walker, PROJECTILE_STEPS);
   const targetId = findProjectileVictimOnTile(state, walker);
   if (targetId) {
     arrowHit(state, walker, targetId, true);
@@ -780,7 +819,7 @@ function spearTick(state, walker) {
   walker.useCrossCountry = 1;
   walker.progressOnTile = signedByte(walker.progressOnTile + 1);
   if (walker.progressOnTile > PROJECTILE_MAX_TICKS) walker.state = WalkerState.Dead;
-  const hit = crossCountryAdvance(walker, PROJECTILE_STEPS);
+  const hit = walkerCrossCountryAdvance(state, walker, PROJECTILE_STEPS);
   const targetId = findProjectileVictimOnTile(state, walker);
   if (targetId) {
     const shooter = state.walkers[walker.ownerWalkerId] ?? state.walkers[0];
@@ -878,7 +917,7 @@ function javelinTick(state, walker) {
   walker.useCrossCountry = 1;
   walker.progressOnTile = signedByte(walker.progressOnTile + 1);
   if (walker.progressOnTile > PROJECTILE_MAX_TICKS) walker.state = WalkerState.Dead;
-  const hit = crossCountryAdvance(walker, PROJECTILE_STEPS);
+  const hit = walkerCrossCountryAdvance(state, walker, PROJECTILE_STEPS);
   const targetId = findCombatTargetOnTile(state, walker);
   const shooter = state.walkers[walker.ownerWalkerId] ?? state.walkers[0] ?? {};
   const shooterFormation = shooter.formationIndex ?? 0;

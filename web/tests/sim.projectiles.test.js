@@ -40,7 +40,7 @@ function placeWalker(state, type, x, y, fields = {}) {
     id, state: WalkerState.Alive, type, x, y, owner: 0, damage: 0, actionState: 0, waitTicks: 0,
     formationIndex: 1, targetedByWalkerId: 0, animationFrame: 0, combatDelay: 0, direction: 0,
     attackDirection: 0, crossCountryX: x * 15 + 7, crossCountryY: y * 15 + 7, progressOnTile: 0,
-    destinationGridOffset: 0, ...fields,
+    destinationGridOffset: 0, gridOffset: gridOffsetOf(state, x, y), ...fields,
   };
   return id;
 }
