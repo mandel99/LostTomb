@@ -240,7 +240,8 @@ export function recallLegions(state, eventId) {
 export function troopTravelMonths(state, event) {
   const route = state.empire?.routes?.[event.routeRuntimeValue];
   if (!route) return 0;
-  const months = Math.trunc((route.pathLength * route.step) / ROUTE_UNITS_PER_MONTH);
+  const length = route.pathLength ?? route.path?.length ?? 0;
+  const months = Math.trunc((length * (route.step ?? 0)) / ROUTE_UNITS_PER_MONTH);
   return months < 1 ? 1 : months;
 }
 

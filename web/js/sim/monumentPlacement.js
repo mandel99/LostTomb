@@ -9,13 +9,14 @@
  * floodplain-free terrain mask, and the granite withdrawn once at placement, which is no site stone).
  * The granite stock check and withdrawal and the one-obelisk-at-a-time rule (native ObeliskFirstUnfinished) are here.
  * Pyramids and mastabas are in pyramidPlacement.js (preview, tables, site registration).
- * Not ported yet: the mausoleum (its part table is re-described per orientation by game/monuments/MausoleumProjection.c),
- * the other monument families (Abu Simbel, Caesareum, Alexandria library, royal tombs), and the sphinx and temple complexes.
+ * The mausoleum part table is re-described per view and orientation (mausoleumParts.js, native MausoleumPartDescribe).
+ * Not ported yet: the other monument families (Abu Simbel, Caesareum, Alexandria library, royal tombs), and the sphinx and temple complexes.
  */
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
 import { yardStockOf, withdrawFromYards } from "./storage.js";
 import { MonumentKind, createMonumentSite } from "./monuments.js";
+import { MAUSOLEUM_PART_ROWS, MAUSOLEUM_STONE, mausoleumParts } from "./mausoleumParts.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 
 /** Tiles from each map edge that a monument part may not reach (native MapGridSizeReachesOutside margin). */
@@ -170,6 +171,17 @@ export function lighthouseTileIsFree(terrain, partKind) {
 }
 
 /**
+ * Part list of a monument definition for an orientation: the mausoleum re-describes its table per orientation, the
+ * other monuments use their fixed table.
+ * @param {{parts: ReadonlyArray<Object>, describeParts?: Function}} def monument definition
+ * @param {number} orientation native view orientation
+ * @returns {ReadonlyArray<{dx: number, dy: number, size: number, kind: number}>} the parts to place
+ */
+function partsOf(def, orientation) {
+  return def.describeParts ? def.describeParts(orientation) : def.parts;
+}
+
+/**
  * Monument definitions by BuildingType: the site kind, the part table, the tile test of each part and, when the
  * native cost is known, the stone the monument needs (stoneNeeded).
  */
@@ -184,6 +196,13 @@ const MONUMENT_DEFINITIONS = Object.freeze({
     parts: SUN_TEMPLE_PARTS,
     tileTest: monumentSiteTileIsFree,
     stoneNeeded: SUN_TEMPLE_STONE,
+  }),
+  [BuildingType.Mausoleum]: Object.freeze({
+    kind: MonumentKind.mausoleum,
+    parts: Object.freeze(MAUSOLEUM_PART_ROWS.map(([dx, dy, size, kind]) => Object.freeze({ dx, dy, size, kind }))),
+    describeParts: (orientation) => mausoleumParts(orientation, orientation),
+    tileTest: monumentSiteTileIsFree,
+    stoneNeeded: MAUSOLEUM_STONE,
   }),
   [BuildingType.SmallObelisk]: Object.freeze({
     kind: MonumentKind.obelisk,
@@ -224,14 +243,14 @@ export function isMonumentPlacementType(type) {
  * @param {number} type BuildingType value of a monument
  * @param {number} x anchor column
  * @param {number} y anchor row
- * @param {number} [orientation] view orientation 0..3, unused by the monuments ported so far
+ * @param {number} [orientation] view orientation (native orientation value); used by the mausoleum only
  * @returns {Array<{kind: number, size: number, tiles: Array<{x: number, y: number}>}>} parts with their square tiles,
  *   empty for types that are not monuments
  */
 export function monumentFootprint(type, x, y, orientation = 0) {
   const def = monumentDefinition(type);
   if (!def) return [];
-  return def.parts.map((part) => {
+  return partsOf(def, orientation).map((part) => {
     const tiles = [];
     for (let row = 0; row < part.size; row++) {
       for (let col = 0; col < part.size; col++) tiles.push({ x: x + part.dx + col, y: y + part.dy + row });
@@ -248,7 +267,7 @@ export function monumentFootprint(type, x, y, orientation = 0) {
  * @param {number} type BuildingType value of a monument
  * @param {number} x anchor column
  * @param {number} y anchor row
- * @param {number} [orientation] view orientation 0..3, unused by the monuments ported so far
+ * @param {number} [orientation] view orientation (native orientation value); used by the mausoleum only
  * @returns {{ok: boolean, reason: string | null}} ok when placeable; reason is "unsupported", "outside-map" or
  *   "terrain" (the first failed tile)
  */

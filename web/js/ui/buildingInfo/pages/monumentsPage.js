@@ -10,6 +10,9 @@ import { INDUSTRY_SPECS, renderIndustry } from "./industryPage.js";
 import { renderService } from "./servicePage.js";
 import { fortPage } from "./fortPage.js";
 import { pyramidBuildProgressReport } from "../../../sim/pyramidProgress.js";
+import { ResourceId, BuildingType as Type } from "../../../sim/buildMenu.js";
+import { BuildingState } from "../../../sim/cityState.js";
+import { yardStockOf } from "../../../sim/storage.js";
 
 /** Text entries of the monument text (Described, Text and the tower states). */
 const DESCRIPTION_ENTRY = 1;
@@ -30,6 +33,38 @@ const PYRAMID_TEXT_TOP = 60;
 const PYRAMID_REMAINDER_TOP = 100;
 /** Remainder entries of the pyramid page (MonumentPyramidRemainderText). */
 const REMAINDER = Object.freeze({ needsMain: 68, needsCasing: 69, needsBoth: 70, doneMain: 71, doneBoth: 72 });
+/** Entries of the monument text group 178 used by the pyramid phases (native MonumentText* enum). */
+const TEXT = Object.freeze({
+  finishingOutside: 1, taskIs: 2, clearingSite: 3, roof: 11, noWorkCamp: 13, noStonemasons: 14, noBricklayers: 15,
+  noCarpenters: 16, noPeasants: 17, stonemasonsNotComing: 18, bricklayersNotComing: 19, carpentersNotComing: 20,
+  waitingForCarpenter: 21, needsStone: 22, needsLimestone: 23, needsSandstone: 24, needsGranite: 25, needsMarble: 26,
+  needsBricks: 27, stagingAreaBlocked: 52, courseNone: 62, courseOne: 63, courses: 64, courseNeedsMain: 65,
+  courseNeedsCasing: 66, courseNeedsBoth: 67,
+});
+/** Pyramid phases of the progress report (native report phase 1 site, 2 blocks, 3 finishing). */
+const PHASE = Object.freeze({ site: 1, blocks: 2, finishing: 3 });
+/** Site levels of the pyramid site text (native PyramidFirstSiteLevel, PyramidLastEarlySiteLevel, PyramidLastSiteLevel). */
+const SITE_LEVEL = Object.freeze({ firstClearing: 2, lastEarlyClearing: 5, lastRise: 11 });
+/** Pyramid style of the mastaba and the line between the early site levels and the mastaba grooves. */
+const MASTABA_STYLE = 5;
+const MASTABA_LAST_GROOVE_LEVEL = 10;
+/** Line height of the pyramid page text (native MonumentLineHeight) and its first text line (native MonumentTextY). */
+const LINE_HEIGHT = 24;
+/** Material and guild rule of each pyramid style (native pyramidStyleRules: help, main, casing, stonemasons, bricklayers). */
+const STYLE_RULES = Object.freeze({
+  0: Object.freeze({ help: 38, main: ResourceId.PlainStone, casing: ResourceId.Limestone, stonemasons: false, bricklayers: true }),
+  1: Object.freeze({ help: 54, main: ResourceId.PlainStone, casing: ResourceId.Limestone, stonemasons: true, bricklayers: false }),
+  2: Object.freeze({ help: 55, main: ResourceId.Bricks, casing: ResourceId.Limestone, stonemasons: true, bricklayers: true }),
+  3: Object.freeze({ help: 375, main: ResourceId.PlainStone, casing: -1, stonemasons: false, bricklayers: false }),
+  4: Object.freeze({ help: 38, main: ResourceId.PlainStone, casing: ResourceId.Limestone, stonemasons: true, bricklayers: false }),
+  5: Object.freeze({ help: 371, main: ResourceId.Bricks, casing: -1, stonemasons: false, bricklayers: true }),
+});
+/** Stock text of each material the pyramid still needs (native MonumentMaterialShortageText, not stockpiled). */
+const NEEDS_TEXT = Object.freeze(new Map([
+  [ResourceId.PlainStone, TEXT.needsStone], [ResourceId.Limestone, TEXT.needsLimestone],
+  [ResourceId.Sandstone, TEXT.needsSandstone], [ResourceId.Granite, TEXT.needsGranite],
+  [ResourceId.Marble, TEXT.needsMarble], [ResourceId.Bricks, TEXT.needsBricks],
+]));
 
 /** Text group of each gatehouse type (mud 90, brick 167, clay 168). */
 const GATEHOUSES = Object.freeze(new Map([
@@ -103,18 +138,151 @@ export function pyramidRemainderEntry(report) {
 }
 
 /**
- * Pyramid info page (BuildingInfoMonumentsLive.c InfoMonumentsDrawPyramid, reduced): the foreman title, the percent
- * complete and the remainder line of the progress report.
+ * Counts the buildings of a type that belong to the current city and are in use (native MonumentBuilt, the total count).
+ * @param {Object} state city state with buildings and currentCity
+ * @param {number} type BuildingType value
+ * @returns {number} the number of buildings of that type
+ */
+function builtCount(state, type) {
+  let count = 0;
+  for (const b of state?.buildings ?? []) {
+    if (b.buildingType === type && b.state === BuildingState.InUse && b.player === state.currentCity) count += 1;
+  }
+  return count;
+}
+
+/**
+ * Tells whether a building type is staffed in the city (native MonumentWorking, the active count).
+ * @param {Object} state city state with activeBuildings
+ * @param {number} type BuildingType value
+ * @returns {boolean} true when at least one building of that type is active
+ */
+function isWorking(state, type) {
+  return (state?.activeBuildings?.[type] ?? 0) > 0;
+}
+
+/**
+ * Site text of a pyramid in its clearing and rise phase (native MonumentPyramidSiteText).
+ * @param {Object} state city state
+ * @param {{laborers: number, prepMinStage: number, prepMaxStage: number}} report pyramid report
+ * @param {number} style PyramidStyle value
+ * @returns {number} the text entry of the site line
+ */
+function siteText(state, report, style) {
+  if (builtCount(state, Type.WorkCamp) === 0) return TEXT.noWorkCamp;
+  if (!isWorking(state, Type.WorkCamp) && report.laborers === 0) return TEXT.noPeasants;
+  let level = report.prepMaxStage;
+  if (level === report.prepMinStage) level += 1;
+  if (style === MASTABA_STYLE && level > SITE_LEVEL.lastEarlyClearing && level <= MASTABA_LAST_GROOVE_LEVEL) {
+    level = SITE_LEVEL.lastEarlyClearing;
+  }
+  if (level >= SITE_LEVEL.firstClearing && level <= SITE_LEVEL.lastEarlyClearing) {
+    return TEXT.clearingSite + (style === MASTABA_STYLE ? 1 : 0);
+  }
+  if (level > SITE_LEVEL.lastEarlyClearing && level <= SITE_LEVEL.lastRise) return level - 1;
+  return TEXT.roof;
+}
+
+/**
+ * Blocks text of a pyramid in its block phase (native MonumentPyramidBlocksText). Guild service and the ramp work are
+ * taken as served; the material line is the first missing material of the main and then the casing.
+ * @param {Object} state city state with buildings and stock
+ * @param {Object} report pyramid report
+ * @param {{main: number, casing: number, stonemasons: boolean, bricklayers: boolean}} rule pyramid style rule
+ * @returns {{text: number, y: number}|null} the entry and its line offset, or null when no line is shown
+ */
+function blocksText(state, report, rule) {
+  const masonsTested = !rule.bricklayers || rule.stonemasons;
+  if (builtCount(state, Type.WorkCamp) === 0) return { text: TEXT.noWorkCamp, y: 0 };
+  if (builtCount(state, Type.StonemasonsGuild) === 0 && masonsTested) return { text: TEXT.noStonemasons, y: 0 };
+  if (builtCount(state, Type.BricklayersGuild) === 0 && rule.bricklayers) return { text: TEXT.noBricklayers, y: 0 };
+  const canBuild = !materialShort(state, rule.main, report.materialMain);
+  if (report.blockWorkers === report.waiting && !canBuild) return { text: TEXT.noPeasants, y: 0 };
+  const masonsWanted = (!rule.bricklayers && report.frontierMain !== 0) || (rule.stonemasons && report.frontierCasing !== 0);
+  if (report.stonemasons === 0 && masonsWanted) return { text: TEXT.stonemasonsNotComing, y: 0 };
+  if (report.bricklayers === 0 && rule.bricklayers && report.frontierMain !== 0) return { text: TEXT.bricklayersNotComing, y: 0 };
+  if (report.waiting === 0) return null;
+  const mainShort = materialShort(state, rule.main, report.materialMain);
+  if (mainShort) return { text: NEEDS_TEXT.get(rule.main) ?? null, y: 0 };
+  if (rule.casing !== -1 && materialShort(state, rule.casing, report.materialCasing)) {
+    return { text: NEEDS_TEXT.get(rule.casing) ?? null, y: LINE_HEIGHT };
+  }
+  return null;
+}
+
+/**
+ * Tells whether the storage yards hold less of a material than a pyramid needs (native ResourceUnavailable).
+ * @param {Object} state city state with buildings
+ * @param {number} resource ResourceId value
+ * @param {number} amount units the pyramid needs now
+ * @returns {boolean} true when the yards cannot cover the amount
+ */
+function materialShort(state, resource, amount) {
+  return amount > 0 && yardStockOf(state, resource) < amount;
+}
+
+/**
+ * Finishing text of a pyramid in its finishing phase (native MonumentPyramidFinishingText): a stonemason line when one
+ * is missing, otherwise the outside work label with the phase percent.
+ * @param {Object} state city state
+ * @param {{stonemasons: number, phasePercent: number}} report pyramid report
+ * @param {{stonemasons: boolean, bricklayers: boolean}} rule pyramid style rule
+ * @returns {{text: number|null, phaseLine: boolean}} the entry of the warning line, and whether the phase line shows
+ */
+function finishingText(state, report, rule) {
+  if (builtCount(state, Type.StonemasonsGuild) === 0 && (!rule.bricklayers || rule.stonemasons)) {
+    return { text: TEXT.noStonemasons, phaseLine: false };
+  }
+  if (report.stonemasons === 0) return { text: TEXT.stonemasonsNotComing, phaseLine: false };
+  return { text: null, phaseLine: true };
+}
+
+/**
+ * Pyramid info page (BuildingInfoMonumentsLive.c InfoMonumentsDrawPyramid): the foreman title, the phase line (site,
+ * blocks or finishing), the percent complete, the course line of the frontier and the remainder line of the progress
+ * report. Guild service and ramp work are taken as served (see blocksText).
  * @param {object} context game context
- * @param {object} view window view (state, buildingId, heightBlocks)
+ * @param {object} view window view (state, buildingId, heightBlocks, x and y are not used)
  * @returns {object[]} nodes
  */
 function pyramidPage(context, view) {
-  const report = pyramidBuildProgressReport(view.state, view.buildingId);
+  const state = view.state;
+  const report = pyramidBuildProgressReport(state, view.buildingId);
+  const style = state?.pyramidStyle ?? 0;
+  const rule = STYLE_RULES[style] ?? STYLE_RULES[0];
   const width = (WIDTH_BLOCKS - 4) * BLOCK;
+  view.helpId = rule.help;
   const nodes = frameTitle(context, view.heightBlocks, PYRAMID_TEXT_GROUP, PYRAMID_FOREMAN_ENTRY);
+  let y = PYRAMID_TEXT_TOP;
+  const noRoad = !hasRoad(view.building);
+  if (noRoad && report.percent < 100) {
+    nodes.push(multiline(32, y + LINE_HEIGHT, width, [gameText(context, PYRAMID_TEXT_GROUP, TEXT.stagingAreaBlocked)]));
+    y += LINE_HEIGHT;
+  } else if (report.phase === PHASE.site) {
+    nodes.push(multiline(32, y, width, [gameText(context, PYRAMID_TEXT_GROUP, siteText(state, report, style))]));
+  } else if (report.phase === PHASE.blocks) {
+    const line = blocksText(state, report, rule);
+    if (line?.text) nodes.push(multiline(32, y + line.y, width, [gameText(context, PYRAMID_TEXT_GROUP, line.text)]));
+  } else if (report.phase === PHASE.finishing) {
+    const line = finishingText(state, report, rule);
+    if (line.text) nodes.push(multiline(32, y, width, [gameText(context, PYRAMID_TEXT_GROUP, line.text)]));
+    else {
+      nodes.push(multiline(32, y, width, [gameText(context, PYRAMID_TEXT_GROUP, TEXT.finishingOutside)]));
+      nodes.push(multiline(32, y + LINE_HEIGHT, width, [gameText(context, PYRAMID_TEXT_GROUP, TEXT.taskIs), " ", report.phasePercent, "%"]));
+    }
+  }
+  y += LINE_HEIGHT;
   if (report.percent < 100) {
-    nodes.push(multiline(32, PYRAMID_TEXT_TOP, width, [gameText(context, PYRAMID_TEXT_GROUP, PYRAMID_PERCENT_ENTRY), " ", report.percent, "%"]));
+    nodes.push(multiline(32, y + LINE_HEIGHT, width, [gameText(context, PYRAMID_TEXT_GROUP, PYRAMID_PERCENT_ENTRY), " ", report.percent, "%"]));
+    y += LINE_HEIGHT;
+  }
+  if (report.frontierMain !== 0 || report.frontierCasing !== 0) {
+    const courses = report.height === 0 ? TEXT.courseNone : report.height === 1 ? TEXT.courseOne : TEXT.courses;
+    const needs = report.frontierMain !== 0
+      ? (report.frontierCasing !== 0 ? TEXT.courseNeedsBoth : TEXT.courseNeedsMain)
+      : TEXT.courseNeedsCasing;
+    nodes.push(multiline(32, y + LINE_HEIGHT, width, [gameText(context, PYRAMID_TEXT_GROUP, courses), gameText(context, PYRAMID_TEXT_GROUP, needs)]));
+    y += LINE_HEIGHT;
   }
   const remainder = pyramidRemainderEntry(report);
   if (remainder >= 0) {

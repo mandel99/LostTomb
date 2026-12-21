@@ -12,22 +12,28 @@
  * wide search, storage rooms through their linked part, the default ring search), and the two warnings when the exit
  * is cut off.
  *
- * Not ported: the position finders of the monuments (sun temple, library, tombs and the other host callbacks) and the
- * pyramid entrances (BuildingSpecialEntry); their records keep their values. The native route repair (MapRoutingClearFirstBlocker, canal, wall and garden refreshes). When
- * state.kingdomHooks.repairRoute is supplied it runs up to 15 times while the exit stays cut off, and
- * state.kingdomHooks.removeHighestBuilding runs when no repair reconnects it (BuildingRemoveHighestSerial). Without
- * the repair hook the step does nothing after the warnings. The flood uses citizenRoutingClass (roadNetworks.js), not
- * the native landCitizen grid. The step runs only when state.grids.citizenRouting is supplied: the road-only fallback
- * would cut off houses that native routing reaches, so without the grid the step changes nothing.
+ * The position finders of the monuments and the pyramid entrances are host callbacks: state.kingdomHooks.findPosition
+ * (city state, building id) returns {x, y} map tiles or null, and state.kingdomHooks.findPyramidEntry returns
+ * {tile, x, y} with a zero-based grid tile or null. Without a callback the record keeps its values.
+ * The route repair (repairKingdomRoute: MapRoutingClearFirstBlocker from the entry and the exit, then the canal, empty
+ * ground, meadow and garden refreshes) is the repairRoute hook a host supplies. It runs up to 15 times while the exit stays
+ * cut off, and state.kingdomHooks.removeHighestBuilding runs when no repair reconnects it (BuildingRemoveHighestSerial).
+ * The flood uses citizenRoutingClass (roadNetworks.js), not the native landCitizen grid. The step runs only when
+ * state.grids.citizenRouting is supplied: the road-only fallback would cut off houses that native routing reaches, so
+ * without the grid the step changes nothing.
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { roadNear } from "./migration.js";
 import { followLink } from "./fire.js";
-import { buildingFindAccess, buildingFindWideAccess, mapSphinxAccessTile } from "./buildingAccess.js";
+import { buildingFindAccess, buildingFindWideAccess, mapSphinxAccessTile, positionFinderTile } from "./buildingAccess.js";
 import { publish } from "./cityMessages.js";
 import { citizenRoutingClass } from "./roadNetworks.js";
 import { MAP_SIDE } from "../render/cityGeometry.js";
+import { DRAW_TILE_FLAG, TERRAIN_KEPT_ON_CLEAR } from "./construction.js";
+import { refreshCanalImage } from "./canalRouting.js";
+import { refreshCitizenRouting } from "./routingGrids.js";
+import { refreshEmptyGround, refreshGardenImages, refreshMeadowImages } from "./surfaceImages.js";
 
 /** Search distance around a house for a road tile (native MapRoadExistsWithinDistance, 2). */
 export const HOUSE_ROAD_DISTANCE = 2;
@@ -117,12 +123,87 @@ function updateHouse(state, house, distance, pending) {
   house.accessFailureTicks = 0;
 }
 
-/** Buildings whose access comes from a host position finder or the pyramid entrances, not the ring search. */
+/** Buildings whose access comes from a host position finder, not the ring search (pyramids have their own entrance). */
 const POSITION_FINDER_KINDS = Object.freeze([
   BuildingType.SunTemple, BuildingType.AlexandriaLibrary, BuildingType.AbuSimbel, BuildingType.Caesareum,
   BuildingType.Lighthouse, BuildingType.Mausoleum, BuildingType.SmallRoyalTomb, BuildingType.MediumRoyalTomb,
-  BuildingType.LargeRoyalTomb, BuildingType.GrandRoyalTomb, BuildingType.Pyramid,
+  BuildingType.LargeRoyalTomb, BuildingType.GrandRoyalTomb,
 ]);
+
+/** Terrain flags the first-blocker repair clears: garden, canal and wall (native TerrainFlagGarden, Canal, Wall). */
+const REPAIRABLE_TERRAIN = 32 | 256 | 16384;
+/** Footprint bits kept by the repair, the high nibble (native footprints &= 240). */
+const FOOTPRINT_KEPT_ON_REPAIR = 240;
+/** Canal terrain flag (native TerrainFlagCanal), used by the channel refresh. */
+const TERRAIN_CANAL = 256;
+/** Grid index steps to the four neighbours: north, east, south, west (native routing delta table). */
+const ROUTE_DELTAS = Object.freeze([-MAP_SIDE, 1, MAP_SIDE, -1]);
+
+/**
+ * Clears the first garden, canal or wall tile that cuts the citizen route from a source tile (native
+ * MapRoutingClearFirstBlocker). The flood walks the routable tiles; the first neighbour that is not routable but
+ * carries a repairable flag is cleared: its edge flag is set, its terrain keeps only the on-clear bits and its
+ * footprint keeps the high nibble. The search stops at that tile.
+ * @param {Object} grids city grids with terrain, edges and footprints
+ * @param {number} source grid index of the start tile
+ * @returns {boolean} true when a blocking tile was cleared
+ */
+export function clearFirstBlocker(grids, source) {
+  const terrain = grids.terrain;
+  const seen = new Uint8Array(terrain.length);
+  const queue = [source];
+  seen[source] = 1;
+  for (let head = 0; head < queue.length; head += 1) {
+    const tile = queue[head];
+    for (const delta of ROUTE_DELTAS) {
+      const next = tile + delta;
+      if (next < 0 || next >= terrain.length || seen[next] !== 0) continue;
+      seen[next] = 1;
+      if (citizenRoutingClass(grids, next) >= 0) {
+        queue.push(next);
+      } else if ((terrain[next] & REPAIRABLE_TERRAIN) !== 0) {
+        grids.edges[next] |= DRAW_TILE_FLAG;
+        terrain[next] = (terrain[next] & TERRAIN_KEPT_ON_CLEAR) >>> 0;
+        grids.footprints[next] &= FOOTPRINT_KEPT_ON_REPAIR;
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Re-routes and re-images the surface after a repair (the refresh calls of the native repair loop): the citizen routing
+ * grid, the canal tiles by their neighbours, then the empty ground, the meadow and the gardens over the whole map.
+ * @param {Object} state city state with grids, cityOrientation and lifecycleContext
+ * @returns {void}
+ */
+function refreshRepairedSurface(state) {
+  const grids = state.grids;
+  refreshCitizenRouting(state, 0, 0, MAP_SIDE - 1, MAP_SIDE - 1);
+  const context = state.lifecycleContext ?? null;
+  for (let index = 0; index < grids.terrain.length; index += 1) {
+    if ((grids.terrain[index] & TERRAIN_CANAL) !== 0) refreshCanalImage(grids, state, context, index);
+  }
+  refreshEmptyGround(grids, context);
+  refreshMeadowImages(grids, context);
+  refreshGardenImages(grids, context, state.cityOrientation ?? 0);
+}
+
+/**
+ * Route repair of the kingdom road (native UpdateKingdomAccess repair step): clears the first blocker from the kingdom
+ * entry and from the exit, then refreshes the surface. The caller floods the routing again and tries once more.
+ * The host sets it as state.kingdomHooks.repairRoute; without the hook the step stops after the warnings.
+ * @param {Object} state city state with city (kingdomEntryX, kingdomEntryY, kingdomExitTile), grids and mapOrigin
+ * @returns {void}
+ */
+export function repairKingdomRoute(state) {
+  const city = state.city;
+  const entry = (state.mapOrigin ?? 0) + city.kingdomEntryY * MAP_SIDE + city.kingdomEntryX;
+  clearFirstBlocker(state.grids, entry);
+  clearFirstBlocker(state.grids, city.kingdomExitTile);
+  refreshRepairedSurface(state);
+}
 
 /**
  * Builds the access map view over the city grids (native AccessMap): the origin, the terrain and routing distance,
@@ -177,7 +258,23 @@ function updateNonHouse(state, building, id) {
     return;
   }
   building.distanceFromEntry = 0;
-  if (POSITION_FINDER_KINDS.includes(kind)) return;
+  if (kind === BuildingType.Pyramid) {
+    const entry = state.kingdomHooks?.findPyramidEntry?.(state, id);
+    if (entry) publishNeighbor(state, building, entry.tile, entry.x, entry.y);
+    return;
+  }
+  if (POSITION_FINDER_KINDS.includes(kind)) {
+    const found = state.kingdomHooks?.findPosition?.(state, id);
+    if (!found) return;
+    /* Sun temple and mausoleum store only the position; the other monuments publish the road region and distance. */
+    if (kind === BuildingType.SunTemple || kind === BuildingType.Mausoleum) {
+      building.roadAccessX = found.x;
+      building.roadAccessY = found.y;
+    } else {
+      publishNeighbor(state, building, positionFinderTile(state.mapOrigin ?? 0, found.x, found.y), found.x, found.y);
+    }
+    return;
+  }
   const map = accessMap(state);
   if (kind === BuildingType.Sphinx) {
     const sphinx = mapSphinxAccessTile(map.origin, building.x, building.y);
@@ -253,9 +350,10 @@ export function updateKingdomAccess(state) {
     }
     return;
   }
-  if (!state.kingdomHooks?.repairRoute) return;
+  const repair = state.kingdomHooks?.repairRoute;
+  if (!repair) return;
   for (let attempt = 0; attempt < ROUTE_REPAIR_ATTEMPTS; attempt += 1) {
-    state.kingdomHooks.repairRoute(state);
+    repair(state);
     floodKingdomDistance(grids, distance, source);
     if ((distance[exitTile] ?? 0) !== 0) {
       post(state, MESSAGE_KINGDOM_ROAD_OBSTRUCTED);

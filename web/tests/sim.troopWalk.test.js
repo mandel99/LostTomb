@@ -93,6 +93,17 @@ test("troop marker sits on the route path by the months walked out", () => {
   assert.equal(troopMarkerPlacement(state, event), null);
 });
 
+test("a decoded route without pathLength uses its path samples for the travel months", () => {
+  const route = {
+    kind: EmpireRouteKind.Land, step: 4, path: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 0 }, { x: 30, y: 0 }],
+  };
+  const event = {
+    itemRuntimeValue: RequestItem.troops, isActive: 1, state: RequestState.received, monthsLeft: 2, routeRuntimeValue: 0,
+  };
+  const marker = troopMarkerPlacement({ empire: { routes: [route] } }, event);
+  assert.ok(marker !== null && Number.isFinite(marker.x) && Number.isFinite(marker.y));
+});
+
 test("sea routes give the ship marker", () => {
   const route = { kind: EmpireRouteKind.Sea, pathLength: 400, step: 4, path: [{ x: 1, y: 1 }, { x: 2, y: 2 }] };
   const event = {

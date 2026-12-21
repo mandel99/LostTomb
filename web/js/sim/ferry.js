@@ -10,9 +10,8 @@
  * tables in ringTables.js. Linking a landing pair (linkFerryLanding), its crossing road (ferryUpdateTiles), the
  * queues and the boarding and unloading of passengers, and the boat spawn (spawnFerryBoat, stepFerryBoats) are here.
  *
- * The orientation-radius test of a route in the preview is ferryRadiusCovers; the existing-first preview is
- * ferryPreviewLink. Not ported: the landing orientation equality of the route (the records keep no industry
- * orientation), the land
+ * The orientation-radius test of a route is ferryRadiusCovers, used by ferryRouteValid with the landing's stored
+ * industry orientation; the existing-first preview is ferryPreviewLink. Not ported: the land
  * walkers' cost grid of the crossing (the road flag alone routes them), the sweep of a map flood past a boat (images
  * use the unswept groups), the detachment of followers from a boarding passenger, the warnings of the link stages,
  * and the removal of a crossing when a landing is demolished (the crossing road stays, as native does).

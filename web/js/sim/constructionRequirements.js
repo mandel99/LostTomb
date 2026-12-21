@@ -238,7 +238,7 @@ export function checkPlacement(map, state, type, x, y, models = null, orientatio
   const size = models?.[type]?.size || buildingSize(type);
   if (isMonumentPlacementType(type)) {
     // Monument parts are checked by their own tile tests (monumentPlacement.js), not by a square footprint.
-    return { ok: checkMonumentSite(map, type, x, y).ok, warning: null };
+    return { ok: checkMonumentSite(map, type, x, y, state?.cityOrientation ?? orientation).ok, warning: null };
   }
   if (DOCK_TYPES.has(type)) {
     if (!touchesWater(map, x, y, size)) return { ok: false, warning: SiteWarning.inlandLakeNoAccessSea };

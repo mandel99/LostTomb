@@ -179,6 +179,18 @@ export function buildingFindWideAccess(map, x, y, size) {
 }
 
 /**
+ * Grid index of a monument's access position reported by its position finder (native PublishPosition, tile =
+ * origin + y * MAP_SIDE + x). The finder itself is a host callback: state.kingdomHooks.findPosition.
+ * @param {number} origin grid index of the map's first tile
+ * @param {number} x access column in map tiles
+ * @param {number} y access row in map tiles
+ * @returns {number} the grid index of the access tile
+ */
+export function positionFinderTile(origin, x, y) {
+  return origin + y * MAP_SIDE + x;
+}
+
+/**
  * The sphinx access tile of a sphinx record (native MapSphinxAccessTile). The native result is the zero-based tile
  * itself; the publishing step reads it one tile earlier (see kingdomAccess.js), which is kept there.
  * @param {number} origin grid index of the map's first tile

@@ -16,6 +16,7 @@ export const MonumentKind = Object.freeze({
   obelisk: "obelisk",
   sphinx: "sphinx",
   sunTemple: "sunTemple",
+  mausoleum: "mausoleum",
   templeComplex: "templeComplex",
   lighthouse: "lighthouse",
 });

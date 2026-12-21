@@ -79,7 +79,7 @@ const TERRAIN_MONUMENT_FLOOR = 1073741824;
 const TERRAIN_NOT_CLEAR_BITS = 128 | 2048 | 8192 | 65536 | 16777216 | 268435456;
 
 /** Terrain bits kept when clear land removes a tile's content (native TerrainMaskKeptOnClear). */
-const TERRAIN_KEPT_ON_CLEAR = 512 | 1024 | 128 | 2048 | 8192 | 65536 | 262144 | 16777216 | 33554432;
+export const TERRAIN_KEPT_ON_CLEAR = 512 | 1024 | 128 | 2048 | 8192 | 65536 | 262144 | 16777216 | 33554432;
 
 /** Footprint byte bits kept when a cleared tile is republished (native propertyFlags bits 4 to 6). */
 const FOOTPRINT_KEPT_ON_CLEAR = 112;
@@ -181,7 +181,7 @@ function checkFootprint(grids, size, x, y) {
 export function canPlace(grids, type, x, y, state = null, models = null) {
   if (isMonumentPlacementType(type)) {
     if (oneObeliskAtATimeBlocks(state, type)) return { ok: false, reason: PlacementReason.oneObelisk, warning: null };
-    const site = checkMonumentSite(grids, type, x, y);
+    const site = checkMonumentSite(grids, type, x, y, state?.cityOrientation ?? 0);
     if (!site.ok) return { ok: false, reason: site.reason, warning: null };
     if (!monumentStockCovers(state, type)) return { ok: false, reason: PlacementReason.stone, warning: null };
     return { ok: true, reason: null, warning: null };
@@ -328,7 +328,7 @@ export function placeBuilding(grids, state, type, x, y, models) {
   if (plan && !ids) return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
 
   const parts = isMonumentPlacementType(type)
-    ? monumentFootprint(type, x, y)
+    ? monumentFootprint(type, x, y, state.cityOrientation ?? 0)
     : plan
       ? plan.parts.map((part) => ({ size: 2, tiles: part.tiles }))
       : [{ size: buildingSize(type), tiles: constructionTiles(type, x, y) }];

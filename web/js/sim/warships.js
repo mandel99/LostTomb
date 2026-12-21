@@ -257,7 +257,7 @@ function dyingTick(walker) {
  * @param {number} returnAction the action state the ship takes while it sails back
  * @returns {void}
  */
-function assignDock(state, walker, returnAction) {
+export function assignDock(state, walker, returnAction) {
   const dockId = createShipHooks().claimDock(state, walker);
   if (!dockId) return;
   const point = dockWaterPoint(state, dockId);
