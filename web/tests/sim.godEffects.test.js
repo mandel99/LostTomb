@@ -33,11 +33,13 @@ test("storageYardCount counts only storage yards in use", () => {
   assert.equal(storageYardCount({}), 0);
 });
 
-test("createGodEffects exposes the ported effects only", () => {
+test("createGodEffects exposes the ported effects", () => {
   const effects = createGodEffects();
   assert.equal(typeof effects.floodQualityAdd, "function");
   assert.equal(typeof effects.storageYardCount, "function");
-  assert.equal(effects.sinkAllShips, undefined);
+  assert.equal(typeof effects.sinkAllShips, "function");
+  assert.equal(typeof effects.bastMajorBlessing, "function");
+  assert.equal(effects.ptahMinorBlessing, undefined);
 });
 
 test("the victory movie is the high-resolution win_grand movie of the mission data", () => {

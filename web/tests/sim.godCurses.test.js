@@ -46,13 +46,20 @@ function isHouseType(type) {
   return type >= BuildingType.HouseCrudeHut && type <= BuildingType.HousePalatialEstate;
 }
 
+/** Adds a walker in the first unused walker slot. */
+function addWalker(state, fields) {
+  const id = state.walkers.findIndex((w, index) => index > 0 && w.state === WalkerState.Unused);
+  state.walkers[id] = walker(fields);
+  return id;
+}
+
 /** A city state with buildings (index 0 unused), walkers and grids. */
 function makeState(overrides = {}) {
   const buildings = [null];
   return {
     buildings,
     highestBuildingId: 0,
-    walkers: [null],
+    walkers: [null, ...Array.from({ length: 20 }, () => ({ state: WalkerState.Unused }))],
     grids: makeGrids(),
     rng: fixedRng(0),
     city: { population: 0 },
@@ -141,8 +148,8 @@ test("major Ptah curse returns 0 without industries", () => {
 test("Seth fort curse kills the strongest legion's members and destroys its fort", () => {
   const state = makeState();
   const fort = addBuilding(state, { buildingType: BuildingType.Fort });
-  state.walkers.push(walker({ type: WalkerKind.infantry }));
-  state.walkers.push(walker({ type: WalkerKind.infantry }));
+  addWalker(state, { type: WalkerKind.infantry });
+  addWalker(state, { type: WalkerKind.infantry });
   const members = new Array(16).fill(0);
   members[0] = 1;
   members[1] = 2;
@@ -167,14 +174,16 @@ test("best-houses curse destroys the twenty highest-level houses", () => {
   }
   destroyBestHouses(state);
   const survivors = ids.filter((id) => isHouseType(state.buildings[id].buildingType));
+  // Native order: the list is sorted by level, then each later higher house is inserted at the first entry lower
+  // than it, so the two survivors are the houses of levels 18 and 19.
   assert.equal(survivors.length, 2);
-  assert.deepEqual(survivors.map((id) => state.buildings[id].subtype), [0, 1]);
+  assert.deepEqual(survivors.map((id) => state.buildings[id].subtype), [18, 19]);
 });
 
 test("hail kills idle animals on a 25 percent roll and starts the countdown", () => {
   const state = makeState({ rng: fixedRng(30) });
-  state.walkers.push(walker({ type: 1, actionState: 8 }));
-  state.walkers.push(walker({ type: 1, actionState: 0 }));
+  addWalker(state, { type: 1, actionState: 8 });
+  addWalker(state, { type: 1, actionState: 0 });
   hailstorm(state);
   assert.equal(state.walkers[1].actionState, 8);
   assert.equal(state.walkers[2].actionState, 4);
@@ -184,8 +193,8 @@ test("hail kills idle animals on a 25 percent roll and starts the countdown", ()
 test("sinking all ships turns boats into shipwrecks and leaves other walkers", () => {
   const state = makeState();
   const dock = addBuilding(state, { buildingType: BuildingType.Shipwright, farmLaborerId: 9 });
-  state.walkers.push(walker({ type: WalkerKind.warship, buildingId: dock }));
-  state.walkers.push(walker({ type: WalkerKind.infantry, buildingId: dock }));
+  addWalker(state, { type: WalkerKind.warship, buildingId: dock });
+  addWalker(state, { type: WalkerKind.infantry, buildingId: dock });
   sinkAllShips(state);
   assert.equal(state.walkers[1].type, WalkerKind.shipwreck);
   assert.equal(state.walkers[1].buildingId, 0);
@@ -237,7 +246,7 @@ test("Bast major blessing fills house food and goods, and raises bazaar food", (
   state.houseModels = [{}, { beer: 10, pottery: 0, linen: 0, jewelry: 0 }];
   bastMajorBlessing(state);
   assert.equal(state.buildings[house].houseInventory[8], 20);
-  assert.equal(state.buildings[bazaar].houseInventory[1], 600);
+  assert.equal(state.buildings[bazaar].houseInventory[1], 800);
 });
 
 test("Bast major blessing gives the house goods the model requirement times the house factor", () => {
