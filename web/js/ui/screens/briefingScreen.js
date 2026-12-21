@@ -15,6 +15,7 @@ import { GameFont } from "../gameFont.js";
 import { campaignBriefingMessageId, loadCampaignMissionInfo } from "../../sim/campaign.js";
 import { missionSpeechPath } from "../../sim/missionSpeech.js";
 import { SpeechPlayer } from "../../assets/media.js";
+import { reloadDifficultyModels } from "../../core/startup.js";
 
 /** Texts of the briefing (group 62), the difficulty line (44:216, group 153) and house names (group 29). */
 const BRIEFING_GROUP = 62;
@@ -163,11 +164,17 @@ export async function drawBriefing(root, context, { run, info, hint, accept }) {
   const showDifficulty = () => {
     difficulty.textContent = `${texts.get(...DIFFICULTY_TEXT)} ${texts.get(DIFFICULTY_GROUP, (settings.difficulty ?? 2) + 1)}`;
   };
-  /** Raises or lowers the difficulty one step (the briefing's difficulty buttons). */
+  // The model reloads of the difficulty buttons run in order; the arrow waits for the last one.
+  let modelsReady = Promise.resolve();
+  /** Raises or lowers the difficulty one step and reloads the models of that difficulty (WindowsAdjustDifficulty). */
   const adjustDifficulty = (step) => {
     settings.difficulty = Math.min(DIFFICULTY_COUNT - 1, Math.max(0, (settings.difficulty ?? 2) + step));
     showDifficulty();
+    modelsReady = modelsReady.then(() => reloadDifficultyModels(context))
+      .catch((error) => console.error("Difficulty models unavailable", error));
   };
+  /** Runs the accept action once the models of the chosen difficulty are loaded. */
+  const acceptLoaded = () => void modelsReady.then(accept);
   showDifficulty();
 
   render(
@@ -188,7 +195,7 @@ export async function drawBriefing(root, context, { run, info, hint, accept }) {
       place(await imageButton(context, DIFFICULTY_UP, "+", () => adjustDifficulty(1)), DIFFICULTY_UP.x, DIFFICULTY_UP.y),
       place(await imageButton(context, DIFFICULTY_DOWN, "-", () => adjustDifficulty(-1)), DIFFICULTY_DOWN.x, DIFFICULTY_DOWN.y),
       textAt(texts.get(BRIEFING_GROUP, Text.ToTheCity), PANEL + 476, PANEL + 417),
-      place(await imageButton(context, START_ARROW, texts.get(BRIEFING_GROUP, Text.ToTheCity), accept), START_ARROW.x, START_ARROW.y),
+      place(await imageButton(context, START_ARROW, texts.get(BRIEFING_GROUP, Text.ToTheCity), acceptLoaded), START_ARROW.x, START_ARROW.y),
     ),
   );
 }
@@ -197,7 +204,9 @@ export async function drawBriefing(root, context, { run, info, hint, accept }) {
  * Opens the mission review of the ankh button over the running city (SmallButtonStartTimer: the timed transition to
  * window 59, WindowMissionBriefingAlt). The transition shows the briefing backdrop and starts the mission speech for a
  * second; the review is then the briefing without the back button. Accept (CampaignContinue for this window) returns
- * to the city and stops the speech. Resolves when the review closes.
+ * to the city and stops the speech. Resolves when the review closes. Not ported: a difficulty changed here reloads the
+ * models, but the running city keeps the tables it built from them at load (hostConfig.js), and the enemy properties
+ * of SceneInitializeEnemyProperties are not refreshed.
  * @param {Object} context game context
  * @param {{run: {link: number, missionId: number}, info: Object, hint: number | null}} review campaign run, scenario
  *   info and the live hint entry (cityHint.js)

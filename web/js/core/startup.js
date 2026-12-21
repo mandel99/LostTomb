@@ -301,6 +301,18 @@ async function loadModelsStep(context, file) {
   }
 }
 
+/**
+ * Reloads the building, figure and tax sentiment models of the current difficulty (the model refreshes of
+ * WindowsAdjustDifficulty: BuildingModelLoad, FigureModelLoad and TaxSentimentModelLoad pick the file by difficulty).
+ * @param {Object} context game context with settings, gameFolder and models
+ * @returns {Promise<void>}
+ */
+export async function reloadDifficultyModels(context) {
+  await loadModelsStep(context, "buildingModel");
+  await loadModelsStep(context, "figureModel");
+  await loadModelsStep(context, "taxModel");
+}
+
 /** Startup step handlers keyed by step id. */
 const HANDLERS = Object.freeze({
   settings: loadSettingsStep,
