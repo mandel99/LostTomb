@@ -513,6 +513,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase }) {
       riverExitX: info.riverExit.x, riverExitY: info.riverExit.y,
     });
   }
+  /* Scenario entry points that refuse wall and road drags (native ConstructionEntryPoints; wallPlacement.js). */
+  if (info?.scenarioEntries) state.scenarioEntries = info.scenarioEntries;
   /* Grid offset of the map's first tile: map coordinates (x, y) address grid cell gridStart + y * 228 + x. */
   if (info && Number.isFinite(info.gridStart)) state.gridStart = info.gridStart;
   /* mapOrigin (read by the sim grid walkers) is the same grid index; the scenario value wins over the building guess. */

@@ -13,6 +13,7 @@ import { canPlaceCanalOnRoad, canPlaceRoadOnCanalObject, roadUnderCanal } from "
 import { generalDirection } from "./walkers.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { bridgePreview } from "./waterBridges.js";
+import { isWallType, wallPreview } from "./wallPlacement.js";
 
 /** Types laid tile by tile along a route from the first to the last pressed tile. */
 export const LINEAR_TYPES = Object.freeze(new Set([BuildingType.Road, BuildingType.Wall, BuildingType.IrrigationDitch]));
@@ -397,6 +398,7 @@ export function rectangleTiles(x0, y0, x1, y1) {
  */
 export function dragPreview(grids, state, type, x0, y0, x1, y1, models) {
   if (type === BuildingType.SmallBridge || type === BuildingType.LargeBridge) return bridgePreview(grids, type, x1, y1, models);
+  if (isWallType(type)) return wallPreview(grids, state, type, x0, y0, x1, y1, models);
   if (type === BuildingType.ClearLand) {
     const cells = rectangleTiles(x0, y0, x1, y1).map(({ x, y }) => ({ x, y, valid: canClearTile(grids, x, y) }));
     const unit = models?.[BuildingType.ClearLand]?.cost ?? 0;

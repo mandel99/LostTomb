@@ -230,6 +230,10 @@ const META = Object.freeze({
   riverEntryY: 950,
   riverExitX: 952,
   riverExitY: 954,
+  shortEntryX: 652,
+  shortEntryY: 660,
+  wideEntryX: 1000,
+  wideEntryY: 1016,
   ratingGoals: 844,
   houseGoal: 860,
   houseLevel: 864,
@@ -479,6 +483,13 @@ export function scenarioInfo(parsed) {
     // River entry and exit tiles of the ships (signed WORD pairs; -1 means none).
     riverEntry: { x: i16(META.riverEntryX), y: i16(META.riverEntryY) },
     riverExit: { x: i16(META.riverExitX), y: i16(META.riverExitY) },
+    // Scenario entry points of the construction checks: four short (int16) and four wide (int32) pairs.
+    scenarioEntries: {
+      primaryX: [0, 1, 2, 3].map((i) => i16(META.shortEntryX + i * 2)),
+      primaryY: [0, 1, 2, 3].map((i) => i16(META.shortEntryY + i * 2)),
+      secondaryX: [0, 1, 2, 3].map((i) => i32(META.wideEntryX + i * 4)),
+      secondaryY: [0, 1, 2, 3].map((i) => i32(META.wideEntryY + i * 4)),
+    },
     initialFunds: i32(META.initialFunds),
     scenarioImageId: i16(META.briefImage),
     title: decodeCString(data.subarray(META.title, META.title + META.titleBytes)),

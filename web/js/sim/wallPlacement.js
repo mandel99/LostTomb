@@ -3,19 +3,19 @@
  * (game/map/WallConstruction.c) with the commit of ConstructionCommit for the mud, brick and stone wall tools.
  *
  * A drag from one corner to the other is first reduced to a strip (native clamp): the axis with the shorter span
- * is cut to one step beyond the start. Each tile of the strip takes the wall bits of the tool when it holds no
- * obstacle, building, road, canal, access ramp or floodplain, and no flood object other than a floodplain one. A tile
- * whose wall bits already match the tool is left as it is and costs nothing. The tool cost is charged per changed
- * tile, less half the base price of each mud wall replaced and half the first upgrade price of each brick wall
+ * is cut to one step beyond the start. The preview and the commit share one plan of that strip (native calls the same
+ * function with mode 1 and mode 0): each tile of the strip takes the wall bits of the tool when it holds no obstacle,
+ * building, road, canal, access ramp or floodplain, no flood object other than a floodplain one, no scenario entry
+ * point and no walker. A tile whose wall bits already match the tool is left as it is and costs nothing. A drag whose
+ * rectangle holds a scenario entry point is refused as a whole (native protectedRegion). The tool cost is charged per
+ * changed tile, less half the base price of each mud wall replaced and half the first upgrade price of each brick wall
  * upgraded to stone (native upgrade credits). Images are refreshed by the surface pass, not here.
- *
- * Not ported: the entry-point protection (no entry grid in the web port) and the blocked-grid test of the native
- * strip.
  */
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { BuildingType } from "./buildMenu.js";
 import { refreshCitizenRouting } from "./routingGrids.js";
 import { CREDIT_LIMIT, MAP_MARGIN } from "./construction.js";
+import { walkerTileSet } from "./freeTileSearch.js";
 
 /** Terrain bit of a building tile (native TerrainFlagBuilding). */
 const TERRAIN_BUILDING = 8;
@@ -111,6 +111,46 @@ export function wallStripBounds(x1, y1, x2, y2) {
 }
 
 /**
+ * Tells whether a rectangle of tiles holds one of the scenario entry points (native ConstructionAreaHasEntryPoint):
+ * the four primary and the four secondary points are tested against the corners ordered low to high.
+ * @param {{primaryX?: number[], primaryY?: number[], secondaryX?: number[], secondaryY?: number[]} | null | undefined} entries
+ *   the scenario entry points (native shortEntry and wideEntry), or none
+ * @param {number} x1 first column
+ * @param {number} y1 first row
+ * @param {number} x2 second column
+ * @param {number} y2 second row
+ * @returns {boolean} true when an entry point lies inside the rectangle
+ */
+export function areaHasEntryPoint(entries, x1, y1, x2, y2) {
+  if (!entries) return false;
+  const left = Math.min(x1, x2);
+  const right = Math.max(x1, x2);
+  const top = Math.min(y1, y2);
+  const bottom = Math.max(y1, y2);
+  return pointsInside(entries.primaryX, entries.primaryY, left, top, right, bottom) ||
+    pointsInside(entries.secondaryX, entries.secondaryY, left, top, right, bottom);
+}
+
+/**
+ * Tells whether any of the entry point pairs lies inside the rectangle.
+ * @param {number[] | undefined} xs entry columns
+ * @param {number[] | undefined} ys entry rows
+ * @param {number} left smallest column
+ * @param {number} top smallest row
+ * @param {number} right largest column
+ * @param {number} bottom largest row
+ * @returns {boolean} true when a pair lies inside
+ */
+function pointsInside(xs, ys, left, top, right, bottom) {
+  for (let i = 0; i < 4; i++) {
+    const x = xs?.[i];
+    const y = ys?.[i];
+    if (x !== undefined && y !== undefined && x >= left && x <= right && y >= top && y <= bottom) return true;
+  }
+  return false;
+}
+
+/**
  * Maps the grid offsets of the flood tiles to their tile records, the native floodTiles lookup.
  * @param {Array<{tiles?: Array<{gridOffset: number, isFloodplain: boolean}>}> | undefined} lists the flood lists (state.flood.lists)
  * @returns {Map<number, {isFloodplain: boolean}>} the flood tile record by grid index
@@ -137,37 +177,116 @@ function wallTileFree(terrain, index, floods) {
 }
 
 /**
- * Sets or replaces the wall of one tile and counts the change (native MapSetConstructionWallTile with place 1).
- * A tile whose wall bits already equal the mask is not counted; a mud wall replaced by any wall returns half its base
- * price and a brick wall upgraded to stone returns half the first upgrade price.
- * @param {Object} grids grid object with terrain and footprints
- * @param {number} index grid index of the tile
+ * Computes the wall change of one tile without writing it (native MapSetConstructionWallTile with place 1). A tile whose
+ * wall bits already equal the mask is not counted; a mud wall replaced by any wall returns half its base price and a
+ * brick wall upgraded to stone returns half the first upgrade price.
+ * @param {number} flags terrain flags of the tile
  * @param {number} mask the wall bits to set
  * @param {number} basePrice mud wall cost (native basePrice)
  * @param {number} firstUpgradePrice brick wall cost (native firstUpgradePrice)
- * @returns {{changed: number, credit: number}} 1 when the tile changed and the upgrade credit of this tile
+ * @returns {{changed: number, credit: number}} 1 when the tile changes and the upgrade credit of the tile
  */
-function setWallTile(grids, index, mask, basePrice, firstUpgradePrice) {
-  const flags = grids.terrain[index];
+function wallTileChange(flags, mask, basePrice, firstUpgradePrice) {
   const old = (flags & MASK_ANY_WALL) >>> 0;
-  let changed = 0;
+  if (old === mask) return { changed: 0, credit: 0 };
   let credit = 0;
-  if (old !== mask) {
-    changed = 1;
-    if (old === TERRAIN_WALL) credit = Math.trunc(basePrice / 2);
-    else if (old === MASK_BRICK_WALL && mask === MASK_STONE_WALL) credit = Math.trunc(firstUpgradePrice / 2);
-  }
+  if (old === TERRAIN_WALL) credit = Math.trunc(basePrice / 2);
+  else if (old === MASK_BRICK_WALL && mask === MASK_STONE_WALL) credit = Math.trunc(firstUpgradePrice / 2);
+  return { changed: 1, credit };
+}
+
+/**
+ * Writes the wall bits of one free tile and clears its footprint bit (native MapSetConstructionWallTile).
+ * @param {Object} grids grid object with terrain and footprints
+ * @param {number} index grid index of the tile
+ * @param {number} mask the wall bits to set
+ * @returns {void}
+ */
+function setWallTile(grids, index, mask) {
+  const flags = grids.terrain[index];
   grids.terrain[index] = ((flags & ~MASK_ANY_WALL) | mask) >>> 0;
   if (grids.footprints) grids.footprints[index] &= ~FOOTPRINT_BIT_CLEARED;
-  return { changed, credit };
+}
+
+/**
+ * Plans a wall strip without changing the grids: the strip of the drag, and per tile whether it is free, the wall
+ * change it would make and whether it is laid. Shared by the preview and the commit.
+ * @param {Object} grids grid object with terrain
+ * @param {Object | null} state city state with flood.lists, scenarioEntries and walkers, or null
+ * @param {number} type BuildingType of the wall tool: MudWall, BrickWall or Wall
+ * @param {number} x1 start column of the drag
+ * @param {number} y1 start row of the drag
+ * @param {number} x2 end column of the drag
+ * @param {number} y2 end row of the drag
+ * @param {{[type: number]: {cost?: number}}} models building models by BuildingType
+ * @returns {{mask: number, protectedArea: boolean, unit: number, tiles: Array<{x: number, y: number, index: number,
+ *   free: boolean, valid: boolean, changed: number, credit: number}>} | null} the plan, or null for a non-wall type
+ */
+function planWallStrip(grids, state, type, x1, y1, x2, y2, models) {
+  let mask;
+  if (type === BuildingType.MudWall) mask = MASK_MUD_WALL;
+  else if (type === BuildingType.BrickWall) mask = MASK_BRICK_WALL;
+  else if (type === BuildingType.Wall) mask = MASK_STONE_WALL;
+  else return null;
+  const protectedArea = areaHasEntryPoint(state?.scenarioEntries, x1, y1, x2, y2);
+  const strip = wallStripBounds(x1, y1, x2, y2);
+  const basePrice = models?.[BuildingType.MudWall]?.cost ?? 0;
+  const firstUpgradePrice = models?.[BuildingType.BrickWall]?.cost ?? 0;
+  const floods = floodTilesByIndex(state?.flood?.lists);
+  const walkers = state ? walkerTileSet(state) : new Set();
+  const entries = state?.scenarioEntries;
+  const last = MAP_SIDE - MAP_MARGIN;
+  const tiles = [];
+  for (let y = strip.y1; y <= strip.y2; y++) {
+    for (let x = strip.x1; x <= strip.x2; x++) {
+      const index = gridIndex(x, y);
+      const inside = x >= MAP_MARGIN && y >= MAP_MARGIN && x < last && y < last;
+      const free = inside && wallTileFree(grids.terrain[index], index, floods) &&
+        !areaHasEntryPoint(entries, x, y, x, y) && !walkers.has(index);
+      const change = free ? wallTileChange(grids.terrain[index], mask, basePrice, firstUpgradePrice) : { changed: 0, credit: 0 };
+      tiles.push({ x, y, index, free, valid: !protectedArea && change.changed > 0, changed: change.changed, credit: change.credit });
+    }
+  }
+  return { mask, protectedArea, unit: models?.[type]?.cost ?? 0, tiles };
+}
+
+/**
+ * Lists the wall strip of a drag for the preview (native ConstructionPlaceWallStrip, mode 1): every tile of the strip
+ * the commit would walk, valid when the commit would lay a wall on it. Cost is the commit charge, the changed tiles
+ * times the tool cost less the upgrade credits. The grids are not changed.
+ * @param {Object} grids grid object with terrain
+ * @param {Object | null} state city state for the flood, entry point and walker checks
+ * @param {number} type BuildingType of the wall tool
+ * @param {number} x1 pressed start column
+ * @param {number} y1 pressed start row
+ * @param {number} x2 column under the pointer
+ * @param {number} y2 row under the pointer
+ * @param {{[type: number]: {cost?: number}}} models building models by BuildingType
+ * @returns {{anchors: Array<{x: number, y: number, valid: boolean}>, cells: Array<{x: number, y: number, valid: boolean}>, cost: number, routed: boolean}}
+ *   the strip cells and the charge
+ */
+export function wallPreview(grids, state, type, x1, y1, x2, y2, models) {
+  const plan = planWallStrip(grids, state, type, x1, y1, x2, y2, models);
+  if (plan === null) return { anchors: [], cells: [], cost: 0, routed: false };
+  let changed = 0;
+  let credit = 0;
+  const cells = plan.tiles.map((tile) => {
+    if (tile.valid) {
+      changed += tile.changed;
+      credit += tile.credit;
+    }
+    return { x: tile.x, y: tile.y, valid: tile.valid };
+  });
+  return { anchors: cells, cells, cost: changed * plan.unit - credit, routed: true };
 }
 
 /**
  * Lays a wall strip from (x1, y1) to (x2, y2) for a wall tool, the native ConstructionCommit wall branch. The strip is
- * reduced by wallStripBounds, each free tile takes the wall bits of the tool, and the cost of the changed tiles less
- * the upgrade credits is charged to the treasury. Nothing is laid when the treasury is at or below the credit limit.
+ * planned by planWallStrip (the same cells the preview draws), each free tile takes the wall bits of the tool, and the
+ * cost of the changed tiles less the upgrade credits is charged to the treasury. Nothing is laid when the treasury is
+ * at or below the credit limit or when the drag holds a scenario entry point.
  * @param {Object} grids grid object { terrain, footprints, ... }
- * @param {Object} state city state with city.treasury, onEvent, flood.lists and the building records
+ * @param {Object} state city state with city.treasury, onEvent, flood.lists, scenarioEntries and the building records
  * @param {number} type BuildingType of the wall tool: MudWall, BrickWall or Wall
  * @param {number} x1 start column of the drag
  * @param {number} y1 start row of the drag
@@ -180,39 +299,26 @@ function setWallTile(grids, index, mask, basePrice, firstUpgradePrice) {
 export function placeWallStrip(grids, state, type, x1, y1, x2, y2, models) {
   const result = { laid: 0, cost: 0, credit: 0, charged: 0 };
   if (!state?.city || state.city.treasury <= CREDIT_LIMIT) return result;
-  let mask;
-  if (type === BuildingType.MudWall) mask = MASK_MUD_WALL;
-  else if (type === BuildingType.BrickWall) mask = MASK_BRICK_WALL;
-  else if (type === BuildingType.Wall) mask = MASK_STONE_WALL;
-  else return result;
-  const strip = wallStripBounds(x1, y1, x2, y2);
-  const basePrice = models?.[BuildingType.MudWall]?.cost ?? 0;
-  const firstUpgradePrice = models?.[BuildingType.BrickWall]?.cost ?? 0;
-  const floods = floodTilesByIndex(state.flood?.lists);
-  const last = MAP_SIDE - MAP_MARGIN;
+  const plan = planWallStrip(grids, state, type, x1, y1, x2, y2, models);
+  if (plan === null || plan.protectedArea) return result;
   let changedTotal = 0;
   let creditTotal = 0;
   let left = MAP_SIDE;
   let top = MAP_SIDE;
   let right = -1;
   let bottom = -1;
-  for (let y = strip.y1; y <= strip.y2; y++) {
-    for (let x = strip.x1; x <= strip.x2; x++) {
-      if (x < MAP_MARGIN || y < MAP_MARGIN || x >= last || y >= last) continue;
-      const index = gridIndex(x, y);
-      if (!wallTileFree(grids.terrain[index], index, floods)) continue;
-      const tile = setWallTile(grids, index, mask, basePrice, firstUpgradePrice);
-      if (tile.changed === 0) continue;
-      changedTotal += tile.changed;
-      creditTotal += tile.credit;
-      left = Math.min(left, x);
-      top = Math.min(top, y);
-      right = Math.max(right, x);
-      bottom = Math.max(bottom, y);
-    }
+  for (const tile of plan.tiles) {
+    if (tile.free) setWallTile(grids, tile.index, plan.mask);
+    if (!tile.valid) continue;
+    changedTotal += tile.changed;
+    creditTotal += tile.credit;
+    left = Math.min(left, tile.x);
+    top = Math.min(top, tile.y);
+    right = Math.max(right, tile.x);
+    bottom = Math.max(bottom, tile.y);
   }
   if (changedTotal === 0) return result;
-  const cost = changedTotal * (models?.[type]?.cost ?? 0);
+  const cost = changedTotal * plan.unit;
   const charged = cost - creditTotal;
   state.city.treasury -= charged;
   state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
