@@ -5,6 +5,11 @@
  */
 import { WalkerState } from "../../sim/cityState.js";
 import { scaleValueToPercent } from "../../sim/percentage.js";
+import { walkerImage } from "../../sim/walkerImages.js";
+import { groupRuntimeId } from "../../sim/buildingImages.js";
+import { locateRuntimeImage } from "../../core/startup.js";
+import { el, place } from "../dom.js";
+import { WalkerKind } from "./walkerPhrase.js";
 
 /** Text group of the walker kind names (native group 64) and of the warship panel (native group 184). */
 export const WALKER_KIND_GROUP = 64;
@@ -78,4 +83,66 @@ export function crewEntry(movementPhase) {
 export function walkerNameEntry(walker) {
   if ((walker.nameGroup ?? -1) < 0) return null;
   return { group: walker.nameGroup, entry: walker.nameId ?? 0 };
+}
+
+/** Side of a walker picture in a list box (native preview of 12 by 48 pixels inside the box at 2, 2). */
+export const PREVIEW_SIZE = 48;
+
+/** Enemy ship kinds, whose panel shows the kind as a single line at the top (native WalkerText group 64 at 28, 108). */
+const ENEMY_SHIP_KINDS = new Set([WalkerKind.EnemyTransport, WalkerKind.EnemyWarship, WalkerKind.EgyptianWarship,
+  WalkerKind.EgyptianTransport]);
+/** Enemy soldier kinds: the enemy formation kind line of the native panel (group 37 at 28, 149). */
+const ENEMY_SOLDIER_FIRST = WalkerKind.EnemyArcher;
+const ENEMY_SOLDIER_LAST = WalkerKind.EnemyEliteInfantry;
+/** Text group of the enemy formation kinds (native group 37, entry formation enemyType plus 14). */
+export const ENEMY_FORMATION_GROUP = 37;
+export const ENEMY_FORMATION_OFFSET = 14;
+
+/**
+ * Enemy panel layout of a walker kind (native InfoDrawWalker enemy branches): `ship` for enemy ships, `soldier` for
+ * enemy soldiers (and Bedouin infantry), or null for every other kind.
+ * @param {number} type walker type
+ * @returns {"ship" | "soldier" | null} the enemy panel of the kind
+ */
+export function enemyPanelKind(type) {
+  if (ENEMY_SHIP_KINDS.has(type)) return "ship";
+  if ((type >= ENEMY_SOLDIER_FIRST && type <= ENEMY_SOLDIER_LAST) || type === WalkerKind.BedouinInfantry) return "soldier";
+  return null;
+}
+
+/**
+ * Runtime image id a walker draws with (native InfoPrepareWalkerPictures): the base of its group plus the group offset
+ * for a type with a verified walk group, otherwise the image id of its record.
+ * @param {object} context game context with the image tags and runtime images
+ * @param {{type: number, imageId?: number}} walker walker record
+ * @param {number} [orientation] city orientation (Orientation value)
+ * @returns {number} runtime image id, or 0 when the walker has none
+ */
+export function walkerRuntimeId(context, walker, orientation = 0) {
+  const fallback = walker.imageId ?? 0;
+  const image = walkerImage(walker, { orientation });
+  if (!image) return fallback;
+  const base = groupRuntimeId(context, image.group);
+  return base === null ? fallback : base + image.offset;
+}
+
+/**
+ * Walker picture inside a list box at (x, y) of the window (native preview of InfoDrawWalkerList): the walker's current
+ * image, drawn inside a box of PREVIEW_SIZE pixels. A missing image leaves the box empty.
+ * @param {object} context game context with the image tags, runtime images and sprites
+ * @param {object} walker walker record
+ * @param {number} x left of the picture in window pixels
+ * @param {number} y top of the picture in window pixels
+ * @param {number} [orientation] city orientation
+ * @param {Function} [onClick] click handler of the picture
+ * @returns {Promise<object>} the placed picture
+ */
+export async function walkerPreviewNode(context, walker, x, y, orientation = 0, onClick = null) {
+  const picture = el("img", { alt: "", class: "advisor-sprite walker-preview" });
+  picture.style.maxWidth = `${PREVIEW_SIZE}px`;
+  picture.style.maxHeight = `${PREVIEW_SIZE}px`;
+  const location = locateRuntimeImage(context.runtimeImages ?? [], walkerRuntimeId(context, walker, orientation));
+  if (location) picture.src = (await context.sprites.imageUrl(location.library, location.imageIndex)) ?? "";
+  if (onClick) picture.addEventListener("click", onClick);
+  return place(picture, x, y, PREVIEW_SIZE, PREVIEW_SIZE);
 }

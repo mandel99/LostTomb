@@ -373,10 +373,13 @@ export function placeBuilding(grids, state, type, x, y, models) {
   });
 
   if (ids && plan) writePyramidRecords(state, ids, pyramid, plan);
-  if (ids && type === BuildingType.Mausoleum) writeMausoleumRecords(state, ids.partIds, parts, state.currentCity);
+  if (ids && type === BuildingType.Mausoleum) writeMausoleumRecords(state, ids.partIds, parts, state.currentCity, state.cityOrientation ?? 0);
   // Each part is a square (or a monument part list); the draw corner is the first part's bottom-left tile. A pyramid
-  // stamps each part with its own record id, then its entry tile with the entry record.
-  const stamps = parts.map((part, partIndex) => ({ ...part, id: ids ? ids.partIds[partIndex] : id, image }));
+  // stamps each part with its own record id, then its entry tile with the entry record. A mausoleum draws every part
+  // at its own corner (its stage images are drawn there), and only the root keeps the building top image.
+  const stamps = parts.map((part, partIndex) => ({
+    ...part, id: ids ? ids.partIds[partIndex] : id, image: type === BuildingType.Mausoleum && partIndex > 0 ? 0 : image,
+  }));
   if (ids && ids.entryId !== 0) {
     stamps.push({
       size: 1, tiles: [plan.entry], id: ids.entryId, image: models?.[BuildingType.PyramidEntryTile]?.image ?? 0,
@@ -385,7 +388,7 @@ export function placeBuilding(grids, state, type, x, y, models) {
   for (const [partIndex, part] of stamps.entries()) {
     const sideCode = part.size >= 2 && part.size <= MAX_FOOTPRINT_SIDE ? part.size - 1 : 0;
     const corner = part.tiles[(part.size - 1) * part.size];
-    const cornerIndex = partIndex === 0 ? gridIndex(corner.x, corner.y) : -1;
+    const cornerIndex = partIndex === 0 || type === BuildingType.Mausoleum ? gridIndex(corner.x, corner.y) : -1;
     for (const tile of part.tiles) {
       const index = gridIndex(tile.x, tile.y);
       grids.terrain[index] = ((grids.terrain[index] & TERRAIN_KEPT_ON_BUILD) | TERRAIN_BUILDING) >>> 0;

@@ -1,0 +1,154 @@
+/**
+ * Royal tomb stage progression: the stage of each tomb part, the walker row choice of the tomb laborers, the stage
+ * advance that opens the neighbour parts, and the completion of a finished tomb. Ported from game/monuments/Stages.c
+ * (RoyalTombPartCheckStageDone, RoyalTombWorkTableTick, RoyalTombPartAdvanceStage, RoyalTombSetCompleted) and the
+ * stage constants of that file. The main part of a tomb is the part at index subtype 0; each part keeps its stage in
+ * royalTombProgress and its remaining work per stage in royalTombRemainingWork[stage - 1].
+ *
+ * Not ported here: the part geometry of each tomb (the startup projection data of StartupGeometry.c is not in the
+ * source), the work spot bindings and their animation (monumentAnimation.js), and the image updates, which the
+ * functions return as the list of record ids to redraw instead of calling a callback.
+ */
+import { BuildingType } from "./buildMenu.js";
+
+/** Stage values of the royal tomb progression (native TombNeighbours, TombOpensNeighbours, TombDone and friends). */
+export const RoyalTombStage = Object.freeze({
+  neighbours: 6,
+  opensNeighbours: 3,
+  done: 4,
+  stockFull: 400,
+  progressComplete: 100,
+  spotsPerTable: 3,
+});
+
+/** Chamber kind of the ground part, which keeps its stage when a tomb is completed (native TombChamberGround). */
+export const TOMB_CHAMBER_GROUND = 17;
+
+/** Serial written on the parts of a completed tomb: all-ones 16-bit value, which is -1 as a signed field. */
+export const TOMB_KEPT_SERIAL = -1;
+
+/** Part count of each royal tomb size (native SmallTombParts, MediumTombParts, LargeTombParts, GrandTombParts). */
+export const ROYAL_TOMB_PART_COUNTS = Object.freeze({
+  [BuildingType.SmallRoyalTomb]: 167,
+  [BuildingType.MediumRoyalTomb]: 158,
+  [BuildingType.LargeRoyalTomb]: 437,
+  [BuildingType.GrandRoyalTomb]: 513,
+});
+
+/**
+ * Tells whether a building type is a royal tomb.
+ * @param {number} type BuildingType value
+ * @returns {boolean} true for the four royal tomb sizes
+ */
+export function isRoyalTombType(type) {
+  return ROYAL_TOMB_PART_COUNTS[type] !== undefined;
+}
+
+/**
+ * Tells whether the work of one stage of a part is finished (native RoyalTombPartCheckStageDone): the part advances
+ * when no row of its chamber table still has work for its stage.
+ * @param {number[] | null} rowStages stage of each row of the part's chamber table, or null when the kind has no table
+ * @param {number} stage current royalTombProgress of the part
+ * @param {number[]} remainingWork royalTombRemainingWork of the part (three counts)
+ * @returns {boolean} true when the stage is finished and the part may advance
+ */
+export function royalTombStageFinished(rowStages, stage, remainingWork) {
+  if (rowStages === null) return true;
+  return !(rowStages.includes(stage) && remainingWork[stage - 1] > 0);
+}
+
+/**
+ * Chooses the row a tomb laborer works on (native RoyalTombWorkTableTick): the laborer keeps its own row while the
+ * stage holds, otherwise it takes a free row of its type that still has work for the stage. A laborer with no
+ * usable row moves on.
+ * @param {Array<{stage: number, walkerType: number, walkerId: number}>} rows the table rows of this chamber kind
+ * @param {number} walkerId id of the laborer
+ * @param {number} walkerType type of the laborer
+ * @param {number} stage royalTombProgress of the part being worked
+ * @param {number[]} remainingWork royalTombRemainingWork of the part
+ * @returns {{index: number, action: "work" | "attach" | "next"}} the row, and what the laborer does with it
+ */
+export function royalTombWorkerRow(rows, walkerId, walkerType, stage, remainingWork) {
+  const own = rows.findIndex((row) => row.walkerId === walkerId);
+  if (own >= 0) return { index: own, action: rows[own].stage !== stage ? "next" : "work" };
+  const free = rows.findIndex((row) => row.walkerId === 0 && row.stage === stage &&
+    row.walkerType === walkerType && remainingWork[stage - 1] >= 1);
+  if (free >= 0) return { index: free, action: "attach" };
+  return { index: -1, action: "next" };
+}
+
+/**
+ * Takes one unit of work off the current stage of a part (native RoyalTombWorkTableTick after the attach).
+ * @param {number[]} remainingWork royalTombRemainingWork of the part, changed in place
+ * @param {number} stage royalTombProgress of the part
+ * @returns {boolean} true when the stage has no work left
+ */
+export function royalTombTakeWork(remainingWork, stage) {
+  remainingWork[stage - 1] -= 1;
+  return remainingWork[stage - 1] <= 0;
+}
+
+/**
+ * Advances a tomb part by one stage (native RoyalTombPartAdvanceStage). A stage that opens the neighbours marks the
+ * listed parts as open for workers; the completing stage closes the part for workers. When the part can take no
+ * workers and the city has reached its goals, the tomb's progress decides whether the whole monument is complete.
+ * @param {Array<Object>} buildings building records by id
+ * @param {number} building id of the part that advanced
+ * @param {number} partCount number of parts of the tomb (its size class)
+ * @param {{victoryGoalsReached: () => boolean, progressOf: (main: number) => number}} hooks city checks: the goal
+ *   test, and the completion percent of the tomb whose main part is given
+ * @returns {{main: number, updated: number[], completed: boolean}} the main part id, the record ids to redraw, and
+ *   whether the tomb completed
+ */
+export function advanceRoyalTombPart(buildings, building, partCount, hooks) {
+  const record = buildings[building];
+  const main = building - record.subtype;
+  const updated = [];
+  if (record.royalTombProgress < RoyalTombStage.done) {
+    record.royalTombProgress++;
+    if (record.royalTombProgress === RoyalTombStage.opensNeighbours) {
+      for (let i = 0; i < RoyalTombStage.neighbours; i++) {
+        const offset = record.royalTombNeighbourOffsets[i];
+        if (offset > -1) {
+          const neighbour = buildings[main + offset];
+          neighbour.royalTombProgress++;
+          neighbour.tombCanTakeWorkers = 1;
+        }
+      }
+    }
+    if (record.royalTombProgress === RoyalTombStage.done) record.tombCanTakeWorkers = 0;
+    for (let i = 0; i < partCount; i++) updated.push(main + i);
+  }
+  if (record.tombCanTakeWorkers !== 0 || !hooks.victoryGoalsReached()) {
+    return { main, updated, completed: false };
+  }
+  const mainRecord = buildings[main];
+  if (!isRoyalTombType(mainRecord.buildingType)) return { main, updated, completed: false };
+  if (hooks.progressOf(main) !== RoyalTombStage.progressComplete) return { main, updated, completed: false };
+  mainRecord.monumentStage = 1;
+  updated.push(main);
+  return { main, updated, completed: true };
+}
+
+/**
+ * Completes a royal tomb at once (native RoyalTombSetCompleted): the main part gets the full stock and stage 1, and
+ * every part past the ground gets the finished stage, the kept serial and the completion flag.
+ * @param {Array<Object>} buildings building records by id
+ * @param {number} main id of the main part
+ * @param {number} partCount number of parts of the tomb
+ * @returns {number[]} the record ids of the tomb, to redraw
+ */
+export function completeRoyalTomb(buildings, main, partCount) {
+  const root = buildings[main];
+  root.royalTombStock = RoyalTombStage.stockFull;
+  root.monumentStage = 1;
+  const ids = [];
+  for (let id = main; id < main + partCount; id++) {
+    const part = buildings[id];
+    if (part.royalTombChamberKind !== TOMB_CHAMBER_GROUND) part.royalTombProgress = RoyalTombStage.done;
+    part.serialNumber = TOMB_KEPT_SERIAL;
+    part.royalTombCompletionShown = 1;
+    ids.push(id);
+  }
+  return ids;
+}

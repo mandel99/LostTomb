@@ -4,7 +4,8 @@
  */
 import { BLOCK, TITLE_Y, WIDTH, WIDTH_BLOCKS, centred, innerPanel, multiline, gameText, panel, sprite, text } from "../buildingInfoPage.js";
 import { border } from "../../advisors/advisorPage.js";
-import { WALKER_KIND_GROUP, selectedWalkerIndex, walkerNameEntry } from "../walkerInfo.js";
+import { ENEMY_FORMATION_GROUP, ENEMY_FORMATION_OFFSET, WALKER_KIND_GROUP, enemyPanelKind, selectedWalkerIndex,
+  walkerNameEntry, walkerPreviewNode } from "../walkerInfo.js";
 import { phraseEntry, phraseGroup, phraseTop, portraitImage } from "../walkerPhrase.js";
 
 /** Terrain info kinds the window shows (TerrainInfoKind of BuildingInfoLive.h). */
@@ -30,11 +31,17 @@ const BOX_LEFT = 25;
 const BOX_TOP = 45;
 const BOX_SIZE = 52;
 const BOX_STEP = 60;
+/** Inset of a walker picture in its box (native picture at 27, 47 inside the box at 25, 45). */
+const PREVIEW_INSET = 2;
 /** Name and kind lines of the selected walker (native WalkerName at 90, 108 and WalkerKind at 92, 139). */
 const NAME_LEFT = 90;
 const NAME_TOP = 108;
 const KIND_LEFT = 92;
 const KIND_TOP = 139;
+/** Enemy panel lines (native WalkerName at 28, 108, the enemy kind at 28, 149 and the ship kind at 28, 108). */
+const ENEMY_LEFT = 28;
+const ENEMY_NAME_TOP = 108;
+const ENEMY_FORMATION_TOP = 149;
 /** Walker box of the selected walker (native InfoDrawWalker border at 24, 102; 416 wide, 122 high), the portrait at 28, 112 and the phrase line from 90. */
 const DETAIL_LEFT = 24;
 const DETAIL_TOP = 102;
@@ -58,16 +65,45 @@ const NO_TEXT_GROUP = -1;
  * @returns {Promise<object[]>} nodes of the list
  */
 export async function walkerListNodes(context, walkers, selected = 0, onSelect = null, ctx = {}) {
-  const nodes = walkers.map((_, index) => {
-    const box = border(BOX_LEFT + index * BOX_STEP, BOX_TOP, BOX_SIZE, BOX_SIZE, index === selected);
-    if (onSelect) box.addEventListener("click", () => onSelect(index));
-    return box;
-  });
+  const nodes = [];
+  for (const [index, walker] of walkers.entries()) {
+    const left = BOX_LEFT + index * BOX_STEP;
+    const box = border(left, BOX_TOP, BOX_SIZE, BOX_SIZE, index === selected);
+    const click = onSelect ? () => onSelect(index) : null;
+    if (click) box.addEventListener("click", click);
+    nodes.push(box, await walkerPreviewNode(context, walker, left + PREVIEW_INSET, BOX_TOP + PREVIEW_INSET, ctx.orientation, click));
+  }
   const walker = walkers[selected];
+  nodes.push(...walkerTextNodes(context, walker, ctx));
+  nodes.push(...await walkerDetailNodes(context, walker, ctx));
+  return nodes;
+}
+
+/**
+ * Name and kind lines of the selected walker (native InfoDrawWalker). Enemy soldiers name themselves at the left edge
+ * and show their formation kind below; enemy ships show only their kind at the top; all others show name and kind.
+ * @param {object} context game context with texts
+ * @param {{type: number, nameGroup?: number, nameId?: number, formationId?: number}} walker walker record shown
+ * @param {{formations?: Array<object>}} [ctx] formations of the city, for the enemy kind
+ * @returns {object[]} nodes
+ */
+function walkerTextNodes(context, walker, ctx = {}) {
   const name = walkerNameEntry(walker);
+  const panel = enemyPanelKind(walker.type);
+  if (panel === "ship") return [text(ENEMY_LEFT, ENEMY_NAME_TOP, gameText(context, WALKER_KIND_GROUP, walker.type), "Green")];
+  if (panel === "soldier") {
+    const nodes = [];
+    if (name) nodes.push(text(ENEMY_LEFT, ENEMY_NAME_TOP, gameText(context, name.group, name.entry), "Black"));
+    const formation = ctx.formations?.[walker.formationId ?? 0];
+    if (formation) {
+      nodes.push(text(ENEMY_LEFT, ENEMY_FORMATION_TOP,
+        gameText(context, ENEMY_FORMATION_GROUP, (formation.enemyType ?? 0) + ENEMY_FORMATION_OFFSET), "Green"));
+    }
+    return nodes;
+  }
+  const nodes = [];
   if (name) nodes.push(text(NAME_LEFT, NAME_TOP, gameText(context, name.group, name.entry), "Black"));
   nodes.push(text(KIND_LEFT, KIND_TOP, gameText(context, WALKER_KIND_GROUP, walker.type), "Green"));
-  nodes.push(...await walkerDetailNodes(context, walker, ctx));
   return nodes;
 }
 
@@ -110,9 +146,11 @@ export async function terrainPage(context, view) {
     const selected = selectedWalkerIndex(view.selectedWalker, walkers.length);
     const onSelect = (index) => {
       view.selectedWalker = index;
+      view.onSelectWalker?.(walkers[index]);
       view.redraw?.();
     };
-    const ctx = { buildings: view.state?.buildings, climate: view.climate ?? 0 };
+    const ctx = { buildings: view.state?.buildings, climate: view.climate ?? 0, orientation: view.orientation ?? 0,
+      formations: view.state?.formations ?? [] };
     nodes.push(...await walkerListNodes(context, walkers, selected, onSelect, ctx));
   }
   nodes.push(multiline(DESCRIPTION_X, heightBlocks * BLOCK - DESCRIPTION_UP, (WIDTH_BLOCKS - 4) * BLOCK,

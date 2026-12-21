@@ -226,7 +226,7 @@ export const cityScreen = {
     /** Opens the info window of the building on `tile`, if there is one. */
     const showBuildingInfo = (tile) => {
       const buildingId = this.map.buildingIds?.[tile.y * MAP_SIDE + tile.x] ?? 0;
-      const placement = { mouseY: pointerY };
+      const placement = { mouseY: pointerY, orientation: this.map.orientation };
       if (buildingId > 0) openBuildingInfo(context, { state, info, parsed }, buildingId, placement);
       else openTerrainInfo(context, { state, info, parsed }, tile, placement);
     };
@@ -448,7 +448,7 @@ export const cityScreen = {
     this.map.monumentLift = (renderer, index) => monumentLiftAt(state, renderer.buildingIds, index);
     this.map.monumentDraw = (renderer, index, x, y) => {
       const id = renderer.buildingIds?.[index] ?? 0;
-      if (id !== 0) drawMonumentStages(renderer, { registry: state.monumentAnimation, style: state.pyramidStyle }, state.buildings?.[id], x, y, index);
+      if (id !== 0) drawMonumentStages(renderer, { registry: state.monumentAnimation, style: state.pyramidStyle }, state.buildings?.[id], x, y);
     };
     state.evolveContext = { imageContext: context };
     state.lifecycleContext = { ...context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) };

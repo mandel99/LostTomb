@@ -12,7 +12,6 @@ import { ROYAL_TOMB_SPOT_TABLE } from "../sim/monumentSceneData.js";
 import { setLibraryPositionVariant } from "../sim/monumentRegistry.js";
 import { mausoleumPartImage } from "../sim/mausoleumProgress.js";
 import { MAUSOLEUM_PART_ROWS } from "../sim/mausoleumParts.js";
-import { gridIndex } from "./cityGeometry.js";
 
 /** Image groups of ImageGroups.h used by the monument draws. */
 export const MonumentImageGroup = Object.freeze({ foundation: 568, pyramidBricks: 752 });
@@ -221,13 +220,12 @@ function drawMausoleumPart(renderer, record, originX, originY, mapOrientation) {
  * every monument group and the pyramid ramps. Other building types draw nothing.
  * @param {Object} renderer city renderer
  * @param {{registry: Object, style: number}} monuments monument registry and city pyramid style
- * @param {Object | null | undefined} record building record of the anchor tile
+ * @param {Object | null | undefined} record building record of the tile (a mausoleum part is its own record)
  * @param {number} originX origin x of the building's top-left diamond corner, in backing-store pixels
  * @param {number} originY origin y of the building's top-left diamond corner, in backing-store pixels
- * @param {number} [index] map grid index of the tile being drawn (mausoleum parts are drawn on their anchor tile only)
  * @returns {void}
  */
-export function drawMonumentStages(renderer, monuments, record, originX, originY, index = -1) {
+export function drawMonumentStages(renderer, monuments, record, originX, originY) {
   if (!record || !monuments?.registry) return;
   const { registry } = monuments;
   const mapOrientation = renderer.orientation * 2;
@@ -235,7 +233,7 @@ export function drawMonumentStages(renderer, monuments, record, originX, originY
   const variant = Math.trunc(mapOrientation / 2) & 1;
   switch (record.buildingType) {
     case BuildingType.Mausoleum:
-      if (index === gridIndex(record.x, record.y)) drawMausoleumPart(renderer, record, originX, originY, mapOrientation);
+      drawMausoleumPart(renderer, record, originX, originY, mapOrientation);
       return;
     case BuildingType.SmallObelisk:
     case BuildingType.LargeObelisk:

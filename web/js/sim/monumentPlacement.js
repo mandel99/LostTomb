@@ -10,7 +10,9 @@
  * The granite stock check and withdrawal and the one-obelisk-at-a-time rule (native ObeliskFirstUnfinished) are here.
  * Pyramids and mastabas are in pyramidPlacement.js (preview, tables, site registration).
  * The mausoleum part table is re-described per view and orientation (mausoleumParts.js, native MausoleumPartDescribe).
- * Not ported yet: the other monument families (Abu Simbel, Caesareum, Alexandria library, royal tombs), and the sphinx and temple complexes.
+ * The royal tomb site rule (native RoyalTombPlacementCheck) is royalTombSiteCheck below; the tomb part tables are
+ * startup data not in the source, so no tomb type is registered here yet.
+ * Not ported yet: the other monument families (Abu Simbel, Caesareum, Alexandria library), and the sphinx and temple complexes.
  */
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
@@ -233,6 +235,75 @@ const MONUMENT_DEFINITIONS = Object.freeze({
     stoneWithdrawn: LARGE_OBELISK_STONE,
   }),
 });
+
+/** Monument rock bits of a royal tomb tile (native TerrainMaskMonumentRock: rock and monument rock). */
+const ROYAL_ROCK_BITS = MonumentTerrain.rock | MonumentTerrain.monumentRock;
+
+/** Grid steps from the special part's anchor to its four probe tiles: up, down, left, right (native neighbour order). */
+const ROYAL_PROBE_STEPS = Object.freeze([-MAP_SIDE, MAP_SIDE, -1, 1]);
+
+/**
+ * Royal tomb tile test (native RoyalTombTerrainAllowed): the special part needs a tile with no placement-blocking
+ * bit; every other part needs the monument rock bits and nothing else blocking.
+ * @param {number} terrain terrain word of the tile
+ * @param {number} part index of the tomb part the tile belongs to
+ * @param {number} specialPart index of the special part of the tomb
+ * @returns {boolean} true when the tile passes
+ */
+export function royalTombTileIsAllowed(terrain, part, specialPart) {
+  const bits = terrain & PLACEMENT_BLOCKED_MASK;
+  return part === specialPart ? bits === 0 : bits === ROYAL_ROCK_BITS;
+}
+
+/**
+ * Checks the square of one tomb part (native CheckArea): every tile lies inside the margin and passes the test.
+ * @param {{terrain: ArrayLike<number>}} grids grid object with the terrain words
+ * @param {{size: number}} part part with its square side
+ * @param {number} x anchor column of the part
+ * @param {number} y anchor row of the part
+ * @param {(terrain: number) => boolean} test tile test of the part
+ * @returns {string | null} null when every tile passes, else "outside-map" or "terrain" (the first failed tile)
+ */
+function partSquareReason(grids, part, x, y, test) {
+  const last = MAP_SIDE - MONUMENT_MARGIN;
+  for (let row = 0; row < part.size; row++) {
+    for (let col = 0; col < part.size; col++) {
+      const tx = x + col;
+      const ty = y + row;
+      if (tx < MONUMENT_MARGIN || ty < MONUMENT_MARGIN || tx >= last || ty >= last) return "outside-map";
+      if (!test(grids.terrain[gridIndex(tx, ty)])) return "terrain";
+    }
+  }
+  return null;
+}
+
+/**
+ * Checks whether a royal tomb can stand with its anchor at (x, y) (native RoyalTombPlacementCheck). The special part
+ * passes when one of the four tiles around its anchor (up, down, left, right) passes the special tile test. Every
+ * part then passes its square check.
+ * @param {{terrain: ArrayLike<number>}} grids grid object with the terrain words
+ * @param {ReadonlyArray<{dx: number, dy: number, size: number}>} parts tomb part table in native order
+ * @param {number} specialPart index of the special part
+ * @param {number} x anchor column
+ * @param {number} y anchor row
+ * @returns {{ok: boolean, reason: string | null}} ok when placeable; reason is "outside-map" or "terrain"
+ */
+export function royalTombSiteCheck(grids, parts, specialPart, x, y) {
+  for (let index = 0; index < parts.length; index++) {
+    const part = parts[index];
+    const px = x + part.dx;
+    const py = y + part.dy;
+    const test = (terrain) => royalTombTileIsAllowed(terrain, index, specialPart);
+    if (index === specialPart) {
+      const centre = gridIndex(px, py);
+      const touches = ROYAL_PROBE_STEPS.some((step) => test(grids.terrain[centre + step]));
+      if (!touches) return { ok: false, reason: "terrain" };
+    }
+    const reason = partSquareReason(grids, part, px, py, test);
+    if (reason) return { ok: false, reason };
+  }
+  return { ok: true, reason: null };
+}
 
 /**
  * Returns the definition of a monument building type.

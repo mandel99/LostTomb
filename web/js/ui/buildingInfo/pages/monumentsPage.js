@@ -106,7 +106,7 @@ function described(context, view, help, group) {
 }
 
 /** Mausoleum text: monument text group 178 (MonumentDrawText), help 368 (MonumentStartMonumentPanel), and the entries of MonumentTextMausoleumBegin, Working and Complete. */
-const MAUSOLEUM = Object.freeze({ group: 178, help: 368, begin: 58, working: 59, complete: 60 });
+const MAUSOLEUM = Object.freeze({ group: 178, title: 12, help: 368, begin: 58, working: 59, complete: 60 });
 
 /**
  * Mausoleum page (InfoMonumentsDrawMausoleum): the status line of the build, from the progress of the run of parts that
@@ -124,7 +124,7 @@ function mausoleumPage(context, view) {
   if (report.percent >= 100) entry = MAUSOLEUM.complete;
   else if (report.phase > 1) entry = MAUSOLEUM.working;
   return [
-    ...frameTitle(context, view.heightBlocks, MAUSOLEUM.group, 0),
+    ...frameTitle(context, view.heightBlocks, MAUSOLEUM.group, MAUSOLEUM.title),
     multiline(32, view.heightBlocks * BLOCK - DESCRIPTION_BOTTOM, (WIDTH_BLOCKS - 4) * BLOCK,
       [gameText(context, MAUSOLEUM.group, entry)]),
   ];

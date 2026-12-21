@@ -33,9 +33,10 @@ export function mausoleumRecordIds(state, rootId) {
  * @param {number[]} ids record ids from mausoleumRecordIds, part order
  * @param {Array<{size: number, tiles: Array<{x: number, y: number}>}>} parts part footprints from monumentFootprint
  * @param {number} player owning city id
+ * @param {number} [orientation=0] placement orientation of the mausoleum (native mausoleumOrientation, 0 to 6)
  * @returns {void}
  */
-export function writeMausoleumRecords(state, ids, parts, player) {
+export function writeMausoleumRecords(state, ids, parts, player, orientation = 0) {
   ids.forEach((id, k) => {
     const record = state.buildings[id];
     const corner = parts[k].tiles[0];
@@ -49,6 +50,7 @@ export function writeMausoleumRecords(state, ids, parts, player) {
       y: tile.y,
       gridOffset: mapTileGridIndex(tile.x, tile.y, state.gridStart),
       buildingType: BuildingType.Mausoleum,
+      mausoleumOrientation: orientation,
       subtype: k,
       prevPartBuildingId: k === 0 ? 0 : ids[k - 1],
       nextPartBuildingId: k + 1 < ids.length ? ids[k + 1] : 0,

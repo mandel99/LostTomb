@@ -28,6 +28,7 @@ import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { SledWalkerType } from "./sledWalkers.js";
 import { LaborerImageGroup, walkerImageFacing } from "./walkerImages.js";
 import { deliverStone, monumentIsReady } from "./monuments.js";
+import { updateMausoleumWalker } from "./mausoleumWorkers.js";
 import { claimPyramidRampPart, PyramidPartField } from "./pyramidCrew.js";
 import { pyramidPartCount } from "./pyramidPlacement.js";
 
@@ -579,6 +580,10 @@ function refreshImage(state, walker) {
  * @returns {void}
  */
 export function updateLaborer(state, walker) {
+  if (walker.mausoleumRoot) {
+    updateMausoleumWalker(state, walker);
+    return;
+  }
   walker.maxRoamLength = MAX_ROAM_LENGTH;
   walker.useCrossCountry = 0;
   walker.animationFrame = (walker.animationFrame + 1) % FRAME_COUNT;

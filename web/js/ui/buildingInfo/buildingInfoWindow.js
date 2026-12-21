@@ -208,6 +208,8 @@ export async function openTerrainInfo(context, data, tile, placement = {}) {
     terrainKind: (terrain & TERRAIN_TREE) !== 0 ? TerrainInfo.Woodland : TerrainInfo.EmptyLand,
     walkers,
     climate: data.info?.climate ?? 0,
+    orientation: placement.orientation ?? 0,
+    onSelectWalker: (walker) => playWalkerSpeech(context, data.state, view, walker),
   };
   if (walkers.length > 0) playWalkerSpeech(context, data.state, view, walkers[0]);
   return showWindow(context, view, terrainPage, placement);
