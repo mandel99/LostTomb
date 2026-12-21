@@ -92,7 +92,7 @@ void EditorMapReset(EditorMapResetState *state,
     m->riverEntryX = m->riverEntryY = -1;
     m->riverExitX = m->riverExitY = -1;
     /* The native clears the invasion points as 16-bit words. */
-    for (i = 0; i < 8; ++i) {
+    for (i = 0; i < 16; ++i) {
         m->invasionPointX[i] = -1;
         m->invasionPointY[i] = -1;
     }

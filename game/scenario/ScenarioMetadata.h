@@ -30,8 +30,8 @@ typedef struct ScenarioMetadata {
     int16_t predatorVariant;               /* 00784B94 */
     uint8_t reserved6[0x2e4 - 0x2be];
     uint32_t kingdomSuppliesGrain;        /* 00784BBC */
-    int32_t invasionPointX[8];            /* 00784BC0 */
-    int32_t invasionPointY[8];            /* 00784BE0 */
+    int16_t invasionPointX[16];           /* 00784BC0, land 0..7, sea 8..15 */
+    int16_t invasionPointY[16];           /* 00784BE0 */
     uint8_t reserved7[0x34c - 0x328];
     int32_t ratingGoals[4],houseGoal,houseLevel; /* 00784C34 houses wanted of level 00784C38 */
     uint8_t ratingGoalEnabled[4];

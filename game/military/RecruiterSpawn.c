@@ -23,7 +23,7 @@ int32_t RecruiterCreateTowerSentry(RecruiterSpawnContext *c,
 
         if (tower->state != BuildingStateInUse || tower->roadNetworkId != recruiter->roadNetworkId ||
                 tower->buildingType != Tower || tower->numWorkers <= 0 ||
-                tower->walkerId2 != 0) {
+                tower->walkerId != 0) {
             continue;
         }
         walkerId = WalkerCreate(c->walkerCreate, recruiter->player,
@@ -41,7 +41,7 @@ int32_t RecruiterCreateTowerSentry(RecruiterSpawnContext *c,
         w->destinationX = (int16_t)*c->resultX;
         w->destinationY = (int16_t)*c->resultY;
         w->buildingId = (int16_t)id;
-        tower->walkerId2 = (int16_t)walkerId;
+        tower->walkerId = (int16_t)walkerId;
         return 1;
     }
     return 0;
