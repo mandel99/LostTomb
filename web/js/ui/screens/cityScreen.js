@@ -1,8 +1,8 @@
 /**
  * City screen: loads the scenario or saved game and shows the map with the city interface (top bar menus,
  * funds, population, date and the sidebar). The menu rows and sidebar buttons run the actions of the
- * original city window (WindowsMenuState.c, CityInputProgramData.c). Not wired yet: the "start timer" button of the command
- * row (cityChrome.js COMMAND_BUTTONS); every menu row and the other sidebar buttons run their action.
+ * original city window (WindowsMenuState.c, CityInputProgramData.c). Every menu row and sidebar button runs its action; the
+ * "start timer" ankh of the command row opens the mission review (SmallButtonStartTimer, briefingScreen.js).
  */
 import { el } from "../dom.js";
 import { CityRenderer } from "../../render/cityRenderer.js";
@@ -69,6 +69,7 @@ import { buildCityChrome } from "../city/cityChrome.js";
 import { installTooltips } from "../tooltip/tooltips.js";
 import { createCitySource } from "../tooltip/citySource.js";
 import { cityHintEntry } from "../city/cityHint.js";
+import { openMissionReview } from "./briefingScreen.js";
 import { buildMenuRows, sidebarCategoryEnabled, BuildingType, BuildMenuGroup } from "../../sim/buildMenu.js";
 import { monumentMenuTool } from "../../sim/monumentMenu.js";
 import { loadSphinxStageLibraries } from "../../sim/sphinxWork.js";
@@ -551,6 +552,11 @@ export const cityScreen = {
         // Overseers menu rows: the row parameter is the advisor number (native 40A0E0 reads it from the button parameter).
         case "advisor": return void openAdvisors(context, { state, info, parsed }, parameter);
         // Help menu: MenuHelp shows message 10 and MenuAbout message 0 (MenuSystemActions.c).
+        // The ankh (SmallButtonStartTimer): the mission review, except in a custom scenario.
+        case "timer": return void (context.missionRun.isCustom || openMissionReview(context, {
+          run: context.missionRun, info,
+          hint: cityHintEntry(state, info, buildMenu.missionId, parsed.sections.tutorialFlags?.data),
+        }));
         case "help": return void openMessageType(context, state, HELP_MESSAGE);
         case "about": return void openMessageType(context, state, ABOUT_MESSAGE);
         case "restart": return context.screens.show("city", params);

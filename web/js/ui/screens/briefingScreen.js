@@ -113,23 +113,127 @@ function goalLabel(text, [x, y], blocks) {
   ];
 }
 
+/**
+ * Draws the briefing panel into a screen root (BriefingDraw and the image buttons of the briefing windows): the
+ * backdrop, the panel with the title, the goals and the hint, the scrolling message text, the difficulty line with its
+ * buttons and the "to the city" arrow. The start briefing (window 53) and the mission review of the ankh button
+ * (window 59) are drawn alike.
+ * @param {HTMLElement} root the screen root, with the wide backdrop class
+ * @param {Object} context game context
+ * @param {{run: {link: number, missionId: number}, info: Object, hint: number | null, accept: Function}} briefing the
+ *   campaign run, the scenario info with its goals, the hint text entry of group 62 (or null) and the accept action
+ * @returns {Promise<void>}
+ */
+export async function drawBriefing(root, context, { run, info, hint, accept }) {
+  const { texts, messages } = context;
+  const settings = (context.settings ??= {});
+  const messageId = campaignBriefingMessageId(context.campaign, {
+    link: run.link,
+    missionId: run.missionId,
+    classicalNames: Boolean(settings.classicalNames),
+  });
+  const message = messages.get(messageId);
+
+  // Goals: population, houses and ratings, then the tutorial hint on the third row.
+  const goals = goalTexts(texts, info).flatMap((text, index) => goalLabel(text, GOAL_POSITIONS[index], GOAL_LABEL_BLOCKS));
+  if (hint !== null) goals.push(...goalLabel(texts.get(BRIEFING_GROUP, hint), GOAL_POSITIONS[4], HINT_LABEL_BLOCKS));
+
+  // The message text, broken like RichTextDraw and scrolled 16 pixels per line inside its clip.
+  const measure = await context.fonts.measurer(GameFont.White);
+  const lines = richTextLines(message?.content ?? "", TEXT_WIDTH, measure);
+  const body = el(
+    "div",
+    { class: "briefing-lines" },
+    lines.map((line) => el("div", {}, line.text ? textAt(line.text, line.indent, TEXT_DROP, "White") : null)),
+  );
+  body.style.setProperty("--first-line", TEXT_Y - CLIP_TOP);
+  const scrollbar =
+    lines.length > VISIBLE_LINES
+      ? await listScrollbar(context, { element: body }, {
+          up: { x: PANEL + 554, y: PANEL + 166 },
+          down: { x: PANEL + 554, y: PANEL + 378 },
+          track: { x: PANEL + 557, y: PANEL + 192, widthBlocks: 2, heightBlocks: 12 },
+          thumb: { x: PANEL + 562, y: PANEL + 191 },
+          travel: 12 * 16 - 30,
+          rows: VISIBLE_LINES,
+        })
+      : [];
+
+  const difficulty = textAt("", PANEL + 150, PANEL + 417);
+  const showDifficulty = () => {
+    difficulty.textContent = `${texts.get(...DIFFICULTY_TEXT)} ${texts.get(DIFFICULTY_GROUP, (settings.difficulty ?? 2) + 1)}`;
+  };
+  /** Raises or lowers the difficulty one step (the briefing's difficulty buttons). */
+  const adjustDifficulty = (step) => {
+    settings.difficulty = Math.min(DIFFICULTY_COUNT - 1, Math.max(0, (settings.difficulty ?? 2) + step));
+    showDifficulty();
+  };
+  showDifficulty();
+
+  render(
+    root,
+    el(
+      "div",
+      { class: "native-frame briefing" },
+      place(el("div", { class: "panel" }), PANEL, PANEL, 38 * 16, 28 * 16),
+      textAt(message?.title || context.campaign.missionNames[run.missionId] || "", PANEL + 16, PANEL + 16, "Title"),
+      textAt(message?.subtitle ?? "", PANEL + 16, PANEL + 46),
+      place(el("div", { class: "inner-panel" }), PANEL + 16, PANEL + 64, 36 * 16, 6 * 16),
+      textAt(texts.get(BRIEFING_GROUP, Text.Objectives), PANEL + 32, PANEL + 72, "White"),
+      goals,
+      place(el("div", { class: "inner-panel" }), PANEL + 16, PANEL + 168, 33 * 16, 15 * 16),
+      place(body, TEXT_X, CLIP_TOP, TEXT_WIDTH + 16, CLIP_BOTTOM - CLIP_TOP),
+      scrollbar,
+      difficulty,
+      place(await imageButton(context, DIFFICULTY_UP, "+", () => adjustDifficulty(1)), DIFFICULTY_UP.x, DIFFICULTY_UP.y),
+      place(await imageButton(context, DIFFICULTY_DOWN, "-", () => adjustDifficulty(-1)), DIFFICULTY_DOWN.x, DIFFICULTY_DOWN.y),
+      textAt(texts.get(BRIEFING_GROUP, Text.ToTheCity), PANEL + 476, PANEL + 417),
+      place(await imageButton(context, START_ARROW, texts.get(BRIEFING_GROUP, Text.ToTheCity), accept), START_ARROW.x, START_ARROW.y),
+    ),
+  );
+}
+
+/**
+ * Opens the mission review of the ankh button over the running city (SmallButtonStartTimer: the timed transition to
+ * window 59, WindowMissionBriefingAlt). The transition shows the briefing backdrop and starts the mission speech for a
+ * second; the review is then the briefing without the back button. Accept (CampaignContinue for this window) returns
+ * to the city and stops the speech. Resolves when the review closes.
+ * @param {Object} context game context
+ * @param {{run: {link: number, missionId: number}, info: Object, hint: number | null}} review campaign run, scenario
+ *   info and the live hint entry (cityHint.js)
+ * @returns {Promise<void>}
+ */
+export function openMissionReview(context, { run, info, hint }) {
+  return new Promise((resolve) => {
+    const root = el("div", { class: "menu-screen wide-backdrop" });
+    const dialog = el("dialog", { class: "native-modal city-window mission-review" }, root);
+    // The review has no cancel: only its arrow leaves it (BriefingWindowInput).
+    dialog.addEventListener("cancel", (event) => event.preventDefault());
+    dialog.addEventListener("contextmenu", (event) => event.preventDefault());
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      context.speech?.stop();
+      resolve();
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+    void (async () => {
+      await setMenuBackground(root, context, MenuImage.BriefingBackdrop);
+      await missionLoadTransition(root, context, run.missionId);
+      await drawBriefing(root, context, { run, info, hint, accept: () => dialog.close() });
+    })();
+  });
+}
+
 export const briefingScreen = {
   name: "briefing",
 
   /** Draws the briefing of the pending campaign run; the arrow starts the mission. */
   async mount(root, context) {
-    const { texts, messages } = context;
-    const settings = (context.settings ??= {});
     const run = context.campaignRun;
     this.context = context;
     root.classList.add("wide-backdrop");
     await setMenuBackground(root, context, MenuImage.BriefingBackdrop);
-    const messageId = campaignBriefingMessageId(context.campaign, {
-      link: run.link,
-      missionId: run.missionId,
-      classicalNames: Boolean(settings.classicalNames),
-    });
-    const message = messages.get(messageId);
     const [info] = await Promise.all([
       loadCampaignMissionInfo(context, { missionIndex: run.missionId, name: "" }).catch(() => ({})),
       missionLoadTransition(root, context, run.missionId),
@@ -145,65 +249,7 @@ export const briefingScreen = {
       missionIndex: run.missionId, isReplay: run.isReplay, campaignLink: run.link, campaignPeriod: run.period, previousLink: run.previousLink ?? -1,
     });
     context.screens.setBack(back);
-
-    // Goals: population, houses and ratings, then the tutorial hint on the third row.
-    const goals = goalTexts(texts, info).flatMap((text, index) => goalLabel(text, GOAL_POSITIONS[index], GOAL_LABEL_BLOCKS));
-    const hint = tutorialHint(run.missionId);
-    if (hint !== null) goals.push(...goalLabel(texts.get(BRIEFING_GROUP, hint), GOAL_POSITIONS[4], HINT_LABEL_BLOCKS));
-
-    // The message text, broken like RichTextDraw and scrolled 16 pixels per line inside its clip.
-    const measure = await context.fonts.measurer(GameFont.White);
-    const lines = richTextLines(message?.content ?? "", TEXT_WIDTH, measure);
-    const body = el(
-      "div",
-      { class: "briefing-lines" },
-      lines.map((line) => el("div", {}, line.text ? textAt(line.text, line.indent, TEXT_DROP, "White") : null)),
-    );
-    body.style.setProperty("--first-line", TEXT_Y - CLIP_TOP);
-    const scrollbar =
-      lines.length > VISIBLE_LINES
-        ? await listScrollbar(context, { element: body }, {
-            up: { x: PANEL + 554, y: PANEL + 166 },
-            down: { x: PANEL + 554, y: PANEL + 378 },
-            track: { x: PANEL + 557, y: PANEL + 192, widthBlocks: 2, heightBlocks: 12 },
-            thumb: { x: PANEL + 562, y: PANEL + 191 },
-            travel: 12 * 16 - 30,
-            rows: VISIBLE_LINES,
-          })
-        : [];
-
-    const difficulty = textAt("", PANEL + 150, PANEL + 417);
-    const showDifficulty = () => {
-      difficulty.textContent = `${texts.get(...DIFFICULTY_TEXT)} ${texts.get(DIFFICULTY_GROUP, (settings.difficulty ?? 2) + 1)}`;
-    };
-    /** Raises or lowers the difficulty one step (the briefing's difficulty buttons). */
-    const adjustDifficulty = (step) => {
-      settings.difficulty = Math.min(DIFFICULTY_COUNT - 1, Math.max(0, (settings.difficulty ?? 2) + step));
-      showDifficulty();
-    };
-    showDifficulty();
-
-    render(
-      root,
-      el(
-        "div",
-        { class: "native-frame briefing" },
-        place(el("div", { class: "panel" }), PANEL, PANEL, 38 * 16, 28 * 16),
-        textAt(message?.title || context.campaign.missionNames[run.missionId] || "", PANEL + 16, PANEL + 16, "Title"),
-        textAt(message?.subtitle ?? "", PANEL + 16, PANEL + 46),
-        place(el("div", { class: "inner-panel" }), PANEL + 16, PANEL + 64, 36 * 16, 6 * 16),
-        textAt(texts.get(BRIEFING_GROUP, Text.Objectives), PANEL + 32, PANEL + 72, "White"),
-        goals,
-        place(el("div", { class: "inner-panel" }), PANEL + 16, PANEL + 168, 33 * 16, 15 * 16),
-        place(body, TEXT_X, CLIP_TOP, TEXT_WIDTH + 16, CLIP_BOTTOM - CLIP_TOP),
-        scrollbar,
-        difficulty,
-        place(await imageButton(context, DIFFICULTY_UP, "+", () => adjustDifficulty(1)), DIFFICULTY_UP.x, DIFFICULTY_UP.y),
-        place(await imageButton(context, DIFFICULTY_DOWN, "-", () => adjustDifficulty(-1)), DIFFICULTY_DOWN.x, DIFFICULTY_DOWN.y),
-        textAt(texts.get(BRIEFING_GROUP, Text.ToTheCity), PANEL + 476, PANEL + 417),
-        place(await imageButton(context, START_ARROW, texts.get(BRIEFING_GROUP, Text.ToTheCity), begin), START_ARROW.x, START_ARROW.y),
-      ),
-    );
+    await drawBriefing(root, context, { run, info, hint: tutorialHint(run.missionId), accept: begin });
   },
 
   /** Stops the mission speech when the briefing is left. */
