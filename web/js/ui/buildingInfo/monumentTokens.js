@@ -98,6 +98,7 @@ export function monumentName(context, state, building) {
  * @property {{material: number, percent: number, materialTotal?: number}} [mausoleum] mausoleum report cells
  * @property {{material: number, percent: number, materialTotal?: number}} [sunTemple] sun temple report cells 11 to 13
  * @property {{material?: number, percent: number}} [caesareum] Caesareum report cells (the percent token reads them)
+ * @property {number} [tombPercent] royal tomb percent (native report cell royalTomb[5])
  * @property {number} [abuSimbelPercent] Abu Simbel percent (native report cell abuSimbel[3])
  */
 
@@ -144,6 +145,9 @@ export function monumentTokenValues(context, state, cells) {
     else if (type === Type.mausoleum) value = cells.mausoleum?.percent ?? 0;
     else if (type === Type.caesareum) value = cells.caesareum?.percent ?? 0;
     else if (type === Type.sunTemple) value = cells.sunTemple?.percent ?? 0;
+    else if (type === Type.smallTomb || type === Type.mediumTomb || type === Type.largeTomb || type === Type.grandTomb) {
+      value = cells.tombPercent ?? 0;
+    }
     else if (type === Type.smallObelisk || type === Type.largeObelisk) {
       value = state.buildings?.[cells.buildingId]?.pyramidWorkPhase ?? 0; // the obelisk progress of the window building
     } else if (type === Type.sphinx) value = Math.trunc(((state.city?.sphinxStage ?? 0) * COMPLETE) / SPHINX_STAGES);

@@ -23,7 +23,7 @@ const TOMB_CLASS = new Map([
 ]);
 
 /** Chamber count of each size class (native SmallRoyalTombChamberCount to GrandRoyalTombChamberCount). */
-const CHAMBER_COUNTS = Object.freeze([9, 10, 21, 31]);
+export const CHAMBER_COUNTS = Object.freeze([9, 10, 21, 31]);
 
 /** Special (last) part of each size class (native tombLastPart: the part whose tile stays ground). */
 const LAST_PART = Object.freeze([166, 10, 436, 31]);
@@ -81,7 +81,7 @@ export function royalTombClass(record) {
  * @param {number} chambers chamber count of the size class
  * @returns {boolean} true when idle
  */
-function tombIsIdle(state, id, chambers) {
+export function tombIsIdle(state, id, chambers) {
   const main = id - state.buildings[id].subtype;
   if ((state.buildings[main].royalTombStock ?? 0) > 0) return false;
   for (let index = 0; index < chambers; index++) {

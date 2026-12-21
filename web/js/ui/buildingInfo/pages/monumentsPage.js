@@ -25,6 +25,11 @@ import { obeliskBindings, obeliskPartNumber } from "../../../sim/obeliskWork.js"
 import { SPHINX_WORK_SPOT_COUNT as SPHINX_SPOTS } from "../../../sim/sphinxWork.js";
 import { penLine } from "../../advisors/advisorPage.js";
 import { sunTempleProgress } from "../../../sim/sunTempleProgress.js";
+import { CHAMBER_COUNTS, royalTombClass, tombIsIdle } from "../../../sim/royalTombImages.js";
+import { royalTombPercent } from "../../../sim/monumentCompletion.js";
+import { TombWorkerType, royalTombWorkerActive } from "../../../sim/royalTombWorkers.js";
+import { monumentResourcesComplete } from "../../../sim/missionEnd.js";
+import { updateKingdomAccess } from "../../../sim/kingdomAccess.js";
 import { SunTempleFlag, sunTempleHasFreeSpot, sunTempleWorkerCounts } from "../../../sim/sunTempleWorkers.js";
 
 /** Text entries of the monument text (Described, Text and the tower states). */
@@ -598,6 +603,11 @@ const SPHINX_HELP = 362;
 const OBELISK_HELP = 372;
 /** Map row stride of the native road-access index (x + 228 * y). */
 const MAP_STRIDE = 228;
+/** Native MonumentLineHeight: the gap below the lamps line of the tomb page. */
+const MONUMENT_LINE_HEIGHT = 24;
+/** The royal tomb types. */
+const ROYAL_TOMBS = new Set([BuildingType.SmallRoyalTomb, BuildingType.MediumRoyalTomb, BuildingType.LargeRoyalTomb,
+  BuildingType.GrandRoyalTomb]);
 /** Native MonumentRequirementsY: top of the sphinx work lines below the status text. */
 const REQUIREMENTS_Y = 80;
 /** Sphinx stages of the page (native SphinxStageFineCarving 7, SphinxStageFinishing 13, SphinxStageComplete 16). */
@@ -774,6 +784,140 @@ async function obeliskPage(context, view) {
   return nodes;
 }
 
+/** Royal tomb page texts, help and layout (native MonumentTextTomb*, help 478, TombLampsY, TombLampsAmountX). */
+const TOMB = Object.freeze({
+  help: 478, refused: 143, working: 144, complete: 145, ready: 146, lamps: 147, entranceBlocked: 148,
+  noArtisans: 105, artisansNotComing: 106, lampsY: 60, lampsAmountX: 60, lampsWidthPerBlock: 6,
+  unitGroup: 8, unitEntry: 10,
+});
+/** Serial number of a tomb that is kept for the Pharaoh (native serialNumber -1). */
+const TOMB_READY_SERIAL = -1;
+
+/**
+ * Report of the royal tomb page (native RoyalTombProgress cells 1, 2, 4, 5 and 6). The worker pass keeps the native
+ * use of the root part for the activity test while it reads the worker of each part, and stops at the first part
+ * without a worker.
+ * @param {Object} state city state with buildings and walkers
+ * @param {number} buildingId window building id
+ * @returns {{stonemasons: number, laborers: number, artisans: number, percent: number, lamps: number}} the report
+ */
+export function royalTombInfoReport(state, buildingId) {
+  const buildings = state.buildings;
+  const root = buildingId - (buildings[buildingId].subtype ?? 0);
+  const size = royalTombClass(buildings[buildingId]);
+  const count = CHAMBER_COUNTS[size];
+  const report = { stonemasons: 0, laborers: 0, artisans: 0, percent: royalTombPercent(buildings, buildingId, size), lamps: 0 };
+  for (let index = 0; index < count; index++) {
+    if (!royalTombWorkerActive(state, root)) continue;
+    const worker = buildings[root + index]?.monumentWorkerId ?? 0;
+    if (!worker) break;
+    const type = state.walkers[worker]?.type;
+    if (type === TombWorkerType.stoneMason) report.stonemasons++;
+    else if (type === TombWorkerType.laborer) report.laborers++;
+    else if (type === TombWorkerType.artisan) report.artisans++;
+  }
+  report.lamps = buildings[root].royalTombStock ?? 0;
+  return report;
+}
+
+/**
+ * Whether the tomb entrance is blocked (native MonumentMonumentBlocked): the citizen routing at the main part's road
+ * access is negative, or the main part has no entry distance and, after the kingdom access update, the window building
+ * has none either.
+ * @param {Object} state city state
+ * @param {number} mainId main part id
+ * @param {number} recheckId window building id
+ * @returns {boolean} true when blocked
+ */
+function monumentBlocked(state, mainId, recheckId) {
+  const main = state.buildings[mainId];
+  const routing = state.grids?.citizenRouting;
+  if ((routing?.[(main.roadAccessX ?? 0) + MAP_STRIDE * (main.roadAccessY ?? 0)] ?? 0) < 0) return true;
+  if ((main.distanceFromEntry ?? 0) === 0) {
+    updateKingdomAccess(state);
+    if ((state.buildings[recheckId].distanceFromEntry ?? 0) === 0) return true;
+  }
+  return false;
+}
+
+/**
+ * Status entry of the royal tomb page (native InfoMonumentsDrawRoyalTomb with MonumentTombWorkText).
+ * @param {Object} state city state
+ * @param {number} buildingId window building id
+ * @param {ReturnType<typeof royalTombInfoReport>} report the page report
+ * @returns {{entry: number, belowAmount: boolean}} the entry and whether it is drawn below the lamps line spacing
+ */
+export function royalTombStatus(state, buildingId, report) {
+  const buildings = state.buildings;
+  const mainId = buildingId - (buildings[buildingId].subtype ?? 0);
+  const main = buildings[mainId];
+  if (main.serialNumber === TOMB_READY_SERIAL) return { entry: TOMB.ready, belowAmount: true };
+  if (report.percent >= 100) return { entry: monumentResourcesComplete(state) ? TOMB.ready : TOMB.complete, belowAmount: true };
+  if (monumentBlocked(state, mainId, buildingId)) return { entry: TOMB.entranceBlocked, belowAmount: false };
+  const chambers = CHAMBER_COUNTS[royalTombClass(main)];
+  const chamberAt = (first, last) => {
+    for (let index = 0; index < chambers; index++) {
+      const stage = buildings[mainId + index]?.royalTombProgress ?? 0;
+      if (stage >= first && stage <= last) return true;
+    }
+    return false;
+  };
+  const built = (type) => builtCount(state, type) !== 0;
+  let entry = 0;
+  if (!built(Type.WorkCamp)) entry = TEXT.noWorkCamp;
+  else if (!isWorking(state, Type.WorkCamp) && report.laborers === 0) entry = TEXT.noPeasants;
+  if (entry === 0 && tombIsIdle(state, mainId, chambers)) entry = TOMB.refused;
+  if (entry === 0 && chamberAt(1, 1)) {
+    if (!built(Type.StonemasonsGuild)) entry = TEXT.noStonemasons;
+    else if (!isWorking(state, Type.StonemasonsGuild) && report.stonemasons === 0) entry = TEXT.stonemasonsNotComing;
+  }
+  if (entry === 0 && chamberAt(2, 3)) {
+    if (!built(Type.ArtisansGuild)) entry = TOMB.noArtisans;
+    else if (!isWorking(state, Type.ArtisansGuild) && report.artisans === 0) entry = TOMB.artisansNotComing;
+  }
+  return { entry: entry === 0 ? TOMB.working : entry, belowAmount: true };
+}
+
+/**
+ * Royal tomb page (native InfoMonumentsDrawRoyalTomb): the lamps line with its unit amount, the status text and,
+ * below 100 percent, the percent line.
+ * @param {object} context game context
+ * @param {object} view window view
+ * @returns {Promise<object[]>} nodes
+ */
+async function royalTombPage(context, view) {
+  const state = view.state ?? {};
+  view.helpId = TOMB.help;
+  const nodes = frameTitle(context, view.heightBlocks, MAUSOLEUM.group, MAUSOLEUM.title);
+  const record = state.buildings?.[view.buildingId];
+  if (!record) return nodes;
+  const report = royalTombInfoReport(state, view.buildingId);
+  const lampsLabel = gameText(context, MAUSOLEUM.group, TOMB.lamps);
+  const lampsWidth = WIDTH_BLOCKS * TOMB.lampsWidthPerBlock;
+  nodes.push(multiline(MAUSOLEUM.textX, TOMB.lampsY, lampsWidth, [lampsLabel]));
+  const labelPen = await context.fonts.penAdvance(lampsLabel, GameFont.Black);
+  nodes.push(...await penLine(context, TOMB.lampsAmountX + labelPen, TOMB.lampsY, [{
+    amount: { value: report.lamps, word: (plural) => gameText(context, TOMB.unitGroup, TOMB.unitEntry + (plural ? 1 : 0)) },
+  }], "Black"));
+  const lampsHeight = await wrappedHeight(context, lampsLabel, lampsWidth);
+  const y = MAUSOLEUM.textY + lampsHeight + MONUMENT_LINE_HEIGHT;
+  const { entry, belowAmount } = royalTombStatus(state, view.buildingId, report);
+  const status = gameText(context, MAUSOLEUM.group, entry);
+  const statusWidth = WIDTH_BLOCKS * STATUS_WIDTH_PER_BLOCK;
+  nodes.push(multiline(MAUSOLEUM.textX, belowAmount ? y + lampsHeight : y, statusWidth, [status]));
+  if (entry === TOMB.ready && record && state.buildings[view.buildingId - (record.subtype ?? 0)].serialNumber === TOMB_READY_SERIAL) {
+    return nodes;
+  }
+  if (report.percent >= 100) return nodes;
+  const linesY = y + MONUMENT_LINE_HEIGHT + lampsHeight + await wrappedHeight(context, status, statusWidth);
+  const values = monumentTokenValues(context, state, {
+    buildingId: view.buildingId, buildingType: record.buildingType, resources: { first: 0, second: 0 }, tombPercent: report.percent,
+  });
+  nodes.push(multiline(MAUSOLEUM.textX, linesY, WIDTH_BLOCKS * BLOCK - REQUIREMENT_MARGIN,
+    [expandMonumentText(context, MAUSOLEUM.percentComplete, values)]));
+  return nodes;
+}
+
 /**
  * Monuments page entry point: dispatches on the building type like the native monuments draws.
  * @param {object} context game context
@@ -787,6 +931,7 @@ export async function monumentsPage(context, view) {
   if (type === BuildingType.Mausoleum) return mausoleumPage(context, view);
   if (type === BuildingType.Sphinx) return sphinxPage(context, view);
   if (type === BuildingType.SunTemple) return sunTemplePage(context, view);
+  if (ROYAL_TOMBS.has(type)) return royalTombPage(context, view);
   if (type === BuildingType.SmallObelisk || type === BuildingType.LargeObelisk) return obeliskPage(context, view);
   if (type === BuildingType.AbuSimbel || type === BuildingType.Caesareum) return seededMonumentPage(context, view);
   if (isWharfType(type)) return wharfPage(context, view);
