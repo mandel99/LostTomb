@@ -10,7 +10,7 @@
  */
 import { BuildingType } from "./buildMenu.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
-import { refreshCitizenRouting } from "./routingGrids.js";
+import { refreshCitizenRoutingOfGrid } from "./routingGrids.js";
 import { WalkerDirection } from "./walkers.js";
 import { finishConstruction } from "./undoArming.js";
 
@@ -234,7 +234,7 @@ export function placeWaterBridge(grids, state, type, x, y, models) {
   for (let i = 0, tile = span.start; i < count; i++, tile += span.tileStep) tiles.push(tile);
   const xs = tiles.map((t) => t % MAP_SIDE);
   const ys = tiles.map((t) => Math.floor(t / MAP_SIDE));
-  refreshCitizenRouting(state, Math.min(...xs) - 1, Math.min(...ys) - 1, Math.max(...xs) + 1, Math.max(...ys) + 1);
+  refreshCitizenRoutingOfGrid(state, Math.min(...xs) - 1, Math.min(...ys) - 1, Math.max(...xs) + 1, Math.max(...ys) + 1);
   state.city.treasury -= cost;
   state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
   // Native GameUndoFinishBuild after the commit: the bridge can be undone for 500 ticks.

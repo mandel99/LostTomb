@@ -74,7 +74,10 @@ test("a floodplain farm harvests only while the flood is imminent and doubles un
 });
 
 test("updateFarms sends a cart with the loads of a floodplain farm with road access on day 7 while the flood is imminent", () => {
-  const state = makeState({ hasRoadAccess: 1 }, { farmHooks: { growthPercentage: () => 2, isOnFloodplain: () => true } });
+  const state = makeState({ x: 10, y: 10 }, { farmHooks: { growthPercentage: () => 2, isOnFloodplain: () => true } });
+  /* A road tile beside the farm gives the road access that the walker generation checks live (flag 64 is the road). */
+  state.grids = { terrain: new Uint32Array(228 * 228), footprint: new Uint8Array(228 * 228) };
+  for (let tile = 0; tile < 228 * 228; tile += 1) if (tile % 228 === 9) state.grids.terrain[tile] = 64;
   state.walkers = [undefined, ...Array.from({ length: 4 }, () => ({ state: 0 }))];
   state.day = 7;
   state.flood.state = 1;

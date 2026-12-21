@@ -6,17 +6,21 @@
  * Arrived, LeaveForHerd, CommonAction, Flee, Update), game/walker/AnimalChoices.c (AnimalFindCandidate, the spot
  * search), game/platform/WindowsSimulation.c (herdShortOffsets, walkerCorpseOffsets).
  *
- * Not ported yet: the animal count of the player (state.walkerHooks.countAnimal), the melee and react hooks (the
- * predator reaction), the die sound, the occupied-tile check of the spot search (the reachability check is
- * state.walkerHooks.animalCanTravel, true when absent), and the herd formations (the herd destination is read from
- * state.formations[herdTargetId] when the city keeps it). A flee moves twice per tick, a stand-in for the doubled
- * speed schedule.
+ * The herd formation (spawn and roaming of the herd) is in sim/herdUpdate.js, the reaction to danger in
+ * sim/animalReact.js. Not ported: the animal count of the player (state.walkerHooks.countAnimal), the melee hook
+ * and the die sound; predator and amphibious animals use another spot rule (not ported).
  */
 import { BuildingState } from "../cityState.js";
+import { reactHerdAnimal } from "../animalReact.js";
 import { BuildingType } from "../buildMenu.js";
-import { WalkerDirection } from "../walkers.js";
+import { WalkerDirection, removeHeldRoute } from "../walkers.js";
 import { buildingOf } from "../storage.js";
-import { setDead, setImage, imageFacing, routeStep } from "./common.js";
+import { gridOffsetOf } from "../migration.js";
+import { animalCanTravel, landReachable, ReachRule } from "../routeSearch.js";
+import { ensureTileChain } from "../tileChain.js";
+import { animalTerrainAllowed, predatorRule } from "../animalTerrain.js";
+import { setDead, setImage, imageFacing, moveWalker } from "./common.js";
+import { corpseWaitTick } from "../military/combat.js";
 
 /** Walker type ids of the herd animals (game/walker/WalkerTypeIds.h). */
 export const HerdType = Object.freeze({ ostrich: 69, antelope: 70 });
@@ -46,10 +50,10 @@ export const HERD_IMAGES = Object.freeze({
   [HerdType.antelope]: Object.freeze({ walk: 607, death: 608, attack: 609, grazeA: 610, grazeB: 611, run: 612 }),
 });
 
-/** Spot offsets around a herd or a tile, sixteen per search (native herdShortOffsets). */
+/** Spot offsets around a herd point, sixteen per search (native animalSpots, the herd layout rows). */
 export const ANIMAL_SPOT_OFFSETS = Object.freeze([
-  [0, 0], [0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1],
-  [-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 0],
+  [0, 0], [2, 1], [-1, -1], [1, 1], [1, 0], [-1, 1], [3, 1], [-2, -1],
+  [0, 2], [-4, 0], [-1, 3], [0, 3], [1, 4], [4, 0], [2, 3], [-3, 2],
 ]);
 
 /** Death frames of a corpse indexed by the wait ticks halved (native walkerCorpseOffsets, first entries). */
@@ -65,23 +69,61 @@ const KILLED_LIMIT = 500;
 /** Building type of the hunting lodge that an animal keeps a link to (native HuntingLodge check). */
 const LODGE_LINK = BuildingType.HuntingLodge;
 
+/** Terrain usage of the animals (native TerrainUsageAnimal). */
+export const TERRAIN_USAGE_ANIMAL = 5;
+
 /**
- * Finds a spot near a point that an animal can reach and that no other walker holds (native AnimalFindCandidate).
- * @param {Object} state city state (optional walkerHooks.animalCanTravel and occupied)
+ * Moves an animal for one tick at its type speed times a factor (native Move). A lost animal stays alive; its action
+ * decides what follows.
+ * @param {Object} state city state with grids and figureSpeeds
+ * @param {Object} walker animal walker record, updated in place
+ * @param {number} factor speed factor (1, or 2 while fleeing)
+ * @returns {number} the walker direction after the move
+ */
+export function moveAnimal(state, walker, factor) {
+  return moveWalker(state, walker, factor, true);
+}
+
+/**
+ * Gives up the route of an animal (native RemoveRoute).
+ * @param {Object} walker animal walker record
+ * @returns {void}
+ */
+function removeRoute(walker) {
+  removeHeldRoute(walker);
+  walker.destinationGridOffset = 0;
+}
+
+/**
+ * Finds a spot near a point that an animal can reach and that no other walker holds (native AnimalFindCandidate for the
+ * herd animals, kind 1: not amphibious, so the land reachability fill decides). The spot also has to pass the prey
+ * terrain rule of the scenario.
+ * @param {Object} state city state with grids
  * @param {number} x centre column
  * @param {number} y centre row
  * @param {number} index first offset index to try (0 to 15)
  * @param {number} fromX walker column
  * @param {number} fromY walker row
+ * @param {number} [kind] 1 for the herd animals (prey rules), 0 for the predators (predator rules; the swimming ones may also
+ *   reach by open terrain)
  * @returns {number} the offset index of the spot, or -1 when none of the sixteen is free
  */
-export function findAnimalSpot(state, x, y, index, fromX, fromY) {
-  const canTravel = state.walkerHooks?.animalCanTravel ?? (() => true);
+export function findAnimalSpot(state, x, y, index, fromX, fromY, kind = 1) {
+  const grids = state.grids;
+  if (!grids?.terrain) return -1;
+  const origin = state.mapOrigin ?? state.gridStart ?? 0;
+  const heads = ensureTileChain(state)?.gridHeads;
+  const from = gridOffsetOf(fromX, fromY, origin);
+  const amphibious = kind === 0 && predatorRule(state)?.amphibious === 1;
   let next = index & 15;
   for (let n = 0; n < ANIMAL_SPOT_OFFSETS.length; n += 1) {
     const dx = x + ANIMAL_SPOT_OFFSETS[next][0];
     const dy = y + ANIMAL_SPOT_OFFSETS[next][1];
-    if (canTravel(state, fromX, fromY, dx, dy)) return next;
+    const tile = gridOffsetOf(dx, dy, origin);
+    const reachable = amphibious
+      ? landReachable(grids, from, tile, ReachRule.openTerrain, state) || landReachable(grids, from, tile, ReachRule.extended, state)
+      : animalCanTravel(grids, from, tile, state);
+    if (reachable && (!heads || heads[tile] === 0) && animalTerrainAllowed(state, grids.terrain[tile], kind)) return next;
     next = (next + 1) & 15;
   }
   return -1;
@@ -115,6 +157,7 @@ function waitFromRandom(state, walker) {
 function begin(state, walker) {
   state.walkerHooks?.countAnimal?.(state, walker);
   
+  walker.terrainUsage = TERRAIN_USAGE_ANIMAL;
   walker.useCrossCountry = 0;
   walker.isGhost = 0;
   walker.frameTick += 1;
@@ -161,7 +204,7 @@ function arrived(state, walker) {
  * @returns {boolean} true when the animal set out
  */
 function leaveForHerd(state, walker) {
-  const formation = state.formations?.[walker.herdTargetId];
+  const formation = state.formations?.[walker.formationIndex];
   if (!formation) return false;
   const x = formation.destinationX;
   const y = formation.destinationY;
@@ -205,7 +248,7 @@ function commonAction(state, walker, due, ostrich) {
       break;
     case DYING:
       walker.framesPerImage = 8;
-      walker.waitTicks += 1;
+      corpseWaitTick(state, walker);
       break;
     case AnimalAction.idle:
       chooseGrazing(state, walker);
@@ -213,9 +256,9 @@ function commonAction(state, walker, due, ostrich) {
     case AnimalAction.moving:
     case AnimalAction.movingAlt:
       walker.framesPerImage = 12;
-      routeStep(state, walker);
+      moveAnimal(state, walker, 1);
       if (walker.direction === WalkerDirection.reroute) {
-        walker.destinationGridOffset = 0;
+        removeRoute(walker);
         if (ostrich) walker.direction = walker.previousDirection;
       } else if (walker.direction === WalkerDirection.lost) {
         stopLost(walker);
@@ -224,7 +267,7 @@ function commonAction(state, walker, due, ostrich) {
         arrived(state, walker);
         if (!ostrich) break;
       }
-      if (due) state.walkerHooks?.react?.(state, walker);
+      if (due) (state.walkerHooks?.react ?? reactHerdAnimal)(state, walker);
       break;
     case AnimalAction.killed:
       if (walker.waitTicks === 0) state.walkerHooks?.dieSound?.(state, walker);
@@ -234,13 +277,13 @@ function commonAction(state, walker, due, ostrich) {
     case AnimalAction.alert:
     case AnimalAction.alertAlt:
       walker.framesPerImage = 1;
-      state.walkerHooks?.react?.(state, walker);
+      (state.walkerHooks?.react ?? reactHerdAnimal)(state, walker);
       break;
     case AnimalAction.resting:
       walker.framesPerImage = 8;
       walker.waitTicks = Math.max(0, walker.waitTicks - 1);
       if (walker.waitTicks <= 0 && due && leaveForHerd(state, walker)) return true;
-      if (due) state.walkerHooks?.react?.(state, walker);
+      if (due) (state.walkerHooks?.react ?? reactHerdAnimal)(state, walker);
       break;
     case AnimalAction.grazingAlt:
       walker.framesPerImage = 8;
@@ -251,7 +294,7 @@ function commonAction(state, walker, due, ostrich) {
           return true;
         }
       } else if (due) {
-        state.walkerHooks?.react?.(state, walker);
+        (state.walkerHooks?.react ?? reactHerdAnimal)(state, walker);
       }
       break;
     case AnimalAction.hidden:
@@ -282,10 +325,9 @@ function flee(state, walker, ostrich) {
   walker.framesPerImage = ostrich ? 12 : 8;
   walker.frameTick += 1;
   if (walker.frameTick >= 12) walker.frameTick = 0;
-  routeStep(state, walker);
-  routeStep(state, walker);
+  moveAnimal(state, walker, 2);
   if (walker.direction === WalkerDirection.reroute) {
-    walker.destinationGridOffset = 0;
+    removeRoute(walker);
     if (ostrich) {
       walker.direction = walker.previousDirection;
       walker.actionState = AnimalAction.alert;

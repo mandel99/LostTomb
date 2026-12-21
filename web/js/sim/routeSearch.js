@@ -253,9 +253,10 @@ function pickCheapest(head, tail, best) {
  * @param {number} start grid index of the start tile
  * @param {number} destination grid index of the destination tile
  * @param {{gridHeads: Int16Array, walkers: Array<Object>} | null} chain walker tile chain
+ * @param {number} [limit] step limit of the fill (default: the attack limit)
  * @returns {boolean} true when the destination got a distance
  */
-function fillWeighted(costGrid, start, destination, chain) {
+function fillWeighted(costGrid, start, destination, chain, limit = WEIGHTED_STEP_LIMIT) {
   distance.fill(0);
   distance[start] = 1;
   queue[0] = start;
@@ -268,7 +269,7 @@ function fillWeighted(costGrid, start, destination, chain) {
     const tile = queue[pick];
     if (pick !== head) queue[pick] = queue[head];
     steps += 1;
-    if (tile === destination || steps > WEIGHTED_STEP_LIMIT) break;
+    if (tile === destination || steps > limit) break;
     const next = distance[tile] + 1;
     for (let k = 0; k < FILL_FACINGS.length; k += 1) {
       const cell = tile + FACING_DELTA[FILL_FACINGS[k]];
@@ -284,6 +285,52 @@ function fillWeighted(costGrid, start, destination, chain) {
     if (head > RING_LAST) head = 0;
   } while (head !== tail);
   return distance[destination] !== 0;
+}
+
+/**
+ * Tells whether an animal can walk from one tile to another (native MapRoutingAnimalCanTravel over the citizen grid).
+ * @param {Object} grids city grids with citizenRouting
+ * @param {number} start grid index of the start tile
+ * @param {number} destination grid index of the destination tile
+ * @param {Object | null} [state] city state for the fighting test of the walker tile chain
+ * @returns {boolean} true when the destination is reachable
+ */
+export function animalCanTravel(grids, start, destination, state = null) {
+  if (!grids?.citizenRouting) return false;
+  const chain = (state ? ensureTileChain(state) : null) ?? grids.tileChain ?? null;
+  return fillAnimal(grids.citizenRouting, start, destination, chain);
+}
+
+/**
+ * Whether a destination is reachable under one cost rule (native MapReachableLandOpenTerrain and
+ * MapReachableLandExtended, the land searches of the amphibious animals).
+ * @param {Object} grids city grids with terrain, buildingIds and citizenRouting
+ * @param {number} start grid index of the start tile
+ * @param {number} destination grid index of the destination tile
+ * @param {number} rule ReachRule of the fill
+ * @param {Object | null} [state] city state for the fighting test of the walker tile chain
+ * @returns {boolean} true when the destination got a distance
+ */
+export function landReachable(grids, start, destination, rule, state = null) {
+  if (!grids?.citizenRouting || !grids.terrain) return false;
+  const chain = (state ? ensureTileChain(state) : null) ?? grids.tileChain ?? null;
+  return fillDistances(grids, grids.citizenRouting, rule, start, destination, chain);
+}
+
+/**
+ * Fills the weighted distances from a tile with a step limit and no destination (native MapRoutingWeightedDistances
+ * called with a destination outside the map, as FormationEnemyMoveTo does). The result is the shared distance grid.
+ * @param {Object} grids city grids with noncitizenRouting
+ * @param {number} start grid index of the start tile
+ * @param {number} limit step limit of the fill
+ * @param {Object | null} [state] city state for the fighting test of the walker tile chain
+ * @returns {Int32Array | null} the distance grid (0 where not reached), or null without the routing grid
+ */
+export function weightedDistancesFrom(grids, start, limit, state = null) {
+  if (!grids?.noncitizenRouting) return null;
+  const chain = (state ? ensureTileChain(state) : null) ?? grids.tileChain ?? null;
+  fillWeighted(grids.noncitizenRouting, start, -1, chain, limit);
+  return distance;
 }
 
 /**

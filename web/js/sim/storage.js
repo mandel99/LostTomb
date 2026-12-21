@@ -22,6 +22,7 @@ import { BuildingType } from "./buildMenu.js";
 import { scaleValueToPercent } from "./percentage.js";
 import { groupRuntimeId } from "./buildingImages.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
+import { determineAvailable, supplyFromState } from "./resourceSupply.js";
 
 /** Resource id of gold, which no storage yard takes (StorageDeliveryDestination). */
 export const GOLD_RESOURCE = 21;
@@ -47,6 +48,63 @@ const WITHDRAW_CURSOR_FIRST = 1;
 const WITHDRAW_CURSOR_END = 4000;
 /** Share of the laborers a root needs before its bays accept goods, in percent. */
 const FULL_STAFF = 100;
+
+/** Storage slots of the city (BuildingStorageCount). */
+const STORAGE_SLOT_COUNT = 200;
+/** Storage policy that refuses goods (StorageOrderRefuse). */
+const STORAGE_POLICY_REFUSE = 1;
+/** Accept and get limit a new granary or yard starts with. */
+const STORAGE_DEFAULT_LIMIT = 3200;
+/** Resource count of a storage record. */
+const STORAGE_RESOURCE_COUNT = 36;
+/** First and last food resource ids (Grain to GameMeat). */
+const STORAGE_FOOD_FIRST = 1;
+const STORAGE_FOOD_LAST = 8;
+
+/**
+ * Allocates the storage record of a new bazaar, granary or storage yard (ConstructionStorageAllocate): the first free
+ * slot from 1, cleared and marked in use for the building. A bazaar accepts every listed food; a granary refuses all
+ * but accepts the listed foods with limits of the default amount; a storage yard accepts every listed goods except the
+ * foods. The available resource lists are rebuilt first (CityResourceDetermineAvailable).
+ * @param {Object} state city state with storages, buildings, city and the empire supply
+ * @param {number} buildingId id of the building that owns the storage
+ * @returns {number} the slot, or 0 when every slot is in use or the state holds no storage table
+ */
+export function allocateStorageRecord(state, buildingId) {
+  if (!state.storages) return 0;
+  state.city.resourceKnown ??= [];
+  state.city.foodKnown ??= [];
+  const available = determineAvailable(supplyFromState(state), state.city);
+  let slot = 1;
+  while (slot < STORAGE_SLOT_COUNT && state.storages[slot]?.inUse) slot += 1;
+  if (slot >= STORAGE_SLOT_COUNT) return 0;
+  const record = {
+    id: slot, buildingId, inUse: 1, emptyAll: 0,
+    resourceState: new Array(STORAGE_RESOURCE_COUNT).fill(0),
+    acceptAmount: new Array(STORAGE_RESOURCE_COUNT).fill(0),
+    getAmount: new Array(STORAGE_RESOURCE_COUNT).fill(0),
+  };
+  state.storages[slot] = record;
+  const kind = state.buildings[buildingId].buildingType;
+  if (kind === BuildingType.Bazaar || kind === BuildingType.BazaarUp) {
+    for (const resource of available.resources) {
+      if (resource >= STORAGE_FOOD_FIRST && resource <= STORAGE_FOOD_LAST) record.resourceState[resource] = STORAGE_POLICY_ACCEPT;
+    }
+    return slot;
+  }
+  if (kind !== BuildingType.Granary && kind !== BuildingType.StorageYard) return slot;
+  record.resourceState.fill(STORAGE_POLICY_REFUSE);
+  record.acceptAmount.fill(STORAGE_DEFAULT_LIMIT);
+  record.getAmount.fill(STORAGE_DEFAULT_LIMIT);
+  if (kind === BuildingType.Granary) {
+    for (const resource of available.foods) record.resourceState[resource] = STORAGE_POLICY_ACCEPT;
+  } else {
+    for (const resource of available.resources) {
+      if (resource < STORAGE_FOOD_FIRST || resource > STORAGE_FOOD_LAST) record.resourceState[resource] = STORAGE_POLICY_ACCEPT;
+    }
+  }
+  return slot;
+}
 
 /**
  * Returns the building record with the given id, or null when the id is 0 or out of range.

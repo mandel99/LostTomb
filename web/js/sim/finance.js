@@ -122,6 +122,23 @@ function computeCoverage(city) {
   return PERCENTAGE_SCALE_OK;
 }
 
+/** Highest tax rate in percent (FinanceAdvisorChangeTax). */
+export const TAX_RATE_MAX = 25;
+
+/**
+ * Changes the tax rate by one step and estimates the taxes again (FinanceAdvisorChangeTax); the native then updates the
+ * finance totals and the tribute, which the web simulation derives each month.
+ * @param {Object} state city state
+ * @param {number} step 1 raises the rate, -1 lowers it
+ * @returns {number} the new tax rate
+ */
+export function changeTaxRate(state, step) {
+  const city = state.city;
+  city.taxRate = Math.min(TAX_RATE_MAX, Math.max(0, (city.taxRate | 0) + step));
+  estimateTaxes(state);
+  return city.taxRate;
+}
+
 /**
  * Estimates the taxes of the year and the forecast (CityTaxesEstimate): the collectable taxes of the houses,
  * the year-to-date collection, and the forecast for the remaining months of the year.

@@ -19,7 +19,7 @@ import { runSentimentStep } from "./sentiment.js";
 import { stepWaterLifts as runWaterLiftsStep } from "./waterLifts.js";
 import { runHealthStep } from "./health.js";
 import { runFoodStep, runGranarySupplyStep, runHouseFoodStep } from "./food.js";
-import { updateWalkers, registerWalkerUpdate, setRouteArrivalHook, setTerrainCheckHook } from "./walkers.js";
+import { updateWalkers, registerWalkerUpdate, setRouteArrivalHook, setTerrainCheckHook, setMoveContactHook, setGenericCombatHook } from "./walkers.js";
 import { checkNextTerrain } from "./walkerRouteSlots.js";
 import * as migration from "./migration.js";
 import { CARGO_WALKER_UPDATES } from "./cargoWalkers.js";
@@ -30,6 +30,10 @@ import { WALKER_UPDATES as BIRD_UPDATES } from "./walkerTypes/birds.js";
 import { WALKER_UPDATES as FROG_UPDATES } from "./walkerTypes/frogs.js";
 import { WALKER_UPDATES as PLAGUE_CITIZEN_UPDATES } from "./walkerTypes/plagueCitizen.js";
 import { WALKER_UPDATES as HUNTER_UPDATES } from "./walkerTypes/hunters.js";
+import "./walkerTypes/hunterSpear.js";
+import { WALKER_UPDATES as PREDATOR_UPDATES } from "./walkerTypes/predators.js";
+import { moveContact } from "./military/contact.js";
+import { meleeTick, corpseWaitTick } from "./military/combat.js";
 import { WALKER_UPDATES as FISHING_BOAT_UPDATES } from "./walkerTypes/fishingBoats.js";
 import { WALKER_UPDATES as TRADER_UPDATES } from "./walkerTypes/traders.js";
 import { WALKER_UPDATES as TRADE_SHIP_UPDATES } from "./walkerTypes/tradeShips.js";
@@ -42,6 +46,7 @@ import { stepPyramidPreparation } from "./pyramidPrep.js";
 import { rebuildDestinationCounters } from "./destinationCounters.js";
 import { sortMessages } from "./cityMessages.js";
 import "./monumentWorkers.js"; /* registers the guild spawns of the walker generation */
+import "./workCamp.js"; /* registers the work camp spawn of the walker generation */
 import { checkMonumentCompletion } from "./monumentCompletion.js";
 import { animateMonumentGroups } from "./monumentAnimation.js";
 import { createCrtRandom } from "./random.js";
@@ -74,6 +79,7 @@ import {
 import { runInvasionEvents } from "./military/invasionLaunch.js";
 import { stepDebtBailout as runDebtBailout, stepDebtPenalty, payYearlyTribute } from "./debtSteps.js";
 import { legionUpdate, stepEnemyCompanies } from "./military/armyUpdate.js";
+import { updateHerds } from "./herdUpdate.js";
 import { setEnemiesFleeing } from "./military/enemyFlee.js";
 import { WALKER_UPDATES as SOLDIER_UPDATES } from "./military/soldiers.js";
 import { ENEMY_SOLDIER_UPDATES } from "./military/enemySoldiers.js";
@@ -105,6 +111,9 @@ for (const [type, update] of Object.entries(ENEMY_SOLDIER_UPDATES)) registerWalk
 for (const [type, update] of Object.entries(FROG_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(PLAGUE_CITIZEN_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(HUNTER_UPDATES)) registerWalkerUpdate(Number(type), update);
+for (const [type, update] of Object.entries(PREDATOR_UPDATES)) registerWalkerUpdate(Number(type), update);
+setMoveContactHook(moveContact);
+setGenericCombatHook((state, walker) => (walker.actionState === 5 ? meleeTick(state, walker) : corpseWaitTick(state, walker)));
 for (const [type, update] of Object.entries(FISHING_BOAT_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(TRADER_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(TRADE_SHIP_UPDATES)) registerWalkerUpdate(Number(type), update);
@@ -230,6 +239,7 @@ export function stepArmies(state, second) {
   stepSoldierStrengthTicks(state);
   setEnemiesFleeing(state);
   stepEnemyCompanies(state);
+  updateHerds(state);
 }
 /**
  * Recruit type of each legion at a fort (GenRecruitType, WalkerGenerationLive case Fort; recruitment.js). The soldier

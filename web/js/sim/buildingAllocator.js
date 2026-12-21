@@ -196,6 +196,8 @@ const RECORD_KIND_FIELDS = Object.freeze(new Map([
   [BuildingType.Zoo, { resourceId: ResourceId.ResourceNone, subtype: WorkshopInput.GameMeat, secondary: WorkshopInput.Straw }],
 ]));
 
+/** Stock words of a granary record (granary resource stock, the first word is the free space). */
+const GRANARY_STOCK_WORDS = 36;
 /** Free space a new granary record starts with (native 3200). */
 const GRANARY_FREE_SPACE = 3200;
 /** Building types whose assigned walker count starts at zero (native list of BuildingAllocate; floodplain farms too). */
@@ -288,7 +290,7 @@ export function allocateBuildingRecord(state, owner, kind, x, y, contiguous = 0,
   if (fields?.subtype !== undefined) record.subtype = fields.subtype;
   if (fields?.secondary !== undefined) record.secondaryResourceModel = fields.secondary;
   if (fields?.repairQueue) enqueueRepair(state, id);
-  if (kind === BuildingType.Granary || kind === BuildingType.GranaryUp) record.granaryFreeSpace = GRANARY_FREE_SPACE;
+  if (kind === BuildingType.Granary || kind === BuildingType.GranaryUp) (record.granaryResourceStored ??= new Array(GRANARY_STOCK_WORDS).fill(0))[0] = GRANARY_FREE_SPACE;
   const cell = mapTileGridIndex(x, y, state.gridStart);
   record.x = x;
   record.y = y;

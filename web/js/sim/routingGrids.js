@@ -14,7 +14,7 @@
  * this file too. The water routing grid is floodDepth.js.
  * The water-lift cost uses the building orientation as stored by the web port.
  */
-import { MAP_SIDE } from "../render/cityGeometry.js";
+import { MAP_SIDE, mapTileOfGrid } from "../render/cityGeometry.js";
 import { BuildingType } from "./buildMenu.js";
 import { buildFloodDepth } from "./floodDepth.js";
 
@@ -367,4 +367,22 @@ export function ensureRoutingGrids(state) {
 export function refreshCitizenRouting(state, x1, y1, x2, y2, updateLinks = 0) {
   if (state.grids?.citizenRouting) updateCitizenRect(state, x1, y1, x2, y2, updateLinks);
   if (state.grids?.noncitizenRouting) updateNoncitizenRect(state, x1, y1, x2, y2);
+}
+
+/**
+ * Refreshes the routing grids over a rectangle given in grid tiles (the columns and rows the construction code and the
+ * map view use). The native rectangle refresh takes map tiles, which start at the scenario's first tile (gridStart), so
+ * the corners are shifted into map tiles first; building records already hold map tiles and use refreshCitizenRouting.
+ * @param {Object} state city state with gridStart
+ * @param {number} x1 left grid column
+ * @param {number} y1 top grid row
+ * @param {number} x2 right grid column
+ * @param {number} y2 bottom grid row
+ * @param {number} [updateLinks=0] the native updateLinks flag
+ * @returns {void}
+ */
+export function refreshCitizenRoutingOfGrid(state, x1, y1, x2, y2, updateLinks = 0) {
+  const first = mapTileOfGrid(x1, y1, state.gridStart ?? 0);
+  const last = mapTileOfGrid(x2, y2, state.gridStart ?? 0);
+  refreshCitizenRouting(state, first.x, first.y, last.x, last.y, updateLinks);
 }

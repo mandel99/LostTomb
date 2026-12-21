@@ -45,7 +45,7 @@ test("brickworks, shipwright and granary take their special starting fields", ()
   const yard = allocateBuildingRecord(state, 0, BuildingType.Shipwright, 9, 9);
   assert.equal(state.buildings[yard].repairQueueId, 1);
   const granary = state.buildings[allocateBuildingRecord(state, 0, BuildingType.Granary, 20, 20)];
-  assert.equal(granary.granaryFreeSpace, 3200);
+  assert.equal(granary.granaryResourceStored[0], 3200);
 });
 
 test("the allocator skips an armed undo id and a full table posts the data-limit warning", () => {

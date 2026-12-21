@@ -318,3 +318,19 @@ export function scanNeighborContacts(state, walker) {
     contactChain(state, id, heads[walker.gridOffset + ADJACENT_GRID_OFFSETS[step]] ?? 0);
   }
 }
+
+/** Walker types of ships, which start no contact when they move (native WalkerMoveToNextTile). */
+const SHIP_TYPES = new Set([77, 78, 92, 93, 100, 101]);
+
+/**
+ * Starts the contact of a walker that stepped onto a tile (native WalkerMoveToNextTile: WalkerContactChain on the walkers of
+ * the new tile; ships start none).
+ * @param {Object} state city state with grids.walkerIds
+ * @param {Object} walker the walker that moved
+ * @returns {void}
+ */
+export function moveContact(state, walker) {
+  const heads = state.grids?.walkerIds;
+  if (!heads || SHIP_TYPES.has(walker.type) || !walker.id) return;
+  contactChain(state, walker.id, heads[walker.gridOffset] ?? 0);
+}

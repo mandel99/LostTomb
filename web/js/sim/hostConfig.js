@@ -9,6 +9,7 @@
  * Not ported yet, so the host supplies neutral values: floodplain farms, temple upgrades, plague and disease rolls,
  * the temple wage bonus and the monument completion hook.
  */
+import { findRoadAccess } from "./walkerSpawn.js";
 import { createCriminalConfig } from "./criminalConfig.js";
 import { createRandomGenerator } from "./random.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
@@ -16,6 +17,7 @@ import { BuildingState } from "./cityState.js";
 import { decodeFormations } from "./military/formations.js";
 import { createSoldierCombatHooks } from "./military/combat.js";
 import { createProjectileHooks, PROJECTILE_IMAGE_GROUPS } from "./military/projectiles.js";
+import { HUNTER_ARROW_GROUP } from "./walkerTypes/hunterSpear.js";
 import { createPlayerSoldierHooks } from "./military/playerSoldierCombat.js";
 import { enemySoldierTick } from "./military/soldierTick.js";
 import {
@@ -350,8 +352,16 @@ function foodConfigOf(state, { laborersByType, houseModels, granaryRoadAccess, r
     secondRatioPrice: ratioPrices.second,
     /** Consumption rate in percent of the population (CityFoodConsumptionRate; the Osiris upgrade is not ported). */
     consumptionRate: (st) => (templeTypeIs(st, BuildingType.TempleComplexBast) ? FOOD_RATE_BAST : FOOD_RATE_BASE),
-    /** Granary road access at a tile, from the saved flags of the granaries (snapshot taken at attach time). */
-    roadAccessGranary: (st, x, y) => granaryRoadAccess.get(`${x},${y}`) === true,
+    /** Granary road access at a tile (MapHasRoadAccessGranary): the ring search of the granary when the grids exist,
+        else the saved flags of the granaries (snapshot taken at attach time). */
+    roadAccessGranary: (st, x, y) => {
+      if (st.grids?.terrain) {
+        const granary = st.buildings.find((record) => record && record.state === BuildingState.InUse && record.x === x && record.y === y &&
+          (record.buildingType === BuildingType.Granary || record.buildingType === BuildingType.GranaryUp));
+        if (granary) return findRoadAccess(st.grids, granary, st.mapOrigin ?? 0, st) !== null;
+      }
+      return granaryRoadAccess.get(`${x},${y}`) === true;
+    },
     laborersOf: (type) => laborersByType.get(type) ?? 0,
     houseModels,
     foodResources: FOOD_RESOURCES,
@@ -401,7 +411,7 @@ export function imageGroupBasesOf(groupBase) {
   const groups = new Set([
     ...Object.values(SoldierImageGroup.walk), ...Object.values(SoldierImageGroup.alternateWalk),
     StandardBearerImageGroup.flag, StandardBearerImageGroup.pole, ...ENEMY_SOLDIER_IMAGE_GROUPS, ...SPEAR_IMAGE_GROUPS,
-    ...PROJECTILE_IMAGE_GROUPS, ...SHIP_IMAGE_GROUPS,
+    ...PROJECTILE_IMAGE_GROUPS, ...SHIP_IMAGE_GROUPS, HUNTER_ARROW_GROUP,
   ]);
   const bases = {};
   for (const group of groups) {
@@ -439,6 +449,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
     buildingModel.buildings.filter((row) => row.typeId !== null)
       .map((row) => [row.typeId, row.fields[BUILDING_MODEL_LABORERS] ?? 0]),
   );
+  /* The building models read by industry.js and buildingProblems.js (the laborers column; the other columns are not read yet). */
+  state.buildingModels = Object.fromEntries([...laborersByType].map(([type, laborers]) => [type, { laborers }]));
   const houseModels = houseModelsOf(buildingModel.houses);
   const difficulty = sectionInt32(sections.difficulty);
   const missionId = sectionByte(sections.missionId);

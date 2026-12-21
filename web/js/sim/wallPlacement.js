@@ -13,7 +13,7 @@
  */
 import { MAP_SIDE, gridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
 import { BuildingType } from "./buildMenu.js";
-import { refreshCitizenRouting } from "./routingGrids.js";
+import { refreshCitizenRoutingOfGrid } from "./routingGrids.js";
 import { CREDIT_LIMIT, MAP_MARGIN } from "./construction.js";
 import { walkerTileSet } from "./freeTileSearch.js";
 import { areaHasEntryPoint } from "./entryPoints.js";
@@ -290,7 +290,7 @@ export function placeWallStrip(grids, state, type, x1, y1, x2, y2, models) {
   const charged = cost - creditTotal;
   state.city.treasury -= charged;
   state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
-  refreshCitizenRouting(state, left - 1, top - 1, right + 1, bottom + 1);
+  refreshCitizenRoutingOfGrid(state, left - 1, top - 1, right + 1, bottom + 1);
   // Native GameUndoFinishBuild after the commit: the wall can be undone for 500 ticks (cursor = charge after credit).
   finishConstruction(state, charged);
   return { laid: changedTotal, cost, credit: creditTotal, charged };

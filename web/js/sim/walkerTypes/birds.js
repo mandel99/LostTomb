@@ -5,13 +5,17 @@
  * Original owners: game/walker/BirdLive.c (WalkerBirdActionLive, Graze, Fly, Flee; FlyGroup 153, DeathGroup 154),
  * game/walker/AnimalChoices.c (the spot search, see herdAnimals.js).
  *
- * Not ported yet: the animal count of the player (state.walkerHooks.countAnimal), the hunter lodge link check is
- * kept (see herdAnimals.js), and the react, die and corpse hooks (state.walkerHooks.react, die, corpseTick).
- * A flight moves twice per tick, a stand-in for the doubled speed schedule.
+ * Not ported: the animal count of the player (state.walkerHooks.countAnimal) and the die hook
+ * (state.walkerHooks.die). The reaction is sim/animalReact.js; the flight uses the doubled speed mode.
  */
-import { WalkerDirection } from "../walkers.js";
-import { setDead, setImage, routeStep } from "./common.js";
-import { AnimalAction, findAnimalSpot, ANIMAL_SPOT_OFFSETS, CORPSE_FRAMES } from "./herdAnimals.js";
+import { WalkerDirection, removeHeldRoute } from "../walkers.js";
+import { setDead, setImage, moveWalker } from "./common.js";
+import { corpseWaitTick } from "../military/combat.js";
+import { reactHerdAnimal } from "../animalReact.js";
+import { buildingOf } from "../storage.js";
+import { BuildingState } from "../cityState.js";
+import { BuildingType } from "../buildMenu.js";
+import { AnimalAction, findAnimalSpot, ANIMAL_SPOT_OFFSETS, TERRAIN_USAGE_ANIMAL } from "./herdAnimals.js";
 
 /** Walker type id of the birds (game/walker/WalkerTypeIds.h Birds). */
 export const BIRD_TYPE = 68;
@@ -45,7 +49,7 @@ const FIGHTING = 5;
 function graze(state, walker) {
   walker.waitTicks -= 1;
   if (walker.waitTicks > 0) return;
-  const formation = state.formations?.[walker.herdTargetId];
+  const formation = state.formations?.[walker.formationIndex];
   const value = state.rng.advance().random1_15Bit;
   if (!formation) {
     walker.waitTicks = 100;
@@ -68,9 +72,9 @@ function graze(state, walker) {
  * @returns {void}
  */
 function fly(state, walker) {
-  routeStep(state, walker);
+  moveWalker(state, walker, 1);
   if (walker.direction === WalkerDirection.reroute) {
-    walker.destinationGridOffset = 0;
+    removeHeldRoute(walker);
   } else if (walker.direction === WalkerDirection.lost) {
     setDead(walker);
   } else if (walker.direction === WalkerDirection.arrived) {
@@ -88,10 +92,9 @@ function fly(state, walker) {
  * @returns {void}
  */
 function flee(state, walker) {
-  routeStep(state, walker);
-  routeStep(state, walker);
+  moveWalker(state, walker, 2, true);
   if (walker.direction === WalkerDirection.reroute) {
-    walker.destinationGridOffset = 0;
+    removeHeldRoute(walker);
   } else if (walker.direction === WalkerDirection.lost || walker.direction === WalkerDirection.arrived) {
     walker.direction = walker.previousDirection;
     walker.actionState = AnimalAction.alert;
@@ -109,16 +112,21 @@ export function updateBird(state, walker) {
   walker.framesPerImage ??= 8;
   walker.waitTicks ??= 0;
   walker.frameTick += 1;
+  const lodge = buildingOf(state, walker.hunterBuildingId);
+  if (!lodge || lodge.buildingType !== BuildingType.HuntingLodge || (lodge.assignedWalkerCount ?? 0) === 0
+    || lodge.state !== BuildingState.InUse || (lodge.numWorkers ?? 0) === 0) walker.hunterBuildingId = 0;
   if (walker.frameTick >= walker.framesPerImage) {
     walker.frameTick = 0;
     walker.animationFrame += 1;
   }
+  walker.terrainUsage = TERRAIN_USAGE_ANIMAL;
   walker.useCrossCountry = 0;
   walker.isGhost = 0;
   walker.animationFrame += 1;
   if (walker.animationFrame >= FLY_FRAMES) walker.animationFrame = 0;
   switch (walker.actionState) {
     case DYING:
+      (state.walkerHooks?.corpseTick ?? corpseWaitTick)(state, walker);
       break;
     case FIGHTING:
       state.walkerHooks?.melee?.(state, walker);
@@ -138,7 +146,7 @@ export function updateBird(state, walker) {
       break;
     case AnimalAction.alert:
     case AnimalAction.alertAlt:
-      state.walkerHooks?.react?.(state, walker);
+      (state.walkerHooks?.react ?? reactHerdAnimal)(state, walker);
       break;
     case AnimalAction.fleeing:
     case AnimalAction.fleeingAlt:
@@ -168,8 +176,8 @@ export function updateBird(state, walker) {
  */
 function setBirdImage(walker) {
   if (walker.actionState === DYING || walker.actionState === AnimalAction.killed) {
-    const frame = walker.waitTicks >= DEATH_FRAMES ? 0 : CORPSE_FRAMES[Math.min(walker.waitTicks, CORPSE_FRAMES.length - 1)];
-    setImage(walker, DEATH_GROUP, frame);
+    if (walker.waitTicks >= DEATH_FRAMES) walker.imageGroup = 0;
+    else setImage(walker, DEATH_GROUP, walker.waitTicks);
     return;
   }
   setImage(walker, FLY_GROUP, Math.floor(walker.animationFrame / FLY_STEP));

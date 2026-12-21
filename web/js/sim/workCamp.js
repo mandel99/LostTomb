@@ -1,9 +1,19 @@
 /**
  * Work camp laborer spawning: a camp with its laborer share spawns one laborer each time its delay counter passes the
  * band delay, up to four laborers at once. Original owner: game/building/WorkCamp.c (WorkCampSpawnLaborers).
- * The labor seeker of a camp (WorkCampSpawnFloodplainWalker) is spawnFloodplainWalker of walkerSpawn.js; the camp spawn
- * loop that calls it is not in this module.
+ * The labor seeker of a camp (WorkCampSpawnFloodplainWalker) is spawnFloodplainWalker of walkerSpawn.js; spawnCampLaborers
+ * below is the camp's step of the walker generation (WorkCampSpawnLaborers) and registers itself there.
  */
+import { BuildingType } from "./buildMenu.js";
+import { createWalkerRecord, findRoadAccess, registerBuildingSpawn, laborShare, spawnFloodplainWalker } from "./walkerSpawn.js";
+
+/** Walker type of the laborer (walker/WalkerTypeIds.h: Laborer). */
+const LABORER_WALKER_TYPE = 85;
+/** Action state of a new laborer (walker/WalkerActionIds.h: LaborerActionIdle). */
+const LABORER_ACTION_IDLE = 8;
+/** Houses covered below which the camp shows the no-houses problem, and the limit (exclusive, 51) of the labor seeker. */
+const PROBLEM_NO_HOUSES = 2;
+const SEEKER_COVERED_LIMIT = 51;
 
 /** Most laborers one work camp keeps assigned at once (native MaxLaborers). */
 export const MAX_CAMP_LABORERS = 4;
@@ -45,3 +55,26 @@ export function campSpawnTick(camp, percent) {
   }
   return false;
 }
+
+/**
+ * Walker generation step of a work camp (WorkCampSpawnLaborers): marks the problem without covered houses, keeps the camp's
+ * labor seeker while it covers fewer than 51 houses, and spawns a laborer at the camp's road access at the rate its staffing
+ * allows (campSpawnTick). The new laborer is the camp's walker and starts idle.
+ * @param {Object} state city state with buildings, walkers, grids and laborConfig
+ * @param {Object} camp work camp building record
+ * @returns {void}
+ */
+export function spawnCampLaborers(state, camp) {
+  if ((camp.housesCovered ?? 0) < 1) camp.problemFlag = PROBLEM_NO_HOUSES;
+  const road = findRoadAccess(state.grids, camp, state.mapOrigin ?? 0, state);
+  if (!road) return;
+  if ((camp.housesCovered ?? 0) < SEEKER_COVERED_LIMIT) spawnFloodplainWalker(state, camp, road);
+  if (!campSpawnTick(camp, laborShare(state, camp))) return;
+  const id = createWalkerRecord(state, { type: LABORER_WALKER_TYPE, x: road.x, y: road.y, direction: 0, owner: camp.player ?? 0, maxRoamLength: 0 });
+  camp.walkerId = id;
+  if (id === 0) return;
+  state.walkers[id].actionState = LABORER_ACTION_IDLE;
+  state.walkers[id].buildingId = camp.id;
+}
+
+registerBuildingSpawn(BuildingType.WorkCamp, spawnCampLaborers);

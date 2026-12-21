@@ -55,7 +55,7 @@ const inactiveTilesByLists = new WeakMap();
  * @param {Object} state city state with flood.lists or floodLists
  * @returns {Set<number>} grid offsets, empty without flood lists
  */
-function inactiveFloodTiles(state) {
+export function inactiveFloodTiles(state) {
   const lists = state.flood?.lists ?? state.floodLists;
   if (!lists) return new Set();
   let tiles = inactiveTilesByLists.get(lists);

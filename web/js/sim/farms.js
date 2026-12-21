@@ -11,6 +11,7 @@ import { BuildingType, ResourceId } from "./buildMenu.js";
 import { BuildingState, WalkerState } from "./cityState.js";
 import { startNewProduction, hasLiveDelivery } from "./industry.js";
 import { spawnCartPusher } from "./cargoWalkers.js";
+import { roadAccessChecked } from "./walkerSpawn.js";
 import { CROP_ROW, isFarmType, isFarmBuilding, onFloodplain, isFloodplainFarm } from "./farmTypes.js";
 
 export { CROP_ROW, isFarmType, isFloodplainFarm };
@@ -42,6 +43,8 @@ const EXPECTED_FLOOR = 800;
 /** Ticks a new delivery cart waits at the farm, and the load of the straw cart of a grain farm (WalkerGenerationLive.c). */
 const DELIVERY_WAIT_TICKS = 30;
 const STRAW_LOAD = 100;
+/** Houses covered up to which a building keeps its labor seeker (WalkerGenerationLive.c Industry: HasRoadAccess limit 50). */
+const SEEKER_COVERED_LIMIT = 50;
 /** Building record count (BuildingRecordCount). */
 const BUILDING_LIMIT = 4000;
 
@@ -135,18 +138,19 @@ export function updateFarms(state) {
   for (let id = 1; id <= last; id += 1) {
     const b = state.buildings[id];
     if (!b || b.state !== BuildingState.InUse || !isFarmBuilding(state, id)) continue;
-    if (!b.hasRoadAccess || hasLiveDelivery(state, b)) continue;
+    const road = roadAccessChecked(state, b, SEEKER_COVERED_LIMIT);
+    if (!road || hasLiveDelivery(state, b)) continue;
     const loads = farmHarvestLoads(state, id);
     if (!loads) continue;
     farmSeen = true;
     startNewProduction(state, id);
-    const walkerId = spawnCartPusher(state, b, b.resourceId, loads);
+    const walkerId = spawnCartPusher(state, b, b.resourceId, loads, road);
     if (walkerId) {
       b.walkerId = walkerId;
       state.walkers[walkerId].waitTicks = DELIVERY_WAIT_TICKS;
     }
     if (farmSeen && b.buildingType === BuildingType.GrainFarm && (state.city?.resourcePermissions?.[ResourceId.Straw] ?? 0) === 0) {
-      const strawId = spawnCartPusher(state, b, ResourceId.Straw, STRAW_LOAD);
+      const strawId = spawnCartPusher(state, b, ResourceId.Straw, STRAW_LOAD, road);
       if (strawId) {
         b.farmLaborerId = strawId;
         state.walkers[strawId].waitTicks = DELIVERY_WAIT_TICKS;

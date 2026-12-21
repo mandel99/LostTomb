@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import {
   decodeFormations, isEnemyCompany, FORMATION_RECORD_SIZE, FORMATION_CAPACITY, LEGION_WALKER_COUNT,
 } from "../js/sim/military/formations.js";
-import { updateEnemyCompany, stepEnemyCompanies } from "../js/sim/military/armyUpdate.js";
+import { updateEnemyCompany, stepEnemyCompanies, invasionArmy, beginEnemyArmyTick } from "../js/sim/military/armyUpdate.js";
 import { WAIT_BEFORE_CYCLE } from "../js/sim/military/enemyArmyTiming.js";
 import { FormationLayout } from "../js/sim/military/formationIds.js";
 
@@ -69,13 +69,35 @@ function company(over = {}) {
 }
 
 test("an enemy company that is still waiting regroups and counts its index", () => {
-  const army = { layout: FormationLayout.LooseLine, ignoreSoldiers: 0, formationCount: 4 };
+  const army = { layout: FormationLayout.LooseLine, ignoreSoldiers: 0, formationCount: 4, destinationX: 3, destinationY: 4, destinationBuildingId: 5 };
   const f = company({ waitTicks: WAIT_BEFORE_CYCLE - 2 });
   updateEnemyCompany(f, army, 2);
   assert.equal(f.enemyLegionIndex, 4);
   assert.equal(army.formationCount, 5);
   assert.equal(f.waitTicks, WAIT_BEFORE_CYCLE - 1);
   assert.equal(f.durationAdvance, 4);
+  assert.deepEqual([f.destinationX, f.destinationY, f.destinationBuildingId], [3, 4, 5]);
+});
+
+test("the army view reads and writes the invasion event, and the slot is created on demand", () => {
+  const events = [{ type: 2, invasionLayout: 7, invasionFormationCount: 1 }];
+  const army = invasionArmy(events, 0);
+  assert.equal(army.layout, 7);
+  army.formationCount += 1;
+  assert.equal(events[0].invasionFormationCount, 2);
+  assert.equal(invasionArmy(events, 1), null);
+  assert.equal(invasionArmy(events, 140).ignoreSoldiers, 0);
+  assert.equal(events[140].type, 2);
+});
+
+test("the army tick start resets the invasion events or clears the ignore flag without enemy figures", () => {
+  const events = [{ type: 2, invasionFirstFormationId: 3, invasionFormationCount: 2, invasionIgnoreSoldiers: 1 }, { type: 1 }];
+  assert.equal(beginEnemyArmyTick({ scenarioEvents: events, formationTotals: [0, 0, 0, 0] }), false);
+  assert.equal(events[0].invasionIgnoreSoldiers, 0);
+  assert.equal(events[0].invasionFormationCount, 2);
+  assert.equal(beginEnemyArmyTick({ scenarioEvents: events, formationTotals: [0, 0, 0, 5] }), true);
+  assert.equal(events[0].invasionFirstFormationId, 0);
+  assert.equal(events[0].invasionFormationCount, 0);
 });
 
 test("a halting company stops on its current tile", () => {
@@ -104,7 +126,7 @@ test("stepEnemyCompanies does nothing without armies or the Roman distance", () 
 
 test("stepEnemyCompanies runs every enemy company with a known army", () => {
   const formations = [{}, company(), company({ isLegion: 1 })];
-  const armies = { 1: { layout: FormationLayout.LooseLine, ignoreSoldiers: 0, formationCount: 0 } };
+  const armies = { 1: { layout: FormationLayout.LooseLine, ignoreSoldiers: 0, formationCount: 0, destinationX: 0, destinationY: 0, destinationBuildingId: 0 } };
   stepEnemyCompanies({ formations, invasionArmies: armies, romanDistanceOf: () => 2 });
   assert.equal(formations[1].waitTicks, WAIT_BEFORE_CYCLE);
   assert.equal(formations[2].waitTicks, WAIT_BEFORE_CYCLE - 1);

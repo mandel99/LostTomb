@@ -26,6 +26,7 @@ const GOD_COUNT = 5;
 
 /** Walker type ids of the house-visiting service walkers (walker/WalkerTypeIds.h). */
 export const ServiceWalkerType = Object.freeze({
+  laborSeeker: 5,
   taxCollector: 7,
   marketTrader: 26,
   juggler: 15,
@@ -125,6 +126,8 @@ function houseStampOf(state, walker) {
       house.houseGodAccess[god] = ACCESS_STAMP;
     };
   }
+  // The labor seeker (HouseServiceLaborSeeker) writes no house field: its visit only counts the houses it covers.
+  if (walker.type === ServiceWalkerType.laborSeeker) return () => {};
   const field = ACCESS_FIELD_BY_WALKER.get(walker.type);
   if (!field) return null;
   return (house) => { house[field] = ACCESS_STAMP; };

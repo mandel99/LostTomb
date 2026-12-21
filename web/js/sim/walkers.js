@@ -149,6 +149,38 @@ export function moveToNextTile(walker, grids) {
   walker.gridOffset += DIRECTION_DELTA[direction];
   if (chain) attachToTile(chain, walker);
   walker.isOnRoad = isRoadTile(grids, walker.gridOffset) ? 1 : 0;
+  if (moveContactHook && chain) {
+    const owner = stateOfGrids.get(grids);
+    if (owner) moveContactHook(owner, walker);
+  }
+}
+
+/** Motion actions of a fighting and a dying walker (WalkerMotionIds.h). */
+const COMBAT_FIGHTING = 5;
+const COMBAT_DYING = 4;
+/** Melee and corpse step of the generic walkers (native roam melee: WalkerMeleeTick and WalkerWaitTick). */
+let combatHook = null;
+
+/**
+ * Registers the step that a generic walker (no walker action of its own) runs while it fights or lies dying.
+ * @param {((state: Object, walker: Object) => void) | null} hook receives the city state and the walker
+ * @returns {void}
+ */
+export function setGenericCombatHook(hook) {
+  combatHook = hook;
+}
+
+/** Hook run after a walker steps onto a tile (native WalkerMoveToNextTile: WalkerContactChain on the new tile). */
+let moveContactHook = null;
+
+/**
+ * Registers the contact that starts when a walker steps onto a tile (native WalkerMoveToNextTile calls
+ * WalkerContactChain for every walker that is not a ship).
+ * @param {((state: Object, walker: Object) => void) | null} hook receives the city state and the moved walker
+ * @returns {void}
+ */
+export function setMoveContactHook(hook) {
+  moveContactHook = hook;
 }
 
 /**
@@ -827,6 +859,8 @@ export function updateWalkers(state) {
     const custom = walkerUpdates.get(walker.type);
     if (custom) {
       custom(state, walker);
+    } else if (combatHook && (walker.actionState === COMBAT_FIGHTING || walker.actionState === COMBAT_DYING)) {
+      combatHook(state, walker);
     } else if (ROAMING_TYPES.includes(walker.type)) {
       serviceRoamTick(state, walker);
     } else if (walker.destinationGridOffset !== 0) {

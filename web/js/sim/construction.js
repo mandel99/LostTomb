@@ -12,8 +12,9 @@
 import { BuildingState } from "./cityState.js";
 import { allocateBuildingRecord } from "./buildingAllocator.js";
 import { captureUndoBuilding, finishConstruction } from "./undoArming.js";
-import { refreshCitizenRouting } from "./routingGrids.js";
+import { refreshCitizenRoutingOfGrid } from "./routingGrids.js";
 import { BuildingType } from "./buildMenu.js";
+import { inactiveFloodTiles } from "./farmTypes.js";
 import { MAP_SIDE, gridIndex, mapTileGridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
 import { mausoleumRecordIds, writeMausoleumRecords } from "./mausoleumRecords.js";
 import { sunTempleRecordIds, writeSunTempleRecords } from "./sunTempleRecords.js";
@@ -26,6 +27,7 @@ import { roadImage } from "./buildingImages.js";
 import { bridgeImageAt, roadUnderCanal } from "./canalRouting.js";
 import { updateWaterLiftImage, waterLiftImageBases, waterLiftOrientation } from "./waterLifts.js";
 import { buildingSize } from "./buildingSizes.js";
+import { allocateStorageRecord } from "./storage.js";
 import { checkPlacement } from "./constructionRequirements.js";
 import { FerryLink, ferryPreviewLink, ferryRouteValid, linkFerryLanding, unlinkFerryLanding } from "./ferry.js";
 import { shorePattern } from "./ferryLanding.js";
@@ -150,6 +152,19 @@ const PROTECTED_DEMOLITION_TYPES = new Set([
  */
 export const BUILDING_BLOCKING_TERRAIN = 4278179711;
 
+/** Floodplain terrain bit (TerrainFlagFloodplain). */
+const TERRAIN_FLOODPLAIN = 65536;
+
+/** Building types that own a storage record when created (ConstructionLoad: bazaar, granary and storage yard). */
+const STORAGE_OWNERS = new Set([BuildingType.Bazaar, BuildingType.BazaarUp, BuildingType.Granary, BuildingType.GranaryUp, BuildingType.StorageYard]);
+
+/** Tools and building types that may stand on the floodplain (BuildingTypeAllowedOnFloodplain in TypeQueries.c). */
+export const BUILDING_ON_FLOODPLAIN = new Set([
+  BuildingType.IrrigationDitch, BuildingType.WaterLift, BuildingType.BarleyFarm, BuildingType.FlaxFarm,
+  BuildingType.GrainFarm, BuildingType.LettuceFarm, BuildingType.PomegranatesFarm, BuildingType.ChickpeasFarm,
+  BuildingType.FigFarm, BuildingType.HennaFarm,
+]);
+
 /** Terrain bits that block a road tile: trees, rocks, water, buildings, walls and canals. */
 export const ROAD_BLOCKING_TERRAIN = 1 | 2 | 4 | 8 | 256 | 16384 | 4194304 | 8388608;
 
@@ -196,9 +211,15 @@ export function constructionTiles(type, x, y) {
  * @param {number} size footprint side in tiles
  * @param {number} x placement column
  * @param {number} y placement row
+ * @param {{allowFloodplain?: boolean, state?: Object | null}} [options] allowFloodplain lets the floodplain bit pass
+ *   (BuildingTypeAllowedOnFloodplain); state supplies the flood lists whose water tiles block
  * @returns {{ok: boolean, reason: string | null}} the result and the refusal reason
  */
-function checkFootprint(grids, size, x, y) {
+function checkFootprint(grids, size, x, y, options = {}) {
+  const { allowFloodplain = false, state = null } = options;
+  const inactive = state ? inactiveFloodTiles(state) : null;
+  let seenFlood = false;
+  let seenDry = false;
   const last = MAP_SIDE - MAP_MARGIN;
   if (x < MAP_MARGIN || y < MAP_MARGIN || x + size - 1 >= last || y + size - 1 >= last) {
     return { ok: false, reason: PlacementReason.outsideMap };
@@ -206,7 +227,17 @@ function checkFootprint(grids, size, x, y) {
   for (let row = 0; row < size; row++) {
     for (let col = 0; col < size; col++) {
       const index = gridIndex(x + col, y + row);
-      if ((grids.terrain[index] & BUILDING_BLOCKING_TERRAIN) !== 0) return { ok: false, reason: PlacementReason.terrain };
+      // MapEmptyRectangleFits: a water tile of the flood lists blocks, and the footprint is all floodplain or all dry.
+      if (inactive?.has(index)) return { ok: false, reason: PlacementReason.terrain };
+      if ((grids.terrain[index] & TERRAIN_FLOODPLAIN) !== 0) {
+        if (seenDry) return { ok: false, reason: PlacementReason.terrain };
+        seenFlood = true;
+      } else {
+        if (seenFlood) return { ok: false, reason: PlacementReason.terrain };
+        seenDry = true;
+      }
+      const blocking = allowFloodplain ? BUILDING_BLOCKING_TERRAIN & ~TERRAIN_FLOODPLAIN : BUILDING_BLOCKING_TERRAIN;
+      if ((grids.terrain[index] & blocking) !== 0) return { ok: false, reason: PlacementReason.terrain };
       if (grids.buildingIds[index] !== 0) return { ok: false, reason: PlacementReason.occupied };
     }
   }
@@ -255,7 +286,7 @@ export function canPlace(grids, type, x, y, state = null, models = null) {
       ferryPreviewLink(state, grids.buildingIds[gridIndex(x, y)]).accepted) {
     return { ok: true, reason: null, warning: null };
   }
-  const footprint = checkFootprint(grids, size, x, y);
+  const footprint = checkFootprint(grids, size, x, y, { allowFloodplain: BUILDING_ON_FLOODPLAIN.has(type), state });
   if (!footprint.ok) return { ok: false, reason: footprint.reason, warning: null };
   const requirement = checkPlacement(grids, state, type, x, y, models);
   if (!requirement.ok) return { ok: false, reason: PlacementReason.requirement, warning: requirement.warning };
@@ -391,7 +422,7 @@ function placeSphinx(grids, state, x, y, models) {
       tiles.push(cell);
     }
   });
-  refreshCitizenRouting(state, Math.min(...tiles.map((t) => t.x)) - 1, Math.min(...tiles.map((t) => t.y)) - 1,
+  refreshCitizenRoutingOfGrid(state, Math.min(...tiles.map((t) => t.x)) - 1, Math.min(...tiles.map((t) => t.y)) - 1,
     Math.max(...tiles.map((t) => t.x)) + 1, Math.max(...tiles.map((t) => t.y)) + 1);
   if (context) loadSphinxStageLibraries(context, 1);
   finishConstruction(state, cost);
@@ -460,7 +491,6 @@ export function placeBuilding(grids, state, type, x, y, models) {
     state: BuildingState.InUse,
     player: state.currentCity,
     size,
-    houseSize: 0,
     x: mapTileOfGrid(x, y, state.gridStart).x,
     y: mapTileOfGrid(x, y, state.gridStart).y,
     gridOffset: gridIndex(x, y),
@@ -474,6 +504,7 @@ export function placeBuilding(grids, state, type, x, y, models) {
       : {}),
   });
 
+  if (STORAGE_OWNERS.has(type)) record.storageId = allocateStorageRecord(state, id);
   if (ids && plan) writePyramidRecords(state, ids, pyramid, plan);
   if (ids && type === BuildingType.Mausoleum) writeMausoleumRecords(state, ids.partIds, parts, state.currentCity, state.cityOrientation ?? 0);
   if (ids && type === BuildingType.SunTemple) writeSunTempleRecords(state, ids.partIds, parts, state.currentCity);
@@ -510,7 +541,7 @@ export function placeBuilding(grids, state, type, x, y, models) {
   }
   if (state) {
     const tiles = stamps.flatMap((part) => part.tiles);
-    refreshCitizenRouting(state, Math.min(...tiles.map((t) => t.x)) - 1, Math.min(...tiles.map((t) => t.y)) - 1,
+    refreshCitizenRoutingOfGrid(state, Math.min(...tiles.map((t) => t.x)) - 1, Math.min(...tiles.map((t) => t.y)) - 1,
       Math.max(...tiles.map((t) => t.x)) + 1, Math.max(...tiles.map((t) => t.y)) + 1);
   }
   // A new water lift takes its full or empty footprint image at once (native ConstructionLoad lift branch).
@@ -710,7 +741,7 @@ export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
     }
   }
   refreshRoadRegion(grids, context?.roadContext ?? null, left - 1, top - 1, right + 1, bottom + 1, state);
-  refreshCitizenRouting(state, left - 1, top - 1, right + 1, bottom + 1);
+  refreshCitizenRoutingOfGrid(state, left - 1, top - 1, right + 1, bottom + 1);
   const unit = context?.models?.[BuildingType.ClearLand]?.cost ?? 0;
   const cost = count * unit;
   state.city.treasury -= cost;

@@ -14,11 +14,14 @@
  */
 import { BuildingState, WalkerState } from "../cityState.js";
 import { BuildingType } from "../buildMenu.js";
-import { WalkerDirection, generalDirection } from "../walkers.js";
+import { WalkerDirection } from "../walkers.js";
 import { buildingOf } from "../storage.js";
-import { setDead, setImage, imageFacing, routeStep, advanceAnimation } from "./common.js";
+import { setDead, setImage, imageFacing, moveWalker, advanceAnimation } from "./common.js";
 import { AnimalAction } from "./herdAnimals.js";
-import { isHerdAnimal } from "../military/combat.js";
+import { isHerdAnimal, corpseWaitTick } from "../military/combat.js";
+import { createProjectile, unitTargetDirection } from "../military/projectiles.js";
+import { huntPalette } from "../animalTerrain.js";
+import { CORPSE_FRAMES } from "./herdAnimals.js";
 import { createLandRouting, routeFindLandFallbackIndex } from "../vegetationGrowth.js";
 
 /** Walker type ids of the hunter and the festival priest (game/walker/WalkerTypeIds.h). */
@@ -175,7 +178,7 @@ function closeIn(state, walker, preyId) {
   const dx = Math.abs(walker.x - prey.x);
   const dy = Math.abs(walker.y - prey.y);
   if (Math.max(dx, dy) > SHOOT_DISTANCE) return;
-  walker.direction = generalDirection(walker.x, walker.y, prey.x, prey.y);
+  walker.direction = unitTargetDirection(walker.x, walker.y, prey.x, prey.y).direction;
   walker.actionState = HunterAction.shooting;
   walker.waitTicks = 0;
 }
@@ -188,12 +191,12 @@ function closeIn(state, walker, preyId) {
  * @returns {void}
  */
 function hunterImage(state, walker, shotFrame) {
-  const groups = HUNTER_GROUPS[Math.min(state.palette ?? 0, 2)];
+  const groups = HUNTER_GROUPS[Math.min(huntPalette(state), 2)];
   const direction = imageFacing(walker, state);
   const carrying = walker.actionStateBeforeWait === HunterAction.returning;
   switch (walker.actionState) {
     case DYING:
-      setImage(walker, groups[GROUP.death], Math.min(Math.floor(walker.waitTicks / 2), 63));
+      setImage(walker, groups[GROUP.death], CORPSE_FRAMES[Math.min(Math.floor(walker.waitTicks / 2), CORPSE_FRAMES.length - 1)]);
       return;
     case FIGHTING:
       setImage(walker, groups[carrying ? GROUP.carryFight : GROUP.fight], walker.animationFrame * 8 + direction);
@@ -244,7 +247,7 @@ export function updateHunter(state, walker) {
       state.walkerHooks?.melee?.(state, walker);
       break;
     case DYING:
-      state.walkerHooks?.corpseTick?.(state, walker);
+      (state.walkerHooks?.corpseTick ?? corpseWaitTick)(state, walker);
       break;
     case HunterAction.resting:
       walker.isGhost = 1;
@@ -273,7 +276,7 @@ export function updateHunter(state, walker) {
       break;
     }
     case HunterAction.chasing:
-      routeStep(state, walker);
+      moveWalker(state, walker);
       if (walker.direction === WalkerDirection.reroute) {
         walker.destinationGridOffset = 0;
         walker.actionState = HunterAction.searching;
@@ -289,15 +292,15 @@ export function updateHunter(state, walker) {
     case HunterAction.shooting:
       shotFrame = walker.waitTicks;
       if (walker.waitTicks === SOUND_TICK) {
-        state.walkerHooks?.playSound?.(state, walker, state.palette ?? 0);
-        state.walkerHooks?.createProjectile?.(state, walker, ARROW_PROJECTILE);
+        state.walkerHooks?.playSound?.(state, walker, huntPalette(state));
+        createProjectile(state, walker.id, walker.x, walker.y, walker.destinationX, walker.destinationY, ARROW_PROJECTILE);
       }
       if (shotFrame >= SHOT_FRAMES) shotFrame = 0;
       walker.waitTicks += 1;
       if (walker.waitTicks > SHOOT_TICKS) walker.actionState = HunterAction.searching;
       break;
     case HunterAction.toCarcass:
-      routeStep(state, walker);
+      moveWalker(state, walker);
       if (walker.direction === WalkerDirection.arrived) {
         const prey = state.walkers[walker.hunterPreyId];
         if (walker.hunterPreyId !== 0 && prey && prey.gridOffset === walker.gridOffset
@@ -318,7 +321,7 @@ export function updateHunter(state, walker) {
       }
       break;
     case HunterAction.packing: {
-      const limit = state.palette ? PACK_TICKS : 0;
+      const limit = huntPalette(state) ? PACK_TICKS : 0;
       walker.waitTicks += 1;
       if (walker.waitTicks > limit) {
         goHome(state, walker, HunterAction.returning);
@@ -327,7 +330,7 @@ export function updateHunter(state, walker) {
       break;
     }
     case HunterAction.returning:
-      routeStep(state, walker);
+      moveWalker(state, walker);
       if (walker.direction === WalkerDirection.arrived) {
         setDead(walker);
         home.storedAmount = (home.storedAmount ?? 0) + CARCASS_AMOUNT;
@@ -336,7 +339,7 @@ export function updateHunter(state, walker) {
       }
       break;
     case HunterAction.goingHome:
-      routeStep(state, walker);
+      moveWalker(state, walker);
       if (wrapped) {
         const prey = findPrey(state, walker.x, walker.y, HOME_SEARCH_RANGE, walker);
         if (prey) chase(state, walker, prey);
@@ -491,7 +494,7 @@ export function updateFestivalPriest(state, walker) {
       walker.actionState = FestivalPriestAction.moving;
       break;
     case FestivalPriestAction.moving:
-      routeStep(state, walker);
+      moveWalker(state, walker);
       if (walker.direction === WalkerDirection.arrived) {
         walker.direction = walker.previousDirection;
         walker.actionState = FestivalPriestAction.dancing;

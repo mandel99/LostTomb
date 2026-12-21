@@ -79,6 +79,8 @@ export const CityField = Object.freeze({
   personalSavings: { offset: 17488, type: ValueType.I32 },
   cityStateWord: { offset: 18204, type: ValueType.I32 },
   mansionPlaced: { offset: 18844, type: ValueType.U32 },
+  /* Osiris curse: 1 while the next flood destroys farms, 2 once it began (CityRecord osirisFloodDestroysFarms). */
+  osirisFloodDestroysFarms: { offset: 18840, type: ValueType.I32 },
   /* Finance and labour (static asserts of scenario/PlayerRecord.h). */
   populationInPoorHousing: { offset: 9992, type: ValueType.I32 },
   populationInFineHousing: { offset: 9996, type: ValueType.I32 },
@@ -119,6 +121,9 @@ export const CityField = Object.freeze({
   initialRank: { offset: 17484, type: ValueType.I32 },
   carriedIncomePreviousYear: { offset: 17492, type: ValueType.U32 },
   templeComplexPlaced: { offset: 17528, type: ValueType.I16 },
+  /** Building id of the palace and whether a palace is placed (CityRecord palaceBuildingId, palacePlaced). */
+  palaceBuildingId: { offset: 10128, type: ValueType.I32 },
+  palacePlaced: { offset: 17542, type: ValueType.I16 },
   /** Donate dialog amount, gift dialog size 0..2, the three gift name variants and costs (CityRecord, PlayerRecord.h). */
   donationAmount: { offset: 17500, type: ValueType.I32 },
   giftChoice: { offset: 17752, type: ValueType.I32 },
@@ -152,6 +157,10 @@ export const CityField = Object.freeze({
   monumentBuildingIds: { offset: 18236, type: ValueType.I32, count: 3 },
   monumentDefinitionIds: { offset: 18224, type: ValueType.I32, count: 3 },
   sphinxStage: { offset: 17210, type: ValueType.I16 },
+  /* Burial provisions dialog: the resource that is open, the amount delivered when it opened and the amount chosen to send. */
+  burialGoodsResource: { offset: 10620, type: ValueType.I32 },
+  burialGoodsDelivered: { offset: 10624, type: ValueType.I32 },
+  burialGoodsAmount: { offset: 10628, type: ValueType.I32 },
   /* Set once the sphinx completion message was shown (static assert sphinxCompletionShown follows burialGoodsAmount, 10632). */
   sphinxCompletionShown: { offset: 10632, type: ValueType.I32 },
   /* Labour: ten LaborCategory rows (demand, allocated, covered, buildingCount, priority; 20 bytes each). */
@@ -553,6 +562,14 @@ export const WalkerField = Object.freeze({
   terrainUsage: { offset: 114, type: ValueType.U8 },
   carrierStockIndex: { offset: 122, type: ValueType.U8 },
   retryCount: { offset: 340, type: ValueType.U8 },
+  /* Animal fields: the hunter lodge link, the frame counters and the idle wait units (WalkerRecord hunterBuildingId,
+   framesPerImage, frameTick and animalRestUnits). */
+  hunterBuildingId: { offset: 312, type: ValueType.I32 },
+  framesPerImage: { offset: 324, type: ValueType.I32 },
+  frameTick: { offset: 328, type: ValueType.I32 },
+  animalRestUnits: { offset: 98, type: ValueType.U8 },
+  /* Ticks an alerted animal stays alert (WalkerRecord alertTicks). */
+  alertTicks: { offset: 146, type: ValueType.U8 },
   /* Tile chain (native WalkerRecord nextWalkerIdOnSameTile, tileChainOrdinal; walker/TileChain.c), the bridge height
    * ramp of a follower (heightAdjustedTicks, targetHeight), the carried load, the route slot and the laborer cycle. */
   nextWalkerIdOnSameTile: { offset: 8, type: ValueType.I16 },

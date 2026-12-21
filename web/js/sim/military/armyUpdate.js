@@ -2,7 +2,7 @@
  * Army tick for the invading enemy companies (ArmyUpdate.c, FormationEnemyUpdate and UpdateEnemy). Each in-use
  * enemy company counts its timers down, takes the stance chosen by the phase timers (enemyArmyTiming.js) and,
  * when it halts, stops on its current tile. Native sources: game/military/ArmyUpdate.c.
- * Not ported yet: the army destination planning (PlanArmy), the walker resets (resetEnemyWalkers), the regroup
+ * Not ported yet: the army destination planning (PlanArmy; its results are read from the invasion event), the walker resets (resetEnemyWalkers), the regroup
  * and attack moves, the flee of a company without morale and the missile attack. legionUpdate (the player legions)
  * is ported; the positions, morale and regroup of the legions are other natives, not this function.
  * The caller supplies the invasion armies (state.invasionArmies, keyed by invasion event id) and the Roman
@@ -33,7 +33,8 @@ function countDownFightTimers(f) {
 /**
  * Runs one enemy company of the army tick: the wait counter, the timers and the halt stop.
  * @param {Object} f company record (formations.js field names), updated in place
- * @param {{layout: number, ignoreSoldiers: number, formationCount: number}} army the invasion army of the company
+ * @param {{layout: number, ignoreSoldiers: number, formationCount: number, destinationX: number,
+ *   destinationY: number, destinationBuildingId: number}} army the invasion army of the company
  * @param {number} romanDistance 0, 1 or 2 from the Roman soldiers near the company
  */
 export function updateEnemyCompany(f, army, romanDistance) {
@@ -42,6 +43,9 @@ export function updateEnemyCompany(f, army, romanDistance) {
   f.enemyLegionIndex = army.formationCount;
   army.formationCount += 1;
   f.waitTicks += 1;
+  f.destinationX = army.destinationX;
+  f.destinationY = army.destinationY;
+  f.destinationBuildingId = army.destinationBuildingId;
   const stance = stepEnemyCycleTimers(f, army, romanDistance, () => {});
   if (stance.halt) {
     f.destinationX = f.x;
@@ -49,17 +53,93 @@ export function updateEnemyCompany(f, army, romanDistance) {
   }
 }
 
+/** Event type of an invasion and the event slot the native store reserves for the army of every invasion (140). */
+const INVASION_EVENT_TYPE = 2;
+const INVASION_DATA_SLOT = 140;
+/** Army fields and the event record field that stores each of them (ScenarioInvasionData in the event record). */
+const ARMY_FIELDS = Object.freeze({
+  firstFormationId: "invasionFirstFormationId", homeX: "invasionHomeX", homeY: "invasionHomeY",
+  layout: "invasionLayout", destinationX: "invasionDestinationX", destinationY: "invasionDestinationY",
+  destinationBuildingId: "invasionDestinationBuildingId", formationCount: "invasionFormationCount",
+  ignoreSoldiers: "invasionIgnoreSoldiers",
+});
+
+/**
+ * Returns the invasion event record of an index (ScenarioInvasionEventAt): the reserved slot is always valid, any
+ * other index must name an invasion event inside the table.
+ * @param {Object[]} events the scenario event records
+ * @param {number} index event index
+ * @returns {Object|null} the record, or null
+ */
+function invasionEventAt(events, index) {
+  if (index === INVASION_DATA_SLOT) {
+    if (!events[INVASION_DATA_SLOT]) {
+      const slot = { type: INVASION_EVENT_TYPE };
+      for (const field of Object.values(ARMY_FIELDS)) slot[field] = 0;
+      events[INVASION_DATA_SLOT] = slot;
+    }
+    return events[INVASION_DATA_SLOT];
+  }
+  if (index < 0 || index >= events.length) return null;
+  return events[index].type === INVASION_EVENT_TYPE ? events[index] : null;
+}
+
+/**
+ * Returns the army record of an invasion event (InvasionArmy): a view whose fields read and write the event record.
+ * @param {Object[]} events the scenario event records
+ * @param {number} index event index of the invasion
+ * @returns {{firstFormationId: number, homeX: number, homeY: number, layout: number, destinationX: number,
+ *   destinationY: number, destinationBuildingId: number, formationCount: number, ignoreSoldiers: number}|null} view
+ */
+export function invasionArmy(events, index) {
+  const event = invasionEventAt(events, index);
+  if (!event) return null;
+  const view = {};
+  for (const [name, field] of Object.entries(ARMY_FIELDS)) {
+    Object.defineProperty(view, name, {
+      get: () => event[field] ?? 0,
+      set: (value) => { event[field] = value; },
+    });
+  }
+  return view;
+}
+
+/**
+ * Applies the start of the native enemy army tick to the invasion events (the top of FormationEnemyUpdate): without
+ * formations of the fourth total the soldiers are no longer ignored; otherwise every invasion starts the tick with
+ * no first formation and no counted companies.
+ * @param {{scenarioEvents: Object[], formationTotals?: number[]}} state city state
+ * @returns {boolean} false when the tick stops after the reset (no enemy figures)
+ */
+export function beginEnemyArmyTick(state) {
+  const events = state.scenarioEvents;
+  const idle = (state.formationTotals?.[3] ?? 0) < 1;
+  for (const event of events) {
+    if (event.type !== INVASION_EVENT_TYPE) continue;
+    if (idle) event.invasionIgnoreSoldiers = 0;
+    else {
+      event.invasionFirstFormationId = 0;
+      event.invasionFormationCount = 0;
+    }
+  }
+  return !idle;
+}
+
 /**
  * Runs the enemy-company part of the army tick over every formation record of the state (ArmyUpdate.c, FormationEnemyUpdate).
- * @param {{formations?: Object[], invasionArmies?: Object<number, Object>, romanDistanceOf?: (f: Object) => number}} state city state
+ * The armies are the invasion events of state.scenarioEvents (state.invasionArmies, when given, replaces them).
+ * @param {{formations?: Object[], scenarioEvents?: Object[], invasionArmies?: Object<number, Object>,
+ *   romanDistanceOf?: (f: Object) => number}} state city state
  */
 export function stepEnemyCompanies(state) {
   const formations = state.formations;
-  if (!formations || !state.invasionArmies || !state.romanDistanceOf) return;
+  if (!formations || !state.romanDistanceOf || !(state.invasionArmies || state.scenarioEvents)) return;
+  if (!state.invasionArmies && !beginEnemyArmyTick(state)) return;
   for (let id = 1; id < formations.length; id += 1) {
     const f = formations[id];
     if (!isEnemyCompany(f)) continue;
-    const army = state.invasionArmies[f.invasionEventId];
+    const army = state.invasionArmies ? state.invasionArmies[f.invasionEventId]
+      : invasionArmy(state.scenarioEvents, f.invasionEventId);
     if (!army) continue;
     updateEnemyCompany(f, army, state.romanDistanceOf(f));
   }

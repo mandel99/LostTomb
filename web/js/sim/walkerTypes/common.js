@@ -5,7 +5,8 @@
  * game/map/RoadAccess.c (road within radius, reduced to a ring search here).
  */
 import { WalkerState } from "../cityState.js";
-import { routeTick, walkerFacing, isRoadTile } from "../walkers.js";
+import { routeTick, walkerFacing, isRoadTile, speedScheduleStep, WalkerDirection } from "../walkers.js";
+import { gridOffsetOf } from "../migration.js";
 import { walkerImageFacing } from "../walkerImages.js";
 
 /** Width of the city grid in cells (game/map: 228 cells per row). */
@@ -63,6 +64,32 @@ export function imageFacing(walker, state) {
 export function routeStep(state, walker) {
   if (!state.grids?.terrain) return walker.direction;
   routeTick(walker, state.grids);
+  return walker.direction;
+}
+
+/**
+ * Moves a walker toward its destination tile for one tick at its type speed times a factor (native WalkerSpeedScheduleLive
+ * into the route step): the destination tile is read from destinationX and destinationY, the figure speed gives the speed
+ * mode, and the schedule gives the number of route steps. A route that ends (lost, arrived or reroute) stops the steps.
+ * @param {Object} state city state with grids, figureSpeeds and the optional mapOrigin
+ * @param {Object} walker walker record, updated in place
+ * @param {number} [factor] speed factor (2 for a flight)
+ * @param {boolean} [keepAlive] true to keep a lost walker alive (the animals decide what a lost route means)
+ * @returns {number} the walker direction after the move
+ */
+export function moveWalker(state, walker, factor = 1, keepAlive = false) {
+  if (!state.grids?.terrain) return walker.direction;
+  walker.destinationGridOffset = gridOffsetOf(walker.destinationX, walker.destinationY, state.mapOrigin ?? state.gridStart ?? 0);
+  const mode = Math.trunc(((state.figureSpeeds && state.figureSpeeds[walker.type]) || 0) * factor);
+  speedScheduleStep(walker, mode, (w, steps) => {
+    for (let step = 0; step < steps; step += 1) {
+      routeTick(w, state.grids, 0, state);
+      if (keepAlive && w.state === WalkerState.Dead) w.state = WalkerState.Alive;
+      if (w.direction === WalkerDirection.lost || w.direction === WalkerDirection.arrived
+        || w.direction === WalkerDirection.reroute) break;
+    }
+    return w.direction;
+  });
   return walker.direction;
 }
 

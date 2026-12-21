@@ -136,6 +136,8 @@ test("a floodplain farm delivers its harvest in the imminent flood on a harvest 
   state.walkers = [undefined, ...Array.from({ length: 5 }, () => ({ state: WalkerState.Unused }))];
   state.farmHooks = createFarmHooks();
   state.farmHooks.placeFarm = () => {};
+  /* The walker generation finds the road access live: a road tile (flag 64) beside the farm. */
+  state.grids.terrain[10 * SIDE + 9] = 64;
   const farm = state.buildings[1];
   farm.buildingType = BuildingType.LettuceFarm;
   farm.farmProgress = 1000;

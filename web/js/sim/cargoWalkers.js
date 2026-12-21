@@ -864,13 +864,14 @@ export function updateMarketTrader(state, walker) {
  * @param {{id: number, x: number, y: number, player?: number}} producer producer building record
  * @param {number} resource resource id carried
  * @param {number} amount load carried
+ * @param {{x: number, y: number}} [tile] tile the cart starts on (the road access tile of the producer); default the producer's tile
  * @returns {number} the new walker id, or 0 when the walker table is full
  */
-export function spawnCartPusher(state, producer, resource, amount) {
+export function spawnCartPusher(state, producer, resource, amount, tile = producer) {
   const walkerId = createWalkerRecord(state, {
     type: WalkerTypeNumber.cartPusher,
-    x: producer.x,
-    y: producer.y,
+    x: tile.x,
+    y: tile.y,
     direction: 0,
     owner: producer.player ?? 0,
     maxRoamLength: 0,
