@@ -24,6 +24,16 @@ const DEFINITIONS = Object.freeze([
   [2, 8, 0], [2, 9, 0], [2, 10, 0], [2, 11, 1], [2, 12, 2], [2, 13, 3], [2, 14, 0],
 ].map((row) => Object.freeze(row)));
 
+/**
+ * Kind and subkind of a monument definition row (native monumentDefinitions kind and subkind).
+ * @param {number} definition definition index
+ * @returns {{kind: number, subkind: number} | null} the row, or null past the table
+ */
+export function monumentDefinitionRow(definition) {
+  const row = DEFINITIONS[definition];
+  return row ? { kind: row[0], subkind: row[1] } : null;
+}
+
 /** Tool of each monument subkind that has its own building type. */
 const SUBKIND_TOOLS = new Map([
   [Subkind.sunTemple, BuildingType.SunTemple],

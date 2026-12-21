@@ -17,6 +17,8 @@ import { yardStockOf } from "../../../sim/storage.js";
 import { mausoleumProgress } from "../../../sim/mausoleumProgress.js";
 import { mausoleumWorkerCounts } from "../../../sim/mausoleumWorkers.js";
 import { FloodState } from "../../../sim/flood.js";
+import { expandMonumentText, monumentTokenValues } from "../monumentTokens.js";
+import { GameFont, splitWords } from "../../gameFont.js";
 import { seededMonumentPage } from "./seededMonumentPage.js";
 
 /** Text entries of the monument text (Described, Text and the tower states). */
@@ -116,7 +118,8 @@ function described(context, view, help, group) {
  */
 const MAUSOLEUM = Object.freeze({
   group: 178, title: 12, help: 368, textX: 32, textY: 56,
-  peasantsOnFloodplain: 51, begin: 58, working: 59, complete: 60, needsCarpenter: 97, sandstoneStockpiled: 100,
+  peasantsOnFloodplain: 51, begin: 58, working: 59, complete: 60, percentComplete: 61, remainderNeedsMain: 68, doneMain: 71,
+  needsCarpenter: 97, sandstoneStockpiled: 100,
 });
 /** Sandstone a mausoleum mason works with: blocks per mason and loads per block (SandstoneBlocksPerMason, SandstoneLoadsPerBlock). */
 const SANDSTONE_BLOCKS_PER_MASON = 5;
@@ -198,23 +201,63 @@ export function mausoleumStatusEntry(state, report) {
   return -1;
 }
 
+/** Line advance of the black wrapped text (BitmapTextDrawWrappedNative: 5 plus the font baseline 11). */
+const WRAPPED_LINE = 16;
+/** Status text width per window block (MonumentTextWidthPerBlock) and the requirement width margin (MonumentTextWidth). */
+const STATUS_WIDTH_PER_BLOCK = 15;
+const REQUIREMENT_MARGIN = 16;
+/** Text resource of the mausoleum material (InfoMonumentsDrawMausoleum sets the first resource to sandstone). */
+const MAUSOLEUM_MATERIAL_TOTAL = 25600;
+
 /**
- * Mausoleum page (InfoMonumentsDrawMausoleum): the status line of the build at the monument text position. The
- * requirement lines below it (MonumentDrawRequirementsOrDone with its token expansion) are not ported yet.
+ * Height a wrapped black text takes (the shared text height of the native wrapped draws): 16 pixels a line.
+ * @param {object} context game context with the fonts
+ * @param {string} text the text
+ * @param {number} width wrap width in pixels
+ * @returns {Promise<number>} the height in pixels
+ */
+async function wrappedHeight(context, text, width) {
+  const words = splitWords(text.trim());
+  if (words.length === 0 || !context.fonts?.lineStarts) return WRAPPED_LINE;
+  const starts = await context.fonts.lineStarts(words, GameFont.Black, width);
+  return (starts.size + 1) * WRAPPED_LINE;
+}
+
+/**
+ * Mausoleum page (InfoMonumentsDrawMausoleum): the status line of the build at the monument text position, then the
+ * requirement lines (MonumentDrawRequirementsOrDone): the percent and the remaining sandstone, or the done line, with
+ * their tokens expanded (monumentTokens.js). Each line starts below the height the previous one took.
  * @param {object} context game context
  * @param {object} view window view with state and buildingId
- * @returns {object[]} nodes
+ * @returns {Promise<object[]>} nodes
  */
-function mausoleumPage(context, view) {
+async function mausoleumPage(context, view) {
   const state = view.state ?? {};
   const buildings = state.buildings ?? [];
   const root = view.buildingId - (buildings[view.buildingId]?.subtype ?? 0);
   view.helpId = MAUSOLEUM.help;
   const nodes = frameTitle(context, view.heightBlocks, MAUSOLEUM.group, MAUSOLEUM.title);
-  const entry = mausoleumStatusEntry(state, mausoleumInfoReport(state, root));
-  if (entry >= 0) {
-    nodes.push(multiline(MAUSOLEUM.textX, MAUSOLEUM.textY, (WIDTH_BLOCKS - 4) * BLOCK,
-      [gameText(context, MAUSOLEUM.group, entry)]));
+  const report = mausoleumInfoReport(state, root);
+  const entry = mausoleumStatusEntry(state, report);
+  if (entry < 0) return nodes;
+  let y = MAUSOLEUM.textY;
+  const statusText = gameText(context, MAUSOLEUM.group, entry);
+  const statusWidth = WIDTH_BLOCKS * STATUS_WIDTH_PER_BLOCK;
+  nodes.push(multiline(MAUSOLEUM.textX, y, statusWidth, [statusText]));
+  y += await wrappedHeight(context, statusText, statusWidth);
+  const values = monumentTokenValues(context, state, {
+    buildingId: view.buildingId, buildingType: BuildingType.Mausoleum,
+    resources: { first: ResourceId.Sandstone, second: 0 },
+    mausoleum: { material: report.material, percent: report.percent, materialTotal: MAUSOLEUM_MATERIAL_TOTAL },
+  });
+  const width = WIDTH_BLOCKS * BLOCK - REQUIREMENT_MARGIN;
+  const lines = report.percent < 100
+    ? [MAUSOLEUM.percentComplete, ...(report.material !== 0 ? [MAUSOLEUM.remainderNeedsMain] : [])]
+    : [MAUSOLEUM.doneMain];
+  for (const line of lines) {
+    const text = expandMonumentText(context, line, values);
+    nodes.push(multiline(MAUSOLEUM.textX, y, width, [text]));
+    y += await wrappedHeight(context, text, width);
   }
   return nodes;
 }
@@ -360,7 +403,8 @@ function finishingText(state, report, rule) {
  * @param {Object} state city state with buildings, stock and pyramid style
  * @param {number} buildingId id of the pyramid root
  * @param {boolean} hasRoadAccess whether the pyramid has a road to its staging area
- * @returns {{help: number, lines: Array<{y: number, entries: number[], percent: number | null}>}} the help id and the lines
+ * @returns {{help: number, lines: Array<{y: number, entries: number[], percent: number | null}>, report: Object, rule: Object}}
+ *   the help id, the lines (their tokens are expanded by the page), the report and the style rule
  */
 export function pyramidPageLines(state, buildingId, hasRoadAccess) {
   const report = pyramidBuildProgressReport(state, buildingId);
@@ -386,7 +430,7 @@ export function pyramidPageLines(state, buildingId, hasRoadAccess) {
   }
   y += LINE_HEIGHT;
   if (report.percent < 100) {
-    lines.push({ y: y + LINE_HEIGHT, entries: [PYRAMID_PERCENT_ENTRY], percent: report.percent });
+    lines.push({ y: y + LINE_HEIGHT, entries: [PYRAMID_PERCENT_ENTRY], percent: null });
     y += LINE_HEIGHT;
   }
   if (report.frontierMain !== 0 || report.frontierCasing !== 0) {
@@ -399,7 +443,7 @@ export function pyramidPageLines(state, buildingId, hasRoadAccess) {
   }
   const remainder = pyramidRemainderEntry(report);
   if (remainder >= 0) lines.push({ y: PYRAMID_REMAINDER_TOP, entries: [remainder], percent: null });
-  return { help: rule.help, lines };
+  return { help: rule.help, lines, report, rule };
 }
 
 /**
@@ -410,12 +454,17 @@ export function pyramidPageLines(state, buildingId, hasRoadAccess) {
  * @returns {object[]} nodes
  */
 function pyramidPage(context, view) {
-  const { help, lines } = pyramidPageLines(view.state, view.buildingId, hasRoad(view.building));
+  const { help, lines, report, rule } = pyramidPageLines(view.state, view.buildingId, hasRoad(view.building));
   view.helpId = help;
+  // Native InfoMonumentsDrawPyramid sets the text resources to the style's main and casing materials for the tokens.
+  const values = monumentTokenValues(context, view.state ?? {}, {
+    buildingId: view.buildingId, buildingType: BuildingType.Pyramid,
+    resources: { first: rule.main, second: rule.casing }, pyramid: report,
+  });
   const width = (WIDTH_BLOCKS - 4) * BLOCK;
   const nodes = frameTitle(context, view.heightBlocks, PYRAMID_TEXT_GROUP, PYRAMID_FOREMAN_ENTRY);
   for (const line of lines) {
-    const parts = line.entries.map((entry) => gameText(context, PYRAMID_TEXT_GROUP, entry));
+    const parts = line.entries.map((entry) => expandMonumentText(context, entry, values));
     if (line.percent !== null) parts.push(" ", line.percent, "%");
     nodes.push(multiline(32, line.y, width, parts));
   }

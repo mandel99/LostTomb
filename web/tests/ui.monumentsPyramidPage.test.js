@@ -27,10 +27,10 @@ function freshCity(style = PyramidStyle.pyramid) {
     activeBuildings: [], resourceStock: [], };
 }
 
-test("fresh pyramid lines carry the percent line and the pyramid help", () => {
+test("fresh pyramid lines carry the percent line (its percent is a token) and the pyramid help", () => {
   const { help, lines } = pyramidPageLines(freshCity(), 1, true);
   assert.equal(help, 38);
-  assert.ok(lines.some((line) => line.entries.includes(PERCENT_ENTRY) && line.percent !== null));
+  assert.ok(lines.some((line) => line.entries.includes(PERCENT_ENTRY)));
 });
 
 test("site phase without a work camp shows the no-work-camp entry", () => {
