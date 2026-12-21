@@ -5,8 +5,7 @@
  *
  * Ported kinds: shrines, statues, gatehouses, the sphinx, the waterfront buildings, water lifts, venues, the temple
  * complexes, the sun temple, the Caesareum, the lighthouse, the pyramid entry tile, the mortuary temple, causeway and
- * valley temple, the mausoleum, Abu Simbel, the royal tombs and the pyramids. Not ported: the library, whose native
- * LibraryUpdateMap and LibraryQueryImage are not written in this port; its tiles keep their image.
+ * valley temple, the mausoleum, Abu Simbel, the library, the royal tombs and the pyramids.
  */
 import { BuildingType } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
@@ -23,7 +22,7 @@ import { isVenueType } from "./venues.js";
 import { addVenueTiles } from "./savedGameImages.js";
 import { floodListsOf } from "./floodBuild.js";
 import { templeComplexUpdateMap } from "./templeComplexImages.js";
-import { abuSimbelUpdateMap, caesareumUpdateMap, lighthouseUpdateMap, mausoleumUpdateMap, sunTempleUpdateMap } from "./monumentImages.js";
+import { abuSimbelUpdateMap, caesareumUpdateMap, libraryUpdateMap, lighthouseUpdateMap, mausoleumUpdateMap, sunTempleUpdateMap } from "./monumentImages.js";
 
 /** Terrain bits (native TerrainFlagWater, Building, Road) and the bits a cleared tile keeps (TerrainMaskKeptOnClear). */
 const TERRAIN_WATER = 4;
@@ -242,6 +241,8 @@ export function refreshRotatedBuildingImages(context, state, grids, orientation)
       mausoleumUpdateMap(state, grids, context, building.id, orientation);
     } else if (type === BuildingType.AbuSimbel) {
       abuSimbelUpdateMap(state, grids, context, building.id, orientation);
+    } else if (type === BuildingType.AlexandriaLibrary) {
+      libraryUpdateMap(state, grids, context, building.id, orientation);
     } else if (type === BuildingType.Caesareum) {
       caesareumUpdateMap(state, grids, context, building.id, orientation);
     } else if (type === BuildingType.Lighthouse) {

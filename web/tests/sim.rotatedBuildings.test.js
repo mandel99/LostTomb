@@ -98,3 +98,20 @@ test("the Abu Simbel query turns the cliffs and shows the statues from the front
   assert.equal(abuSimbelQueryImage(state, context, 14, 0).image, base(813) + 6);
   assert.equal(abuSimbelQueryImage(state, context, 14, 2).image, base(812));
 });
+
+test("the library query follows the native main part chain and the extra parts", async () => {
+  const { libraryPartImage } = await import("../js/sim/monumentImages.js");
+  const loads = [];
+  const group = (g) => g * 1000;
+  const load = (name, slot) => loads.push([name, slot]);
+  assert.deepEqual(libraryPartImage(1, 9, 0, group, load), { image: 766000, flags: 0 });
+  assert.deepEqual(loads.pop(), ["LibMaina2", 20]);
+  assert.deepEqual(libraryPartImage(1, 9, 3, group, load), { image: 768001, flags: 0 });
+  assert.deepEqual(loads.pop(), ["LibMainc2", 22]);
+  assert.deepEqual(libraryPartImage(2, 5, 0, group, load), { image: 500000, flags: 1 });
+  assert.deepEqual(libraryPartImage(3, 1, 0, group, load), { image: 769000, flags: 7 });
+  assert.deepEqual(libraryPartImage(7, 20, 1, group, load), { image: 773000, flags: 0 });
+  assert.deepEqual(loads.pop(), ["LibExtra2", 23]);
+  assert.deepEqual(libraryPartImage(0, 19, 3, group, load), { image: 767001, flags: 0 });
+  assert.deepEqual(loads.pop(), ["LibMainb5", 21]);
+});

@@ -1,7 +1,8 @@
 /**
- * Map images of the Caesareum, the lighthouse, Abu Simbel, the sun temple and the mausoleum (native CaesareumQueryImage,
- * LighthouseQueryImage, AbuSimbelQueryImage and SunTempleQueryImage of game/monuments/ImageQueries.c, with MonumentUpdateImageParts,
- * LighthouseUpdateMap and SunTempleUpdateMap of game/monuments/ImageUpdates.c, and MausoleumQueryImage and
+ * Map images of the Caesareum, the lighthouse, Abu Simbel, the library, the sun temple and the mausoleum (native
+ * CaesareumQueryImage, LighthouseQueryImage, AbuSimbelQueryImage, LibraryQueryImage and SunTempleQueryImage of
+ * game/monuments/ImageQueries.c, with MonumentUpdateImageParts, LighthouseUpdateMap, LibraryUpdateMap and
+ * SunTempleUpdateMap of game/monuments/ImageUpdates.c, and MausoleumQueryImage and
  * MausoleumUpdateMap of game/monuments/MausoleumImages.c). A query picks the part picture for the stage and the view and
  * loads the stage library of the monument into its sprite slot; the update writes the part tiles.
  */
@@ -11,7 +12,7 @@ import { placeSurfaceSquare } from "./surfaceImages.js";
 import { floodListsOf } from "./floodBuild.js";
 import { loadSpriteLibrarySlot } from "./spriteSlots.js";
 import { monumentPartTable } from "./projectionRecords.js";
-import { LIGHTHOUSE_PARTS, SUN_TEMPLE_PARTS } from "./monumentPlacement.js";
+import { LIBRARY_PARTS, LIGHTHOUSE_PARTS, SUN_TEMPLE_PARTS } from "./monumentPlacement.js";
 import { mausoleumPartDescribe } from "./mausoleumParts.js";
 
 /** Terrain flags (native TerrainFlagBuilding and TerrainFlagMonumentSite). */
@@ -417,4 +418,190 @@ export function abuSimbelUpdateMap(state, grids, context, id, orientation) {
   const { image } = abuSimbelQueryImage(state, context, id, orientation);
   const building = state.buildings[id];
   square(state, grids, context, building, monumentPartTable("abuSimbel")[building.subtype ?? 0].size, image, TERRAIN_BUILDING, orientation);
+}
+
+/** Library groups (native ImageGroupLibraryFront to ImageGroupLibraryGateSecond). */
+const LIBRARY_FRONT = 766;
+const LIBRARY_HALL = 767;
+const LIBRARY_FRONT_PLAIN = 768;
+const LIBRARY_GROUND_DUG = 769;
+const LIBRARY_GROUND_LARGE = 770;
+const LIBRARY_GROUND_MEDIUM = 771;
+const LIBRARY_GROUND_SMALL = 773;
+const LIBRARY_GROUND_TINY = 774;
+const LIBRARY_GROUND_PAVED = 775;
+const LIBRARY_SIDE_FIRST = 776;
+const LIBRARY_SIDE_SECOND = 777;
+const LIBRARY_SIDE_THIRD = 778;
+const LIBRARY_SIDE_FOURTH = 779;
+const LIBRARY_SIDE_FIFTH = 780;
+const LIBRARY_SIDE_FIFTH_LATE = 781;
+const LIBRARY_CORNER_FIRST = 782;
+const LIBRARY_CORNER_SECOND = 783;
+const LIBRARY_GATE_FIRST = 784;
+const LIBRARY_GATE_SECOND = 785;
+/** Library sprite slots (native 20 front, 21 hall, 22 plain front, 23 extras). */
+const LIBRARY_FRONT_SLOT = 20;
+const LIBRARY_HALL_SLOT = 21;
+const LIBRARY_PLAIN_SLOT = 22;
+const LIBRARY_EXTRA_SLOT = 23;
+/** Library stage thresholds: the hall libraries by stage (b1 below 8, b2 below 11, b3 below 14, b4 below 18, else b5). */
+const LIBRARY_HALL_STAGES = [8, 11, 14, 18];
+/** Stage from which the extra parts are built (native 16) and from which the second extra library applies (20). */
+const LIBRARY_EXTRA_STAGE = 16;
+const LIBRARY_EXTRA2_STAGE = 20;
+/**
+ * Front and plain-front library numbers of the main parts by stage from 4 (native goto chains of kinds 1 and 2):
+ * [first, second] where kind 1 seen from the front loads LibMaina<first> and from behind LibMainc<second>, and kind 2 the
+ * mirror (front LibMainc<second>, behind LibMaina<first>); 0 is the empty lot.
+ */
+const LIBRARY_MAIN_STAGES = [[4, 1, 0], [6, 1, 1], [7, 2, 1], [9, 2, 2], [10, 3, 2], [12, 3, 3], [13, 4, 3], [15, 4, 4], [17, 5, 4], [19, 5, 5]];
+/**
+ * Extra parts 3 to 24 (native cases 3 to 24): [low, built, midFront, midBack, lateFront, lateBack, late] where low is the
+ * picture below stage 2 ("none" or "dug"), built the first stage with pictures (before it the ground), mid the pictures up
+ * to stage late - 1 and late those from stage late on. A picture is "ground", [group] (the view parity added) or
+ * [group, true] (no parity). Parts with built 21 load no library.
+ */
+const LIBRARY_EXTRA_PARTS = [
+  null, null, null,
+  ["dug", 16, "ground", [LIBRARY_CORNER_SECOND], [LIBRARY_GROUND_LARGE, true], [LIBRARY_CORNER_SECOND], 21],
+  ["dug", 16, "ground", [LIBRARY_CORNER_FIRST], [LIBRARY_GROUND_LARGE, true], [LIBRARY_CORNER_FIRST], 21],
+  ["none", 16, "ground", [LIBRARY_SIDE_FOURTH], [LIBRARY_GROUND_MEDIUM, true], [LIBRARY_SIDE_FOURTH], 21],
+  ["none", 16, "ground", [LIBRARY_SIDE_THIRD], [LIBRARY_GROUND_MEDIUM, true], [LIBRARY_SIDE_THIRD], 21],
+  ["none", 16, "ground", [LIBRARY_GATE_SECOND], [LIBRARY_GROUND_SMALL, true], [LIBRARY_GATE_SECOND], 20],
+  ["none", 16, "ground", [LIBRARY_GATE_FIRST], [LIBRARY_GROUND_SMALL, true], [LIBRARY_GATE_FIRST], 20],
+  ["none", 16, "ground", [LIBRARY_SIDE_SECOND], [LIBRARY_GROUND_TINY, true], [LIBRARY_SIDE_SECOND], 21],
+  ["none", 21, null, null, [LIBRARY_GROUND_PAVED, true], [LIBRARY_GROUND_SMALL, true], 21],
+  ["none", 21, null, null, [LIBRARY_GROUND_PAVED, true], [LIBRARY_GROUND_SMALL, true], 21],
+  ["none", 16, "ground", [LIBRARY_SIDE_FIRST], [LIBRARY_GROUND_TINY, true], [LIBRARY_SIDE_FIRST], 21],
+  ["none", 16, [LIBRARY_SIDE_FIFTH], [LIBRARY_SIDE_FIFTH_LATE], [LIBRARY_SIDE_FIFTH], [LIBRARY_SIDE_FIFTH_LATE], 21],
+  ["none", 16, [LIBRARY_SIDE_FIFTH_LATE], [LIBRARY_SIDE_FIFTH], [LIBRARY_SIDE_FIFTH_LATE], [LIBRARY_SIDE_FIFTH], 21],
+  ["none", 16, [LIBRARY_SIDE_FIRST], "ground", [LIBRARY_SIDE_FIRST], [LIBRARY_GROUND_TINY, true], 21],
+  ["none", 16, [LIBRARY_SIDE_SECOND], "ground", [LIBRARY_SIDE_SECOND], [LIBRARY_GROUND_TINY, true], 21],
+  ["none", 21, null, null, [LIBRARY_GROUND_SMALL, true], [LIBRARY_GROUND_PAVED, true], 21],
+  ["none", 21, null, null, [LIBRARY_GROUND_SMALL, true], [LIBRARY_GROUND_PAVED, true], 21],
+  ["none", 16, [LIBRARY_SIDE_THIRD], "ground", [LIBRARY_SIDE_THIRD], [LIBRARY_GROUND_MEDIUM, true], 21],
+  ["none", 16, [LIBRARY_SIDE_FOURTH], "ground", [LIBRARY_SIDE_FOURTH], [LIBRARY_GROUND_MEDIUM, true], 21],
+  ["dug", 16, [LIBRARY_CORNER_FIRST], "ground", [LIBRARY_CORNER_FIRST], [LIBRARY_GROUND_LARGE, true], 21],
+  ["dug", 16, [LIBRARY_CORNER_SECOND], "ground", [LIBRARY_CORNER_SECOND], [LIBRARY_GROUND_LARGE, true], 21],
+  ["none", 16, [LIBRARY_GATE_FIRST], "ground", [LIBRARY_GATE_FIRST], [LIBRARY_GROUND_SMALL, true], 20],
+  ["none", 16, [LIBRARY_GATE_SECOND], "ground", [LIBRARY_GATE_SECOND], [LIBRARY_GROUND_SMALL, true], 20],
+];
+/** Parts built only from stage 21 load no library (native cases 10, 11, 17 and 18). */
+const LIBRARY_PAVED_STAGE = 21;
+
+/**
+ * Library picture of a part kind for a stage and a view quarter (native LibraryQueryImage after its stage and kind
+ * reads), with the group lookup and the library load passed in.
+ * @param {number} kind part kind
+ * @param {number} stage effective stage
+ * @param {number} view view quarter (orientation / 2)
+ * @param {(group: number) => number} group first image of a native group
+ * @param {(name: string, slot: number) => void} load library load into a sprite slot
+ * @returns {{image: number, flags: number}} picture and draw flags
+ */
+export function libraryPartImage(kind, stage, view, group, load) {
+  const front = view < 2;
+  const parity = view & 1;
+  const ground = () => ({ image: group(MONUMENT_GROUND_GROUP), flags: FLAG_TILES });
+  const none = { image: 0, flags: FLAG_TILES };
+  const main = (letter, number) => {
+    const plain = letter === "c";
+    load(`LibMain${letter}${number}`, plain ? LIBRARY_PLAIN_SLOT : LIBRARY_FRONT_SLOT);
+    return { image: parity + group(plain ? LIBRARY_FRONT_PLAIN : LIBRARY_FRONT), flags: 0 };
+  };
+  if (kind === 0) {
+    if (stage < 2) return none;
+    if (stage <= 4) return ground();
+    const index = LIBRARY_HALL_STAGES.findIndex((limit) => stage < limit);
+    load(`LibMainb${index < 0 ? LIBRARY_HALL_STAGES.length + 1 : index + 1}`, LIBRARY_HALL_SLOT);
+    return { image: parity + group(LIBRARY_HALL), flags: 0 };
+  }
+  if (kind === 1 || kind === 2) {
+    if (stage < 2) return none;
+    if (stage < 4) return ground();
+    let row = LIBRARY_MAIN_STAGES[0];
+    for (const entry of LIBRARY_MAIN_STAGES) if (stage >= entry[0]) row = entry;
+    const [, first, second] = row;
+    // Kind 1 shows the front from the front views, kind 2 the plain front; the empty lot is the ground.
+    const fromFront = kind === 1 ? front : !front;
+    if (fromFront) return main("a", first);
+    if (second === 0) return ground();
+    return main("c", second);
+  }
+  const entry = LIBRARY_EXTRA_PARTS[kind];
+  if (!entry) return { image: 0, flags: 0 };
+  const [low, built, midFront, midBack, lateFront, lateBack, late] = entry;
+  if (stage < 2) return low === "dug" ? { image: group(LIBRARY_GROUND_DUG), flags: FLAGS_FLOOR } : none;
+  if (stage < built) return ground();
+  if (built !== LIBRARY_PAVED_STAGE) load(stage < LIBRARY_EXTRA2_STAGE ? "LibExtra" : "LibExtra2", LIBRARY_EXTRA_SLOT);
+  const picture = stage >= late ? (front ? lateFront : lateBack) : (front ? midFront : midBack);
+  if (picture === "ground") return ground();
+  return { image: (picture[1] ? 0 : parity) + group(picture[0]), flags: 0 };
+}
+
+/**
+ * Picture of a library part (native LibraryQueryImage): parts above stage 2 follow the stage of the root.
+ * @param {Object} state city state with buildings
+ * @param {object | null} context game context
+ * @param {number} id part id
+ * @param {number} orientation native city orientation (0, 2, 4 or 6)
+ * @returns {{image: number, flags: number}} picture and draw flags
+ */
+export function libraryQueryImage(state, context, id, orientation) {
+  const building = state.buildings[id];
+  let stage = building.monumentStage ?? 0;
+  if (stage > 2) stage = state.buildings[id - (building.subtype ?? 0)]?.monumentStage ?? 0;
+  const kind = LIBRARY_PARTS[building.subtype ?? 0]?.kind;
+  return libraryPartImage(kind, stage, Math.trunc(orientation / 2), (group) => groupBase(context, group),
+    (name, slot) => loadStage(context, name, slot));
+}
+
+/** Library part numbers whose dug picture keeps only some tiles (native LibraryCorner cases 13 to 16). */
+const LIBRARY_CORNER_PARTS = new Map([
+  [13, (row, column) => column === 0 && row >= 2],
+  [14, (row, column) => column >= 2 && row >= 2],
+  [15, (row, column) => column === 0 && row === 0],
+  [16, (row, column) => column >= 2 && row === 0],
+]);
+/** Library root stage from which a part tile turns into a plain building tile (native stage < 3 test). */
+const LIBRARY_BUILDING_STAGE = 3;
+
+/**
+ * Redraws a library part (native LibraryUpdateMap): a whole square, or tile by tile with the site flag while the root
+ * stage is below 3; the dug ground keeps only the corner tiles of parts 13 to 16.
+ * @param {Object} state city state
+ * @param {Object} grids city grids
+ * @param {object | null} context game context
+ * @param {number} id part id
+ * @param {number} orientation native city orientation
+ * @returns {void}
+ */
+export function libraryUpdateMap(state, grids, context, id, orientation) {
+  const { image, flags } = libraryQueryImage(state, context, id, orientation);
+  const building = state.buildings[id];
+  const index = building.subtype ?? 0;
+  const root = id - index;
+  const size = LIBRARY_PARTS[index].size;
+  if ((flags & FLAG_TILES) === 0) {
+    square(state, grids, context, building, size, image, TERRAIN_BUILDING, orientation);
+    return;
+  }
+  const origin = gridTileOfMap(building.x, building.y, state.gridStart ?? 0);
+  const ground = groupBase(context, MONUMENT_GROUND_GROUP);
+  const dug = groupBase(context, LIBRARY_GROUND_DUG);
+  const corner = LIBRARY_CORNER_PARTS.get(index);
+  for (let row = 0; row < size; row++) {
+    const stage = state.buildings[root]?.monumentStage ?? 0;
+    for (let column = 0; column < size; column++) {
+      const tile = gridIndex(origin.x + column, origin.y + row);
+      if (stage < LIBRARY_BUILDING_STAGE) grids.terrain[tile] = (grids.terrain[tile] | TERRAIN_MONUMENT_SITE) >>> 0;
+      else grids.terrain[tile] = TERRAIN_BUILDING;
+      grids.footprints[tile] &= PROPERTY_KEPT;
+      grids.edges[tile] |= DRAW_TILE_FLAG;
+      grids.buildingIds[tile] = id;
+      if ((flags & FLAG_CORNERS) !== 0 && image === dug && !(corner ? corner(row, column) : true)) continue;
+      if (image !== 0) grids.images[tile] = image === ground ? image + (grids.random[tile] & 7) : image;
+    }
+  }
 }
