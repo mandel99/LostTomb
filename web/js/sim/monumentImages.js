@@ -1,7 +1,8 @@
 /**
- * Map images of the Caesareum, the lighthouse and the sun temple (native CaesareumQueryImage, LighthouseQueryImage and
- * SunTempleQueryImage of game/monuments/ImageQueries.c, with MonumentUpdateImageParts, LighthouseUpdateMap and
- * SunTempleUpdateMap of game/monuments/ImageUpdates.c). A query picks the part picture for the stage and the view and
+ * Map images of the Caesareum, the lighthouse, the sun temple and the mausoleum (native CaesareumQueryImage,
+ * LighthouseQueryImage and SunTempleQueryImage of game/monuments/ImageQueries.c, with MonumentUpdateImageParts,
+ * LighthouseUpdateMap and SunTempleUpdateMap of game/monuments/ImageUpdates.c, and MausoleumQueryImage and
+ * MausoleumUpdateMap of game/monuments/MausoleumImages.c). A query picks the part picture for the stage and the view and
  * loads the stage library of the monument into its sprite slot; the update writes the part tiles.
  */
 import { gridIndex, gridTileOfMap } from "../render/cityGeometry.js";
@@ -11,6 +12,7 @@ import { floodListsOf } from "./floodBuild.js";
 import { loadSpriteLibrarySlot } from "./spriteSlots.js";
 import { monumentPartTable } from "./projectionRecords.js";
 import { LIGHTHOUSE_PARTS, SUN_TEMPLE_PARTS } from "./monumentPlacement.js";
+import { mausoleumPartDescribe } from "./mausoleumParts.js";
 
 /** Terrain flags (native TerrainFlagBuilding and TerrainFlagMonumentSite). */
 const TERRAIN_BUILDING = 8;
@@ -226,6 +228,119 @@ export function sunTempleUpdateMap(state, grids, context, id, orientation) {
       const corner = (column === 0 || column === size - 1) && (row === 0 || row === size - 1);
       if (((flags & FLAG_CORNERS) === 0 || corner) && image !== 0) {
         grids.images[tile] = image === ground ? image + (grids.random[tile] & 7) : image;
+      }
+    }
+  }
+}
+
+/** Mausoleum groups: the finished blocks (786), the floors (790 in the third era, else 759). */
+const MAUSOLEUM_DONE_GROUP = 786;
+const MAUSOLEUM_FLOOR_GROUP = 790;
+const MAUSOLEUM_FLOOR_ERA = 3;
+/** Mausoleum part kind bit that draws a floor when no other picture applies (native 65536 of the descriptor). */
+const MAUSOLEUM_FLOOR_KIND = 65536;
+/** Root progress flag of block kind k (native 16 << k). */
+const MAUSOLEUM_BLOCK_FLAG = 16;
+/** Stage thresholds of the mausoleum blocks (native 255 and 65535) and the finished serial number (native UINT16_MAX as I16). */
+const MAUSOLEUM_BLOCK_STARTED = 255;
+const MAUSOLEUM_BLOCK_FINISHED = 65535;
+const FINISHED_SERIAL = -1;
+/** Foundation direction by placement quarter and view quarter (native directionImage). */
+const MAUSOLEUM_DIRECTIONS = [[0, 1, 0, 1], [3, 2, 3, 2], [0, 1, 0, 1], [3, 2, 3, 2]];
+/** Mausoleum stage library by size, block stage and block kind (native scripts[3][3][4]). */
+const MAUSOLEUM_SCRIPTS = [0, 1, 2].map((size) => [1, 2, 3].map((stage) => ["a", "b", "c", "d"].map((letter) => `maus${size}_${stage}${letter}`)));
+/** First sprite slot of the mausoleum block libraries (native 5 + kind). */
+const MAUSOLEUM_FIRST_SLOT = 5;
+/** Terrain bits a drawn mausoleum tile keeps (native masks of MausoleumUpdateMap for the floors and for the other pictures). */
+const MAUSOLEUM_FLOOR_MASK = 4278114302;
+const MAUSOLEUM_PICTURE_MASK = 4278114174;
+
+/**
+ * Picture of a mausoleum part (native MausoleumQueryImage).
+ * @param {Object} state city state with buildings, mausoleumSize and monumentEra
+ * @param {object | null} context game context
+ * @param {number} id part id
+ * @param {number} orientation native city orientation (0, 2, 4 or 6)
+ * @returns {{image: number, flags: number}} picture and draw flags
+ */
+export function mausoleumQueryImage(state, context, id, orientation) {
+  const building = state.buildings[id];
+  const placement = building.mausoleumOrientation ?? 0;
+  const part = mausoleumPartDescribe(building.subtype ?? 0, orientation, placement);
+  const kind = part.kind & 255;
+  const finished = (building.serialNumber ?? 0) === FINISHED_SERIAL;
+  const stage = building.monumentStage ?? 0;
+  let flags = 0;
+  if (kind < 4) {
+    let group;
+    if (finished) group = MAUSOLEUM_DONE_GROUP + kind;
+    else {
+      let level = 0;
+      const root = state.buildings[id - (building.subtype ?? 0)];
+      if (stage >= MAUSOLEUM_BLOCK_STARTED && ((root?.complexProgressFlags ?? 0) & (MAUSOLEUM_BLOCK_FLAG << kind)) !== 0) {
+        level = stage >= MAUSOLEUM_BLOCK_FINISHED ? 2 : 1;
+      }
+      loadStage(context, MAUSOLEUM_SCRIPTS[state.mausoleumSize ?? 0]?.[level]?.[kind], MAUSOLEUM_FIRST_SLOT + kind);
+      group = PART_FIRST_GROUP + kind;
+    }
+    return { image: groupBase(context, group) - (Math.trunc((placement + orientation) / 2) & 1) + 1, flags };
+  }
+  if (kind >= 4 && kind < 8) {
+    if (!finished) flags = FLAGS_SITE;
+    if (stage === 2) return { image: groupBase(context, FOUNDATION_GROUP) + (kind - 4), flags };
+    if (stage === 1) return { image: groupBase(context, MONUMENT_GROUND_GROUP), flags };
+  } else if (kind >= 8 && kind < 14) {
+    if (!finished) flags = FLAG_TILES;
+    if (stage === 2) {
+      const direction = MAUSOLEUM_DIRECTIONS[Math.trunc(placement / 2)][Math.trunc(orientation / 2)];
+      const image = groupBase(context, FOUNDATION_GROUP);
+      const back = (direction - 2) & 3;
+      const offset = kind === 8 ? 4 + direction : kind === 9 ? 4 + back : kind === 10 ? 9 + back * 2
+        : kind === 11 ? 8 + back * 2 : kind === 12 ? 8 + direction * 2 : 9 + direction * 2;
+      return { image: image + offset, flags };
+    }
+    flags |= 4;
+    if (stage === 1) return { image: groupBase(context, MONUMENT_GROUND_GROUP), flags };
+  } else return { image: 0, flags };
+  if ((part.kind & MAUSOLEUM_FLOOR_KIND) === 0) return { image: 0, flags };
+  return { image: groupBase(context, state.monumentEra === MAUSOLEUM_FLOOR_ERA ? MAUSOLEUM_FLOOR_GROUP : FLOOR_GROUP), flags };
+}
+
+/**
+ * Redraws a mausoleum part (native MausoleumUpdateMap): a whole square, or tile by tile on the monument site.
+ * Not ported: when the part picture is 0 the native call then redraws the trees, the empty ground and the meadow of the
+ * part rectangle (MapRefreshTrees, MapRefreshEmptyRegion, MapRefreshMeadow); the port has only whole-map passes for them.
+ * @param {Object} state city state
+ * @param {Object} grids city grids
+ * @param {object | null} context game context
+ * @param {number} id part id
+ * @param {number} orientation native city orientation
+ * @returns {void}
+ */
+export function mausoleumUpdateMap(state, grids, context, id, orientation) {
+  const building = state.buildings[id];
+  const part = mausoleumPartDescribe(building.subtype ?? 0, orientation, building.mausoleumOrientation ?? 0);
+  const { image, flags } = mausoleumQueryImage(state, context, id, orientation);
+  const size = part.size;
+  if ((flags & FLAG_TILES) === 0) {
+    square(state, grids, context, building, size, image, TERRAIN_BUILDING, orientation);
+    return;
+  }
+  const origin = gridTileOfMap(building.x, building.y, state.gridStart ?? 0);
+  const ground = groupBase(context, MONUMENT_GROUND_GROUP);
+  const floor = image !== 0 && (image === groupBase(context, MAUSOLEUM_FLOOR_GROUP) || image === groupBase(context, FLOOR_GROUP));
+  for (let row = 0; row < size; row++) {
+    for (let column = 0; column < size; column++) {
+      const tile = gridIndex(origin.x + column, origin.y + row);
+      const terrain = (grids.terrain[tile] | TERRAIN_MONUMENT_SITE) >>> 0;
+      grids.buildingIds[tile] = id;
+      grids.footprints[tile] &= PROPERTY_KEPT;
+      grids.edges[tile] |= DRAW_TILE_FLAG;
+      grids.terrain[tile] = terrain;
+      if (image === 0) grids.images[tile] = 0;
+      else {
+        grids.images[tile] = image + (image === ground ? grids.random[tile] & 7 : 0);
+        grids.terrain[tile] = (terrain & (floor ? MAUSOLEUM_FLOOR_MASK : MAUSOLEUM_PICTURE_MASK)) >>> 0;
       }
     }
   }

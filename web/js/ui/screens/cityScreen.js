@@ -614,6 +614,8 @@ export const cityScreen = {
     if (loadedWalkers) this.map.loadWalkerIds = new Int16Array(loadedWalkers.buffer.slice(loadedWalkers.byteOffset, loadedWalkers.byteOffset + loadedWalkers.byteLength));
     // The scene's monument libraries by era (native SceneLoadMonumentLibraries): the royal tomb pictures of the tomb missions; the pyramid
     // pictures of the rebuild below need the pyramid library.
+    // The monument era byte (native animationSet) also picks the mausoleum floor group.
+    state.monumentEra = info.monumentEra ?? 0;
     await loadSceneMonumentLibraries(context, { monumentEra: info.monumentEra ?? 0, missionId: params.missionIndex ?? buildMenu.missionId, pyramidStyle: state.pyramidStyle });
     // Native SavedGameInitialize: clear the images, rebuild them with no flood lists, then build the flood lists.
     rebuildMapImages(context, state, this.map, this.map.orientation);

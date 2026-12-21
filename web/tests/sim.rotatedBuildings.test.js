@@ -73,3 +73,16 @@ test("the sun temple, Caesareum and lighthouse queries follow the native stage a
   buildings[30] = { id: 30, subtype: 1, monumentStage: 0 };
   assert.deepEqual(lighthouseQueryImage(state, context, 30, 9), { image: 0, flags: 9 });
 });
+
+test("the mausoleum query picks the finished block, the foundation and the floor", async () => {
+  const { mausoleumQueryImage } = await import("../js/sim/monumentImages.js");
+  const buildings = [];
+  buildings[40] = { id: 40, subtype: 0, serialNumber: -1, mausoleumOrientation: 0, monumentStage: 0 };
+  buildings[44] = { id: 44, subtype: 4, serialNumber: 3, mausoleumOrientation: 0, monumentStage: 2 };
+  buildings[45] = { id: 45, subtype: 4, serialNumber: 3, mausoleumOrientation: 0, monumentStage: 0 };
+  const state = { buildings, mausoleumSize: 0, monumentEra: 3 };
+  assert.deepEqual(mausoleumQueryImage(state, context, 40, 2), { image: base(786), flags: 0 });
+  assert.deepEqual(mausoleumQueryImage(state, context, 40, 0), { image: base(786) + 1, flags: 0 });
+  assert.deepEqual(mausoleumQueryImage(state, context, 44, 0), { image: base(568), flags: 5 });
+  assert.deepEqual(mausoleumQueryImage(state, context, 45, 0), { image: base(790), flags: 5 });
+});

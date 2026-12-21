@@ -5,9 +5,9 @@
  *
  * Ported kinds: shrines, statues, gatehouses, the sphinx, the waterfront buildings, water lifts, venues, the temple
  * complexes, the sun temple, the Caesareum, the lighthouse, the pyramid entry tile, the mortuary temple, causeway and
- * valley temple, the royal tombs and the pyramids. Not ported: the mausoleum, the library and Abu Simbel, whose native
- * update functions (MausoleumUpdateMap, LibraryUpdateMap, MonumentUpdateImageParts with AbuSimbelQueryImage) are not
- * written in this port; their tiles keep their image.
+ * valley temple, the mausoleum, the royal tombs and the pyramids. Not ported: the library and Abu Simbel, whose native
+ * update functions (LibraryUpdateMap, MonumentUpdateImageParts with AbuSimbelQueryImage) are not written in this port;
+ * their tiles keep their image.
  */
 import { BuildingType } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
@@ -24,7 +24,7 @@ import { isVenueType } from "./venues.js";
 import { addVenueTiles } from "./savedGameImages.js";
 import { floodListsOf } from "./floodBuild.js";
 import { templeComplexUpdateMap } from "./templeComplexImages.js";
-import { caesareumUpdateMap, lighthouseUpdateMap, sunTempleUpdateMap } from "./monumentImages.js";
+import { caesareumUpdateMap, lighthouseUpdateMap, mausoleumUpdateMap, sunTempleUpdateMap } from "./monumentImages.js";
 
 /** Terrain bits (native TerrainFlagWater, Building, Road) and the bits a cleared tile keeps (TerrainMaskKeptOnClear). */
 const TERRAIN_WATER = 4;
@@ -239,6 +239,8 @@ export function refreshRotatedBuildingImages(context, state, grids, orientation)
       templeComplexUpdateMap(state, grids, context, building.id, orientation);
     } else if (type === BuildingType.SunTemple) {
       sunTempleUpdateMap(state, grids, context, building.id, orientation);
+    } else if (type === BuildingType.Mausoleum) {
+      mausoleumUpdateMap(state, grids, context, building.id, orientation);
     } else if (type === BuildingType.Caesareum) {
       caesareumUpdateMap(state, grids, context, building.id, orientation);
     } else if (type === BuildingType.Lighthouse) {

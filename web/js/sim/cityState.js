@@ -506,6 +506,8 @@ export const BuildingField = Object.freeze({
   /* Royal tomb part (static asserts complexProgressFlags == 100, royalTombChamberKind == 104, royalTombNeighbourOffsets == 108, royalTombRemainingWork == 132, royalTombView == 144; BuildingRecord.h order: progress, take-workers flag, chamber kind, view, completed image, stock, closed image). */
   royalTombProgress: { offset: 96, type: ValueType.I32 },
   tombCanTakeWorkers: { offset: 100, type: ValueType.I32 },
+  /* Monument progress flags of a complex root (static assert complexProgressFlags == 100, game/monuments/MausoleumImages.c). */
+  complexProgressFlags: { offset: 100, type: ValueType.I32 },
   royalTombChamberKind: { offset: 104, type: ValueType.I32 },
   /* Monument anchor (BuildingRecord originX, originY, mausoleumOrientation): read by the mission records of a finished mission. */
   originX: { offset: 104, type: ValueType.I32 },
