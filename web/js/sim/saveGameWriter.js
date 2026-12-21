@@ -566,6 +566,13 @@ const ENCODERS = Object.freeze({
   frogsCountdown: scalar((ctx) => ctx.state?.frogsCountdown, "i32"),
   pyramidSpeedupCountdown: scalar((ctx) => ctx.state?.pyramidSpeedupCountdown, "i32"),
   sweepTotal: scalar((ctx) => ctx.state?.sweepTotal, "i32"),
+  /* Entry and exit flag tiles of the last flag placement (native PlaceMarker writes entryX, entryY, entryTile and the exit ones). */
+  entryX: scalar((ctx) => ctx.state?.entryFlag?.x, "i32"),
+  entryY: scalar((ctx) => ctx.state?.entryFlag?.y, "i32"),
+  entryTile: scalar((ctx) => ctx.state?.entryFlag?.index, "i32"),
+  exitX: scalar((ctx) => ctx.state?.exitFlag?.x, "i32"),
+  exitY: scalar((ctx) => ctx.state?.exitFlag?.y, "i32"),
+  exitTile: scalar((ctx) => ctx.state?.exitFlag?.index, "i32"),
   sweepCountdown: scalar((ctx) => ctx.state?.sweepCountdown, "i32"),
   soldiersAvailable: scalar((ctx) => ctx.state?.soldiersAvailable, "i32"),
   mummyLimit: scalar((ctx) => ctx.state?.mummyLimit, "i32"),

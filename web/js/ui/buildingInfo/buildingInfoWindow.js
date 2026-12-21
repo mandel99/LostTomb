@@ -26,6 +26,7 @@ import { walkersOnTile, WARSHIP_WINDOW_BLOCKS } from "./walkerInfo.js";
 import { walkerSpeechPath } from "./walkerPhrase.js";
 import { SpeechPlayer } from "../../assets/media.js";
 import { WARSHIP_TYPE } from "../../sim/warships.js";
+import { sectionDword } from "../../assets/saveFile.js";
 
 /** Page of each building kind; each is `async (context, view) => nodes`. */
 const PAGES = Object.freeze({
@@ -192,17 +193,6 @@ export async function openBuildingInfo(context, data, buildingId, placement = {}
   };
   if (kind === BuildingKind.Storage && !isGranary(type)) view.heightBlocks = storageHeightBlocks(storedRows(building).length);
   return showWindow(context, view, PAGES[kind], placement);
-}
-
-/**
- * First little-endian dword of a parsed save section (the entry and exit flag tiles).
- * @param {{sections?: object}|null|undefined} parsed parsed save
- * @param {string} name section name
- * @returns {number|undefined} the dword, or undefined when the section is missing
- */
-function sectionDword(parsed, name) {
-  const bytes = parsed?.sections?.[name]?.data;
-  return bytes && bytes.byteLength >= 4 ? new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0, true) : undefined;
 }
 
 /**

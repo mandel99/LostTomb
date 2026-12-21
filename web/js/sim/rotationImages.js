@@ -20,7 +20,7 @@ import { refreshFloodplainImages } from "./floodplainImages.js";
 import { sweepOfState } from "./mapSweep.js";
 import { updateDeepWater } from "./deepWater.js";
 import { floodListsOf } from "./floodBuild.js";
-import { attachSurfaceBounds, forEachDiamondTile, forEachRectTile } from "./surfaceBounds.js";
+import { attachSurfaceBounds, forEachDiamondTile, forEachRectTile, surfaceBoundsOf } from "./surfaceBounds.js";
 import { placeEntryExitFlags, refreshPavedImages, refreshRubbleImages } from "./surfaceLoadPasses.js";
 import { refreshIrrigationDitches } from "./irrigationDitchImages.js";
 import { refreshRotatedBuildingImages } from "./rotatedBuildings.js";
@@ -106,14 +106,20 @@ const TERRAIN_ANY_ROCK = 2 | 1048576 | 2097152 | 536870912;
 
 /**
  * Removes the entry and exit flags of the old view (native MapUpdateEntryExitFlags with remove set): the flag tiles lose
- * every rock bit.
- * @param {Object} state city state with entryFlag and exitFlag (the tiles the last placement used)
- * @param {object} grids the city grids
+ * every rock bit. Like the native pass the tile is the map origin plus the saved flag row and column, not the saved tile.
+ * @param {Object} state city state with entryFlag and exitFlag (the last placement's or the save's x and y)
+ * @param {object} grids the city grids with attached surface bounds
  * @returns {void}
  */
 export function removeEntryExitFlags(state, grids) {
+  const bounds = surfaceBoundsOf(grids);
+  // Without a loaded map (the placement's whole-grid case) there are no flags.
+  if (bounds.whole) return;
+  const origin = bounds.origin;
   for (const flag of [state.entryFlag, state.exitFlag]) {
-    if (flag) grids.terrain[flag.index] = (grids.terrain[flag.index] & ~TERRAIN_ANY_ROCK) >>> 0;
+    if (!flag) continue;
+    const index = origin + flag.y * MAP_SIDE + flag.x;
+    grids.terrain[index] = (grids.terrain[index] & ~TERRAIN_ANY_ROCK) >>> 0;
   }
 }
 

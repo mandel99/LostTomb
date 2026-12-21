@@ -142,10 +142,10 @@ test("the orientation corners move the draw flag of a footprint to the corner of
 
 test("a turn removes the rock bits of the last entry and exit flags", async () => {
   const { removeEntryExitFlags } = await import("../js/sim/rotationImages.js");
-  const grids = { terrain: new Uint32Array(10) };
+  const grids = { terrain: new Uint32Array(10), surfaceBounds: { whole: false, origin: 0 } };
   grids.terrain[3] = 2 | 8;
   grids.terrain[5] = 2 | 1048576;
-  removeEntryExitFlags({ entryFlag: { index: 3 }, exitFlag: { index: 5 } }, grids);
+  removeEntryExitFlags({ entryFlag: { x: 3, y: 0 }, exitFlag: { x: 5, y: 0 } }, grids);
   assert.equal(grids.terrain[3], 8);
   assert.equal(grids.terrain[5], 0);
 });

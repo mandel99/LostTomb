@@ -669,3 +669,14 @@ function serializeSection(parsedSection) {
 export function serializeSaveGame(parsed) {
   return concatBytes(parsed.sectionList.map(serializeSection)).buffer;
 }
+
+/**
+ * First little-endian dword of a parsed save section (the entry and exit flag tiles).
+ * @param {{sections?: object}|null|undefined} parsed parsed save
+ * @param {string} name section name
+ * @returns {number|undefined} the dword, or undefined when the section is missing
+ */
+export function sectionDword(parsed, name) {
+  const bytes = parsed?.sections?.[name]?.data;
+  return bytes && bytes.byteLength >= 4 ? new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0, true) : undefined;
+}
