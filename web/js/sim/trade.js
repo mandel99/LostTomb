@@ -6,10 +6,9 @@
  * game/commerce/StorageQueries.c and game/commerce/EmpireQueries.c (EmpireCityResetYearlyTradeAmounts).
  * The load size is the native LoadAmount (TRADE_LOAD, 100 goods); a load is taken or left only when the whole load
  * fits (WarehouseTrade.c). The resource a trader takes follows StorageTradeExport: the last stocked room of the yard whose
- * resource the trader may export (tradeCanExport, native WalkerPhraseTradeCanExport). Not ported: the export keep table
- * of the exportSurplus and import as needed statuses (TickStepExportKeep, read as 0 until it is: its monument amounts
- * of the scenario goal metadata and the trade recommendation table do not reach the city state) and the native yard
- * search of the land traders (TraderYardSearch; findTradeYard stays the nearest yard). The trade ships use the native
+ * resource the trader may export (tradeCanExport, native WalkerPhraseTradeCanExport). The export keep table of the
+ * exportSurplus and import as needed statuses is state.exportKeep (exportKeep.js, TickStepExportKeep). The native yard
+ * search of the land traders is traderYardSearch (tradeYards.js, TraderYardSearch). The trade ships use the native
  * yard searches and loads of tradeYards.js. Each counted trade also adds one to the route's traded table (empireTrade.js countTraded, the
  * native CountTraded). The land caravans start in tradeSpawn.js (TraderSpawnUpdate, land branch). Money follows the
  * native per-load rule: a load taken by a trader credits the sell price to the treasury and the year's trade income
@@ -26,6 +25,7 @@ import { countTraderTrade } from "./traderRecords.js";
 import { setTreasury } from "./finance.js";
 import { adjustByPercentage } from "./percentage.js";
 import { spawnTradeCaravans } from "./tradeSpawn.js";
+import { traderYardSearch, yardCanExportToTrader, yardCanImportFromTrader } from "./tradeYards.js";
 import {
   GOLD_RESOURCE, storageDeliver, storageWithdraw, storageAccepts, storageyardResourceAmount, storageResourceLimit,
   storageRootOf,
@@ -199,32 +199,6 @@ export function loadFits(state, yardId, resource) {
 }
 
 /**
- * Finds the nearest storage room in use with road access that holds goods or accepts the walker's goods.
- * @param {Object} state city state
- * @param {{x: number, y: number, tradeResource?: number}} walker walker record (position and carried resource)
- * @param {number} [exclude=0] building id to skip (0 skips none)
- * @returns {number} the building id of the yard, or 0 when none
- */
-export function findTradeYard(state, walker, exclude = 0) {
-  let best = 0;
-  let bestDistance = Infinity;
-  for (let id = 1; state.buildings && id < state.buildings.length; id += 1) {
-    const building = state.buildings[id];
-    if (!building || id === exclude || building.state !== BuildingState.InUse) continue;
-    if (building.buildingType !== BuildingType.StorageRoom || !building.hasRoadAccess) continue;
-    const usable = exportableResource(state, id, walker) !== 0
-      || (walker.tradeResource > 0 && loadFits(state, id, walker.tradeResource));
-    if (!usable) continue;
-    const distance = Math.abs(building.x - walker.x) + Math.abs(building.y - walker.y);
-    if (distance < bestDistance) {
-      best = id;
-      bestDistance = distance;
-    }
-  }
-  return best;
-}
-
-/**
  * Trade hooks for the trader walkers (the hook names of walkerTypes/traders.js). Each hook takes the state first.
  * yardSearch returns a yard id or 0; storageCanExport and storageCanImport return 1 or 0; tradeExport and
  * tradeImport return a resource id or 0; recordBought and recordSold count one trade.
@@ -234,32 +208,34 @@ export const TRADE_HOOKS = Object.freeze({
    * Yard search for a trader (yardSearch hook).
    * @param {Object} state city state
    * @param {Object} walker trader walker
-   * @param {number} _cityId trade city id (unused; the route tables are not ported)
-   * @param {number} exclude building id to skip
+   * @param {number} cityId trade city id (object index of the trading city)
+   * @param {number} region region argument of the trader (0 or -1, native TraderYardSearch region)
    * @returns {number} the yard id or 0
    */
-  yardSearch(state, walker, _cityId, exclude) {
-    return findTradeYard(state, walker, exclude > 0 ? exclude : 0);
+  yardSearch(state, walker, cityId, region) {
+    return traderYardSearch(state, walker, walker.x, walker.y, cityId, region)?.yard ?? 0;
   },
   /**
    * Tells whether the yard has a resource to export (storageCanExport hook).
    * @param {Object} state city state
    * @param {Object} walker trader walker
    * @param {number} yardId yard id
+   * @param {number} [trader] trading city object index (the trader's own when omitted)
    * @returns {number} 1 when goods can be bought, else 0
    */
-  storageCanExport(state, walker, yardId) {
-    return exportableResource(state, yardId, walker) !== 0 ? 1 : 0;
+  storageCanExport(state, walker, yardId, trader = walker.tradeCityId ?? 0) {
+    return yardCanExportToTrader(state, walker, yardId, trader) ? 1 : 0;
   },
   /**
    * Tells whether the yard accepts the goods the trader carries (storageCanImport hook).
    * @param {Object} state city state
    * @param {{tradeResource?: number}} walker trader walker
    * @param {number} yardId yard id
+   * @param {number} [trader] trading city object index (the trader's own when omitted)
    * @returns {number} 1 when goods can be sold, else 0
    */
-  storageCanImport(state, walker, yardId) {
-    return walker.tradeResource > 0 && loadFits(state, yardId, walker.tradeResource) ? 1 : 0;
+  storageCanImport(state, walker, yardId, trader = walker.tradeCityId ?? 0) {
+    return yardCanImportFromTrader(state, walker, yardId, trader) ? 1 : 0;
   },
   /**
    * Takes one load from the yard (tradeExport hook).
@@ -333,7 +309,7 @@ export function followLeader(state, walker, leaderId) {
 
 /**
  * Trade tick (TickStepTraders): installs the trade hooks and the donkey follow hook on the state when absent, then
- * runs the land caravan spawn (tradeSpawn.js). Sea trade is not ported (see the header).
+ * runs the land caravan and sea ship spawn (tradeSpawn.js).
  * @param {Object} state city state
  * @returns {void}
  */

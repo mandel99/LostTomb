@@ -15,7 +15,7 @@
  * WorkCampSpawnFloodplainWalker, walker type 5) is spawnFloodplainWalker, called from roadAccessChecked. The ferry boat spawn is in ferry.js.
  * The market (bazaar) spawn is spawnMarket of bazaar.js; no owner exists yet for the
  * dock (the Docker slots), wharf, fishing wharf gold carrier, native hut and meeting place, native crops, fort and academy spawns of WalkerGenerationLive.c. The missionary of the mission post is spawnMissionary
- * (population and road access; the native spawn gate of the natives is not ported). The labor seeker is not spawned here: the native creates it from the house service visit
+ * (population and road access; it sets the spawn gate of the native traders, walkerGenerationSpawnGate). The labor seeker is not spawned here: the native creates it from the house service visit
  * (game/population/ServiceProvision.c, HouseServiceLaborSeeker). The road access is the native ring search
  * (game/map/RoadAccess.c, MapHasRoadAccess) of recruiterSpawn.js.
  */
@@ -418,6 +418,7 @@ export function spawnMissionary(state, building) {
   if (hasValidSlot(state, building, SpawnWalkerType.missionary)) return 0;
   if (!findRoadAccess(state.grids, building, state.mapOrigin ?? 0, state)) return 0;
   if ((state.city?.population ?? 0) <= 0) return 0;
+  state.city.walkerGenerationSpawnGate = 1;
   building.walkerSpawnDelay = (building.walkerSpawnDelay ?? 0) + 1;
   if (building.walkerSpawnDelay <= MISSIONARY_DELAY) return 0;
   const walkerId = spawnAtRoad(state, building, SpawnWalkerType.missionary, MISSIONARY_ACTION);
@@ -436,7 +437,7 @@ const WATER_CARRIER_LOW_DESIRABILITY = 30;
  * Spawns a water carrier from a water supply (native SpawnWaterCarrier): the supply needs water access and road
  * access, its slot must be free, and its laborer-share delay must have passed. A carrier patrols like a priest
  * (native SpawnSlot patrol flag); the share is halved where the desirability is below 30. The camp floodplain walker
- * is not ported.
+ * is spawnFloodplainWalker.
  * @param {Object} state city state with grids, walkers, laborConfig and desirabilityGrid
  * @param {Object} building water supply record
  * @returns {void}

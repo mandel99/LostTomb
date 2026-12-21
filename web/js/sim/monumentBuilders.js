@@ -8,10 +8,11 @@
  * game/monuments/PyramidWorkers.c (PyramidCarpenterWorkTick), game/walker/RecordQueries.c (MonumentWorkerResetTravel) and
  * game/walker/TargetExtensions.c (LaborerFindPriorityJob).
  *
- * Ported for the pyramid, mastaba, mausoleum and sun temple (sunTempleWorkers.js): the walker states of the other monument kinds
- * (sphinx, obelisk, library, caesareum, lighthouse, royal tombs, Abu Simbel) belong to the seeded monument walkers of this port,
- * which keep their own walkers. A builder that reaches a tile of another monument kind goes home. Also not ported:
- * the removal of a route (the route is recomputed each tick here). The complex temple branch is in pyramidTempleWork.js, the
+ * Ported for the pyramid, mastaba, mausoleum and sun temple (sunTempleWorkers.js); the job finders also reach the sphinx,
+ * obelisk, library, caesareum, lighthouse, royal tombs and Abu Simbel through their own work modules. A builder that
+ * reaches a tile of another monument kind goes home. The builder walks with the web route step (routeTick) and holds no
+ * route slot, so the native removal of a route (removeRoute, WalkerDetachSlot of walkerRouteSlots.js) has no slot to free
+ * here and the route is recomputed each tick. The complex temple branch is in pyramidTempleWork.js, the
  * walker images in builderImages.js; the melee and the corpse wait are the walker combat steps of military/combat.js.
  *
  * Interim, not native: the block step is gated on the stone the laborers brought to the site

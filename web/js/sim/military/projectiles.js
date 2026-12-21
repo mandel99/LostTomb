@@ -9,12 +9,13 @@
  * Positions use the cross-country pixel grid (15 pixels per tile). A projectile keeps its cross-country setup in
  * walker.crossCountrySetup and its shooter in walker.ownerWalkerId.
  * Gaps: the facing rule of a formation hit uses directionIsSameOrAdjacent (the native spear facing, also used for the
- * arrow facing hook); there are no tile chains, so victims are found by equal tile coordinates; the
+ * arrow facing hook); the flight does not move the walker on the tile chain (tileChain.js), so victims are found by equal tile coordinates
+ * instead of the native chain walk (RecordQueries.c WalkerFindCombatTargetOnTile and WalkerFindProjectileVictimOnTile); the
  * building bitfield of the path check is read from grids.bitfields when present; the ranking flag of the second target
  * class is hasLegionAboard (a transport carrying a legion ranks 40); spears hit boats by hit points (isSpearBoat); spears draw
  * the hunter sprite (the enemy sprite test in SpearLive.c never holds). Type 59 (arrow) is the enemy arrow kind
  * (enemyArrowTick: hits player walkers, marks the target formation); type 61 (bolt) is the player arrow kind.
- * The tower sentry (native type 41, TowerSentryLive.c) is not a missile shooter and is not ported here.
+ * The tower sentry (native type 41, TowerSentryLive.c) is not a missile shooter; it is in towerSentry.js.
  */
 import { WalkerDirection, generalDirection, registerWalkerUpdate } from "../walkers.js";
 import { WalkerState } from "../cityState.js";

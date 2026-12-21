@@ -327,6 +327,29 @@ export function spawnIndigenousNative(state, hut) {
   return walkerId;
 }
 
+/** Spawn delay ticks of a meeting place before it sends a native trader (native walkerSpawnDelay > 8). */
+const MEETING_SPAWN_DELAY = 8;
+/** Walker type id of the native trader (WalkerTypeIds.h). */
+const NATIVE_TRADER_TYPE = 58;
+/** Action state a native trader starts with (native SpawnSlot action 10, NativeTraderAction searching). */
+const NATIVE_TRADER_START_ACTION = 10;
+
+/**
+ * Sends a native trader from a meeting place (native WaterService for NativeMeeting): the spawn gate set by a mission post
+ * must be positive, the place must have no live trader and a permitted tile on its ring, and its delay must pass.
+ * @param {Object} state city state with city, buildings and walkers
+ * @param {Object} meeting native meeting place record
+ * @returns {void}
+ */
+function stepMeetingPlaceSpawn(state, meeting) {
+  if ((state.city?.walkerGenerationSpawnGate ?? 0) <= 0 || hasValidSlot(state, meeting, NATIVE_TRADER_TYPE)) return;
+  if (!permittedNeighbourTile(state, meeting.x, meeting.y, meeting.size)) return;
+  meeting.walkerSpawnDelay = (meeting.walkerSpawnDelay ?? 0) + 1;
+  if (meeting.walkerSpawnDelay <= MEETING_SPAWN_DELAY) return;
+  const walkerId = spawnAtRoad(state, meeting, NATIVE_TRADER_TYPE, NATIVE_TRADER_START_ACTION);
+  if (walkerId !== 0) meeting.walkerId = walkerId;
+}
+
 /**
  * Counts the spawn delay of each native hut and sends a guard out when the delay passes and the hut has no live guard
  * (native WaterService for NativeHut). A hut without a meeting link, or without a permitted tile on its ring (the
@@ -337,6 +360,10 @@ export function spawnIndigenousNative(state, hut) {
 export function stepNativeSpawns(state) {
   for (let id = 1; id < state.buildings.length; id += 1) {
     const hut = state.buildings[id];
+    if (hut && hut.state === BuildingState.InUse && hut.buildingType === BuildingType.NativeMeeting) {
+      stepMeetingPlaceSpawn(state, hut);
+      continue;
+    }
     if (!hut || hut.state !== BuildingState.InUse || hut.buildingType !== BuildingType.NativeHut) continue;
     if (!(hut.subtype > 0) || hasValidSlot(state, hut, INDIGENOUS_NATIVE_TYPE)) continue;
     if (!permittedNeighbourTile(state, hut.x, hut.y, hut.size)) continue;

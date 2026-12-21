@@ -6,19 +6,19 @@
  *
  * Original owners: game/walker/SoldierLive.c (WalkerSoldierActionLive: the spot choice, the rest, return, dismiss,
  * march and charge states, and the walk image), game/walker/StandardBearerLive.c (WalkerStandardBearerActionLive),
- * game/walker/WalkerMotionIds.h (SoldierAction), game/walker/SoldierTickLive.c is the enemy tick, not ported here.
+ * game/walker/WalkerMotionIds.h (SoldierAction); the enemy tick (game/walker/SoldierTickLive.c) is soldierTick.js.
  *
  * Melee and corpse ticks are delegated to state.soldierHooks (combat.js); the ferry drown defaults to removeSoldier
- * (native SoldierRemove). Not ported yet (default no-op): the
- * tile attach and detach, the combat states (charge engaging, deployed, mopping up, attack, academy, kingdom, ferry)
- * which run through hooks.otherAction. The move step uses hooks.move when supplied, otherwise routeTick. The
- * archer's target facing and the attack, corpse and alternate-image variants of the walk image are not ported.
+ * (native SoldierRemove). The tile attach and detach and the slot release are hooks of state.soldierHooks (hostConfig.js);
+ * the combat states (charge engaging, deployed, mopping up, attack, academy, ferry) run through hooks.otherAction
+ * (playerSoldierCombat.js), which returns true when a charging ranged soldier has its target in range. The move step
+ * uses hooks.move when supplied, otherwise routeTick.
  */
 import { WalkerState } from "../cityState.js";
 import { routeTick, WalkerDirection } from "../walkers.js";
 import { FormationLayout } from "./formationIds.js";
-import { SOLDIER_FORMATION_SPOTS, SOLDIER_TURN_OFFSETS } from "./soldierTables.js";
-import { SoldierImageGroup, StandardBearerImageGroup, ChariotAttackImageGroup, chariotChargeOffset } from "../walkerImages.js";
+import { SOLDIER_FORMATION_SPOTS, SOLDIER_TURN_OFFSETS, SOLDIER_CORPSE_FRAMES } from "./soldierTables.js";
+import { SoldierImageGroup, StandardBearerImageGroup, chariotChargeOffset } from "../walkerImages.js";
 
 /** Walker type ids of the soldiers and the standard bearer (game/walker/WalkerTypeIds.h). */
 export const SOLDIER_TYPES = Object.freeze({ archer: 11, infantry: 12, charioteer: 13 });
@@ -54,6 +54,27 @@ export const SoldierAction = Object.freeze({
   returningFromKingdom: 16,
   awayInKingdom: 17,
 });
+
+/** Native image groups of the archer (ImageGroupArcherWalk, Corpse, Attack and their alternates). */
+const ARCHER_GROUPS = Object.freeze({
+  walk: 100, corpse: 101, attack: 102, walkAlternate: 253, corpseAlternate: 254, attackAlternate: 255,
+});
+/** Native image groups of the infantry (ImageGroupInfantryWalk, Corpse, Attack and their alternates). */
+const INFANTRY_GROUPS = Object.freeze({
+  walk: 103, corpse: 104, attack: 105, walkAlternate: 257, corpseAlternate: 258, attackAlternate: 259,
+});
+/** Native image groups of the charioteer and its cart (the infantry formation group). */
+const CHARIOT_GROUPS = Object.freeze({
+  walk: 106, corpse: 107, attack: 108, walkAlternate: 266, corpseAlternate: 267, attackAlternate: 268, cart: 152,
+});
+/** Cart offset [x, y] of a charioteer by image direction (native chariotCartOffsets). */
+const CHARIOT_CART_OFFSETS = Object.freeze([
+  [22, -18], [27, -3], [23, 17], [0, 11], [-21, 17], [-25, -1], [-23, -17], [0, -12],
+]);
+/** Attack steps below this value are the throw images (native Infantry, type 12); the fight images start at it. */
+const INFANTRY_TYPE = 12;
+/** Image offset of the idle shot of an archer within its attack group (88, the stance without a throw). */
+const ARCHER_IDLE_SHOT_IMAGE = 88;
 
 /** Layout rows of the charioteer in the two moving layouts (SoldierChariotLayoutWide and Deep). */
 const CHARIOT_LAYOUT_WIDE = 13;
@@ -207,31 +228,103 @@ function groupBase(state, group) {
 }
 
 /**
- * Walk image of a soldier (the walk branch of native UpdateImage). The facing is the walker direction (the previous
- * direction for an arrived or rerouted archer), made relative to the city orientation; the image is the walk group
- * of the frame plus frame * 8 plus the facing. A walker on a ship draws nothing.
- * @param {{imageGroupBases?: Object<number, number>, orientation?: number, alternateImages?: boolean}} state city state
+ * Image of a soldier (the UpdateImage tail of native WalkerSoldierActionLive). The facing follows the action: the
+ * attack direction while fighting, the formation direction of a deployed line, else the walker direction (the previous
+ * direction when it is a turn code), made relative to the city orientation. An archer takes its attack images from the
+ * facing rotated two steps; a charioteer also draws its cart (group of the infantry formation) with the cart offsets.
+ * Walk, corpse (corpse frame by wait tick / 2), fight, charge and idle-shot images follow the action and the attack
+ * step; a walker on a ship draws nothing.
+ * @param {{imageGroupBases?: Object<number, number>, orientation?: number, alternateImages?: boolean, formations: Array<Object>,
+ *   walkers: Array<Object>, soldierHooks?: Object}} state city state
  * @param {Object} walker walker record, updated in place
+ * @param {boolean} [inRange] whether the target was in missile range during the charge engaging step (native bVar6)
  * @returns {void}
  */
-function updateSoldierImage(state, walker) {
-  walker.cartImageId = 0;
-  let facing = walker.direction;
-  if (walker.type === SOLDIER_TYPES.archer && facing >= DIRECTION_COUNT) facing = walker.previousDirection;
-  let imageDirection = facing - (state.orientation ?? 0);
+function updateSoldierImage(state, walker, inRange = false) {
+  const alternate = Boolean(state.alternateImages);
+  const orientation = state.orientation ?? 0;
+  const formation = state.formations[walker.formationIndex];
+  const action = walker.actionState;
+  const attackStep = walker.attackImageOffset ?? 0;
+  let archerSide = 0;
+  let rawDirection;
+  if (walker.type === SOLDIER_TYPES.archer) {
+    if (walker.targetWalkerId !== 0 && action === SoldierAction.deployed) {
+      const target = state.walkers[walker.targetWalkerId];
+      walker.direction = hookOf(state, "targetDirection", () => walker.direction)(state, walker, target.x, target.y);
+    }
+    rawDirection = walker.direction > DIRECTION_COUNT - 1 ? walker.previousDirection : walker.direction;
+    rawDirection -= orientation;
+    archerSide = rawDirection + 2;
+    if (archerSide > DIRECTION_COUNT - 1) archerSide = rawDirection - 6;
+  } else if (action === WALKER_ACTION_FIGHTING) {
+    rawDirection = walker.attackDirection - orientation;
+  } else {
+    let facing = walker.direction;
+    const turning = facing > DIRECTION_COUNT - 1;
+    if (formation.missileFired !== 0 && !(turning && walker.previousDirection > DIRECTION_COUNT - 1)) {
+      if (turning) facing = walker.previousDirection;
+    } else if (action === SoldierAction.deployed && walker.attackImageOffset === 0 && formation.direction < DIRECTION_COUNT) {
+      facing = formation.direction;
+    } else if (action === SoldierAction.deployed && walker.attackImageOffset === 0 && formation.directionDelay <= DIRECTION_COUNT - 1) {
+      facing = formation.directionDelay;
+    } else if (turning) {
+      facing = walker.previousDirection;
+    }
+    rawDirection = facing - orientation;
+  }
+  let imageDirection = rawDirection;
   if (imageDirection < 0) imageDirection += DIRECTION_COUNT;
   if (imageDirection > DIRECTION_COUNT - 1) imageDirection -= DIRECTION_COUNT;
-  const groups = soldierWalkGroups(walker.type, Boolean(state.alternateImages));
-  if (walker.type === SOLDIER_TYPES.charioteer && walker.actionState === SoldierAction.chargeEngaging) {
-    const charge = chariotChargeOffset(walker.attackImageOffset ?? 0, imageDirection);
-    if (charge >= 0) {
-      const attackGroup = state.alternateImages ? ChariotAttackImageGroup.alternate : ChariotAttackImageGroup.main;
-      walker.imageId = groupBase(state, attackGroup) + charge;
-      return;
+  const pick = (main, alt) => groupBase(state, alternate ? alt : main);
+  const corpseFrame = SOLDIER_CORPSE_FRAMES[Math.trunc(walker.waitTicks / 2) & 255];
+  const frameImage = (group) => group + walker.animationFrame * DIRECTION_COUNT + imageDirection;
+  walker.cartImageId = 0;
+  if (walker.type === SOLDIER_TYPES.archer) {
+    const attack = pick(ARCHER_GROUPS.attack, ARCHER_GROUPS.attackAlternate);
+    if (action === WALKER_ACTION_FIGHTING) {
+      walker.imageId = attackStep < INFANTRY_TYPE ? attack + attackStep * DIRECTION_COUNT + archerSide : attack + archerSide;
+    } else if (action === SoldierAction.deployed) {
+      walker.imageId = attackStep === 0 || attackStep >= INFANTRY_TYPE
+        ? attack + ARCHER_IDLE_SHOT_IMAGE + archerSide : attack + attackStep * DIRECTION_COUNT + archerSide;
+    } else if (action === SoldierAction.chargeEngaging && inRange) {
+      walker.imageId = attackStep !== 0 && attackStep < INFANTRY_TYPE
+        ? attack + attackStep * DIRECTION_COUNT + archerSide : attack + ARCHER_IDLE_SHOT_IMAGE + archerSide;
+    } else if (action === WALKER_ACTION_DYING) {
+      walker.imageId = pick(ARCHER_GROUPS.corpse, ARCHER_GROUPS.corpseAlternate) + corpseFrame;
+    } else {
+      walker.imageId = frameImage(pick(ARCHER_GROUPS.walk, ARCHER_GROUPS.walkAlternate));
+    }
+  } else if (walker.type === SOLDIER_TYPES.infantry) {
+    const attack = pick(INFANTRY_GROUPS.attack, INFANTRY_GROUPS.attackAlternate);
+    if (action === WALKER_ACTION_FIGHTING) {
+      walker.imageId = attackStep < INFANTRY_TYPE
+        ? attack + imageDirection : attack + Math.trunc((attackStep - INFANTRY_TYPE) / 2) * DIRECTION_COUNT + imageDirection;
+    } else if (action === WALKER_ACTION_DYING) {
+      walker.imageId = pick(INFANTRY_GROUPS.corpse, INFANTRY_GROUPS.corpseAlternate) + corpseFrame;
+    } else {
+      walker.imageId = frameImage(pick(INFANTRY_GROUPS.walk, INFANTRY_GROUPS.walkAlternate));
+    }
+  } else if (walker.type === SOLDIER_TYPES.charioteer) {
+    const attack = pick(CHARIOT_GROUPS.attack, CHARIOT_GROUPS.attackAlternate);
+    const cart = CHARIOT_CART_OFFSETS[imageDirection];
+    walker.cartImageId = groupBase(state, CHARIOT_GROUPS.cart) + walker.animationFrame * DIRECTION_COUNT + imageDirection;
+    walker.cartOffsetX = cart[0];
+    walker.cartOffsetY = cart[1];
+    if (action === WALKER_ACTION_FIGHTING) {
+      walker.imageId = attackStep < INFANTRY_TYPE
+        ? attack + imageDirection : attack + Math.trunc((attackStep - INFANTRY_TYPE) / 2) * DIRECTION_COUNT + imageDirection;
+    } else if (action === SoldierAction.deployed) {
+      walker.imageId = pick(CHARIOT_GROUPS.walk, CHARIOT_GROUPS.walkAlternate) + imageDirection;
+    } else if (action === SoldierAction.chargeEngaging && attackStep !== 0) {
+      walker.imageId = attack + chariotChargeOffset(attackStep, imageDirection);
+    } else if (action === WALKER_ACTION_DYING) {
+      walker.imageId = pick(CHARIOT_GROUPS.corpse, CHARIOT_GROUPS.corpseAlternate) + corpseFrame;
+    } else {
+      walker.imageId = frameImage(pick(CHARIOT_GROUPS.walk, CHARIOT_GROUPS.walkAlternate));
     }
   }
-  walker.imageId = groupBase(state, groups) + walker.animationFrame * DIRECTION_COUNT + imageDirection;
-  if (walker.actionState === SoldierAction.onShip) {
+  if (action === SoldierAction.onShip) {
     walker.imageId = 0;
     walker.cartImageId = 0;
   }
@@ -464,6 +557,7 @@ export function updateSoldier(state, walker) {
   }
   setFormationPosition(walker, formation);
   const action = walker.actionState;
+  let inRange = false;
   if (action === WALKER_ACTION_FIGHTING) {
     hookOf(state, "melee", () => {})(state, walker);
   } else if (action === WALKER_ACTION_DYING) {
@@ -498,9 +592,9 @@ export function updateSoldier(state, walker) {
     walker.isGhost = 0;
     returnToRest(state, walker, speed);
   } else {
-    hookOf(state, "otherAction", () => {})(state, walker);
+    inRange = hookOf(state, "otherAction", () => false)(state, walker) === true;
   }
-  updateSoldierImage(state, walker);
+  updateSoldierImage(state, walker, inRange);
 }
 
 /**

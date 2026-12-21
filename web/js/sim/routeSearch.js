@@ -10,7 +10,8 @@
  * (MapRoutingWeightedDistances) tests the fighting of enemies (MapNoFightingEnemy), and the animal usage
  * (MapRoutingAnimalCanTravel, game/map/AnimalRouting.c) tests it on its left step only.
  * Without a tile chain no walker is known to fight.
- * Unresolved against the native code: the water routes of boats are not ported; the native MapNoFightingEnemy has no
+ * The water routes of boats are not searched here: shipRouting.js ports them (findWaterRoute, the native water branch of
+ * WalkerRouteToDestinationLive). Unresolved against the native code: the native MapNoFightingEnemy has no
  * guard against a self-linked chain entry and would not end, here the walk stops at it.
  */
 import { generalDirection } from "./walkers.js";

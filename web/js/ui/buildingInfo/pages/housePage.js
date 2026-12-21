@@ -320,7 +320,7 @@ function neededGoods(context, state, imports) {
 function evolveNodes(context, view, building) {
   const state = view.state ?? {};
   const worst = worstNearbyDesirability(state, view.buildingId);
-  const ctx = { models: state.houseModels ?? [], luxuryKinds: state.city?.luxuryKindsAvailable ?? 0 };
+  const ctx = { models: state.houseModels ?? [], foods: state.foodConfig?.foodResources ?? [], luxuryKinds: state.city?.luxuryKindsAvailable ?? 0 };
   const code = houseEvolveText(ctx, building, worst.building !== 0, building.houseNoSpaceToExpand === 1);
   if (code !== WORST_CODE) {
     const description = multiline(DESCRIPTION_X, EVOLVE_Y, DESCRIPTION_WIDTH,

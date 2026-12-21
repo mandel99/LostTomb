@@ -270,6 +270,79 @@ export function segmentMissingTile(grids, x, y, g = FULL_GEOMETRY) {
   return ids[cell] ? none : { tile: cell, kind: SegmentPieceKind.valleyTemple };
 }
 
+/** Terrain bit of a monument site tile (native TerrainFlagMonumentSite). */
+const TERRAIN_MONUMENT_SITE = 268435456;
+/** Segment update modes that write the grids (native PyramidMapSegmentUpdate modes 2 and 4). */
+export const SegmentUpdateMode = Object.freeze({ place: 2, refresh: 4 });
+
+/**
+ * Marks the 2 x 2 block at a cell as monument site ground (native TerrainOr of PyramidMapSegmentUpdate).
+ * @param {{terrain: Uint32Array}} grids grid object
+ * @param {number} cell linear tile of the block's top-left corner
+ * @returns {void}
+ */
+function markSegmentBlock(grids, cell) {
+  for (const tile of [cell, cell + 1, cell + MAP_SIDE, cell + MAP_SIDE + 1]) grids.terrain[tile] = ((grids.terrain[tile] ?? 0) | TERRAIN_MONUMENT_SITE) >>> 0;
+}
+
+/**
+ * Writes the complex-temple segment ground (native PyramidMapSegmentUpdate, mode 2 at placement and mode 4 after a part
+ * picture refresh): from (x, y) the walk moves east in steps of two tiles like segmentTerminalTile; the first block gets
+ * the monument floor picture on its four tiles, the blocks walked get the monument site flag, and the terminal block on the
+ * water gets the flag and the floor picture on two tiles (the terminal tile is the result either way). Mode 4 leaves a block alone when a building stands on its first
+ * tile, and uses the building-search terrain masks.
+ * @param {{terrain: Uint32Array, images: ArrayLike<number>, buildingIds: ArrayLike<number>}} grids grid object
+ * @param {number} x start column
+ * @param {number} y start row
+ * @param {number} mode SegmentUpdateMode value
+ * @param {number} floorImage first image of the monument floor group (native ImageGroupMonumentFloor)
+ * @param {{xMin: number, yMin: number, xMax: number, yMax: number, xCenter: number, yCenter: number}} [g] diamond bounds
+ * @returns {number} the terminal linear tile, or 0 when the walk did not reach a valid terminal
+ */
+export function segmentUpdate(grids, x, y, mode, floorImage, g = FULL_GEOMETRY) {
+  const refresh = mode === SegmentUpdateMode.refresh;
+  const reject = refresh ? SEGMENT_SEARCH_REJECT_MASK : SEGMENT_REJECT_MASK;
+  const terminalMask = refresh ? SEGMENT_SEARCH_TERMINAL_MASK : SEGMENT_TERMINAL_MASK;
+  const terrain = grids.terrain;
+  const blocked = (cell) => ((terrain[cell + 1] ?? 0) & reject) !== 0 || ((terrain[cell + MAP_SIDE] ?? 0) & reject) !== 0 ||
+    ((terrain[cell + MAP_SIDE + 1] ?? 0) & reject) !== 0;
+  const floor = (cell) => { grids.images[cell] = floorImage; };
+  if (outsideShifted(g, x, y, 0) || outsideShifted(g, x, y, 1)) return 0;
+  let cell = y * MAP_SIDE + x;
+  if (blocked(cell)) return 0;
+  if (!refresh || !grids.buildingIds[cell]) {
+    markSegmentBlock(grids, cell);
+    for (const tile of [cell, cell + 1, cell + MAP_SIDE, cell + MAP_SIDE + 1]) floor(tile);
+  }
+  let span = 0;
+  let cx = x + 2;
+  cell += 2;
+  if (outsideShifted(g, cx, y, 0)) return 0;
+  for (;;) {
+    if (outsideShifted(g, cx, y, 1)) return 0;
+    if (blocked(cell)) break;
+    if (!refresh || !grids.buildingIds[cell]) markSegmentBlock(grids, cell);
+    span += 1;
+    if (span > SEGMENT_MAX_SPAN) return 0;
+    if (y >= g.yMax) return 0;
+    cell += 2;
+    cx += 2;
+    if (outsideShifted(g, cx, y, 0)) return 0;
+  }
+  if (span === 0) return 0;
+  const value = terrain[cell + 1] ?? 0;
+  if ((value & terminalMask) !== 0 || ((terrain[cell + MAP_SIDE] ?? 0) & reject) !== 0) return 0;
+  const record = terrain[cell + MAP_SIDE + 1] ?? 0;
+  if ((record & terminalMask) !== 0 || (value & TERRAIN_WATER) === 0 || (record & TERRAIN_WATER) === 0) return 0;
+  if (outsideShifted(g, cx, y, 0) || outsideShifted(g, cx, y, 1)) return 0;
+  if (!refresh || !grids.buildingIds[cell]) {
+    markSegmentBlock(grids, cell);
+    floor(cell);
+    floor(cell + MAP_SIDE);
+  }
+  return cell;
+}
+
 /**
  * Preview test of a pyramid or mastaba at an anchor (native PyramidPreviewIsAllowed): every part must stay inside the
  * margin at each of its samples, its sample tiles must carry no monument-blocking bit, a complex temple needs a valid

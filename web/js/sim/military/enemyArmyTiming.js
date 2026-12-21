@@ -2,7 +2,7 @@
  * Phase timers of an invading enemy company (ArmyUpdate.c, UpdateEnemy): the halt, regroup and advance cycle
  * that paces the company toward its army destination, and the missile and melee overrides that pre-empt it.
  * Original owner: game/military/ArmyUpdate.c (UpdateEnemy and its duration block). The destination choice,
- * the regroup offset table and the walker operations are not ported here; the caller applies them.
+ * the regroup offset table and the walker operations are in enemyArmyPlan.js, which applies them.
  */
 import { FormationLayout } from "./formationIds.js";
 

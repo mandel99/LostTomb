@@ -29,8 +29,9 @@ function makeCity({ stock = 0, resource = WHEAT } = {}) {
     laborConfig: { laborersOf: () => 1 },
     walkers: [],
     city: exportCity(stock),
+    empire: { objects: [null, { routeId: 0, bought: [WHEAT], sold: [WHEAT] }] },
   };
-  addNativeYard(state, YARD, { x: 4, y: 4 }, [stock > 0 ? { resource, amount: stock } : null]);
+  addNativeYard(state, YARD, { x: 4, y: 4, distanceFromEntry: 1 }, [stock > 0 ? { resource, amount: stock } : null]);
   return state;
 }
 
@@ -56,8 +57,8 @@ test("largestYardStock picks the resource with the most goods", () => {
 test("a trader buys one load from a stocked yard and the bought counter rises", () => {
   const state = makeCity({ stock: 300 });
   stepTraders(state);
-  const walker = { x: 0, y: 0 };
-  assert.equal(TRADE_HOOKS.yardSearch(state, walker, 0, 0), BAY);
+  const walker = { x: 0, y: 0, tradeCityId: 1 };
+  assert.equal(TRADE_HOOKS.yardSearch(state, walker, 1, 0), YARD);
   assert.equal(TRADE_HOOKS.storageCanExport(state, walker, YARD), 1);
   const resource = TRADE_HOOKS.tradeExport(state, walker, YARD);
   assert.equal(resource, WHEAT);
@@ -68,8 +69,11 @@ test("a trader buys one load from a stocked yard and the bought counter rises", 
 
 test("a trader sells its carried resource into the yard", () => {
   const state = makeCity();
-  const walker = { x: 0, y: 0, tradeResource: WHEAT };
+  state.city.tradeStatus[WHEAT] = TradeMode.import;
+  state.city.tradeAmountHundreds[WHEAT] = 10;
+  const walker = { x: 0, y: 0, tradeResource: WHEAT, tradeCityId: 1 };
   assert.equal(TRADE_HOOKS.storageCanImport(state, walker, YARD), 1);
+  assert.equal(TRADE_HOOKS.yardSearch(state, walker, 1, 0), YARD);
   assert.equal(TRADE_HOOKS.tradeImport(state, walker, YARD), WHEAT);
   assert.equal(walker.tradeResource, 0);
   assert.equal(state.buildings[BAY].storedAmount, TRADE_LOAD);

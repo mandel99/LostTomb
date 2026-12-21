@@ -1,8 +1,8 @@
 /**
  * Work-spot animation of the monuments (native game/rendering/MonumentSpotAnimation.c). A work spot is a small
  * state machine that plays one animation sequence of a script, then picks the next sequence from the transition
- * table of the script. The scripts are passed in as data (the scene tables of MonumentSceneData.c are not ported
- * yet), so this module holds only the state machine, the draw lookup and the group dispatch.
+ * table of the script. The scripts are passed in as data (the scene tables of MonumentSceneData.c are in
+ * monumentSceneData.js), so this module holds only the state machine, the draw lookup and the group dispatch.
  *
  * A script is {positions: [{x, y}], images: [{imageGroup, imageOffset, frames, frameStep}],
  * sequences: [{positionFrom, positionTo, images, lastFrame, imageAdd: [4], imageAddReverse: [4]}],

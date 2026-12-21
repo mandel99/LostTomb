@@ -46,9 +46,10 @@ test("Caesareum walker on a spot of the current stage works one step", () => {
 test("guild line names a missing guild first, then a guild that does not come", () => {
   const buildings = [null];
   const need = { stonemasonsWanted: true, carpentersWanted: false, stonemasons: 0, carpenters: 0 };
-  assert.equal(guildLineEntry(buildings, need), SEEDED_PAGE.noStonemasons);
+  const active = [];
+  assert.equal(guildLineEntry(buildings, need, active), SEEDED_PAGE.noStonemasons);
   buildings.push({ state: BuildingState.InUse, buildingType: BuildingType.StonemasonsGuild, numWorkers: 0 });
-  assert.equal(guildLineEntry(buildings, need), SEEDED_PAGE.stonemasonsNotComing);
-  buildings[1].numWorkers = 2;
-  assert.equal(guildLineEntry(buildings, need), 0);
+  assert.equal(guildLineEntry(buildings, need, active), SEEDED_PAGE.stonemasonsNotComing);
+  active[BuildingType.StonemasonsGuild] = 1;
+  assert.equal(guildLineEntry(buildings, need, active), 0);
 });

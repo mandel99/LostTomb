@@ -18,6 +18,7 @@ import {
   refreshRockImages, refreshTreeImages, refreshWaterShoreImages,
 } from "./surfaceImages.js";
 import { refreshFloodplainImages } from "./floodplainImages.js";
+import { sweepOfState } from "./mapSweep.js";
 import { floodListsOf } from "./floodBuild.js";
 import { attachSurfaceBounds, forEachRectTile } from "./surfaceBounds.js";
 import { placeEntryExitFlags, refreshPavedImages, refreshRubbleImages } from "./surfaceLoadPasses.js";
@@ -59,12 +60,13 @@ export function refreshSurfaceImages(context, state, grids, orientation, options
   refreshGardenImages(grids, context, orientation);
   if (options.markers) placeEntryExitFlags(grids, context, options.markers, orientation);
   refreshEmptyGround(grids, context, orientation, lists);
-  refreshFloodplainImages(grids, context, lists);
+  const sweep = sweepOfState(state);
+  refreshFloodplainImages(grids, context, lists, sweep);
   refreshMeadowImages(grids, context);
-  refreshMarshImages(grids, context, orientation);
+  refreshMarshImages(grids, context, orientation, null, sweep);
   refreshDuneImages(grids, context, orientation);
-  refreshFloodplainImages(grids, context, lists);
-  refreshWaterShoreImages(grids, context, orientation, lists);
+  refreshFloodplainImages(grids, context, lists, sweep);
+  refreshWaterShoreImages(grids, context, orientation, lists, null, sweep);
   refreshRubbleImages(grids, context);
   refreshRoadImages(context, grids, orientation);
   refreshPavedImages(grids, context, orientation, state.buildings, BuildingType.Roadblock);

@@ -62,8 +62,13 @@ const SPHINX_STAGES = 16;
 const FINISHED_PERCENT = 100;
 /** First mission id from which the victory dialog offers a continue (VictoryDialogDrawForeground). */
 const FIRST_CONTINUE_MISSION = 2;
-/** Mission id whose large royal tomb position the original records in the profile (not ported). */
+/** Mission id whose large royal tomb position the original records in the profile (recordLargeTombPosition). */
 export const LARGE_TOMB_MISSION = 40;
+/** Words of the large royal tomb place in the profile suffix (MissionSpecialPositions; same order as missionStart.js). */
+const LARGE_TOMB_X_WORD = 4;
+const LARGE_TOMB_Y_WORD = 5;
+/** Mask of a 16-bit profile word. */
+const WORD_MASK = 65535;
 /** Number of campaign periods and the chapter of the last movie. */
 const PERIOD_COUNT = 9;
 const WIN_MOVIE_CHAPTER = 5;
@@ -338,14 +343,32 @@ export async function updateHighScores({ state, run, folder, profile, family }) 
 }
 
 /**
+ * Records the place of the large royal tomb in the profile (the mission 40 branch of MissionAdvance). The native loop
+ * has no active check: every record of the large royal tomb type counts, and the last one wins.
+ * @param {Object} state city state with buildings
+ * @param {Object} profile family profile with the suffix words
+ * @returns {void}
+ */
+export function recordLargeTombPosition(state, profile) {
+  const place = { dx: 1, dy: 17 };
+  for (let id = 1; id < state.buildings.length; id += 1) {
+    const building = state.buildings[id];
+    if (building?.buildingType !== BuildingType.LargeRoyalTomb) continue;
+    profile.suffix[LARGE_TOMB_X_WORD] = (building.x + place.dx) & WORD_MASK;
+    profile.suffix[LARGE_TOMB_Y_WORD] = (building.y + place.dy) & WORD_MASK;
+  }
+}
+
+/**
  * The step after a won mission (MissionAdvance without its side effects on the screen): marks the mission played and
  * decides the next screen.
- * @param {{run: Object, campaign: Object, profile: ?Object, folder: Object, family: string}} input the mission run, the
- *   campaign index, the family profile (saved when the played flag changes), the game folder and the family name
+ * @param {{run: Object, campaign: Object, profile: ?Object, folder: Object, family: string, state?: Object}} input the
+ *   mission run, the campaign index, the family profile (saved when the played flag changes), the game folder, the family
+ *   name and the city state (for the large royal tomb place of mission 40)
  * @returns {Promise<{screen: string, run?: Object, chapter?: number, winMovie?: boolean}>} the next screen and run:
  *   "map-selection" (custom maps), "choice" (a campaign choice), "briefing", "campaign-menu" (next chapter) or "main-menu"
  */
-export async function advanceMission({ run, campaign, profile, folder, family }) {
+export async function advanceMission({ run, campaign, profile, folder, family, state }) {
   let next = -1;
   let choicePending = false;
   const nextRun = { ...run };
@@ -369,6 +392,9 @@ export async function advanceMission({ run, campaign, profile, folder, family })
           choicePending = true;
         }
       }
+    } else if (run.missionId === LARGE_TOMB_MISSION && state && profile?.suffix) {
+      recordLargeTombPosition(state, profile);
+      await saveProfile(folder, family, profile);
     }
   }
   if (run.isCustom) return { screen: "map-selection" };

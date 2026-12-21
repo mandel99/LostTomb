@@ -35,6 +35,7 @@ import {
   isoPoint,
   rotateTile,
   scrollToTiles,
+  projectedCell,
   screenToTile,
   TILE_HALF_HEIGHT,
   TILE_HALF_WIDTH,
@@ -321,6 +322,9 @@ export function genericAnimationOffset(record, footprint) {
   return { dx: record.offsetX, dy: record.offsetY - record.height + GENERIC_BASE_Y + GENERIC_STEP_Y * footprint };
 }
 
+/** Mask of the native focus row (16-bit, even). */
+const EVEN_ROW_MASK = 65534;
+
 /** Draws the city of a loaded saved game onto a canvas. */
 export class CityRenderer {
   /** Cached native view bounds with the orientation and terrain they were computed for. */
@@ -540,6 +544,22 @@ export class CityRenderer {
   setCamera(x, y) {
     this.pendingCell = null;
     this.camera = this.#clampedCamera({ x, y });
+  }
+
+  /**
+   * Focuses the view on a map tile the way the native CityViewFocusTile does: the view's top-left cell is the tile's projected
+   * cell less half the view size (the row rounded down to an even number), then the camera bounds apply.
+   * @param {number} x map column of the tile
+   * @param {number} y map row of the tile
+   * @returns {void}
+   */
+  focusTile(x, y) {
+    const cell = projectedCell(x, y, this.orientation);
+    const { widthTiles, heightTiles } = this.viewport;
+    const row = (cell.row - Math.trunc(heightTiles / 2)) & EVEN_ROW_MASK;
+    const column = cell.column - Math.trunc(widthTiles / 2);
+    this.pendingCell = null;
+    this.camera = this.#clampedCamera(this.#savedCamera(row, column));
   }
 
   /**

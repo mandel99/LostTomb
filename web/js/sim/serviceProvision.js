@@ -4,9 +4,13 @@
  * value that the daily culture decay then counts down. Original owners: game/walker/ServiceDispatchLive.c
  * (WalkerDispatchServiceLive chooses the house effect per walker type) and game/population/ServiceProvision.c.
  * The market effect (the bazaar trader hands food and goods to the houses it passes, HouseMarketSupply) is in
- * bazaarStock.js. The crime and the disease effects of ServiceProvision.c are not ported here.
+ * bazaarStock.js. The crime, health, Bast and missionary effects of ServiceProvision.c and the walker branches of
+ * WalkerDispatchServiceLive that use them (constable, magistrate, physician, herbalist, missionary, temple complex
+ * priests) are ported below. The crime effect reaches house records only: native applies it to any building and
+ * reads the house model table by its subtype, outside the 20 house rows for a non-house building.
  */
 import { houseMarketSupply } from "./bazaarStock.js";
+import { BuildingType } from "./buildMenu.js";
 
 /** Row stride of the tile grids (native 228-wide map grid). */
 const GRID_STRIDE = 228;
@@ -43,6 +47,8 @@ export const ServiceWalkerType = Object.freeze({
   embalmer: 34,
   magistrate: 89,
   zookeeper: 105,
+  missionary: 64,
+  constable: 88,
 });
 
 /** House access field stamped by each walker type (the house record field names, see cityState.js BuildingField). */
@@ -133,6 +139,218 @@ function houseStampOf(state, walker) {
   return (house) => { house[field] = ACCESS_STAMP; };
 }
 
+/** Walker types whose visit has effects beyond a house stamp. */
+const EXTRA_EFFECT_WALKERS = new Set([ServiceWalkerType.constable, ServiceWalkerType.missionary, ServiceWalkerType.priest]);
+/** Scan radius of the missionary (HouseServiceMissionary). */
+const MISSIONARY_RADIUS = 4;
+/** Highest crime risk of a house (the native clamp). */
+const CRIME_RISK_MAX = 1000;
+/** Temple complex upgrades that enable a priest's extra effect (TempleUpgradePresent arguments). */
+const RA_CRIME_UPGRADE = 1;
+const SETH_CRIME_UPGRADE = 2;
+const BAST_UPGRADE = 10;
+/** Group indexes of the temple groups (native BuildingGroupIndex: Osiris 0, Ra 1, Ptah 2, Seth 3, Bast 4). */
+const GROUP_RA = 1;
+const GROUP_SETH = 3;
+const GROUP_BAST = 4;
+/** Ticks of decay of a service metric that is not raised (DecayOrRaise). */
+const METRIC_DECAY = 10;
+
+/**
+ * Scans the square of the given radius around a tile and applies an effect to every building on it (native
+ * ServiceScan with a general cell effect), clipped to the map.
+ * @param {Object} state city state with grids.buildingIds, buildings, mapWidth and mapHeight
+ * @param {number} x tile x of the walker
+ * @param {number} y tile y of the walker
+ * @param {number} radius scan radius in tiles
+ * @param {(building: Object) => void} apply effect on one building record
+ * @returns {void}
+ */
+function scanBuildings(state, x, y, radius, apply) {
+  const left = Math.max(0, x - radius);
+  const top = Math.max(0, y - radius);
+  const right = Math.min(state.mapWidth - 1, x + radius);
+  const bottom = Math.min(state.mapHeight - 1, y + radius);
+  const origin = state.mapOrigin ?? 0;
+  const ids = state.grids.buildingIds;
+  for (let row = top; row <= bottom; row += 1) {
+    for (let column = left; column <= right; column += 1) {
+      const id = ids[origin + row * GRID_STRIDE + column] ?? 0;
+      if (id !== 0 && state.buildings[id]) apply(state.buildings[id]);
+    }
+  }
+}
+
+/**
+ * Crime service (native HouseServiceCrime, the Crime cell effect): every house in range loses crime risk by the
+ * amount, down to the crime base of its house model and up to 1000. Returns the highest risk seen before the cut.
+ * @param {Object} state city state with houseModels (crimeBase by subtype)
+ * @param {number} x tile x of the walker
+ * @param {number} y tile y of the walker
+ * @param {number} amount crime reduction (the serviceReduction of the building model)
+ * @returns {number} the highest crime risk found (native maximumCrime)
+ */
+export function crimeService(state, x, y, amount) {
+  let maximum = 0;
+  scanBuildings(state, x, y, SERVICE_RADIUS, (building) => {
+    if (!building.houseSize) return;
+    const risk = building.houseCrimeRisk | 0;
+    if (risk > maximum) maximum = risk;
+    let value = (risk - amount) | 0;
+    const minimum = state.houseModels?.[building.subtype]?.crimeBase ?? 0;
+    if (value < minimum) value = minimum;
+    building.houseCrimeRisk = Math.min(CRIME_RISK_MAX, value);
+  });
+  return maximum;
+}
+
+/**
+ * Tells whether a building record is a house type in use (the Health and Bast cell effects test).
+ * @param {Object} building building record
+ * @returns {boolean} true for a house in use
+ */
+function isHouseInUse(building) {
+  return building.buildingType >= BuildingType.HouseCrudeHut && building.buildingType <= BuildingType.HousePalatialEstate && !!building.state;
+}
+
+/**
+ * Health service (native HouseServicePhysicianHealth and HouseServiceApothecaryHealth, the Health cell effect): each
+ * house in use in range loses the amount from the named risk field, down to zero.
+ * @param {Object} state city state
+ * @param {number} x tile x of the walker
+ * @param {number} y tile y of the walker
+ * @param {string} field house record field (housePlagueRisk for the physician, houseMalariaRisk for the herbalist)
+ * @param {number} amount risk reduction (the serviceReduction of the building model)
+ * @returns {void}
+ */
+export function healthService(state, x, y, field, amount) {
+  scanBuildings(state, x, y, SERVICE_RADIUS, (building) => {
+    if (!isHouseInUse(building)) return;
+    const value = ((building[field] | 0) - amount) | 0;
+    building[field] = value < 0 ? 0 : value;
+  });
+}
+
+/**
+ * Bast service (native HouseServiceBast, the Bast cell effect): each house in use in range is cured of its disease state.
+ * @param {Object} state city state
+ * @param {number} x tile x of the walker
+ * @param {number} y tile y of the walker
+ * @returns {void}
+ */
+export function bastService(state, x, y) {
+  scanBuildings(state, x, y, SERVICE_RADIUS, (building) => {
+    if (isHouseInUse(building)) building.houseDiseaseState = 0;
+  });
+}
+
+/**
+ * Missionary service (native HouseServiceMissionary): native huts and meeting places within four tiles lose their anger
+ * (the byte that a house record keeps as its sentiment).
+ * @param {Object} state city state
+ * @param {number} x tile x of the walker
+ * @param {number} y tile y of the walker
+ * @returns {void}
+ */
+export function missionaryService(state, x, y) {
+  scanBuildings(state, x, y, MISSIONARY_RADIUS, (building) => {
+    if (building.buildingType === BuildingType.NativeHut || building.buildingType === BuildingType.NativeMeeting) building.houseSentiment = 0;
+  });
+}
+
+/**
+ * Raises or decays the service metric of a walker (native DecayOrRaise): a larger value replaces it, otherwise it falls by
+ * ten down to zero.
+ * @param {Object} walker walker record
+ * @param {number} value the new metric value
+ * @returns {void}
+ */
+function decayOrRaise(walker, value) {
+  const before = walker.serviceMetric ?? 0;
+  walker.serviceMetric = value > before ? value & 255 : (before > METRIC_DECAY ? before - METRIC_DECAY : 0);
+}
+
+/**
+ * Tells whether the temple complex of the player carries an upgrade (native TempleUpgradePresent: the record holds the
+ * upgrade or all of them).
+ * @param {Object} state city state with city.templeComplexBuildingId and buildings
+ * @param {number} upgrade upgrade number
+ * @returns {boolean} true when the upgrade is present
+ */
+function templeUpgradePresent(state, upgrade) {
+  const current = state.buildings[state.city.templeComplexBuildingId]?.templeUpgrade ?? 0;
+  return current === 3 || current === upgrade;
+}
+
+/**
+ * Temple group of a building type (native BuildingGroupIndex: temples and their complexes by god, else -1).
+ * @param {number} type building type
+ * @returns {number} the group index 0 to 4, or -1
+ */
+function templeGroupOf(type) {
+  const order = [
+    [BuildingType.TempleOsiris, BuildingType.TempleComplexOsiris], [BuildingType.TempleRa, BuildingType.TempleComplexRa],
+    [BuildingType.TemplePtah, BuildingType.TempleComplexPtah], [BuildingType.TempleSeth, BuildingType.TempleComplexSeth],
+    [BuildingType.TempleBast, BuildingType.TempleComplexBast],
+  ];
+  return order.findIndex((pair) => pair.includes(type));
+}
+
+/**
+ * The extra effects of a priest whose temple belongs to the temple complex group (native Priest branch after the
+ * religion effect): Ra and Seth complexes with their upgrade cut crime, a Bast complex with its upgrade cures disease.
+ * @param {Object} state city state
+ * @param {Object} walker the priest
+ * @returns {void}
+ */
+function priestComplexEffects(state, walker) {
+  if (!state.city?.templeComplexPlaced) return;
+  const complex = state.city.templeComplexBuildingId;
+  const group = templeGroupOf(state.buildings[complex]?.buildingType);
+  if (group !== templeGroupOf(state.buildings[walker.buildingId]?.buildingType)) return;
+  if (group === GROUP_RA && templeUpgradePresent(state, RA_CRIME_UPGRADE)) {
+    walker.serviceMetric = crimeService(state, walker.x, walker.y, state.buildingModels?.[BuildingType.TempleComplexRa]?.serviceReduction ?? 0) & 255;
+  } else if (group === GROUP_SETH && templeUpgradePresent(state, SETH_CRIME_UPGRADE)) {
+    walker.serviceMetric = crimeService(state, walker.x, walker.y, state.buildingModels?.[BuildingType.TempleComplexSeth]?.serviceReduction ?? 0) & 255;
+  } else if (group === GROUP_BAST && templeUpgradePresent(state, BAST_UPGRADE)) {
+    bastService(state, walker.x, walker.y);
+  }
+}
+
+/**
+ * The service effects of a walker beyond the house stamps (native WalkerDispatchServiceLive): the crime cut of constables
+ * and magistrates, the risk cuts of physicians and herbalists, the missionary and the priest's temple complex effects.
+ * @param {Object} state city state with buildingModels and houseModels
+ * @param {Object} walker a living walker
+ * @returns {void}
+ */
+function extraServiceEffects(state, walker) {
+  const models = state.buildingModels ?? {};
+  switch (walker.type) {
+    case ServiceWalkerType.constable:
+      walker.serviceMetric = crimeService(state, walker.x, walker.y, models[BuildingType.PoliceStation]?.serviceReduction ?? 0) & 255;
+      break;
+    case ServiceWalkerType.magistrate:
+      walker.serviceMetric = crimeService(state, walker.x, walker.y, models[BuildingType.Courthouse]?.serviceReduction ?? 0) & 255;
+      break;
+    case ServiceWalkerType.physician:
+      healthService(state, walker.x, walker.y, "housePlagueRisk", models[BuildingType.Physician]?.serviceReduction ?? 0);
+      break;
+    case ServiceWalkerType.herbalist:
+      healthService(state, walker.x, walker.y, "houseMalariaRisk", models[BuildingType.Apothecary]?.serviceReduction ?? 0);
+      decayOrRaise(walker, 0);
+      break;
+    case ServiceWalkerType.missionary:
+      missionaryService(state, walker.x, walker.y);
+      break;
+    case ServiceWalkerType.priest:
+      priestComplexEffects(state, walker);
+      break;
+    default:
+      break;
+  }
+}
+
 /**
  * One visit of a house-serving walker at its tile (native WalkerDispatchServiceLive): the houses around it get their
  * stamp, and the walker's home building counts the houses it covered (clamped to the native maximum).
@@ -143,8 +361,11 @@ function houseStampOf(state, walker) {
 export function provideServiceVisit(state, walker) {
   if (!state.grids?.buildingIds) return 0;
   const apply = houseStampOf(state, walker);
-  if (!apply) return 0;
-  const count = serviceScan(state, walker.x, walker.y, apply);
+  if (!apply && !EXTRA_EFFECT_WALKERS.has(walker.type)) return 0;
+  // The missionary returns 1 in native HouseServiceMissionary; the constable and the magistrate add no covered count.
+  let count = apply ? serviceScan(state, walker.x, walker.y, apply) : 0;
+  if (walker.type === ServiceWalkerType.missionary) count = 1;
+  extraServiceEffects(state, walker);
   const home = state.buildings[walker.buildingId];
   if (home && walker.buildingId > 0) {
     const covered = ((home.housesCovered ?? 0) + count) << 16 >> 16;

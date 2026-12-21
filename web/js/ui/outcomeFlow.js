@@ -115,7 +115,7 @@ async function victoryVideo(context, data, actions) {
     state, run, won: true, result, family: context.playerName, bestFamily: result.bestFamily,
     transitionText: link?.transitionTextId ?? DEFAULT_TRANSITION_TEXT,
   });
-  const next = await advanceMission({ run, campaign: context.campaign, profile: context.profile, folder: context.gameFolder, family: context.playerName });
+  const next = await advanceMission({ run, campaign: context.campaign, profile: context.profile, folder: context.gameFolder, family: context.playerName, state });
   if ((next.screen === "briefing" || next.screen === "choice") && run.kind !== RunKind.single) {
     storeMissionSavings(context, state);
     await storeMonumentPlaces(context, state, run.missionId);

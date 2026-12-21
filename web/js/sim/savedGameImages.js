@@ -5,10 +5,11 @@
  * the garden tiles (InitGardens) and refreshes the rotated buildings (InitRotatedBuildings).
  *
  * Ported building tile images: the base-image types (buildingImage) and the house levels (houseLevelImage for a house
- * with population, houseMergedImage for a merged house, else the vacant lot). The other building kinds (venues with
- * plazas, temple complexes, monuments, docks and wharves, gatehouses, farms, forts, the storage yard, the native hut)
- * keep the image of the loaded grid on their footprint tiles; their native constructors are not ported here, and the
- * count of those tiles is returned so the caller can report it.
+ * with population, houseMergedImage for a merged house, else the vacant lot). Venues lay their plaza and stage images
+ * (addVenueTiles), a pyramid, a gatehouse, a royal tomb part and a water lift run their own map update. The remaining
+ * kinds (temple complexes, the other monuments, docks and wharves, farms, forts, statues, the storage yard, the obelisks)
+ * keep the image of the loaded grid on their footprint tiles; their AddToMap branches of game/building/ConstructionLoad.c
+ * are not yet written here, and the count of those tiles is returned so the caller can report it.
  */
 import { BuildingType } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
@@ -16,12 +17,20 @@ import { buildingImage, groupRuntimeId, houseLevelImage, houseMergedImage } from
 import { buildFloodLists } from "./floodBuild.js";
 import { mapTileGridIndex, gridTileOfMap, MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { refreshSurfaceImages } from "./rotationImages.js";
+import { refreshPyramidPartImages } from "./pyramidImages.js";
 import { attachSurfaceBounds, forEachDiamondTile } from "./surfaceBounds.js";
+import { gatehouseUpdateMap, isGatehouseStripType } from "./gatehousePlacement.js";
+import { royalTombUpdateMap } from "./royalTombImages.js";
+import { isRoyalTombType } from "./royalTombProgress.js";
+import { updateWaterLiftImage, waterLiftImageBases } from "./waterLifts.js";
+import { placeSurfaceSquare } from "./surfaceImages.js";
+import { isVenueType, addVenuePlazaTiles, venueOrientationImages, VenueImageGroup } from "./venues.js";
 
 /** Terrain bits used here (native TerrainFlag values). */
 const TERRAIN_TREE = 1;
 const TERRAIN_SHRUB = 16;
 const TERRAIN_GARDEN = 32;
+const TERRAIN_BUILDING = 8;
 
 /** Footprint bit of a fixed-image tile, cleared on garden tiles by the native garden marking. */
 const PROPERTY_FIXED_IMAGE = 128;
@@ -64,12 +73,69 @@ export function markGardens(grids, context) {
 }
 
 /**
+ * Lays the venue part of a record that the native BuildingConstructionAddToMap (not creating) writes beyond the footprint
+ * image: a bandstand with a following bandstand part publishes both stage images (MapPublishVenueAdjacentImages), and
+ * the first part of a booth, bandstand or pavilion with a plaza flag (and every festival square) lays the plaza tiles
+ * (MapAddVenuePlazaTiles).
+ * @param {object} context game context
+ * @param {{buildings: Array, gridStart?: number}} state city state
+ * @param {object} grids city grids
+ * @param {object} building building record of a venue kind
+ * @param {number} orientation surface orientation
+ * @returns {void}
+ */
+function addVenueTiles(context, state, grids, building, orientation) {
+  const type = building.buildingType;
+  if (type === BuildingType.Bandstand && state.buildings[building.nextPartBuildingId]?.buildingType === BuildingType.Bandstand) {
+    const roadBase = groupRuntimeId(context, VenueImageGroup.venueRoad);
+    const images = roadBase === null ? null : venueOrientationImages(orientation, roadBase, building.venueOrientation);
+    if (images) {
+      const side = building.venueOrientation === 0 ? { x: 0, y: 1 } : { x: 1, y: 0 };
+      const parts = [
+        { id: building.id, x: building.x, y: building.y, image: images.main },
+        { id: building.nextPartBuildingId, x: building.x + side.x, y: building.y + side.y, image: images.next },
+      ];
+      for (const part of parts) {
+        const tile = gridTileOfMap(part.x, part.y, state.gridStart ?? 0);
+        placeSurfaceSquare(grids, tile.x, tile.y, 1, 1, part.image, TERRAIN_BUILDING, orientation, part.id);
+      }
+    }
+  }
+  if (type !== BuildingType.FestivalSquare) {
+    if (building.prevPartBuildingId >= 1 || !building.venueHasPlaza) return;
+  }
+  addVenuePlazaTiles(grids, context, orientation, building.venueGridOffset, type, building.id);
+}
+
+/**
+ * Draws the kinds whose native AddToMap (not creating) calls their own map update: a gatehouse (GatehouseUpdateMap), a
+ * royal tomb part (RoyalTombUpdateMap) and a water lift (MapUpdateWaterLiftImage).
+ * @param {object} context game context
+ * @param {{buildings: Array, gridStart?: number}} state city state
+ * @param {object} grids city grids
+ * @param {object} building building record
+ * @param {number} orientation surface orientation
+ * @returns {void}
+ */
+function addOwnedTiles(context, state, grids, building, orientation) {
+  const type = building.buildingType;
+  if (isGatehouseStripType(type)) {
+    gatehouseUpdateMap(context, state, grids, building.id, state.godConfig?.godStatus ?? state.godStatus ?? null, orientation);
+  } else if (isRoyalTombType(type)) {
+    royalTombUpdateMap(state, building.id, { grids, context });
+  } else if (type === BuildingType.WaterLift) {
+    grids.waterLiftBases ??= waterLiftImageBases(context);
+    updateWaterLiftImage(grids, state, building.id);
+  }
+}
+
+/**
  * Image of a building footprint tile that the native BuildingConstructionAddToMap writes, for the ported kinds.
  * @param {object} context game context
  * @param {object} building building record
  * @param {number} random grid random byte at the anchor tile
  * @param {number} orientation surface orientation
- * @returns {number} runtime image id, or 0 when this kind is not ported
+ * @returns {number} runtime image id, or 0 when the kind has no base image here
  */
 function portedBuildingImage(context, building, random, orientation) {
   const type = building.buildingType;
@@ -81,7 +147,7 @@ function portedBuildingImage(context, building, random, orientation) {
 }
 
 /**
- * Writes the image of every footprint tile of every used building (native InitBuildingTiles). Kinds that are not ported
+ * Writes the image of every footprint tile of every used building (native InitBuildingTiles). Kinds without a base image here
  * keep the image the grid held before the clear.
  * @param {object} context game context
  * @param {{buildings: Array, gridStart?: number}} state city state
@@ -95,6 +161,7 @@ function writeBuildingTiles(context, state, grids, saved, orientation) {
   let kept = 0;
   for (const building of state.buildings) {
     if (!building || building.state === BuildingState.Unused) continue;
+    const venue = isVenueType(building.buildingType);
     const anchor = mapTileGridIndex(building.x, building.y, state.gridStart ?? 0);
     const image = portedBuildingImage(context, building, grids.random?.[anchor] ?? 0, orientation);
     const size = building.size || 1;
@@ -113,9 +180,15 @@ function writeBuildingTiles(context, state, grids, saved, orientation) {
         }
       }
     }
+    if (venue) addVenueTiles(context, state, grids, building, orientation);
+    addOwnedTiles(context, state, grids, building, orientation);
   }
-  // Tiles that carry a building id outside the footprint square (the venue plaza tiles, native MapAddVenuePlazaTiles,
-  // which is not ported) keep the loaded image.
+  // Native BuildingConstructionAddToMap (Pyramid, not creating): the root part redraws every part of its monument.
+  for (const building of state.buildings) {
+    if (!building || building.state === BuildingState.Unused || building.buildingType !== BuildingType.Pyramid || building.subtype !== 0) continue;
+    refreshPyramidPartImages(state, building.id, { context, rotation: orientation });
+  }
+  // Tiles that carry a building id outside the footprint square and that no venue plaza wrote keep the loaded image.
   for (let index = 0; index < grids.buildingIds.length; index++) {
     if (grids.buildingIds[index] === 0 || grids.images[index] !== 0 || saved[index] === 0) continue;
     grids.images[index] = saved[index];

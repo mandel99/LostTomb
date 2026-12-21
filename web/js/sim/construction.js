@@ -34,6 +34,7 @@ import { areaHasEntryPoint } from "./entryPoints.js";
 import { gatehouseSiteFits, gatehouseSiteTiles, gatehouseUpdateMap, isGatehouseStripType } from "./gatehousePlacement.js";
 import { allocateStorageRecord } from "./storage.js";
 import { checkPlacement } from "./constructionRequirements.js";
+import { sweepOfState } from "./mapSweep.js";
 import { postCityWarning } from "./cityWarnings.js";
 import { buildVenue, isVenueType, venueEntryGuardSize, postVenueSchoolWarnings } from "./venues.js";
 import { refreshChannelRegion, refreshWallRegion } from "./imageRefresh.js";
@@ -123,7 +124,7 @@ const TERRAIN_SUBMERGED_ROAD = 134217728;
 /** Terrain flag bit of a canal tile (native TerrainFlagCanal). */
 const TERRAIN_CANAL = 256;
 
-/** Terrain flag bit of a water tile (native TerrainFlagWater); bridges are not ported, so such tiles are left alone. */
+/** Terrain flag bit of a water tile (native TerrainFlagWater); bridges on it are laid by waterBridges.js, so roads and clear land leave it alone. */
 const TERRAIN_WATER = 4;
 
 /** Terrain flag bit of a rock tile (native TerrainFlagRock); clear land leaves these alone. */
@@ -166,7 +167,7 @@ const PROTECTED_DEMOLITION_TYPES = new Set([
 
 /**
  * Terrain bits that block an ordinary building (native MapEmptyRectangleFits with mask all bits). The
- * floodplain bit is included, because the floodplain allowance is a per-type property not ported yet.
+ * floodplain bit is included; the per-type allowance is BUILDING_ON_FLOODPLAIN, applied by canPlace.
  */
 export const BUILDING_BLOCKING_TERRAIN = 4278179711;
 
@@ -743,9 +744,10 @@ function refreshRoadRegion(grids, context, left, top, right, bottom, state = nul
 }
 
 /**
- * Lays a dragged road from (x0, y0) to (x1, y1) along an L-shaped route: first along the row to the end
+ * Lays a road from (x0, y0) to (x1, y1) along an L-shaped route: first along the row to the end
  * column, then along that column to the end row. Tiles that cannot take a road are skipped, and the cost
- * is charged per laid tile. The native route search is not ported, so the shape of longer routes may differ.
+ * is charged per laid tile. The city screen does not use it: its taps and drags lay the native route of
+ * constructionDrag.js (plannedRoute) through placeRoadTiles.
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
  * @param {Object} state city state from createCityState (city, onEvent)
  * @param {number} x0 start column
@@ -824,7 +826,7 @@ const MAX_PART_CHAIN = 525;
  * monuments and protected buildings are left alone. Each cleared tile or demolished building counts once, and
  * the cost is that count times the ClearLand model cost, charged to the treasury.
  * Cleared tiles take the ground image from context.groundImage(grids, x, y) when given, else 0; the road images
- * around the rectangle are recomputed. Not ported: bridges on water, canal bank bytes, population displacement,
+ * around the rectangle are recomputed. Not ported: canal bank bytes, population displacement,
  * storage, ship and ferry queues, pyramid and monument side effects, and the terrain-derived refresh passes.
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
  * @param {Object} state city state from createCityState (buildings, city, onEvent)
@@ -867,14 +869,15 @@ export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
   const rect = { left, top, right, bottom };
   const surface = context?.roadContext ?? null;
   const orientation = grids.orientation ?? 0;
-  refreshMarshImages(grids, surface, orientation, rect);
+  const sweep = sweepOfState(state);
+  refreshMarshImages(grids, surface, orientation, rect, sweep);
   const origin = state.mapOrigin ?? 0;
   const topLeft = mapTileOfGrid(left, top, state.gridStart ?? origin);
   const bottomRight = mapTileOfGrid(right, bottom, state.gridStart ?? origin);
   refreshChannelRegion(state, topLeft.x, topLeft.y, bottomRight.x, bottomRight.y, grids);
   refreshRoadRegion(grids, surface, left - 1, top - 1, right + 1, bottom + 1, state);
   refreshWallRegion(state, topLeft.x, topLeft.y, Math.max(bottomRight.x - topLeft.x + 1, bottomRight.y - topLeft.y + 1) + 2, grids);
-  refreshWaterShoreImages(grids, surface, orientation, state.flood?.lists, rect);
+  refreshWaterShoreImages(grids, surface, orientation, state.flood?.lists, rect, sweep);
   refreshCitizenRoutingOfGrid(state, left - 1, top - 1, right + 1, bottom + 1);
   const unit = context?.models?.[BuildingType.ClearLand]?.cost ?? 0;
   const cost = count * unit;

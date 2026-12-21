@@ -422,7 +422,7 @@ function currentTarget(state, walker) {
  * @param {Object} walker soldier record, updated in place
  * @param {Object} formation formation record
  * @param {number} speed figure speed
- * @returns {void}
+ * @returns {boolean | undefined} whether a ranged soldier had its target in missile range (read by the image), undefined when it returned early
  */
 function chargeEngagingTick(state, walker, formation, speed) {
   const id = walker.id ?? state.walkers.indexOf(walker);
@@ -469,8 +469,9 @@ function chargeEngagingTick(state, walker, formation, speed) {
     }
     detachSlot(state, walker);
   }
-  const inRange = inMissileRange(state, walker, walkerAt(state, target));
+  const inRange = target !== 0 && inMissileRange(state, walker, walkerAt(state, target));
   if (target !== 0) pursueTarget(state, walker, formation, target, speed, inRange, true);
+  return inRange;
 }
 
 /**
@@ -697,13 +698,13 @@ function joiningTick(state, walker, speed) {
  * attack, academy and join walks, and the ferry waits; any other action returns the soldier to rest.
  * @param {Object} state city state: walkers, formations, walkerTypes, figureSpeeds, soldierHooks
  * @param {Object} walker soldier walker record, updated in place
- * @returns {void}
+ * @returns {boolean | undefined} the charge engaging range flag (see chargeEngagingTick), undefined for the other actions
  */
 export function playerSoldierCombatTick(state, walker) {
   const formation = state.formations[walker.formationIndex];
   const speed = (state.figureSpeeds && state.figureSpeeds[walker.type]) || 0;
   switch (walker.actionState) {
-    case SoldierAction.chargeEngaging: chargeEngagingTick(state, walker, formation, speed); break;
+    case SoldierAction.chargeEngaging: return chargeEngagingTick(state, walker, formation, speed);
     case SoldierAction.deployed: deployedTick(state, walker, formation); break;
     case SoldierAction.moppingUp: moppingUpTick(state, walker, formation, speed); break;
     case SoldierAction.attacking: attackingTick(state, walker, formation, speed); break;

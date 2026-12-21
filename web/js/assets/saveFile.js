@@ -231,6 +231,10 @@ export function parseSaveGame(arrayBuffer) {
   };
 }
 
+/** First file version that stores the monument era; older files get the first era (native ScenarioStateRead and SavedGameStateRead upgrade). */
+const FIRST_ERA_VERSION = 157;
+const OLD_FILE_ERA = 1;
+
 /** Byte offsets of scenario metadata fields (the C ScenarioMetadata struct; checked against its static asserts). */
 const META = Object.freeze({
   startYear: 0,
@@ -559,7 +563,7 @@ export function scenarioInfo(parsed) {
     survival: { enabled: i32(META.survivalMode) !== 0, years: i32(META.survivalYears) },
     requirements: Array.from({ length: META.requirementSlots }, (_, i) => i16(META.goalDefinitionIds + i * 2)),
     /* Monument era byte (native monumentEra, the animation set): selects the monument sprite libraries of the scene. */
-    monumentEra: u8(META.monumentEra),
+    monumentEra: parsed.version !== null && parsed.version !== undefined && parsed.version < FIRST_ERA_VERSION ? OLD_FILE_ERA : u8(META.monumentEra),
     winCriteria: {
       ratingGoals,
       population,

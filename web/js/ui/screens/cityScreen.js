@@ -1,8 +1,8 @@
 /**
  * City screen: loads the scenario or saved game and shows the map with the city interface (top bar menus,
  * funds, population, date and the sidebar). The menu rows and sidebar buttons run the actions of the
- * original city window (WindowsMenuState.c, CityInputProgramData.c); parts of the game that are not ported
- * yet leave their action without effect.
+ * original city window (WindowsMenuState.c, CityInputProgramData.c). Not wired yet: the "go to problem" and "start timer"
+ * buttons of the command row (cityChrome.js COMMAND_BUTTONS); every menu row and the other sidebar buttons run their action.
  */
 import { el } from "../dom.js";
 import { CityRenderer } from "../../render/cityRenderer.js";
@@ -11,7 +11,7 @@ import { Minimap } from "../../render/minimap.js";
 import { ensureTileChain } from "../../sim/tileChain.js";
 import { createCityState } from "../../sim/cityState.js";
 import { advanceTick } from "../../sim/simulationTick.js";
-import { canPlace, clearLandArea, constructionTiles, placeBuilding, placeRoadLine, placeRoadTiles } from "../../sim/construction.js";
+import { canPlace, clearLandArea, constructionTiles, placeBuilding, placeRoadTiles } from "../../sim/construction.js";
 import { backupConstruction } from "../../sim/undoArming.js";
 import { canUndo, sidebarUndo } from "../../sim/undoRestore.js";
 import { committedAnchors, dragPreview } from "../../sim/constructionDrag.js";
@@ -412,7 +412,7 @@ export const cityScreen = {
             return;
           }
           const start = construction.roadStart;
-          if (construction.type === BuildingType.Road) placeRoadLine(this.map, state, start.x, start.y, tile.x, tile.y, models, context);
+          if (construction.type === BuildingType.Road) placeRoadTiles(this.map, state, committedAnchors(dragPreview(this.map, state, BuildingType.Road, start.x, start.y, tile.x, tile.y, models)), models, context);
           else clearLandArea(this.map, state, start.x, start.y, tile.x, tile.y, { models, roadContext: context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) });
           construction.roadStart = null;
         } else if (isWallType(construction.type)) {
@@ -593,6 +593,9 @@ export const cityScreen = {
     // The walker grid of the save blocks the empty-ground squares (native MapEmptyRectangleFits reads walkerIds).
     const loadedWalkers = parsed.sections.walkerIds?.data;
     if (loadedWalkers) this.map.loadWalkerIds = new Int16Array(loadedWalkers.buffer.slice(loadedWalkers.byteOffset, loadedWalkers.byteOffset + loadedWalkers.byteLength));
+    // The scene's monument libraries by era (native SceneLoadMonumentLibraries): the royal tomb pictures of the tomb missions; the pyramid
+    // pictures of the rebuild below need the pyramid library.
+    await loadSceneMonumentLibraries(context, { monumentEra: info.monumentEra ?? 0, missionId: params.missionIndex ?? buildMenu.missionId, pyramidStyle: state.pyramidStyle });
     // Native SavedGameInitialize: clear the images, rebuild them with no flood lists, then build the flood lists.
     rebuildMapImages(context, state, this.map, this.map.orientation);
     // Later collapses and flood-list builds refresh the surface images through the simulation (fire.js, floodBuild.js).
@@ -613,8 +616,6 @@ export const cityScreen = {
     // Swapped sprite library slots (sphinx stages, obelisk stages) drop the decoded pictures of the slot's image ids.
     state.spriteSlotContext = context;
     context.onSpriteSlotChanged = (first, last) => this.map.invalidateImages(first, last);
-    // The scene's monument libraries by era (native SceneLoadMonumentLibraries): the royal tomb pictures of the tomb missions.
-    await loadSceneMonumentLibraries(context, { monumentEra: info.monumentEra ?? 0, missionId: params.missionIndex ?? buildMenu.missionId, pyramidStyle: state.pyramidStyle });
     // A saved sphinx and the saved obelisks show their stage libraries (native ConstructionPlaceSphinx / ObeliskUpdateImage at load).
     loadSavedMonumentLibraries(context, state);
     // The native loading step has every city picture in memory before the view opens; decode them now, not while drawing.
@@ -669,7 +670,7 @@ export const cityScreen = {
       drawGhostCost(ctx, renderer, construction.ghost);
     };
     this.minimap.onPick(({ x, y }) => {
-      this.map.setCamera(x, y);
+      this.map.focusTile(x, y);
       this.redraw();
     });
     this.map.onImageReady = () => this.redraw();

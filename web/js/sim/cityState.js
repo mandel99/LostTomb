@@ -254,6 +254,8 @@ export const CityField = Object.freeze({
   /* Native law breach countdown and the restless natives flag (natives.js; the tower sentry reads nativesRestless). */
   lawBreach: { offset: 17732, type: ValueType.I32 },
   nativesRestless: { offset: 17812, type: ValueType.I32 },
+  /* Set by the first mission post spawn; the native trader spawn of the meeting place needs it positive (natives.js). */
+  walkerGenerationSpawnGate: { offset: 17820, type: ValueType.I32 },
   /* Meeting point of the natives: the first native meeting place, the reference of the enemy destination (natives.js, enemyArmyPlan.js). */
   meetingPointX: { offset: 17824, type: ValueType.I32 },
   meetingPointY: { offset: 17828, type: ValueType.I32 },
@@ -593,6 +595,8 @@ export const WalkerField = Object.freeze({
   indexInFormation: { offset: 98, type: ValueType.U8 },
   formationAtRest: { offset: 99, type: ValueType.U8 },
   combatDelay: { offset: 106, type: ValueType.U8 },
+  /* Highest risk or need a service walker saw (WalkerRecord serviceMetric; the walker phrase reads it). */
+  serviceMetric: { offset: 102, type: ValueType.U8 },
   attackerCount: { offset: 139, type: ValueType.U8 },
   firstAttackerId: { offset: 140, type: ValueType.I16 },
   secondAttackerId: { offset: 142, type: ValueType.I16 },

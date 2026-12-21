@@ -207,8 +207,9 @@ export function registerDockConnection(test) {
 }
 
 /**
- * Tests a dock site for open water without a river entry or a loaded dock access module: a water tile in the ring of
- * tiles that touches the footprint (the approximation that stays when the native water field cannot be built).
+ * Stand-in dock test for a city record that holds no river entry, or when dockAccess.js is not loaded: a water tile in
+ * the ring of tiles that touches the footprint. The native test always builds the water field from the stored entry
+ * (DockIsConnectedToOpenWater); the web state keeps no entry coordinates to build it from in that case.
  * @param {Object} grids grid object with a terrain array
  * @param {number} x placement column
  * @param {number} y placement row

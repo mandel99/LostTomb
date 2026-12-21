@@ -232,7 +232,7 @@ function farmFaceIsVisible(record, edge, orientation) {
  * @param {{edge: number, orientation: number, terrain: number, active?: ArrayLike<number>, state?: Object, id?: number, gridOffset?: number}} tile
  *   edge byte, city orientation, terrain flags of the tile, the active building counts by type (state.activeBuildings), the city
  *   state, the building id and the grid index of the tile
- * @returns {number | null} the unclamped level, or null when the overlay metric is not ported
+ * @returns {number | null} the unclamped level, or null for an overlay the native MinimapDrawBuilding draws as the plain picture (its default branch: the menu ids, infected housing, empty housing, irrigation)
  */
 export function minimapOverlayLevel(overlay, record, tile) {
   switch (overlay) {

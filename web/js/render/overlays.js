@@ -527,7 +527,7 @@ function goodsTile(renderer, pair, terrain, building, gridOffset) {
  * Overlay tile image of one grid cell, or null to keep the normal tile (CityGround.c DrawOverlayTile). Desirability
  * and fertility shade the ground; goods overlays shade the buildings; every other overlay shows the building
  * tiles (not roads or canals) as the flat problem picture of their building kind (OverlayDrawBuildingProblems).
- * The multi-tile parts keep their image, because their edges are not ported yet.
+ * The parts and edges of a multi-tile building come from overlayEdges.js (buildingParts).
  * @param {{groupRuntimeId?: (group: number) => number | null, terrain?: number[], buildingIds?: number[],
  *   footprints?: number[]}} renderer city renderer (its grids and groupRuntimeId)
  * @param {{buildings?: Array<Object>, grids?: {fertility?: number[], desirability?: number[]}}} state city state

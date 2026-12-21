@@ -4,8 +4,8 @@
  * WALKER_UPDATES maps the walker type id to its update.
  *
  * Original owners: game/walker/FishingBoatLive.c (WalkerFishingBoatActionLive, Sink, HeadToWharf, RouteEnd, Sail,
- * Unload, Image), game/walker/FishingLive.c (FishingWaitAtBuilding; FishingSelectDestination belongs to the docker
- * walkers and is not ported here), game/walker/WalkerMotionIds.h (FishingBoatAction values).
+ * Unload, Image), game/walker/FishingLive.c (FishingWaitAtBuilding; FishingSelectDestination is dockPushers.js, the docker
+ * walkers), game/walker/WalkerMotionIds.h (FishingBoatAction values).
  *
  * Water is not modelled in the city state yet. The hooks are: state.walkerHooks.findWharf(state, walker) (a wharf
  * building id with a free berth, 0 for none), findFishingPoint(state, walker) (a sea tile to sail to, 0 for none),

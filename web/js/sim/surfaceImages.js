@@ -18,13 +18,15 @@
  *
  * The floodplain pass is in floodplainImages.js. Also ported: the marsh pass (refreshMarshImages), the water shore pass
  * (refreshWaterShoreImages) and the fault and elevation pass (refreshFaultImages), which use the neighbour tables of
- * imageContextMatch.js. Not ported: the blood and sweep variants of the marsh and water passes (the grids hold no sweep
- * state), the deep-water update of MapRefreshWater (its flags argument), the road pass of SurfaceRefreshAll, the
- * building parts of the royal tomb rock rule, and the flood tile check (the grids carry no flood records).
+ * imageContextMatch.js. The marsh and water passes take the blood and sweep variants of the river of blood from an
+ * optional sweep argument ({countdown, start}, mapSweep.js). Not ported: the deep-water update of MapRefreshWater
+ * (its flags argument), the road pass of SurfaceRefreshAll, the building parts of the royal tomb rock rule, and the
+ * flood tile check (the grids carry no flood records).
  */
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { groupRuntimeId, roadCrossingOffset } from "./buildingImages.js";
-import { FLOODPLAIN_EDGE_GROUP } from "./floodplainImages.js";
+import { FLOODPLAIN_EDGE_BLOOD_GROUP, FLOODPLAIN_EDGE_GROUP } from "./floodplainImages.js";
+import { blockLeftColumn, sweepHasPassed, sweepMatchesColumn } from "./mapSweep.js";
 import {
   NEIGHBOUR_DELTAS, adjacentTerrainAny, countAdjacentFlags, createMatchRecords, createSelection, invertAdjacentFlags,
   matchRecords, resetMatchRecords, wrapSlot,
@@ -888,6 +890,36 @@ export const RIVERBANK_GROUP = 516;
 export const RIVERBANK_CANAL_GROUP = 541;
 export const DEEP_WATER_GROUP = 558;
 
+/** Blood groups of the river of blood: water, deep water, riverbank, floodplain and riverbank canal (the edge blood group is in floodplainImages.js). */
+export const WATER_BLOOD_GROUP = 717;
+export const DEEP_WATER_BLOOD_GROUP = 718;
+export const RIVERBANK_BLOOD_GROUP = 719;
+export const FLOODPLAIN_BLOOD_GROUP = 721;
+export const RIVERBANK_CANAL_BLOOD_GROUP = 726;
+/** Deep water group that the map sweep draws on its front column (native ImageGroupDeepWaterSweep). */
+export const DEEP_WATER_SWEEP_GROUP = 750;
+/** Offsets of the floodplain edge images that the blood group replaces (native range 60 to 83). */
+const EDGE_BLOOD_FIRST = 60;
+const EDGE_BLOOD_LAST = 83;
+
+/**
+ * Maps a water sprite to its blood group (the water branches of native MapSetWaterImage when the sweep has passed).
+ * @param {[number, number]} sprite sprite group and offset
+ * @returns {[number, number]} the blood sprite, or the same sprite when the group has no blood variant
+ */
+function bloodSprite(sprite) {
+  const [group, offset] = sprite;
+  switch (group) {
+    case WATER_GROUP: return [WATER_BLOOD_GROUP, offset];
+    case DEEP_WATER_GROUP: return [DEEP_WATER_BLOOD_GROUP, offset];
+    case RIVERBANK_GROUP: return [RIVERBANK_BLOOD_GROUP, offset];
+    case RIVERBANK_CANAL_GROUP: return [RIVERBANK_CANAL_BLOOD_GROUP, offset];
+    case FLOODPLAIN_EDGE_GROUP:
+      return offset >= EDGE_BLOOD_FIRST && offset <= EDGE_BLOOD_LAST ? [FLOODPLAIN_EDGE_BLOOD_GROUP, offset - EDGE_BLOOD_FIRST] : sprite;
+    default: return sprite;
+  }
+}
+
 /** Property bit that fixes a fault tile's image is read from the property byte (native propertyFlags bit 7). */
 const FAULT_PROPERTY_BIT = 128;
 
@@ -967,22 +999,25 @@ function spriteImage(context, sprite) {
  * @param {number} [orientation] the surface orientation, a value from 0 to 7
  * @param {{left: number, top: number, right: number, bottom: number} | null} [rect] centre rectangle (native
  *   MapRefreshMarshland corners, clamped to the map); the whole map when null
+ * @param {{countdown: number, start: number} | null} [sweep] map sweep; behind its front the floodplain blood group is used
  * @returns {void}
  */
-export function refreshMarshImages(grids, context = null, orientation = 0, rect = null) {
+export function refreshMarshImages(grids, context = null, orientation = 0, rect = null, sweep = null) {
   const selection = createSelection();
   const adjacent = new Uint8Array(NEIGHBOUR_DELTAS.length);
   const terrain = grids.terrain;
   forEachClippedRectTile(grids, rect, (centreIndex, x, y) => {
     const centre = terrain[centreIndex];
     if ((centre & TERRAIN_MARSHLAND) === 0 || (centre & TERRAIN_BUILDING) !== 0) return;
+    // The block's left column (native left = x - 1, clamped to 0) decides the blood group of the whole block.
+    const group = sweepHasPassed(sweep, blockLeftColumn(grids, x)) ? FLOODPLAIN_BLOOD_GROUP : MARSH_GROUP;
     forEachAround(grids, x, y, (index) => {
       const flags = terrain[index];
       if ((flags & TERRAIN_MARSHLAND) === 0 || (flags & TERRAIN_BUILDING) !== 0) return;
       adjacentTerrainAny(adjacent, terrain, index, TERRAIN_MARSHLAND);
       invertAdjacentFlags(adjacent);
       matchRecords(adjacent, orientation, WATER_MATCH, grids.random[index], false, selection);
-      grids.images[index] = groupImage(context, MARSH_GROUP, selection.frame + selection.orientationOffset);
+      grids.images[index] = groupImage(context, group, selection.frame + selection.orientationOffset);
       grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
       grids.edges[index] |= DRAW_TILE_FLAG;
       marshVegetation(grids, context, index);
@@ -1202,6 +1237,7 @@ function setShoreImage(state, index) {
     sprite = shoreEdgeSprite(state, index);
   }
   if (sprite === null) sprite = shoreFallbackSprite(state, index);
+  if (state.blood) sprite = bloodSprite(sprite);
   grids.images[index] = spriteImage(context, sprite);
   grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
   grids.edges[index] |= DRAW_TILE_FLAG;
@@ -1209,7 +1245,7 @@ function setShoreImage(state, index) {
 
 /**
  * The fallback of the water shore (native fallback label): the deep-water edge table for a deep tile, and the water
- * or riverbank group for a shallow one. The deep-water sweep group is not ported.
+ * or riverbank group for a shallow one. The deep tile on the sweep front column takes the sweep group.
  * @param {{grids: object, orientation: number, selection: object, adjacent: Uint8Array}} state the shore pass state
  * @param {number} index grid index of the water tile
  * @returns {[number, number]} the sprite group and offset
@@ -1217,6 +1253,10 @@ function setShoreImage(state, index) {
 function shoreFallbackSprite(state, index) {
   const { grids, orientation, selection, adjacent } = state;
   if ((grids.terrain[index] & TERRAIN_DEEP_WATER) !== 0) {
+    // Native: ahead of the sweep front column, the deep tile takes the sweep group by its random frame and the view.
+    if (!state.blood && sweepMatchesColumn(state.sweep, state.left)) {
+      return [DEEP_WATER_SWEEP_GROUP, (grids.random[index] & 3) + Math.trunc(orientation / 2) * 4];
+    }
     resetMatchRecords(DEEP_EDGE_MATCH);
     adjacentTerrainAny(adjacent, grids.terrain, index, TERRAIN_DEEP_WATER);
     invertAdjacentFlags(adjacent);
@@ -1237,16 +1277,20 @@ function shoreFallbackSprite(state, index) {
  * @param {Array<{tiles: Array<{gridOffset: number, isFloodplain: boolean}>}> | undefined} [lists] the flood lists (state.flood.lists)
  * @param {{left: number, top: number, right: number, bottom: number} | null} [rect] centre rectangle (native MapRefreshWater
  *   corners, clamped to the map); the whole map when null
+ * @param {{countdown: number, start: number} | null} [sweep] map sweep; behind its front the water takes the blood groups
  * @returns {void}
  */
-export function refreshWaterShoreImages(grids, context = null, orientation = 0, lists = undefined, rect = null) {
+export function refreshWaterShoreImages(grids, context = null, orientation = 0, lists = undefined, rect = null, sweep = null) {
   const state = {
-    grids, context, orientation, selection: createSelection(),
+    grids, context, orientation, selection: createSelection(), sweep, blood: false, left: 0,
     adjacent: new Uint8Array(NEIGHBOUR_DELTAS.length), floodTiles: floodTileByIndex(lists),
   };
   const terrain = grids.terrain;
   forEachClippedRectTile(grids, rect, (centreIndex, x, y) => {
     if (!isShoreTile(terrain[centreIndex])) return;
+    // The block's left column (native left = x - 1, clamped to 0) decides the blood and the sweep front of the block.
+    state.left = blockLeftColumn(grids, x);
+    state.blood = sweepHasPassed(sweep, state.left);
     forEachAround(grids, x, y, (index) => {
       if (isShoreTile(terrain[index])) setShoreImage(state, index);
     });

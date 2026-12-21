@@ -19,7 +19,7 @@
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { SledWalkerType } from "./sledWalkers.js";
-import { MAUSOLEUM_PART_ROWS } from "./mausoleumParts.js";
+import { MAUSOLEUM_PART_ROWS, MAUSOLEUM_PART_COUNT } from "./mausoleumParts.js";
 import { MausoleumFlag, MausoleumStage, MAUSOLEUM_DONE, MausoleumWorker, mausoleumWorkTick } from "./mausoleumProgress.js";
 import { findStoneSource } from "./pyramidStoneSleds.js";
 import { mausoleumWorkTile } from "./buildingAccess.js";
@@ -108,6 +108,29 @@ export function mausoleumWorkerActive(state, buildingId) {
   }
   part.monumentWorkerId = 0;
   return false;
+}
+
+/**
+ * Counts the walkers that work on the parts of a mausoleum (native MausoleumProgress worker pass with CountWorker): each
+ * part whose worker is still active adds its carpenter, stonemason (and a waiting stonemason) or laborer. Parts whose
+ * worker stopped are released, as in the native pass.
+ * @param {Object} state city state with buildings and walkers
+ * @param {number} rootId record id of part 0
+ * @returns {{stonemasons: number, stonemasonsWaiting: number, laborers: number, carpenters: number}} the counts
+ */
+export function mausoleumWorkerCounts(state, rootId) {
+  const counts = { stonemasons: 0, stonemasonsWaiting: 0, laborers: 0, carpenters: 0 };
+  for (let part = 0; part < MAUSOLEUM_PART_COUNT; part++) {
+    const id = rootId + part;
+    if (!state.buildings[id] || !mausoleumWorkerActive(state, id)) continue;
+    const walker = state.walkers[state.buildings[id].monumentWorkerId];
+    if (walker.type === CARPENTER_TYPE) counts.carpenters++;
+    else if (walker.type === STONEMASON_TYPE) {
+      if (walker.actionState === Action.stonemasonWaiting) counts.stonemasonsWaiting++;
+      counts.stonemasons++;
+    } else if (walker.type === LABORER_TYPE) counts.laborers++;
+  }
+  return counts;
 }
 
 /**

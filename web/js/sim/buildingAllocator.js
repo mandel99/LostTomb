@@ -81,7 +81,7 @@ function undoContains(undoIds, id) {
  * The undo id list the allocator reads (native NativeUndoContains arguments): the ids of state.undoTimer when its
  * ready flag and mode flag are both 1 and its count is above 0. The first UNDO_ID_SLOTS ids count (native 525-entry
  * table). The ready flag is the native undoReady cell, the mode flag the native buildingUndo available cell, and the
- * count the native undo count; the undo tool that sets them is not ported, so without them the list is empty.
+ * count the native undo count; undoArming.js sets them (without a record the list is empty).
  * @param {Object} state city state; state.undoTimer holds ready, mode, count and ids
  * @returns {number[] | null} the armed ids, or null when the undo list is not armed
  */

@@ -247,7 +247,7 @@ export function buildingImage(context, type, options = {}) {
 /** Terrain bits of a road image: road and submerged road (native MapAdjacentTerrainAny mask). */
 const ROAD_NEIGHBOUR_MASK = 64 + 134217728;
 
-/** Terrain bit of a canal tile (native TerrainFlagCanal); canal images are not ported. */
+/** Terrain bit of a canal tile (native TerrainFlagCanal); canal and bridge images are chosen by canalRouting.js (canalImageAt, bridgeImageAt). */
 const TERRAIN_CANAL = 256;
 
 /** Terrain bit of a floodplain tile (native TerrainFlagFloodplain). */

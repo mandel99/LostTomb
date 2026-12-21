@@ -509,7 +509,7 @@ export class Minimap {
    * @param {number} tile map index of the tile
    * @param {number} x pixel column of the cell
    * @param {number} y pixel row of the cell
-   * @param {number} [overlay] current overlay; an overlay whose metric is not ported (minimapMetrics.js) draws the plain picture
+   * @param {number} [overlay] current overlay; an overlay without a metric in the native switch (minimapMetrics.js returns null) draws the plain picture
    * @returns {boolean} false when the building type has no picture
    */
   #paintBuilding(image, id, tile, x, y, overlay = OVERLAYS.None) {

@@ -7,8 +7,9 @@
  * search), game/platform/WindowsSimulation.c (herdShortOffsets, walkerCorpseOffsets).
  *
  * The herd formation (spawn and roaming of the herd) is in sim/herdUpdate.js, the reaction to danger in
- * sim/animalReact.js. Not ported: the melee hook;
- * the die sound is state.walkerHooks.dieSound or the request of sim/walkerSoundRequests.js. Predator and amphibious animals use another spot rule (not ported).
+ * sim/animalReact.js. The melee is state.walkerHooks.melee or meleeTick (combat.js);
+ * the die sound is state.walkerHooks.dieSound or the request of sim/walkerSoundRequests.js. The predators and the amphibious
+ * animals use their own spot rule in findAnimalSpot (kind 0).
  */
 import { BuildingState } from "../cityState.js";
 import { reactHerdAnimal } from "../animalReact.js";
@@ -20,7 +21,7 @@ import { animalCanTravel, landReachable, ReachRule } from "../routeSearch.js";
 import { ensureTileChain } from "../tileChain.js";
 import { animalTerrainAllowed, predatorRule } from "../animalTerrain.js";
 import { setDead, setImage, imageFacing, moveWalker } from "./common.js";
-import { corpseWaitTick } from "../military/combat.js";
+import { corpseWaitTick, meleeTick } from "../military/combat.js";
 import { walkerKindSound } from "../walkerSoundRequests.js";
 
 /** Walker type ids of the herd animals (game/walker/WalkerTypeIds.h). */
@@ -254,7 +255,7 @@ function commonAction(state, walker, due, ostrich) {
   switch (walker.actionState) {
     case FIGHTING:
       walker.framesPerImage = 7;
-      state.walkerHooks?.melee?.(state, walker);
+      (state.walkerHooks?.melee ?? meleeTick)(state, walker);
       break;
     case DYING:
       walker.framesPerImage = 8;

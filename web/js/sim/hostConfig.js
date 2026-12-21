@@ -54,6 +54,7 @@ import { isFloodplainFarm } from "./farmTypes.js";
 
 import { isQueuedForFerry } from "./military/playerSoldierCombat.js";
 import { detachRouteSlot } from "./walkerRouteSlots.js";
+import { attachToTile, detachFromTile, ensureTileChain, refreshTileOrdinal } from "./tileChain.js";
 
 /** Text group whose record the robber target check selects (TextSelect group 307). */
 const ROBBER_TEXT_GROUP = 307;
@@ -117,6 +118,8 @@ export const STORAGE_RESOURCE_COUNT = 36;
 
 /** Field indexes of the building model row (BuildingModelRecord): laborers. */
 const BUILDING_MODEL_LABORERS = 5;
+/** Column of the service reduction in a building model row (BuildingModelRecord serviceReduction, the tenth field). */
+const BUILDING_MODEL_SERVICE_REDUCTION = 9;
 /** Field indexes of the house model row (HouseModel): foodTypes, crimeGrowth and taxMultiplier. */
 const HOUSE_MODEL_FOOD_TYPES = 10;
 /** Named house model fields in their native order (HouseModel in game/building/ModelTypes.h). */
@@ -575,12 +578,11 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   state.tradeRecommendations = tradeRecommendations ?? [];
   state.scenarioMetadata = sections.scenario;
   const buildingModel = models?.building ?? { buildings: [], houses: [] };
-  const laborersByType = new Map(
-    buildingModel.buildings.filter((row) => row.typeId !== null)
-      .map((row) => [row.typeId, row.fields[BUILDING_MODEL_LABORERS] ?? 0]),
-  );
-  /* The building models read by industry.js and buildingProblems.js (the laborers column; the other columns are not read yet). */
-  state.buildingModels = Object.fromEntries([...laborersByType].map(([type, laborers]) => [type, { laborers }]));
+  const modelRows = buildingModel.buildings.filter((row) => row.typeId !== null);
+  const laborersByType = new Map(modelRows.map((row) => [row.typeId, row.fields[BUILDING_MODEL_LABORERS] ?? 0]));
+  /* The building models read by industry.js, buildingProblems.js and serviceProvision.js (the laborers and service reduction columns; the other columns are not read yet). */
+  state.buildingModels = Object.fromEntries(modelRows.map((row) => [row.typeId,
+    { laborers: laborersByType.get(row.typeId), serviceReduction: row.fields[BUILDING_MODEL_SERVICE_REDUCTION] ?? 0 }]));
   const houseModels = houseModelsOf(buildingModel.houses);
   const difficulty = sectionInt32(sections.difficulty);
   const missionId = sectionByte(sections.missionId);
@@ -680,7 +682,16 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   };
   /* Melee and corpse hooks of the soldiers (military/combat.js), the walker type columns of the figure model, the
      move speeds (the model speed column) and the runtime base image of the soldier image groups. */
-  state.soldierHooks = { ...createSoldierCombatHooks(), ...createProjectileHooks(), ...createPlayerSoldierHooks(), updateSoldierStrength };
+  state.soldierHooks = {
+    ...createSoldierCombatHooks(), ...createProjectileHooks(), ...createPlayerSoldierHooks(), updateSoldierStrength,
+    /* Slot release and tile chain of the soldier walkers (native WalkerDetachSlotLink, WalkerDetachFromTile 004B5420,
+       WalkerAttachToTile 004B52F0, WalkerRefreshTileOrdinal). */
+    detachSlot: detachRouteSlot,
+    detachTile: (host, walker) => { const chain = ensureTileChain(host); if (chain) detachFromTile(chain, walker); },
+    leaveTile: (host, walker) => { const chain = ensureTileChain(host); if (chain) detachFromTile(chain, walker); },
+    attachTile: (host, walker) => { const chain = ensureTileChain(host); if (chain) attachToTile(chain, walker); },
+    refreshTile: (host, walker) => { const chain = ensureTileChain(host); if (chain) refreshTileOrdinal(chain, walker); },
+  };
   /* Enemy soldier movement and combat tick (military/soldierTick.js, native SoldierTickLive). */
   state.enemySoldierTick = enemySoldierTick;
   state.walkerTypes = walkerTypesOf(models?.figure);

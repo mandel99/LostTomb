@@ -12,9 +12,8 @@
  *
  * The goods kind of a yard bay is read from subtype, as the native record keeps it. A load is delivered by storageDeliver
  * (CityUndoStorageDeliver) and withdrawn by withdrawFromYardChain (StorageWithdraw); the pile images of the native are
- * not kept. Not ported: the export keep table (state.exportKeep, native TickStepExportKeep)
- * that the as-needed and surplus statuses compare with; its scenario inputs (the monument amounts of the goal
- * metadata, the trade recommendation table) do not reach the city state, so it reads as zero where it is used.
+ * not kept. The as-needed and surplus statuses compare with the export keep table (state.exportKeep, written by
+ * exportKeep.js from the native TickStepExportKeep).
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
@@ -283,6 +282,155 @@ export function importYardSearch(state, x, y, trader, region, network) {
       const room = state.buildings[part];
       if ((room?.subtype ?? 0) === 0) score -= EMPTY_PART_BONUS;
       if (part !== 0 && room && room.subtype === resource && room.storedAmount < PART_CAPACITY) score -= ROOM_PART_BONUS;
+    }
+    if (score >= BASE_SCORE) continue;
+    score += mapDistanceWithPenalty(yard.x, yard.y, x, y, region, yard.distanceFromEntry);
+    if (score < best) {
+      best = score;
+      bestId = id;
+    }
+  }
+  return chosenYard(state, bestId);
+}
+
+/** Loads a land trader holds or has sold at most before it stops buying or selling (native tradeLoadsHeld above 7). */
+const TRADER_LOAD_LIMIT = 7;
+/** Policy value of a yard bay order that refuses the goods (native StorageOrderRefuse). */
+const ORDER_REFUSE = 1;
+/** Policy value of a bay order that only gets the goods (native 3). */
+const ORDER_GET = 3;
+/** Score gains of the land trader search: part holding a resource it buys, empty part and part with room of the wanted one. */
+const TRADER_EXPORT_PART_BONUS = 4;
+const TRADER_EMPTY_PART_BONUS = 16;
+const TRADER_ROOM_PART_BONUS = 8;
+/** Number of whole loads below which a yard bay is not full (native 8 sold loads end the import). */
+const TRADER_SOLD_LIMIT = 8;
+
+/**
+ * Tells whether a yard has a resource a trader may take (native WalkerPhraseStorageCanExport): the yard is a storage yard,
+ * the trader holds fewer than eight loads and a bay of the eight links holds a resource the trader may export with a
+ * whole load in the yard.
+ * @param {Object} state city state
+ * @param {Object} walker trader walker (tradeLoadsHeld)
+ * @param {number} yardId yard building id
+ * @param {number} trader object index of the trading city
+ * @returns {boolean} true when the yard can supply a load
+ */
+export function yardCanExportToTrader(state, walker, yardId, trader) {
+  if (!isYard(state.buildings[yardId] ?? {}) || (walker.tradeLoadsHeld ?? 0) >= TRADER_SOLD_LIMIT) return false;
+  let node = yardId;
+  for (let link = 0; link < YARD_LINKS; link += 1) {
+    node = state.buildings[node]?.nextPartBuildingId ?? 0;
+    if (node <= 0) continue;
+    const bay = state.buildings[node];
+    if (!(bay.storedAmount > 0)) continue;
+    if (tradeCanExport(state, { tradeCityId: trader }, bay.subtype) && yardResourceAmount(state, yardId, bay.subtype) >= TRADE_LOAD) return true;
+  }
+  return false;
+}
+
+/**
+ * Tells whether a yard can take goods from a trader (native WalkerPhraseStorageCanImport): the trader has sold fewer than
+ * eight loads (carriedAmount), at least one resource passes the yard's order and limits and the player's import rules,
+ * the player's caravan import cursor is moved to a resource the yard does not refuse and the player may import, and a
+ * bay of the eight links is empty or holds an importable resource below a full bay.
+ * @param {Object} state city state with city, storages and buildings
+ * @param {Object} walker trader walker (carriedAmount)
+ * @param {number} yardId yard building id
+ * @param {number} trader object index of the trading city
+ * @returns {boolean} true when the yard can take a load
+ */
+export function yardCanImportFromTrader(state, walker, yardId, trader) {
+  const yard = state.buildings[yardId];
+  if (!isYard(yard ?? {}) || (walker.carriedAmount ?? 0) >= TRADER_SOLD_LIMIT) return false;
+  const orders = storageRecordOf(state, yard)?.resourceState ?? [];
+  let eligible = 0;
+  for (let resource = ResourceId.Grain; resource < STORABLE_END; resource += 1) {
+    const policy = orders[resource] ?? 0;
+    if (policy !== ORDER_REFUSE && policy !== ORDER_GET && !storageLimitExceeded(state, yardId, 0, resource)
+      && !storageLimitExceeded(state, yardId, TRADE_LOAD, resource) && tradeCanImport(state, trader, resource)) eligible += 1;
+  }
+  if (eligible <= 0) return false;
+  const city = state.city;
+  const cursor = city.caravanImportResource ?? ResourceId.Grain;
+  city.caravanImportResource = cursor;
+  if ((orders[city.caravanImportResource] ?? 0) === ORDER_REFUSE || !tradeCanImport(state, trader, city.caravanImportResource)) {
+    let tries = 1;
+    for (; tries < STORABLE_END; tries += 1) {
+      city.caravanImportResource += 1;
+      if (city.caravanImportResource >= STORABLE_END) city.caravanImportResource = 1;
+      if ((orders[city.caravanImportResource] ?? 0) !== ORDER_REFUSE && tradeCanImport(state, trader, city.caravanImportResource)) break;
+    }
+    if (tries === STORABLE_END) return false;
+  }
+  let node = yardId;
+  for (let link = 0; link < YARD_LINKS; link += 1) {
+    node = state.buildings[node]?.nextPartBuildingId ?? 0;
+    if (node <= 0) continue;
+    const bay = state.buildings[node];
+    const amount = bay.storedAmount ?? 0;
+    if (amount < PART_CAPACITY && (amount === 0 || tradeCanImport(state, trader, bay.subtype))) return true;
+  }
+  return false;
+}
+
+/**
+ * Finds the yard a land trader visits (native TraderYardSearch): staffed yards with road access that can supply or take
+ * goods of the trader score 32 minus 4 per bay holding a resource the trader buys and, for a yard that wants the
+ * trader's goods, 16 per empty bay and 8 per bay holding the player's caravan import resource below a full bay, plus the
+ * distance; the lowest score wins, and the yard needs a road tile (its stored access, or a search around three tiles).
+ * @param {Object} state city state with buildings, storages, city and empire
+ * @param {Object} walker trader walker (tradeLoadsHeld, carriedAmount)
+ * @param {number} x walker column
+ * @param {number} y walker row
+ * @param {number} trader object index of the trading city
+ * @param {number} region region of the searcher (0 or -1 as the trader passes it)
+ * @returns {{yard: number, x: number, y: number}|null} the yard and its road tile, or null when no yard fits
+ */
+export function traderYardSearch(state, walker, x, y, trader, region) {
+  const city = state.city;
+  const exportable = new Array(STORABLE_END).fill(false);
+  const importable = new Array(STORABLE_END).fill(false);
+  let importCount = 0;
+  for (let resource = 1; resource < STORABLE_END; resource += 1) {
+    exportable[resource] = tradeCanExport(state, { tradeCityId: trader }, resource) && (walker.tradeLoadsHeld ?? 0) <= TRADER_LOAD_LIMIT;
+    importable[resource] = trader !== 0 && tradeCanImport(state, trader, resource) && (walker.carriedAmount ?? 0) <= TRADER_LOAD_LIMIT;
+  }
+  for (let resource = 1; resource < STORABLE_END; resource += 1) if (importable[resource]) importCount += 1;
+  let best = WORST_SCORE;
+  let bestId = 0;
+  for (let id = 1; id < state.buildings.length; id += 1) {
+    const yard = state.buildings[id];
+    if (!yard || yard.state !== BuildingState.InUse || !isYard(yard) || !yard.hasRoadAccess) continue;
+    if (!((yard.distanceFromEntry ?? 0) > 0) || !yard.numWorkers) continue;
+    const orders = storageRecordOf(state, yard)?.resourceState ?? [];
+    if (!yardCanImportFromTrader(state, walker, id, trader) && !yardCanExportToTrader(state, walker, id, trader)) continue;
+    let wanted = 0;
+    for (let resource = 1; resource < STORABLE_END; resource += 1) {
+      const policy = orders[resource] ?? 0;
+      if (policy !== ORDER_REFUSE && policy !== ORDER_GET && tradeCanImport(state, trader, resource)) wanted += 1;
+    }
+    let score = BASE_SCORE;
+    let part = id;
+    for (let link = 0; link < YARD_LINKS; link += 1) {
+      part = state.buildings[part]?.nextPartBuildingId ?? 0;
+      const bay = state.buildings[part];
+      if (part !== 0 && exportable[bay?.subtype ?? 0]) score -= TRADER_EXPORT_PART_BONUS;
+      if (importCount !== 0 && wanted !== 0 && !storageRecordOf(state, yard)?.emptyAll) {
+        let tries = 1;
+        for (;;) {
+          const next = (city.caravanImportResource ?? ResourceId.Grain) + 1;
+          city.caravanImportResource = next > STORABLE_END - 1 ? 1 : next;
+          if ((orders[city.caravanImportResource] ?? 0) !== ORDER_REFUSE) break;
+          tries += 1;
+          if (tries >= STORABLE_END) break;
+        }
+        if ((orders[city.caravanImportResource] ?? 0) !== ORDER_REFUSE) {
+          const held = bay?.subtype ?? 0;
+          if (held === 0) score -= TRADER_EMPTY_PART_BONUS;
+          if (part !== 0 && importable[held] && bay.storedAmount < PART_CAPACITY && held === city.caravanImportResource) score -= TRADER_ROOM_PART_BONUS;
+        }
+      }
     }
     if (score >= BASE_SCORE) continue;
     score += mapDistanceWithPenalty(yard.x, yard.y, x, y, region, yard.distanceFromEntry);

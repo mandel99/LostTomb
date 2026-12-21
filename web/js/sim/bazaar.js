@@ -144,6 +144,20 @@ function routeSearch(state, source, targets) {
 }
 
 /**
+ * Route distance of every tile from a tile (native MapRoutingEntertainerDistances): distance 1 at the start tile, +1 per
+ * step over tiles of routing cost 0 to 2; unreached tiles stay 0.
+ * @param {{grids: Object, mapOrigin?: number}} state city state with grids.citizenRouting
+ * @param {number} x start column
+ * @param {number} y start row
+ * @returns {Int32Array | null} the distance per grid tile (valid until the next route search), null without routing
+ */
+export function entertainerDistances(state, x, y) {
+  if (!state.grids?.citizenRouting) return null;
+  routeSearch(state, (state.mapOrigin ?? 0) + x + y * GRID_WIDTH, null);
+  return distanceScratch;
+}
+
+/**
  * Whether a walker of a building slot is still a live walker of the type, or a citizen (native BuyerActive).
  * @param {Object} state city state with walkers
  * @param {number} id walker id

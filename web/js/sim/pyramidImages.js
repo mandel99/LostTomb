@@ -8,16 +8,17 @@
  * A part that lays blocks (stage 0 or 1) shows the brick picture of its layer and block, and gets the ramp work positions and ramp
  * picture that the part draw (render/pyramidDraw.js) reads. A part still levelling shows the picture of its levelling stage.
  *
- * Not ported: the complex temple segment update that follows PyramidRefreshPartImages and PyramidMarkCorners for the two largest size
- * variants (native PyramidMapSegmentUpdate, modes 4 and 2), and the transient picture field native code clears on every update
- * (the web part draw never reads it).
+ * The complex temple segment update that follows PyramidRefreshPartImages and PyramidMarkCorners for the two largest size variants
+ * (native PyramidMapSegmentUpdate, modes 4 and 2) is segmentUpdate in pyramidPlacement.js.
  *
  * Record fields read: buildingType, subtype, gridOffset, x, y, size, pyramidSizeVariant, pyramidWorkPhase, pyramidWorkColumn,
  * pyramidWorkRow, pyramidTargetLayers, pyramidRamp1Height, pyramidRamp2Height, pyramidPrepMask. Fields written: pyramidWorkerXA,
  * pyramidWorkerYA, pyramidWorkerXB, pyramidWorkerYB and pyramidWorkerImage.
  */
 import { BuildingType } from "./buildMenu.js";
-import { PyramidStyle, pyramidPartCount } from "./pyramidPlacement.js";
+import { PyramidStyle, pyramidPartCount, pyramidHasComplexTemple, segmentUpdate, SegmentUpdateMode } from "./pyramidPlacement.js";
+import { PYRAMID_COMPLEX_TEMPLE_OFFSETS } from "./pyramidPlacementData.js";
+import { mapGridGeometry } from "./mapGeometry.js";
 import { PYRAMID_PART_SHAPES, MASTABA_PART_SHAPES } from "./pyramidShapeData.js";
 import { REGULAR_OFFSETS, STYLE_THREE_OFFSETS, MAIN_PART_OFFSETS } from "./pyramidCoordinateData.js";
 import { STAGE_FIVE_OFFSETS, CASING_OFFSETS, CONSTRUCTION_NEIGHBOUR_OFFSETS } from "./pyramidTileImageData.js";
@@ -252,6 +253,8 @@ export function updatePyramidPieceImage(state, id, rotation, kind, context = ima
   const grids = state.grids;
   const part = state.buildings[id];
   if (!hasMapLayers(grids) || !part) return;
+  // Native pyramidTransientImage: the field the part draw keeps the ramp link in is cleared by every update.
+  part.rampLink = null;
   if (part.pyramidWorkPhase > 1) {
     updateFinishedPiece(state, id, rotation, kind, context);
     return;
@@ -347,6 +350,23 @@ export function refreshPyramidPartImages(state, root, options = {}) {
   const context = options.context ?? imageContextOf(state);
   const count = pyramidPartCount(state.pyramidStyle ?? 0, kind);
   for (let current = root; current < root + count; current++) updatePyramidPieceImage(state, current, rotation, kind, context);
+  segmentRefresh(state, record, kind, context);
+}
+
+/**
+ * Redraws the complex temple ground of a monument (native PyramidMapSegmentUpdate mode 4, the last step of
+ * PyramidRefreshPartImages): sizes without a complex temple, and the mastaba, have none.
+ * @param {Object} state city state with grids
+ * @param {Object} root root part record
+ * @param {number} kind size variant
+ * @param {Object | null} context image context
+ * @returns {void}
+ */
+function segmentRefresh(state, root, kind, context) {
+  if (!hasMapLayers(state.grids) || !pyramidHasComplexTemple(state.pyramidStyle ?? 0, kind)) return;
+  const tile = PYRAMID_COMPLEX_TEMPLE_OFFSETS[kind] + root.gridOffset;
+  segmentUpdate(state.grids, tile % MAP_SIDE, Math.trunc(tile / MAP_SIDE), SegmentUpdateMode.refresh, groupBase(context, Group.floor),
+    mapGridGeometry(state.mapWidth, state.mapHeight));
 }
 
 /**
@@ -392,5 +412,12 @@ export function markPyramidCorners(state, root) {
     record.pyramidWorkPhase = 3;
     record.pyramidPrepMask = 0;
     updatePyramidPieceImage(state, root + part, pyramidViewTurn(state), kind);
+  }
+  // Native PyramidMarkCorners ends with the placement mode of the complex temple segment update.
+  const record = state.buildings[root];
+  if (hasMapLayers(state.grids) && pyramidHasComplexTemple(state.pyramidStyle ?? 0, kind)) {
+    const tile = PYRAMID_COMPLEX_TEMPLE_OFFSETS[kind] + record.gridOffset;
+    segmentUpdate(state.grids, tile % MAP_SIDE, Math.trunc(tile / MAP_SIDE), SegmentUpdateMode.place, groupBase(imageContextOf(state), Group.floor),
+      mapGridGeometry(state.mapWidth, state.mapHeight));
   }
 }

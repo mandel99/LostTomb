@@ -8,9 +8,11 @@
  * game/walker/FestivalPriestLive.c (WalkerFestivalPriestActionLive, PriestImageGroup).
  *
  * The prey search is the native HerdFindReachableTarget (findPrey below), or state.walkerHooks.findPrey when supplied.
- * Simplifications, until their systems are ported: melee, the projectile, the sounds and the ferry queue run through
- * state.walkerHooks when supplied; the carcass food goes to the lodge's storedAmount; the festival square location
- * is read from state.festival {x, y} (-1 when none); the priest's appearance is kept in walker.appearance.
+ * The melee is state.walkerHooks.melee or meleeTick (combat.js); the arrow is createProjectile and the bow sound the
+ * request of walkerSoundRequests.js (state.walkerHooks.playSound overrides it); the ferry queue test is
+ * state.walkerHooks.queuedForFerry (hostConfig.js). The carcass adds its 100 food to the lodge's storedAmount as the
+ * native does; the festival square location is state.festival {x, y} (-1 when none, festivals.js); the priest's appearance is
+ * kept in walker.appearance.
  */
 import { BuildingState, WalkerState } from "../cityState.js";
 import { BuildingType } from "../buildMenu.js";
@@ -18,7 +20,7 @@ import { WalkerDirection } from "../walkers.js";
 import { buildingOf } from "../storage.js";
 import { setDead, setImage, imageFacing, moveWalker, advanceAnimation } from "./common.js";
 import { AnimalAction } from "./herdAnimals.js";
-import { isHerdAnimal, corpseWaitTick } from "../military/combat.js";
+import { isHerdAnimal, corpseWaitTick, meleeTick } from "../military/combat.js";
 import { createProjectile, unitTargetDirection } from "../military/projectiles.js";
 import { huntPalette } from "../animalTerrain.js";
 import { requestWalkerSound, MELEE_VARIANT } from "../walkerSoundRequests.js";
@@ -247,7 +249,7 @@ export function updateHunter(state, walker) {
   let shotFrame = 0;
   switch (walker.actionState) {
     case FIGHTING:
-      state.walkerHooks?.melee?.(state, walker);
+      (state.walkerHooks?.melee ?? meleeTick)(state, walker);
       break;
     case DYING:
       (state.walkerHooks?.corpseTick ?? corpseWaitTick)(state, walker);

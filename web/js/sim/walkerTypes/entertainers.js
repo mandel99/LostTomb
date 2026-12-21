@@ -7,9 +7,9 @@
  * game/walker/EntertainerDestination.c (EntertainerDetermineDestination, IsEligible, ShowDays),
  * game/walker/ShowmanLive.c (WalkerShowmanRetireLive).
  *
- * Simplifications, to be replaced when their systems are ported: the venue choice uses the distance between the
- * walker and each venue's road tile instead of the route distances of the routing map (the route-based choice for
- * the nearest venue with a free show day is kept), the cross-country walk to the venue is instant unless
+ * The venue choice is the native one: the first pass takes the closest venue without show days by the road search
+ * (routeToClosest), the second pass the venue with the smallest route distance of the routing map plus show days
+ * (entertainerDistances). Simplifications, to be replaced when their systems are ported: the cross-country walk to the venue is instant unless
  * state.walkerHooks.crossCountryAdvance is supplied, the ferry queue is absent, the show-day counters live in the
  * building fields jugglerShowDays, musicianShowDays and dancerShowDays when present, and the native updateShowDays
  * runs through state.walkerHooks.updateShowDays when supplied.
@@ -19,6 +19,8 @@ import { WalkerDirection, roamTick } from "../walkers.js";
 import { BuildingState } from "../cityState.js";
 import { buildingOf } from "../storage.js";
 import { WalkerMotion } from "../cargoWalkers.js";
+import { entertainerDistances } from "../bazaar.js";
+import { routeToClosest } from "../warehousemanDeliveries.js";
 import { setDead, advanceAnimation, setImage, imageFacing, findRoadWithin, roadNearBuilding, routeStep } from "./common.js";
 
 /** Walker type ids of the entertainers and the showman (game/walker/WalkerTypeIds.h). */
@@ -54,6 +56,8 @@ const VENUE_ROAM_LIMIT = 3200;
 const FERRY_WAIT_TICKS = 100;
 /** Road radius searched around a home or a venue (EntertainerLive.c roadWithin radius). */
 const ROAD_RADIUS = 2;
+/** Cells per grid row (native 228). */
+const GRID_ROW = 228;
 /** Distance above which a venue counts as unreachable in the second pass (EntertainerDestination.c 1000). */
 const UNREACHABLE_DISTANCE = 1000;
 
@@ -74,6 +78,12 @@ const SHOW_DAY_FIELDS = Object.freeze({
   [EntertainerType.juggler]: "jugglerShowDays",
   [EntertainerType.musician]: "musicianShowDays",
   [EntertainerType.dancer]: "dancerShowDays",
+});
+
+/** The senet player and the zookeeper read the juggler counter in the first pass (native ShowDays). */
+const FIRST_PASS_FIELD = Object.freeze({
+  [EntertainerType.senetPlayer]: "jugglerShowDays",
+  [EntertainerType.zookeeper]: "jugglerShowDays",
 });
 
 /**
@@ -101,13 +111,15 @@ function isEligibleVenue(building, venueTypes) {
 }
 
 /**
- * Show-day counter of a building for a walker type (0 when the record does not hold the counter).
+ * Show-day counter of a building for a walker type (0 when the record does not hold the counter). The senet player and
+ * the zookeeper read the juggler counter in the first pass only (native ShowDays).
  * @param {Object} building building record
  * @param {number} type walker type id
+ * @param {boolean} firstPass whether the first pass (venues without show days) asks
  * @returns {number} show days of the building for this type
  */
-function showDaysOf(building, type) {
-  const field = SHOW_DAY_FIELDS[type];
+function showDaysOf(building, type, firstPass) {
+  const field = SHOW_DAY_FIELDS[type] ?? (firstPass && FIRST_PASS_FIELD[type]);
   return field ? (building[field] ?? 0) : 0;
 }
 
@@ -126,16 +138,16 @@ export function determineVenue(state, walker) {
   const ids = [];
   for (let id = 1; id < buildings.length; id += 1) {
     const building = buildings[id];
-    if (building && isEligibleVenue(building, venueTypes) && showDaysOf(building, walker.type) === 0) ids.push(id);
+    if (building && isEligibleVenue(building, venueTypes) && showDaysOf(building, walker.type, true) === 0) ids.push(id);
   }
   if (ids.length > 0) return nearestVenue(state, walker, ids);
+  const distances = entertainerDistances(state, walker.x, walker.y);
   let best = UNREACHABLE_DISTANCE;
   let bestId = 0;
   for (let id = 1; id < buildings.length; id += 1) {
     const building = buildings[id];
     if (!building || !isEligibleVenue(building, venueTypes)) continue;
-    const distance = Math.max(Math.abs(building.x - walker.x), Math.abs(building.y - walker.y))
-      + showDaysOf(building, walker.type);
+    const distance = (distances ? distances[venueTile(state, building)] : 0) + showDaysOf(building, walker.type, false);
     if (distance < best) {
       best = distance;
       bestId = id;
@@ -146,24 +158,26 @@ export function determineVenue(state, walker) {
 }
 
 /**
- * Picks the nearest of the candidate venues by the distance to the walker, first id on a tie.
+ * Grid tile of a venue's road access (native VenueTile).
+ * @param {{mapOrigin?: number}} state city state
+ * @param {{roadAccessX: number, roadAccessY: number}} building venue record
+ * @returns {number} grid index of the road access tile
+ */
+function venueTile(state, building) {
+  return (state.mapOrigin ?? 0) + building.roadAccessX + building.roadAccessY * GRID_ROW;
+}
+
+/**
+ * Picks the closest of the candidate venues by the road search from the walker (native addRouteToClosest, the
+ * WalkerRouteToClosest of the road terrain usage over the road access tiles).
  * @param {Object} state city state
  * @param {Object} walker walker record
  * @param {number[]} ids candidate building ids
- * @returns {number} the chosen venue id
+ * @returns {number} the chosen venue id, or 0 when no candidate is reached
  */
 function nearestVenue(state, walker, ids) {
-  let bestId = 0;
-  let best = Infinity;
-  for (const id of ids) {
-    const building = state.buildings[id];
-    const distance = Math.max(Math.abs(building.x - walker.x), Math.abs(building.y - walker.y));
-    if (distance < best) {
-      best = distance;
-      bestId = id;
-    }
-  }
-  return chooseVenue(state, walker, bestId);
+  const chosen = routeToClosest(state, walker, ids.map((id) => venueTile(state, state.buildings[id])));
+  return chosen > 0 ? chooseVenue(state, walker, ids[chosen - 1]) : 0;
 }
 
 /**

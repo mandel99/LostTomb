@@ -46,29 +46,30 @@ function guildBuilt(buildings, type) {
 }
 
 /**
- * Whether an in-use guild of the type has workers (native MonumentWorking, approximated by the worker count).
- * @param {Array<Object>} buildings building records
+ * Whether the city has an active building of the type (native MonumentWorking: the active building count of the type is not zero).
+ * @param {number[]} active active building count by building type (state.activeBuildings)
  * @param {number} type guild BuildingType value
- * @returns {boolean} true when a guild of the type has workers
+ * @returns {boolean} true when the active count of the type is not zero
  */
-function guildWorking(buildings, type) {
-  return buildings.some((b) => b && b.state === BuildingState.InUse && b.buildingType === type && (b.numWorkers ?? 0) > 0);
+function guildWorking(active, type) {
+  return (active?.[type] ?? 0) !== 0;
 }
 
 /**
  * Text of the guild line (native MonumentGuildText): a missing guild, or a guild that does not send its walker.
  * @param {Array<Object>} buildings building records
  * @param {{stonemasonsWanted: boolean, carpentersWanted: boolean, stonemasons: number, carpenters: number}} need needs
+ * @param {number[]} active active building count by building type (state.activeBuildings)
  * @returns {number} the text entry, or 0 when the guild line has nothing to say
  */
-export function guildLineEntry(buildings, need) {
+export function guildLineEntry(buildings, need, active) {
   if (need.stonemasonsWanted) {
     if (!guildBuilt(buildings, BuildingType.StonemasonsGuild)) return SEEDED_PAGE.noStonemasons;
-    if (!guildWorking(buildings, BuildingType.StonemasonsGuild) && need.stonemasons === 0) return SEEDED_PAGE.stonemasonsNotComing;
+    if (!guildWorking(active, BuildingType.StonemasonsGuild) && need.stonemasons === 0) return SEEDED_PAGE.stonemasonsNotComing;
   }
   if (need.carpentersWanted) {
     if (!guildBuilt(buildings, BuildingType.CarpentersGuild)) return SEEDED_PAGE.noCarpenters;
-    if (!guildWorking(buildings, BuildingType.CarpentersGuild) && need.carpenters === 0) return SEEDED_PAGE.carpentersNotComing;
+    if (!guildWorking(active, BuildingType.CarpentersGuild) && need.carpenters === 0) return SEEDED_PAGE.carpentersNotComing;
   }
   return 0;
 }
@@ -95,7 +96,7 @@ export function seededMonumentPage(context, view) {
   };
   view.helpId = abu ? SEEDED_PAGE.abuHelp : SEEDED_PAGE.caesareumHelp;
   const nodes = frameTitle(context, view.heightBlocks, SEEDED_PAGE.group, SEEDED_PAGE.title);
-  let mainEntry = rootRecord ? guildLineEntry(buildings, need) : SEEDED_PAGE.blocked;
+  let mainEntry = rootRecord ? guildLineEntry(buildings, need, view.state?.activeBuildings) : SEEDED_PAGE.blocked;
   if (!mainEntry && abu) {
     mainEntry = seededStageOf(rootRecord) < ABU_WALKERS_STAGE ? SEEDED_PAGE.abuWorking : SEEDED_PAGE.abuWalkers;
   }

@@ -9,7 +9,8 @@
  * for the terrain check of each step).
  *
  * The stored path is the native land route (routeSearch.js nativeLandRoute: distance fill, path build, step limit). Unresolved
- * against the native code: the water and boat routes are not ported; a city without routing grids has no native route and the
+ * against the native code: the boat routes are not held in slots, shipRouting.js ports them (the native water branch of
+ * WalkerRouteToDestinationLive) and steps the ships along its own cached route; a city without routing grids has no native route and the
  * web route search stands in. The terrain check (checkNextTerrain, also used by the route
  * tick of walkers.js through setTerrainCheckHook) is complete for land walkers, with the ferry landing branch. The heat that an
  * attacking walker adds to a building tile is cellHeat.js addHeat (state.walkerHooks.addHeat overrides it). The boat branch of the

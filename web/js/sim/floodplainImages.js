@@ -9,16 +9,24 @@
  *
  * The native bank table match (the neighbour pattern of the water and floodplain flags) only sets the animation
  * frame, which is always zero for the bank records, and an orientation offset, which the pass zeroes before use.
- * The image therefore does not depend on the neighbours or on the view orientation, so the match is not ported.
+ * The image therefore does not depend on the neighbours or on the view orientation, so the match is skipped (it has no effect).
  *
- * Not ported: the blood variant. The native pass takes the blood groups (720 and 721) on tiles that a map sweep has
- * passed, and the web port keeps no sweep state yet.
+ * Blood variant: a tile that the map sweep has passed (mapSweep.js) takes the floodplain edge blood group in place of
+ * the offsets 60 to 83 of the edge group. The native pass rewrites a tile once for each floodplain centre of its 3x3
+ * block, and the last centre in scan order decides, by the left column of its block.
  */
-import { forEachRectTile, neighbourhoodMask } from "./surfaceBounds.js";
+import { forEachAroundCentre, forEachRectTile, neighbourhoodMask } from "./surfaceBounds.js";
+import { blockLeftColumn, sweepHasPassed } from "./mapSweep.js";
 import { groupRuntimeId } from "./buildingImages.js";
 
 /** Native sprite group of the floodplain edge images (ImageGroupFloodplainEdge). */
 export const FLOODPLAIN_EDGE_GROUP = 528;
+
+/** Native sprite group of the floodplain edge images on blood water (ImageGroupFloodplainEdgeBlood). */
+export const FLOODPLAIN_EDGE_BLOOD_GROUP = 720;
+/** Offsets of the floodplain edge group that the blood group replaces (native range 60 to 83). */
+const BLOOD_OFFSET_FIRST = 60;
+const BLOOD_OFFSET_LAST = 83;
 
 /** Terrain bits that take no floodplain image: a building, a road, a canal (native TerrainFlagBuilding, Road, Canal). */
 const TERRAIN_BUILDING = 8;
@@ -71,15 +79,28 @@ function floodListByTile(lists) {
  * @param {{images: Uint32Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, random: Uint8Array, meadow: Uint8Array}} grids the city grids
  * @param {object | null} context game context with imageTags and runtimeImages; without it the images are 0
  * @param {Array<{recedePasses: number, tiles: Array<{gridOffset: number}>}> | undefined} lists the flood lists (state.flood.lists)
+ * @param {{countdown: number, start: number} | null} [sweep] map sweep; behind its front the edge blood group is used
  * @returns {void}
  */
-export function refreshFloodplainImages(grids, context = null, lists = undefined) {
+export function refreshFloodplainImages(grids, context = null, lists = undefined, sweep = null) {
   const edgeBase = groupBase(context, FLOODPLAIN_EDGE_GROUP);
   const byTile = floodListByTile(lists);
   // MapRefreshFloodplain starts at each floodplain tile without a building; MapSetFloodplainImage rewrites the 3x3 block
   // of a centre inside the diamond (floodplain tiles without building, road or canal), outside tiles of the block included.
   const isCentre = (index) => (grids.terrain[index] & TERRAIN_FLOODPLAIN) !== 0 && (grids.terrain[index] & TERRAIN_BUILDING) === 0;
   const reached = neighbourhoodMask(grids, isCentre);
+  // The block left column of the last centre that rewrites each tile (only needed while the sweep runs).
+  let blockLeft = null;
+  if (sweep && sweep.countdown > 0) {
+    blockLeft = new Int16Array(reached.length);
+    forEachRectTile(grids, (index, x, y) => {
+      if (!isCentre(index)) return;
+      const left = blockLeftColumn(grids, x);
+      forEachAroundCentre(grids, x, y, (at) => {
+        blockLeft[at] = left;
+      });
+    });
+  }
   forEachRectTile(grids, (index) => {
     const terrain = grids.terrain[index];
     if (reached[index] === 0) return;
@@ -90,6 +111,11 @@ export function refreshFloodplainImages(grids, context = null, lists = undefined
       const scaled = Math.trunc(grids.meadow[index] * BANK_FIRST_SCALE * BANK_SECOND_SCALE);
       const variant = (scaled & ~1) | (grids.random[index] & 1);
       sprite += list.recedePasses + variant * VARIANT_STRIDE;
+    }
+    if (blockLeft !== null && edgeBase !== 0 && sweepHasPassed(sweep, blockLeft[index])) {
+      const offset = sprite - edgeBase;
+      const bloodBase = groupBase(context, FLOODPLAIN_EDGE_BLOOD_GROUP);
+      if (offset >= BLOOD_OFFSET_FIRST && offset <= BLOOD_OFFSET_LAST && bloodBase !== 0) sprite = bloodBase + offset - BLOOD_OFFSET_FIRST;
     }
     grids.images[index] = edgeBase === 0 ? 0 : sprite;
     grids.edges[index] |= EDGE_FLAG_DRAWN;

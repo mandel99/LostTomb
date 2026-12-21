@@ -15,6 +15,8 @@ import { ResourceId, BuildingType as Type } from "../../../sim/buildMenu.js";
 import { BuildingState } from "../../../sim/cityState.js";
 import { yardStockOf } from "../../../sim/storage.js";
 import { mausoleumProgress } from "../../../sim/mausoleumProgress.js";
+import { mausoleumWorkerCounts } from "../../../sim/mausoleumWorkers.js";
+import { FloodState } from "../../../sim/flood.js";
 import { seededMonumentPage } from "./seededMonumentPage.js";
 
 /** Text entries of the monument text (Described, Text and the tower states). */
@@ -108,29 +110,113 @@ function described(context, view, help, group) {
   ];
 }
 
-/** Mausoleum text: monument text group 178 (MonumentDrawText), help 368 (MonumentStartMonumentPanel), and the entries of MonumentTextMausoleumBegin, Working and Complete. */
-const MAUSOLEUM = Object.freeze({ group: 178, title: 12, help: 368, begin: 58, working: 59, complete: 60 });
+/**
+ * Mausoleum text: monument text group 178 (MonumentDrawText), title 12, help 368 (MonumentStartMonumentPanel), the text
+ * position (MonumentTextX, MonumentTextY) and the entries of the native MonumentText enum that the mausoleum reads.
+ */
+const MAUSOLEUM = Object.freeze({
+  group: 178, title: 12, help: 368, textX: 32, textY: 56,
+  peasantsOnFloodplain: 51, begin: 58, working: 59, complete: 60, needsCarpenter: 97, sandstoneStockpiled: 100,
+});
+/** Sandstone a mausoleum mason works with: blocks per mason and loads per block (SandstoneBlocksPerMason, SandstoneLoadsPerBlock). */
+const SANDSTONE_BLOCKS_PER_MASON = 5;
+const SANDSTONE_LOADS_PER_BLOCK = 80;
 
 /**
- * Mausoleum page (InfoMonumentsDrawMausoleum): the status line of the build, from the progress of the run of parts that
- * starts at the root. Stone and building status lines (MonumentMausoleumStoneText and BuildingText) are not ported.
+ * Tells whether a material cannot be had (native MonumentResourceUnavailable): the stored amount is below the amount, or
+ * a positive amount is asked while the resource is stockpiled.
+ * @param {Object} state city state with city.resourcesStored and city.resourceStockpiled
+ * @param {number} resource ResourceId value
+ * @param {number} amount required amount
+ * @returns {boolean} true when the material is unavailable
+ */
+function resourceUnavailable(state, resource, amount) {
+  const stored = state?.city?.resourcesStored?.[resource] ?? 0;
+  const stockpiled = state?.city?.resourceStockpiled?.[resource] ?? 0;
+  return !(amount <= stored && (amount < 1 || stockpiled === 0));
+}
+
+/**
+ * Mausoleum progress report of the info panel (native MausoleumProgress output, InfoMausoleumReport): the phase, part
+ * counts, the walker counts, the material and the carpenter steps left.
+ * @param {Object} state city state with buildings and walkers
+ * @param {number} root record id of part 0
+ * @returns {{status: number, unfinishedParts: number, stonemasons: number, stonemasonsWaiting: number, laborers: number,
+ *   material: number, percent: number, blocksLeft: number}} the report
+ */
+export function mausoleumInfoReport(state, root) {
+  const counts = mausoleumWorkerCounts(state, root);
+  const progress = mausoleumProgress(state.buildings, root);
+  return {
+    status: progress.phase, unfinishedParts: progress.empty, stonemasons: counts.stonemasons,
+    stonemasonsWaiting: counts.stonemasonsWaiting, laborers: counts.laborers, material: progress.cost,
+    percent: progress.percent, blocksLeft: progress.remaining,
+  };
+}
+
+/**
+ * Status line entry of the mausoleum page (native InfoMonumentsDrawMausoleum with MonumentMausoleumStoneText,
+ * MonumentMausoleumBuildingText and MonumentNoPeasantsText). sandstoneOk keeps the value of the native
+ * MonumentSandstoneAvailable, which is the result of MonumentResourceUnavailable.
+ * @param {Object} state city state
+ * @param {ReturnType<typeof mausoleumInfoReport>} report the progress report
+ * @returns {number} the text entry, -1 when no line is drawn
+ */
+export function mausoleumStatusEntry(state, report) {
+  const sandstoneOk = resourceUnavailable(state, ResourceId.Sandstone,
+    (report.stonemasonsWaiting * SANDSTONE_BLOCKS_PER_MASON + SANDSTONE_BLOCKS_PER_MASON) * SANDSTONE_LOADS_PER_BLOCK);
+  const built = (type) => builtCount(state, type) !== 0;
+  const flood = state?.flood?.state;
+  const noPeasants = flood === FloodState.Imminent || flood === FloodState.Rising || flood === FloodState.Crest
+    ? MAUSOLEUM.peasantsOnFloodplain : TEXT.noPeasants;
+  if (report.status === 1) {
+    if (!built(Type.WorkCamp)) return TEXT.noWorkCamp;
+    return isWorking(state, Type.WorkCamp) || report.laborers !== 0 ? MAUSOLEUM.begin : noPeasants;
+  }
+  if (report.status === 2) {
+    if (!built(Type.WorkCamp)) return TEXT.noWorkCamp;
+    if (!built(Type.StonemasonsGuild)) return TEXT.noStonemasons;
+    if (report.stonemasons === report.stonemasonsWaiting && !sandstoneOk) return TEXT.needsSandstone;
+    if (report.stonemasons === 0) return TEXT.stonemasonsNotComing;
+    if (report.stonemasonsWaiting === 0 || !sandstoneOk || report.material === 0) return MAUSOLEUM.working;
+    return (state?.city?.resourceStockpiled?.[ResourceId.Sandstone] ?? 0) === 0 ? TEXT.needsSandstone : MAUSOLEUM.sandstoneStockpiled;
+  }
+  if (report.status === 3) {
+    if (report.percent >= 100) return MAUSOLEUM.complete;
+    if (report.material === 0) {
+      if (report.unfinishedParts === 0) return MAUSOLEUM.working;
+      if (!built(Type.WorkCamp)) return TEXT.noWorkCamp;
+      return report.laborers === 0 ? TEXT.noPeasants : MAUSOLEUM.working;
+    }
+    if (!built(Type.WorkCamp)) return TEXT.noWorkCamp;
+    if (!built(Type.StonemasonsGuild)) return TEXT.noStonemasons;
+    if (report.blocksLeft !== 0) return MAUSOLEUM.needsCarpenter;
+    if (report.stonemasons === report.stonemasonsWaiting && !sandstoneOk) return TEXT.needsSandstone;
+    if (report.stonemasons === 0) return TEXT.stonemasonsNotComing;
+    return report.stonemasonsWaiting !== 0 && sandstoneOk ? TEXT.needsSandstone : MAUSOLEUM.working;
+  }
+  return -1;
+}
+
+/**
+ * Mausoleum page (InfoMonumentsDrawMausoleum): the status line of the build at the monument text position. The
+ * requirement lines below it (MonumentDrawRequirementsOrDone with its token expansion) are not ported yet.
  * @param {object} context game context
  * @param {object} view window view with state and buildingId
  * @returns {object[]} nodes
  */
 function mausoleumPage(context, view) {
-  const buildings = view.state?.buildings ?? [];
+  const state = view.state ?? {};
+  const buildings = state.buildings ?? [];
   const root = view.buildingId - (buildings[view.buildingId]?.subtype ?? 0);
-  const report = mausoleumProgress(buildings, root);
   view.helpId = MAUSOLEUM.help;
-  let entry = MAUSOLEUM.begin;
-  if (report.percent >= 100) entry = MAUSOLEUM.complete;
-  else if (report.phase > 1) entry = MAUSOLEUM.working;
-  return [
-    ...frameTitle(context, view.heightBlocks, MAUSOLEUM.group, MAUSOLEUM.title),
-    multiline(32, view.heightBlocks * BLOCK - DESCRIPTION_BOTTOM, (WIDTH_BLOCKS - 4) * BLOCK,
-      [gameText(context, MAUSOLEUM.group, entry)]),
-  ];
+  const nodes = frameTitle(context, view.heightBlocks, MAUSOLEUM.group, MAUSOLEUM.title);
+  const entry = mausoleumStatusEntry(state, mausoleumInfoReport(state, root));
+  if (entry >= 0) {
+    nodes.push(multiline(MAUSOLEUM.textX, MAUSOLEUM.textY, (WIDTH_BLOCKS - 4) * BLOCK,
+      [gameText(context, MAUSOLEUM.group, entry)]));
+  }
+  return nodes;
 }
 
 /**
