@@ -6,8 +6,8 @@ import { BuildingType } from "../js/sim/buildMenu.js";
 
 /** Context whose native group g starts at runtime image g * 100. */
 const context = {
-  imageTags: Array.from({ length: 800 }, (_, index) => ({ library: "lib", imageIndex: index * 100 })),
-  runtimeImages: [{ name: "lib", first: 0, count: 80000, last: 79999, skip: 0 }],
+  imageTags: Array.from({ length: 900 }, (_, index) => ({ library: "lib", imageIndex: index * 100 })),
+  runtimeImages: [{ name: "lib", first: 0, count: 90000, last: 89999, skip: 0 }],
 };
 const base = (group) => (group - 1) * 100;
 
@@ -85,4 +85,16 @@ test("the mausoleum query picks the finished block, the foundation and the floor
   assert.deepEqual(mausoleumQueryImage(state, context, 40, 0), { image: base(786) + 1, flags: 0 });
   assert.deepEqual(mausoleumQueryImage(state, context, 44, 0), { image: base(568), flags: 5 });
   assert.deepEqual(mausoleumQueryImage(state, context, 45, 0), { image: base(790), flags: 5 });
+});
+
+test("the Abu Simbel query turns the cliffs and shows the statues from the front views", async () => {
+  const { abuSimbelQueryImage } = await import("../js/sim/monumentImages.js");
+  const buildings = [];
+  buildings[2] = { id: 2, subtype: 2, monumentStage: 0 };
+  buildings[14] = { id: 14, subtype: 14, monumentStage: 3 };
+  const state = { buildings };
+  assert.equal(abuSimbelQueryImage(state, null, 2, 2).image, 0);
+  assert.equal(abuSimbelQueryImage(state, context, 2, 2).image, base(824));
+  assert.equal(abuSimbelQueryImage(state, context, 14, 0).image, base(813) + 6);
+  assert.equal(abuSimbelQueryImage(state, context, 14, 2).image, base(812));
 });

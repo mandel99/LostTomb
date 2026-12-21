@@ -1,6 +1,6 @@
 /**
- * Map images of the Caesareum, the lighthouse, the sun temple and the mausoleum (native CaesareumQueryImage,
- * LighthouseQueryImage and SunTempleQueryImage of game/monuments/ImageQueries.c, with MonumentUpdateImageParts,
+ * Map images of the Caesareum, the lighthouse, Abu Simbel, the sun temple and the mausoleum (native CaesareumQueryImage,
+ * LighthouseQueryImage, AbuSimbelQueryImage and SunTempleQueryImage of game/monuments/ImageQueries.c, with MonumentUpdateImageParts,
  * LighthouseUpdateMap and SunTempleUpdateMap of game/monuments/ImageUpdates.c, and MausoleumQueryImage and
  * MausoleumUpdateMap of game/monuments/MausoleumImages.c). A query picks the part picture for the stage and the view and
  * loads the stage library of the monument into its sprite slot; the update writes the part tiles.
@@ -344,4 +344,77 @@ export function mausoleumUpdateMap(state, grids, context, id, orientation) {
       }
     }
   }
+}
+
+/** Abu Simbel library and its sprite slot (native Load(c, "AbuSimbel", 26)). */
+const ABU_SIMBEL_LIBRARY = "AbuSimbel";
+const ABU_SIMBEL_SLOT = 26;
+/** Abu Simbel part kinds (native AbuSimbelCliffFirst to AbuSimbelStatuesSecond). */
+const ABU_CLIFF_LAST = 6;
+const ABU_MIDCUT_BACK = 7;
+const ABU_MIDCUT_FRONT = 8;
+const ABU_STAIRS = 9;
+const ABU_STATUES_FIRST = 10;
+const ABU_STATUES_SECOND = 11;
+/** Abu Simbel groups (native ImageGroupAbuSimbel...). */
+const ABU_STATUES_REAR = 812;
+const ABU_STATUES = 813;
+const ABU_MIDCUT_BACK_REAR = 814;
+const ABU_MIDCUT_BACK_GROUP = 815;
+const ABU_MIDCUT_FRONT_GROUP = 816;
+const ABU_STAIRS_GROUP = 817;
+const EDGE = [818, 819, 820, 821];
+const CORNER = [822, 823, 824, 825];
+/** Cliff group by cliff kind and view quarter (native groups[7][4]). */
+const ABU_CLIFF_GROUPS = [
+  [CORNER[0], CORNER[2], CORNER[3], CORNER[1]], [CORNER[2], CORNER[3], CORNER[1], CORNER[0]], [CORNER[1], CORNER[0], CORNER[2], CORNER[3]],
+  [EDGE[1], EDGE[0], EDGE[3], EDGE[2]], [EDGE[2], EDGE[1], EDGE[0], EDGE[3]], [EDGE[0], EDGE[3], EDGE[2], EDGE[1]], [EDGE[3], EDGE[2], EDGE[1], EDGE[0]],
+];
+/** Front picture offset of the midcut seen from behind (native 14). */
+const ABU_MIDCUT_FRONT_REAR = 14;
+
+/**
+ * Picture of an Abu Simbel part (native AbuSimbelQueryImage); loads the Abu Simbel library first.
+ * @param {Object} state city state with buildings
+ * @param {object | null} context game context
+ * @param {number} id part id
+ * @param {number} orientation native city orientation (0, 2, 4 or 6)
+ * @returns {{image: number, flags: number}} picture and draw flags
+ */
+export function abuSimbelQueryImage(state, context, id, orientation) {
+  const building = state.buildings[id];
+  const kind = monumentPartTable("abuSimbel")[building.subtype ?? 0]?.kind;
+  const view = Math.trunc(orientation / 2);
+  const side = view === 0 || view === 3;
+  const stage = building.monumentStage ?? 0;
+  loadStage(context, ABU_SIMBEL_LIBRARY, ABU_SIMBEL_SLOT);
+  const result = (image) => ({ image, flags: 0 });
+  if (kind >= 0 && kind <= ABU_CLIFF_LAST) return result(view < 4 ? groupBase(context, ABU_CLIFF_GROUPS[kind][view]) : 0);
+  switch (kind) {
+    case ABU_MIDCUT_BACK:
+      return result(side ? groupBase(context, ABU_MIDCUT_BACK_GROUP) + (view & 1) + stage * 2 : groupBase(context, ABU_MIDCUT_BACK_REAR) + ((~view) & 1));
+    case ABU_MIDCUT_FRONT:
+      return result(groupBase(context, ABU_MIDCUT_FRONT_GROUP) + (view & 1) + (side ? stage * 2 : ABU_MIDCUT_FRONT_REAR));
+    case ABU_STAIRS:
+      return result(groupBase(context, ABU_STAIRS_GROUP) + (view & 1) + (stage > 0 ? stage * 2 : 0));
+    case ABU_STATUES_FIRST:
+    case ABU_STATUES_SECOND:
+      return result(side ? groupBase(context, ABU_STATUES) + (view & 1) + stage * 2 : groupBase(context, ABU_STATUES_REAR) + ((~view) & 1));
+    default: return result(0);
+  }
+}
+
+/**
+ * Redraws an Abu Simbel part (native MonumentUpdateImageParts with AbuSimbelQueryImage).
+ * @param {Object} state city state
+ * @param {Object} grids city grids
+ * @param {object | null} context game context
+ * @param {number} id part id
+ * @param {number} orientation native city orientation
+ * @returns {void}
+ */
+export function abuSimbelUpdateMap(state, grids, context, id, orientation) {
+  const { image } = abuSimbelQueryImage(state, context, id, orientation);
+  const building = state.buildings[id];
+  square(state, grids, context, building, monumentPartTable("abuSimbel")[building.subtype ?? 0].size, image, TERRAIN_BUILDING, orientation);
 }
