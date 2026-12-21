@@ -21,6 +21,22 @@
       <button type="button" data-action="pick-folder">Select game folder…</button>
       <button type="button" data-action="reuse-folder" hidden>Use the last folder</button>
       <p class="status" data-role="folder-status"></p>
+      <div class="fallback" data-role="folder-fallback" hidden>
+        <p data-role="fallback-reason"></p>
+        <input type="file" data-role="folder-input" webkitdirectory multiple hidden>
+        <button type="button" data-action="upload-folder">Choose folder (browser upload)…</button>
+        <div class="drop-zone" data-role="drop-zone">…or drop the game folder here</div>
+        <label><input type="checkbox" data-role="keep-copy"> Keep a copy in this browser so the folder need not be chosen again</label>
+        <progress data-role="copy-progress" value="0" max="1" hidden></progress>
+      </div>
+      <div class="fallback" data-role="stored-copy" hidden>
+        <button type="button" data-action="use-stored">Use the game copy stored in this browser</button>
+      </div>
+      <div class="fallback">
+        <input type="file" data-role="save-input" hidden>
+        <button type="button" data-action="import-save">Import a save file…</button>
+        <button type="button" data-action="export-saves">Export saves from this browser</button>
+      </div>
     </div>
   </section>
 </body>

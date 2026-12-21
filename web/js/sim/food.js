@@ -6,9 +6,17 @@
  * Ticks: GranarySupply in phase 8, the food rebuild in phase 17 (runFoodStep); the house consumption in the monthly
  * block (runHouseFoodStep). Building and storage tables, the road access test, the consumption rate, the food
  * resource list and the house food models come from `state.foodConfig`, supplied by the host. Without that config
- * the food steps are skipped. The tutorial flags of CityRebuildFood are not ported yet.
+ * the food steps are skipped. The tutorial flags of CityRebuildFood are set through tutorialFlags.js.
  */
 import { BuildingState } from "./cityState.js";
+import { setTutorialFlag, tutorialIsDue } from "./tutorialFlags.js";
+
+/** Tutorial rules of the stored game meat and figs, the rule that must be set first, and the amounts (native CityRebuildFood). */
+const TUTORIAL_GAME_STORED = 2;
+const TUTORIAL_FOOD_PREREQUISITE = 1;
+const TUTORIAL_FIGS_STORED = 7;
+const TUTORIAL_GAME_AMOUNT = 400;
+const TUTORIAL_FIGS_AMOUNT = 800;
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { adjustByPercentage, scaleValueToPercent } from "./percentage.js";
 import { refreshFoodSupply } from "./foodSupply.js";
@@ -140,6 +148,11 @@ export function rebuildFood(state) {
         storedGame = int32(storedGame + (food[GAME_INDEX] ?? 0));
         for (let i = 0; i < FOOD_STOCK_TYPES; i += 1) stocks[i] = int32(stocks[i] + (food[i] ?? 0));
         staffed += 1;
+        // Native CityRebuildFood: the game meat and figs tutorials (rules 2 and 7) after each staffed granary.
+        if (tutorialIsDue(state, TUTORIAL_GAME_STORED) && state.tutorialFlags?.[TUTORIAL_FOOD_PREREQUISITE] && storedGame >= TUTORIAL_GAME_AMOUNT) {
+          setTutorialFlag(state, TUTORIAL_GAME_STORED);
+        }
+        if (tutorialIsDue(state, TUTORIAL_FIGS_STORED) && storedFigs >= TUTORIAL_FIGS_AMOUNT) setTutorialFlag(state, TUTORIAL_FIGS_STORED);
       }
     } else if ((building.houseSize ?? 0) !== 0 && (building.housePopulation ?? 0) !== 0) {
       const inventory = building.houseFood ?? [];

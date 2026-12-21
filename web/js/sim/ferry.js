@@ -1035,6 +1035,27 @@ export function updateFerryLinks(state, grids) {
 }
 
 /**
+ * The ferry pass at the end of the labor assignment (native Labor.c, after the second worker pass): every landing in use
+ * whose own and linked landing both have workers marks its crossing with cost 1, any other landing marks it with cost 3
+ * and empties its queues. Unlike updateFerryLinks a landing that is only created is skipped.
+ * @param {Object} state city state with buildings
+ * @param {Object} grids city grids with terrain and citizenRouting
+ * @returns {void}
+ */
+export function updateFerryLinksOfLabor(state, grids) {
+  for (let id = 1; id < state.buildings.length; id += 1) {
+    const landing = state.buildings[id];
+    if (!landing || landing.state !== BuildingState.InUse || landing.buildingType !== BuildingType.FerryLanding) continue;
+    if (landing.numWorkers !== 0 && (state.buildings[landing.linkedFerryBuildingId]?.numWorkers ?? 0) > 0) {
+      ferryUpdateTiles(state, grids, id, true, FERRY_MARKER_STAFFED);
+    } else {
+      ferryUpdateTiles(state, grids, id, true, FERRY_MARKER_OTHER);
+      ferryQueuesRelease(state, id);
+    }
+  }
+}
+
+/**
  * Places a ferry landing in the link state (native ConstructionFerryLandingPlaced with Allocation.c). The first
  * landing waits for its partner; the second one links to the first, marks the crossing and returns the link state to
  * none. The landing gets a queue slot in both cases.

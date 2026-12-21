@@ -12,6 +12,7 @@ import { BuildingState, MessageDelaySlot, MESSAGE_DELAY_COUNT } from "./cityStat
 import { BuildingType } from "./buildMenu.js";
 import { adjustByPercentage, scaleValueToPercent, PERCENTAGE_SCALE_OK } from "./percentage.js";
 import { smoothSenateUnemployment } from "./ratings.js";
+import { updateFerryLinksOfLabor } from "./ferry.js";
 
 /** Number of labour categories (LaborCategory array of CityLaborContext). */
 export const LABOR_CATEGORY_COUNT = 10;
@@ -296,7 +297,8 @@ export function assignBuildingWorkers(state) {
       left[group] = int32(left[group] - needed);
     }
   }
-  /* Ferry landing queues are not ported yet (FerryUpdateTiles and FerryQueuesRelease). */
+  // Native Labor.c ends with the ferry pass: the crossings of staffed landings cost 1, the others 3 and release their queues.
+  if (state.grids) updateFerryLinksOfLabor(state, state.grids);
 }
 
 /**

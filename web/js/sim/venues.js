@@ -8,9 +8,10 @@
  *
  * Positions in the builders are map tiles (as the building records hold them); the grid index of a tile is
  * state.mapOrigin plus the row stride. A venue keeps its plaza anchor in venueGridOffset.
- * Not ported: the preview ghost of the venue (VenueGhostDraw), the schools warning of the booth and bandstand
- * (ConstructionWarningVenueSchools), the entry point guard of the commit (the caller checks it), and the selection anchor
- * of the native site check, which is the placed tile here (the native reads the shared cursor anchor cell).
+ * The native site check reads the shared cursor anchor (set by CityViewMouseSelect to the tile under the cursor unless the
+ * selection is locked) while the commit passes the drag end; the web has no locked selection, so both are the placed tile.
+ * Not ported: the preview ghost drawing (VenueGhostDraw) and the preview backup restore (RestorePreview), which the web
+ * does not need because it draws the ghost without writing the grids.
  */
 import { BuildingType } from "./buildMenu.js";
 import { groupRuntimeId, roadImage } from "./buildingImages.js";
@@ -21,6 +22,7 @@ import { inactiveFloodTiles } from "./farmTypes.js";
 import { floodListsOf } from "./floodBuild.js";
 import { refreshRubbleImages } from "./surfaceLoadPasses.js";
 import { followLink } from "./fire.js";
+import { postCityWarning } from "./cityWarnings.js";
 import { TERRAIN_NOT_CLEAR_BITS, TERRAIN_KEPT_ON_CLEAR } from "./construction.js";
 import { TERRAIN_FLOODPLAIN } from "./constructionRequirements.js";
 
@@ -32,7 +34,7 @@ const TERRAIN_WATER = 4;
 const TERRAIN_BUILDING = 8;
 const TERRAIN_GARDEN = 32;
 const TERRAIN_ROAD = 64;
-/** Property byte bits kept on a plaza tile and on a cleared venue tile (native 0x60 and 0xe0), and the edge draw flag. */
+/** Property byte bits kept on a plaza tile and on a cleared venue tile (native values 96 and 224), and the edge draw flag. */
 const PROPERTY_KEPT_ON_PLAZA = 96;
 const PROPERTY_KEPT_ON_CLEAR = 224;
 const EDGE_DRAW_FLAG = 64;
@@ -187,7 +189,8 @@ export function venueSiteValid(grids, state, kind, x, y) {
   const origin = state?.mapOrigin ?? 0;
   const size = venueExtent(kind);
   const inactive = state ? inactiveFloodTiles(state) : null;
-  const blocking = (~(TERRAIN_NOT_CLEAR_BITS & ~TERRAIN_FLOODPLAIN)) >>> 0;
+  // Native TerrainMaskNotClearOrFloodplain: every bit that is not a clear-ground bit, and the floodplain bit.
+  const blocking = (~TERRAIN_NOT_CLEAR_BITS | TERRAIN_FLOODPLAIN) >>> 0;
   let access = false;
   let clear = true;
   let free = true;
@@ -611,4 +614,40 @@ export function removeVenueOfPart(state, id) {
  */
 export function isVenueType(type) {
   return type === VenueKind.booth || type === VenueKind.bandstand || type === VenueKind.pavilion || type === VenueKind.festivalSquare;
+}
+
+/**
+ * Side added to the clicked tile for the entry point guard of a venue commit (native footprint 1 booth, 2 bandstand,
+ * 3 pavilion, 4 festival square in ConstructionCommit).
+ * @param {number} kind venue building type
+ * @returns {number} the added side
+ */
+export function venueEntryGuardSize(kind) {
+  return venueExtent(kind) - 1;
+}
+
+/** Warning ids of the venue school hints (game/ui/WarningIds.h). */
+const WARNING_JUGGLER_SCHOOL = 208;
+const WARNING_CONSERVATORY = 209;
+const WARNING_DANCE_SCHOOL = 210;
+/** Building counts slots of the schools (native buildingTotals 34, 35 and 36). */
+const CONSERVATORY_SLOT = 34;
+const DANCE_SCHOOL_SLOT = 35;
+const JUGGLER_SCHOOL_SLOT = 36;
+
+/**
+ * Posts the hints for a missing school after a venue is placed (native ConstructionWarningVenueSchools): the juggler
+ * school for any venue, the conservatory for the bandstand and pavilion, the dance school for the pavilion. The three tests
+ * are independent and use the live counts.
+ * @param {Object} state city state with totalBuildings, editorActive and the warnings strip
+ * @param {number} kind venue building type
+ * @returns {void}
+ */
+export function postVenueSchoolWarnings(state, kind) {
+  if ((state.editorActive ?? 0) === 1) return;
+  if (kind !== VenueKind.booth && kind !== VenueKind.bandstand && kind !== VenueKind.pavilion) return;
+  const totals = state.totalBuildings ?? [];
+  if ((totals[JUGGLER_SCHOOL_SLOT] ?? 0) < 1) postCityWarning(state, WARNING_JUGGLER_SCHOOL);
+  if (kind !== VenueKind.booth && (totals[CONSERVATORY_SLOT] ?? 0) < 1) postCityWarning(state, WARNING_CONSERVATORY);
+  if (kind === VenueKind.pavilion && (totals[DANCE_SCHOOL_SLOT] ?? 0) < 1) postCityWarning(state, WARNING_DANCE_SCHOOL);
 }

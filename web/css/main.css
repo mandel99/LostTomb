@@ -554,3 +554,9 @@ dialog.native-modal.mission-end {
 /* Campaign choice markers (missionChoiceScreen.js) are bare pictures. */
 .native-frame button.choice-marker { background: none; border: 0; border-image: none; padding: 0; box-shadow: none; cursor: pointer; }
 .native-frame button.choice-marker img { display: block; width: 100%; height: 100%; }
+
+/* Folder fallback (upload / drop / browser storage). */
+.fallback { margin-top: 1em; }
+.fallback .drop-zone { margin: 0.6em 0; padding: 1.2em; border: 2px dashed currentColor; text-align: center; }
+.fallback .drop-zone.over { background: rgba(255, 255, 255, 0.15); }
+.fallback progress { width: 100%; }

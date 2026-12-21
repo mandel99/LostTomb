@@ -63,6 +63,9 @@ const GRANARY_LOAD_WAIT_TICKS = 4;
 const GRANARY_PICKUP_AMOUNT = 400;
 /** Ticks a warehouseman waits at a yard or granary before the load is taken (LoadAt waits). */
 const LOAD_WAIT_TICKS = 4;
+/** Image groups of the empty cart and of the empty stone cart (native ImageGroupResourceCart and ImageGroupBricklayerCorpse). */
+const EMPTY_CART_GROUP = 116;
+const EMPTY_STONE_CART_GROUP = 145;
 /** Walk-image offset of each facing for the cart (the native cartOffsets table: x and y per facing). */
 const CART_OFFSETS = Object.freeze([
   [13, -7], [18, -1], [12, 7], [0, 11], [-13, 6], [-18, -1], [-13, -7], [0, -12],
@@ -167,9 +170,11 @@ function advanceFrame(walker) {
  * @returns {void}
  */
 function refreshCart(state, walker) {
-  walker.cartImage = cartImageFor(walker);
-  walker.cartImageId = walker.cartImage ? 1 : 0;
-  if (!walker.cartImageId) return;
+  // Native WalkerCartImageLive: an empty cart draws the default cart picture, the stone carts their special one.
+  const stone = STONE_RESOURCES.includes(walker.resourceId ?? 0);
+  const emptyStone = (walker.resourceId ?? 0) === 0 && STONE_RESOURCES.includes(walker.carrierStockIndex ?? 0);
+  walker.cartImage = cartImageFor(walker) ?? { group: stone || emptyStone ? EMPTY_STONE_CART_GROUP : EMPTY_CART_GROUP, offset: 0 };
+  walker.cartImageId = 1;
   const facing = walker.direction < DIRECTION_COUNT ? walker.direction : walker.previousDirection;
   let turned = walkerImageFacing(facing, state.orientation ?? 0);
   if (STONE_RESOURCES.includes(walker.resourceId ?? 0)) {

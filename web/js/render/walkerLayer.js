@@ -6,8 +6,8 @@
  * it shifts the image by the figure's pixel progress across its tile, the height of the figure, and the image's
  * sprite offset, then draws it at the tile's diamond.
  *
- * Not ported yet (see the report of the walker layer): carts and multi-part figures, pyramid walkers, and the
- * depth order with the high walkers of the native city pass. The layer is drawn after the buildings.
+ * Carts, spear shadows and ship sails are drawn with their figure (native CityDrawWalker switch). Not ported yet: the
+ * standard bearer and map flag icons, pyramid walkers, and the depth order with the high walkers of the native city pass. The layer is drawn after the buildings.
  *
  * Walker fields read here, by their native names: type, state, direction, previousDirection, imageId, x, y,
  * progressOnTile, isOnRoad, currentHeight, useCrossCountry, crossCountryX, crossCountryY, missileDamage.
@@ -251,6 +251,35 @@ export function walkerRuntimeImageId(renderer, walker, baseCache, orientation) {
   return base === null ? walker.imageId : base + image.offset;
 }
 
+/** Walker type ids of the cart draw cases (WalkerTypeIds.h). */
+const CartType = Object.freeze({
+  immigrant: 1, emigrant: 2, deliveryMan: 4, warehouseman: 9, charioteer: 13, docker: 38, enemyChariot: 45, egyptianChariot: 56,
+  nativeTrader: 58, javelin: 60, spear: 71, hunterSpear: 74, transport: 77, warship: 78, frog: 106,
+});
+/** Pixels a cart sits above the figure base (native CartRaiseY), a spear shadow below it (MissileShadowY) and a sail above (SailRaiseY). */
+const CART_RAISE_Y = 10;
+const MISSILE_SHADOW_Y = 10;
+const SAIL_RAISE_Y = 24;
+/** Image facing of the bottom-right direction, which draws the figure before its cart (WalkerDirectionBottomRight). */
+const FACING_BOTTOM_RIGHT = 3;
+
+/**
+ * Runtime image id of the cart or shadow a walker draws with: the picture of its load (group and offset set by the cart
+ * code) or the runtime image id the walker code stored in cartImageId.
+ * @param {Object} renderer the city renderer
+ * @param {Object} walker walker record
+ * @param {Map<number, number|null>} baseCache group base per group number
+ * @returns {number} runtime image id, 0 when the walker has no cart
+ */
+function cartRuntimeImageId(renderer, walker, baseCache) {
+  if (!walker.cartImageId) return 0;
+  if (!walker.cartImage) return walker.cartImageId > 1 ? walker.cartImageId : 0;
+  const { group, offset } = walker.cartImage;
+  if (!baseCache.has(group)) baseCache.set(group, groupRuntimeId({ imageTags: renderer.imageTags, runtimeImages: renderer.runtimeImages }, group));
+  const base = baseCache.get(group);
+  return base === null ? 0 : base + offset;
+}
+
 /**
  * Draws one walker figure at its tile when its image is decoded.
  * @param {CanvasRenderingContext2D} ctx canvas context of the city renderer
@@ -269,7 +298,56 @@ function drawFigure(ctx, renderer, walker, baseCache) {
   const centre = renderer.tileCentre(walker.gridOffset % GRID_SIZE, Math.trunc(walker.gridOffset / GRID_SIZE));
   const offset = figureOffset(walker, facing, renderer.orientation);
   const { left, top } = figureTopLeft(centre, offset, sprite);
-  ctx.drawImage(sprite.bitmap, Math.round(left), Math.round(top));
+  const cartId = cartRuntimeImageId(renderer, walker, baseCache);
+  const cart = cartId > 0 ? walkerSprite(renderer, cartId) : null;
+  if (!cart) {
+    // Without a cart picture (none, or still loading) the spear case still draws nothing before its shadow is ready.
+    ctx.drawImage(sprite.bitmap, Math.round(left), Math.round(top));
+    return;
+  }
+  const figure = () => ctx.drawImage(sprite.bitmap, Math.round(left), Math.round(top));
+  const drawCart = (x, y) => ctx.drawImage(cart.bitmap, Math.round(x), Math.round(y));
+  // Native cartX and cartY: the figure base without its own sprite offset, the cart's sprite offset and the raise.
+  const cartX = centre.sx + offset.x - FIGURE_PIXEL_X - cart.offsetX;
+  const cartY = centre.sy + offset.y - CART_RAISE_Y - cart.offsetY;
+  const offsetX = walker.cartOffsetX ?? 0;
+  const offsetY = walker.cartOffsetY ?? 0;
+  switch (walker.type) {
+    case CartType.deliveryMan:
+    case CartType.docker:
+    case CartType.warehouseman: {
+      let facing = (walker.direction | 0) + renderer.orientation;
+      if (facing >= DIRECTION_COUNT) facing -= DIRECTION_COUNT;
+      if (facing === FACING_BOTTOM_RIGHT) {
+        figure();
+        drawCart(offsetX + cartX, offsetY + cartY);
+      } else {
+        drawCart(offsetX + cartX, offsetY + cartY);
+        figure();
+      }
+      return;
+    }
+    case CartType.immigrant: case CartType.emigrant: case CartType.frog: case CartType.nativeTrader:
+    case CartType.charioteer: case CartType.egyptianChariot: case CartType.enemyChariot:
+      if (offsetY >= 0) {
+        figure();
+        drawCart(offsetX + left, offsetY + top);
+      } else {
+        drawCart(offsetX + left, offsetY + top);
+        figure();
+      }
+      return;
+    case CartType.hunterSpear: case CartType.javelin: case CartType.spear:
+      drawCart(left, top + MISSILE_SHADOW_Y);
+      figure();
+      return;
+    case CartType.transport: case CartType.warship:
+      figure();
+      drawCart(offsetX + cartX, offsetY + cartY - SAIL_RAISE_Y);
+      return;
+    default:
+      figure();
+  }
 }
 
 /**

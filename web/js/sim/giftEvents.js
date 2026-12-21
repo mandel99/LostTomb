@@ -2,14 +2,14 @@
  * Gifts from the Pharaoh (scenario event type giftFromPharaoh): the monthly offer, its reminder and the outcome.
  * Original owner: game/events/GiftEvent.c (GiftEventProcess, RoomPhrase, RoomFor), called from
  * game/platform/WindowsSimulation.c (EventsGift). A deben gift is paid into the treasury and counts as carried income
- * of the year; a goods gift is stored in granaries and yards through the host hook state.giftStorage.
+ * of the year; a goods gift is stored in granaries and yards by giftStorage.js (a host may override it with state.giftStorage).
  * Dialog answers (acceptGift, refuseGift, laterGift) are in this file; chained follow-ups are in eventFollowup.js.
- * Not ported here: the goods storage search (CityUndoStoreAnywhere). Without giftStorage a goods
- * gift has no room. The message payload is passed as the 16 phrase slots plus the amount and item fields.
+ * The message payload is passed as the 16 phrase slots plus the amount and item fields.
  */
 import { ResourceId } from "./buildMenu.js";
 import { MessageId, publish } from "./cityMessages.js";
 import { EventFlag, EventType, processScenarioEvent } from "./events.js";
+import { giftStorage } from "./giftStorage.js";
 
 /** Gift states of the event record (GiftEvent.h). A notice with the alternative phrase is one state lower. */
 export const GiftState = Object.freeze({
@@ -52,7 +52,7 @@ function giftPayload(event) {
  */
 function roomFor(state, event) {
   if (event.itemRuntimeValue === ResourceId.Deben) return event.amountRuntimeValue;
-  const capacity = state.giftStorage?.capacity?.(state, event.itemRuntimeValue) ?? 0;
+  const capacity = (state.giftStorage ?? giftStorage).capacity(state, event.itemRuntimeValue);
   return Math.trunc(capacity / LOAD_UNITS);
 }
 
@@ -164,7 +164,7 @@ function settle(state, event) {
       state.city.carriedIncomeCurrentYear = (state.city.carriedIncomeCurrentYear ?? 0) + event.amountRuntimeValue;
       payload.callerPhrases[0] = Phrase.accepted - faction;
     } else {
-      const stored = state.giftStorage?.store?.(state, event.itemRuntimeValue, event.amountRuntimeValue * LOAD_UNITS) ?? 0;
+      const stored = (state.giftStorage ?? giftStorage).store(state, event.itemRuntimeValue, event.amountRuntimeValue * LOAD_UNITS);
       payload.callerPhrases[0] = Phrase.acceptedGoods - faction;
       payload.unusedPhraseA = Math.trunc(stored / LOAD_UNITS);
     }

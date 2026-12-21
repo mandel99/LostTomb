@@ -71,3 +71,21 @@ test("the labour steps are skipped without a labour config", () => {
   assert.equal(state.laborCategories, undefined);
   assert.equal(state.city.unemploymentRate, 0);
 });
+
+test("the labor pass empties the queues of an unstaffed ferry landing and leaves a landing that is not in use alone", () => {
+  const state = makeState();
+  const landing = { id: 2, state: 1, buildingType: 136, numWorkers: 0, linkedFerryBuildingId: 0, ferryQueueId: 0, x: 10, y: 10, size: 2 };
+  const idle = { id: 3, state: 0, buildingType: 136, numWorkers: 0, linkedFerryBuildingId: 0, ferryQueueId: 1, x: 20, y: 20, size: 2 };
+  state.buildings.push(landing, idle);
+  state.highestBuildingId = 3;
+  state.walkers = [undefined, { actionState: 9, actionStateBeforeWait: 4 }];
+  state.ferryQueues = [{ passengers: [1] }, { passengers: [1] }];
+  state.grids = { terrain: new Uint32Array(228 * 228), buildingIds: new Uint16Array(228 * 228) };
+  runLaborDemandStep(state);
+  runLaborUnemploymentStep(state);
+  runLaborSharesStep(state);
+  runLaborAssignStep(state);
+  assert.deepEqual(state.ferryQueues[0].passengers, []);
+  assert.deepEqual(state.ferryQueues[1].passengers, [1]);
+  assert.equal(state.walkers[1].actionState, 4);
+});

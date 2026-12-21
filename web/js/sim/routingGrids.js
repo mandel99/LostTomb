@@ -380,6 +380,8 @@ export function ensureRoutingGrids(state) {
 export function refreshCitizenRouting(state, x1, y1, x2, y2, updateLinks = 0) {
   if (state.grids?.citizenRouting) updateCitizenRect(state, x1, y1, x2, y2, updateLinks);
   if (state.grids?.noncitizenRouting) updateNoncitizenRect(state, x1, y1, x2, y2);
+  // Native commit tail and demolition: MapRoutingInitializeWalls follows every citizen and noncitizen routing update.
+  if (state.grids?.wallRouting) buildWallRouting(state);
 }
 
 /**

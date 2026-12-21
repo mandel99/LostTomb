@@ -70,3 +70,18 @@ test("a granary with more than 100 stored units becomes a distribution candidate
   assert.equal(state.granarySupply.candidateIds[0], 1);
   assert.equal(state.granarySupply.resourceTotals[1], 150);
 });
+
+test("a staffed granary with 800 figs sets the figs tutorial rule once", () => {
+  const granary = { state: 1, buildingType: BuildingType.Granary, x: 0, y: 0, numWorkers: 10, granaryFood: [0, 0, 0, 0, 0, 0, 800, 0, 0] };
+  const state = makeState([granary]);
+  state.missionId = 2;
+  state.tutorialFlags = [];
+  rebuildFood(state);
+  assert.equal(state.tutorialFlags[7], 1);
+  const custom = makeState([{ ...granary }]);
+  custom.missionId = 2;
+  custom.scenarioMode = 1;
+  custom.tutorialFlags = [];
+  rebuildFood(custom);
+  assert.equal(custom.tutorialFlags[7] ?? 0, 0);
+});

@@ -33,7 +33,8 @@ import { areaHasEntryPoint } from "./entryPoints.js";
 import { gatehouseSiteFits, gatehouseSiteTiles, gatehouseUpdateMap, isGatehouseStripType } from "./gatehousePlacement.js";
 import { allocateStorageRecord } from "./storage.js";
 import { checkPlacement } from "./constructionRequirements.js";
-import { buildVenue, isVenueType } from "./venues.js";
+import { postCityWarning } from "./cityWarnings.js";
+import { buildVenue, isVenueType, venueEntryGuardSize, postVenueSchoolWarnings } from "./venues.js";
 import { refreshChannelRegion, refreshWallRegion } from "./imageRefresh.js";
 import { FerryLink, ferryPreviewLink, ferryRouteValid, linkFerryLanding, unlinkFerryLanding } from "./ferry.js";
 import { shorePattern } from "./ferryLanding.js";
@@ -98,6 +99,11 @@ export const FOOTPRINT_KEPT_BITS = 224;
 /** Edge flag on the corner tile from which a building's image is drawn (native edge flag 64). */
 export const DRAW_TILE_FLAG = 64;
 
+/** Warning ids of the venue commit (game/ui/WarningIds.h): one building of the type, protected ground, venue over a crossing. */
+const WARNING_ONLY_ONE_BUILDING_TYPE = 4;
+const WARNING_BREEDING_GROUNDS_PROTECTED = 61;
+const WARNING_VENUE_OVER_INTERSECTION = 77;
+const WARNING_FESTIVAL_SQUARE_OVER_INTERSECTION = 215;
 /** Terrain bit of a gatehouse tile and the wall region radius around a new tower (native ConstructionTowerWallRadius). */
 const TERRAIN_GATEHOUSE_FLAG = 32768;
 const TOWER_WALL_RADIUS = 10;
@@ -162,6 +168,18 @@ const PROTECTED_DEMOLITION_TYPES = new Set([
  * floodplain bit is included, because the floodplain allowance is a per-type property not ported yet.
  */
 export const BUILDING_BLOCKING_TERRAIN = 4278179711;
+
+/**
+ * Tells whether a building type is one of the tower tools.
+ * @param {number} type building type
+ * @returns {boolean} true for the mud, brick and stone tower
+ */
+function isTowerType(type) {
+  return type === BuildingType.MudTower || type === BuildingType.BrickTower || type === BuildingType.Tower;
+}
+
+/** Blocking terrain of the tower tools, which stand on walls (native commit terrain mask of MudTower, BrickTower and Tower). */
+const TOWER_BLOCKING_TERRAIN = 4282367999;
 
 /** Floodplain terrain bit (TerrainFlagFloodplain). */
 const TERRAIN_FLOODPLAIN = 65536;
@@ -229,7 +247,7 @@ export function constructionTiles(type, x, y) {
  * @returns {{ok: boolean, reason: string | null}} the result and the refusal reason
  */
 function checkFootprint(grids, size, x, y, options = {}) {
-  const { allowFloodplain = false, state = null } = options;
+  const { allowFloodplain = false, state = null, mask = BUILDING_BLOCKING_TERRAIN } = options;
   const inactive = state ? inactiveFloodTiles(state) : null;
   let seenFlood = false;
   let seenDry = false;
@@ -249,7 +267,7 @@ function checkFootprint(grids, size, x, y, options = {}) {
         if (seenFlood) return { ok: false, reason: PlacementReason.terrain };
         seenDry = true;
       }
-      const blocking = allowFloodplain ? BUILDING_BLOCKING_TERRAIN & ~TERRAIN_FLOODPLAIN : BUILDING_BLOCKING_TERRAIN;
+      const blocking = allowFloodplain ? mask & ~TERRAIN_FLOODPLAIN : mask;
       if ((grids.terrain[index] & blocking) !== 0) return { ok: false, reason: PlacementReason.terrain };
       if (grids.buildingIds[index] !== 0) return { ok: false, reason: PlacementReason.occupied };
     }
@@ -328,7 +346,7 @@ export function canPlace(grids, type, x, y, state = null, models = null) {
       ferryPreviewLink(state, grids.buildingIds[gridIndex(x, y)]).accepted) {
     return { ok: true, reason: null, warning: null };
   }
-  const footprint = checkFootprint(grids, size, x, y, { allowFloodplain: BUILDING_ON_FLOODPLAIN.has(type), state });
+  const footprint = checkFootprint(grids, size, x, y, { allowFloodplain: BUILDING_ON_FLOODPLAIN.has(type), state, mask: isTowerType(type) ? TOWER_BLOCKING_TERRAIN : BUILDING_BLOCKING_TERRAIN });
   if (!footprint.ok) return { ok: false, reason: footprint.reason, warning: null };
   const requirement = checkPlacement(grids, state, type, x, y, models);
   if (!requirement.ok) return { ok: false, reason: PlacementReason.requirement, warning: requirement.warning };
@@ -504,8 +522,21 @@ export function placeBuilding(grids, state, type, x, y, models) {
   if (isVenueType(type)) {
     // Native ConstructionCommit venue branch: the builder allocates the parts and lays the plaza.
     const at = mapTileOfGrid(x, y, state.gridStart);
+    if (type === BuildingType.FestivalSquare && (city.festivalSquarePlaced ?? 0) !== 0) {
+      postCityWarning(state, WARNING_ONLY_ONE_BUILDING_TYPE);
+      return { ok: false, reason: PlacementReason.requirement, id: 0, cost: 0 };
+    }
+    const venueFootprint = venueEntryGuardSize(type);
+    if (areaHasEntryPoint(state.scenarioEntries, at.x, at.y, at.x + venueFootprint, at.y + venueFootprint)) {
+      postCityWarning(state, WARNING_BREEDING_GROUNDS_PROTECTED);
+      return { ok: false, reason: PlacementReason.protectedArea, id: 0, cost: 0 };
+    }
     const venueId = buildVenue(state, venueImageContext(state), type, at.x, at.y);
-    if (venueId === 0) return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
+    if (venueId === 0) {
+      postCityWarning(state, type === BuildingType.FestivalSquare ? WARNING_FESTIVAL_SQUARE_OVER_INTERSECTION : WARNING_VENUE_OVER_INTERSECTION);
+      return { ok: false, reason: PlacementReason.requirement, id: 0, cost: 0 };
+    }
+    if (type !== BuildingType.FestivalSquare) postVenueSchoolWarnings(state, type);
     const venueCost = models?.[type]?.cost ?? 0;
     city.treasury -= venueCost;
     state.onEvent?.("treasuryChanged", { treasury: city.treasury });
@@ -613,7 +644,7 @@ export function placeBuilding(grids, state, type, x, y, models) {
     }
   }
   // A tower tile is also a gatehouse tile (native ConstructionLoad Tower: Building|Gatehouse), and the walls around it are redrawn.
-  if (type === BuildingType.Tower && state) {
+  if (isTowerType(type) && state) {
     for (const part of stamps) for (const tile of part.tiles) grids.terrain[gridIndex(tile.x, tile.y)] |= TERRAIN_GATEHOUSE_FLAG;
     const at = mapTileOfGrid(x, y, state.gridStart);
     refreshWallRegion(state, at.x, at.y, TOWER_WALL_RADIUS, grids);

@@ -7,8 +7,7 @@
  * (MapFindUnmarkedTile), game/walker/RecordQueries.c (TowerSentryMovementTicks), game/runtime/CityRotation.c
  * (CityRotationRepairSentries), game/building/WalkerGenerationLive.c (SpawnTowerSentry).
  *
- * Not ported: the ballista that SpawnTowerSentry also creates (its walker action has no web owner), and the ferry waits
- * of the sentry (a sentry never boards a ferry here; the actions are kept for the saved states).
+ * The ballista of SpawnTowerSentry (walker type 62) is ported here too. The ferry waits of a sentry use the soldier hooks.
  */
 import { BuildingState, WalkerState } from "../cityState.js";
 import { WalkerDirection, registerWalkerUpdate, speedScheduleStep, routeTick } from "../walkers.js";
@@ -20,10 +19,22 @@ import { detachFromTile, attachToTile } from "../tileChain.js";
 import { findCombatTarget } from "./playerSoldierCombat.js";
 import { createProjectile, unitTargetDirection, ProjectileType } from "./projectiles.js";
 import { BuildingType } from "../buildMenu.js";
-import { registerBuildingSpawn, roadAccessChecked } from "../walkerSpawn.js";
+import { registerBuildingSpawn, roadAccessChecked, createWalkerRecord } from "../walkerSpawn.js";
 
 /** Walker type of a tower sentry (native WalkerTypeIds.h Sentry). */
 const SENTRY_WALKER_TYPE = 42;
+/** Walker type of the tower ballista (native Ballista), its actions, image groups and timings (game/walker/ArrowLive.c). */
+const BALLISTA_WALKER_TYPE = 62;
+const BallistaAction = Object.freeze({ idle: 8, firing: 9 });
+export const BALLISTA_GROUP = 594;
+export const BALLISTA_FIRING_GROUP = 596;
+const BALLISTA_HIGH_LAYER_TICKS = 10;
+const BALLISTA_HEIGHT = 45;
+const BALLISTA_IDLE_TICKS = 20;
+const BALLISTA_THROW_TICK = 10;
+const BALLISTA_SHOT_TICKS = 24;
+/** Tile offset from the tower tile of the ballista for the view orientations 0, 2, 4 and 6 (native OrientationTop to Left). */
+const BALLISTA_CORNERS = Object.freeze({ 0: [0, 0], 2: [1, 0], 4: [1, 1], 6: [0, 1] });
 
 /** Actions of a sentry (native WallSentryAction) and the shared fighting, dying and ferry actions. */
 export const SentryAction = Object.freeze({
@@ -447,6 +458,112 @@ export function spawnTowerSentry(state, building, hasRoad) {
   if (building.walkerId <= 0) state.soldiersAvailable = SOLDIERS_DUE;
 }
 
+/**
+ * Creates the ballista of a tower when it has none and its sentry slot is taken (native SpawnTowerSentry first branch). The
+ * ballista slot is cleared when its walker is gone (native Lifecycle ballista cleanup, done at the spawn here).
+ * @param {Object} state city state with buildings, walkers and the grids
+ * @param {Object} building tower building record with workers
+ * @returns {void}
+ */
+export function spawnTowerBallista(state, building) {
+  const slot = building.walkerId4 ?? 0;
+  if (slot > 0) {
+    const walker = state.walkers[slot];
+    if (!(walker && walker.state !== WalkerState.Unused && walker.type === BALLISTA_WALKER_TYPE && walker.buildingId === building.id)) building.walkerId4 = 0;
+  }
+  if ((building.walkerId4 ?? 0) !== 0 || !building.walkerId) return;
+  const id = createWalkerRecord(state, { type: BALLISTA_WALKER_TYPE, x: building.x, y: building.y, direction: 0, owner: building.player ?? 0, maxRoamLength: 0 });
+  if (id === 0) return;
+  building.walkerId4 = id;
+  state.walkers[id].buildingId = building.id;
+  state.walkers[id].actionState = BallistaAction.idle;
+}
+
+/**
+ * Updates one tower ballista for one tick (native WalkerBallistaActionLive): it sits on a corner of its tower chosen by the
+ * view orientation, dies with its tower, workers or sentry, and while idle looks for a target every twenty ticks; a firing
+ * ballista throws a javelin at the tenth tick of its shot and rests after the twenty-fourth.
+ * @param {Object} state city state with buildings, walkers, grids, orientation and the walker types
+ * @param {Object} walker ballista record, updated in place
+ * @returns {void}
+ */
+export function updateTowerBallista(state, walker) {
+  walker.terrainUsage = USAGE_WALLS;
+  walker.useCrossCountry = 0;
+  walker.isGhost = 1;
+  walker.heightAdjustedTicks = BALLISTA_HIGH_LAYER_TICKS;
+  walker.currentHeight = BALLISTA_HEIGHT;
+  const tower = state.buildings[walker.buildingId];
+  if (!tower || tower.state !== BuildingState.InUse || tower.walkerId4 !== walker.id) walker.state = WalkerState.Dead;
+  if (!tower || tower.numWorkers <= 0) walker.state = WalkerState.Dead;
+  if (!tower || tower.walkerId <= 0) walker.state = WalkerState.Dead;
+  const chain = state.grids.tileChain;
+  if (chain) detachFromTile(chain, walker);
+  const orientation = state.orientation ?? 0;
+  if (tower) {
+    const corner = BALLISTA_CORNERS[orientation];
+    if (corner) {
+      walker.x = tower.x + corner[0];
+      walker.y = tower.y + corner[1];
+    }
+  }
+  walker.gridOffset = originOf(state) + walker.x + walker.y * GRID_WIDTH;
+  if (chain) attachToTile(chain, walker);
+  const properties = state.walkerTypes?.[walker.type] ?? {};
+  let firing = false;
+  if (walker.actionState === SentryAction.dying) {
+    walker.state = WalkerState.Dead;
+  } else if (walker.actionState === BallistaAction.idle) {
+    walker.waitTicks = (walker.waitTicks ?? 0) + 1;
+    if (walker.waitTicks > BALLISTA_IDLE_TICKS) {
+      walker.waitTicks = 0;
+      if (ballistaTarget(state, walker, properties.missileRange ?? 0) !== 0) {
+        walker.actionState = BallistaAction.firing;
+        walker.attackTimer = (properties.missileDelay ?? 0) & 255;
+      }
+    }
+  } else if (walker.actionState === BallistaAction.firing) {
+    walker.attackTimer = ((walker.attackTimer ?? 0) + 1) & 255;
+    if (walker.attackTimer > (properties.missileDelay ?? 0)) {
+      firing = true;
+      const targetId = ballistaTarget(state, walker, properties.missileRange ?? 0);
+      if (targetId !== 0) {
+        const target = state.walkers[targetId];
+        walker.waitTicks = (walker.waitTicks ?? 0) + 1;
+        const aim = unitTargetDirection(walker.x, walker.y, target.x, target.y);
+        if (aim.status === 0) walker.direction = aim.direction;
+        if (walker.waitTicks === BALLISTA_THROW_TICK) {
+          createProjectile(state, walker.id, walker.x, walker.y, target.x, target.y, ProjectileType.javelin);
+        } else if (walker.waitTicks >= BALLISTA_SHOT_TICKS) {
+          walker.waitTicks = 0;
+          walker.attackTimer = 0;
+        }
+      } else {
+        walker.actionState = BallistaAction.idle;
+      }
+    }
+  } else {
+    walker.actionState = BallistaAction.idle;
+  }
+  let dir = asInt8(walker.direction) - orientation;
+  if (dir < 0) dir += DIRECTIONS;
+  const bases = state.imageGroupBases ?? {};
+  walker.imageId = walker.actionState === BallistaAction.firing && firing
+    ? (bases[BALLISTA_FIRING_GROUP] ?? 0) + Math.trunc((walker.waitTicks ?? 0) / 2) * DIRECTIONS + dir
+    : (bases[BALLISTA_GROUP] ?? 0) + dir;
+}
+
+/**
+ * Finds a target for a ballista within a range (native BallistaTarget, WalkerCombatTargetLive): the enemy check must be on.
+ * @param {Object} state city state
+ * @param {Object} walker ballista record
+ * @param {number} range missile range
+ * @returns {number} the id of the target walker, or 0
+ */
+function ballistaTarget(state, walker, range) {
+  return state.formations?.[walker.formationIndex ?? 0] ? findCombatTarget(state, walker, range) : 0;
+}
+
 /** Tiles around a sentry that the repair searches for an unmarked tile (native radius 2) and the cross-country pixels per tile. */
 const REPAIR_RADIUS = 2;
 const TILE_PIXELS = 15;
@@ -499,6 +616,12 @@ export function repairSentries(state) {
 }
 
 registerWalkerUpdate(SENTRY_WALKER_TYPE, updateTowerSentry);
+registerWalkerUpdate(BALLISTA_WALKER_TYPE, updateTowerBallista);
 for (const type of [BuildingType.MudTower, BuildingType.BrickTower, BuildingType.Tower]) {
-  registerBuildingSpawn(type, (state, building) => spawnTowerSentry(state, building, roadAccessChecked(state, building, 50) !== null));
+  registerBuildingSpawn(type, (state, building) => {
+    const hasRoad = roadAccessChecked(state, building, 50) !== null;
+    // Native SpawnTowerSentry: the ballista is created first, only for a tower with road access and workers.
+    if (hasRoad && (building.numWorkers ?? 0) > 0) spawnTowerBallista(state, building);
+    spawnTowerSentry(state, building, hasRoad);
+  });
 }

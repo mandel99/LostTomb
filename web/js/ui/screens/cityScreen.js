@@ -28,6 +28,8 @@ import { buildingImage } from "../../sim/buildingImages.js";
 import { gatehousePreview, isGatehouseStripType } from "../../sim/gatehousePlacement.js";
 import { groundImage } from "../../sim/groundImages.js";
 import { refreshRotatedImages, refreshSurfaceImages } from "../../sim/rotationImages.js";
+import { buildWallRouting } from "../../sim/routingGrids.js";
+import { repairSentries } from "../../sim/military/towerSentry.js";
 import { rebuildMapImages } from "../../sim/savedGameImages.js";
 import { attachHostConfig } from "../../sim/hostConfig.js";
 import { groupRuntimeId } from "../../sim/buildingImages.js";
@@ -490,7 +492,12 @@ export const cityScreen = {
           this.map.overlayColumn = overlay === OVERLAYS.None ? null : (renderer, index) => drawOverlayColumnAt(renderer, state, overlay, { houseModels: state.houseModels }, index);
           this.redraw();
         });
-        case "rotate": return rotateCityView(this.map, parameter, () => this.redraw(), () => refreshRotatedImages(context, state, this.map, this.map.orientation));
+        case "rotate": return rotateCityView(this.map, parameter, () => this.redraw(), () => {
+          refreshRotatedImages(context, state, this.map, this.map.orientation);
+          // Native CityRotation: the wall routing is rebuilt, then CityRotationRepairSentries moves sentries off marked tiles.
+          if (state.grids?.wallRouting) buildWallRouting(state);
+          repairSentries(state);
+        });
         case "empire": return void openEmpire(context, { state, info, parsed });
         case "undo":
           // Native CitySidebarUndo: the last road, wall or bridge comes back and the view redraws.

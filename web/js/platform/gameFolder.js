@@ -147,7 +147,7 @@ export function isFolderAccessSupported() {
 }
 
 /** Checks that the folder contains the game, then wraps it. */
-async function openValidated(handle) {
+export async function openValidated(handle) {
   const folder = new GameFolder(handle);
   if (!(await folder.has(MARKER_FILE))) {
     throw new Error(`Folder “${handle.name}” does not contain ${MARKER_FILE}. Pick the game installation folder.`);

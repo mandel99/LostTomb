@@ -434,6 +434,8 @@ export const BuildingField = Object.freeze({
   /* Second walker slot (static assert walkerId2 == 44), the second buyer or warehouseman slot (shipwrightBoatId == 182)
    * and the second market trader slot (traderWalkerId == 180, the union of farmLaborerId). */
   walkerId2: { offset: 44, type: ValueType.I16 },
+  /* Ballista slot of a tower (static assert walkerId4 == 48). */
+  walkerId4: { offset: 48, type: ValueType.I16 },
   shipwrightBoatId: { offset: 182, type: ValueType.I16 },
   traderWalkerId: { offset: 180, type: ValueType.I16 },
   /* Dock aliases of the same union members: busy ticks (jugglerShowDays), orientation, the three pushers and the docked boat. */
