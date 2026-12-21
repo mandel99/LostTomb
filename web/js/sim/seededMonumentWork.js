@@ -11,7 +11,8 @@
  *
  * Simplified:
  * - Walkers work from where they stand: a walker is spawned at its guild and does not travel to the spot.
- * - Caesareum walkers use the Abu Simbel spot rule (the native Caesareum spot callback is not ported here).
+- Caesareum walkers (native CaesareumWalkerWorkTickSpot): a walker that holds a spot of another stage ends its work, and
+  a finished stage clears the monument's worker. The spot search is the same as for Abu Simbel.
  * - The stage update images and the progress percentage (X87ScaledProgress) are not ported.
  * - The spots of a monument restart from the scene table values the first time its root is seen by this tick.
  *
@@ -203,6 +204,23 @@ function advanceSeeded(buildings, mainId) {
     : caesareumAdvanceStage(buildings, mainId);
 }
 
+/** Percent that a finished stage fraction is scaled to (native percentScale 100). */
+const PERCENT_SCALE = 100;
+
+/**
+ * Completion percent of a seeded monument (native AbuSimbelProgress and CaesareumProgress). Abu Simbel scales its
+ * stage over 56 stages, truncated; Caesareum gives five percent per stage plus five, and 100 when complete.
+ * @param {{buildingType: number, abuSimbelStage?: number, monumentStage?: number}} root main part record
+ * @returns {number} the percent from 0 to 100
+ */
+export function seededProgressPercent(root) {
+  const stage = seededStageOf(root);
+  if (root.buildingType === BuildingType.AbuSimbel) {
+    return stage >= ABU_SIMBEL_COMPLETE ? 100 : Math.floor(stage * (1 / ABU_SIMBEL_COMPLETE) * PERCENT_SCALE);
+  }
+  return stage >= CAESAREUM_COMPLETE ? 100 : stage * 5 + 5;
+}
+
 /**
  * Advances the monument when none of its spots of the current stage has work left (native AbuSimbelCheckStageDone).
  * @param {Array<Object>} buildings building records
@@ -229,9 +247,20 @@ export function checkSeededStageDone(buildings, mainId, bindings) {
  * @returns {boolean} true when the walker worked a step, false when it has no spot left (the walker then ends)
  */
 export function seededSpotTick(context, mainId, bindings, walker) {
-  const stage = seededStageOf(context.buildings[mainId]);
+  const root = context.buildings[mainId];
+  const stage = seededStageOf(root);
+  const caesareum = root.buildingType === BuildingType.Caesareum;
   walker.isGhost = 1;
-  let entry = bindings.find((b) => b.spot.walkerId === walker.id && b.tag === stage && b.spot.workRemaining > 0);
+  let entry;
+  if (caesareum) {
+    entry = bindings.find((b) => b.spot.walkerId === walker.id);
+    if (entry && entry.tag !== stage) {
+      walker.actionState = DONE_ACTION;
+      return false;
+    }
+  } else {
+    entry = bindings.find((b) => b.spot.walkerId === walker.id && b.tag === stage && b.spot.workRemaining > 0);
+  }
   if (!entry) {
     entry = bindings.find((b) => b.spot.walkerId === 0 && b.tag === stage && b.aux === walker.type
       && b.spot.workRemaining > 0);
@@ -249,6 +278,7 @@ export function seededSpotTick(context, mainId, bindings, walker) {
   spot.workRemaining -= 1;
   if (spot.workRemaining < 1) {
     checkSeededStageDone(context.buildings, mainId, bindings);
+    if (caesareum) root.monumentWorkerId = 0;
     walker.actionState = DONE_ACTION;
     spot.mode = MonumentSpotMode.idle;
   }

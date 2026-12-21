@@ -1,0 +1,257 @@
+/**
+ * Source search and withdraw of the storage yard warehousemen: the nearest yard that holds a goods kind the yard
+ * wants to fetch, the ranking of the goods kinds by how empty the yard is, and the pick-up of a load from a yard
+ * chain. Original owners: game/walker/WarehousemanLive.c (YardIdle, Withdraw, PickupAmount, HeavyCart),
+ * game/commerce/StorageSource.c (StorageFindSource), game/commerce/StorageGatheringRank.c (StorageGatheringRank),
+ * game/commerce/StorageWithdraw.c (StorageWithdraw), game/commerce/StorageQueries.c (StorageyardResourceAmount),
+ * game/map/WaterTargets.c (MapDistanceWithPenalty).
+ *
+ * The yard parts are read through the part links of storage.js (nextPartBuildingId) and their goods kind through
+ * resourceId, the field storage.js writes; the native record keeps the kind in subtype. The granary sources of the
+ * search are not ported, and the goods kinds ranked are every storable resource: the native list comes from the
+ * empire's availability, which is not ported.
+ *
+ * Read from the city state: buildings (state, buildingType, x, y, roadAccessX, roadAccessY, roadNetworkId,
+ * distanceFromEntry, resourceId, storedAmount, nextPartBuildingId, storageId, resourceStock), storages
+ * (resourceState, getAmount, buildingId, inUse) and city.resourceStockpiled.
+ */
+import { BuildingState } from "./cityState.js";
+import { BuildingType, ResourceId } from "./buildMenu.js";
+import { buildingOf, storageRecordOf, STORAGE_POLICY_GET } from "./storage.js";
+
+/** Parts of a storage yard after its root that the native walks (StorageFindSource, StorageWithdraw). */
+const YARD_PARTS = 8;
+/** Distance that no source beats in the search (native Far). */
+const FAR_DISTANCE = 10000;
+/** Exclusive upper bound of a part's stored amount in a withdraw (native best starts at 401). */
+const WITHDRAW_PART_LIMIT = 401;
+/** Pick-up amount of a light load (native PickupAmount). */
+const PICKUP_LIGHT = 400;
+/** Pick-up amount of a heavy cart load, or of weapons and chariots (native PickupAmount). */
+const PICKUP_HEAVY = 100;
+/** First goods kind of the yard list (native Grain) and the first id past the storable goods (ResourceStorableEnd). */
+const YARD_RESOURCE_FIRST = ResourceId.Grain;
+const YARD_RESOURCE_END = 36;
+/** Walker route state that means the route finished (native RouteFinished, WarehousemanLive.c). */
+export const ROUTE_FINISHED = 9;
+/** Goods kinds that take a heavy cart (native HeavyCart). */
+const HEAVY_RESOURCES = new Set([
+  ResourceId.Bricks, ResourceId.PlainStone, ResourceId.Limestone, ResourceId.Granite,
+  ResourceId.Sandstone, ResourceId.Marble,
+]);
+/** Storage yard building types that a withdraw works on (native StorageYard and StorageYardUp). */
+const YARD_TYPES = new Set([BuildingType.StorageYard, BuildingType.StorageYardUp]);
+/** Number of storage records scanned by the source search (native slot count). */
+const STORAGE_SLOTS = 200;
+
+/**
+ * Distance between two tiles with the region penalty (native MapDistanceWithPenalty): the larger of the two axis
+ * differences plus the difference of the road regions, which is not counted when region1 is -1.
+ * @param {number} x1 first tile column
+ * @param {number} y1 first tile row
+ * @param {number} x2 second tile column
+ * @param {number} y2 second tile row
+ * @param {number} region1 region of the first tile (-1 for none)
+ * @param {number} region2 region of the second tile
+ * @returns {number} the distance in tiles
+ */
+export function mapDistanceWithPenalty(x1, y1, x2, y2, region1, region2) {
+  const penalty = region1 === -1 ? 0 : Math.abs(region1 - region2);
+  return Math.max(Math.abs(x1 - x2), Math.abs(y1 - y2)) + penalty;
+}
+
+/**
+ * Stock of a goods kind the player has stockpiled (native Stockpiled); a stockpiled kind is never fetched.
+ * @param {{city?: {resourceStockpiled?: number[]}}} state city state
+ * @param {number} resource goods kind id
+ * @returns {number} the stockpile value (0 when none)
+ */
+function stockpiledOf(state, resource) {
+  return state.city?.resourceStockpiled?.[resource] ?? 0;
+}
+
+/**
+ * Stored amount of a goods kind over the parts after a yard root (native StorageFindSource yard total): the root is
+ * skipped and parts with stock of the kind are summed for eight part links.
+ * @param {{buildings: Array<Object>}} state city state
+ * @param {number} rootId root building id of the yard
+ * @param {number} resource goods kind id
+ * @returns {number} the summed stock
+ */
+function yardPartTotal(state, rootId, resource) {
+  let total = 0;
+  let part = rootId;
+  for (let k = 0; k < YARD_PARTS; k += 1) {
+    part = buildingOf(state, part)?.nextPartBuildingId ?? 0;
+    const record = part > 0 ? buildingOf(state, part) : null;
+    if (record && (record.storedAmount ?? 0) > 0 && record.resourceId === resource) total += record.storedAmount;
+  }
+  return total;
+}
+
+/**
+ * Stored amount of a goods kind in a yard (native StorageyardResourceAmount): eight part links from the building;
+ * the link chain ends the count with 0 when a link is missing.
+ * @param {{buildings: Array<Object>}} state city state
+ * @param {number} buildingId yard building id
+ * @param {number} resource goods kind id
+ * @returns {number} the stored amount, or 0 when the chain ends early
+ */
+export function yardResourceAmount(state, buildingId, resource) {
+  let total = 0;
+  let node = buildingId;
+  for (let k = 0; k < YARD_PARTS; k += 1) {
+    node = buildingOf(state, node)?.nextPartBuildingId ?? 0;
+    if (node < 1) return 0;
+    const part = buildingOf(state, node);
+    if (part && part.resourceId !== 0 && part.resourceId === resource) total += part.storedAmount ?? 0;
+  }
+  return total;
+}
+
+/**
+ * Finds the nearest yard that a warehouseman can fetch a goods kind from (native StorageFindSource with
+ * requireStock 0): the yard must be in use, not the home, on the home's road network unless the home fetches
+ * that kind itself, hold some of the kind and not be set to fetch it. The nearest by region distance wins; a tie
+ * keeps the first storage record.
+ * @param {Object} state city state with buildings, storages and city.resourceStockpiled
+ * @param {number} homeId building id of the warehouseman's yard
+ * @param {number} resource goods kind id
+ * @returns {number} building id of the source yard, or 0 when none
+ */
+export function findYardSource(state, homeId, resource) {
+  const home = buildingOf(state, homeId);
+  if (!home || !state.storages || stockpiledOf(state, resource) !== 0) return 0;
+  const homeFetches = home.buildingType === BuildingType.StorageYard
+    && storageRecordOf(state, home)?.resourceState?.[resource] === STORAGE_POLICY_GET;
+  const sameNetwork = !homeFetches;
+  let best = 0;
+  let bestDistance = FAR_DISTANCE;
+  for (let slot = 1; slot < Math.min(STORAGE_SLOTS, state.storages.length); slot += 1) {
+    const record = state.storages[slot];
+    if (!record || !record.inUse || !record.buildingId) continue;
+    const id = record.buildingId;
+    const source = buildingOf(state, id);
+    if (!source || source.state !== BuildingState.InUse || id === homeId) continue;
+    if (sameNetwork && source.roadNetworkId !== home.roadNetworkId) continue;
+    if (source.buildingType !== BuildingType.StorageYard) continue;
+    const policy = record.resourceState?.[resource] ?? 0;
+    const total = yardPartTotal(state, id, resource);
+    if (total <= 0 || policy === STORAGE_POLICY_GET) continue;
+    const distance = mapDistanceWithPenalty(source.x, source.y, home.x, home.y,
+      home.distanceFromEntry ?? 0, source.distanceFromEntry ?? 0);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = id;
+    }
+  }
+  return best;
+}
+
+/**
+ * Ranks the goods kinds a yard should fetch by how full the yard is (native StorageGatheringRank through
+ * WarehouseGatheringRank): each kind the yard sets to fetch gets its percent of the fetch limit, and the two
+ * kinds with the lowest percent that have a source are returned. The percent starts at 100 and only a lower
+ * percent takes a place.
+ * @param {Object} state city state with buildings, storages and city.resourceStockpiled
+ * @param {number} homeId building id of the yard
+ * @returns {{first: number, second: number}} the lowest and the second lowest kind (0 when none)
+ */
+export function rankYardGathering(state, homeId) {
+  const home = buildingOf(state, homeId);
+  const record = storageRecordOf(state, home);
+  if (!home || !record?.resourceState) return { first: 0, second: 0 };
+  const values = new Map();
+  let percent = 100;
+  let gather = false;
+  for (let r = YARD_RESOURCE_FIRST; r < YARD_RESOURCE_END; r += 1) {
+    values.set(r, 100);
+    if (record.resourceState[r] !== STORAGE_POLICY_GET) continue;
+    gather = true;
+    const capacity = record.getAmount?.[r] ?? 0;
+    const amount = home.buildingType === BuildingType.StorageYard
+      ? yardResourceAmount(state, homeId, r)
+      : (home.resourceStock?.[r] ?? 0);
+    if (amount >= capacity) percent = 100;
+    else percent = Math.trunc((amount * 100) / capacity);
+    values.set(r, percent);
+  }
+  if (!gather) return { first: 0, second: 0 };
+  let first = 0;
+  let second = 0;
+  let firstPercent = 100;
+  let secondPercent = 100;
+  for (let r = YARD_RESOURCE_FIRST; r < YARD_RESOURCE_END; r += 1) {
+    if (stockpiledOf(state, r) !== 0 || findYardSource(state, homeId, r) === 0) continue;
+    const value = values.get(r);
+    if (value < firstPercent) {
+      secondPercent = firstPercent;
+      second = first;
+      firstPercent = value;
+      first = r;
+    } else if (value < secondPercent) {
+      secondPercent = value;
+      second = r;
+    }
+  }
+  return { first, second };
+}
+
+/**
+ * Amount a warehouseman picks up of a goods kind (native PickupAmount): a heavy cart load, weapons and chariots
+ * take 100, every other kind 400.
+ * @param {number} resource goods kind id
+ * @returns {number} the pick-up amount
+ */
+export function pickupAmount(resource) {
+  return HEAVY_RESOURCES.has(resource) || resource === ResourceId.Weapons || resource === ResourceId.Chariots
+    ? PICKUP_HEAVY
+    : PICKUP_LIGHT;
+}
+
+/**
+ * Takes up to an amount of a goods kind from a yard chain (native StorageWithdraw): repeatedly takes from the part
+ * with the smallest stock below the limit that holds the kind, among the eight parts after the given building, until
+ * the amount is met or no part has stock. The building must be a storage yard; otherwise nothing is taken.
+ * @param {Object} state city state with buildings
+ * @param {number} buildingId yard building id the chain starts after
+ * @param {number} resource goods kind id
+ * @param {number} amount amount to take
+ * @returns {number} the amount that was NOT taken (the native return value)
+ */
+export function withdrawFromYardChain(state, buildingId, resource, amount) {
+  if (amount <= 0) return 0;
+  const root = buildingOf(state, buildingId);
+  if (!root || !YARD_TYPES.has(root.buildingType)) return amount;
+  let remaining = amount;
+  let more;
+  do {
+    let node = buildingId;
+    let chosen = 0;
+    let best = WITHDRAW_PART_LIMIT;
+    for (let i = 0; i < YARD_PARTS; i += 1) {
+      node = buildingOf(state, node)?.nextPartBuildingId ?? 0;
+      const part = node > 0 ? buildingOf(state, node) : null;
+      if (!part || part.resourceId !== resource) continue;
+      const stock = part.storedAmount ?? 0;
+      if (stock > 0 && stock < best) {
+        best = stock;
+        chosen = node;
+      }
+    }
+    if (chosen === 0) return remaining;
+    const part = buildingOf(state, chosen);
+    const stock = part.storedAmount ?? 0;
+    more = false;
+    if (stock <= remaining) {
+      remaining -= stock;
+      part.storedAmount = 0;
+      part.resourceId = 0;
+      more = remaining > 0;
+    } else {
+      part.storedAmount = stock - remaining;
+      remaining = 0;
+    }
+  } while (more);
+  return remaining;
+}

@@ -11,7 +11,7 @@
  *
  * Workshop deliveries go through workshopInput.js (the nearest workshop with room for the load). Not ported yet
  * (see the report of the port): the granary and recruiter deliveries (they finish with nothing delivered), the
- * warehouseman's idle source search and the withdraw from a yard, the market buyer's shop
+ * warehouseman's granary sources and its delivery search for goods it holds, the market buyer's shop
  * (through the optional state.cargoHooks.shop), the market trader's stock check (state.cargoHooks.marketStock),
  * the ferry queue, the fight and the corpse, and the laborer walkers (monument haul system).
  *
@@ -25,6 +25,10 @@ import { buildingOf, addStorageLoad, findStorageDestination } from "./storage.js
 import { addWorkshopInput, findWorkshopDestination } from "./workshopInput.js";
 import { WalkerTypeNumber, cartImageFor, STONE_RESOURCES, walkerImageFacing } from "./walkerImages.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
+import { BuildingType } from "./buildMenu.js";
+import {
+  findYardSource, rankYardGathering, pickupAmount, withdrawFromYardChain, ROUTE_FINISHED,
+} from "./warehouseSearch.js";
 
 /** Width of the city grid in cells; a grid offset is y * this plus x (game/map: 228 cells per row). */
 const GRID_WIDTH = 228;
@@ -69,6 +73,8 @@ export const WarehousemanAction = Object.freeze({
   deliver: 9,
   unloading: 10,
   leave: 11,
+  toYardSource: 15,
+  loadAtYard: 16,
   returnGoods: 17,
 });
 
@@ -341,10 +347,146 @@ function leaveTowardHome(state, walker) {
   walker.actionState = WarehousemanAction.leave;
 }
 
+/** Ticks an idle warehouseman waits before it looks for a source (native Idle: waitTicks above 2). */
+const IDLE_SEARCH_TICKS = 2;
+
 /**
- * Runs one tick of a warehouseman (native WalkerWarehousemanActionLive) for the ported legs: a delivery into a
- * storage yard, a return of goods from the road to the home storage, and the walk away afterwards. The idle source
- * search is not ported yet, so an idle warehouseman stays where it is.
+ * Clears the home building's slot that holds a warehouseman (native detachSlot).
+ * @param {Object} state city state with buildings
+ * @param {Object} walker warehouseman record
+ * @returns {void}
+ */
+function detachWarehouseman(state, walker) {
+  const home = buildingOf(state, walker.buildingId);
+  if (!home) return;
+  if (home.walkerId === walker.id) home.walkerId = 0;
+  if (home.walkerId2 === walker.id) home.walkerId2 = 0;
+  if (home.thirdStorageWalkerId === walker.id) home.thirdStorageWalkerId = 0;
+}
+
+/**
+ * Walks a warehouseman one tick and reports arrival. A finished route detaches it from its yard and a lost route
+ * kills it (native Travel with RouteEnd).
+ * @param {Object} state city state with grids and buildings
+ * @param {Object} walker warehouseman record
+ * @returns {boolean} true when the walker reached its destination this tick
+ */
+function travelOrEnd(state, walker) {
+  refreshCart(state, walker);
+  const direction = moveOnRoute(state, walker);
+  if (direction === WalkerDirection.arrived) return true;
+  if (direction === ROUTE_FINISHED) detachWarehouseman(state, walker);
+  else if (direction === WalkerDirection.lost) walker.state = WalkerState.Dead;
+  return false;
+}
+
+/**
+ * Sends a warehouseman home with its load: the destination is the tile it spawned at, and it leaves its yard slot
+ * (native HeadHome).
+ * @param {Object} state city state with grids
+ * @param {Object} walker warehouseman record (sourceX and sourceY hold its spawn tile)
+ * @returns {void}
+ */
+function headHome(state, walker) {
+  setRoute(walker, walker.sourceX ?? walker.x, walker.sourceY ?? walker.y, state.gridStart);
+  detachWarehouseman(state, walker);
+}
+
+/**
+ * Finishes a pick-up (native Loaded): an empty walker goes idle and leaves its yard; a loaded one takes the kind it
+ * was sent for and heads home.
+ * @param {Object} state city state with buildings and grids
+ * @param {Object} walker warehouseman record
+ * @param {number} next action state after the load is held
+ * @returns {void}
+ */
+function loaded(state, walker, next) {
+  if (!walker.carriedAmount) {
+    walker.resourceId = 0;
+    walker.actionState = WarehousemanAction.idle;
+    detachWarehouseman(state, walker);
+    return;
+  }
+  walker.resourceId = walker.carrierStockIndex ?? 0;
+  walker.actionState = next;
+  walker.waitTicks = 0;
+  headHome(state, walker);
+}
+
+/**
+ * Picks up the load a warehouseman was sent for from its source yard (native Withdraw), then finishes it with loaded.
+ * @param {Object} state city state with buildings and grids
+ * @param {Object} walker warehouseman record (carrierStockIndex is the kind, entertainmentBuildingId the yard)
+ * @param {number} next action state after the pick-up
+ * @returns {void}
+ */
+function withdrawLoad(state, walker, next) {
+  const resource = walker.carrierStockIndex ?? 0;
+  const amount = pickupAmount(resource);
+  const remaining = withdrawFromYardChain(state, walker.entertainmentBuildingId, resource, amount);
+  walker.carriedAmount = amount - remaining;
+  loaded(state, walker, next);
+}
+
+/**
+ * Searches the source of an empty warehouseman in its yard (native YardIdle, branch without goods). The two kinds
+ * the yard is emptiest in are ranked; the first is taken unless the yard's third warehouseman has the second. The
+ * nearest source yard of that kind is walked to, or the walker dies when there is none. A walker that holds goods
+ * goes idle, since its delivery search is not ported.
+ * @param {Object} state city state with buildings and storages
+ * @param {Object} walker warehouseman record
+ * @returns {boolean} false when the walker was removed
+ */
+function yardIdle(state, walker) {
+  if ((walker.resourceId ?? 0) !== 0) {
+    walker.actionState = WarehousemanAction.idle;
+    return true;
+  }
+  const home = buildingOf(state, walker.buildingId);
+  const rank = rankYardGathering(state, walker.buildingId);
+  const resource = home?.thirdStorageWalkerId === walker.id && rank.second !== 0 ? rank.second : rank.first;
+  const found = findYardSource(state, walker.buildingId, resource);
+  if (found === 0) {
+    walker.state = WalkerState.Dead;
+    return false;
+  }
+  const source = state.buildings[found];
+  walker.carrierStockIndex = resource;
+  walker.carriedAmount = 0;
+  walker.entertainmentBuildingId = found;
+  walker.actionState = WarehousemanAction.toYardSource;
+  walker.waitTicks = 0;
+  setRoute(walker, source.roadAccessX, source.roadAccessY, state.gridStart);
+  return true;
+}
+
+/**
+ * Runs one tick of an idle warehouseman (native Idle). A walker whose yard no longer holds its slot dies. After the
+ * wait it searches for a source (yardIdle); granary yards keep the walker idle, since their search is not ported.
+ * @param {Object} state city state with buildings and grids
+ * @param {Object} walker warehouseman record
+ * @returns {void}
+ */
+function warehousemanIdle(state, walker) {
+  const home = buildingOf(state, walker.buildingId);
+  if (!home) {
+    walker.state = WalkerState.Dead;
+    return;
+  }
+  if (home.state !== BuildingState.InUse
+    || (home.walkerId !== walker.id && home.walkerId2 !== walker.id && home.thirdStorageWalkerId !== walker.id)) {
+    walker.state = WalkerState.Dead;
+  }
+  walker.waitTicks = (walker.waitTicks ?? 0) + 1;
+  const granary = home.buildingType === BuildingType.Granary || home.buildingType === BuildingType.GranaryUp;
+  if (walker.waitTicks > IDLE_SEARCH_TICKS && !granary && !yardIdle(state, walker)) return;
+  walker.animationFrame = 0;
+}
+
+/**
+ * Runs one tick of a warehouseman (native WalkerWarehousemanActionLive) for the ported legs: the idle source search
+ * of a yard, the walk to the source and the pick-up of its load, a delivery into a storage yard, a return of goods
+ * from the road to the home storage, and the walk away afterwards.
  * @param {Object} state city state with grids, buildings and storages
  * @param {Object} walker warehouseman record
  * @returns {void}
@@ -353,6 +495,20 @@ export function updateWarehouseman(state, walker) {
   advanceFrame(walker);
   walker.cartImageId = 0;
   switch (walker.actionState) {
+    case WarehousemanAction.idle:
+      warehousemanIdle(state, walker);
+      break;
+    case WarehousemanAction.toYardSource:
+      if (travelOrEnd(state, walker)) walker.actionState = WarehousemanAction.loadAtYard;
+      break;
+    case WarehousemanAction.loadAtYard:
+      walker.waitTicks = (walker.waitTicks ?? 0) + 1;
+      if (walker.waitTicks > LOAD_WAIT_TICKS) {
+        walker.carriedAmount = 0;
+        withdrawLoad(state, walker, WarehousemanAction.returnGoods);
+      }
+      walker.animationFrame = 0;
+      break;
     case WarehousemanAction.deliver:
       if (travel(state, walker)) walker.actionState = WarehousemanAction.unloading;
       break;
@@ -364,7 +520,7 @@ export function updateWarehouseman(state, walker) {
       break;
     }
     case WarehousemanAction.returnGoods:
-      if (travel(state, walker)) {
+      if (travelOrEnd(state, walker)) {
         const home = walker.buildingId;
         const stored = addStorageLoad(state, home, walker.resourceId ?? 0, walker.carriedAmount ?? 0);
         walker.carriedAmount = Math.max(0, (walker.carriedAmount ?? 0) - stored);

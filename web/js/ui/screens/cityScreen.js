@@ -13,6 +13,7 @@ import { advanceTick } from "../../sim/simulationTick.js";
 import { canPlace, clearLandArea, constructionTiles, placeBuilding, placeRoadLine, placeRoadTiles } from "../../sim/construction.js";
 import { committedAnchors, dragPreview } from "../../sim/constructionDrag.js";
 import { canalImageBases } from "../../sim/canalRouting.js";
+import { placeWaterBridge } from "../../sim/waterBridges.js";
 import { drawGhost, drawGhostCost } from "../../render/constructionGhost.js";
 import { pyramidFootprintTiles, pyramidSpecOf } from "../../sim/pyramidPlacement.js";
 import { monumentLiftAt } from "../../render/monumentStages.js";
@@ -364,6 +365,8 @@ export const cityScreen = {
           clearLandArea(this.map, state, from.x, from.y, to.x, to.y, { models, roadContext: context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) });
         } else if (type === BuildingType.Road) {
           placeRoadTiles(this.map, state, committedAnchors(preview), models, context);
+        } else if (type === BuildingType.SmallBridge || type === BuildingType.LargeBridge) {
+          placeWaterBridge(this.map, state, type, to.x, to.y, models);
         } else {
           for (const anchor of committedAnchors(preview)) {
             if (!canPlace(this.map, type, anchor.x, anchor.y, state, models).ok) continue;

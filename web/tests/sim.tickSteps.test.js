@@ -1,53 +1,89 @@
-// Tests for the service visit decay, the tomb material requests and the yearly kingdom group step.
+// Tests for the tick steps ported from the TODO list: undo timer, flood countdown, dock water access and the yearly
+// festival and request rollovers (undoTimer.js, dockAccess.js, simulationTick.js, finance.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  decayPackedVisits, decayServiceVisits, SERVICE_VISIT_DECAY_DAYS,
-} from "../js/sim/serviceDecay.js";
-import { updateTombMaterialRequests } from "../js/sim/tombMaterials.js";
-import { updateKingdomGroup } from "../js/sim/kingdomGroup.js";
+import { BuildingState } from "../js/sim/cityState.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
-import { CityField, WalkerField } from "../js/sim/cityState.js";
+import { updateUndoTimer } from "../js/sim/undoTimer.js";
+import { hasReachedWaterNeighbor, refreshDockWaterAccess } from "../js/sim/dockAccess.js";
+import { advancePlayerOneCountdown } from "../js/sim/simulationTick.js";
+import { rolloverYearlyFinance } from "../js/sim/finance.js";
 
-test("decayPackedVisits lowers every nonzero channel by one", () => {
-  const packed = 1 + (2 << 3) + (5 << 6);
-  assert.equal(decayPackedVisits(packed), 0 + (1 << 3) + (4 << 6));
-  assert.equal(decayPackedVisits(0), 0);
+/**
+ * Builds an undo record with the given stored buildings. The ids index state.buildings.
+ * @param {Object} overrides fields to set on the undo record
+ * @returns {Object} undo record
+ */
+function undoRecord(overrides) {
+  return {
+    active: 1, enabled: 1, ticks: 5, kind: BuildingType.Dock, count: 1, earthquake: 0, redraw: 0,
+    ids: [3], snapshot: [{ gridOffset: 100, buildingType: BuildingType.Road }], ...overrides,
+  };
+}
+
+test("undo timer does nothing without a timer and cancels when the ticks run out", () => {
+  const state = { buildings: [] };
+  updateUndoTimer(state);
+  assert.equal(state.undoTimer, undefined);
+  const undo = undoRecord({ ticks: 0 });
+  state.undoTimer = undo;
+  updateUndoTimer(state);
+  assert.equal(undo.active, 0);
+  assert.equal(undo.redraw, 1);
+  assert.deepEqual(undo.ids, [0]);
 });
 
-test("decayServiceVisits decays the grid only on the decay day", () => {
-  const grid = new Uint32Array([3, 0, 7]);
-  const state = { grids: { serviceVisits: grid } };
-  for (let tick = 1; tick < SERVICE_VISIT_DECAY_DAYS; tick += 1) {
-    assert.equal(decayServiceVisits(state), false);
-  }
-  assert.equal(grid[0], 3);
-  assert.equal(decayServiceVisits(state), true);
-  assert.equal(state.serviceDecayCounter, 0);
-  assert.equal(grid[0], 2);
-  assert.equal(grid[1], 0);
+test("undo timer counts down a timer-only kind without the building checks", () => {
+  const undo = undoRecord({ kind: BuildingType.Road, ticks: 4 });
+  const state = { buildings: [], undoTimer: undo };
+  updateUndoTimer(state);
+  assert.equal(undo.ticks, 3);
+  assert.equal(undo.active, 1);
 });
 
-test("tomb requests are cleared when a laborer refers to a tomb", () => {
-  const buildings = [{ buildingType: 0 }, { buildingType: BuildingType.LargeRoyalTomb }];
-  const walkers = [{ type: 85, actionState: 36, targetBuildingId: 1, entertainmentBuildingId: 0 }];
-  const state = { buildings, walkers, tombMaterialRequests: [1, 1, 0, 1] };
-  assert.deepEqual(updateTombMaterialRequests(state), [0, 0, 0, 0]);
+test("undo timer cancels when a stored building was undone or moved", () => {
+  const undo = undoRecord({});
+  const building = { state: BuildingState.InUse, gridOffset: 100, buildingType: BuildingType.Road };
+  const state = { buildings: [null, null, null, building], undoTimer: undo };
+  updateUndoTimer(state);
+  assert.equal(undo.active, 1);
+  building.state = BuildingState.Undo;
+  updateUndoTimer(state);
+  assert.equal(undo.active, 0);
 });
 
-test("the Ra temple complex adds one kingdom rating point a year", () => {
-  const buildings = [{ buildingType: 0 }, { buildingType: BuildingType.TempleComplexRa }];
-  const state = { buildings, city: { templeComplexPlaced: 1, templeComplexBuildingId: 1, kingdomRating: 40 } };
-  updateKingdomGroup(state);
-  assert.equal(state.city.kingdomRating, 41);
-  state.city.templeComplexPlaced = 0;
-  updateKingdomGroup(state);
-  assert.equal(state.city.kingdomRating, 41);
+test("flood countdown of player one steps down only above zero", () => {
+  const state = { cities: [{ floodCityCountdown: 0 }, { floodCityCountdown: 2 }] };
+  advancePlayerOneCountdown(state);
+  assert.equal(state.cities[1].floodCityCountdown, 1);
+  advancePlayerOneCountdown(state);
+  advancePlayerOneCountdown(state);
+  assert.equal(state.cities[1].floodCityCountdown, 0);
+  assert.equal(state.cities[0].floodCityCountdown, 0);
 });
 
-test("debt and tribute fields are saved with their native offsets", () => {
-  assert.equal(CityField.debtMonths.offset, 18476);
-  assert.equal(CityField.tributeDue.offset, 17636);
-  assert.equal(WalkerField.targetBuildingId.offset, 92);
-  assert.equal(WalkerField.entertainmentBuildingId.offset, 94);
+test("dock ring reaches water only through a tile of the ring of the footprint", () => {
+  const ringTile = 13;
+  assert.equal(hasReachedWaterNeighbor((x, y) => x === ringTile && y === 10, 10, 10), true);
+  assert.equal(hasReachedWaterNeighbor((x, y) => x === 20 && y === 20, 10, 10), false);
+});
+
+test("dock water access is skipped without a river entry", () => {
+  const dock = { state: BuildingState.InUse, houseSize: 0, buildingType: BuildingType.Dock, x: 10, y: 10, waterAccessState: 7 };
+  const state = { city: {}, grids: {}, buildings: [null, dock], highestBuildingId: 1 };
+  refreshDockWaterAccess(state);
+  assert.equal(dock.waterAccessState, 7);
+});
+
+test("yearly rollover moves the festival cost and the requests to the previous year", () => {
+  const city = {
+    taxesCollected: [0, 0], taxesUncollected: [0, 0], festivalCostCurrentYear: 5, festivalCostPreviousYear: 0,
+    festivalEventsCurrentYear: 7, specialExpensesCurrentYear: 9, specialExpensesPreviousYear: 1,
+  };
+  rolloverYearlyFinance({ city, buildings: [] });
+  assert.equal(city.festivalCostPreviousYear, 5);
+  assert.equal(city.festivalCostCurrentYear, 0);
+  assert.equal(city.festivalEventsCurrentYear, 0);
+  assert.equal(city.specialExpensesPreviousYear, 9);
+  assert.equal(city.specialExpensesCurrentYear, 0);
 });

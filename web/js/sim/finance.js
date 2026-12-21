@@ -200,7 +200,8 @@ export function payMonthlySalary(state) {
 /**
  * Yearly finance rollover (FinanceHandleYearChange and the FinanceRollover* steps): the current-year totals become the
  * previous-year totals and the current totals restart at zero. The house tax income of the year restarts too.
- * The requests and festivals rollover is not ported yet.
+ * The festival cost and events and the requests and festivals restart as well (FinanceRolloverSundries and
+ * FinanceRolloverRequestsFestivals).
  * @param {Object} state city state
  */
 export function rolloverYearlyFinance(state) {
@@ -219,6 +220,9 @@ export function rolloverYearlyFinance(state) {
   rollover(city, "interestCurrentYear", "interestPreviousYear");
   rollover(city, "salaryCurrentYear", "salaryPreviousYear");
   rollover(city, "sundriesCurrentYear", "sundriesPreviousYear");
+  rollover(city, "festivalCostCurrentYear", "festivalCostPreviousYear");
+  city.festivalEventsCurrentYear = 0;
+  rollover(city, "specialExpensesCurrentYear", "specialExpensesPreviousYear");
 }
 
 /**

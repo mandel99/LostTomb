@@ -15,6 +15,7 @@ import { ResourceId, BuildingType as Type } from "../../../sim/buildMenu.js";
 import { BuildingState } from "../../../sim/cityState.js";
 import { yardStockOf } from "../../../sim/storage.js";
 import { mausoleumProgress } from "../../../sim/mausoleumProgress.js";
+import { seededMonumentPage } from "./seededMonumentPage.js";
 
 /** Text entries of the monument text (Described, Text and the tower states). */
 const DESCRIPTION_ENTRY = 1;
@@ -344,6 +345,7 @@ export async function monumentsPage(context, view) {
   if (INDUSTRY_SPECS.has(type)) return renderIndustry(context, view, INDUSTRY_SPECS.get(type));
   if (type === BuildingType.Pyramid) return pyramidPage(context, view);
   if (type === BuildingType.Mausoleum) return mausoleumPage(context, view);
+  if (type === BuildingType.AbuSimbel || type === BuildingType.Caesareum) return seededMonumentPage(context, view);
   if (isWharfType(type)) return wharfPage(context, view);
   if (type === BuildingType.BullfightSchool) return renderService(context, view, { help: 0, group: 78 });
   if (GATEHOUSES.has(type)) return described(context, view, GATEHOUSE_HELP, GATEHOUSES.get(type));

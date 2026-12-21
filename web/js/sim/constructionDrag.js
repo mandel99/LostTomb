@@ -12,6 +12,7 @@ import { canClearTile, canPlace, canPlaceRoadTile, constructionTiles, MAP_MARGIN
 import { canPlaceCanalOnRoad, canPlaceRoadOnCanalObject, roadUnderCanal } from "./canalRouting.js";
 import { generalDirection } from "./walkers.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
+import { bridgePreview } from "./waterBridges.js";
 
 /** Types laid tile by tile along a route from the first to the last pressed tile. */
 export const LINEAR_TYPES = Object.freeze(new Set([BuildingType.Road, BuildingType.Wall, BuildingType.IrrigationDitch]));
@@ -395,6 +396,7 @@ export function rectangleTiles(x0, y0, x1, y1) {
  *   and routed false when a linear route could not be found (the drawn line is then all invalid)
  */
 export function dragPreview(grids, state, type, x0, y0, x1, y1, models) {
+  if (type === BuildingType.SmallBridge || type === BuildingType.LargeBridge) return bridgePreview(grids, type, x1, y1, models);
   if (type === BuildingType.ClearLand) {
     const cells = rectangleTiles(x0, y0, x1, y1).map(({ x, y }) => ({ x, y, valid: canClearTile(grids, x, y) }));
     const unit = models?.[BuildingType.ClearLand]?.cost ?? 0;

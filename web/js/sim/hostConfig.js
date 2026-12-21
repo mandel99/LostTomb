@@ -495,7 +495,7 @@ export function attachHostConfig(state, { parsed, info, models, groupBase }) {
   state.imageGroupBases = imageGroupBasesOf(groupBase);
   /* Scenario events of the save (records with named fields), the price table and the event and victory hooks. */
   state.scenarioEvents = sections.events ? decodeScenarioEvents(sections.events) : [];
-  state.trade = createEventTrade(sections.resourcePrices);
+  state.trade = createEventTrade(sections.resourcePrices, state);
   state.eventHooks = createEventHooks();
   state.victoryHooks = createVictoryHooks();
   /* God effects of the curses and blessings that are ported (godEffects.js); the others stay no-ops. */

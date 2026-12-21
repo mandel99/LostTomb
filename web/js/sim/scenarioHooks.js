@@ -5,12 +5,17 @@
  * EventProcessContaminatedWater), game/scenario/MissionOutcomeLive.c (house goal) and the price table of the save
  * (section resourcePrices: one {buy, sell} int32 pair per resource).
  * Requests run their state machine in requests.js (dispatch, gifts and donations are called from the advisor page).
- * Not ported yet: the Pharaoh's gift events (GiftEvent.c), chained follow-up events, city status changes, the
- * building destruction and plague hooks, the trade route limits and the god
+ * Gifts from the Pharaoh run in giftEvents.js; the trade routes (open, city, limits, status) read the empire data
+ * (state.empire, empire.js) and the status rules of empireTrade.js.
+ * Not ported yet: chained follow-up events (EventScheduleFollowup), city status changes, the
+ * building destruction and plague hooks, the trader cooldowns and the god
  * effects of game/religion/GodCurses.c and GodEffects.c. Those hooks are left undefined, so events.js does nothing.
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
+import { clearUnavailableTradeStatus } from "./empireTrade.js";
+import { routeCity, routeIsOpen } from "./empire.js";
+import { processGift } from "./giftEvents.js";
 import { processRequest } from "./requests.js";
 
 /** Health range of the city rating (percent). */
@@ -18,6 +23,8 @@ const HEALTH_MIN = 0;
 const HEALTH_MAX = 100;
 /** Bytes of one int32 value. */
 const INT32_BYTES = 4;
+/** Resources per trade row: one limit per route and resource (native EmpireResourceCount). */
+const EMPIRE_RESOURCE_COUNT = 36;
 
 /**
  * Tests whether a property key is an array index.
@@ -56,20 +63,53 @@ export function priceTableOf(section) {
 }
 
 /**
- * Builds the trade sub-state of the scenario events: the price table and the route hooks. Routes are not ported,
- * so no route is open and no trader is counted; the price events still change the saved prices.
+ * Wraps the trade limit rows of the empire (one row per route, EMPIRE_RESOURCE_COUNT resources each) as a flat array
+ * indexed route * EMPIRE_RESOURCE_COUNT + resource, as the demand events read it. Missing rows read as 0 and are not
+ * written.
+ * @param {() => Array<number[]>} rowsOf returns the current limit rows
+ * @returns {number[]} an array-like view over the limits
+ */
+export function routeLimitsOf(rowsOf) {
+  return new Proxy([], {
+    get(target, key) {
+      if (!isIndexKey(key)) return target[key];
+      const index = Number(key);
+      return rowsOf()[Math.floor(index / EMPIRE_RESOURCE_COUNT)]?.[index % EMPIRE_RESOURCE_COUNT] ?? 0;
+    },
+    set(target, key, value) {
+      if (!isIndexKey(key)) {
+        target[key] = value;
+        return true;
+      }
+      const index = Number(key);
+      const row = rowsOf()[Math.floor(index / EMPIRE_RESOURCE_COUNT)];
+      if (row) row[index % EMPIRE_RESOURCE_COUNT] = value | 0;
+      return true;
+    },
+  });
+}
+
+/**
+ * Builds the trade sub-state of the scenario events: the price table, the trade limits and the route hooks of the
+ * empire (state.empire, read when a hook runs). A route is open when its city is open; a demand change on a closed
+ * route changes the limit without a popup. Trader cooldowns and the city counts of sea and land trade are not ported,
+ * so no trader is counted.
  * @param {{data: Uint8Array}|undefined} priceSection the resourcePrices section
+ * @param {Object} [state] city state that holds the empire data and the city trade statuses
  * @returns {Object} the trade state read by events.js (prices, resourceCount, routeLimits and route hooks)
  */
-export function createEventTrade(priceSection) {
+export function createEventTrade(priceSection, state = null) {
   const prices = priceTableOf(priceSection);
+  const objects = () => state?.empire?.objects ?? [];
   return {
     prices,
-    resourceCount: Math.floor(prices.length / 2),
-    routeLimits: [],
-    routeOpen: () => false,
-    cityForRoute: () => 0,
-    statusUpdate: () => {},
+    resourceCount: EMPIRE_RESOURCE_COUNT,
+    routeLimits: routeLimitsOf(() => state?.empire?.limits ?? []),
+    routeOpen: (route) => routeIsOpen(objects(), route),
+    cityForRoute: (route) => routeCity(objects(), route)?.index ?? 0,
+    statusUpdate: (resource) => {
+      if (state?.empire && state.city) clearUnavailableTradeStatus(state, resource);
+    },
     cityCount: () => 0,
     setTraderCooldown: () => {},
   };
@@ -90,6 +130,10 @@ export function createEventHooks() {
     /** The monthly request check (requests.js): start, reminder, overdue penalty, refusal, and the announcements. */
     request(st, event) {
       processRequest(st, event);
+    },
+    /** The Pharaoh's gift offer and its outcome (giftEvents.js). */
+    processGift(st, event) {
+      processGift(st, event);
     },
   };
 }

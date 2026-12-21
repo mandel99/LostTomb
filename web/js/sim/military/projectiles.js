@@ -11,7 +11,7 @@
  * Assumptions and gaps: the facing rule of a formation hit uses directionIsSameOrAdjacent (the native spear facing; the
  * arrow facing hook is assumed to match); there are no tile chains, so victims are found by equal tile coordinates; the
  * building bitfield of the path check is read from grids.bitfields when present; the ranking flag of the second target
- * class is hasLegionAboard (a transport carrying a legion ranks 40); the spear hit on boats is not ported; spears draw
+ * class is hasLegionAboard (a transport carrying a legion ranks 40); spears hit boats by hit points (isSpearBoat); spears draw
  * the hunter sprite (the enemy sprite test in SpearLive.c never holds). Type 59 (arrow) is the enemy arrow kind
  * (enemyArrowTick: hits player walkers, marks the target formation); type 61 (bolt) is the player arrow kind.
  * The tower sentry (native type 41, TowerSentryLive.c) is not a missile shooter and is not ported here.
@@ -33,7 +33,7 @@ export const ProjectileType = Object.freeze({ arrow: 59, javelin: 60, bolt: 61, 
 /** Walker type ids that the targeting rules name (WalkerTypeIds.h). */
 const TypeId = Object.freeze({
   walkerNone: 0, explosion: 6, archer: 11, infantry: 12, charioteer: 13, standardBearer: 14, mapFlag: 36,
-  flotsam: 37, indigenousNative: 41, sentry: 42, enemyArcher: 43, kingdomSoldier: 57, ferryBoat: 76,
+  flotsam: 37, indigenousNative: 41, sentry: 42, enemyArcher: 43, kingdomSoldier: 57, fishingBoat: 25, ferryBoat: 76,
   transport: 77, warship: 78, carpenter: 79, ballista: 62,
   crocodile: 82, hyena: 83, hippo: 84, enemyTransport: 92, enemyWarship: 93, bedouinInfantry: 99,
   egyptianWarship: 100, egyptianTransport: 101, asp: 102, lion: 103, scorpion: 104, mummy: 109,
@@ -41,6 +41,9 @@ const TypeId = Object.freeze({
 
 /** Action states of a dying walker and of an indigenous native that is alerted (WalkerActionIds.h). */
 const DYING_ACTION = 4;
+/** Warship action of holding position, and the defence bonus it gives a warship hit by a spear (SpearLive.c). */
+const WARSHIP_HOLDING_POSITION = 20;
+const WARSHIP_HOLD_BONUS = 2;
 const INDIGENOUS_ALERT_ACTION = 11;
 
 /** Ticks after which an arrow or spear expires (ArrowMaxTicks, SpearMaxTicks) and its advance steps per tick. */
@@ -682,22 +685,52 @@ function enemyArrowTick(state, walker) {
 }
 
 /**
- * Applies a spear hit to a walker (native SpearHit, non-boat branch): the bonus of a player soldier, the defence rule,
- * the damage, the death of the victim, and the missile flag of the shooter's formation on the victim formation.
+ * Tells whether a walker type is a boat that a spear hits by hit points (native SpearIsBoat: fishing boat, transport,
+ * warship).
+ * @param {number} type walker type id
+ * @returns {boolean} true for a boat
+ */
+function isSpearBoat(type) {
+  return type === TypeId.fishingBoat || type === TypeId.transport || type === TypeId.warship;
+}
+
+/**
+ * Applies a spear hit to a walker (native SpearHit). A boat takes damage from its hit points and dies at zero, with the
+ * attack of the shooter's type, and a dead shooter hits nothing. Other walkers take damage against their maximum damage
+ * with the bonus of a player soldier, the defence rule of the formation, a dying victim, and the missile flag of the
+ * shooter's formation on the victim formation.
  * @param {Object} state city state with walkers, formations, walkerTypes, currentPlayer
  * @param {Object} projectile the spear walker
  * @param {number} targetId walker id of the victim
- * @param {number} shooterFormation formation index of the shooter
+ * @param {Object} shooter walker record of the shooter
  * @returns {void}
  */
-function spearHit(state, projectile, targetId, shooterFormation) {
+function spearHit(state, projectile, targetId, shooter) {
   const target = state.walkers[targetId];
   const formation = state.formations[target.formationIndex];
+  const ownTarget = target.owner === (state.currentPlayer ?? 0);
   let bonus = 0;
-  if (target.owner === (state.currentPlayer ?? 0) && isPlayerSoldier(target.type)) {
+  let maxDamage = state.walkerTypes[target.type].maximumDamage;
+  if (ownTarget && isPlayerSoldier(target.type)) {
     bonus = Math.trunc((formation.strength + 10) / STRENGTH_DIVISOR);
+  } else if (ownTarget && (target.type === TypeId.warship || target.type === TypeId.transport)) {
+    maxDamage = target.maximumHitPoints;
+    if (target.type === TypeId.warship && target.actionState === WARSHIP_HOLDING_POSITION) bonus = WARSHIP_HOLD_BONUS;
   }
-  const maxDamage = state.walkerTypes[target.type].maximumDamage;
+  if (isSpearBoat(target.type)) {
+    if (shooter.state === WalkerState.Dead) return;
+    const defense = missileDefense(target, formation, state.walkerTypes[target.type].missileDefense + bonus);
+    const damage = missileDamageOf(state.walkerTypes[shooter.type].missileAttack, defense);
+    const left = target.hitPoints - damage;
+    if (left > 0) {
+      target.hitPoints = left;
+    } else {
+      target.hitPoints = 0;
+      target.actionState = DYING_ACTION;
+      target.waitTicks = 0;
+    }
+    return;
+  }
   const defense = missileDefense(target, formation, state.walkerTypes[target.type].missileDefense + bonus);
   const damage = missileDamageOf(state.walkerTypes[projectile.type].missileAttack, defense);
   const total = target.damage + damage;
@@ -710,7 +743,7 @@ function spearHit(state, projectile, targetId, shooterFormation) {
     target.damage = total;
   }
   formation.missileAttackTimeout = MISSILE_ATTACK_TICKS;
-  formation.missileAttackFormationId = shooterFormation;
+  formation.missileAttackFormationId = shooter.formationIndex;
 }
 
 /**
@@ -750,7 +783,7 @@ function spearTick(state, walker) {
   const targetId = findProjectileVictimOnTile(state, walker);
   if (targetId) {
     const shooter = state.walkers[walker.ownerWalkerId] ?? state.walkers[0];
-    spearHit(state, walker, targetId, shooter?.formationIndex ?? 0);
+    spearHit(state, walker, targetId, shooter);
     walker.state = WalkerState.Dead;
   } else if (hit) {
     walker.state = WalkerState.Dead;

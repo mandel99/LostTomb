@@ -252,6 +252,14 @@ export const CityField = Object.freeze({
   /* Military: counts by PlayerMilitaryCount (11 bytes) and the soldier total. */
   militaryCounts: { offset: 18021, type: ValueType.U8, count: 11 },
   soldiers: { offset: 18040, type: ValueType.I32 },
+  /* Player-one countdown of the flood city (CityPlayerOneCountdownAdvance, players[1]; simulationTick.js). */
+  floodCityCountdown: { offset: 10132, type: ValueType.I16 },
+  /* Yearly ledger of the festivals and the requests (FinanceRolloverSundries and FinanceRolloverRequestsFestivals). */
+  festivalCostPreviousYear: { offset: 17550, type: ValueType.U16 },
+  festivalCostCurrentYear: { offset: 17548, type: ValueType.U16 },
+  festivalEventsCurrentYear: { offset: 18308, type: ValueType.U32 },
+  specialExpensesPreviousYear: { offset: 18260, type: ValueType.U32 },
+  specialExpensesCurrentYear: { offset: 18264, type: ValueType.U32 },
 });
 
 /** BuildingRecord fields used by the port. */

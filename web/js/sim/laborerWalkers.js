@@ -368,7 +368,7 @@ function goToStorage(state, walker, hooks) {
  * the x and y distance wins; the first one wins a tie. A laborer with no candidate dies.
  * @param {Object} state city state with monumentSites and buildings
  * @param {Object} walker laborer walker record (its position is the search origin)
- * @returns {boolean} true when the laborer was assigned to a site
+ * @returns {boolean} true when the laborer was assigned to a site or a tomb fetch
  */
 export function findLaborerWork(state, walker) {
   let best = null;

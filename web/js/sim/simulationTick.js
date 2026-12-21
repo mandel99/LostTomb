@@ -76,6 +76,8 @@ import { updateRoadNetworks } from "./roadNetworks.js";
 import { ensureRoutingGrids } from "./routingGrids.js";
 import { updateKingdomAccess } from "./kingdomAccess.js";
 import { stepLocusts, tickLocustCountdown } from "./locusts.js";
+import { updateUndoTimer } from "./undoTimer.js";
+import { refreshDockWaterAccess } from "./dockAccess.js";
 
 registerWalkerUpdate(migration.MigrantWalkerType.immigrant, updateImmigrant);
 registerWalkerUpdate(migration.MigrantWalkerType.emigrant, updateEmigrant);
@@ -110,10 +112,19 @@ const CITY_STATE_WORD_VALUE = 2;
 function advanceRandomGenerator(state) { state.rng?.advance(); }
 /** TODO: port AnimationTickCountersAdvance (game/runtime/AnimationTickCounters.c). */
 function advanceAnimationCounters(state) { void state; }
-/** TODO: port reduceUndoTime (game/building/TickCounters.c, undo timer). */
-function reduceUndoTime(state) { void state; }
-/** TODO: port CityPlayerOneCountdownAdvance (SimulationTick.c countdown of player one). */
-function advancePlayerOneCountdown(state) { void state; }
+/**
+ * Undo timer of the last construction (NativeUndo, MapUpdateUndoTimer; undoTimer.js).
+ * @param {Object} state city state
+ */
+function reduceUndoTime(state) { updateUndoTimer(state); }
+/**
+ * Countdown of the flood city of player one (CityPlayerOneCountdownAdvance on players[1]): one step down while above zero.
+ * @param {Object} state city state with cities
+ */
+export function advancePlayerOneCountdown(state) {
+  const player = state.cities?.[1];
+  if (player && player.floodCityCountdown > 0) player.floodCityCountdown -= 1;
+}
 /** TODO: port updateFloods (game/simulation/FloodSimulation.c). */
 function updateFloods(state) { if (state.rng) updateFlood(state); }
 /**
@@ -222,8 +233,11 @@ function stepWarehouseStock(state) { cityPhasesB.stepWarehouseStock(state); }
 function stepFood(state) { runFoodStep(state); }
 /** TickStepWorkshopStock (phase 18); cityPhasesB.js. */
 function stepWorkshopStock(state) { cityPhasesB.stepWorkshopStock(state); }
-/** TODO: port TickStepDockWater (phase 19). */
-function stepDockWater(state) { void state; }
+/**
+ * Dock water access (TickStepDockWater, phase 19; dockAccess.js).
+ * @param {Object} state city state
+ */
+function stepDockWater(state) { refreshDockWaterAccess(state); }
 /** Workshop and raw-material production (TickStepProduction, phase 20; industry.js). */
 function stepProduction(state) { updateIndustry(state); }
 /** TODO: port TickStepVegetation (phase 20). */
@@ -269,7 +283,7 @@ function stepWalkerGeneration(state) {
   if (state.grids) spawnWalkers(state);
   updateFarms(state);
 }
-/** Trade hooks of the trader walkers (TickStepTraders, phase 32; trade.js). Trader spawning is still TODO. */
+/** Trade tick (TickStepTraders, phase 32; trade.js): the trade hooks and the land caravan spawn (tradeSpawn.js). */
 function stepTraders(state) { runTradersStep(state); }
 /** Completion of one ready monument per tick (TickStepMonuments, phase 32; monuments.js). */
 function stepMonuments(state) { runMonumentsStep(state); }
@@ -400,13 +414,16 @@ function monthlyBlockAfterMonth(state) {
   updateTombMaterialRequests(state);
 }
 /**
- * Yearly trade reset (YearlyTrade, trade.js) and yearly house population request (DayStepYearHousePopulation,
- * calendarSteps.js). The other yearly steps are still TODO.
+ * Yearly steps of the year wrap in the native order (GameDayTick, DayStepYearHousePopulation to DayStepFireDirection):
+ * the house population request, the tax and finance rollovers (finance.js), the tribute, the yearly trade reset
+ * (trade.js) and the fire direction (calendarSteps.js).
  * @param {Object} state city state
  */
-function yearlyTail(state) {
-  yearlyTrade(state);
+function runYearlySteps(state) {
   requestYearlyPopulationUpdate(state);
+  rolloverYearlyFinance(state);
+  payYearlyTribute(state);
+  yearlyTrade(state);
   updateFireDirection(state);
 }
 /**
@@ -437,15 +454,6 @@ function monthlyInterest(state) {
 }
 
 /**
- * Yearly finance of the year wrap: the rollovers of the finance record (see finance.js).
- * @param {Object} state city state
- */
-function yearlyFinance(state) {
-  rolloverYearlyFinance(state);
-  payYearlyTribute(state);
-}
-
-/**
  * Runs the day step (GameDayTick order): day and month finance, the rating and calendar updates, the events.
  * Emits newMonth at every month end and newYear at the year end, then newDay.
  * @param {Object} state city state
@@ -464,8 +472,7 @@ export function runDayStep(state) {
       updateRatings(state, { yearly: false, hooks: state.ratingHooks });
     } else {
       advanceYear(state);
-      yearlyFinance(state);
-      yearlyTail(state);
+      runYearlySteps(state);
       updateRatings(state, { yearly: true, hooks: state.ratingHooks });
       updateKingdomGroup(state);
     }

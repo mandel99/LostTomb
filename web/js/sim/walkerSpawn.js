@@ -9,8 +9,7 @@
  * Read from the city state: buildings (state, buildingType, numWorkers, walkerId, walkerSpawnDelay, x, y, size,
  * gridOffset, id), walkers, grids.terrain (road flags) and laborConfig.laborersOf (laborers per building type).
  *
- * Not ported yet: the patrol target of the clinic walkers, the stocked and entertainment spawns (they need the
- * stored goods, the show days and the bazaar slots), the priest, tax collector, water, granary, market, guild,
+ * Not ported yet: the tax collector, water, granary, market, guild,
  * camp, dock, ferry, shipwright, gatherer and recruit spawns. The missionary of the mission post is spawnMissionary
  * (population and road access; the native spawn gate of the natives is not ported). The labor seeker is not spawned here: the native creates it from the house service visit
  * (game/population/ServiceProvision.c, HouseServiceLaborSeeker). The road access is an approximation of the
@@ -199,6 +198,8 @@ export function createWalkerRecord(state, fields) {
       previousY: fields.y,
       destinationX: fields.x,
       destinationY: fields.y,
+      sourceX: fields.x,
+      sourceY: fields.y,
       gridOffset: (state.mapOrigin ?? 0) + fields.y * GRID_SIZE + fields.x,
       direction: fields.direction,
       previousDirection: fields.direction,
@@ -411,9 +412,10 @@ export function countAssignedWalkers(state, buildingId, type) {
  * @param {Object} building building record the walker belongs to
  * @param {number} type walker type id
  * @param {number} action action state the walker starts with
+ * @param {boolean} [patrol=false] whether the walker takes a patrol target (native SpawnSlot with patrol)
  * @returns {number} the new walker id, or 0 when no road or no free walker slot exists
  */
-export function spawnAtRoad(state, building, type, action) {
+export function spawnAtRoad(state, building, type, action, patrol = false) {
   const road = findRoadAccess(state.grids, building, state.mapOrigin ?? 0);
   if (!road) return 0;
   building.walkerSpawnDelay = 0;
@@ -421,6 +423,7 @@ export function spawnAtRoad(state, building, type, action) {
   if (walkerId === 0) return 0;
   state.walkers[walkerId].actionState = action;
   state.walkers[walkerId].buildingId = building.id;
+  if (patrol) patrolSetTarget(state, state.walkers[walkerId]);
   return walkerId;
 }
 
@@ -434,25 +437,25 @@ export function spawnAtRoad(state, building, type, action) {
  */
 export function spawnEntertainers(state, building, count) {
   if (building.prevPartBuildingId) return;
-  if (count === 1 && building.walkerId && isLiveWalker(state, building.walkerId, JUGGLER_TYPE)) return;
+  if (count === 1 && hasValidSlot(state, building, JUGGLER_TYPE)) return;
   if (!hasRoadAccessNear(state, building, 50)) return;
   if (count === 1) {
     if (spawnDelayPassed(state, building, FAST_TICKS) && building.jugglerShowDays) {
-      building.walkerId = spawnAtRoad(state, building, JUGGLER_TYPE, ENTERTAINER_ROAMING);
+      building.walkerId = spawnAtRoad(state, building, JUGGLER_TYPE, ENTERTAINER_ROAMING, true);
     }
     return;
   }
   if (building.bazaarPotterySupply && building.bazaarJewelrySupply && (count === 2 || building.bazaarLinenSupply)) return;
   if (!spawnDelayPassed(state, building, count === 2 ? FAST_TICKS : TRIPLE_TICKS)) return;
   if (building.jugglerShowDays && !building.bazaarPotterySupply) {
-    building.bazaarPotterySupply = spawnAtRoad(state, building, JUGGLER_TYPE, ENTERTAINER_ROAMING);
+    building.bazaarPotterySupply = spawnAtRoad(state, building, JUGGLER_TYPE, ENTERTAINER_ROAMING, true);
     if (count === 2) return;
   }
   if (building.musicianShowDays && !building.bazaarJewelrySupply) {
-    building.bazaarJewelrySupply = spawnAtRoad(state, building, MUSICIAN_TYPE, ENTERTAINER_ROAMING);
+    building.bazaarJewelrySupply = spawnAtRoad(state, building, MUSICIAN_TYPE, ENTERTAINER_ROAMING, true);
   }
   if (count === 3 && building.bazaarLinenBuyerEnabled && !building.bazaarLinenSupply) {
-    building.bazaarLinenSupply = spawnAtRoad(state, building, DANCER_TYPE, ENTERTAINER_ROAMING);
+    building.bazaarLinenSupply = spawnAtRoad(state, building, DANCER_TYPE, ENTERTAINER_ROAMING, true);
   }
 }
 
@@ -466,13 +469,13 @@ export function spawnEntertainers(state, building, count) {
  * @returns {void}
  */
 export function spawnStockedEntertainer(state, building, type, second) {
-  if (isLiveWalker(state, building.walkerId, type)) return;
+  if (hasValidSlot(state, building, type)) return;
   if (!hasRoadAccessNear(state, building, 50) || !spawnDelayPassed(state, building, SLOW_TICKS)) return;
   const cost = state.buildingModels?.[building.buildingType]?.walkerCost ?? 0;
   if ((building.storedAmount ?? 0) < cost || (second && (building.secondaryInputStock ?? 0) < cost)) return;
   building.storedAmount = (building.storedAmount ?? 0) - cost;
   if (second) building.secondaryInputStock = (building.secondaryInputStock ?? 0) - cost;
-  building.walkerId = spawnAtRoad(state, building, type, ENTERTAINER_ROAMING);
+  building.walkerId = spawnAtRoad(state, building, type, ENTERTAINER_ROAMING, true);
 }
 
 /**

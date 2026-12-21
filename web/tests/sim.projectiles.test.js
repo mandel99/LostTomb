@@ -5,7 +5,7 @@ import {
   ProjectileType, createProjectile, createProjectileHooks, crossCountryAdvance, findNearestUnassigned,
   findRangedTarget, projectileAngle, projectileDirection, projectilePathClear, setCrossCountry, unitTargetDirection,
 } from "../js/sim/military/projectiles.js";
-import { gridOffsetOf } from "../js/sim/military/soldiers.js";
+import { gridOffsetOf, updateSoldier } from "../js/sim/military/soldiers.js";
 import { updateWalkers, WalkerDirection } from "../js/sim/walkers.js";
 import { WalkerState } from "../js/sim/cityState.js";
 import {
@@ -152,4 +152,45 @@ test("sheet, dying and volley images use the native offsets", () => {
   assert.equal(sheetArcherImage({ direction: 2, actionState: 9, animationFrame: 0, combatDelay: 4 }, 5, 1000), 1117);
   assert.equal(sheetHeavyInfantryImage({ direction: 2, actionState: 5, animationFrame: 2 }, 3, 1000), 1107);
   assert.equal(sheetHeavyArcherImage({ direction: 2, actionState: 4, waitTicks: 0 }, 5, 1000), 1104);
+});
+
+test("a spear takes a transport's hit points by the shooter's attack, and a dead shooter's spear then does nothing", () => {
+  const state = makeState({
+    walkerTypes: { ...makeState().walkerTypes, 43: { missileAttack: 10, missileDefense: 0, maximumDamage: 100 },
+      77: { missileAttack: 0, missileDefense: 0, maximumDamage: 100 } },
+  });
+  const shooter = placeWalker(state, 43, 5, 5);
+  const ship = placeWalker(state, 77, 5, 5, { hitPoints: 15, maximumHitPoints: 50, formationIndex: 0 });
+  const id = createProjectile(state, shooter, 5, 5, 5 + 3, 5, ProjectileType.spear);
+  state.walkers[id].crossCountryX = 5 * 15 + 7;
+  updateWalkers(state);
+  assert.equal(state.walkers[ship].hitPoints, 5);
+  assert.equal(state.walkers[ship].actionState, 0);
+  state.walkers[shooter].state = WalkerState.Dead;
+  const second = createProjectile(state, shooter, 5, 5, 5 + 3, 5, ProjectileType.spear);
+  state.walkers[second].crossCountryX = 5 * 15 + 7;
+  updateWalkers(state);
+  assert.equal(state.walkers[ship].hitPoints, 5);
+});
+
+test("a dead shooter's spear does not hit a transport", () => {
+  const state = makeState({
+    walkerTypes: { ...makeState().walkerTypes, 43: { missileAttack: 10, missileDefense: 0, maximumDamage: 100 },
+      77: { missileAttack: 0, missileDefense: 0, maximumDamage: 100 } },
+  });
+  const shooter = placeWalker(state, 43, 5, 5, { state: WalkerState.Dead });
+  const ship = placeWalker(state, 77, 5, 5, { hitPoints: 15, maximumHitPoints: 50, formationIndex: 0 });
+  const id = createProjectile(state, shooter, 5, 5, 5 + 3, 5, ProjectileType.spear);
+  state.walkers[id].crossCountryX = 5 * 15 + 7;
+  updateWalkers(state);
+  assert.equal(state.walkers[ship].hitPoints, 15);
+});
+
+test("a soldier on a ferry tile is removed (native SoldierRemove)", () => {
+  const terrain = new Uint32Array(400 * 400);
+  terrain[7] = 65540;
+  const walker = { type: 12, state: WalkerState.Alive, gridOffset: 7, formationIndex: 1 };
+  updateSoldier({ walkers: [{}, walker], grids: { terrain }, formations: [{}, {}], city: { soldiers: 0 } }, walker);
+  assert.equal(walker.state, WalkerState.Dead);
+  assert.equal(walker.terrainUsage, undefined);
 });

@@ -8,7 +8,8 @@
  * march and charge states, and the walk image), game/walker/StandardBearerLive.c (WalkerStandardBearerActionLive),
  * game/walker/WalkerMotionIds.h (SoldierAction), game/walker/SoldierTickLive.c is the enemy tick, not ported here.
  *
- * Not ported yet (delegated to state.soldierHooks, default no-op): melee and corpse ticks, the ferry drown, the
+ * Melee and corpse ticks are delegated to state.soldierHooks (combat.js); the ferry drown defaults to removeSoldier
+ * (native SoldierRemove). Not ported yet (default no-op): the
  * tile attach and detach, the combat states (charge engaging, deployed, mopping up, attack, academy, kingdom, ferry)
  * which run through hooks.otherAction. The move step uses hooks.move when supplied, otherwise routeTick. The
  * archer's target facing and the attack, corpse and alternate-image variants of the walk image are not ported.
@@ -143,6 +144,15 @@ export function gridOffsetOf(state, x, y) {
 function hookOf(state, name, fallback) {
   const hook = state.soldierHooks ? state.soldierHooks[name] : undefined;
   return typeof hook === "function" ? hook : fallback;
+}
+
+/**
+ * Removes a soldier from the city (native SoldierRemove): its walker record becomes dead. Used for the ferry drown.
+ * @param {Object} _state city state (unused)
+ * @param {Object} walker soldier walker record, updated in place
+ */
+function removeSoldier(_state, walker) {
+  walker.state = WalkerState.Dead;
 }
 
 /**
@@ -437,7 +447,7 @@ export function updateSoldier(state, walker) {
   const hooks = state.soldierHooks || {};
   const terrain = state.grids && state.grids.terrain;
   if (terrain && (terrain[walker.gridOffset] & TERRAIN_FERRY_MASK) === TERRAIN_FERRY_MASK) {
-    hookOf(state, "ferryDrown", () => {})(state, walker);
+    hookOf(state, "ferryDrown", removeSoldier)(state, walker);
     return;
   }
   walker.terrainUsage = TERRAIN_USAGE_LEGION;
