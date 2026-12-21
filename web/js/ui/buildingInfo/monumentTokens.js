@@ -96,6 +96,7 @@ export function monumentName(context, state, building) {
  * @property {{height?: number, frontierMain?: number, frontierCasing?: number, mainRemaining?: number,
  *   casingRemaining?: number, mainTotal?: number, casingTotal?: number, percent?: number}} [pyramid] pyramid report
  * @property {{material: number, percent: number, materialTotal?: number}} [mausoleum] mausoleum report cells
+ * @property {{material: number, percent: number, materialTotal?: number}} [sunTemple] sun temple report cells 11 to 13
  * @property {{material?: number, percent: number}} [caesareum] Caesareum report cells (the percent token reads them)
  * @property {number} [abuSimbelPercent] Abu Simbel percent (native report cell abuSimbel[3])
  */
@@ -122,17 +123,18 @@ export function monumentTokenValues(context, state, cells) {
   };
   const loadsWord = (count) => text(AMOUNT_GROUP, (count !== 1 ? 1 : 0) + LOAD_WORD);
   const loadsText = (count) => `${count} ${loadsWord(count) ?? ""}`;
-  const material = type === Type.mausoleum ? cells.mausoleum?.material ?? 0 : null;
+  const material = type === Type.mausoleum ? cells.mausoleum?.material ?? 0
+    : type === Type.sunTemple ? cells.sunTemple?.material ?? 0 : null;
   /** Native RemainingMainLoads for the monuments these cells describe. */
   const remainingMainLoads = () => {
     if (type === Type.pyramid) return p.mainRemaining;
-    if (type === Type.mausoleum) return Math.trunc(material / LOADS_PER_UNIT);
+    if (type === Type.mausoleum || type === Type.sunTemple) return Math.trunc(material / LOADS_PER_UNIT);
     return null;
   };
   /** Native RemainingMainAmount for the monuments these cells describe. */
   const remainingMainAmount = () => {
     if (type === Type.pyramid) return firstAmount(p.mainRemaining);
-    if (type === Type.mausoleum) return Math.trunc(material / PROGRESS_PER_UNIT);
+    if (type === Type.mausoleum || type === Type.sunTemple) return Math.trunc(material / PROGRESS_PER_UNIT);
     return null;
   };
   /** Native MonumentTokenPercentComplete for the monuments these cells describe. */
@@ -141,6 +143,7 @@ export function monumentTokenValues(context, state, cells) {
     if (type === Type.pyramid) value = p.percent;
     else if (type === Type.mausoleum) value = cells.mausoleum?.percent ?? 0;
     else if (type === Type.caesareum) value = cells.caesareum?.percent ?? 0;
+    else if (type === Type.sunTemple) value = cells.sunTemple?.percent ?? 0;
     else if (type === Type.smallObelisk || type === Type.largeObelisk) {
       value = state.buildings?.[cells.buildingId]?.pyramidWorkPhase ?? 0; // the obelisk progress of the window building
     } else if (type === Type.sphinx) value = Math.trunc(((state.city?.sphinxStage ?? 0) * COMPLETE) / SPHINX_STAGES);
@@ -153,6 +156,7 @@ export function monumentTokenValues(context, state, cells) {
   const totalMain = () => {
     if (type === Type.pyramid) return amountText(first, firstAmount(p.mainTotal));
     if (type === Type.mausoleum) return amountText(first, Math.trunc((cells.mausoleum?.materialTotal ?? 0) / PROGRESS_PER_UNIT));
+    if (type === Type.sunTemple) return amountText(first, Math.trunc((cells.sunTemple?.materialTotal ?? 0) / PROGRESS_PER_UNIT));
     return null;
   };
   const neededMain = remainingMainAmount();

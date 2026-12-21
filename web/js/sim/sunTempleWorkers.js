@@ -108,6 +108,52 @@ export function sunTempleWorkerActive(state, buildingId) {
   return false;
 }
 
+/** Records of a sun temple that the progress pass walks (native SunTempleProgress loop of 100). */
+const PROGRESS_RECORDS = 100;
+/** Spot rows of the sun temple work spots (native SunTempleCountSpotWalkers 13). */
+const SPOT_ROWS = 13;
+
+/**
+ * Counts the walkers on a sun temple (native SunTempleProgress worker pass with CountWorker and
+ * SunTempleCountSpotWalkers): each part whose worker is still active adds its carpenter, stone mason (and a waiting one)
+ * or laborer; the claimed work spots add their carpenters and stone masons. Parts whose worker stopped are released.
+ * @param {Object} state city state with buildings, walkers and monumentAnimation.sunTemple
+ * @param {number} buildingId id of any part record of the temple
+ * @returns {{stonemasons: number, stonemasonsWaiting: number, laborers: number, carpenters: number}} report cells 7 to 10
+ */
+export function sunTempleWorkerCounts(state, buildingId) {
+  const root = buildingId - (state.buildings[buildingId]?.subtype ?? 0);
+  const counts = { stonemasons: 0, stonemasonsWaiting: 0, laborers: 0, carpenters: 0 };
+  for (let part = 0; part < PROGRESS_RECORDS; part++) {
+    const id = root + part;
+    if (!state.buildings[id] || !sunTempleWorkerActive(state, id)) continue;
+    const walker = state.walkers[state.buildings[id].monumentWorkerId];
+    if (walker.type === CARPENTER_TYPE) counts.carpenters++;
+    else if (walker.type === STONEMASON_TYPE) {
+      if (walker.actionState === Action.stonemasonWaiting) counts.stonemasonsWaiting++;
+      counts.stonemasons++;
+    } else if (walker.type === LABORER_TYPE) counts.laborers++;
+  }
+  for (const entry of (state.monumentAnimation?.sunTemple ?? []).slice(0, SPOT_ROWS)) {
+    if (entry.spot.walkerId === 0) continue;
+    if (entry.aux === CARPENTER_TYPE) counts.carpenters++;
+    else if (entry.aux === STONEMASON_TYPE) counts.stonemasons++;
+  }
+  return counts;
+}
+
+/**
+ * Whether a work spot of a stage is free for a worker type (native SunTempleHasFreeSpotForType).
+ * @param {Object} state city state with monumentAnimation.sunTemple
+ * @param {number} workerType walker type
+ * @param {number} stage stage of the main part
+ * @returns {boolean} true when a free spot with work left exists
+ */
+export function sunTempleHasFreeSpot(state, workerType, stage) {
+  return (state.monumentAnimation?.sunTemple ?? []).slice(0, SPOT_ROWS).some((entry) => entry.spot.walkerId === 0
+    && entry.tag === stage && entry.aux === workerType && entry.spot.workRemaining > 0);
+}
+
 /**
  * Advances the main part one stage (native SunTempleAdvanceStage): nothing happens at the last stage, and reaching it sets
  * the complete flag.

@@ -24,6 +24,8 @@ import { SeededWalkerType } from "../../../sim/seededMonumentWork.js";
 import { obeliskBindings, obeliskPartNumber } from "../../../sim/obeliskWork.js";
 import { SPHINX_WORK_SPOT_COUNT as SPHINX_SPOTS } from "../../../sim/sphinxWork.js";
 import { penLine } from "../../advisors/advisorPage.js";
+import { sunTempleProgress } from "../../../sim/sunTempleProgress.js";
+import { SunTempleFlag, sunTempleHasFreeSpot, sunTempleWorkerCounts } from "../../../sim/sunTempleWorkers.js";
 
 /** Text entries of the monument text (Described, Text and the tower states). */
 const DESCRIPTION_ENTRY = 1;
@@ -254,15 +256,125 @@ async function mausoleumPage(context, view) {
     resources: { first: ResourceId.Sandstone, second: 0 },
     mausoleum: { material: report.material, percent: report.percent, materialTotal: MAUSOLEUM_MATERIAL_TOTAL },
   });
+  nodes.push(...await requirementLines(context, y, values, report.percent, report.material));
+  return nodes;
+}
+
+/**
+ * The requirement lines below a monument status (native MonumentDrawRequirementsOrDone): the percent line and, while
+ * material is missing, the remainder line; or the done line at 100 percent. Each line starts below the last one.
+ * @param {object} context game context
+ * @param {number} y native text y of the first line
+ * @param {Map<string, string>} values the token values
+ * @param {number} percent the percent complete
+ * @param {number} material the material still needed
+ * @returns {Promise<object[]>} nodes
+ */
+async function requirementLines(context, y, values, percent, material) {
+  const nodes = [];
   const width = WIDTH_BLOCKS * BLOCK - REQUIREMENT_MARGIN;
-  const lines = report.percent < 100
-    ? [MAUSOLEUM.percentComplete, ...(report.material !== 0 ? [MAUSOLEUM.remainderNeedsMain] : [])]
+  const lines = percent < 100
+    ? [MAUSOLEUM.percentComplete, ...(material !== 0 ? [MAUSOLEUM.remainderNeedsMain] : [])]
     : [MAUSOLEUM.doneMain];
   for (const line of lines) {
     const text = expandMonumentText(context, line, values);
     nodes.push(multiline(MAUSOLEUM.textX, y, width, [text]));
     y += await wrappedHeight(context, text, width);
   }
+  return nodes;
+}
+
+/** Sun temple page texts and help (native MonumentTextSunTemple* and help 69). */
+const SUN_TEMPLE = Object.freeze({ help: 69, begin: 53, scaffolding: 54, obelisk: 55, vestibule: 56, complete: 57 });
+/** Material total of the sun temple report (native report cell 13). */
+const SUN_TEMPLE_MATERIAL_TOTAL = 38000;
+
+/**
+ * Report of the sun temple page (native SunTempleProgress cells 0 to 12 for the window building).
+ * @param {Object} state city state
+ * @param {number} buildingId window building id
+ * @returns {Object} the progress fields of sunTempleProgress with the worker counts
+ */
+export function sunTempleInfoReport(state, buildingId) {
+  const counts = sunTempleWorkerCounts(state, buildingId);
+  return { ...sunTempleProgress(state.buildings, buildingId), ...counts };
+}
+
+/**
+ * Status entry of the sun temple page (native InfoMonumentsDrawSunTemple with MonumentSunTempleStoneText and
+ * MonumentSunTempleTempleText); the flags and the spot stage are those of the window building.
+ * @param {Object} state city state
+ * @param {number} buildingId window building id
+ * @param {ReturnType<typeof sunTempleInfoReport>} report the page report
+ * @returns {number} the text entry, -1 when the page draws nothing
+ */
+export function sunTempleStatusEntry(state, buildingId, report) {
+  const record = state.buildings[buildingId];
+  const built = (type) => builtCount(state, type) !== 0;
+  const flood = state?.flood?.state;
+  const noPeasants = flood === FloodState.Imminent || flood === FloodState.Rising || flood === FloodState.Crest
+    ? MAUSOLEUM.peasantsOnFloodplain : TEXT.noPeasants;
+  const flags = record.complexProgressFlags ?? 0;
+  const sandstoneOk = resourceUnavailable(state, ResourceId.Sandstone,
+    (report.stonemasonsWaiting * SANDSTONE_BLOCKS_PER_MASON + SANDSTONE_BLOCKS_PER_MASON) * SANDSTONE_LOADS_PER_BLOCK);
+  const { carpenter, stoneMason } = SeededWalkerType;
+  switch (report.phase) {
+    case 1:
+      if (!built(Type.WorkCamp)) return TEXT.noWorkCamp;
+      return !isWorking(state, Type.WorkCamp) && report.laborers === 0 ? noPeasants : SUN_TEMPLE.begin;
+    case 2:
+      if (!built(Type.CarpentersGuild)) return TEXT.noCarpenters;
+      return !isWorking(state, Type.CarpentersGuild) && report.carpenters === 0 ? TEXT.carpentersNotComing : SUN_TEMPLE.scaffolding;
+    case 3: {
+      const stage = record.monumentStage ?? 0;
+      if (sunTempleHasFreeSpot(state, stoneMason, stage)) {
+        if (!built(Type.StonemasonsGuild)) return TEXT.noStonemasons;
+        return !isWorking(state, Type.StonemasonsGuild) && report.stonemasons === 0 ? TEXT.stonemasonsNotComing : SUN_TEMPLE.obelisk;
+      }
+      if (!sunTempleHasFreeSpot(state, carpenter, stage)) return SUN_TEMPLE.obelisk;
+      if (!built(Type.CarpentersGuild)) return TEXT.noCarpenters;
+      return !isWorking(state, Type.CarpentersGuild) && report.carpenters === 0 ? TEXT.carpentersNotComing : SUN_TEMPLE.obelisk;
+    }
+    case 4:
+      if (report.percent >= 100) return SUN_TEMPLE.complete;
+      if (!built(Type.WorkCamp)) return TEXT.noWorkCamp;
+      if (!built(Type.StonemasonsGuild)) return TEXT.noStonemasons;
+      if (!isWorking(state, Type.WorkCamp) && report.laborers === 0 && !(flags & SunTempleFlag.columnsDone)) return TEXT.noPeasants;
+      if (report.stonemasons === report.stonemasonsWaiting && !sandstoneOk) return TEXT.needsSandstone;
+      if (report.stonemasons === 0 && (!(flags & SunTempleFlag.cornerstonesDone) || !(flags & SunTempleFlag.wallsDone))) {
+        return TEXT.stonemasonsNotComing;
+      }
+      if (report.stonemasonsWaiting === 0 || !sandstoneOk || report.cost === 0) return SUN_TEMPLE.vestibule;
+      return (state?.city?.resourceStockpiled?.[ResourceId.Sandstone] ?? 0) !== 0 ? MAUSOLEUM.sandstoneStockpiled : TEXT.needsSandstone;
+    default:
+      return -1;
+  }
+}
+
+/**
+ * Sun temple page (native InfoMonumentsDrawSunTemple): the status line, then the requirement lines with sandstone as
+ * the main material.
+ * @param {object} context game context
+ * @param {object} view window view
+ * @returns {Promise<object[]>} nodes
+ */
+async function sunTemplePage(context, view) {
+  const state = view.state ?? {};
+  view.helpId = SUN_TEMPLE.help;
+  const nodes = frameTitle(context, view.heightBlocks, MAUSOLEUM.group, MAUSOLEUM.title);
+  if (!state.buildings?.[view.buildingId]) return nodes;
+  const report = sunTempleInfoReport(state, view.buildingId);
+  const entry = sunTempleStatusEntry(state, view.buildingId, report);
+  if (entry < 0) return nodes;
+  const status = gameText(context, MAUSOLEUM.group, entry);
+  const statusWidth = WIDTH_BLOCKS * STATUS_WIDTH_PER_BLOCK;
+  nodes.push(multiline(MAUSOLEUM.textX, MAUSOLEUM.textY, statusWidth, [status]));
+  const y = MAUSOLEUM.textY + await wrappedHeight(context, status, statusWidth);
+  const values = monumentTokenValues(context, state, {
+    buildingId: view.buildingId, buildingType: BuildingType.SunTemple, resources: { first: ResourceId.Sandstone, second: 0 },
+    sunTemple: { material: report.cost, percent: report.percent, materialTotal: SUN_TEMPLE_MATERIAL_TOTAL },
+  });
+  nodes.push(...await requirementLines(context, y, values, report.percent, report.cost));
   return nodes;
 }
 
@@ -674,6 +786,7 @@ export async function monumentsPage(context, view) {
   if (type === BuildingType.Pyramid) return pyramidPage(context, view);
   if (type === BuildingType.Mausoleum) return mausoleumPage(context, view);
   if (type === BuildingType.Sphinx) return sphinxPage(context, view);
+  if (type === BuildingType.SunTemple) return sunTemplePage(context, view);
   if (type === BuildingType.SmallObelisk || type === BuildingType.LargeObelisk) return obeliskPage(context, view);
   if (type === BuildingType.AbuSimbel || type === BuildingType.Caesareum) return seededMonumentPage(context, view);
   if (isWharfType(type)) return wharfPage(context, view);
