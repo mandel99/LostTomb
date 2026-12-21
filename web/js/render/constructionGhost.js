@@ -1,11 +1,13 @@
 /**
  * Draws the construction preview of the web port: the tiles a building would cover, in green when the site
- * is valid and red when it is not, as the native construction ghost does. Only the outline of each tile
- * diamond is filled here; the building sprite itself is not previewed yet.
+ * is valid and red when it is not, as the native construction ghost does. A valid single building is drawn as
+ * its own sprite in the valid colour (CityBuildingGhost DrawValid); a blocked one shows the red mask per tile.
  */
 import { TILE_HALF_WIDTH, TILE_HALF_HEIGHT } from "./cityGeometry.js";
 import { locateTagImage } from "../core/startup.js";
 import { colourGlyph } from "../ui/gameFont.js";
+import { locateRuntimeImage } from "../core/startup.js";
+import { footprintTiles } from "../assets/sg3.js";
 
 /** Image group of the placement mask picture (ImageGroupPlacementMask) drawn once per tile of a preview. */
 const PLACEMENT_MASK_GROUP = 518;
@@ -32,6 +34,54 @@ export async function loadGhostMask(context) {
     return canvas;
   };
   maskCanvases = { valid: canvasOf(MASK_VALID), invalid: canvasOf(MASK_INVALID) };
+}
+
+/** Pixel rows of one tile diamond, the step of the sprite's footprint rows. */
+const DIAMOND_ROWS = 30;
+/** Pixels between the left corners of neighbouring footprint tiles along one side of a sprite. */
+const TILE_STEP = 60;
+/** Tinted building sprites by runtime image id: a canvas, or null while the decode runs or when it failed. */
+const tintedSprites = new Map();
+
+/**
+ * Returns the building sprite in the valid colour, starting its decode on first use (DrawValid: the sprite
+ * with the valid mask applied to its channels).
+ * @param {{runtimeImages: Array, sprites: {decode: function}, onImageReady?: function}} renderer city renderer
+ * @param {number} imageId runtime image id of the building picture
+ * @returns {OffscreenCanvas|null} the tinted sprite, or null while it loads
+ */
+function tintedSprite(renderer, imageId) {
+  if (tintedSprites.has(imageId)) return tintedSprites.get(imageId);
+  tintedSprites.set(imageId, null);
+  const location = locateRuntimeImage(renderer.runtimeImages, imageId);
+  if (!location) return null;
+  renderer.sprites.decode(location.library, location.imageIndex).then((picture) => {
+    const tinted = colourGlyph(picture, MASK_VALID, false);
+    const canvas = new OffscreenCanvas(tinted.width, tinted.height);
+    canvas.getContext("2d").putImageData(new ImageData(tinted.data, tinted.width, tinted.height), 0, 0);
+    tintedSprites.set(imageId, canvas);
+    renderer.onImageReady?.();
+  }).catch(() => {});
+  return null;
+}
+
+/**
+ * Draws a valid building's sprite in the valid colour, bottom-anchored at the cursor tile as ImageDraw and
+ * ImageDrawIsometricTop place it.
+ * @param {CanvasRenderingContext2D} ctx target context
+ * @param {object} renderer city renderer
+ * @param {{image: number, anchor: {x: number, y: number}}} ghost preview with the building picture and cursor tile
+ * @returns {boolean} true when the sprite was drawn
+ */
+function drawSprite(ctx, renderer, ghost) {
+  const sprite = tintedSprite(renderer, ghost.image);
+  if (!sprite) return false;
+  const { sx, sy } = renderer.tileCentre(ghost.anchor.x, ghost.anchor.y);
+  const tiles = footprintTiles(sprite.width);
+  const left = sx - TILE_HALF_WIDTH - (tiles - 1) * (TILE_STEP / 2);
+  const top = sy - TILE_HALF_HEIGHT - (sprite.height - tiles * DIAMOND_ROWS);
+  ctx.drawImage(sprite, Math.round(left), Math.round(top));
+  return true;
 }
 
 /** Fill of a tile that can take the building. */
@@ -83,6 +133,7 @@ export function drawGhost(ctx, renderer, ghost) {
     return;
   }
   if (!ghost.tiles || ghost.tiles.length === 0) return;
+  if (ghost.valid && ghost.image && ghost.anchor && drawSprite(ctx, renderer, ghost)) return;
   for (const tile of ghost.tiles) {
     const { sx, sy } = renderer.tileCentre(tile.x, tile.y);
     fillDiamond(ctx, sx, sy, ghost.valid);

@@ -8,7 +8,7 @@
  * the individual-mission list.
  */
 import { el, render, button, place } from "../dom.js";
-import { campaignTitleImage, setMenuBackground } from "../menuImages.js";
+import { campaignTitleImage, MenuImage, setMenuBackground } from "../menuImages.js";
 import { imageButton } from "../uiTextures.js";
 import { playBinkMovie } from "../binkPlayer.js";
 import { CampaignMenuMode, PERIOD_COUNT, PERIODS_WITH_MOVIE, startCampaignPeriod } from "../../sim/campaign.js";
@@ -128,6 +128,8 @@ export const campaignMenuScreen = {
       const run = startCampaignPeriod(context.campaign, menu.selectedPeriod);
       context.campaignRun = { ...run, isReplay: menu.mode !== CampaignMenuMode.Family };
       await playPeriodMovie(root, context, menu.selectedPeriod);
+      // The movie cleared the menu; show the briefing backdrop at once so the empty menu panels never flash.
+      await setMenuBackground(root, context, MenuImage.BriefingBackdrop);
       context.screens.show("briefing");
     };
 

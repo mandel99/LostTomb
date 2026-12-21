@@ -38,6 +38,7 @@ const RECORD = Object.freeze({
   hasIsometricTop: 53,
   bitmapId: 56,
   animationSpeedId: 58,
+  hasLinkedVariant: 62,
 });
 
 /** Draw type value of isometric terrain tiles. */
@@ -54,11 +55,11 @@ const FOOTPRINT_TILE_STEP = 60;
 export const SG3_LAYER = Object.freeze({ full: "full", top: "top", body: "body" });
 
 /** Raw RGB555 value that marks a transparent pixel in the source files. */
-const TRANSPARENT_KEY = 0xf81f;
+const TRANSPARENT_KEY = 63519;
 /** Run-length token that skips transparent pixels instead of copying them. */
-const RLE_SKIP_TOKEN = 0xff;
+const RLE_SKIP_TOKEN = 255;
 /** Bit mask and width of one RGB555 colour channel. */
-const CHANNEL_MASK = 0x1f;
+const CHANNEL_MASK = 31;
 const CHANNEL_BITS = 5;
 const RED_SHIFT = 10;
 const GREEN_SHIFT = 5;
@@ -91,6 +92,9 @@ function parseImageRecord(bytes, start, index) {
     offset: u32(RECORD.pixelOffset),
     dataLength: u32(RECORD.pixelBytes),
     isometricTopBytes: u32(RECORD.isometricTopBytes),
+    /* Linked variant (ImageDraw.c): a nonzero flag draws the image `linkedImageOffset` places on, mirrored horizontally. */
+    hasLinkedVariant: u8(RECORD.hasLinkedVariant) !== 0,
+    linkedImageOffset: field(RECORD.linkedImageOffset).i32(),
     libraryIndex: u32(RECORD.libraryIndex),
     width,
     height,
@@ -311,6 +315,11 @@ function decodeDiamondAt(out, width, bytes, start, x, y) {
 export function decodeSg3Layer(sg3, imageIndex, pixelData, layer = SG3_LAYER.full) {
   const image = sg3.images[imageIndex];
   if (!image) throw new RangeError(`SG3 image ${imageIndex} does not exist`);
+  if (image.hasLinkedVariant) {
+    // ImageDraw.c: the pixels come from the linked image and are drawn mirrored horizontally.
+    const linked = decodeSg3Layer(sg3, imageIndex + image.linkedImageOffset, pixelData, layer);
+    return linked ? mirrorHorizontally(linked) : null;
+  }
   if (image.width <= 0 || image.height <= 0) {
     throw new RangeError(`SG3 image ${imageIndex} has no size`);
   }
@@ -344,6 +353,24 @@ export function decodeSg3Layer(sg3, imageIndex, pixelData, layer = SG3_LAYER.ful
       break;
     default:
       throw new Error(`SG3 image ${imageIndex} has an unknown kind`);
+  }
+  return { width, height, data: out };
+}
+
+/**
+ * Flips decoded RGBA pixels left to right (the mirrored blit of ImageDraw.c).
+ * @param {{width: number, height: number, data: Uint8ClampedArray}} image decoded image
+ * @returns {{width: number, height: number, data: Uint8ClampedArray}} the mirrored image
+ */
+function mirrorHorizontally(image) {
+  const { width, height, data } = image;
+  const out = new Uint8ClampedArray(data.length);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const from = (y * width + x) * 4;
+      const to = (y * width + (width - 1 - x)) * 4;
+      out.set(data.subarray(from, from + 4), to);
+    }
   }
   return { width, height, data: out };
 }

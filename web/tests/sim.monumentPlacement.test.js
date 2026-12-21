@@ -19,6 +19,7 @@ import { checkPlacement } from "../js/sim/constructionRequirements.js";
 import { BuildingType, ResourceId } from "../js/sim/buildMenu.js";
 import { BuildingState } from "../js/sim/cityState.js";
 import { yardStockOf } from "../js/sim/storage.js";
+import { addNativeYard } from "./storageFixture.js";
 import { MonumentKind } from "../js/sim/monuments.js";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
 
@@ -203,25 +204,32 @@ test("obelisk site refuses shrub and floodplain but allows meadow and groundwate
   assert.equal(checkMonumentSite(grids, BuildingType.LargeObelisk, 10, 10).reason, "terrain");
 });
 
-/** Adds a storage yard root that holds granite, as the yards of the city hold the stone monuments take. */
+/**
+ * Adds a native storage yard that holds granite in its first bay and counts it in the city's stored totals, as the
+ * yards of the city hold the stone monuments take.
+ * @param {Object} state city state
+ * @param {number} id id of the root record (the eight bays follow it)
+ * @param {number} amount granite in the first bay
+ * @returns {void}
+ */
 function addGraniteYard(state, id, amount) {
-  state.buildings[id] = {
-    id, state: BuildingState.InUse, buildingType: BuildingType.StorageYard, prevPartBuildingId: 0, nextPartBuildingId: 0,
-    resourceId: ResourceId.Granite, storedAmount: amount,
-  };
+  addNativeYard(state, id, { storageId: 0 }, [{ resource: ResourceId.Granite, amount }]);
+  state.city.resourcesStored = state.city.resourcesStored?.length ? state.city.resourcesStored : new Array(36).fill(0);
+  state.city.storageSpace ??= new Array(36).fill(0);
+  state.city.resourcesStored[ResourceId.Granite] += amount;
 }
 
 test("placeBuilding writes the small obelisk footprint, charges the cost and makes no stone site", () => {
   const grids = emptyGrids();
   const state = emptyState();
-  addGraniteYard(state, 15, 100);
+  addGraniteYard(state, 100, 100);
   const result = placeBuilding(grids, state, BuildingType.SmallObelisk, 20, 20, { [BuildingType.SmallObelisk]: { cost: 30 } });
   assert.equal(result.ok, true);
   assert.equal(state.buildings[result.id].size, 3);
   assert.equal(grids.buildingIds[gridIndex(22, 22)], result.id);
   assert.equal(grids.buildingIds[gridIndex(23, 23)], 0);
   assert.equal(state.city.treasury, 970);
-  assert.equal(state.buildings[15].storedAmount, 0);
+  assert.equal(state.buildings[101].storedAmount, 0);
   assert.equal(state.monumentSites.length, 0);
 });
 
@@ -229,9 +237,9 @@ test("obelisks need the granite held in the storage yards and withdraw it from t
   const grids = emptyGrids();
   const state = emptyState();
   assert.equal(canPlace(grids, BuildingType.LargeObelisk, 20, 20, state).reason, "stone");
-  addGraniteYard(state, 15, 199);
+  addGraniteYard(state, 100, 199);
   assert.equal(monumentStockCovers(state, BuildingType.LargeObelisk), false);
-  addGraniteYard(state, 16, 1);
+  addGraniteYard(state, 120, 1);
   assert.equal(canPlace(grids, BuildingType.LargeObelisk, 20, 20, state).ok, true);
   assert.equal(withdrawMonumentStone(state, BuildingType.LargeObelisk), 200);
   assert.equal(yardStockOf(state, ResourceId.Granite), 0);
@@ -242,7 +250,7 @@ test("obelisks need the granite held in the storage yards and withdraw it from t
 test("one obelisk at a time: a second obelisk waits until the first is finished", () => {
   const grids = emptyGrids();
   const state = emptyState();
-  addGraniteYard(state, 15, 300);
+  addGraniteYard(state, 100, 300);
   const first = placeBuilding(grids, state, BuildingType.SmallObelisk, 20, 20, null);
   assert.equal(first.ok, true);
   assert.equal(oneObeliskAtATimeBlocks(state, BuildingType.LargeObelisk), true);

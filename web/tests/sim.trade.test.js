@@ -9,11 +9,13 @@ import { BuildingState } from "../js/sim/cityState.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { TradeMode } from "../js/sim/empireTrade.js";
 import { tradeCanExport, exportableResource } from "../js/sim/trade.js";
+import { addNativeYard } from "./storageFixture.js";
 
 /** Resource used by the tests (a storable good, not gold). */
 const WHEAT = 5;
-/** Building id of the storage room in the fixture. */
+/** Building id of the yard root and of its first bay in the fixture. */
 const YARD = 1;
+const BAY = 2;
 
 /**
  * Builds a city with one storage room at (4, 4) holding the given stock.
@@ -21,17 +23,15 @@ const YARD = 1;
  * @returns {Object} city state
  */
 function makeCity({ stock = 0, resource = WHEAT } = {}) {
-  const yard = {
-    state: BuildingState.InUse, buildingType: BuildingType.StorageRoom, hasRoadAccess: 1, x: 4, y: 4,
-    storageId: 1, resourceId: stock > 0 ? resource : 0, storedAmount: stock,
-    nextPartBuildingId: 0, prevPartBuildingId: 0,
-  };
-  return {
-    buildings: [null, yard],
-    storages: [null, { resourceState: [] }],
+  const state = {
+    buildings: [null],
+    storages: [null, { resourceState: [], acceptAmount: new Array(36).fill(3200), getAmount: new Array(36).fill(3200) }],
+    laborConfig: { laborersOf: () => 1 },
     walkers: [],
     city: exportCity(stock),
   };
+  addNativeYard(state, YARD, { x: 4, y: 4 }, [stock > 0 ? { resource, amount: stock } : null]);
+  return state;
 }
 
 /**
@@ -57,11 +57,11 @@ test("a trader buys one load from a stocked yard and the bought counter rises", 
   const state = makeCity({ stock: 300 });
   stepTraders(state);
   const walker = { x: 0, y: 0 };
-  assert.equal(TRADE_HOOKS.yardSearch(state, walker, 0, 0), YARD);
+  assert.equal(TRADE_HOOKS.yardSearch(state, walker, 0, 0), BAY);
   assert.equal(TRADE_HOOKS.storageCanExport(state, walker, YARD), 1);
   const resource = TRADE_HOOKS.tradeExport(state, walker, YARD);
   assert.equal(resource, WHEAT);
-  assert.equal(state.buildings[YARD].storedAmount, 300 - TRADE_LOAD);
+  assert.equal(state.buildings[BAY].storedAmount, 300 - TRADE_LOAD);
   TRADE_HOOKS.recordBought(state, walker, resource);
   assert.equal(state.tradeStats.bought[WHEAT], 1);
 });
@@ -72,7 +72,7 @@ test("a trader sells its carried resource into the yard", () => {
   assert.equal(TRADE_HOOKS.storageCanImport(state, walker, YARD), 1);
   assert.equal(TRADE_HOOKS.tradeImport(state, walker, YARD), WHEAT);
   assert.equal(walker.tradeResource, 0);
-  assert.equal(state.buildings[YARD].storedAmount, TRADE_LOAD);
+  assert.equal(state.buildings[BAY].storedAmount, TRADE_LOAD);
   TRADE_HOOKS.recordSold(state, walker, WHEAT);
   assert.equal(state.tradeStats.sold[WHEAT], 1);
 });
@@ -118,23 +118,24 @@ test("a trade moves one native load of 100 goods", () => {
   assert.equal(TRADE_LOAD, 100);
   const state = makeCity({ stock: 100 });
   assert.equal(TRADE_HOOKS.tradeExport(state, { x: 0, y: 0 }, YARD), WHEAT);
-  assert.equal(state.buildings[YARD].storedAmount, 0);
+  assert.equal(state.buildings[BAY].storedAmount, 0);
 });
 
 test("a trader does not take a stock shorter than one load", () => {
   const state = makeCity({ stock: 99 });
   assert.equal(TRADE_HOOKS.storageCanExport(state, {}, YARD), 0);
   assert.equal(TRADE_HOOKS.tradeExport(state, { x: 0, y: 0 }, YARD), 0);
-  assert.equal(state.buildings[YARD].storedAmount, 99);
+  assert.equal(state.buildings[BAY].storedAmount, 99);
 });
 
 test("a trader leaves its load only when the whole load fits, and keeps it otherwise", () => {
   const state = makeCity({ stock: 350 });
+  state.storages[1].acceptAmount[WHEAT] = 400;
   const walker = { x: 0, y: 0, tradeResource: WHEAT };
   assert.equal(TRADE_HOOKS.storageCanImport(state, walker, YARD), 0);
   assert.equal(TRADE_HOOKS.tradeImport(state, walker, YARD), 0);
   assert.equal(walker.tradeResource, WHEAT);
-  assert.equal(state.buildings[YARD].storedAmount, 350);
+  assert.equal(state.buildings[BAY].storedAmount, 350);
 });
 
 test("the export rules follow the trade status and the kept stock", () => {
@@ -156,12 +157,9 @@ test("the export takes the last stocked room, not the largest stock", () => {
   const other = 6;
   state.city.tradeStatus[other] = TradeMode.export;
   state.city.resourcesStored[other] = 900;
-  state.buildings[YARD].nextPartBuildingId = 2;
-  state.buildings[2] = {
-    state: BuildingState.InUse, buildingType: BuildingType.StorageRoom, resourceId: other, storedAmount: 900,
-    nextPartBuildingId: 0, prevPartBuildingId: YARD,
-  };
+  state.buildings[3].subtype = other;
+  state.buildings[3].storedAmount = 900;
   assert.equal(exportableResource(state, YARD), other);
-  state.buildings[2].storedAmount = 50;
+  state.buildings[3].storedAmount = 50;
   assert.equal(exportableResource(state, YARD), 0, "a short stock of the last room ends the walk");
 });

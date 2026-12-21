@@ -11,7 +11,8 @@
  * group per action (LaborerImageGroup in walkerImages.js).
  *
  * Simplified or hook-driven (state.laborerHooks, every hook optional):
- * - Storage: no storage yard is modelled, so a laborer walks straight to the site (no GoingToStorage / AtStorage load).
+ * - Storage: a pyramid laborer walks to a yard, takes one load and spawns its sled team (takePyramidLoad). A laborer of
+ *   another monument still walks straight to the site (no GoingToStorage / AtStorage load).
  * - Pyramid ramp (findWork and pyramidStep, supplied by pyramidLaborerHooks), levels, mason waits, team waits, counted
  *   blocks (library, caesareum, lighthouse), tomb deliveries and
  *   work-site steps run through hooks: pyramidStep, workSite, deliverToTomb, releaseSite, detachSlot, melee,
@@ -22,10 +23,12 @@
  * - The laborer image uses the walk, haul, work and corpse groups of LaborerImageGroup; the corpse keeps its last image.
  */
 import { BuildingState, WalkerState } from "./cityState.js";
-import { routeTick, roamTick, WalkerDirection, DIRECTION_COUNT } from "./walkers.js";
+import { BuildingType } from "./buildMenu.js";
+import { routeTick, routeFirstDirection, roamTick, WalkerDirection, DIRECTION_COUNT } from "./walkers.js";
 import { WalkerMotion } from "./cargoWalkers.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { SledWalkerType } from "./sledWalkers.js";
+import { findStoneSource, spawnLaborerTeam, spawnSled } from "./pyramidStoneSleds.js";
 import { LaborerImageGroup, walkerImageFacing } from "./walkerImages.js";
 import { deliverStone, monumentIsReady } from "./monuments.js";
 import { updateMausoleumWalker } from "./mausoleumWorkers.js";
@@ -33,9 +36,16 @@ import {
   deliverTombGoods, findTombGoodsSource, isRoyalTombType, tombWantsGoods, TOMB_LOAD_AMOUNT,
 } from "./royalTombProgress.js";
 import { ResourceId } from "./buildMenu.js";
-import { removeStorageLoad } from "./storage.js";
-import { claimPyramidRampPart, PyramidPartField } from "./pyramidCrew.js";
-import { pyramidPartCount } from "./pyramidPlacement.js";
+import { storageDeliver, storageWithdraw } from "./storage.js";
+import { PyramidStyle, pyramidPartCount } from "./pyramidPlacement.js";
+import { PYRAMID_ENTRY_ENTRIES, MASTABA_ENTRY_ENTRIES } from "./pyramidEntranceTables.js";
+import { partHasPendingWork } from "./pyramidProgress.js";
+import { beginMonumentTravel, advanceMonumentTravel } from "./monumentTravel.js";
+import { moveToDestination, resetMonumentTravel } from "./monumentBuilders.js";
+import {
+  BricklayerAction, StonemasonAction, WorkerType, findWaitingMason, laborerDeliverBlock, laborerPairWithMason,
+  pyramidWorkerClaimActive, walkOnPyramidRamp,
+} from "./pyramidWorkerSelection.js";
 
 /** Walker type id of the laborer (walker/WalkerTypeIds.h: Laborer). */
 export const LABORER_TYPE = SledWalkerType.laborer;
@@ -99,6 +109,21 @@ const HAUL_ACTION_BY_KIND = Object.freeze({
   mastaba: LaborerAction.haulingToPyramid,
   sunTemple: LaborerAction.haulingToSunTemple,
 });
+/** Ticks a laborer pauses at a storage yard before it takes the load (native StoragePauseTicks). */
+const STORAGE_PAUSE_TICKS = 4;
+/** Ticks between the checks of a laborer waiting for its team (native TeamWaitStep). */
+const TEAM_WAIT_STEP = 30;
+/** Ticks a laborer waits for its team before it gives up (native TeamWaitLimit). */
+const TEAM_WAIT_LIMIT = 120;
+/** Terrain use of a laborer on a site (native SiteTerrainUsage). */
+const SITE_TERRAIN_USAGE = 7;
+/** Ramp walk mode of a laborer (native RampMode). */
+const RAMP_MODE = 2;
+/** Route length difference below which two laborers of a pyramid are too close (native MonumentWorkerRouteHasGap). */
+const ROUTE_GAP_STEPS = 7;
+/** Terrain use of a laborer that walks the roads to a yard (native WalkTerrainUsage). */
+const WALK_TERRAIN_USAGE = 3;
+/** Pyramid styles that choose the load stone (native PyramidStyle values: stepped, mastaba). */
 /** Walk-image groups of the actions that carry a block (native haulImage). */
 const HAUL_IMAGE_ACTIONS = Object.freeze(new Set([
   LaborerAction.onPyramidRamp, LaborerAction.travellingOnPyramid, LaborerAction.haulingToSunTemple,
@@ -349,6 +374,14 @@ function returnHome(state, walker) {
  * @returns {void}
  */
 function goToStorage(state, walker, hooks) {
+  walker.isGhost = 0;
+  walker.useCrossCountry = 0;
+  walker.terrainUsage = WALK_TERRAIN_USAGE;
+  if (!walker.tombFetch && leaderTile(state, walker) === 0) {
+    hooks.detachSlot?.(state, walker);
+    walker.state = WalkerState.Dead;
+    return;
+  }
   const direction = moveAlongRoute(state, walker);
   if (direction === WalkerDirection.arrived) {
     walker.actionState = LaborerAction.atStorage;
@@ -381,12 +414,24 @@ export function findLaborerWork(state, walker) {
     bestId = id;
     best = apply;
   };
+  /* Native CollectMonuments, pyramid with blocks to lay: a candidate only while a mason waits for a laborer. */
+  const buildings = state.buildings ?? [];
+  for (let id = 1; id < buildings.length; id += 1) {
+    const root = buildings[id];
+    if (!root || root.state !== BuildingState.InUse || root.buildingType !== BuildingType.Pyramid || root.subtype !== 0
+      || (root.pyramidWorkPhase ?? 0) > 1) continue;
+    const mason = findWaitingMason(state, id, false);
+    if (mason === 0) continue;
+    const distance = Math.max(Math.abs(walker.x - root.x), Math.abs(walker.y - root.y));
+    consider(id, distance, () => assignPyramidLoad(state, walker, id, mason));
+  }
   for (const site of state.monumentSites ?? []) {
     if (site.complete || monumentIsReady(site)) continue;
     const building = state.buildings?.[site.buildingId];
     if (!building || building.state !== BuildingState.InUse) continue;
     const action = haulActionFor(site.kind);
     if (action === null) continue;
+    if (action === LaborerAction.haulingToPyramid && building.pyramidWorkPhase !== undefined && building.pyramidWorkPhase <= 1) continue;
     const distance = Math.max(Math.abs(walker.x - building.x), Math.abs(walker.y - building.y));
     consider(site.buildingId, distance, () => assignLaborer(state, walker, { site, building, action }));
   }
@@ -574,7 +619,7 @@ function runAction(state, walker, home, hooks) {
       rest(walker);
       break;
     case LaborerAction.waitingForTeam:
-      if (hooks.teamStep) hooks.teamStep(state, walker);
+      if (hooks.teamStep) hooks.teamStep(state, walker, hooks);
       else walker.actionState = LaborerAction.idle;
       break;
     case LaborerAction.workingSunTemple:
@@ -598,7 +643,9 @@ function runAction(state, walker, home, hooks) {
  */
 function runSiteAction(state, walker, hooks) {
   const action = walker.actionState;
-  if (HAUL_ACTIONS.has(action)) {
+  if (action === LaborerAction.haulingToPyramid) {
+    haulToPyramid(state, walker, hooks);
+  } else if (HAUL_ACTIONS.has(action)) {
     haulToSite(state, walker, hooks);
   } else if (RETURN_TO_WORK.has(action)) {
     returnToWork(state, walker, RETURN_TO_WORK.get(action));
@@ -663,117 +710,403 @@ export function updateLaborer(state, walker) {
   walker.laborerCycle = (walker.laborerCycle + 1) % CYCLE_LENGTH;
   const home = state.buildings?.[walker.buildingId];
   if (!home || home.state !== BuildingState.InUse) {
-    releasePyramidPart(state, walker);
     walker.state = WalkerState.Dead;
     return;
   }
   const hooks = { ...pyramidLaborerHooks, ...tombLaborerHooks, ...(state.laborerHooks ?? {}) };
   runAction(state, walker, home, hooks);
   if (walker.state === WalkerState.Dead) {
-    releasePyramidPart(state, walker);
     home.assignedWalkerCount = (home.assignedWalkerCount ?? 0) - 1;
   }
   refreshImage(state, walker);
 }
 
 /**
- * Pyramid claim options of a laborer's ramp search (claimPyramidRampPart): the monument style and part counts.
- * @param {{pyramidStyle?: number}} state city state with the monument style
- * @returns {{style: number, partCountOf: (sizeVariant: number) => number}} claim options
+ * Building id on a grid cell.
+ * @param {{grids?: {buildingIds?: ArrayLike<number>}}} state city state
+ * @param {number} cell grid index
+ * @returns {number} building id, 0 for none or without grids
  */
-function rampClaimOptions(state) {
-  const style = state.pyramidStyle ?? 0;
-  return { style, partCountOf: (sizeVariant) => pyramidPartCount(style, sizeVariant) };
+function buildingAtCell(state, cell) {
+  return state.grids?.buildingIds?.[cell] ?? 0;
 }
 
 /**
- * Gives up the pyramid part a laborer claimed. Only a claim held by this walker is cleared.
- * @param {{buildings?: Array<Object>}} state city state with buildings
- * @param {{id: number, targetBuildingId: number}} walker laborer walker record (targetBuildingId names the part)
- * @returns {void}
- */
-function releasePyramidPart(state, walker) {
-  const part = state.buildings?.[walker.targetBuildingId];
-  if (part && part.pyramidWorkerId === walker.id) part.pyramidWorkerId = 0;
-  walker.targetBuildingId = 0;
-}
-
-/**
- * Pyramid find-work hook (native LaborerFindPyramidRampJob): claims the first free ramp part of a pyramid that still
- * needs blocks and sends the laborer up that ramp carrying one load. When no ramp part is free the laborer takes the
- * monument search (findLaborerWork).
- * @param {Object} state city state with buildings and monumentSites
+ * Part of the partner chain a laborer follows (native LeaderTile): valid while the leader still points back at this laborer;
+ * the result is the building on the leader's destination tile.
+ * @param {Object} state city state with walkers and grids
  * @param {Object} walker laborer walker record
- * @returns {void}
+ * @returns {number} the building id, 0 when the chain is broken
  */
-function findPyramidRampWork(state, walker) {
-  const partId = claimPyramidRampPart(state.buildings ?? [], walker.id, rampClaimOptions(state));
-  if (partId === 0) {
-    findLaborerWork(state, walker);
-    return;
-  }
-  const part = state.buildings[partId];
-  walker.targetBuildingId = partId;
-  walker.entertainmentBuildingId = partId - part.subtype;
-  walker.leadingWalkerId = 0;
-  walker.waitTicks = 0;
+function leaderTile(state, walker) {
+  if (!walker.leadingWalkerId) return 0;
+  const leader = state.walkers[walker.leadingWalkerId];
+  if (!leader || leader.leadingWalkerId !== walker.id) return 0;
+  return buildingAtCell(state, leader.destinationGridOffset);
+}
+
+/**
+ * Sets the destination of a laborer to the entry part of the pyramid (native LaborerPyramidSetLayoutTarget): the road access
+ * of the entry part and the tile of the part.
+ * @param {Object} state city state with buildings and pyramidStyle
+ * @param {Object} walker laborer walker record
+ * @param {number} partId any part of the pyramid
+ * @returns {number} the entry part id
+ */
+function setLayoutTarget(state, walker, partId) {
+  const root = partId - state.buildings[partId].subtype;
+  const variant = state.buildings[root].pyramidSizeVariant;
+  const entries = (state.pyramidStyle ?? 0) === PyramidStyle.mastaba ? MASTABA_ENTRY_ENTRIES : PYRAMID_ENTRY_ENTRIES;
+  const targetId = root + entries[variant];
+  const target = state.buildings[targetId];
+  walker.destinationX = target.roadAccessX;
+  walker.destinationY = target.roadAccessY;
+  walker.destinationGridOffset = target.gridOffset;
   walker.roamLength = 0;
-  walker.actionState = LaborerAction.onPyramidRamp;
-  setRoute(walker, roadTileOf(part, state));
+  return targetId;
 }
 
 /**
- * Tells whether the monument of a claimed part has no blocks left, so its claim no longer has work to serve (native
- * PyramidAvailableWorkerSlot returns no slot for a finished root).
- * @param {{buildings?: Array<Object>}} state city state with buildings
- * @param {number} partId building id of the claimed part (0 when none)
- * @returns {boolean} true when the root of the part has no blocks remaining or the part record is missing
+ * Stone a pyramid laborer fetches (native Assign of LaborerWorkLive): the stone of a piece with pending work is bricks for
+ * the mudbrick and mastaba styles and plain stone otherwise; any other piece takes plain stone for the stepped style, bricks
+ * for the mastaba and limestone for the rest.
+ * @param {number} style pyramid style (state.pyramidStyle)
+ * @param {boolean} pending whether the mason's piece has pending work
+ * @returns {number} resource id of the load
  */
-function pyramidPartIsFinished(state, partId) {
-  const part = state.buildings?.[partId];
-  if (!part) return true;
-  const root = state.buildings[partId - (part.subtype ?? 0)];
-  return !root || (root[PyramidPartField.remainingBlocks] ?? 0) < 1;
+function pyramidLoadResource(style, pending) {
+  if (pending) return style === PyramidStyle.mudbrick || style === PyramidStyle.mastaba ? ResourceId.Bricks : ResourceId.PlainStone;
+  if (style === PyramidStyle.stepped) return ResourceId.PlainStone;
+  return style === PyramidStyle.mastaba ? ResourceId.Bricks : ResourceId.Limestone;
 }
 
 /**
- * Pyramid step hook: a laborer on its ramp walks up to its claimed part; on arrival it delivers its load to the
- * pyramid site and rests. Any other pyramid action, or a failed route, gives the part up and the laborer goes idle.
- * @param {Object} state city state with buildings and monumentSites
+ * Pyramid branch of the laborer assignment (native Assign of LaborerWorkLive for a pyramid that lays blocks): the laborer
+ * is paired with the waiting mason (both point at each other), picks the stone for the mason's piece and goes to the
+ * storage that holds it. A laborer with no source dies.
+ * @param {Object} state city state with buildings, walkers, grids, storages and pyramidStyle
+ * @param {Object} walker laborer walker record
+ * @param {number} rootId building id of the pyramid candidate
+ * @param {number} masonId the waiting mason found by the candidate scan
+ * @returns {void}
+ */
+function assignPyramidLoad(state, walker, rootId, masonId) {
+  const mason = state.walkers[masonId];
+  const style = state.pyramidStyle ?? 0;
+  const pending = partHasPendingWork(state.buildings, buildingAtCell(state, mason.gridOffset), style);
+  const resource = pyramidLoadResource(style, pending);
+  const source = findStoneSource(state, rootId, resource);
+  if (!source) {
+    walker.state = WalkerState.Dead;
+    return;
+  }
+  walker.carrierStockIndex = resource;
+  walker.carriedAmount = 0;
+  walker.entertainmentBuildingId = source.id;
+  walker.leadingWalkerId = masonId;
+  walker.actionState = LaborerAction.goingToStorage;
+  walker.waitTicks = 0;
+  setRoute(walker, { x: source.x, y: source.y, gridOffset: mapTileGridIndex(source.x, source.y, state.gridStart ?? 0) });
+  walker.roamLength = 0;
+  mason.leadingWalkerId = walker.id;
+}
+
+/**
+ * Ends a failed load trip (native GiveUpLoad): the laborer goes idle without its load.
  * @param {Object} walker laborer walker record
  * @returns {void}
  */
-function pyramidRampStep(state, walker) {
-  if (walker.actionState !== LaborerAction.onPyramidRamp) {
-    releasePyramidPart(state, walker);
-    walker.actionState = LaborerAction.idle;
+function giveUpLoad(walker) {
+  walker.resourceId = 0;
+  walker.actionState = LaborerAction.idle;
+  walker.animationFrame = 0;
+}
+
+/**
+ * Takes the pyramid load at the storage a laborer reached (native LaborerAtStorage, WithdrawLoad and LoadPyramidSled): the
+ * partner chain and the pyramid claim must still hold, after a short pause the laborer takes one load (a short load goes back
+ * to the storage and the laborer gives up), then it heads for the pyramid entry with its team of pullers and the sled. At the
+ * entry it waits for its mason at once. A laborer on a tomb fetch is handled by withdrawTombLoad.
+ * @param {Object} state city state with buildings, walkers, grids and storages
+ * @param {Object} walker laborer walker record (entertainmentBuildingId names the storage)
+ * @returns {void}
+ */
+function takePyramidLoad(state, walker) {
+  walker.isGhost = 0;
+  walker.terrainUsage = WALK_TERRAIN_USAGE;
+  const tile = leaderTile(state, walker);
+  if (tile === 0 || !pyramidWorkerClaimActive(state, tile)) {
+    walker.state = WalkerState.Dead;
     return;
   }
-  if (pyramidPartIsFinished(state, walker.targetBuildingId)) {
-    releasePyramidPart(state, walker);
-    walker.actionState = LaborerAction.idle;
+  walker.waitTicks += 1;
+  if (walker.waitTicks <= STORAGE_PAUSE_TICKS) {
+    walker.animationFrame = 0;
     return;
   }
-  const direction = moveAlongRoute(state, walker);
+  const yard = walker.entertainmentBuildingId;
+  walker.carriedAmount = 0;
+  const missing = storageWithdraw(state, yard, walker.carrierStockIndex, LOAD_AMOUNT);
+  if (missing === 0) {
+    walker.carriedAmount = LOAD_AMOUNT;
+  } else if (missing !== LOAD_AMOUNT) {
+    storageDeliver(state, yard, walker.carrierStockIndex, LOAD_AMOUNT - missing);
+  }
+  if (walker.carriedAmount === 0) {
+    giveUpLoad(walker);
+    return;
+  }
+  loadPyramidSled(state, walker, buildingAtCell(state, state.walkers[walker.leadingWalkerId].destinationGridOffset), yard);
+}
+
+/**
+ * Starts the haul of a pyramid load (native LoadPyramidSled): the laborer waits for its team, aims at the pyramid entry and
+ * has its team of pullers and the sled spawned behind it. A pyramid that cannot be reached gives the load back to the yard.
+ * @param {Object} state city state with buildings, walkers and grids
+ * @param {Object} walker laborer walker record
+ * @param {number} tile the part the partner mason works on
+ * @param {number} yard storage the load came from
+ * @returns {void}
+ */
+function loadPyramidSled(state, walker, tile, yard) {
+  walker.actionState = LaborerAction.waitingForTeam;
+  walker.waitTicks = 0;
+  walker.entertainmentBuildingId = tile;
+  setLayoutTarget(state, walker, tile);
+  const atTarget = walker.x === walker.destinationX && walker.y === walker.destinationY;
+  if (!atTarget && state.grids?.terrain) {
+    const cell = mapTileGridIndex(walker.destinationX, walker.destinationY, state.gridStart ?? 0);
+    if (routeFirstDirection(state.grids, walker.gridOffset, cell) < 0) {
+      storageDeliver(state, yard, walker.carrierStockIndex, LOAD_AMOUNT);
+      walker.actionState = LaborerAction.idle;
+      return;
+    }
+  }
+  const player = state.buildings[tile].player ?? 0;
+  spawnSled(state, walker, player, spawnLaborerTeam(state, walker, player), false);
+  if (atTarget) {
+    walker.actionState = LaborerAction.waitingForMason;
+    laborerPairWithMason(state, walker);
+    resetMonumentTravel(state, walker);
+  }
+  walker.waitTicks = 0;
+  walker.animationFrame = 0;
+}
+
+/**
+ * Tells whether the mason a laborer is paired with still works on its part (native LaborerPartnerIsWorking, pyramid case; a
+ * laborer reaches this wait only on a pyramid, every other kind goes idle as in the native default). A pyramid whose claim is
+ * not active takes the next waiting mason; with none the laborer goes idle when the part has no blocks left (the native test
+ * reads the part record, as in the C source).
+ * @param {Object} state city state with buildings, walkers and grids
+ * @param {Object} walker laborer walker record
+ * @returns {boolean} true while the partner works
+ */
+function partnerIsWorking(state, walker) {
+  const masonId = walker.leadingWalkerId;
+  if (!masonId) {
+    walker.actionState = LaborerAction.idle;
+    return false;
+  }
+  const partId = buildingAtCell(state, state.walkers[masonId].destinationGridOffset);
+  const part = state.buildings[partId];
+  if (!part || part.buildingType !== BuildingType.Pyramid) {
+    walker.actionState = LaborerAction.idle;
+    return false;
+  }
+  if (pyramidWorkerClaimActive(state, partId)) return true;
+  const newMason = findWaitingMason(state, partId, true);
+  if (newMason !== 0) {
+    walker.leadingWalkerId = newMason;
+    state.walkers[newMason].leadingWalkerId = walker.id;
+    return true;
+  }
+  if (part.monumentRemainingBlocks === 0) walker.actionState = LaborerAction.idle;
+  return false;
+}
+
+/**
+ * Tells whether no waiting mason's laborer of the pyramid is about as far from the pyramid as this laborer (native
+ * MonumentWorkerRouteHasGap): with no route slot it is true at once. The web routes keep no slot (slotLinkId) and no stored
+ * route length, so the slot test ends the check here.
+ * @param {Object} state city state with buildings and walkers
+ * @param {Object} walker laborer walker record
+ * @returns {boolean} true when the laborer may start hauling
+ */
+function routeHasGap(state, walker) {
+  if ((walker.slotLinkId ?? 0) <= 0) return true;
+  const buildingId = buildingAtCell(state, walker.destinationGridOffset);
+  const buildings = state.buildings;
+  if (buildingId === 0 || buildings[buildingId].buildingType !== BuildingType.Pyramid) return true;
+  const remaining = walker.routeLength - walker.routeProgress;
+  const root = buildingId - buildings[buildingId].subtype;
+  const count = pyramidPartCount(state.pyramidStyle ?? 0, buildings[root].pyramidSizeVariant);
+  for (let partId = root; partId < root + count; partId += 1) {
+    const mason = state.walkers[buildings[partId].pyramidWorkerId];
+    const waiting = mason && ((mason.type === WorkerType.stoneMason && mason.actionState === StonemasonAction.waiting)
+      || (mason.type === WorkerType.bricklayer && mason.actionState === BricklayerAction.waiting));
+    if (!waiting || !mason.leadingWalkerId) continue;
+    const other = state.walkers[mason.leadingWalkerId];
+    if (other.type !== LABORER_TYPE || other.actionState !== LaborerAction.haulingToPyramid || (other.slotLinkId ?? 0) <= 0) continue;
+    if (Math.abs((other.routeLength - other.routeProgress) - remaining) < ROUTE_GAP_STEPS) return false;
+  }
+  return true;
+}
+
+/**
+ * Team wait of a pyramid laborer (native WaitForTeam): nothing happens until the partner mason works; a laborer with no route
+ * slot counts the wait and gives up after the limit; the haul starts once the route has a gap.
+ * @param {Object} state city state with walkers and grids
+ * @param {Object} walker laborer walker record
+ * @param {Object} hooks state.laborerHooks (or an empty object)
+ * @returns {void}
+ */
+function waitForTeam(state, walker, hooks) {
+  if (!partnerIsWorking(state, walker)) return;
+  if ((walker.slotLinkId ?? 0) <= 0) {
+    walker.waitTicks = ((walker.waitTicks + 1) << 16) >> 16;
+    if (walker.waitTicks % TEAM_WAIT_STEP === 0 && walker.waitTicks >= TEAM_WAIT_LIMIT) {
+      walker.actionState = LaborerAction.idle;
+    }
+  }
+  if (!routeHasGap(state, walker)) return;
+  walker.actionState = LaborerAction.haulingToPyramid;
+  haulToPyramid(state, walker, hooks);
+}
+
+/**
+ * Haul of a pyramid laborer (native HaulToPyramid): on arrival at a pyramid that lays blocks the laborer waits for its mason
+ * and pairs; a lost laborer dies, a blocked one drops its route. A pyramid in its levelling phase is not native-ported
+ * (LaborerRetarget and the level wait are missing), so such a laborer keeps the earlier site delivery.
+ * @param {Object} state city state with buildings, walkers and grids
+ * @param {Object} walker laborer walker record
+ * @param {Object} hooks state.laborerHooks (or an empty object)
+ * @returns {void}
+ */
+function haulToPyramid(state, walker, hooks) {
+  walker.isGhost = 0;
+  walker.terrainUsage = SITE_TERRAIN_USAGE;
+  const direction = state.grids?.terrain && state.grids?.buildingIds && walker.leadingWalkerId !== undefined
+    && buildingAtCell(state, walker.destinationGridOffset) !== 0 ? moveToDestination(state, walker) : moveAlongRoute(state, walker);
   if (direction === WalkerDirection.arrived) {
-    releasePyramidPart(state, walker);
+    const tile = buildingAtCell(state, walker.destinationGridOffset);
+    const part = state.buildings[tile];
+    if (tile !== 0 && part.buildingType === BuildingType.Pyramid && part.pyramidWorkPhase <= 1) {
+      walker.actionState = LaborerAction.waitingForMason;
+      laborerPairWithMason(state, walker);
+      resetMonumentTravel(state, walker);
+    } else if (tile !== 0 && part.buildingType === BuildingType.Pyramid) {
+      handBlockToSite(state, walker, hooks);
+    } else {
+      walker.actionState = LaborerAction.idle;
+    }
+  } else if (direction === WalkerDirection.lost) {
+    walker.state = WalkerState.Dead;
+  } else if (direction === WalkerDirection.reroute) {
+    hooks.detachSlot?.(state, walker);
+  }
+}
+
+/**
+ * Wait of a laborer at the pyramid for a mason (native WaitForMason): the pairing is kept while the partner's part is
+ * claimed, otherwise the next waiting mason is taken; with none the laborer waits as long as blocks remain on the part the
+ * travel names (as in the C source) and goes idle when none do. Then it walks the ramp.
+ * @param {Object} state city state with buildings, walkers and grids
+ * @param {Object} walker laborer walker record
+ * @returns {void}
+ */
+function waitForMason(state, walker) {
+  walker.isGhost = 0;
+  const lead = walker.leadingWalkerId ? state.walkers[walker.leadingWalkerId] : null;
+  const tile = lead ? buildingAtCell(state, lead.destinationGridOffset) : 0;
+  if (!(tile !== 0 && pyramidWorkerClaimActive(state, tile))) {
+    const level = walker.monumentToBuilding;
+    const mason = findWaitingMason(state, level, true);
+    if (mason !== 0) {
+      walker.leadingWalkerId = mason;
+      state.walkers[mason].leadingWalkerId = walker.id;
+    } else {
+      if (state.buildings[level].monumentRemainingBlocks !== 0) return;
+      walker.actionState = LaborerAction.idle;
+      walker.monumentWalkMode = 0;
+    }
+  }
+  walkOnPyramidRamp(state, walker, RAMP_MODE, LaborerAction.idle, LaborerAction.onPyramidRamp);
+  if (walker.actionState === LaborerAction.idle) walker.monumentWalkMode = 0;
+}
+
+/**
+ * Boards the pyramid (native BoardPyramid): the laborer starts its walk over the part its mason stands on.
+ * @param {Object} state city state with buildings, walkers and grids
+ * @param {Object} walker laborer walker record
+ * @returns {void}
+ */
+function boardPyramid(state, walker) {
+  walker.isGhost = 0;
+  const tile = buildingAtCell(state, state.walkers[walker.leadingWalkerId].gridOffset);
+  if (state.buildings[tile]?.buildingType === BuildingType.Pyramid) {
+    beginMonumentTravel(state, walker, tile, walker.monumentToPosition, false);
+    walker.actionState = LaborerAction.travellingOnPyramid;
+  } else {
+    walker.actionState = LaborerAction.idle;
+    walker.monumentWalkMode = 0;
+  }
+}
+
+/**
+ * Walks the load to the mason (native TravelOnPyramid): on arrival a waiting mason or bricklayer starts to work on the block
+ * and the laborer rests; a blocked laborer drops its route and a lost one goes idle.
+ * @param {Object} state city state with buildings, walkers and grids
+ * @param {Object} walker laborer walker record
+ * @param {Object} hooks state.laborerHooks (or an empty object)
+ * @returns {void}
+ */
+function travelOnPyramid(state, walker, hooks) {
+  walker.isGhost = 0;
+  if (advanceMonumentTravel(state, walker, 1)) {
+    const partner = walker.leadingWalkerId;
+    const mason = state.walkers[partner];
+    if (mason.type === WorkerType.stoneMason && mason.actionState === StonemasonAction.waiting) {
+      mason.actionState = StonemasonAction.working;
+      mason.waitTicks = 0;
+      laborerDeliverBlock(state, walker);
+    } else if (mason.type === WorkerType.bricklayer && mason.actionState === BricklayerAction.waiting) {
+      mason.actionState = BricklayerAction.working;
+      mason.waitTicks = 0;
+      laborerDeliverBlock(state, walker);
+    }
     walker.actionState = LaborerAction.resting;
     walker.waitTicks = 0;
-  } else if (direction === WalkerDirection.reroute || direction === WalkerDirection.lost) {
-    releasePyramidPart(state, walker);
-    walker.actionState = LaborerAction.idle;
+    return;
+  }
+  if (walker.direction === WalkerDirection.reroute) hooks.detachSlot?.(state, walker);
+  else if (walker.direction === WalkerDirection.lost) walker.actionState = LaborerAction.idle;
+}
+
+/**
+ * Pyramid step hook: the mason wait, the boarding and the walk on the pyramid. The level crossing and the level wait of the
+ * levelling phase are not ported and go idle.
+ * @param {Object} state city state with buildings, walkers and grids
+ * @param {Object} walker laborer walker record
+ * @returns {void}
+ */
+function pyramidStep(state, walker) {
+  switch (walker.actionState) {
+    case LaborerAction.waitingForMason: waitForMason(state, walker); break;
+    case LaborerAction.onPyramidRamp: boardPyramid(state, walker); break;
+    case LaborerAction.travellingOnPyramid: travelOnPyramid(state, walker, state.laborerHooks ?? {}); break;
+    default: walker.actionState = LaborerAction.idle; break;
   }
 }
 
 /**
- * Pyramid hooks of a laborer (state.laborerHooks overrides them): the ramp find-work and the ramp step. Other hooks
- * keep their defaults in runAction.
- * @type {Readonly<{findWork: Function, pyramidStep: Function, releaseSite: Function}>}
+ * Pyramid hooks of a laborer (state.laborerHooks overrides them): the ramp step and the team wait. The find-work scan of the
+ * pyramid is part of findLaborerWork.
+ * @type {Readonly<{pyramidStep: Function, teamStep: Function}>}
  */
 export const pyramidLaborerHooks = Object.freeze({
-  findWork: findPyramidRampWork,
-  pyramidStep: pyramidRampStep,
-  releaseSite: releasePyramidPart,
+  pyramidStep,
+  teamStep: waitForTeam,
 });
 
 /**
@@ -793,23 +1126,20 @@ function deliverLoadToTomb(state, walker) {
 /**
  * Withdraws one tomb load at the yard a fetching laborer reached (native AtStorage with WithdrawLoad). A full load is
  * carried on to the tomb; a short or missing load goes back to the yard and the laborer gives up and goes idle. A
- * laborer that is not on a tomb fetch keeps the default: idle.
+ * laborer that is not on a tomb fetch takes a pyramid load instead (takePyramidLoad).
  * @param {Object} state city state with buildings and storages
  * @param {Object} walker laborer walker record; entertainmentBuildingId names the yard, targetBuildingId the tomb
  * @returns {void}
  */
 function withdrawTombLoad(state, walker) {
   if (!walker.tombFetch) {
-    walker.actionState = LaborerAction.idle;
+    takePyramidLoad(state, walker);
     return;
   }
-  const taken = removeStorageLoad(state, walker.entertainmentBuildingId, ResourceId.Lamps, TOMB_LOAD_AMOUNT);
+  const taken = TOMB_LOAD_AMOUNT
+    - storageWithdraw(state, walker.entertainmentBuildingId, ResourceId.Lamps, TOMB_LOAD_AMOUNT);
   if (taken !== TOMB_LOAD_AMOUNT) {
-    if (taken > 0) {
-      const yard = state.buildings[walker.entertainmentBuildingId];
-      yard.resourceId = ResourceId.Lamps;
-      yard.storedAmount = (yard.storedAmount ?? 0) + taken;
-    }
+    if (taken > 0) storageDeliver(state, walker.entertainmentBuildingId, ResourceId.Lamps, taken);
     walker.carriedAmount = 0;
     walker.resourceId = 0;
     walker.tombFetch = false;

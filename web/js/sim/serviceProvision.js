@@ -3,8 +3,10 @@
  * two tiles of its position (native population/ServiceProvision.c ServiceScan and the Stamp effect) with the freshness
  * value that the daily culture decay then counts down. Original owners: game/walker/ServiceDispatchLive.c
  * (WalkerDispatchServiceLive chooses the house effect per walker type) and game/population/ServiceProvision.c.
- * The bazaar, the crime and the disease effects of ServiceProvision.c are not ported here.
+ * The market effect (the bazaar trader hands food and goods to the houses it passes, HouseMarketSupply) is in
+ * bazaarStock.js. The crime and the disease effects of ServiceProvision.c are not ported here.
  */
+import { houseMarketSupply } from "./bazaarStock.js";
 
 /** Row stride of the tile grids (native 228-wide map grid). */
 const GRID_STRIDE = 228;
@@ -25,6 +27,7 @@ const GOD_COUNT = 5;
 /** Walker type ids of the house-visiting service walkers (walker/WalkerTypeIds.h). */
 export const ServiceWalkerType = Object.freeze({
   taxCollector: 7,
+  marketTrader: 26,
   juggler: 15,
   musician: 16,
   dancer: 17,
@@ -109,6 +112,9 @@ export function serviceScan(state, x, y, apply) {
 function houseStampOf(state, walker) {
   if (walker.type === ServiceWalkerType.taxCollector) {
     return (house) => { house.taxCollectorService = TAX_SERVICE_STAMP; };
+  }
+  if (walker.type === ServiceWalkerType.marketTrader) {
+    return (house) => { houseMarketSupply(state, house.id, walker.buildingId); };
   }
   if (walker.type === ServiceWalkerType.priest) {
     const kind = state.buildings[walker.buildingId]?.buildingType ?? 0;

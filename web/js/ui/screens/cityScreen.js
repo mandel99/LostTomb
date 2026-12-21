@@ -12,6 +12,7 @@ import { createCityState } from "../../sim/cityState.js";
 import { advanceTick } from "../../sim/simulationTick.js";
 import { canPlace, clearLandArea, constructionTiles, placeBuilding, placeRoadLine, placeRoadTiles } from "../../sim/construction.js";
 import { backupConstruction } from "../../sim/undoArming.js";
+import { canUndo, sidebarUndo } from "../../sim/undoRestore.js";
 import { committedAnchors, dragPreview } from "../../sim/constructionDrag.js";
 import { canalImageBases } from "../../sim/canalRouting.js";
 import { placeWaterBridge } from "../../sim/waterBridges.js";
@@ -20,15 +21,16 @@ import { loadGhostMask, drawGhost, drawGhostCost } from "../../render/constructi
 import { pyramidFootprintTiles, pyramidSpecOf } from "../../sim/pyramidPlacement.js";
 import { monumentLiftAt } from "../../render/monumentStages.js";
 import { drawMonumentStages } from "../../render/monumentDraw.js";
-import { drawWalkers } from "../../render/walkerLayer.js";
+import { drawTileWalkers, drawWalkers } from "../../render/walkerLayer.js";
 import { buildingImage } from "../../sim/buildingImages.js";
 import { groundImage } from "../../sim/groundImages.js";
 import { refreshRotatedImages, refreshSurfaceImages } from "../../sim/rotationImages.js";
-import { buildFloodLists } from "../../sim/floodBuild.js";
+import { rebuildMapImages } from "../../sim/savedGameImages.js";
 import { attachHostConfig } from "../../sim/hostConfig.js";
 import { groupRuntimeId } from "../../sim/buildingImages.js";
 import { handleOutcome } from "../outcomeFlow.js";
 import { isTickDue } from "../../sim/speed.js";
+import { createAnimationSource } from "../../render/animationSource.js";
 import { parseScenarioFile, parseSaveGame, scenarioInfo, serializeSaveGame } from "../../assets/saveFile.js";
 import { parseMissionPak } from "../../assets/missionPak.js";
 import {
@@ -42,7 +44,7 @@ import { openMessageList } from "../messages/messageList.js";
 import { openMessage } from "../messages/messageDialog.js";
 import { loadMessageQueue, processQueue } from "../../sim/cityMessages.js";
 import { milestonesFromSave } from "../../sim/migration.js";
-import { drawOverlay, overlayTileImage, OVERLAYS } from "../../render/overlays.js";
+import { drawOverlay, overlayDrawsAllTiles, overlayTileImage, OVERLAYS } from "../../render/overlays.js";
 import { openOverlayMenu } from "../city/overlayMenu.js";
 import { saveSettings } from "../../core/settings.js";
 import { buildCityChrome } from "../city/cityChrome.js";
@@ -295,7 +297,7 @@ export const cityScreen = {
     attachHostConfig(state, {
       parsed, info, models: context.models,
       groupBase: (group) => groupRuntimeId(context, group),
-      reasonTable: context.reasonTable,
+      reasonTable: context.reasonTable, tradeRecommendations: context.tradeRecommendations,
     });
     context.state = state;
     const controller = new AbortController();
@@ -368,6 +370,10 @@ export const cityScreen = {
             ? (spec ? pyramidFootprintTiles(tile.x, tile.y, spec) : [])
             : constructionTiles(construction.type, tile.x, tile.y),
           valid: canPlace(grids, construction.type, tile.x, tile.y, state, buildMenu.models).ok,
+          // CityBuildingGhost draws a valid ordinary building as its picture, except the house levels (masks per tile).
+          image: construction.type > BuildingType.HouseCrudeHut && construction.type < BuildingType.Bandstand
+            ? 0 : buildingImage(context, construction.type, { orientation: this.map.orientation }),
+          anchor: tile,
         };
         this.redraw();
       },
@@ -475,11 +481,17 @@ export const cityScreen = {
         case "overlay": return void openOverlayMenu(context, document.activeElement, this.overlay).then((overlay) => {
           if (overlay === null || overlay === undefined) return;
           this.overlay = overlay;
+          this.chrome.setOverlayCaption(overlay);
+          this.map.overlayAllTiles = overlayDrawsAllTiles(overlay);
           this.map.overlayTile = overlay === OVERLAYS.None ? null : (renderer, index) => overlayTileImage(renderer, state, overlay, index);
           this.redraw();
         });
         case "rotate": return rotateCityView(this.map, parameter, () => this.redraw(), () => refreshRotatedImages(context, state, this.map, this.map.orientation));
         case "empire": return void openEmpire(context, { state, info, parsed });
+        case "undo":
+          // Native CitySidebarUndo: the last road, wall or bridge comes back and the view redraws.
+          if (sidebarUndo(state)) { this.chrome.update(); this.redraw(); }
+          return undefined;
         case "messages": return void openMessageList(context, state);
         case "advisors": return void openAdvisors(context, { state, info, parsed }, this.advisor ?? Advisor.Labor);
         case "restart": return context.screens.show("city", params);
@@ -510,6 +522,7 @@ export const cityScreen = {
       population: () => state.city?.population ?? 0,
       date: () => ({ month: state.month, year: state.year }),
       messages: () => state.cityMessages.records.filter((record) => record.type).length,
+      canUndo: () => canUndo(state),
       hint: () => cityHintEntry(state, info, buildMenu.missionId, parsed.sections.tutorialFlags?.data),
     });
 
@@ -520,11 +533,16 @@ export const cityScreen = {
     // The walkers move on the map grids that the renderer holds.
     state.grids = this.map;
     // Native MapLoadResetLive: the flood lists of the map, then the surface images (MapRefreshAllTiles).
-    buildFloodLists(state);
-    refreshSurfaceImages(context, state, this.map, this.map.orientation);
+    // The walker grid of the save blocks the empty-ground squares (native MapEmptyRectangleFits reads walkerIds).
+    const loadedWalkers = parsed.sections.walkerIds?.data;
+    if (loadedWalkers) this.map.loadWalkerIds = new Int16Array(loadedWalkers.buffer.slice(loadedWalkers.byteOffset, loadedWalkers.byteOffset + loadedWalkers.byteLength));
+    // Native SavedGameInitialize: clear the images, rebuild them with no flood lists, then build the flood lists.
+    rebuildMapImages(context, state, this.map, this.map.orientation);
     // Later collapses and flood-list builds refresh the surface images through the simulation (fire.js, floodBuild.js).
     state.surfaceRefresh = (s) => refreshSurfaceImages(context, s, this.map, this.map.orientation);
     // Pyramid parts still under construction are drawn raised (monumentStages.js).
+    // Building animations follow the native gating by workers, stock and shows (buildingAnimationOffset.js).
+    this.map.animationSource = createAnimationSource(state);
     this.map.monumentLift = (renderer, index) => monumentLiftAt(state, renderer.buildingIds, index);
     this.map.monumentDraw = (renderer, index, x, y) => {
       const id = renderer.buildingIds?.[index] ?? 0;
@@ -538,9 +556,18 @@ export const cityScreen = {
     this.redraw = startMapView(canvas, this.map, this.minimap, controller.signal, construction);
     // "Go to site of event" in a message dialog centres the view on the event tile.
     context.goToTile = (tile) => { this.map.setCamera(tile.x, tile.y); this.redraw(); };
+    // The row passes of the renderer draw the walkers in the native order (bases, walkers, animations, walkers); an
+    // overlay keeps the walkers after its picture, and any walker off the tile chain is drawn by the final pass.
+    const drawnWalkers = new Set();
+    const walkerBases = new Map();
+    this.map.tileWalkers = (ctx, renderer, tile) => {
+      if (this.overlay === OVERLAYS.None) drawTileWalkers(ctx, renderer, state, tile, walkerBases, drawnWalkers);
+    };
     this.map.walkerPass = (ctx, renderer) => {
       if (this.overlay !== OVERLAYS.None) drawOverlay(ctx, renderer, state, this.overlay, { houseModels: state.houseModels });
-      drawWalkers(ctx, renderer, state);
+      drawWalkers(ctx, renderer, state, drawnWalkers);
+      drawnWalkers.clear();
+      walkerBases.clear();
       drawGhost(ctx, renderer, construction.ghost);
       drawGhostCost(ctx, renderer, construction.ghost);
     };

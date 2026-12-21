@@ -546,6 +546,8 @@ export function placeRoadTiles(grids, state, route, models, context = null) {
   const cost = laid * unit;
   state.city.treasury -= cost;
   state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
+  // Native GameUndoFinishBuild after the commit: the road can be undone for 500 ticks.
+  if (laid > 0) finishConstruction(state, cost);
   return { laid, skipped, cost };
 }
 

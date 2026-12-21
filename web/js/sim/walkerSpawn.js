@@ -13,7 +13,7 @@
  * recruiter. The tax collector, storage, shipwright and guild spawns live in storageWalkerSpawn.js, cityPhasesB.js and
  * industry.js; the work camp laborers are in workCamp.js. The labor seeker of a building with few houses covered (native
  * WorkCampSpawnFloodplainWalker, walker type 5) is spawnFloodplainWalker, called from roadAccessChecked. The ferry boat spawn is in ferry.js.
- * No owner exists yet for the market (its goods search, supply and buyers need the bazaar stock fields, not in the city state),
+ * The market (bazaar) spawn is spawnMarket of bazaar.js; no owner exists yet for the
  * dock (the Docker slots), wharf, fishing wharf gold carrier, native hut and meeting place, native crops, fort and academy spawns of WalkerGenerationLive.c. The missionary of the mission post is spawnMissionary
  * (population and road access; the native spawn gate of the natives is not ported). The labor seeker is not spawned here: the native creates it from the house service visit
  * (game/population/ServiceProvision.c, HouseServiceLaborSeeker). The road access is the native ring search
@@ -25,6 +25,9 @@ import { scaleValueToPercent } from "./percentage.js";
 import { isRoadTile, registerWalkerUpdate, serviceRoamTick } from "./walkers.js";
 import { spawnFromRecruiter, recruiterRoadAccess } from "./military/recruiterSpawn.js";
 import { isFloodplainFarm } from "./farmTypes.js";
+import { spawnMarket } from "./bazaar.js";
+import { attachToTile } from "./tileChain.js";
+import { spawnDockPushers } from "./walkerTypes/dockPushers.js";
 
 /** Width of the city grid in cells (game/map: 228 cells per row). */
 const GRID_SIZE = 228;
@@ -269,6 +272,7 @@ export function createWalkerRecord(state, fields) {
       maxRoamLength: fields.maxRoamLength,
     });
     state.walkers[id] = record;
+    if (state.grids?.tileChain) attachToTile(state.grids.tileChain, record);
     return id;
   }
   return 0;
@@ -655,6 +659,8 @@ export const SPECIAL_SPAWNS = Object.freeze({
   [BuildingType.WaterSupply]: (state, building) => spawnWaterCarrier(state, building),
   [BuildingType.MissionPost]: (state, building) => spawnMissionary(state, building),
   [BuildingType.Recruiter]: (state, building) => spawnFromRecruiter(state, building.id),
+  [BuildingType.Dock]: (state, building) => spawnDockPushers(state, building),
+  [BuildingType.DockUp]: (state, building) => spawnDockPushers(state, building),
 });
 
 /**
@@ -666,9 +672,15 @@ export const SPECIAL_SPAWNS = Object.freeze({
 export function spawnWalkers(state) {
   if (!state?.buildings || !state.walkers || !state.grids?.terrain) return 0;
   const before = state.walkers.filter((walker) => walker && walker.state !== WalkerState.Unused).length;
+  let marketSerial = 0;
   for (let id = 1; id < state.buildings.length; id += 1) {
     const building = state.buildings[id];
     if (!building || building.state !== BuildingState.InUse) continue;
+    if (building.buildingType === BuildingType.Bazaar || building.buildingType === BuildingType.BazaarUp) {
+      marketSerial += 1;
+      spawnMarket(state, building, marketSerial);
+      continue;
+    }
     const spec = GENERIC_SERVICE_SPAWNS.get(building.buildingType);
     if (spec) runGenericService(state, building, spec);
     const special = SPECIAL_SPAWNS[building.buildingType];

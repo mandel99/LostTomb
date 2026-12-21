@@ -240,6 +240,7 @@ export function houseMarketSupply(state, houseId, marketId) {
   if (!house?.houseSize) return 0;
   const population = house.housePopulation;
   if (population <= 0) return 0;
+  if (!state.buildings[marketId]) return 0;
   const bazaar = ensureBazaarRecord(state.buildings[marketId]);
   let level = house.subtype;
   if (level < HOUSE_LEVEL_LAST_BASE) level += 1;

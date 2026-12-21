@@ -1,28 +1,33 @@
 /**
- * Dock pushers: the dock worker that carries the goods of a trade ship between the dock and the storage yards. A
- * pusher is spawned when a trade ship docks; it unloads the ship's import into a yard, or loads an export from a yard
- * and brings it to the ship, then returns to the dock. The yard trade is the storage trade of the trade hooks
- * (state.tradeHooks, see trade.js): tradeImport and tradeExport move one load, recordSold and recordBought count it.
- * WALKER_UPDATES maps the walker type id to its update.
+ * Dock pushers: the dock workers that carry the goods of a trade ship between the dock and the storage yards. A dock
+ * keeps up to three pushers by its workers (spawnDockPushers). An idle pusher asks the docked ship for work: first an
+ * import (a yard that takes a load of the goods the player imports, importDestination), else an export (a yard that holds
+ * a load the ship's city buys, exportDestination). The import is unloaded at the yard (shipBuyIntoYard) and the export
+ * is loaded there (shipSellFromYard) and walked to the ship; the pusher then returns to the dock. The pushers of a dock
+ * take turns at the dock tile through the dock's farmProgress slot while they wait. WALKER_UPDATES maps the walker type
+ * id to its update; the yard trade is in tradeYards.js.
  *
  * Original owners: game/walker/TraderLive.c (WalkerDockPusherActionLive, PusherUnloadAtYard, PusherLoadAtYard,
- * PusherWaitUnload, PusherWaitLoad, PusherTargetCheck), game/platform/WindowsSimulation.c (DockImportDestination,
- * DockExportDestination, DockBuyIntoYard, DockSellFromYard), game/walker/WalkerActionIds.h (DockerAction).
- * Not ported (the web keeps one pusher per dock and one trade resource per ship, which differs from the native): the
- * farmProgress slot that orders up to three pushers (dock.dockWalkerIds, spawned by WalkerGenerationLive DockSlots by the
- * dock's workers), the destination choice of FishingTradeSelectDestination and FishingSelectDestination (a docked ship
- * with loads held, tradeLoadsHeld below 12 for an export; the yard from the native import and export yard searches, with
- * the player's import and export resource cursors), PusherWaitUnload and PusherWaitLoad, and the yard trade of
- * ShipBuyIntoYard and ShipSellFromYard with the ship's load counters.
- * The walk timings (10, 20, 80 and 120 ticks) are the native values.
+ * PusherWaitUnload, PusherWaitLoad, PusherTargetCheck, PusherReturn), game/walker/FishingTradeLive.c
+ * (FishingTradeSelectDestination, the import destination), game/walker/FishingLive.c (FishingSelectDestination, the
+ * export destination), game/building/WalkerGenerationLive.c (DockSlots) and game/walker/WalkerActionIds.h (DockerAction).
+ *
+ * Not ported: the cart image of a loaded pusher (the renderer draws it), the ferry states of the pusher
+ * (WaitingForFerry, OnFerry), the fighting and dying states (other systems drive them; a pusher in them is left alone),
+ * the route end that detaches a walker from a ferry slot, and the native use of walker slot 0 when a pusher unloads or
+ * loads after its ship has gone (the web does nothing then).
  */
 import { WalkerState, BuildingState } from "../cityState.js";
 import { BuildingType } from "../buildMenu.js";
-import { createWalkerRecord } from "../walkerSpawn.js";
-import { WalkerDirection } from "../walkers.js";
+import { createWalkerRecord, roadAccessChecked, laborShare } from "../walkerSpawn.js";
+import { WalkerDirection, isRoadTile } from "../walkers.js";
 import { mapTileGridIndex } from "../../render/cityGeometry.js";
 import { routeStep, setDead } from "./common.js";
-import { TradeShipAction } from "./tradeShips.js";
+import { TradeShipAction, TRADE_SHIP_TYPE } from "./tradeShips.js";
+import { traderRecordOf } from "../traderRecords.js";
+import {
+  SHIP_LOAD_LIMIT, exportYardSearch, importYardSearch, shipBuyIntoYard, shipSellFromYard,
+} from "../tradeYards.js";
 
 /** Walker type id of the dock pusher (game/walker/WalkerTypeIds.h Docker). */
 export const DOCK_PUSHER_TYPE = 38;
@@ -40,21 +45,40 @@ export const DockerAction = Object.freeze({
   loadingAtYard: 16,
 });
 
+/** Walker motion states that other systems drive (WalkerMotionIds.h dying and fighting). */
+const DYING = 4;
+const FIGHTING = 5;
+
 /** Image group of the dock worker (TraderLive.c DockGroup 165, ported in walkerImages.js). */
 export const DOCK_PUSHER_IMAGE_GROUP = 165;
 /** Animation frames of the pusher (TraderLive.c: the frame wraps at 12). */
 const PUSHER_FRAMES = 12;
-/** Ticks the pusher waits at the dock before it unloads or loads (WaitingToUnload 80, WaitingToLoad 20). */
+/** Ticks the pusher waits at the dock before it unloads (80) and loads (20, with the 80 tick slot wait of the load). */
 const UNLOAD_WAIT_TICKS = 80;
 const LOAD_WAIT_TICKS = 20;
-/** Ticks the pusher works at a yard before the trade (native 10). */
+const LOAD_SLOT_TICKS = 80;
+/** Ticks the pusher works at a yard before the trade (native: more than 10). */
 const YARD_WORK_TICKS = 10;
 /** Ticks the dock stays busy while a pusher waits at it (native dockBusyTicks 120). */
 const DOCK_BUSY_TICKS = 120;
+/** Pusher slots of a dock (native dockWalkerIds). */
+const DOCK_SLOTS = 3;
+/** Laborer share at which a dock keeps one, two and three pushers (WalkerGenerationLive.c DockSlots). */
+const SHARE_TWO_PUSHERS = 50;
+const SHARE_THREE_PUSHERS = 75;
+/** Houses covered limit of the dock's road access check (native HasRoadAccess limit 50). */
+const ROAD_ACCESS_LIMIT = 50;
+/** Facing of a new pusher (native Spawn direction 4). */
+const SPAWN_DIRECTION = 4;
+/** Imports a ship's trader record may count before the ship takes no more (native secondTraderId 12). */
+const SHIP_IMPORT_RECORD_LIMIT = 12;
+/** Goods balance a ship loses at each import destination (native 4). */
+const IMPORT_BALANCE_STEP = 4;
+/** Problem flag of a building no house is served by (WalkerGenerationLive.c Warning). */
+const PROBLEM_NO_COVERAGE = 2;
 
 /**
- * Tells whether a building is a dock (native Dock, DockUpgraded and DockRiver are not all in the building table; the
- * ported dock types are Dock and DockUp).
+ * Tells whether a building is a dock (the ported dock types are Dock and DockUp).
  * @param {{buildingType: number}} building building record
  * @returns {boolean} true for a dock
  */
@@ -63,8 +87,16 @@ function isDock(building) {
 }
 
 /**
- * Sends a pusher to a tile and sets its route (native PusherReturn and the destination setters).
- * @param {Object} state city state with the grids for routing
+ * Tells whether a building is a storage yard (native StorageYard and StorageYardUp).
+ * @param {{buildingType: number}} building building record
+ * @returns {boolean} true for a yard
+ */
+function isYardType(building) {
+  return building.buildingType === BuildingType.StorageYard || building.buildingType === BuildingType.StorageYardUp;
+}
+
+/**
+ * Sets the route of a pusher to a tile.
  * @param {Object} walker pusher walker record
  * @param {number} x destination column
  * @param {number} y destination row
@@ -78,100 +110,213 @@ function setRoute(walker, x, y, gridStart) {
 }
 
 /**
- * Walks the pusher one tick along the road and returns the direction (native PusherMoved).
+ * Chooses the yard for the docked ship's import (native FishingTradeSelectDestination): the ship must be docked with
+ * import balance left and fewer than twelve sales on its trader record; the yard comes from the import yard search at the
+ * pusher's tile. The pusher then waits to unload with the player's import resource.
  * @param {Object} state city state
  * @param {Object} walker pusher walker record
- * @returns {number} the walker direction after the step
+ * @param {Object} dock dock building record
+ * @returns {boolean} true when the pusher has an import destination
  */
-function moveWalker(state, walker) {
-  return routeStep(state, walker);
-}
-
-/**
- * Chooses a yard for the ship's import (native DockImportDestination): the carried goods of the docked ship are
- * unloaded into the nearest yard that takes a load of them.
- * @param {Object} state city state with tradeHooks
- * @param {Object} walker pusher walker record
- * @param {Object} ship docked ship walker record
- * @returns {boolean} true when the pusher has a yard to unload into
- */
-function chooseImport(state, walker, ship) {
-  const hooks = state.tradeHooks;
-  if (!hooks || !ship || !ship.tradeResource || ship.loadedAtDock) return false;
-  const carrier = { x: walker.x, y: walker.y, tradeResource: ship.tradeResource };
-  const yard = hooks.yardSearch(state, carrier, ship.tradeCityId ?? 0, 0);
-  if (!yard || !hooks.storageCanImport(state, carrier, yard)) return false;
-  walker.resourceId = ship.tradeResource;
-  walker.tradeCityId = ship.tradeCityId ?? 0;
-  walker.destinationBuildingId = yard;
-  setRoute(walker, state.buildings[yard].x, state.buildings[yard].y, state.gridStart);
-  walker.actionState = DockerAction.waitingToUnload;
+function importDestination(state, walker, dock) {
+  const ship = dock.boatWalkerId ? state.walkers[dock.boatWalkerId] : null;
+  if (!ship || ship.actionState !== TradeShipAction.docked || (ship.shipImportBalance | 0) <= 0) return false;
+  if ((traderRecordOf(state, ship)?.soldCount ?? 0) >= SHIP_IMPORT_RECORD_LIMIT) return false;
+  const found = importYardSearch(state, walker.x, walker.y, ship.tradeCityId ?? 0, dock.distanceFromEntry ?? 0,
+    dock.roadNetworkId ?? 0);
+  if (!found) return false;
+  walker.entertainmentBuildingId = found.yard;
   walker.waitTicks = 0;
+  ship.shipImportBalance = (((ship.shipImportBalance | 0) - IMPORT_BALANCE_STEP) << 16) >> 16;
+  walker.actionState = DockerAction.waitingToUnload;
+  setRoute(walker, found.x, found.y, state.gridStart);
+  walker.resourceId = state.city.tradeImportResource;
   return true;
 }
 
 /**
- * Chooses a yard for the ship's export (native DockExportDestination): the pusher loads the nearest yard's largest
- * stock that holds a whole load.
- * @param {Object} state city state with tradeHooks
+ * Chooses the yard for the docked ship's export (native FishingSelectDestination): the ship must be docked with fewer
+ * than twelve loads held; the yard comes from the export yard search at the pusher's tile. The pusher walks to the yard
+ * with the player's export resource.
+ * @param {Object} state city state
  * @param {Object} walker pusher walker record
- * @param {Object} ship docked ship walker record
- * @returns {boolean} true when the pusher has a yard to load from
+ * @param {Object} dock dock building record
+ * @returns {boolean} true when the pusher has an export destination
  */
-function chooseExport(state, walker, ship) {
-  const hooks = state.tradeHooks;
-  if (!hooks || !ship) return false;
-  const carrier = { x: walker.x, y: walker.y, tradeResource: 0 };
-  const yard = hooks.yardSearch(state, carrier, ship.tradeCityId ?? 0, 0);
-  if (!yard || !hooks.storageCanExport(state, carrier, yard)) return false;
-  walker.tradeCityId = ship.tradeCityId ?? 0;
-  walker.destinationBuildingId = yard;
-  setRoute(walker, state.buildings[yard].x, state.buildings[yard].y, state.gridStart);
+function exportDestination(state, walker, dock) {
+  const ship = dock.boatWalkerId ? state.walkers[dock.boatWalkerId] : null;
+  if (!ship || ship.actionState !== TradeShipAction.docked || (ship.tradeLoadsHeld ?? 0) >= SHIP_LOAD_LIMIT) return false;
+  const found = exportYardSearch(state, walker.x, walker.y, ship.tradeCityId ?? 0, dock.distanceFromEntry ?? 0,
+    dock.roadNetworkId ?? 0);
+  if (!found) return false;
+  walker.entertainmentBuildingId = found.yard;
   walker.actionState = DockerAction.toExportYard;
+  walker.waitTicks = 0;
+  setRoute(walker, found.x, found.y, state.gridStart);
+  walker.resourceId = state.city.tradeExportResource;
   return true;
 }
 
 /**
- * Returns the pusher to the dock tile (native PusherReturn).
+ * Sends the pusher back to where it was created (native PusherReturn).
+ * @param {Object} state city state
+ * @param {Object} walker pusher walker record
+ * @returns {void}
+ */
+function returnToSource(state, walker) {
+  walker.actionState = DockerAction.returning;
+  walker.waitTicks = 0;
+  setRoute(walker, walker.sourceX, walker.sourceY, state.gridStart);
+}
+
+/**
+ * Walks the pusher one tick and handles the route end (native PusherMoved and the route end of each walking state): an
+ * arrival sets the arrival action, a lost route kills the pusher.
+ * @param {Object} state city state
+ * @param {Object} walker pusher walker record
+ * @param {number} arrivedAction action state on arrival
+ * @returns {void}
+ */
+function walkTo(state, walker, arrivedAction) {
+  const direction = routeStep(state, walker);
+  if (direction === WalkerDirection.arrived) walker.actionState = arrivedAction;
+  else if (direction === WalkerDirection.lost) setDead(walker);
+}
+
+/**
+ * Kills the pusher when its yard is no longer in use (native PusherTargetCheck).
+ * @param {Object} state city state
+ * @param {Object} walker pusher walker record
+ * @returns {void}
+ */
+function checkTarget(state, walker) {
+  const target = state.buildings[walker.entertainmentBuildingId];
+  if (!target || target.state !== BuildingState.InUse) setDead(walker);
+}
+
+/**
+ * Waits at the dock to unload (native PusherWaitUnload): the pusher takes the dock's turn slot (farmProgress) when it is
+ * free, works 80 ticks with the dock busy and then walks to the import yard. A pusher that does not hold the slot frees
+ * it when no other pusher of the dock is waiting on it.
+ * @param {Object} state city state
  * @param {Object} walker pusher walker record
  * @param {Object} dock dock building record
  * @returns {void}
  */
-function returnToDock(state, walker, dock) {
-  walker.actionState = DockerAction.returning;
-  walker.waitTicks = 0;
-  setRoute(walker, dock.x, dock.y, state.gridStart);
+function waitUnload(state, walker, dock) {
+  walker.cartImageId = 0;
+  walker.animationFrame = 0;
+  if ((dock.farmProgress | 0) <= 0) {
+    dock.farmProgress = walker.id;
+    walker.waitTicks = 0;
+  }
+  if (dock.farmProgress === walker.id) {
+    walker.waitTicks += 1;
+    dock.dockBusyTicks = DOCK_BUSY_TICKS;
+    if (walker.waitTicks < UNLOAD_WAIT_TICKS) return;
+    walker.actionState = DockerAction.toImportYard;
+    walker.waitTicks = 0;
+    dock.farmProgress = 0;
+    return;
+  }
+  let found = 0;
+  for (let slot = 0; slot < DOCK_SLOTS; slot += 1) {
+    const otherId = dock.dockWalkerIds?.[slot] ?? 0;
+    const other = otherId ? state.walkers[otherId] : null;
+    if (!other) continue;
+    if (other.state === WalkerState.Alive
+      && (other.actionState === DockerAction.waitingToUnload || other.actionState === DockerAction.waitingToLoad)
+      && dock.farmProgress === other.id) found = 1;
+  }
+  if (found !== 1) dock.farmProgress = 0;
 }
 
 /**
- * Handles the pusher's walk to a target: arrival switches to the given action, a lost route kills the pusher, and a
- * destination that is no longer in use kills it too (native PusherTargetCheck).
- * @param {Object} state city state
+ * Waits at the dock after bringing an export (native PusherWaitLoad): the pusher takes the dock's turn slot, works with
+ * the dock busy and goes idle after 80 ticks while it holds the slot; the wait also ends after 20 ticks of its own count.
  * @param {Object} walker pusher walker record
- * @param {number} arrivedAction action state on arrival
- * @param {boolean} checkTarget whether the destination building must be in use
+ * @param {Object} dock dock building record
  * @returns {void}
  */
-function walkTo(state, walker, arrivedAction, checkTarget) {
-  const direction = moveWalker(state, walker);
-  if (direction === WalkerDirection.arrived) {
-    walker.actionState = arrivedAction;
+function waitLoad(walker, dock) {
+  if ((dock.farmProgress | 0) <= 0) {
+    dock.farmProgress = walker.id;
     walker.waitTicks = 0;
-  } else if (direction === WalkerDirection.lost) {
-    setDead(walker);
-    return;
   }
-  const target = state.buildings[walker.destinationBuildingId];
-  if (checkTarget && (!target || target.state !== BuildingState.InUse)) setDead(walker);
+  if (dock.farmProgress === walker.id) {
+    dock.dockBusyTicks = DOCK_BUSY_TICKS;
+    walker.waitTicks += 1;
+    if (walker.waitTicks >= LOAD_SLOT_TICKS) {
+      walker.actionState = DockerAction.idle;
+      walker.waitTicks = 0;
+      dock.farmProgress = 0;
+    }
+  }
+  walker.waitTicks += 1;
+  if (walker.waitTicks >= LOAD_WAIT_TICKS) {
+    walker.actionState = DockerAction.idle;
+    walker.waitTicks = 0;
+  }
+  walker.animationFrame = 0;
+}
+
+/**
+ * Unloads the import at the yard after the work ticks (native PusherUnloadAtYard): a yard that takes the load sends the
+ * pusher back at once and the pusher looks for an export; any other yard just sends it back.
+ * @param {Object} state city state
+ * @param {Object} walker pusher walker record
+ * @param {Object} dock dock building record
+ * @returns {void}
+ */
+function unloadAtYard(state, walker, dock) {
+  walker.waitTicks += 1;
+  if (walker.waitTicks > YARD_WORK_TICKS) {
+    const ship = dock.boatWalkerId ? state.walkers[dock.boatWalkerId] : null;
+    const yard = state.buildings[walker.entertainmentBuildingId];
+    if (ship && yard && isYardType(yard)
+      && shipBuyIntoYard(state, walker.entertainmentBuildingId, walker.resourceId, ship.tradeCityId ?? 0, ship)) {
+      returnToSource(state, walker);
+      walker.resourceId = 0;
+      exportDestination(state, walker, dock);
+    } else {
+      returnToSource(state, walker);
+    }
+    walker.waitTicks = 0;
+  }
+  walker.animationFrame = 0;
+}
+
+/**
+ * Loads the export at the yard after the work ticks (native PusherLoadAtYard): a yard that gives a load sends the pusher
+ * to the ship; otherwise the pusher looks for another export yard and returns when it finds none.
+ * @param {Object} state city state
+ * @param {Object} walker pusher walker record
+ * @param {Object} dock dock building record
+ * @returns {void}
+ */
+function loadAtYard(state, walker, dock) {
+  const ship = dock.boatWalkerId ? state.walkers[dock.boatWalkerId] : null;
+  walker.waitTicks += 1;
+  if (walker.waitTicks > YARD_WORK_TICKS) {
+    returnToSource(state, walker);
+    walker.waitTicks = 0;
+    if (ship && shipSellFromYard(state, walker.entertainmentBuildingId, walker.resourceId, ship.tradeCityId ?? 0, ship)) {
+      walker.actionState = DockerAction.toShip;
+    } else {
+      exportDestination(state, walker, dock);
+    }
+  }
+  walker.animationFrame = 0;
 }
 
 /**
  * Updates one dock pusher for one tick (native WalkerDockPusherActionLive).
- * @param {Object} state city state with buildings, walkers, grids and tradeHooks
+ * @param {Object} state city state with buildings, walkers, grids, city and empire
  * @param {Object} walker pusher walker record (buildingId is its dock)
  * @returns {void}
  */
 export function updateDockPusher(state, walker) {
+  if (walker.actionState === DYING || walker.actionState === FIGHTING) return;
   walker.animationFrame = ((walker.animationFrame ?? 0) + 1) % PUSHER_FRAMES;
   walker.waitTicks ??= 0;
   walker.isGhost = 0;
@@ -182,55 +327,45 @@ export function updateDockPusher(state, walker) {
     return;
   }
   if (dock.dockBusyTicks) dock.dockBusyTicks -= 1;
-  const ship = dock.boatWalkerId ? state.walkers[dock.boatWalkerId] : null;
-  if (dock.boatWalkerId && (!ship || ship.state !== WalkerState.Alive || ship.actionState === TradeShipAction.leaving)) {
-    dock.boatWalkerId = 0;
+  if (dock.boatWalkerId) {
+    const ship = state.walkers[dock.boatWalkerId];
+    if (!ship || ship.state !== WalkerState.Alive || ship.type !== TRADE_SHIP_TYPE
+      || ship.actionState === TradeShipAction.leaving) dock.boatWalkerId = 0;
   }
   switch (walker.actionState) {
     case DockerAction.idle:
       walker.resourceId = 0;
-      if (!dock.boatWalkerId) {
-        setDead(walker);
-        break;
-      }
-      if (!chooseImport(state, walker, ship)) chooseExport(state, walker, ship);
+      if (!importDestination(state, walker, dock)) exportDestination(state, walker, dock);
+      walker.animationFrame = 0;
+      if (!isRoadTile(state.grids, walker.gridOffset)) setDead(walker);
       break;
     case DockerAction.waitingToUnload:
-      dock.dockBusyTicks = DOCK_BUSY_TICKS;
-      if (++walker.waitTicks >= UNLOAD_WAIT_TICKS) {
-        walker.actionState = DockerAction.toImportYard;
-        walker.waitTicks = 0;
-      }
+      waitUnload(state, walker, dock);
       break;
     case DockerAction.waitingToLoad:
-      dock.dockBusyTicks = DOCK_BUSY_TICKS;
-      if (++walker.waitTicks >= LOAD_WAIT_TICKS) {
-        walker.actionState = DockerAction.idle;
-        walker.waitTicks = 0;
-      }
+      waitLoad(walker, dock);
       break;
     case DockerAction.toImportYard:
-      walkTo(state, walker, DockerAction.unloadingAtYard, true);
+      walkTo(state, walker, DockerAction.unloadingAtYard);
+      checkTarget(state, walker);
       break;
     case DockerAction.toExportYard:
-      walkTo(state, walker, DockerAction.loadingAtYard, true);
+      walkTo(state, walker, DockerAction.loadingAtYard);
+      checkTarget(state, walker);
       break;
     case DockerAction.toShip:
-      walkTo(state, walker, DockerAction.waitingToLoad, false);
-      if (walker.actionState === DockerAction.waitingToLoad && ship) {
-        ship.tradeResource = walker.tradeResource;
-        ship.loadedAtDock = 1;
-        walker.tradeResource = 0;
-      }
-      break;
-    case DockerAction.returning:
-      walkTo(state, walker, DockerAction.idle, false);
+      walkTo(state, walker, DockerAction.waitingToLoad);
+      if (walker.actionState === DockerAction.waitingToLoad) walker.waitTicks = 0;
+      checkTarget(state, walker);
       break;
     case DockerAction.unloadingAtYard:
-      unloadAtYard(state, walker, dock, ship);
+      unloadAtYard(state, walker, dock);
       break;
     case DockerAction.loadingAtYard:
-      loadAtYard(state, walker, dock, ship);
+      loadAtYard(state, walker, dock);
+      break;
+    case DockerAction.returning:
+      walkTo(state, walker, DockerAction.idle);
       break;
     default:
       walker.actionState = DockerAction.idle;
@@ -239,93 +374,50 @@ export function updateDockPusher(state, walker) {
 }
 
 /**
- * Unloads the carried ship import into the yard after the work ticks (native PusherUnloadAtYard): the yard buys the
- * load, the ship's import is cleared and the pusher then chooses an export; a refused load sends it back.
- * @param {Object} state city state with tradeHooks
- * @param {Object} walker pusher walker record
- * @param {Object} dock dock building record
- * @param {Object|null} ship docked ship walker record
+ * Keeps the pushers of a dock (native DockSlots): the dock needs road access; its laborer share sets how many pushers it
+ * keeps (none below one percent, one below 50, two below 75, else three). Slots of pushers that are gone or serve another
+ * building are cleared; a surplus pusher (the last slot) is removed and a missing one is created idle on the road tile.
+ * @param {Object} state city state with buildings, walkers, grids and laborConfig
+ * @param {Object} dock dock building record (dockWalkerIds holds the three slots)
  * @returns {void}
  */
-function unloadAtYard(state, walker, dock, ship) {
-  if (++walker.waitTicks <= YARD_WORK_TICKS) return;
-  const hooks = state.tradeHooks;
-  walker.tradeResource = walker.resourceId;
-  const sold = hooks && walker.destinationBuildingId ? hooks.tradeImport(state, walker, walker.destinationBuildingId) : 0;
-  walker.waitTicks = 0;
-  if (sold && ship) {
-    ship.tradeResource = 0;
-    hooks.recordSold(state, walker, sold);
-    walker.resourceId = 0;
-    returnToDock(state, walker, dock);
-    if (!chooseExport(state, walker, ship)) returnToDock(state, walker, dock);
+export function spawnDockPushers(state, dock) {
+  if ((dock.housesCovered ?? 0) <= 0) dock.problemFlag = PROBLEM_NO_COVERAGE;
+  const road = roadAccessChecked(state, dock, ROAD_ACCESS_LIMIT);
+  if (!road) return;
+  dock.dockWalkerIds ??= new Array(DOCK_SLOTS).fill(0);
+  const share = laborShare(state, dock);
+  const want = share <= 0 ? 0 : share < SHARE_TWO_PUSHERS ? 1 : share < SHARE_THREE_PUSHERS ? 2 : DOCK_SLOTS;
+  let count = 0;
+  for (let slot = 0; slot < DOCK_SLOTS; slot += 1) {
+    const id = dock.dockWalkerIds[slot];
+    if (!id) continue;
+    const pusher = state.walkers[id];
+    if (pusher && pusher.type === DOCK_PUSHER_TYPE && pusher.buildingId === dock.id) count += 1;
+    else dock.dockWalkerIds[slot] = 0;
+  }
+  if (count > want) {
+    for (let slot = DOCK_SLOTS - 1; slot >= 0; slot -= 1) {
+      if (!dock.dockWalkerIds[slot]) continue;
+      state.walkers[dock.dockWalkerIds[slot]].state = WalkerState.Dead;
+      break;
+    }
     return;
   }
-  walker.tradeResource = 0;
-  returnToDock(state, walker, dock);
-}
-
-/**
- * Loads a load from the yard after the work ticks (native PusherLoadAtYard): the yard gives one load to the pusher,
- * which carries it to the ship; a yard with no whole load sends the pusher to another export.
- * @param {Object} state city state with tradeHooks
- * @param {Object} walker pusher walker record
- * @param {Object} dock dock building record
- * @param {Object|null} ship docked ship walker record
- * @returns {void}
- */
-function loadAtYard(state, walker, dock, ship) {
-  if (++walker.waitTicks <= YARD_WORK_TICKS) return;
-  const hooks = state.tradeHooks;
-  walker.waitTicks = 0;
-  const bought = hooks && walker.destinationBuildingId ? hooks.tradeExport(state, walker, walker.destinationBuildingId) : 0;
-  if (bought && ship) {
-    walker.tradeResource = bought;
-    walker.actionState = DockerAction.toShip;
-    setRoute(walker, dock.x, dock.y, state.gridStart);
-    hooks.recordBought(state, walker, bought);
-    return;
-  }
-  returnToDock(state, walker, dock);
-}
-
-/**
- * Spawns a dock pusher at a dock (native dock worker spawn). The pusher starts idle at the dock.
- * @param {Object} state city state with walkers and buildings
- * @param {number} dockId dock building id
- * @returns {number} the new walker id, or 0 when the walker table is full or the dock is unknown
- */
-export function spawnDockPusher(state, dockId) {
-  const dock = state.buildings?.[dockId];
-  if (!dock) return 0;
+  if (count === want) return;
   const walkerId = createWalkerRecord(state, {
-    type: DOCK_PUSHER_TYPE,
-    x: dock.x,
-    y: dock.y,
-    direction: 0,
-    owner: dock.player ?? 0,
-    maxRoamLength: 0,
+    type: DOCK_PUSHER_TYPE, x: road.x, y: road.y, direction: SPAWN_DIRECTION, owner: dock.player ?? 0, maxRoamLength: 0,
   });
-  if (walkerId === 0) return 0;
-  const walker = state.walkers[walkerId];
-  walker.actionState = DockerAction.idle;
-  walker.buildingId = dockId;
-  dock.dockPusherId = walkerId;
-  return walkerId;
-}
-
-/**
- * Returns the live pusher of a dock, spawning one when none is working there.
- * @param {Object} state city state
- * @param {number} dockId dock building id
- * @returns {number} the walker id of the dock pusher, or 0 when none could be spawned
- */
-export function ensureDockPusher(state, dockId) {
-  const dock = state.buildings?.[dockId];
-  if (!dock) return 0;
-  const current = state.walkers?.[dock.dockPusherId];
-  if (current && current.state === WalkerState.Alive && current.buildingId === dockId) return dock.dockPusherId;
-  return spawnDockPusher(state, dockId);
+  if (walkerId === 0) return;
+  const pusher = state.walkers[walkerId];
+  pusher.actionState = DockerAction.idle;
+  pusher.buildingId = dock.id;
+  for (let slot = 0; slot < DOCK_SLOTS; slot += 1) {
+    if (!dock.dockWalkerIds[slot]) {
+      dock.dockWalkerIds[slot] = walkerId;
+      break;
+    }
+  }
 }
 
 /**

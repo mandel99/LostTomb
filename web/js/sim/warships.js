@@ -9,10 +9,12 @@
  * ship draws its own groups and the swept groups where a sweep has passed (shipHooks.swept).
  * The legion boarding, landing and drowning of the transports live in shipLegion.js. A damaged ship sails to the best
  * shipyard (shipFindBestDock of shipyardQueue.js, native TransportAssignDock) and joins its queue (enqueueShip); nothing
- * serves that queue yet (BuildingQueuePop of the shipwright repair). Not ported yet, from NavalBehavior.c: the ram of
- * WarshipMoveToAttack (WarshipFindRamTarget, ram divisors and sound, dust), the separate WarshipEvade (the evade state
- * sails with WarshipSailToDestination here) and WarshipAttackShip (the attacking-ship state runs
- * moveToAttack here), and the passenger train followers of the unload. The transport ship uses the boat
+ * serves that queue in shipyardRepair.js (BuildingQueuePop of the shipwright repair). The ram of WarshipMoveToAttack
+ * (WarshipFindRamTarget, RamTarget with its divisor table), WarshipEvade, WarshipAttackShip and the followers of an
+ * unloaded passenger (caravan donkeys, delivery boys, sleds) follow NavalBehavior.c, RecordQueries.c and
+ * TransportUnloadLive.c. The ram sound and the dust of the hit are requests on state.shipHooks (sound(state, id) and
+ * dust(state, x, y)); the city state has no sound or dust effect of its own yet, so without the hook they are skipped.
+ * The transport ship uses the boat
  * dock and evade functions (boatMoveToDock, boatEvade, exported at the end) as native WalkerTransportShipActionLive does;
  * the warship evades with its own WarshipEvade, and trade ships and fishing boats call no boat function natively.
  * The shipyard queue is in shipyardQueue.js.
@@ -20,7 +22,8 @@
 import { WalkerDirection, DIRECTION_COUNT, PROGRESS_PER_TILE, PROGRESS_MOVE_TILE, generalDirection,
   registerWalkerUpdate, speedScheduleStep } from "./walkers.js";
 import { WalkerState, BuildingState } from "./cityState.js";
-import { scaleValueToPercent, PERCENTAGE_SCALE_OK } from "./percentage.js";
+import { scaleValueToPercent, PERCENTAGE_SCALE_OK, adjustByPercentage } from "./percentage.js";
+import { attachToTile, ensureTileChain } from "./tileChain.js";
 import { peekShipStep, enterShipCell, detachShipRoute, dockWaterPoint } from "./shipRouting.js";
 import { waterTileNextTo, roadAccessTile } from "./ferryLanding.js";
 import { dockOrderRank, shipFindBestDock, enqueueShip } from "./shipyardQueue.js";
@@ -58,7 +61,39 @@ export const TransportShipAction = Object.freeze({
 const ONBOARD_ACTION = 6;
 
 /** Secondary patrol modes of a warship (the shipOrder field of WarshipPatrolLive). */
-const PatrolOrder = Object.freeze({ attack: 9, seek: 16, intercept: 21, patrol: 22 });
+const PatrolOrder = Object.freeze({ attack: 9, sailing: 11, seek: 16, intercept: 21, patrol: 22 });
+
+/** Ticks before a rammed ship may ram again (native RamCooldownTicks). */
+const RAM_COOLDOWN_TICKS = 15;
+/** Ticks an evading warship waits before it picks an escape point (native EvadeTicks) and the search range of the escape. */
+const EVADE_TICKS = 75;
+const EVADE_RANGE = 18;
+/** Ticks between two target rechecks of an attacking ship (native TargetRecheckTicks) and its search range (the grid stride). */
+const TARGET_RECHECK_TICKS = 10;
+const SHIP_GRID_STRIDE = 228;
+/** First ram sound id minus one: the sound of divisor 1 to 5 is this plus the divisor (native RamSoundFirst 11). */
+const RAM_SOUND_BASE = 10;
+const RAM_DIVISOR_MAXIMUM = 5;
+/** Ram divisors by [facing of the target][direction of the ship] (native navalRamDivisors, read from the pinned EXE). */
+const RAM_DIVISORS = Object.freeze([
+  5, 3, 1, 2, 4, 2, 1, 3, 3, 5, 3, 1, 2, 4, 2, 1, 1, 3, 5, 3, 1, 2, 4, 2,
+  2, 1, 3, 5, 3, 1, 2, 4, 4, 2, 1, 3, 5, 3, 1, 2, 2, 4, 2, 1, 3, 5, 3, 1,
+  1, 2, 4, 2, 1, 3, 4, 3, 3, 1, 2, 4, 3, 1, 3, 5,
+]);
+/** Grid steps of the tile ahead of a ship by direction (native directionDeltas of WarshipFindRamTarget, grid stride 228). */
+const RAM_TILE_AHEAD = Object.freeze([-228, -227, 1, 229, 228, 227, -1, -229]);
+/** Ship types a warship may ram (native WarshipFindTargetAt): enemy transport and warship, Egyptian warship and transport. */
+const RAM_TARGET_TYPES = Object.freeze([92, 93, 100, 101]);
+/** Percentage of the attack that a ram deals from a short run (native combatAttackBonus, 20 percent more). */
+const ATTACK_BONUS_PERCENT = 20;
+/** Longest direction index of a ship (native ClampDirection 7). */
+const LAST_DIRECTION = 7;
+/** Walker slots searched for the followers of an unloaded passenger (native loop 1 to 1999). */
+const FOLLOWER_SLOTS = 2000;
+/** Walker type ids of the followers (WalkerTypeIds.h). */
+const FollowerType = Object.freeze({ tradeCaravan: 19, caravanDonkey: 21, bazaarBuyer: 39, deliveryBoy: 66, laborer: 85, sled: 86, sledPuller: 96 });
+/** Links followed up a chain of followers (native WalkerFindLaborerInChain 8). */
+const CHAIN_LINKS = 8;
 
 /** Timing constants: the wharf wait, the damage share that sends a warship to dock, the frames of the sink and wreck. */
 const WHARF_WAIT_TICKS = 50;
@@ -416,17 +451,233 @@ function sailToDestination(state, walker) {
 }
 
 /**
- * Moves a warship to attack at the timed boat cadence (native WarshipMoveToAttack without the ram). A route that is
- * blocked or lost is dropped.
+ * Finds the first ship on a tile that a warship may ram (native WarshipFindTargetAt): enemy and Egyptian transports and
+ * warships, except the searching ship itself.
+ * @param {Object} state city state with walkers and the walker tile chain
+ * @param {number} gridOffset grid index of the tile
+ * @param {number} excludedId walker id to skip
+ * @returns {number} the walker id of the ship, or 0 when the tile holds none
+ */
+function findRamTargetAt(state, gridOffset, excludedId) {
+  const chain = ensureTileChain(state);
+  if (!chain || gridOffset < 0 || gridOffset >= chain.gridHeads.length) return 0;
+  let id = chain.gridHeads[gridOffset];
+  while (id !== 0) {
+    const other = state.walkers[id];
+    if (!other) return 0;
+    if (id !== excludedId && RAM_TARGET_TYPES.includes(other.type)) return id;
+    id = other.nextWalkerIdOnSameTile ?? 0;
+  }
+  return 0;
+}
+
+/**
+ * Finds the ship that a warship rams (native WarshipFindRamTarget): a target on its own tile, else on the tile ahead.
+ * A ship without a facing (direction above the last one) rams nothing.
+ * @param {Object} state city state with walkers and the walker tile chain
+ * @param {Object} walker the warship
+ * @returns {number} the target walker id, or 0 when none
+ */
+function findRamTarget(state, walker) {
+  const direction = walker.direction & BYTE_MASK;
+  if (direction > LAST_DIRECTION) return 0;
+  const offset = (state.gridStart ?? 0) + gridIndex(walker.x, walker.y);
+  const here = findRamTargetAt(state, offset, walker.id);
+  return here !== 0 ? here : findRamTargetAt(state, offset + RAM_TILE_AHEAD[direction], walker.id);
+}
+
+/**
+ * Keeps a direction inside the eight facings (native ClampDirection).
+ * @param {number} direction direction value
+ * @returns {number} the direction from 0 to 7
+ */
+function clampDirection(direction) {
+  if (direction >= LAST_DIRECTION) return LAST_DIRECTION;
+  return direction < 0 ? 0 : direction;
+}
+
+/**
+ * Rams a ship (native RamTarget): the damage is the attack of the ship (the bonus attack until the fast run limit) less
+ * the reduction, divided by the divisor of the two facings; the target loses the hit points, both ships turn by the
+ * random one step in opposite ways, the ram rests and the ship attacks again.
+ * @param {Object} state city state with walkers, walkerTypes, rng and the optional shipHooks (sound, dust)
+ * @param {Object} walker the ramming warship, updated in place
+ * @param {Object} target the rammed ship, updated in place
+ * @param {number} reduction damage taken off the ram
+ * @returns {void}
+ */
+function ramTarget(state, walker, target, reduction) {
+  const facing = (target.direction & BYTE_MASK) >= DIRECTION_COUNT ? target.previousDirection : target.direction;
+  const divisor = RAM_DIVISORS[facing * DIRECTION_COUNT + walker.direction];
+  const model = state.walkerTypes?.[walker.type] ?? {};
+  const attack = walker.combatAttack ?? model.attack ?? 0;
+  const bonus = walker.combatAttackBonus ?? adjustByPercentage(model.attack ?? 0, ATTACK_BONUS_PERCENT);
+  const base = (walker.marchTilesMoved ?? 0) >= (model.fastRunTileLimit ?? 0) ? attack : bonus;
+  target.hitPoints -= Math.trunc((base - reduction) / divisor);
+  if (divisor >= 1 && divisor <= RAM_DIVISOR_MAXIMUM) state.shipHooks?.sound?.(state, RAM_SOUND_BASE + divisor);
+  detachShipRoute(walker);
+  const turn = (state.rng.values.random1_7Bit & 2) - 1;
+  walker.direction = clampDirection(walker.direction + turn);
+  target.direction = clampDirection(target.direction - turn);
+  walker.ramCooldownTicks = RAM_COOLDOWN_TICKS;
+  walker.actionState = WarshipAction.attackingShip;
+  walker.targetWalkerId = 0;
+  state.shipHooks?.dust?.(state, target.x, target.y);
+}
+
+/**
+ * Moves a warship to attack at the timed boat cadence and rams (native WarshipMoveToAttack): the ram rests for its
+ * cooldown, else a ship on the tile or ahead is rammed. A route that is blocked or lost is dropped.
  * @param {Object} state city state
  * @param {Object} walker the warship, updated in place
+ * @param {boolean} [moving=true] the moving flag before the step
  * @returns {boolean} true while the ship is moving
  */
-function moveToAttack(state, walker) {
+function moveToAttack(state, walker, moving = true) {
   moveShip(state, walker, true);
+  if (walker.ramCooldownTicks) {
+    walker.ramCooldownTicks = Math.min(Math.max(walker.ramCooldownTicks - 1, 0), RAM_COOLDOWN_TICKS);
+  } else {
+    const targetId = findRamTarget(state, walker);
+    if (targetId !== 0) ramTarget(state, walker, state.walkers[targetId], 0);
+  }
   if (walker.direction === WalkerDirection.arrived) return false;
   if (walker.direction === WalkerDirection.reroute || walker.direction === WalkerDirection.lost) detachShipRoute(walker);
+  return moving;
+}
+
+/**
+ * Finds the closest ship that a warship flees from (native ShipFindClosest without the any flag): the tiles of a square of
+ * the given size around the ship are searched for rammable enemy ships and the smallest squared distance wins.
+ * @param {Object} state city state with walkers and the walker tile chain
+ * @param {Object} walker the fleeing warship
+ * @param {number} size side of the searched square in tiles
+ * @returns {Object|null} the closest ship's walker record, or null
+ */
+function findClosestShip(state, walker, size) {
+  let best = null;
+  let bestDistance = 500000;
+  let row = (state.gridStart ?? 0) + gridIndex(walker.x, walker.y) - Math.trunc(size / 2) * (SHIP_GRID_STRIDE + 1);
+  for (let dy = size; dy > 0; dy -= 1, row += SHIP_GRID_STRIDE) {
+    for (let dx = 0; dx < size; dx += 1) {
+      const id = findRamTargetAt(state, row + dx, walker.id);
+      if (id === 0) continue;
+      const other = state.walkers[id];
+      const distance = (other.x - walker.x) ** 2 + (other.y - walker.y) ** 2;
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = other;
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * Picks the escape point away from the closest ship and sends the warship there (native Escape).
+ * @param {Object} state city state
+ * @param {Object} walker the warship, updated in place
+ * @returns {boolean} true when an enemy ship was near and a destination was set
+ */
+function escapeFromShip(state, walker) {
+  const enemy = findClosestShip(state, walker, EVADE_RANGE);
+  if (!enemy) return false;
+  const direction = generalDirection(enemy.x, enemy.y, walker.x, walker.y);
+  const point = pickEscapePoint(state, walker, ESCAPE_OFFSETS[direction > 6 ? LAST_DIRECTION : direction]);
+  walker.destinationX = point.x << 16 >> 16;
+  walker.destinationY = point.y << 16 >> 16;
+  detachShipRoute(walker);
   return true;
+}
+
+/**
+ * Runs the evade state of a warship (native WarshipEvade): a sailing ship steps on and waits at its escape point; a
+ * waiting ship counts its ticks and then flees from the closest ship.
+ * @param {Object} state city state
+ * @param {Object} walker the warship, updated in place
+ * @param {boolean} [moving=true] the moving flag before the tick
+ * @returns {boolean} true while the ship is moving
+ */
+function evadeWarship(state, walker, moving = true) {
+  if (walker.shipOrder === PatrolOrder.sailing) {
+    const stillMoving = sailToDestination(state, walker);
+    if (walker.direction === WalkerDirection.arrived) {
+      walker.shipOrder = PatrolOrder.seek;
+      return false;
+    }
+    return stillMoving;
+  }
+  if (walker.shipOrder !== PatrolOrder.seek) return moving;
+  walker.waitTicks = ((walker.waitTicks ?? 0) + 1) << 16 >> 16;
+  if (walker.waitTicks < EVADE_TICKS) return false;
+  walker.waitTicks = 0;
+  if (escapeFromShip(state, walker)) walker.shipOrder = PatrolOrder.sailing;
+  return false;
+}
+
+/**
+ * Runs the attacking-ship state of a warship (native WarshipAttackShip): a lost or sunk target is searched again; a
+ * ship that follows its target fires javelins in range, rams it and checks the target every ten ticks; a waiting ship
+ * with a target follows it, and one without returns to the state it had before.
+ * @param {Object} state city state with walkers and walkerTypes
+ * @param {Object} walker the warship, updated in place
+ * @param {boolean} [moving=true] the moving flag before the tick
+ * @returns {boolean} true while the ship is moving
+ */
+function attackShip(state, walker, moving = true) {
+  let targetId = walker.targetWalkerId ?? 0;
+  const noWalker = { x: 0, y: 0, state: 0, actionState: 0 };
+  const walkerAt = (id) => state.walkers[id] ?? noWalker;
+  if (targetId === 0 || walkerAt(targetId).state !== WalkerState.Alive || walkerAt(targetId).actionState === WarshipAction.dying) {
+    targetId = findWarshipEnemy(state, walker, SHIP_GRID_STRIDE)?.id ?? 0;
+    walker.targetWalkerId = targetId;
+    walker.shipOrder = PatrolOrder.seek;
+  }
+  const target = walkerAt(targetId);
+  if (walker.shipOrder === PatrolOrder.attack) {
+    const properties = state.walkerTypes?.[walker.type] ?? {};
+    const dx = Math.abs(walker.x - target.x);
+    const dy = Math.abs(walker.y - target.y);
+    walker.attackImageOffset = 0;
+    if (Math.max(dx, dy) < (properties.missileRange ?? 0)) {
+      walker.attackTimer = ((walker.attackTimer ?? 0) + 1) & BYTE_MASK;
+      if (walker.attackTimer > (properties.missileDelay ?? 0)) {
+        walker.attackTimer = 0;
+        if (targetId !== 0) walker.attackImageOffset = 1;
+      }
+    }
+    fireAndAdvance(state, walker, target);
+    const stillMoving = moveToAttack(state, walker, moving);
+    if (walker.direction !== WalkerDirection.arrived) {
+      walker.waitTicks = (walker.waitTicks ?? 0) + 1;
+      if (walker.waitTicks <= TARGET_RECHECK_TICKS) return stillMoving;
+      walker.waitTicks = 0;
+      if (walker.destinationX === target.x || walker.destinationY === target.y) return stillMoving;
+    }
+    walker.shipOrder = PatrolOrder.seek;
+    detachShipRoute(walker);
+    return stillMoving;
+  }
+  if (walker.shipOrder !== PatrolOrder.seek) return moving;
+  if (targetId !== 0) {
+    walker.shipOrder = PatrolOrder.attack;
+    walker.direction = walker.previousDirection;
+    walker.destinationX = target.x;
+    walker.destinationY = target.y;
+    walker.targetWalkerId = targetId;
+    detachShipRoute(walker);
+    return moving;
+  }
+  walker.actionState = walker.actionStateBeforeWait;
+  walker.destinationX = walker.x;
+  walker.destinationY = walker.y;
+  walker.savedSourceX = walker.x;
+  walker.savedSourceY = walker.y;
+  if (walker.actionState === WarshipAction.patrolling) walker.shipOrder = PatrolOrder.patrol;
+  else if (walker.actionState === WarshipAction.hunting) walker.shipOrder = PatrolOrder.seek;
+  walker.targetWalkerId = 0;
+  detachShipRoute(walker);
+  return moving;
 }
 
 /**
@@ -614,16 +865,21 @@ export function updateWarship(state, walker) {
       fireAtEnemy(state, walker);
       break;
     case WarshipAction.movingToAttack:
+      moving = moveToAttack(state, walker, moving);
+      break;
     case WarshipAction.attackingShip:
-      moving = moveToAttack(state, walker);
+      moving = attackShip(state, walker, moving);
       break;
     case WarshipAction.hunting:
     case WarshipAction.patrolling:
       moving = patrolWarship(state, walker);
       break;
     case WarshipAction.sailing:
-    case WarshipAction.evading:
       moving = sailToDestination(state, walker);
+      fireAtEnemy(state, walker);
+      break;
+    case WarshipAction.evading:
+      moving = evadeWarship(state, walker, moving);
       fireAtEnemy(state, walker);
       break;
     case WarshipAction.holdingPosition:
@@ -957,9 +1213,101 @@ function sailToLanding(state, walker) {
 }
 
 /**
- * Unloads the passengers of a transport ship onto the road beside a building (native TransportUnloadLive, passengers
- * only). Each passenger in the ship's group takes the road access tile and resumes its action before the wait; the
- * group's slots are cleared to -1 as the native does.
+ * Finds the laborer at the head of a follower chain (native WalkerFindLaborerInChain): up to eight links up the
+ * leading walkers are searched.
+ * @param {Object} state city state with walkers
+ * @param {number} walkerId the follower
+ * @returns {number} the laborer's walker id, or 0 when the chain holds none
+ */
+function trainLeader(state, walkerId) {
+  let linked = state.walkers[walkerId].leadingWalkerId ?? 0;
+  for (let links = 0; links < CHAIN_LINKS; links += 1) {
+    if (state.walkers[linked]?.type === FollowerType.laborer) return linked;
+    linked = state.walkers[linked]?.leadingWalkerId ?? 0;
+  }
+  return 0;
+}
+
+/**
+ * Finds the bazaar buyer that a delivery boy follows (native DeliveryBoyFindBuyer): up to eight links up the chain.
+ * @param {Object} state city state with walkers
+ * @param {number} walkerId the delivery boy
+ * @returns {number} the buyer's walker id, or 0
+ */
+function boyBuyer(state, walkerId) {
+  let current = state.walkers[walkerId].leadingWalkerId ?? 0;
+  for (let depth = 0; depth < CHAIN_LINKS; depth += 1) {
+    if (state.walkers[current]?.type === FollowerType.bazaarBuyer) return current;
+    current = state.walkers[current]?.leadingWalkerId ?? 0;
+  }
+  return 0;
+}
+
+/**
+ * Finds the caravan leader of a donkey (native CaravanLeaderOfDonkey): the caravan ahead, or the leader of the donkey
+ * ahead.
+ * @param {Object} state city state with walkers
+ * @param {number} walkerId the donkey
+ * @returns {number} the leader's walker id, or 0
+ */
+function donkeyLeader(state, walkerId) {
+  const leaderId = state.walkers[walkerId].leadingWalkerId ?? 0;
+  const leader = state.walkers[leaderId];
+  if (leader?.type === FollowerType.tradeCaravan) return leaderId;
+  if (leader?.type === FollowerType.caravanDonkey) return leader.leadingWalkerId ?? 0;
+  return 0;
+}
+
+/**
+ * Puts a walker on a tile as the native unload does (native Position): the previous and current tile, the grid index and
+ * the cross-country position.
+ * @param {Object} state city state with gridStart
+ * @param {Object} walker walker record, updated in place
+ * @param {number} x tile column
+ * @param {number} y tile row
+ * @returns {void}
+ */
+function positionOnTile(state, walker, x, y) {
+  walker.x = x;
+  walker.y = y;
+  walker.previousX = x;
+  walker.previousY = y;
+  walker.gridOffset = (state.gridStart ?? 0) + gridIndex(x, y);
+  walker.crossCountryX = x * TILE_SUBDIVISION;
+  walker.crossCountryY = y * TILE_SUBDIVISION;
+}
+
+/**
+ * Moves the followers of an unloaded passenger to its tile (native TransportUnloadLive loop): caravan donkeys, delivery
+ * boys and sleds whose leader is the passenger stand on the passenger's tile and join it.
+ * @param {Object} state city state with walkers and the walker tile chain
+ * @param {Object} passenger the unloaded passenger
+ * @returns {void}
+ */
+function moveFollowers(state, passenger) {
+  const chain = ensureTileChain(state);
+  for (let id = 1; id < FOLLOWER_SLOTS && id < state.walkers.length; id += 1) {
+    const follower = state.walkers[id];
+    if (!follower) continue;
+    let leader;
+    switch (follower.type) {
+      case FollowerType.caravanDonkey: leader = donkeyLeader(state, id); break;
+      case FollowerType.deliveryBoy: leader = boyBuyer(state, id); break;
+      case FollowerType.sled: case FollowerType.sledPuller: leader = trainLeader(state, id); break;
+      default: continue;
+    }
+    if (leader !== passenger.id) continue;
+    positionOnTile(state, follower, passenger.x, passenger.y);
+    passenger.progressOnTile = TILE_SUBDIVISION;
+    follower.id ??= id;
+    if (chain) attachToTile(chain, follower);
+  }
+}
+
+/**
+ * Unloads the passengers of a transport ship onto the road beside a building (native TransportUnloadLive). Each passenger
+ * in the ship's group takes the road access tile, resumes its action before the wait, joins the tile list and brings its
+ * followers (moveFollowers); the group's slots are cleared to -1 as the native does.
  * @param {Object} state city state with walkers, buildings, grids, gridStart and transportPassengers (group arrays)
  * @param {number} shipId walker id of the transport ship
  * @param {number} buildingId building that receives the passengers
@@ -976,17 +1324,13 @@ export function unloadTransportPassengers(state, shipId, buildingId) {
     list[i] = -1;
     const passenger = state.walkers[id];
     if (!id || id < 0 || !passenger || passenger.state !== WalkerState.Alive || passenger.actionState !== ONBOARD_ACTION) continue;
-    if (access) {
-      passenger.x = access.x;
-      passenger.y = access.y;
-      passenger.previousX = access.x;
-      passenger.previousY = access.y;
-      passenger.gridOffset = (state.gridStart ?? 0) + gridIndex(access.x, access.y);
-      passenger.crossCountryX = access.x * TILE_SUBDIVISION;
-      passenger.crossCountryY = access.y * TILE_SUBDIVISION;
-    }
+    if (access) positionOnTile(state, passenger, access.x, access.y);
     passenger.actionState = passenger.actionStateBeforeWait;
     passenger.progressOnTile = TILE_SUBDIVISION;
+    passenger.id ??= id;
+    const chain = ensureTileChain(state);
+    if (chain) attachToTile(chain, passenger);
+    moveFollowers(state, passenger);
   }
 }
 

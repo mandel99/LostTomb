@@ -9,8 +9,9 @@
  * (state.empire, empire.js) and the status rules of empireTrade.js.
  * The locust, frog and hailstorm events run the native effects (startLocusts, frogPlague, hailstorm). Not ported yet,
  * and so left undefined (events.js then does nothing):
- * the mummies (the effect spawn of the god effects and the mummy walker are not ported). The destruction of the
- * first building of a kind, the river of blood, the crime wave and the city status change are in scenarioEffects.js.
+ * the callbacks of the mummy walker that are native hooks of walkerHooks (corpse, melee, roam start of a raised mummy).
+ * The destruction of the first building of a kind, the river of blood, the crime wave and the city status change are
+ * in scenarioEffects.js; the mummies run the spawn effect of walkerTypes/mummy.js.
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
@@ -22,6 +23,7 @@ import { processRequest } from "./requests.js";
 import { startLocusts } from "./locusts.js";
 import { frogPlague, hailstorm } from "./godCurses.js";
 import { bloodRiver, crimeWave, destroyFirstBuilding } from "./scenarioEffects.js";
+import { spawnMummyEffect } from "./walkerTypes/mummy.js";
 
 /** Health range of the city rating (percent). */
 const HEALTH_MIN = 0;
@@ -155,6 +157,10 @@ export function createEventHooks() {
     /** Crime wave (CheatCriminals, CriminalsSpawnWorst). */
     crimeWave(st, count) {
       crimeWave(st, count);
+    },
+    /** Mummy attack event (CheatSpawnEffect, EffectSpawnLive): one mummy at a random temple or tomb. */
+    mummies(st, amount) {
+      spawnMummyEffect(st, amount);
     },
     /** Frog plague event (CheatFrogs, FrogPlague of the god effects). */
     frogPlague(st, strength) {

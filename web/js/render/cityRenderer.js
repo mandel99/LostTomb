@@ -14,6 +14,7 @@ import { locateRuntimeImage, locateTagImage } from "../core/startup.js";
 import { SG3_LAYER, footprintTiles } from "../assets/sg3.js";
 import { BUILDING_CAPACITY, BUILDING_RECORD_SIZE, BuildingField } from "../sim/cityState.js";
 import { BuildingType } from "../sim/buildMenu.js";
+import { buildingAnimationOffset } from "./buildingAnimationOffset.js";
 
 /** Horizontal step between footprint tiles and the rows of one terrain diamond. */
 const TILE_STEP = 60;
@@ -123,6 +124,8 @@ export const WaterCycle = Object.freeze({
   shallow: Object.freeze({ step: 1, span: 6 }),
   deep: Object.freeze({ step: 15, span: 90 }),
 });
+/** Terrain bits that clear land lacks: everything but groundwater, meadow, well access, floodplain, irrigation and monument site (TerrainMaskNotClear). */
+const TERRAIN_MASK_NOT_CLEAR = (~(128 | 2048 | 8192 | 65536 | 16777216 | 268435456)) >>> 0;
 /** Terrain flag of deep water (TerrainFlags.h). */
 const TERRAIN_DEEP_WATER = 67108864;
 /** Footprint bit that replaces the ground image with the cleared-land image (CityGround.c). */
@@ -282,6 +285,34 @@ export function animationPlacesFor(type, baseImage, gateImage) {
   }
 }
 
+/**
+ * Building types whose animation DetailAnimation draws in its own branch (group sprites or walker-driven sprites); every
+ * other animated building uses the generic branch that draws the base image plus the frame (see #drawAnimation).
+ */
+const OWN_ANIMATION_BRANCH_TYPES = new Set([
+  BuildingType.Granary, BuildingType.GranaryUp, BuildingType.StorageYard, BuildingType.StorageYardUp,
+  BuildingType.WaterLift, BuildingType.Dock, BuildingType.DockUp, BuildingType.Shipwright, BuildingType.FishingWharf,
+  BuildingType.GoldMine, BuildingType.GemstoneMine, BuildingType.CopperMine, BuildingType.StoneQuarry,
+  BuildingType.LimestoneQuarry, BuildingType.GraniteQuarry, BuildingType.SandstoneQuarry, BuildingType.Bandstand,
+  BuildingType.Conservatory, BuildingType.Booth, BuildingType.Pavilion, BuildingType.DanceSchool,
+]);
+/** Footprint codes above this value draw no generic animation (DetailAnimation default branch). */
+const MAX_GENERIC_FOOTPRINT = 5;
+/** Pixels from the diamond top to the footprint base of a generic animation, and the extra pixels per footprint step. */
+const GENERIC_BASE_Y = 30;
+const GENERIC_STEP_Y = 15;
+
+/**
+ * Returns the position of the generic animation image (DetailAnimation default branch): the base image's sprite offset
+ * x, and y from its offset, height and footprint code, relative to the tile's diamond top-left corner.
+ * @param {{offsetX: number, offsetY: number, height: number}} record record of the base image
+ * @param {number} footprint footprint code of the tile (0 to MAX_GENERIC_FOOTPRINT)
+ * @returns {{dx: number, dy: number}} offset from the diamond top-left corner
+ */
+export function genericAnimationOffset(record, footprint) {
+  return { dx: record.offsetX, dy: record.offsetY - record.height + GENERIC_BASE_Y + GENERIC_STEP_Y * footprint };
+}
+
 /** Draws the city of a loaded saved game onto a canvas. */
 export class CityRenderer {
   /** Cached native view bounds with the orientation and terrain they were computed for. */
@@ -305,12 +336,16 @@ export class CityRenderer {
     this.onImageReady = null;
     /** Optional hook `(ctx, renderer) => void` that draws walkers after the buildings. */
     this.walkerPass = null;
+    /** Optional hook `(ctx, renderer, gridIndex) => void` that draws the walkers of one tile inside the row passes. */
+    this.tileWalkers = null;
     /**
-     * Optional hook `(renderer, gridOffset) => imageId | null` (overlays.js overlayTileImage, bound to the active
+     * Optional hook `(renderer, gridOffset) => imageId | parts | null` (overlays.js overlayTileImage, bound to the active
      * overlay and city state by the owner). A returned image replaces the ground tile and hides the building top;
      * null keeps the normal tile. Unset, the passes draw as before.
      */
     this.overlayTile = null;
+    /** Whether the overlay hook also sees tiles without the draw bit (the desirability overlay does). */
+    this.overlayAllTiles = false;
     /**
      * Optional hook `(renderer, gridOffset) => pixels` giving the upward lift of a building top (monumentStages.js
      * monumentLiftAt for pyramid parts under construction). Unset or 0, the top is drawn in place.
@@ -342,6 +377,14 @@ export class CityRenderer {
     this.waterDue = false;
     /** Animation frame byte of every tile (AdvanceSprite's `c->sprites`); 0 until the first advance. */
     this.spriteFrames = new Uint8Array(CELL_COUNT);
+    /** Frame number that BuildingAnimationOffset returned for every tile at the last frame advance (0: no animation). */
+    this.animationFrames = new Uint8Array(CELL_COUNT);
+    /**
+     * Optional owner hooks for the animation gating of buildings (see buildingAnimationOffset.js): `{buildings,
+     * laborers(type), isFloodplainFarm(id), housesWaterInRadius(id, radius), isPalace(id), mainBuilding(id)}`. Unset,
+     * every animated tile advances when its speed slot is due.
+     */
+    this.animationSource = null;
     /** Building type per building id, from the buildings section of the save. */
     this.buildingTypes = new Uint16Array(BUILDING_CAPACITY);
     /** Animation record per runtime image id: undefined while loading, null when the image is missing. */
@@ -384,10 +427,13 @@ export class CityRenderer {
     // Per-tile meadow value and fertility the meadow surface pass reads (rotation redraw).
     this.meadow = readGrid(s.meadow, BYTES_PER_U8, false);
     this.fertility = readGrid(s.fertility, BYTES_PER_U8, false);
+    // Signed desirability per tile that the desirability overlay shades (native desirability chunk).
+    this.desirability = new Int8Array(readGrid(s.desirability, BYTES_PER_U8, false).buffer);
     // Per-tile variation tag the tree pass reads (255 when the tile has no tag).
     this.variation = s.variation ? readGrid(s.variation, BYTES_PER_U8, false) : new Uint8Array(CELL_COUNT).fill(255);
     this.orientation = readSingleU32(s.cityOrientation, 0);
     this.spriteFrames = new Uint8Array(CELL_COUNT);
+    this.animationFrames = new Uint8Array(CELL_COUNT);
     this.buildingTypes = decodeBuildingTypes(s.buildings);
     // The saved cell is placed once the canvas has its real size (see #applySavedCamera).
     this.pendingCell = { row: readSingleU32(s.cameraY, 0), column: readSingleU32(s.cameraX, 0) };
@@ -656,6 +702,7 @@ export class CityRenderer {
     this.terrain = null;
     this.onImageReady = null;
     this.walkerPass = null;
+    this.tileWalkers = null;
     this.disposed = true;
   }
 
@@ -693,23 +740,105 @@ export class CityRenderer {
           this.#drawInvalid(index, sx, sy);
           continue;
         }
-        if ((this.edges[index] & DRAW_TILE_FLAG) === 0) continue;
+        if ((this.edges[index] & DRAW_TILE_FLAG) === 0 && !this.overlayAllTiles) continue;
         // The overlay hook (see the overlayTile field) replaces the ground and hides the building top.
         const overlayImage = this.overlayTile?.(this, index) ?? null;
         if (pass === PassKind.ground) {
-          if (overlayImage !== null) this.#drawTile(index, sx, sy, SG3_LAYER.body, overlayImage);
+          if (overlayImage !== null) this.#drawOverlayImage(index, sx, sy, SG3_LAYER.body, overlayImage);
           else this.#drawGround(index, sx, sy, advance);
-        } else if (overlayImage === null) {
+        } else if (overlayImage !== null) {
+          this.#drawOverlayImage(index, sx, sy, SG3_LAYER.top, overlayImage);
+        } else {
           if (this.#isBridgeTile(index)) {
             this.#drawBridgePiece(index, sx, sy);
             continue;
           }
           const lift = this.monumentLift?.(this, index) ?? 0;
           this.#drawTile(index, sx, sy - lift, SG3_LAYER.top, this.images[index]);
-          this.#drawAnimation(index, sx, sy);
           this.monumentDraw?.(this, index, sx - DIAMOND_LEFT, sy - DIAMOND_TOP - lift);
         }
       }
+      if (pass === PassKind.top) {
+        // Native CityDrawTop row order: bases, walkers on built terrain, upper animations, walkers on clear terrain.
+        this.#drawRowWalkers(sum, range, baseA, baseB, cam, true);
+        this.#drawRowAnimations(sum, range, baseA, baseB, cam);
+        this.#drawRowWalkers(sum, range, baseA, baseB, cam, false);
+      }
+    }
+  }
+
+  /**
+   * Draws the walkers of one row through the tileWalkers hook: the first pass takes the tiles whose terrain has a bit of
+   * TerrainMaskNotClear, the second the clear tiles (native CityDrawTop actor loops).
+   * @param {number} sum projected row of the diagonal range
+   * @param {{minDiff: number, maxDiff: number}} range visible diagonal range
+   * @param {number} baseA camera cell in the first projected axis
+   * @param {number} baseB camera cell in the second projected axis
+   * @param {{a: number, b: number}} cam camera in projected cells
+   * @param {boolean} notClear true for the tiles with not-clear terrain, false for the clear tiles
+   * @returns {void}
+   */
+  #drawRowWalkers(sum, range, baseA, baseB, cam, notClear) {
+    if (!this.tileWalkers) return;
+    for (let diff = range.minDiff; diff <= range.maxDiff; diff++) {
+      if (((sum + diff) & 1) !== 0) continue;
+      const a = baseA + (sum + diff) / 2;
+      const b = baseB + (sum - diff) / 2;
+      const tile = unrotateTile(a, b, this.orientation);
+      if (!insideMap(tile.x, tile.y)) continue;
+      const index = gridIndex(tile.x, tile.y);
+      if (((this.terrain[index] & TERRAIN_MASK_NOT_CLEAR) !== 0) !== notClear) continue;
+      this.tileWalkers(this.ctx, this, index);
+    }
+  }
+
+  /**
+   * Draws the building animations of one row after the tops of the whole row (the native CityDrawTop draws the
+   * upper animation overlays of a row once its base images are down, so the next base tile of the row cannot cover them).
+   * @param {number} sum projected row of the diagonal range
+   * @param {{minDiff: number, maxDiff: number}} range visible diagonal range
+   * @param {number} baseA camera cell in the first projected axis
+   * @param {number} baseB camera cell in the second projected axis
+   * @param {{a: number, b: number}} cam camera in projected cells
+   * @returns {void}
+   */
+  #drawRowAnimations(sum, range, baseA, baseB, cam) {
+    for (let diff = range.minDiff; diff <= range.maxDiff; diff++) {
+      if (((sum + diff) & 1) !== 0) continue;
+      const a = baseA + (sum + diff) / 2;
+      const b = baseB + (sum - diff) / 2;
+      const tile = unrotateTile(a, b, this.orientation);
+      if (!insideMap(tile.x, tile.y)) continue;
+      const index = gridIndex(tile.x, tile.y);
+      if ((this.edges[index] & DRAW_TILE_FLAG) === 0 || this.animationFrames[index] === 0) continue;
+      if (this.overlayTile?.(this, index) != null || this.#isBridgeTile(index)) continue;
+      const { sx, sy } = this.#centreOf(a, b, cam);
+      this.#drawAnimation(index, sx, sy);
+    }
+  }
+
+  /**
+   * Draws the overlay picture of a tile: a runtime image (shifted like the tile's own image) or parts, each part
+   * placed by its pixel offset from the tile origin without the footprint shift.
+   * @param {number} index grid index of the tile
+   * @param {number} sx diamond centre x in backing-store pixels
+   * @param {number} sy diamond centre y in backing-store pixels
+   * @param {string} layer one of SG3_LAYER
+   * @param {number | Array<{image: number, dx: number, dy: number}>} overlayImage image id or parts from overlayTile
+   * @returns {void}
+   */
+  #drawOverlayImage(index, sx, sy, layer, overlayImage) {
+    if (!Array.isArray(overlayImage)) {
+      this.#drawTile(index, sx, sy, layer, overlayImage);
+      return;
+    }
+    for (const part of overlayImage) {
+      const bitmap = this.#bitmap(part.image, layer);
+      if (!bitmap) continue;
+      const tiles = footprintTiles(bitmap.width);
+      const left = sx - DIAMOND_LEFT + part.dx - (tiles - 1) * (TILE_STEP / 2);
+      const top = sy - DIAMOND_TOP + part.dy - (bitmap.height - tiles * DIAMOND_ROWS);
+      this.ctx.drawImage(bitmap, Math.round(left), Math.round(top));
     }
   }
 
@@ -794,35 +923,75 @@ export class CityRenderer {
   }
 
   /**
-   * Moves the animation frame of every animated image on the map (BuildingAnimationOffset's AdvanceSprite, run
-   * for every tile whose base image is animated). Frames advance on the speed slot of their image; the native
-   * gating by workers and stock is not ported yet, so every animated tile advances when its slot is due.
+   * Moves the animation frame of every animated building tile (BuildingAnimationOffset, run for the main tile of each
+   * building whose base image is animated). With the owner hooks (animationSource) the native gating by workers, stock
+   * and shows decides the frame; without them every animated tile advances when its speed slot is due.
    * @returns {void}
    */
   #advanceSprites() {
     if (!this.images) return;
+    const context = this.animationSource ? this.#animationContext(this.animationSource) : null;
     for (let index = 0; index < CELL_COUNT; index++) {
       const imageId = this.images[index];
-      if (imageId === NO_IMAGE) continue;
-      const animation = this.#record(imageId);
-      if (!animation || !(animation.sprites > 0)) continue;
+      const animation = imageId === NO_IMAGE ? null : this.#record(imageId);
+      if (!animation || !(animation.sprites > 0)) {
+        this.animationFrames[index] = 0;
+        continue;
+      }
+      if (context) {
+        if ((this.edges[index] & DRAW_TILE_FLAG) === 0) {
+          this.animationFrames[index] = 0;
+          continue;
+        }
+        const frames = buildingAnimationOffset(context, imageId, index);
+        this.animationFrames[index] = Math.min(frames, animation.sprites);
+        continue;
+      }
       const due = this.animation.updateDue[animation.speed] === 1;
       this.spriteFrames[index] = advanceSpriteFrame(this.spriteFrames[index], animation, due);
+      this.animationFrames[index] = this.spriteFrames[index] & SPRITE_FRAME_MASK;
     }
   }
 
   /**
-   * Draws the animation sprites of one building tile over its diamond (DetailAnimation's group branches).
-   * Nothing is drawn before the first frame advance, while the sprite images load, or for other building types.
+   * Builds the context of buildingAnimationOffset from the owner hooks and this renderer's grids.
+   * @param {Object} source the animationSource hooks
+   * @returns {import("./buildingAnimationOffset.js").AnimationOffsetContext} the context
+   */
+  #animationContext(source) {
+    return {
+      buildingIds: this.buildingIds,
+      sprites: this.spriteFrames,
+      buildings: source.buildings,
+      record: (image) => this.#record(image),
+      shouldAdvance: (speed) => this.animation.updateDue[speed] === 1,
+      advance: advanceSpriteFrame,
+      laborers: source.laborers,
+      isFloodplainFarm: source.isFloodplainFarm,
+      housesWaterInRadius: source.housesWaterInRadius,
+      isPalace: source.isPalace,
+      mainBuilding: source.mainBuilding,
+      cheatAllowAll: false,
+    };
+  }
+
+  /**
+   * Draws the animation sprites of one building tile over its diamond (DetailAnimation). Buildings with their own group
+   * sprites use animationPlacesFor; the other animated buildings draw the base image plus the frame number at the
+   * position of genericAnimationOffset. Nothing is drawn while the frame is 0, the sprite images load, or for the
+   * walker-driven branches that are not ported (docks, shipwrights, fishing wharves, water lifts).
    * @param {number} index grid index of the tile
    * @param {number} sx diamond centre x in backing-store pixels
    * @param {number} sy diamond centre y in backing-store pixels
    * @returns {void}
    */
   #drawAnimation(index, sx, sy) {
-    const frame = this.spriteFrames[index] & SPRITE_FRAME_MASK;
+    const frame = this.animationFrames[index];
     if (frame === 0) return;
-    const type = this.buildingTypes[this.buildingIds[index]];
+    const buildingId = this.buildingIds[index];
+    const source = this.animationSource;
+    const type = source?.buildings?.[buildingId]?.buildingType ?? this.buildingTypes[buildingId];
+    if (source?.isFloodplainFarm?.(buildingId)) return;
     const gate = this.#groupRuntimeId(BANDSTAND_GATE_SOURCE_GROUP);
     const places = animationPlacesFor(type, this.images[index], gate);
     for (const place of places) {
@@ -838,13 +1007,35 @@ export class CityRenderer {
         Math.round(sy - DIAMOND_TOP + place.dy - record.offsetY),
       );
     }
+    if (places.length === 0 && !OWN_ANIMATION_BRANCH_TYPES.has(type)) this.#drawGenericAnimation(index, sx, sy, frame);
+  }
+
+  /**
+   * Draws the generic animation of a building tile: the image after the base image by the frame number (DetailAnimation
+   * default branch), for footprint codes up to MAX_GENERIC_FOOTPRINT.
+   * @param {number} index grid index of the tile
+   * @param {number} sx diamond centre x in backing-store pixels
+   * @param {number} sy diamond centre y in backing-store pixels
+   * @param {number} frame frame number from BuildingAnimationOffset
+   * @returns {void}
+   */
+  #drawGenericAnimation(index, sx, sy, frame) {
+    const footprint = this.footprints[index] & FOOTPRINT_CODE_MASK;
+    if (footprint > MAX_GENERIC_FOOTPRINT) return;
+    const base = this.images[index];
+    const record = this.#record(base);
+    const imageId = base + frame;
+    const bitmap = this.#bitmap(imageId, SG3_LAYER.full);
+    if (!record || !bitmap) return;
+    const place = genericAnimationOffset(record, footprint);
+    this.ctx.drawImage(bitmap, Math.round(sx - DIAMOND_LEFT + place.dx), Math.round(sy - DIAMOND_TOP + place.dy));
   }
 
   /**
    * Returns the animation record of a runtime image (its frame count, speed and sprite offset), reading the
    * library the first time. The record is undefined until it loads; onImageReady is called then.
    * @param {number} imageId runtime image id
-   * @returns {{sprites: number, speed: number, canReverse: boolean, offsetX: number, offsetY: number} | null | undefined}
+   * @returns {{sprites: number, speed: number, canReverse: boolean, offsetX: number, offsetY: number, height: number} | null | undefined}
    *   the record, null when the image has none, or undefined while loading
    */
   #record(imageId) {
@@ -858,7 +1049,7 @@ export class CityRenderer {
     this.sprites.library(location.library).then(
       (sg3) => {
         const image = sg3.images[location.imageIndex];
-        this.records.set(imageId, image ? image.animation : null);
+        this.records.set(imageId, image ? { ...image.animation, height: image.height } : null);
         if (!this.disposed) this.onImageReady?.();
       },
       () => this.records.set(imageId, null),

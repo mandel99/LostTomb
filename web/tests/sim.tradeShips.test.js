@@ -122,19 +122,16 @@ test("a ship claims a dock through the water hooks, sails there and docks", () =
   assert.equal(ship.entertainmentBuildingId, 1);
 });
 
-test("a docked ship asks for a dock pusher and keeps its load for the pusher to unload", () => {
+test("a docked ship keeps its dock and spawns no pusher (the dock spawns them by its workers)", () => {
   const state = {
     city: { riverExitX: 0, riverExitY: 0 },
     buildings: [null, { id: 1, state: BuildingState.InUse, buildingType: BuildingType.Dock, x: 7, y: 7, size: 2, boatWalkerId: 1 }],
     walkers: Array.from({ length: 4 }, (_, id) => ({ id, state: WalkerState.Unused })),
   };
-  const ship = makeShip({ id: 1, state: WalkerState.Alive, actionState: TradeShipAction.docked, entertainmentBuildingId: 1, waitTicks: 0, tradeResource: WHEAT });
+  const ship = makeShip({ id: 1, state: WalkerState.Alive, actionState: TradeShipAction.docked, entertainmentBuildingId: 1, waitTicks: 0 });
   state.walkers[1] = ship;
   updateTradeShip(state, ship);
-  const pusherId = state.buildings[1].dockPusherId;
-  assert.ok(pusherId > 0, "a pusher was spawned at the dock");
-  assert.equal(state.walkers[pusherId].type, DOCK_PUSHER_TYPE);
-  assert.equal(ship.tradeResource, WHEAT);
+  assert.ok(state.walkers.every((walker) => walker.type !== DOCK_PUSHER_TYPE), "the ship creates no pusher");
 });
 
 test("a sailing ship draws the moving sail group and an idle ship the idle group", () => {

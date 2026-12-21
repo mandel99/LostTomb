@@ -126,8 +126,8 @@ export async function messageBox(context, title, body, buttons) {
   const firstButtonX = MIDDLE_X - Math.trunc(buttonWidth / 2) * buttons.length;
   return openModal(
     (close) => [
-      // MessageBoxDraw asks for blocks + 1, but the original shows the panel `blocks` wide (measured).
-      place(el("div", { class: "panel" }), left, top, blocks * 16, 7 * 16),
+      // MessageBoxDraw draws the panel blocks + 1 wide, so the inner panel keeps 8 pixels free on both sides.
+      place(el("div", { class: "panel" }), left, top, (blocks + 1) * 16, 7 * 16),
       place(el("div", { class: "inner-panel" }), left + 8, top + 5, blocks * 16, 2 * 16),
       place(el("h2", {}, title), left + 16, top + 10 - TEXT_DROP, span),
       place(el("span", { class: "centred" }, body), left + 5, top + 48 - TEXT_DROP, span - 10),

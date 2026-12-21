@@ -6,28 +6,26 @@
  * game/commerce/StorageWithdraw.c (StorageWithdraw), game/commerce/StorageQueries.c (StorageyardResourceAmount),
  * game/map/WaterTargets.c (MapDistanceWithPenalty).
  *
- * The yard parts are read through the part links of storage.js (nextPartBuildingId) and their goods kind through
- * resourceId, the field storage.js writes; the native record keeps the kind in subtype. The granary sources of the
+ * The yard bays are read through the part links (nextPartBuildingId) and their goods kind through subtype, as the
+ * native record keeps it; the withdraw and the yard amount belong to storage.js. The granary sources of the
  * search are in findYardSource. The goods kinds ranked are the native lists of CityResourceDetermineAvailable
  * (resourceSupply.js determineAvailable): the goods the empire can produce, import or receive by events, or that the
  * player knows, for a yard, and the foods for a granary. The list is rebuilt at each ranking here; when the native
  * rebuilds it is not read from the C source.
  *
  * Read from the city state: buildings (state, buildingType, x, y, roadAccessX, roadAccessY, roadNetworkId,
- * distanceFromEntry, resourceId, storedAmount, nextPartBuildingId, storageId, resourceStock), storages
+ * distanceFromEntry, subtype, storedAmount, nextPartBuildingId, storageId, resourceStock), storages
  * (resourceState, getAmount, buildingId, inUse) and city.resourceStockpiled.
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
-import { buildingOf, storageRecordOf, STORAGE_POLICY_GET } from "./storage.js";
+import { buildingOf, storageRecordOf, storageyardResourceAmount, storageWithdraw, STORAGE_POLICY_GET } from "./storage.js";
 import { determineAvailable, supplyFromState } from "./resourceSupply.js";
 
 /** Parts of a storage yard after its root that the native walks (StorageFindSource, StorageWithdraw). */
 const YARD_PARTS = 8;
 /** Distance that no source beats in the search (native Far). */
 const FAR_DISTANCE = 10000;
-/** Exclusive upper bound of a part's stored amount in a withdraw (native best starts at 401). */
-const WITHDRAW_PART_LIMIT = 401;
 /** Pick-up amount of a light load (native PickupAmount). */
 const PICKUP_LIGHT = 400;
 /** Pick-up amount of a heavy cart load, or of weapons and chariots (native PickupAmount). */
@@ -41,8 +39,6 @@ const HEAVY_RESOURCES = new Set([
 ]);
 /** Stored amount a granary must hold of a food kind before it is a source (native StorageFindSource FullLoad). */
 const FULL_LOAD = 400;
-/** Storage yard building types that a withdraw works on (native StorageYard and StorageYardUp). */
-const YARD_TYPES = new Set([BuildingType.StorageYard, BuildingType.StorageYardUp]);
 /** Number of storage records scanned by the source search (native slot count). */
 const STORAGE_SLOTS = 200;
 
@@ -80,35 +76,26 @@ function stockpiledOf(state, resource) {
  * @param {number} resource goods kind id
  * @returns {number} the summed stock
  */
-function yardPartTotal(state, rootId, resource) {
+export function yardPartTotal(state, rootId, resource) {
   let total = 0;
   let part = rootId;
   for (let k = 0; k < YARD_PARTS; k += 1) {
     part = buildingOf(state, part)?.nextPartBuildingId ?? 0;
     const record = part > 0 ? buildingOf(state, part) : null;
-    if (record && (record.storedAmount ?? 0) > 0 && record.resourceId === resource) total += record.storedAmount;
+    if (record && (record.storedAmount ?? 0) > 0 && record.subtype === resource) total += record.storedAmount;
   }
   return total;
 }
 
 /**
- * Stored amount of a goods kind in a yard (native StorageyardResourceAmount): eight part links from the building;
- * the link chain ends the count with 0 when a link is missing.
+ * Stored amount of a goods kind in a yard (native StorageyardResourceAmount, owned by storage.js).
  * @param {{buildings: Array<Object>}} state city state
  * @param {number} buildingId yard building id
  * @param {number} resource goods kind id
  * @returns {number} the stored amount, or 0 when the chain ends early
  */
 export function yardResourceAmount(state, buildingId, resource) {
-  let total = 0;
-  let node = buildingId;
-  for (let k = 0; k < YARD_PARTS; k += 1) {
-    node = buildingOf(state, node)?.nextPartBuildingId ?? 0;
-    if (node < 1) return 0;
-    const part = buildingOf(state, node);
-    if (part && part.resourceId !== 0 && part.resourceId === resource) total += part.storedAmount ?? 0;
-  }
-  return total;
+  return storageyardResourceAmount(state, buildingId, resource);
 }
 
 /**
@@ -334,9 +321,7 @@ export function withdrawFromGranary(granary, resource, amount, state = null) {
 }
 
 /**
- * Takes up to an amount of a goods kind from a yard chain (native StorageWithdraw): repeatedly takes from the part
- * with the smallest stock below the limit that holds the kind, among the eight parts after the given building, until
- * the amount is met or no part has stock. The building must be a storage yard; otherwise nothing is taken.
+ * Takes up to an amount of a goods kind from a yard chain (native StorageWithdraw, owned by storage.js).
  * @param {Object} state city state with buildings
  * @param {number} buildingId yard building id the chain starts after
  * @param {number} resource goods kind id
@@ -344,40 +329,7 @@ export function withdrawFromGranary(granary, resource, amount, state = null) {
  * @returns {number} the amount that was NOT taken (the native return value)
  */
 export function withdrawFromYardChain(state, buildingId, resource, amount) {
-  if (amount <= 0) return 0;
-  const root = buildingOf(state, buildingId);
-  if (!root || !YARD_TYPES.has(root.buildingType)) return amount;
-  let remaining = amount;
-  let more;
-  do {
-    let node = buildingId;
-    let chosen = 0;
-    let best = WITHDRAW_PART_LIMIT;
-    for (let i = 0; i < YARD_PARTS; i += 1) {
-      node = buildingOf(state, node)?.nextPartBuildingId ?? 0;
-      const part = node > 0 ? buildingOf(state, node) : null;
-      if (!part || part.resourceId !== resource) continue;
-      const stock = part.storedAmount ?? 0;
-      if (stock > 0 && stock < best) {
-        best = stock;
-        chosen = node;
-      }
-    }
-    if (chosen === 0) return remaining;
-    const part = buildingOf(state, chosen);
-    const stock = part.storedAmount ?? 0;
-    more = false;
-    if (stock <= remaining) {
-      remaining -= stock;
-      part.storedAmount = 0;
-      part.resourceId = 0;
-      more = remaining > 0;
-    } else {
-      part.storedAmount = stock - remaining;
-      remaining = 0;
-    }
-  } while (more);
-  return remaining;
+  return storageWithdraw(state, buildingId, resource, amount);
 }
 
 /** Distance bound of the getter source search (native bestDistance start) and the stock under which the distance doubles. */

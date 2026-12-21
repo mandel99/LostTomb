@@ -75,7 +75,7 @@ html, body {
   width: calc(100% - 186px * var(--px)); height: 100%;
 }
 .city-topbar {
-  position: absolute; z-index: 1; inset: 0 0 auto 0; height: calc(30px * var(--px));
+  position: absolute; z-index: 5; inset: 0 0 auto 0; height: calc(30px * var(--px));
   background: #3a2a14 repeat-x left top / auto calc(30px * var(--px));
 }
 .city-topbar .city-compass { position: absolute; }
@@ -96,7 +96,10 @@ html, body {
   position: absolute; z-index: 20; left: calc(var(--left) * 1px); top: calc(18px * var(--px));
   display: grid; padding: calc(12px * var(--px)) calc(24px * var(--px)) calc(8px * var(--px)) calc(8px * var(--px));
   row-gap: calc(4px * var(--px)); background: var(--sand);
+  /* A low screen scrolls the rows instead of cutting them off. */
+  box-sizing: border-box; max-height: calc(100dvh - 18px * var(--px)); overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain;
 }
+.city-dropdown button { white-space: nowrap; text-align: left; }
 .game-textures .city-dropdown { background: none; border-image: var(--ui-outer-panel) 16 fill / 0 round; }
 .city-sidebar {
   position: absolute; right: 0; top: 0; bottom: 0; width: calc(186px * var(--px));
@@ -109,6 +112,20 @@ html, body {
 }
 .city-sidebar-frame [style*="--w"] { width: calc(var(--w) * var(--px) * 1px); }
 .city-sidebar-frame [style*="--h"] { height: calc(var(--h) * var(--px) * 1px); }
+/* At a fractional scale every piece snaps to whole device pixels by its edges, so neighbouring pieces share
+   their borders instead of growing or shrinking by a pixel each (the width is the difference of two edges). */
+@supports (left: round(1.4px, 1px)) {
+  .city-sidebar-frame [style*="--x"] {
+    left: round(calc(var(--x) * var(--px) * 1px), var(--device-px, 1px));
+    top: round(calc(var(--y) * var(--px) * 1px), var(--device-px, 1px));
+  }
+  .city-sidebar-frame [style*="--x"][style*="--w"] {
+    width: calc(round(calc((var(--x) + var(--w)) * var(--px) * 1px), var(--device-px, 1px)) - round(calc(var(--x) * var(--px) * 1px), var(--device-px, 1px)));
+  }
+  .city-sidebar-frame [style*="--x"][style*="--h"] {
+    height: calc(round(calc((var(--y) + var(--h)) * var(--px) * 1px), var(--device-px, 1px)) - round(calc(var(--y) * var(--px) * 1px), var(--device-px, 1px)));
+  }
+}
 .city-screen img.sprite { image-rendering: pixelated; }
 .sprite-button { all: unset; cursor: pointer; display: block; }
 .sprite-button img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
@@ -124,6 +141,7 @@ html, body {
 .city-hint img.hint-cap { position: absolute; }
 /* Paused banner (CityMissionStatus): a painted outer panel over the map with its text centred. */
 .city-screen .city-paused.panel { position: absolute; z-index: 2; box-sizing: border-box; padding: 0; border: 0; background: none; display: block; pointer-events: none; }
+.city-screen .city-paused[hidden] { display: none; }
 .city-paused .centred { position: absolute; left: 0; white-space: nowrap; text-align: center; }
 .city-hint .centred { top: calc(4px * var(--px)); white-space: nowrap; text-align: center; }
 /* Build popup: label strips 20 pixels high, 24 apart, ending 4 pixels left of the sidebar (x 838); the text 8 pixels
@@ -132,6 +150,7 @@ html, body {
   position: absolute; z-index: 2; right: calc(190px * var(--px)); top: calc(var(--top) * var(--px) * 1px);
   display: grid; row-gap: calc((var(--step) - 20) * var(--px) * 1px);
 }
+.city-build-popup[style*="--strip"] { width: calc(var(--strip) * var(--px) * 1px); }
 .city-build-popup button {
   all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 1fr calc(77px * var(--px));
   column-gap: calc(27px * var(--px)); height: calc(20px * var(--px)); padding: calc(3px * var(--px)) 0 0 calc(8px * var(--px));
@@ -489,3 +508,18 @@ dialog.city-window::backdrop { background: #000; }
 .game-textures button.message-row.painted:hover { background-image: var(--paint-hover, var(--paint)) !important; }
 /* Info and message windows float over the city, which stays visible. */
 dialog.building-info-window::backdrop, dialog.messages-window::backdrop { background: transparent; }
+
+/* Phone mode (js/platform/phoneMode.js): an upright touch device shows only this notice. */
+.rotate-notice {
+  position: fixed; inset: 0; z-index: 1000; display: none; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1.2rem; padding: 2rem; background: #0b0805; color: #e8c98a; text-align: center; font: 1.2rem / 1.4 var(--font);
+}
+.needs-landscape .rotate-notice { display: flex; }
+.needs-landscape body > :not(.rotate-notice) { visibility: hidden; }
+.rotate-notice div { margin: 0; }
+.rotate-notice .rotate-hint { font-size: 0.85rem; opacity: 0.7; }
+.rotate-icon {
+  width: 3.2rem; height: 5.6rem; border: 0.25rem solid #e8c98a; border-radius: 0.6rem;
+  animation: rotate-phone 2.4s ease-in-out infinite;
+}
+@keyframes rotate-phone { 0%, 20% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }

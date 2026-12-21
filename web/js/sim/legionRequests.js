@@ -15,9 +15,12 @@
  *
  * The soldiers' walk to the kingdom exit, their absence and their return are run by soldiers.js (the kingdom actions
  * of SoldierAction). A sea request sends the legions aboard a transport and the player warships on kingdom service
- * (kingdomService on the walker record, which no port control sets yet). Not ported: the recall of a sea request, the
- * slot links of the native walker lists (state.soldierHooks.detachSlot is called when supplied), and the message popups
- * of the request (state.onEvent receives "troops" announcements).
+ * (kingdomService on the walker record, set by warshipOrders.js). A legion is aboard a ship when one of its first sixteen
+ * members is in the on-ship action (FormationLegionIsOnShip). The strength of a request counts the dispatched legions
+ * and the warships on it (a warship counts its hit points divided by 10); the losses sink the transport of a beaten
+ * legion and take the hit points of the warships. Not ported: the slot links of the native walker lists
+ * (state.soldierHooks.detachSlot is called when supplied), and the message popups of the request (state.onEvent
+ * receives "troops" announcements).
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { SOLDIER_TYPES, SoldierAction } from "./military/soldiers.js";
@@ -26,6 +29,8 @@ import { RequestState, RequestItem, troopsRequestDispatched } from "./requests.j
 import { isEventDue } from "./events.js";
 import { EmpireRouteKind } from "./empire.js";
 import { TRANSPORT_SHIP_TYPE, WARSHIP_TYPE, WarshipAction, TransportShipAction } from "./warships.js";
+import { waterFarthestOnLine } from "./shipWaterLine.js";
+import { waterTileNextTo } from "./ferryLanding.js";
 
 /** Kingdom soldier actions of the walker motion ids (WalkerMotionIds.h). */
 export const KingdomAction = Object.freeze({
@@ -47,8 +52,18 @@ const MONTHS_PER_YEAR = 12;
 const DEFAULT_TRAVEL_MONTHS = 12;
 /** Months of travel left at the due date below which the legions still make it back (ReturnEarlyMonths). */
 const RETURN_EARLY_MONTHS = 2;
-/** Troop request codes of the dispatch status (RequestDispatchStatus). */
-export const TroopsStatus = Object.freeze({ noLegionsOnLand: -4, noneReadyOnLand: -3, ready: -2 });
+/** Troop request codes of the dispatch status (RequestStatus.c). */
+export const TroopsStatus = Object.freeze({
+  noLegionsOnLand: -4, noneReadyOnLand: -3, ready: -2, noWarships: -6, noneReadyAtSea: -5,
+});
+/** Members the on-ship test looks at (native FormationLegionIsOnShip scans the sixteen roster slots). */
+const ROSTER_SLOTS = 16;
+/** Walker state of a ship that is sinking (the native literal 4 written when a ship is lost to a request). */
+const SHIP_SUNK_STATE = 4;
+/** Hit points of a warship per strength point (native WarshipStrength divides by 10). */
+const WARSHIP_HIT_POINTS_PER_STRENGTH = 10;
+/** Loss percentage of a defeat (native 100). */
+const DEFEAT_PERCENT = 100;
 
 /**
  * Whether a formation record is a legion that serves the empire and may be sent to a request (the filter of
@@ -78,22 +93,65 @@ function livingMembers(state, formation) {
 }
 
 /**
- * Strength a request gets from the legions that are dispatched to it (FormationRequestStrength, legion part).
- * Each company counts its base strength plus its strength, times its members, in percent.
- * @param {Object} state city state with formations
- * @param {number} eventId request event id
- * @returns {number} the summed legion strength; 0 for a negative id
+ * Tells whether a legion is aboard a ship: the first member that is not an empty slot decides, scanning up to sixteen
+ * roster slots until an empty slot (native FormationLegionIsOnShip).
+ * @param {Object} state city state with walkers
+ * @param {Object} formation legion record
+ * @returns {boolean} true when a member is in the on-ship action before the first empty slot
  */
-export function requestStrength(state, eventId) {
-  if (eventId < 0) return 0;
-  let total = 0;
+export function legionIsOnShip(state, formation) {
+  for (let i = 0; i < ROSTER_SLOTS; i += 1) {
+    const id = formation.memberIds[i] ?? 0;
+    if (id === 0) return false;
+    if (state.walkers[id]?.actionState === SoldierAction.onShip) return true;
+  }
+  return false;
+}
+
+/**
+ * Tells whether a walker is a warship of the current player on a request.
+ * @param {Object} state city state with currentCity
+ * @param {Object} walker walker record
+ * @param {number} eventId request event id
+ * @returns {boolean} true for a live warship of the player that serves the request
+ */
+function isRequestWarship(state, walker, eventId) {
+  return !!walker && walker.state !== WalkerState.Unused && walker.type === WARSHIP_TYPE &&
+    (walker.owner ?? 0) === (state.currentCity ?? 0) && walker.requestEventId === eventId;
+}
+
+/**
+ * Strength a request gets from its legions and its warships (FormationRequestStrength). Each company counts its base
+ * strength plus its strength, times its members, in percent; each warship on the request adds its hit points / 10.
+ * @param {Object} state city state with formations and walkers
+ * @param {number} eventId request event id
+ * @returns {{total: number, legion: number, warship: number}} the strengths; all 0 for a negative id
+ */
+export function requestStrengths(state, eventId) {
+  if (eventId < 0) return { total: 0, legion: 0, warship: 0 };
+  let legion = 0;
   for (let id = 1; id < FORMATION_LIMIT && id < (state.formations?.length ?? 0); id += 1) {
     const formation = state.formations[id];
     if (!isServingLegion(formation) || formation.requestEventId !== eventId) continue;
     const base = formation.walkerType === SOLDIER_TYPES.charioteer ? CHARIOTEER_BASE_STRENGTH : LEGION_BASE_STRENGTH;
-    total += Math.trunc(((base + formation.strength) * formation.memberCount) / PERCENT);
+    legion += Math.trunc(((base + formation.strength) * formation.memberCount) / PERCENT);
   }
-  return total;
+  let warship = 0;
+  for (let id = 1; id < (state.walkers?.length ?? 0); id += 1) {
+    const walker = state.walkers[id];
+    if (isRequestWarship(state, walker, eventId)) warship += Math.trunc(walker.hitPoints / WARSHIP_HIT_POINTS_PER_STRENGTH);
+  }
+  return { total: legion + warship, legion, warship };
+}
+
+/**
+ * Total strength of a request (the return value of FormationRequestStrength).
+ * @param {Object} state city state with formations and walkers
+ * @param {number} eventId request event id
+ * @returns {number} the summed legion and warship strength; 0 for a negative id
+ */
+export function requestStrength(state, eventId) {
+  return requestStrengths(state, eventId).total;
 }
 
 /**
@@ -107,21 +165,32 @@ function adjustByPercentage(value, percentage) {
 }
 
 /**
- * Applies the casualties of a battle to the legions dispatched to a request (FormationRequestLosses, legion part).
- * A company whose casualties reach all its living soldiers is beaten: it stays at the fort and is no longer
- * dispatched. The casualties are taken from the first living soldiers in member order.
+ * Applies the casualties of a battle to the legions and warships dispatched to a request (FormationRequestLosses). A
+ * company whose casualties reach all its living soldiers is beaten: its transport sinks when it is aboard, it stays at
+ * the fort and is no longer dispatched. The casualties are taken from the first living soldiers in member order. The
+ * warship strength (times 10) is reduced by the percentage and taken from the warships in id order: a warship that
+ * outlasts the rest keeps the remainder (never in a defeat), the others sink.
  * @param {Object} state city state with formations and walkers
  * @param {number} percentage share of each company that dies, in percent (100 for a defeat)
  * @param {number} eventId request event id
  * @returns {void}
  */
 export function applyRequestLosses(state, percentage, eventId) {
+  let warshipStrength = requestStrengths(state, eventId).warship;
   for (let id = 1; id < FORMATION_LIMIT && id < (state.formations?.length ?? 0); id += 1) {
     const formation = state.formations[id];
     if (formation.state !== BuildingState.InUse || formation.isLegion === 0 || formation.requestEventId !== eventId) continue;
     const living = livingMembers(state, formation);
     let casualties = adjustByPercentage(living.length, percentage);
     if (living.length <= casualties) {
+      if (legionIsOnShip(state, formation)) {
+        const ship = transportOfLegion(state, id);
+        if (ship) {
+          ship.hitPoints = 0;
+          ship.state = SHIP_SUNK_STATE;
+          ship.requestEventId = -1;
+        }
+      }
       formation.isAtFort = 1;
       formation.requestEventId = -1;
     }
@@ -130,6 +199,20 @@ export function applyRequestLosses(state, percentage, eventId) {
       soldier.state = WalkerState.Dead;
       casualties -= 1;
     }
+  }
+  warshipStrength = adjustByPercentage(warshipStrength * WARSHIP_HIT_POINTS_PER_STRENGTH, percentage);
+  for (let id = 1; id < (state.walkers?.length ?? 0); id += 1) {
+    const walker = state.walkers[id];
+    if (!isRequestWarship(state, walker, eventId)) continue;
+    const strength = walker.hitPoints;
+    if (warshipStrength <= strength && percentage !== DEFEAT_PERCENT) {
+      walker.hitPoints -= warshipStrength;
+      return;
+    }
+    walker.hitPoints = 0;
+    walker.state = SHIP_SUNK_STATE;
+    warshipStrength -= strength;
+    walker.requestEventId = -1;
   }
 }
 
@@ -164,7 +247,7 @@ function transportOfLegion(state, formationId) {
 
 /**
  * Sends the player warships on kingdom service to a sea request (native FormationLegionsDispatchToRequest, naval
- * branch): each ship that is not on a request yet takes it and leaves.
+ * branch): each ship of the current player that is not on a request yet takes it and leaves.
  * @param {Object} state city state with walkers
  * @param {number} eventId request event id
  * @returns {void}
@@ -173,7 +256,7 @@ function sendWarshipsToRequest(state, eventId) {
   for (let id = 1; id < (state.walkers?.length ?? 0); id += 1) {
     const walker = state.walkers[id];
     if (!walker || walker.state === WalkerState.Unused || walker.type !== WARSHIP_TYPE || !walker.kingdomService) continue;
-    if ((walker.requestEventId ?? -1) >= 0) continue;
+    if ((walker.owner ?? 0) !== (state.currentCity ?? 0) || (walker.requestEventId ?? -1) >= 0) continue;
     walker.requestEventId = eventId;
     walker.actionState = WarshipAction.leaving;
   }
@@ -194,7 +277,7 @@ export function dispatchLegionsToRequest(state, eventId, naval = false) {
   for (let id = 1; id < FORMATION_LIMIT && id < (state.formations?.length ?? 0); id += 1) {
     const formation = state.formations[id];
     if (!isServingLegion(formation) || formation.requestEventId >= 0) continue;
-    const onShip = (formation.shipWalkerId ?? 0) !== 0;
+    const onShip = legionIsOnShip(state, formation);
     if (naval !== onShip) continue;
     formation.requestEventId = eventId;
     formation.isAtFort = 0;
@@ -216,9 +299,10 @@ export function dispatchLegionsToRequest(state, eventId, naval = false) {
 }
 
 /**
- * Recalls the legions of a request (FormationRecallRequestLive, land branch): they no longer belong to the request
- * and their living soldiers march back.
- * @param {Object} state city state with formations and walkers
+ * Recalls the legions and warships of a request (FormationRecallRequestLive). A legion on land marches back; a legion
+ * aboard a ship sends its transport back to the farthest water tile on the line to the legion's position, to land
+ * there again. Each warship of the player on the request sails back to the water beside its dock.
+ * @param {Object} state city state with formations, walkers, buildings and grids
  * @param {number} eventId request event id
  * @returns {void}
  */
@@ -227,7 +311,34 @@ export function recallLegions(state, eventId) {
     const formation = state.formations[id];
     if (formation.state !== BuildingState.InUse || formation.isLegion === 0 || formation.requestEventId !== eventId) continue;
     formation.requestEventId = -1;
-    for (const soldier of livingMembers(state, formation)) soldier.actionState = KingdomAction.returningFromKingdom;
+    if (!legionIsOnShip(state, formation)) {
+      for (const soldier of livingMembers(state, formation)) soldier.actionState = KingdomAction.returningFromKingdom;
+      continue;
+    }
+    const ship = transportOfLegion(state, id);
+    if (!ship) continue;
+    ship.sourceX = ship.x;
+    ship.sourceY = ship.y;
+    const far = waterFarthestOnLine(state, ship.x, ship.y, formation.x, formation.y);
+    ship.destinationX = far.x;
+    ship.destinationY = far.y;
+    ship.shipLandingX = formation.x;
+    ship.shipLandingY = formation.y;
+    ship.actionState = TransportShipAction.relanding;
+  }
+  for (let id = 1; id < (state.walkers?.length ?? 0); id += 1) {
+    const walker = state.walkers[id];
+    if (!isRequestWarship(state, walker, eventId)) continue;
+    walker.sourceX = walker.x;
+    walker.sourceY = walker.y;
+    const dock = state.buildings[walker.buildingId];
+    const water = dock ? waterTileNextTo(state.grids, dock.x, dock.y, dock.size) : null;
+    if (water) {
+      walker.destinationX = water.x;
+      walker.destinationY = water.y;
+    }
+    walker.requestEventId = -1;
+    walker.actionState = WarshipAction.returning;
   }
 }
 
@@ -263,17 +374,48 @@ export function dispatchTroopsRequest(state, eventId) {
 }
 
 /**
- * Dispatch status of a troop request (RequestDispatchStatus, troop branch): no land legions, no ready land legion, or
- * ready. Sea requests report ready without a legion check (the naval branch is not ported).
+ * Counts what the troop request status reads from the player record (the military counters): the player warships and
+ * the ready ones (WalkerRecountPlayerNavalTypes: a warship is ready with its kingdom service flag set) and the legions
+ * on ships and on land, all and ready (FormationCounts: a legion counts as ready with empire service and members).
+ * @param {Object} state city state with formations and walkers
+ * @returns {{warships: number, warshipsReady: number, legionsOnShip: number, legionsOnLand: number,
+ *   readyOnShip: number, readyOnLand: number}} the counters
+ */
+export function militaryCounters(state) {
+  const counts = { warships: 0, warshipsReady: 0, legionsOnShip: 0, legionsOnLand: 0, readyOnShip: 0, readyOnLand: 0 };
+  for (let id = 1; id < (state.walkers?.length ?? 0); id += 1) {
+    const walker = state.walkers[id];
+    if (!walker || walker.state === WalkerState.Unused || (walker.owner ?? 0) !== (state.currentCity ?? 0)) continue;
+    if (walker.type !== WARSHIP_TYPE) continue;
+    counts.warships += 1;
+    if (walker.kingdomService) counts.warshipsReady += 1;
+  }
+  for (let id = 1; id < FORMATION_LIMIT && id < (state.formations?.length ?? 0); id += 1) {
+    const formation = state.formations[id];
+    if (formation.state !== BuildingState.InUse || formation.herdKind || formation.isLegion === 0) continue;
+    const onShip = legionIsOnShip(state, formation);
+    counts[onShip ? "legionsOnShip" : "legionsOnLand"] += 1;
+    if (formation.empireService !== 0 && formation.memberCount !== 0) counts[onShip ? "readyOnShip" : "readyOnLand"] += 1;
+  }
+  return counts;
+}
+
+/**
+ * Dispatch status of a troop request (RequestStatus.c, troop branch). A land route needs a legion on land and a ready
+ * one; a sea route needs a warship or a legion on a ship, and a ready one of either.
  * @param {Object} state city state with formations
  * @param {Object} event troop request record
  * @returns {number} a TroopsStatus code
  */
 export function troopsRequestStatus(state, event) {
-  if (state.eventHooks?.isSeaRoute?.(state, event.routeRuntimeValue) === true) return TroopsStatus.ready;
-  const serving = (state.formations ?? []).filter((f, id) => id > 0 && isServingLegion(f));
-  if (serving.length === 0) return TroopsStatus.noLegionsOnLand;
-  if (!serving.some((f) => f.requestEventId < 0)) return TroopsStatus.noneReadyOnLand;
+  const counts = militaryCounters(state);
+  if (state.eventHooks?.isSeaRoute?.(state, event.routeRuntimeValue) === true) {
+    if (counts.warships === 0 && counts.legionsOnShip === 0) return TroopsStatus.noWarships;
+    if (counts.warshipsReady === 0 && counts.readyOnShip === 0) return TroopsStatus.noneReadyAtSea;
+    return TroopsStatus.ready;
+  }
+  if (counts.legionsOnLand === 0) return TroopsStatus.noLegionsOnLand;
+  if (counts.readyOnLand === 0) return TroopsStatus.noneReadyOnLand;
   return TroopsStatus.ready;
 }
 

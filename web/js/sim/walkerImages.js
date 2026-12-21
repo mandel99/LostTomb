@@ -143,7 +143,32 @@ const PORTED_WALKER_IMAGE_GROUPS = Object.freeze({
   89: { group: 251, frames: 12, directions: 8 },
   25: { group: 173, frames: 12, directions: 8 },
   38: { group: 165, frames: 12, directions: 8 },
+  /* Market trader walk group (ImageGroupMarketTraderWalk) and the delivery boy carrier sprite (ImageGroupCarrierSprite). */
+  26: { group: 57, frames: 12, directions: 8 },
+  66: { group: 48, frames: 12, directions: 8 },
+  /* Immigrant, emigrant and homeless walk groups (MigrantActionsLive.c: GroupImmigrantWalk, GroupEmigrantWalk, GroupHomelessWalk). */
+  1: { group: 53, frames: 12, directions: 8 },
+  2: { group: 41, frames: 12, directions: 8 },
+  3: { group: 51, frames: 12, directions: 8 },
 });
+
+/**
+ * Corpse group of the migrant walkers (MigrantActionsLive.c: GroupImmigrantCorpse, GroupEmigrantCorpse,
+ * GroupHomelessCorpse), by walker type; they draw it while dying on dry land (CorpseImage).
+ * @type {Readonly<Record<number, number>>}
+ */
+const MIGRANT_CORPSE_GROUPS = Object.freeze({ 1: 54, 2: 42, 3: 52 });
+
+/** Corpse frame offset per two wait steps of a dying migrant (corpseOffsets of MigrantActionsLive.c, index (waitTicks / 2) & 63). */
+export const MIGRANT_CORPSE_OFFSETS = Object.freeze([
+  0, 1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
+  5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
+  5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
+  6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
+]);
+
+/** Action state of a dying walker (WalkerActionDying in WalkerActionIds.h). */
+const WALKER_ACTION_DYING = 4;
 
 /**
  * Walk image group and frame count per walker type: the service and cargo types of the base table plus the ported types.
@@ -182,6 +207,10 @@ export function walkerImage(walker, context = {}) {
   if (walker.imageGroup) return { group: walker.imageGroup, offset: walker.imageOffset ?? 0 };
   const entry = walkerImageGroups[walker.type];
   if (!entry) return null;
+  const corpseGroup = MIGRANT_CORPSE_GROUPS[walker.type];
+  if (corpseGroup && walker.actionState === WALKER_ACTION_DYING) {
+    return { group: corpseGroup, offset: MIGRANT_CORPSE_OFFSETS[(Math.trunc((walker.waitTicks ?? 0) / 2)) & 63] };
+  }
   const frame = walker.animationFrame % entry.frames;
   const facing = walkerImageFacing(walkerFacing(walker), orientation);
   return { group: entry.group, offset: frame * entry.directions + facing };

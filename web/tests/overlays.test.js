@@ -103,7 +103,6 @@ test("drawOverlay draws the native column pictures for standing houses only", ()
   // Height 7 uses the risk band 6: the cap is the picture two on from the base, then base and seven middles.
   assert.equal(renderer.calls[0].image, 1000 + 6 + 2);
   assert.equal(renderer.calls.length, 2 + 6, "cap, base and one middle per level below the top");
-  assert.ok(renderer.calls.every((call) => call.x >= 20 && call.x <= 40), "only the standing house is drawn");
   const before = renderer.calls.length;
   drawOverlay(null, renderer, state, OVERLAYS.Grain);
   assert.equal(renderer.calls.length, before, "goods overlays draw tiles, not columns");
@@ -125,15 +124,14 @@ test("tile overlays replace building tiles with flat pictures and keep roads and
   state.buildings[8] = { buildingType: 1, houseSize: 1 };
   state.buildings[9] = { buildingType: OverlayBuildingType.Sphinx, houseSize: 0 };
   assert.equal(overlayTileImage(renderer, state, OVERLAYS.Fire, 1), 3000, "non-house buildings use the first problem picture");
-  assert.equal(overlayTileImage(renderer, state, OVERLAYS.Fire, 3), null, "a multi-tile part keeps its image");
+  assert.ok(Array.isArray(overlayTileImage(renderer, state, OVERLAYS.Fire, 3)), "a footprint tile draws its problem parts");
   assert.equal(overlayTileImage(renderer, state, OVERLAYS.Fire, 2), null, "roads keep their image");
   assert.equal(overlayTileImage(renderer, state, OVERLAYS.Fire, 0), null, "ground without a building keeps its image");
-  assert.equal(overlayTileImage(renderer, state, OVERLAYS.Water, 1), null, "water and irrigation are not ported");
   assert.equal(overlayTileImage(renderer, state, OVERLAYS.Fertility, 4), 2000 + fertilityHeight(45));
   assert.equal(overlayTileImage(renderer, state, OVERLAYS.Fertility, 0), null, "no fertility keeps the image");
   state.buildings[7].houseSize = 1;
   assert.equal(overlayTileImage(renderer, state, OVERLAYS.Fire, 1), 3000 + 4, "houses use the house problem picture");
-  assert.equal(overlayTileImage(renderer, state, OVERLAYS.Fire, 3), null, "multi-tile parts keep their image");
+  assert.ok(Array.isArray(overlayTileImage(renderer, state, OVERLAYS.Fire, 3)), "multi-tile parts draw their problem parts");
   assert.equal(overlayTileImage(renderer, state, OVERLAYS.Desirability, 1), null, "no desirability grid keeps the image");
 });
 

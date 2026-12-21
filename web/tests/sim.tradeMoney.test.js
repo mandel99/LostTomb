@@ -3,8 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { TRADE_HOOKS, tradePrice } from "../js/sim/trade.js";
-import { BuildingState } from "../js/sim/cityState.js";
-import { BuildingType } from "../js/sim/buildMenu.js";
+import { addNativeYard } from "./storageFixture.js";
 
 /** Resource used by the tests (a storable good, not gold). */
 const WHEAT = 5;
@@ -20,17 +19,13 @@ const SELL_PRICE = 20;
  * @returns {Object} city state
  */
 function makeCity({ stock = 0, bonusMonths = 0 } = {}) {
-  const yard = {
-    state: BuildingState.InUse, buildingType: BuildingType.StorageRoom, hasRoadAccess: 1, x: 4, y: 4,
-    storageId: 1, resourceId: stock > 0 ? WHEAT : 0, storedAmount: stock,
-    nextPartBuildingId: 0, prevPartBuildingId: 0,
-  };
   const prices = new Array(60).fill(0);
   prices[WHEAT * 2] = BUY_PRICE;
   prices[WHEAT * 2 + 1] = SELL_PRICE;
-  return {
-    buildings: [null, yard],
-    storages: [null, { resourceState: [] }],
+  const state = {
+    buildings: [null],
+    storages: [null, { resourceState: [], acceptAmount: new Array(36).fill(3200), getAmount: new Array(36).fill(3200) }],
+    laborConfig: { laborersOf: () => 1 },
     walkers: [],
     city: {
       treasury: 500, tradeIncomeCurrentYear: 0, tradeExpenseCurrentYear: 0, raExportsBonusMonths: bonusMonths,
@@ -39,6 +34,8 @@ function makeCity({ stock = 0, bonusMonths = 0 } = {}) {
     },
     trade: { prices },
   };
+  addNativeYard(state, YARD, { x: 4, y: 4 }, [stock > 0 ? { resource: WHEAT, amount: stock } : null]);
+  return state;
 }
 
 test("tradePrice reads the buy and sell pair of a resource", () => {

@@ -53,5 +53,12 @@ test("an invalid direction falls back to the previous direction, then to the top
 });
 
 test("a type without a verified group has no image", () => {
-  assert.equal(walkerImage(walker({ type: 1 })), null);
+  assert.equal(walkerImage(walker({ type: 6 })), null);
+});
+
+test("migrants walk their native groups and show a corpse group while dying", () => {
+  assert.deepEqual(walkerImage(walker({ type: 1, animationFrame: 2, direction: 3 })), { group: 53, offset: 19 });
+  assert.deepEqual(walkerImage(walker({ type: 2, animationFrame: 0, direction: 1 })), { group: 41, offset: 1 });
+  assert.deepEqual(walkerImage(walker({ type: 3, animationFrame: 0, direction: 0 })), { group: 51, offset: 0 });
+  assert.deepEqual(walkerImage(walker({ type: 1, actionState: 4, waitTicks: 8 })), { group: 54, offset: 4 });
 });

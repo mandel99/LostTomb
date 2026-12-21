@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { spawnStorageWarehouseman, spawnStorageWarehousemen } from "../js/sim/storageWalkerSpawn.js";
 import { chooseStorageWanted, withdrawFromGranary, findYardSource } from "../js/sim/warehouseSearch.js";
 import { WarehousemanAction } from "../js/sim/cargoWalkers.js";
+import { addNativeYard } from "./storageFixture.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 import { BuildingType, ResourceId } from "../js/sim/buildMenu.js";
 import { WalkerTypeNumber } from "../js/sim/walkerImages.js";
@@ -14,6 +15,8 @@ const ACCEPT = 0;
 const GET = 2;
 /** Stored amount of a granary food kind that makes the granary a source (native FullLoad). */
 const FULL = 400;
+/** Id of the first bay of the yard that has id 2. */
+const FIRST_BAY = 6;
 
 /**
  * Builds a city with a storage yard that wants grain, a yard with grain in a storage room, a granary that wants
@@ -36,12 +39,8 @@ function makeCity({ yardHasGrain = true, granaryHasGrain = true } = {}) {
     { id: 1, state: BuildingState.InUse, buildingType: BuildingType.StorageYard, x: 20, y: 5, storageId: 1,
       hasRoadAccess: 1, roadAccessX: 20, roadAccessY: 5, roadNetworkId: 1, distanceFromEntry: 1,
       walkerId: 0, shipwrightBoatId: 0, numWorkers: 10, player: 0 },
-    { id: 2, state: BuildingState.InUse, buildingType: BuildingType.StorageYard, x: 6, y: 5, storageId: 2,
-      hasRoadAccess: 1, roadAccessX: 6, roadAccessY: 5, roadNetworkId: 1, distanceFromEntry: 1,
-      nextPartBuildingId: 3, prevPartBuildingId: 0, walkerId: 0, numWorkers: 0 },
-    { id: 3, state: BuildingState.InUse, buildingType: BuildingType.StorageRoom, x: 6, y: 6, storageId: 2,
-      resourceId: yardHasGrain ? grain : 0, storedAmount: yardHasGrain ? 500 : 0, prevPartBuildingId: 2,
-      nextPartBuildingId: 0, hasRoadAccess: 1, roadNetworkId: 1, distanceFromEntry: 1, walkerId: 0, numWorkers: 0 },
+    { id: 2 },
+    { id: 3 },
     { id: 4, state: BuildingState.InUse, buildingType: BuildingType.Granary, x: 10, y: 9, storageId: 3,
       hasRoadAccess: 1, roadAccessX: 10, roadAccessY: 8, roadNetworkId: 1, distanceFromEntry: 1,
       walkerId: 0, numWorkers: 10, player: 0, granaryResourceStored: [] },
@@ -57,10 +56,15 @@ function makeCity({ yardHasGrain = true, granaryHasGrain = true } = {}) {
   ];
   buildings[4].granaryResourceStored = new Array(37).fill(0);
   const walkers = [null, ...Array.from({ length: 12 }, () => ({ state: WalkerState.Unused }))];
-  return {
+  const state = {
     buildings, storages, walkers, city: { resourceStockpiled: [], resourceKnown: new Array(36).fill(1), foodKnown: new Array(36).fill(1) }, grids: {},
     laborConfig: { laborersOf: () => 10 },
   };
+  addNativeYard(state, 2, {
+    x: 6, y: 5, storageId: 2, hasRoadAccess: 1, roadAccessX: 6, roadAccessY: 5, roadNetworkId: 1, distanceFromEntry: 1,
+    walkerId: 0, numWorkers: 0,
+  }, yardHasGrain ? [{ resource: grain, amount: FULL }] : [], FIRST_BAY);
+  return state;
 }
 
 test("the wanted kinds are chosen by fullness (native StorageChooseWanted)", () => {

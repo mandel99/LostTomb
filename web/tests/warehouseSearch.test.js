@@ -37,9 +37,9 @@ function makeYardState(overrides = {}) {
     nextPartBuildingId: 3, prevPartBuildingId: 0, storedAmount: 0, resourceId: 0, walkerId: 0, walkerId2: 0,
   };
   buildings[3] = { id: 3, state: BuildingState.InUse, buildingType: BuildingType.StorageRoom, x: 20, y: 5, size: 1,
-    nextPartBuildingId: 0, prevPartBuildingId: 2, storedAmount: 30, resourceId: ResourceId.Wood };
+    nextPartBuildingId: 0, prevPartBuildingId: 2, storedAmount: 30, subtype: ResourceId.Wood };
   buildings[4] = { id: 4, state: BuildingState.InUse, buildingType: BuildingType.StorageRoom, x: 5, y: 5, size: 1,
-    nextPartBuildingId: 0, prevPartBuildingId: 1, storedAmount: 0, resourceId: 0 };
+    nextPartBuildingId: 0, prevPartBuildingId: 1, storedAmount: 0, subtype: 0 };
   return {
     buildings, storages: [null, homeRecord, sourceRecord], city: {
       resourceStockpiled: new Array(RESOURCE_COUNT).fill(0), resourceKnown: new Array(RESOURCE_COUNT).fill(1),
@@ -99,7 +99,7 @@ test("the gathering rank puts the emptiest kind that has a source first", () => 
   const state = makeYardState();
   state.storages[1].resourceState[ResourceId.Wood] = POLICY_GET;
   state.storages[1].getAmount[ResourceId.Wood] = 100;
-  state.buildings[4].resourceId = ResourceId.Wood;
+  state.buildings[4].subtype = ResourceId.Wood;
   state.buildings[4].storedAmount = 25;
   const rank = rankYardGathering(state, 1);
   assert.equal(rank.first, ResourceId.Wood);
@@ -109,11 +109,11 @@ test("the gathering rank puts the emptiest kind that has a source first", () => 
 test("withdraw takes from the smallest part first and reports what it could not take", () => {
   const state = makeYardState();
   state.buildings[3].nextPartBuildingId = 4;
-  state.buildings[4].resourceId = ResourceId.Wood;
+  state.buildings[4].subtype = ResourceId.Wood;
   state.buildings[4].storedAmount = 10;
   assert.equal(withdrawFromYardChain(state, 2, ResourceId.Wood, 35), 0);
   assert.equal(state.buildings[4].storedAmount, 0);
-  assert.equal(state.buildings[4].resourceId, 0);
+  assert.equal(state.buildings[4].subtype, 0);
   assert.equal(state.buildings[3].storedAmount, 5);
   assert.equal(withdrawFromYardChain(state, 2, ResourceId.Wood, 100), 95);
 });

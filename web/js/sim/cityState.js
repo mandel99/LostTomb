@@ -138,6 +138,7 @@ export const CityField = Object.freeze({
   taxForecast: { offset: 17900, type: ValueType.U32 },
   goldIncomePreviousYear: { offset: 18348, type: ValueType.U32 },
   templeComplexBuildingId: { offset: 18220, type: ValueType.U32 },
+  monumentBuildingIds: { offset: 18236, type: ValueType.I32, count: 3 },
   /* Labour: ten LaborCategory rows (demand, allocated, covered, buildingCount, priority; 20 bytes each). */
   laborCategories: { offset: 11052, count: 10, stride: 20, fields: {
     demand: { offset: 0, type: ValueType.I32 },
@@ -245,6 +246,8 @@ export const CityField = Object.freeze({
   resourcePermissions: { offset: 10422, type: ValueType.I16, count: 36 },
   resourceStockpiled: { offset: 10888, type: ValueType.I32, count: 36 },
   resourcesStored: { offset: 18672, type: ValueType.U32, count: 36 },
+  /* Last yard the city-wide withdraw visited (CityRecord storageCityCursor). */
+  storageCityCursor: { offset: 10066, type: ValueType.I16 },
   /* Known flags that keep a food or goods kind listed once it was seen (native foodKnown, resourceKnown). */
   foodKnown: { offset: 10636, type: ValueType.U8, count: 9 },
   resourceKnown: { offset: 10645, type: ValueType.U8, count: 36 },
@@ -371,6 +374,11 @@ export const BuildingField = Object.freeze({
   walkerId2: { offset: 44, type: ValueType.I16 },
   shipwrightBoatId: { offset: 182, type: ValueType.I16 },
   traderWalkerId: { offset: 180, type: ValueType.I16 },
+  /* Dock aliases of the same union members: busy ticks (jugglerShowDays), orientation, the three pushers and the docked boat. */
+  dockBusyTicks: { offset: 167, type: ValueType.U8 },
+  industryOrientation: { offset: 172, type: ValueType.U8 },
+  dockWalkerIds: { offset: 174, type: ValueType.I16, count: 3 },
+  boatWalkerId: { offset: 180, type: ValueType.I16 },
   /* Granary road access, distance from the entry and the storage record of a granary. */
   hasRoadAccess: { offset: 68, type: ValueType.U8 },
   distanceFromEntry: { offset: 32, type: ValueType.I16 },
@@ -398,6 +406,9 @@ export const BuildingField = Object.freeze({
   industryPauseDays: { offset: 169, type: ValueType.U8 },
   industryCurseDays: { offset: 173, type: ValueType.U8 },
   farmLaborerId: { offset: 180, type: ValueType.I16 },
+  /* Shipwright boat order (union with farmLaborerId, static assert boatOrder == 180) and the monument stage (static assert monumentStage == 88). */
+  boatOrder: { offset: 180, type: ValueType.I16 },
+  monumentStage: { offset: 88, type: ValueType.I32 },
   /* Flood and disease distances (static asserts marshDistance == 248, waterDistance == 244; housePlagueDistance follows houseMalariaRisk). */
   housePlagueDistance: { offset: 236, type: ValueType.I32 },
   waterDistance: { offset: 244, type: ValueType.I32 },
@@ -495,6 +506,15 @@ export const WalkerField = Object.freeze({
   terrainUsage: { offset: 114, type: ValueType.U8 },
   carrierStockIndex: { offset: 122, type: ValueType.U8 },
   retryCount: { offset: 340, type: ValueType.U8 },
+  /* Tile chain (native WalkerRecord nextWalkerIdOnSameTile, tileChainOrdinal; walker/TileChain.c), the bridge height
+   * ramp of a follower (heightAdjustedTicks, targetHeight), the carried load, the route slot and the laborer cycle. */
+  nextWalkerIdOnSameTile: { offset: 8, type: ValueType.I16 },
+  tileChainOrdinal: { offset: 138, type: ValueType.U8 },
+  heightAdjustedTicks: { offset: 119, type: ValueType.U8 },
+  targetHeight: { offset: 121, type: ValueType.U8 },
+  carriedAmount: { offset: 116, type: ValueType.U16 },
+  slotLinkId: { offset: 58, type: ValueType.I16 },
+  laborerCycle: { offset: 107, type: ValueType.U8 },
 });
 
 /**

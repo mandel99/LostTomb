@@ -91,14 +91,34 @@ test("adjustHouseSentiment changes houses in use only and clamps to 0..100", () 
   assert.equal(state.buildings[house].houseSentiment, 0);
 });
 
+/**
+ * Adds a native storage yard: a staffed root and eight bays chained after it; the first bay holds the given stock.
+ * @param {Object} state city state
+ * @param {{resource: number, amount: number}} [stock] goods of the first bay
+ * @returns {{yard: number, room: number}} the root id and the first bay id
+ */
+function addYard(state, stock) {
+  const yard = addBuilding(state, { buildingType: BuildingType.StorageYard, storageId: 0, numWorkers: 1 });
+  let previous = yard;
+  let room = 0;
+  for (let k = 0; k < 8; k += 1) {
+    const id = addBuilding(state, { buildingType: BuildingType.StorageRoom, prevPartBuildingId: previous });
+    state.buildings[previous].nextPartBuildingId = id;
+    if (k === 0) room = id;
+    previous = id;
+  }
+  if (stock) {
+    state.buildings[room].subtype = stock.resource;
+    state.buildings[room].storedAmount = stock.amount;
+  }
+  state.laborConfig = { laborersOf: () => 1 };
+  return { yard, room };
+}
+
 test("Seth storage curse refills the least-stocked luxury of the poorest yard", () => {
   const state = makeState();
-  const yard = addBuilding(state, { buildingType: BuildingType.StorageYard, storageId: 0 });
-  const room = addBuilding(state, { buildingType: BuildingType.StorageRoom, prevPartBuildingId: yard });
-  state.buildings[yard].nextPartBuildingId = room;
-  state.buildings[room].resourceId = ResourceId.Gems;
-  state.buildings[room].storedAmount = 4;
-  state.storages = [{ acceptAmount: { [ResourceId.Gems]: 16 } }];
+  const { yard, room } = addYard(state, { resource: ResourceId.Gems, amount: 4 });
+  state.storages = [{ resourceState: [], acceptAmount: { [ResourceId.Gems]: 16 } }];
   assert.equal(sethStorageCurse(state), yard);
   assert.equal(state.buildings[room].storedAmount, 16);
 });
@@ -111,11 +131,7 @@ test("Seth storage curse returns 0 when no yard holds a luxury", () => {
 
 test("minor Ptah curse removes sixteen loads from the fullest yard's rooms", () => {
   const state = makeState();
-  const yard = addBuilding(state, { buildingType: BuildingType.StorageYard });
-  const room = addBuilding(state, { buildingType: BuildingType.StorageRoom, prevPartBuildingId: yard });
-  state.buildings[yard].nextPartBuildingId = room;
-  state.buildings[room].resourceId = ResourceId.Grain;
-  state.buildings[room].storedAmount = 20;
+  const { room } = addYard(state, { resource: ResourceId.Grain, amount: 20 });
   ptahMinorCurse(state, 0);
   assert.equal(state.buildings[room].storedAmount, 4);
 });

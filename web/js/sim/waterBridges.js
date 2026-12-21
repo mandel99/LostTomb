@@ -12,6 +12,7 @@ import { BuildingType } from "./buildMenu.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { refreshCitizenRouting } from "./routingGrids.js";
 import { WalkerDirection } from "./walkers.js";
+import { finishConstruction } from "./undoArming.js";
 
 /** Terrain flag bit of a tree tile (native TerrainFlagTree). */
 const TERRAIN_TREE = 1;
@@ -236,5 +237,7 @@ export function placeWaterBridge(grids, state, type, x, y, models) {
   refreshCitizenRouting(state, Math.min(...xs) - 1, Math.min(...ys) - 1, Math.max(...xs) + 1, Math.max(...ys) + 1);
   state.city.treasury -= cost;
   state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
+  // Native GameUndoFinishBuild after the commit: the bridge can be undone for 500 ticks.
+  finishConstruction(state, cost);
   return { placed: true, length: count, cost };
 }

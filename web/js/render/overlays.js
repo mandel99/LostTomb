@@ -6,12 +6,15 @@
  *
  * Tile overlays (OverlayTiles.c, CityGround.c DrawOverlayTile): overlayTileImage returns the flat ground image of a
  * tile while an overlay is active, or null to keep the normal image. Columns are drawn with the native column
- * sprites (OverlayColumnDraw.c). Not ported yet: the water and irrigation tiles, the problem edges of multi-tile
- * buildings, the storage amounts, and the building fields that the city state does not decode (fire and damage
+ * sprites (OverlayColumnDraw.c). Not ported yet: the irrigation tiles, the problem edges of temple complexes, the storage amounts, and the building fields that the city state does not decode (fire and damage
  * risk, entertainment and education, god count, the access flags other than physician and mortuary). Their column
  * rule returns null, so the overlay shows no column for them.
  */
 import { scaleValueToPercent } from "../sim/percentage.js";
+import { buildingParts } from "./overlayEdges.js";
+import { DIAMOND_LEFT, DIAMOND_TOP } from "./cityGeometry.js";
+
+/** Overlay picture of a tile: a runtime image id, parts {image, dx, dy} drawn from the tile origin, or null for the normal tile. @typedef {number | Array<{image: number, dx: number, dy: number}> | null} OverlayTileImage */
 
 /** City overlay ids (OverlayIds.h, the current overlay word). */
 export const OVERLAYS = Object.freeze({
@@ -46,8 +49,25 @@ const HEIGHT_BANDS = Object.freeze([
 export const OverlayBuildingType = Object.freeze({
   Bandstand: 30, Booth: 31, Pavilion: 33, BullfightSchool: 37, PoliceStation: 55, Bazaar: 70, Granary: 71,
   FishingWharf: 76, Oracle: 98, BurningRuin: 99, Courthouse: 184, BazaarUp: 190, GranaryUp: 191, Sphinx: 210,
-  Zoo: 226, TempleFirst: 65, TempleLast: 69, FestivalSquare: 209,
+  Zoo: 226, TempleFirst: 65, TempleLast: 69, FestivalSquare: 209, StorageYard: 72, StorageRoom: 73,
 });
+
+/** Edge-grid bit of a tile that draws its building top and column (DrawBuildingTop). */
+const TOP_DRAW_BIT = 64;
+/**
+ * Tells whether the overlay shows the building itself instead of a column (BuildingOverlayAllows): the water overlay
+ * shows wells and water supplies; the other overlays' building lists are not ported.
+ * @param {number} overlayId overlay id
+ * @param {{buildingType: number}} building building of the tile
+ * @returns {boolean} true when the building is drawn as it is
+ */
+function overlayShowsBuilding(overlayId, building) {
+  return overlayId === OVERLAYS.Water && WATER_SHOWN_TYPES.has(building.buildingType);
+}
+/** Largest footprint code of a multi-tile building (6x6 tiles). */
+const MAX_FOOTPRINT = 5;
+/** Shift of a storage yard's parts by view orientation top, right, bottom, left, in game pixels (OverlayDrawBuildingProblems). */
+const STORAGE_YARD_SHIFT = Object.freeze([{ dx: -60, dy: 30 }, { dx: 0, dy: 0 }, { dx: -60, dy: -30 }, { dx: -120, dy: 0 }]);
 
 /** Resource ids a bazaar column counts (Grain to GameMeat, ResourceIds.h). */
 const FIRST_FOOD_RESOURCE = 1;
@@ -460,9 +480,34 @@ function goodsTile(renderer, pair, terrain, building) {
  * @param {{buildings?: Array<Object>, grids?: {fertility?: number[], desirability?: number[]}}} state city state
  * @param {number} overlayId OVERLAYS value of the active overlay
  * @param {number} gridOffset grid index of the tile
- * @returns {number | null} runtime image id to draw instead of the tile's own image, or null
+ * @returns {OverlayTileImage} runtime image id (or parts) to draw instead of the tile's own image, or null
  */
 export function overlayTileImage(renderer, state, overlayId, gridOffset) {
+  const image = overlayTileImageOf(renderer, state, overlayId, gridOffset);
+  // A flat picture on the anchor tile of a multi-tile building is drawn at the tile origin, without the footprint shift.
+  if (typeof image === "number" && ((renderer.footprints?.[gridOffset] ?? 0) & FOOTPRINT_MASK) !== 0) return [{ image, dx: 0, dy: 0 }];
+  return image;
+}
+
+/**
+ * Tells whether the overlay draws every tile, also those without the draw bit (CityDrawOverlayGround calls the
+ * desirability draw for each tile; the other overlays only for tiles with the draw bit).
+ * @param {number} overlayId OVERLAYS value of the active overlay
+ * @returns {boolean} true when tiles without the draw bit go through the overlay too
+ */
+export function overlayDrawsAllTiles(overlayId) {
+  return overlayId === OVERLAYS.Desirability;
+}
+
+/**
+ * Overlay picture of one grid cell before the footprint rule of overlayTileImage.
+ * @param {Object} renderer city renderer (grids and groupRuntimeId)
+ * @param {Object} state city state
+ * @param {number} overlayId OVERLAYS value of the active overlay
+ * @param {number} gridOffset grid index of the tile
+ * @returns {OverlayTileImage} runtime image id, parts, or null
+ */
+function overlayTileImageOf(renderer, state, overlayId, gridOffset) {
   if (overlayId === OVERLAYS.None || overlayId === OVERLAYS.HideCliffs) return null;
   if (overlayId === OVERLAYS.Water) return waterTileImage(renderer, state, gridOffset);
   const terrain = renderer.terrain?.[gridOffset] ?? 0;
@@ -476,10 +521,21 @@ export function overlayTileImage(renderer, state, overlayId, gridOffset) {
     return value === 0 ? null : shadeImage(renderer, fertilityHeight(value));
   }
   if (overlayId === OVERLAYS.Desirability) {
-    const value = state?.grids?.desirability?.[gridOffset];
-    if (value === undefined || (terrain & (TILE_FLAG.road | TILE_FLAG.canal)) !== 0) return null;
-    const ground = (terrain & (TILE_FLAG.building | TILE_FLAG.garden)) !== 0;
-    if (!ground && value === 0) return null;
+    const value = (state?.desirabilityGrid ?? renderer.desirability)?.[gridOffset];
+    if (value === undefined) return null;
+    // OverlayDrawDesirability: open ground and building tiles take the desirability tile, a wall the meadow; roads
+    // and the other obstacles keep their own picture.
+    const flagged = ((renderer.edges?.[gridOffset] ?? 0) & TOP_DRAW_BIT) !== 0;
+    if ((terrain & (OBSTACLE_MASK | TILE_FLAG.road | TILE_FLAG.canal | TILE_FLAG.accessRamp)) !== 0 && (terrain & TILE_FLAG.building) === 0) {
+      return flagged ? null : [];
+    }
+    if ((terrain & TILE_FLAG.wall) !== 0) {
+      const meadow = renderer.groupRuntimeId?.(TileGroup.meadow) ?? null;
+      return meadow === null ? null : meadow + ((renderer.random?.[gridOffset] ?? 0) & MEADOW_VARIANTS_MASK);
+    }
+    if ((terrain & (TILE_FLAG.building | TILE_FLAG.garden)) === 0 && value === 0) {
+      return flagged ? null : [{ image: renderer.images?.[gridOffset] ?? 0, dx: 0, dy: 0 }];
+    }
     const group = building !== undefined && building.houseSize !== 0 ? TileGroup.desirabilityHouse : TileGroup.desirability;
     const level = value > DESIRABILITY_FLOOR - 1 ? (value < DESIRABILITY_LEVEL_TOP ? Math.trunc(value / 10) + DESIRABILITY_SHIFT : MAX_SHADE_LEVEL) : 0;
     const base = renderer.groupRuntimeId?.(group) ?? null;
@@ -490,21 +546,36 @@ export function overlayTileImage(renderer, state, overlayId, gridOffset) {
 }
 
 /**
- * Flat problem picture of a building tile (OverlayDrawBuildingProblems without the multi-tile edges).
- * @param {Object} renderer city renderer (groupRuntimeId, footprints)
+ * Flat problem picture of a building tile (OverlayDrawBuildingProblems, variant 0). A tile of a building with a
+ * footprint code draws every part of the building's outline from its tile origin; a storage yard shifts its parts
+ * by the view orientation and its rooms draw nothing.
+ * @param {Object} renderer city renderer (groupRuntimeId, footprints, terrain, orientation)
  * @param {Object | undefined} building building of the tile
  * @param {number} gridOffset grid index of the tile
- * @returns {number | null} runtime image id, or null to keep the normal tile
+ * @returns {OverlayTileImage} runtime image id, parts, or null to keep the normal tile
  */
 function buildingProblemImage(renderer, building, gridOffset) {
-  if (building === undefined || ((renderer.footprints?.[gridOffset] ?? 0) & FOOTPRINT_MASK) !== 0) return null;
+  if (building === undefined) return null;
+  const footprint = (renderer.footprints?.[gridOffset] ?? 0) & FOOTPRINT_MASK;
   // The festival square, and a booth, bandstand or pavilion on garden or road ground, keep their own picture.
   if (building.buildingType === OverlayBuildingType.FestivalSquare) return null;
   const venue = building.buildingType === OverlayBuildingType.Booth || building.buildingType === OverlayBuildingType.Bandstand
     || building.buildingType === OverlayBuildingType.Pavilion;
   if (venue && ((renderer.terrain?.[gridOffset] ?? 0) & (TILE_FLAG.garden | TILE_FLAG.road)) !== 0) return null;
   const base = renderer.groupRuntimeId?.(TileGroup.problem) ?? null;
-  return base === null ? null : base + (building.houseSize !== 0 ? HOUSE_PROBLEM_OFFSET : 0);
+  if (base === null) return null;
+  const houseShift = building.houseSize !== 0 ? HOUSE_PROBLEM_OFFSET : 0;
+  if (building.buildingType === OverlayBuildingType.StorageYard) {
+    const shift = STORAGE_YARD_SHIFT[renderer.orientation ?? 0] ?? { dx: 0, dy: 0 };
+    return buildingParts(2).map((part) => ({ image: base + part.kind + houseShift, dx: part.dx + shift.dx, dy: part.dy + shift.dy }));
+  }
+  if (building.buildingType === OverlayBuildingType.StorageRoom) return [];
+  if (building.buildingType >= OverlayBuildingType.TempleFirst && building.buildingType <= OverlayBuildingType.TempleLast) return null;
+  if (footprint !== 0) {
+    if (footprint > MAX_FOOTPRINT) return [];
+    return buildingParts(footprint).map((part) => ({ image: base + part.kind + houseShift, dx: part.dx, dy: part.dy }));
+  }
+  return base + houseShift;
 }
 
 /**
@@ -514,7 +585,7 @@ function buildingProblemImage(renderer, building, gridOffset) {
  * @param {Object} renderer city renderer (terrain, random, groupRuntimeId)
  * @param {Object} state city state (buildings)
  * @param {number} gridOffset grid index of the tile
- * @returns {number | null} runtime image id, or null to keep the normal tile
+ * @returns {OverlayTileImage} runtime image id, parts, or null to keep the normal tile
  */
 function waterTileImage(renderer, state, gridOffset) {
   const terrain = renderer.terrain?.[gridOffset] ?? 0;
@@ -525,14 +596,14 @@ function waterTileImage(renderer, state, gridOffset) {
     if ((terrain & TILE_FLAG.building) === 0 || shown) return null;
     return buildingProblemImage(renderer, building, gridOffset);
   }
-  if ((terrain & TILE_FLAG.monumentFloor) !== 0) return waterBuildingImage(renderer, building, terrain, terrain);
+  if ((terrain & TILE_FLAG.monumentFloor) !== 0) return waterBuildingImage(renderer, building, gridOffset, terrain, terrain);
   if ((terrain & TILE_FLAG.wall) !== 0) {
     const meadow = renderer.groupRuntimeId?.(TileGroup.meadow) ?? null;
     return meadow === null ? null : meadow + ((renderer.random?.[gridOffset] ?? 0) & MEADOW_VARIANTS_MASK);
   }
   if ((terrain & TILE_FLAG.building) !== 0) {
     if (shown) return null;
-    return waterBuildingImage(renderer, building, terrain & WATER_BITS, terrain & WATER_BITS);
+    return waterBuildingImage(renderer, building, gridOffset, terrain & WATER_BITS, terrain & WATER_BITS);
   }
   const base = renderer.groupRuntimeId?.(TileGroup.waterTile) ?? null;
   if (base === null) return null;
@@ -545,20 +616,22 @@ function waterTileImage(renderer, state, gridOffset) {
  * every other building tile shows the water tile (or house tile) by well access and groundwater.
  * @param {Object} renderer city renderer
  * @param {Object | undefined} building building of the tile
+ * @param {number} gridOffset grid index of the tile
  * @param {number} highBits terrain bits tested for well access
  * @param {number} compareBits terrain bits compared with groundwater alone
- * @returns {number | null} runtime image id, or null
+ * @returns {OverlayTileImage} runtime image id, parts, or null
  */
-function waterBuildingImage(renderer, building, highBits, compareBits) {
+function waterBuildingImage(renderer, building, gridOffset, highBits, compareBits) {
   const house = building !== undefined && building.houseSize !== 0;
-  if (house && building.houseWaterService !== 0) {
-    const problem = renderer.groupRuntimeId?.(TileGroup.problem) ?? null;
-    return problem === null ? null : problem + HOUSE_PROBLEM_OFFSET;
-  }
+  if (house && building.houseWaterService !== 0) return buildingProblemImage(renderer, building, gridOffset);
   const base = renderer.groupRuntimeId?.(house ? TileGroup.waterHouse : TileGroup.waterTile) ?? null;
   if (base === null) return null;
-  if ((highBits & TILE_FLAG.wellAccess) !== 0) return base + 2;
-  return compareBits === TILE_FLAG.groundwater ? base + 1 : base;
+  let image = base;
+  if ((highBits & TILE_FLAG.wellAccess) !== 0) image = base + 2;
+  else if (compareBits === TILE_FLAG.groundwater) image = base + 1;
+  const footprint = (renderer.footprints?.[gridOffset] ?? 0) & FOOTPRINT_MASK;
+  if (footprint === 0 || footprint > MAX_FOOTPRINT) return image;
+  return buildingParts(footprint).map((part) => ({ image, dx: part.dx, dy: part.dy }));
 }
 
 /**
@@ -607,11 +680,24 @@ export function drawOverlay(ctx, renderer, state, overlayId, context = {}) {
   if (overlayId === OVERLAYS.None) return;
   const columnBase = context.columnBase ?? renderer.groupRuntimeId(COLUMN_GROUP);
   if (columnBase === null || columnBase === undefined) return;
-  for (const building of state?.buildings ?? []) {
-    if (building.state !== BUILDING_IN_USE) continue;
+  const draw = (building, gridOffset) => {
     const column = columnFor(overlayId, building, context);
-    if (!column) continue;
-    const centre = renderer.tileCentre(building.gridOffset % GRID_COLUMNS, Math.trunc(building.gridOffset / GRID_COLUMNS));
-    drawColumn(renderer, centre.sx, centre.sy, column.height, column.style, columnBase);
+    if (!column) return;
+    const centre = renderer.tileCentre(gridOffset % GRID_COLUMNS, Math.trunc(gridOffset / GRID_COLUMNS));
+    // The native column draw takes the top left corner of the tile's diamond.
+    drawColumn(renderer, centre.sx - DIAMOND_LEFT, centre.sy - DIAMOND_TOP, column.height, column.style, columnBase);
+  };
+  if (renderer.edges && renderer.terrain && renderer.buildingIds) {
+    // The native top pass draws the column on each building tile that carries the top-draw bit (DrawBuildingTop).
+    for (let gridOffset = 0; gridOffset < renderer.edges.length; gridOffset++) {
+      if ((renderer.edges[gridOffset] & TOP_DRAW_BIT) === 0 || (renderer.terrain[gridOffset] & TILE_FLAG.building) === 0) continue;
+      const building = state?.buildings?.[renderer.buildingIds[gridOffset]];
+      if (building === undefined || building.state !== BUILDING_IN_USE || overlayShowsBuilding(overlayId, building)) continue;
+      draw(building, gridOffset);
+    }
+    return;
+  }
+  for (const building of state?.buildings ?? []) {
+    if (building.state === BUILDING_IN_USE) draw(building, building.gridOffset);
   }
 }

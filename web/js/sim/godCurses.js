@@ -18,7 +18,7 @@ import { createWalkerRecord, patrolSetTarget } from "./walkerSpawn.js";
 import { setTutorialFlag, tutorialIsDue, TUTORIAL_PLAGUE } from "./tutorialFlags.js";
 import { changeCityPopulation } from "./migration.js";
 import { crtRandom } from "./gods.js";
-import { storageAmount, storageParts, storageRecordOf, storageRootOf } from "./storage.js";
+import { storageyardResourceAmount, storageDeliver, storageRemoveLoads } from "./storage.js";
 import { isDangerousAnimal } from "./military/combat.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { TERRAIN_WATER, TERRAIN_MARSHLAND } from "./constructionRequirements.js";
@@ -30,8 +30,7 @@ const RECORD_COUNT = 4000;
 const HAIL_WALKER_LIMIT = 2000;
 /** Houses kept by the best-houses curse (native HouseList). */
 const HOUSE_LIST = 20;
-/** Storage rooms of one yard (native eight rooms of StorageRemoveLoads) and the loads a minor curse removes. */
-const YARD_ROOMS = 8;
+/** Loads a minor Ptah curse removes from the fullest yard. */
 const MINOR_CURSE_LOADS = 16;
 /** Frog plague: strength multiplier of the frog countdown and the population share the frogs reach (percent). */
 const FROG_SCRATCH_PER_STRENGTH = 816;
@@ -397,31 +396,8 @@ export function frogPlague(state, strength) {
  */
 function yardTotal(state, id) {
   let total = 0;
-  for (let resource = 1; resource < STORABLE_END; resource += 1) total += storageAmount(state, id, resource);
+  for (let resource = 1; resource < STORABLE_END; resource += 1) total += storageyardResourceAmount(state, id, resource);
   return total;
-}
-
-/**
- * Removes loads from the rooms of a yard, first room first (native StorageRemoveLoads).
- * @param {Object} state city state with buildings
- * @param {number} yard yard building id
- * @param {number} loads loads to remove
- * @returns {void}
- */
-export function storageRemoveLoads(state, yard, loads) {
-  if (!state.buildings[yard] || !isYard(state.buildings[yard])) return;
-  let left = loads;
-  let room = yard;
-  for (let i = 0; i < YARD_ROOMS; i += 1) {
-    if (left < 1) return;
-    room = state.buildings[room].nextPartBuildingId ?? 0;
-    const r = state.buildings[room];
-    if (room <= 0 || !r || (r.storedAmount ?? 0) <= 0) continue;
-    const take = Math.min(left, r.storedAmount);
-    r.storedAmount -= take;
-    left -= take;
-    if (r.storedAmount <= 0) r.resourceId = 0;
-  }
 }
 
 /**
@@ -483,31 +459,6 @@ const SETH_LUXURIES = Object.freeze([ResourceId.Gems, ResourceId.Clay, ResourceI
 const SETH_SEARCH_START = 10000;
 
 /**
- * Delivers goods into a storage yard without the resource policy check (native CityUndoStorageDeliver): fills the
- * parts that hold the resource first, then the empty parts.
- * @param {Object} state city state with buildings
- * @param {number} root root building id of the yard
- * @param {number} resource resource id
- * @param {number} amount goods to deliver
- * @param {number} capacity room limit of the resource in the yard
- * @returns {void}
- */
-function deliverToYard(state, root, resource, amount, capacity) {
-  let left = amount;
-  for (const pass of [true, false]) {
-    for (const id of storageParts(state, root)) {
-      const part = state.buildings[id];
-      if (!part || left <= 0) continue;
-      if (pass ? part.resourceId !== resource : part.resourceId !== 0) continue;
-      part.resourceId = resource;
-      const take = Math.min(left, Math.max(0, capacity - (part.storedAmount ?? 0)));
-      part.storedAmount = (part.storedAmount ?? 0) + take;
-      left -= take;
-    }
-  }
-}
-
-/**
  * Seth storage curse (native SethStorageCurse): the yard with the least luxury goods in stock is refilled for its
  * least-stocked luxury up to the yard's accept amount.
  * @param {Object} state city state with buildings and storages
@@ -521,7 +472,7 @@ export function sethStorageCurse(state) {
     const b = state.buildings[id];
     if (!b || b.state !== BuildingState.InUse || !isYard(b)) continue;
     let total = 0;
-    for (const resource of SETH_LUXURIES) total += storageAmount(state, id, resource);
+    for (const resource of SETH_LUXURIES) total += storageyardResourceAmount(state, id, resource);
     if (total !== 0 && total < bestTotal) {
       bestYard = id;
       bestTotal = total;
@@ -531,17 +482,16 @@ export function sethStorageCurse(state) {
   let lowest = SETH_SEARCH_START;
   let resource = ResourceId.ResourceNone;
   for (const candidate of SETH_LUXURIES) {
-    const amount = storageAmount(state, bestYard, candidate);
+    const amount = storageyardResourceAmount(state, bestYard, candidate);
     if (amount !== 0 && amount < lowest) {
       lowest = amount;
       resource = candidate;
     }
   }
   if (resource !== ResourceId.ResourceNone) {
-    const record = storageRecordOf(state, state.buildings[bestYard]);
-    const capacity = record?.acceptAmount?.[resource] ?? 0;
+    const capacity = state.storages?.[state.buildings[bestYard].storageId ?? 0]?.acceptAmount?.[resource] ?? 0;
     const missing = capacity - lowest;
-    deliverToYard(state, storageRootOf(state, bestYard), resource, missing < 0 ? 0 : missing, capacity);
+    storageDeliver(state, bestYard, resource, missing < 0 ? 0 : missing);
   }
   return bestYard;
 }

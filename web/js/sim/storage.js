@@ -1,30 +1,44 @@
 /**
- * Storage queries for the goods-moving walkers (cart pushers, warehousemen, market buyers). A storage yard is a
- * chain of building parts (nextPartBuildingId / prevPartBuildingId), each holding one resource and its stored
- * amount. The storage record of the root building (state.storages, indexed by building.storageId) holds the
- * per-resource policy: policy 0 accepts goods up to the accept limit, policy 2 keeps goods for pick-up up to the
- * get limit, and every other policy refuses the resource.
+ * Native storage yard model. A storage yard is a root building (StorageYard or StorageYardUp) that holds no goods
+ * itself and links to up to eight storage bays (StorageRoom buildings) through nextPartBuildingId. Each bay holds one
+ * kind of goods in its subtype and the amount in its storedAmount (a bay takes at most 400). The storage record of
+ * the root (state.storages, indexed by the root's storageId) holds the per-resource policy and the accept and get
+ * limits. A granary keeps its own stock per food kind (granaryResourceStored) and is handled by the granary helpers.
  *
- * Original owner: game/commerce/StorageDeliveryDestination.c (Accepts, StorageDeliveryDestination) and
- * game/commerce/MarketStorageSearch.c (StorageyardResourceAmount use). The storage record amounts are not
- * decoded by hostConfig.js yet, so the limits fall back to STORAGE_LIMIT_DEFAULT (not verified against the native).
+ * Original owners: game/commerce/StorageQueries.c (StorageyardResourceAmount, StorageyardGetSpaceInfo),
+ * game/commerce/StorageWithdraw.c (StorageWithdraw, StorageWithdrawCity), game/ui/CityUndoLive.c
+ * (CityUndoStorageDeliver, CityUndoStorageLimitExceeded), game/commerce/StorageDeliveryDestination.c (Accepts),
+ * game/religion/GodCurses.c (StorageRemoveLoads), game/building/LinkedParts.c (BuildingFollowLink).
  *
- * Read from the city state: buildings (state, buildingType, storageId, resourceId, storedAmount,
- * nextPartBuildingId, prevPartBuildingId, hasRoadAccess, distanceFromEntry, x, y, gridOffset) and storages.
+ * Not modelled: the pile image of a bay tile (tileImages) that the native refreshes after every change; the web draws
+ * no pile images. The stock counters of the city (storageSpace and resourcesStored) follow every change as natively,
+ * for the current city (state.city).
+ *
+ * Read from the city state: buildings (state, buildingType, storageId, subtype, storedAmount, numWorkers, ruinTimer,
+ * nextPartBuildingId, prevPartBuildingId, hasRoadAccess, distanceFromEntry, x, y), storages (resourceState,
+ * acceptAmount, getAmount), city (storageSpace, resourcesStored, storageCityCursor) and laborConfig.
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
+import { scaleValueToPercent } from "./percentage.js";
 
-/** Resource id of gold, which no storage accepts (StorageDeliveryDestination). */
+/** Resource id of gold, which no storage yard takes (StorageDeliveryDestination). */
 export const GOLD_RESOURCE = 21;
 /** Storage policy that accepts goods into the yard (the native state value compared with 0). */
 export const STORAGE_POLICY_ACCEPT = 0;
 /** Storage policy that keeps goods for pick-up (the native state value compared with 2). */
 export const STORAGE_POLICY_GET = 2;
-/** Accept and get limit used when the storage record carries no amount (assumed, not verified). */
-export const STORAGE_LIMIT_DEFAULT = 400;
-/** Longest part chain walked; a storage yard has at most four parts in the native layout. */
-const MAX_PARTS = 16;
+/** Bay links followed from a yard root (native loops over eight links). */
+export const YARD_BAY_LINKS = 8;
+/** Most goods one storage bay holds (native bay limit). */
+export const BAY_CAPACITY = 400;
+/** Part chain length after which the link walk gives up (native BuildingFollowLink bound). */
+const FOLLOW_LINK_LIMIT = 525;
+/** First id the city-wide withdraw wraps to and the id bound it stops at (native StorageWithdrawCity). */
+const WITHDRAW_CURSOR_FIRST = 1;
+const WITHDRAW_CURSOR_END = 4000;
+/** Share of the laborers a root needs before its bays accept goods, in percent. */
+const FULL_STAFF = 100;
 
 /**
  * Returns the building record with the given id, or null when the id is 0 or out of range.
@@ -38,37 +52,20 @@ export function buildingOf(state, id) {
 }
 
 /**
- * Finds the root part of a storage yard (native followLink): walks the previous-part links to the first part.
+ * Finds the root part of a multi-part building (native BuildingFollowLink): walks the previous-part links to the
+ * first part.
  * @param {{buildings: Array<Object>}} state city state
- * @param {number} id any part id of the storage
- * @returns {number} the root building id (the input id when the chain has no earlier part)
+ * @param {number} id any part id of the building
+ * @returns {number} the root building id, or 0 when the chain is too long
  */
 export function storageRootOf(state, id) {
   let current = id;
-  for (let step = 0; step < MAX_PARTS; step += 1) {
+  for (let count = 0; count < FOLLOW_LINK_LIMIT; count += 1) {
     const previous = buildingOf(state, current)?.prevPartBuildingId ?? 0;
-    if (!previous) break;
+    if (previous < 1) return current;
     current = previous;
   }
-  return current;
-}
-
-/**
- * Lists the part ids of a storage yard from its root, following the next-part links.
- * @param {{buildings: Array<Object>}} state city state
- * @param {number} rootId root building id of the storage
- * @returns {number[]} the part ids in chain order
- */
-export function storageParts(state, rootId) {
-  const parts = [];
-  let current = rootId;
-  while (current && parts.length < MAX_PARTS) {
-    const building = buildingOf(state, current);
-    if (!building) break;
-    parts.push(current);
-    current = building.nextPartBuildingId ?? 0;
-  }
-  return parts;
+  return 0;
 }
 
 /**
@@ -83,108 +80,290 @@ export function storageRecordOf(state, building) {
 }
 
 /**
- * Returns the stored amount of one resource in a storage yard, summed over its parts.
- * @param {{buildings: Array<Object>}} state city state
- * @param {number} rootId root building id of the storage
- * @param {number} resource resource id
- * @returns {number} stored amount of the resource
+ * Tells whether a building is a storage yard root (native StorageYard and StorageYardUp types).
+ * @param {{buildingType: number}|null} b building record
+ * @returns {boolean} true for the two yard types
  */
-export function storageAmount(state, rootId, resource) {
+export function isStorageYard(b) {
+  return !!b && (b.buildingType === BuildingType.StorageYard || b.buildingType === BuildingType.StorageYardUp);
+}
+
+/**
+ * Stored amount of one resource in a yard (native StorageyardResourceAmount): sums the bays of the eight links after
+ * the given building that hold the resource; a missing link ends the count with 0.
+ * @param {{buildings: Array<Object>}} state city state
+ * @param {number} buildingId yard root building id
+ * @param {number} resource resource id
+ * @returns {number} the stored amount, or 0 when the chain ends early
+ */
+export function storageyardResourceAmount(state, buildingId, resource) {
   let total = 0;
-  for (const id of storageParts(state, rootId)) {
-    const part = buildingOf(state, id);
-    if (part && part.resourceId === resource) total += part.storedAmount ?? 0;
+  let node = buildingId;
+  for (let slot = 0; slot < YARD_BAY_LINKS; slot += 1) {
+    node = buildingOf(state, node)?.nextPartBuildingId ?? 0;
+    if (node < 1) return 0;
+    const bay = buildingOf(state, node);
+    if (bay && bay.subtype !== 0 && bay.subtype === resource) total += bay.storedAmount ?? 0;
   }
   return total;
 }
 
 /**
- * Tells whether a storage yard accepts goods of a resource (native Accepts). The walker that is already a
- * source of the storage is refused unless the policy keeps goods for pick-up.
- * @param {Object} state city state with buildings and storages
- * @param {number} buildingId any part of the storage
- * @param {number} resource resource id (1 to ResourceStorableEnd)
- * @param {number} [sourceRootId=0] root id of the walker's source storage, 0 when none
- * @returns {boolean} true when the storage takes another load of the resource
+ * Space class of a yard (native StorageyardGetSpaceInfo): 0 when a link is missing or a bay is still empty, 2 when the
+ * stored goods stay under 3200, else 1.
+ * @param {{buildings: Array<Object>}} state city state
+ * @param {number} buildingId yard root building id
+ * @returns {number} 0, 1 or 2
  */
-export function storageAccepts(state, buildingId, resource, sourceRootId = 0) {
-  if (resource === GOLD_RESOURCE || resource <= 0) return false;
-  const root = storageRootOf(state, buildingId);
-  const record = storageRecordOf(state, buildingOf(state, root));
-  if (!record || !record.resourceState) return false;
-  const policy = record.resourceState[resource] ?? 0;
-  if (root === sourceRootId && policy !== STORAGE_POLICY_GET) return false;
-  if (policy !== STORAGE_POLICY_ACCEPT && policy !== STORAGE_POLICY_GET) return false;
-  const limit = policy === STORAGE_POLICY_ACCEPT
-    ? record.acceptAmount?.[resource] ?? STORAGE_LIMIT_DEFAULT
-    : record.getAmount?.[resource] ?? STORAGE_LIMIT_DEFAULT;
-  return storageAmount(state, root, resource) < limit;
+export function storageyardSpaceInfo(state, buildingId) {
+  let unfinished = 0;
+  let total = 0;
+  let node = buildingId;
+  for (let step = 0; step < YARD_BAY_LINKS; step += 1) {
+    node = buildingOf(state, node)?.nextPartBuildingId ?? 0;
+    if (node < 1) return 0;
+    const bay = buildingOf(state, node);
+    if ((bay?.subtype ?? 0) === 0) unfinished += 1;
+    else total += bay.storedAmount ?? 0;
+  }
+  if (unfinished > 0) return 0;
+  return total < BAY_CAPACITY * YARD_BAY_LINKS ? 2 : 1;
 }
 
 /**
- * Adds goods to a storage yard (native StorageDeliver): fills a part holding the resource, then an empty part,
- * up to the accept limit. Returns the amount that did not fit.
- * @param {Object} state city state with buildings and storages
- * @param {number} buildingId any part of the storage
+ * Limit of a resource in the storage record of a building (native StorageResourceLimit): the get amount when the
+ * resource's policy is not the accept policy, else the accept amount.
+ * @param {Object} state city state with storages
+ * @param {number} buildingId yard root building id
  * @param {number} resource resource id
- * @param {number} amount goods to add
- * @returns {number} the amount actually stored
+ * @returns {number} the limit in goods (0 without a record)
  */
-export function addStorageLoad(state, buildingId, resource, amount) {
-  const root = storageRootOf(state, buildingId);
-  if (amount <= 0 || !storageAccepts(state, root, resource)) return 0;
-  const parts = storageParts(state, root);
-  const room = (STORAGE_LIMIT_DEFAULT - storageAmount(state, root, resource));
-  let left = Math.min(amount, Math.max(0, room));
-  const stored = left;
-  for (const pass of [true, false]) {
-    for (const id of parts) {
-      const part = buildingOf(state, id);
-      if (!part || left <= 0) continue;
-      const matches = part.resourceId === resource;
-      if (pass ? !matches : part.resourceId !== 0) continue;
-      part.resourceId = resource;
-      const take = Math.min(left, STORAGE_LIMIT_DEFAULT - (part.storedAmount ?? 0));
-      part.storedAmount = (part.storedAmount ?? 0) + take;
-      left -= take;
+export function storageResourceLimit(state, buildingId, resource) {
+  const record = storageRecordOf(state, buildingOf(state, buildingId));
+  if (!record) return 0;
+  return (record.resourceState?.[resource] ?? 0) !== 0
+    ? record.getAmount?.[resource] ?? 0 : record.acceptAmount?.[resource] ?? 0;
+}
+
+/**
+ * Tells whether a yard holds more of a resource than its limit once an amount is added (native
+ * CityUndoStorageLimitExceeded).
+ * @param {Object} state city state with buildings and storages
+ * @param {number} buildingId yard root building id
+ * @param {number} amount goods to add
+ * @param {number} resource resource id
+ * @returns {boolean} true when the limit is exceeded
+ */
+export function storageLimitExceeded(state, buildingId, amount, resource) {
+  return storageResourceLimit(state, buildingId, resource)
+    < ((storageyardResourceAmount(state, buildingId, resource) + amount) | 0);
+}
+
+/**
+ * Tells whether a storage bay takes another load of a resource (native StorageDeliveryDestination Accepts): the
+ * root's policy must take the resource (the walker's own source yard only when it keeps goods for pick-up), the
+ * yard stays under the limit, the root is fully staffed, and the bay is empty or holds the resource under its
+ * capacity. The understaffed counter of the native destination search is not kept.
+ * @param {Object} state city state with buildings, storages and laborConfig
+ * @param {number} bayId storage bay building id
+ * @param {number} resource resource id
+ * @param {number} [sourceRootId=0] root id of the walker's source yard, 0 when none
+ * @returns {boolean} true when the bay takes the resource
+ */
+export function storageAccepts(state, bayId, resource, sourceRootId = 0) {
+  const bay = buildingOf(state, bayId);
+  const rootId = storageRootOf(state, bayId);
+  const root = buildingOf(state, rootId);
+  const record = storageRecordOf(state, root);
+  if (!bay || !root || !record) return false;
+  const policy = record.resourceState?.[resource] ?? 0;
+  if (sourceRootId === rootId && policy !== STORAGE_POLICY_GET) return false;
+  if (policy !== STORAGE_POLICY_ACCEPT && policy !== STORAGE_POLICY_GET) return false;
+  const limit = policy === STORAGE_POLICY_ACCEPT ? record.acceptAmount?.[resource] ?? 0 : record.getAmount?.[resource] ?? 0;
+  if (storageyardResourceAmount(state, rootId, resource) >= limit) return false;
+  const laborers = state.laborConfig?.laborersOf?.(root.buildingType) ?? 0;
+  if (scaleValueToPercent(root.numWorkers ?? 0, laborers).value < FULL_STAFF) return false;
+  return !((bay.subtype ?? 0) !== 0 && (bay.subtype !== resource || (bay.storedAmount ?? 0) >= BAY_CAPACITY));
+}
+
+/**
+ * Moves the stock counters of the current city by a change of stored goods (native storageSpace and resourcesStored
+ * words): stored goods take space away and add to the stored total, and the reverse.
+ * @param {{city?: Object}} state city state
+ * @param {number} resource resource id
+ * @param {number} delivered goods added to a bay (negative when goods leave)
+ * @returns {void}
+ */
+function moveCounters(state, resource, delivered) {
+  const city = state.city;
+  if (!city?.storageSpace || !city.resourcesStored) return;
+  city.storageSpace[resource] = ((city.storageSpace[resource] ?? 0) - delivered) >>> 0;
+  city.resourcesStored[resource] = ((city.resourcesStored[resource] ?? 0) + delivered) >>> 0;
+}
+
+/**
+ * Delivers goods into a yard one unit at a time (native CityUndoStorageDeliver): a root without workers or in ruin
+ * takes nothing; an amount past the limit is cut; each unit goes to the bay among the eight links that is empty or
+ * holds the resource, holds under 400 and holds the most.
+ * @param {Object} state city state with buildings, storages and city
+ * @param {number} buildingId any part of the yard
+ * @param {number} resource resource id
+ * @param {number} amount goods to deliver
+ * @returns {number} the goods delivered (0 when the yard refuses)
+ */
+export function storageDeliver(state, buildingId, resource, amount) {
+  const rootId = storageRootOf(state, buildingId);
+  const root = buildingOf(state, rootId);
+  if (!root || root.numWorkers <= 0 || (root.ruinTimer ?? 0) !== 0) return 0;
+  if (storageLimitExceeded(state, rootId, 0, resource)) return 0;
+  const limit = storageResourceLimit(state, rootId, resource);
+  let overflow = 0;
+  if (storageLimitExceeded(state, rootId, amount, resource)) {
+    overflow = storageyardResourceAmount(state, rootId, resource) + amount - limit;
+  }
+  const remaining = (amount - overflow) | 0;
+  if (remaining <= 0) return remaining;
+  for (let delivered = 0; delivered < remaining; delivered += 1) {
+    let node = rootId;
+    let chosen = 0;
+    let best = -1;
+    for (let link = 0; link < YARD_BAY_LINKS; link += 1) {
+      node = buildingOf(state, node)?.nextPartBuildingId ?? 0;
+      if (node <= 0) return 0;
+      const bay = state.buildings[node];
+      if (bay.subtype !== 0 && bay.subtype !== resource) continue;
+      const stock = bay.storedAmount ?? 0;
+      if (stock < BAY_CAPACITY && stock > best) {
+        best = stock;
+        chosen = node;
+      }
+    }
+    if (chosen === 0) return 0;
+    const bay = state.buildings[chosen];
+    moveCounters(state, resource, 1);
+    bay.subtype = resource;
+    bay.storedAmount = (((bay.storedAmount ?? 0) + 1) << 16) >> 16;
+  }
+  return remaining;
+}
+
+/**
+ * Takes goods of a resource from a yard (native StorageWithdraw): repeatedly takes from the bay with the smallest stock
+ * under 401 that holds the resource, among the eight links after the building, until the amount is met or no bay
+ * has stock. The building must be a storage yard; otherwise nothing is taken.
+ * @param {Object} state city state with buildings and city
+ * @param {number} buildingId yard root building id
+ * @param {number} resource resource id
+ * @param {number} amount goods to take
+ * @returns {number} the goods that were NOT taken (the native return value)
+ */
+export function storageWithdraw(state, buildingId, resource, amount) {
+  if (amount <= 0) return 0;
+  if (!isStorageYard(buildingOf(state, buildingId))) return amount;
+  let remaining = amount;
+  let more;
+  do {
+    let node = buildingId;
+    let chosen = 0;
+    let best = BAY_CAPACITY + 1;
+    for (let i = 0; i < YARD_BAY_LINKS; i += 1) {
+      node = buildingOf(state, node)?.nextPartBuildingId ?? 0;
+      if (node <= 0) continue;
+      const bay = state.buildings[node];
+      if (!bay || bay.subtype !== resource) continue;
+      const stock = bay.storedAmount ?? 0;
+      if (stock > 0 && stock < best) {
+        best = stock;
+        chosen = node;
+      }
+    }
+    if (chosen === 0) return remaining;
+    const bay = state.buildings[chosen];
+    const stock = bay.storedAmount ?? 0;
+    more = false;
+    if (stock <= remaining) {
+      remaining -= stock;
+      bay.storedAmount = 0;
+      bay.subtype = 0;
+      moveCounters(state, resource, -stock);
+      more = remaining > 0;
+    } else {
+      bay.storedAmount = (stock - remaining) << 16 >> 16;
+      moveCounters(state, resource, -remaining);
+      remaining = 0;
+    }
+  } while (more);
+  return remaining;
+}
+
+/**
+ * Takes goods of a resource from the yards of the city (native StorageWithdrawCity): visits the building records in
+ * a round from the city's cursor, withdrawing from every in-use yard until the amount is met.
+ * @param {Object} state city state with buildings and city (storageCityCursor)
+ * @param {number} resource resource id
+ * @param {number} amount goods to take
+ * @returns {number} the goods taken
+ */
+export function storageWithdrawCity(state, resource, amount) {
+  const city = state.city;
+  if (!city) return 0;
+  let cursor = city.storageCityCursor ?? 0;
+  let remaining = amount;
+  for (let i = 1; i < WITHDRAW_CURSOR_END; i += 1) {
+    if (remaining <= 0) break;
+    cursor += 1;
+    if (cursor >= WITHDRAW_CURSOR_END) cursor = WITHDRAW_CURSOR_FIRST;
+    const b = state.buildings[cursor];
+    if (!b || b.state !== BuildingState.InUse || !isStorageYard(b)) continue;
+    city.storageCityCursor = cursor;
+    remaining = storageWithdraw(state, cursor, resource, remaining);
+  }
+  return amount - remaining;
+}
+
+/**
+ * Removes loads from the bays of a yard (native StorageRemoveLoads): takes from the bays after the yard in link order
+ * until the loads are used up; a bay that is emptied loses its resource.
+ * @param {Object} state city state with buildings and city
+ * @param {number} buildingId yard root building id
+ * @param {number} loads goods to remove
+ * @returns {void}
+ */
+export function storageRemoveLoads(state, buildingId, loads) {
+  if (!isStorageYard(buildingOf(state, buildingId))) return;
+  let left = loads;
+  let room = buildingId;
+  for (let i = 0; i < YARD_BAY_LINKS; i += 1) {
+    if (left < 1) return;
+    room = buildingOf(state, room)?.nextPartBuildingId ?? 0;
+    const bay = room > 0 ? buildingOf(state, room) : null;
+    if (!bay || (bay.storedAmount ?? 0) <= 0) continue;
+    const resource = bay.subtype;
+    if (left < bay.storedAmount) {
+      bay.storedAmount = (bay.storedAmount - left) << 16 >> 16;
+      moveCounters(state, resource, -left);
+      left = 0;
+    } else {
+      left -= bay.storedAmount;
+      moveCounters(state, resource, -bay.storedAmount);
+      bay.storedAmount = 0;
+      bay.subtype = 0;
     }
   }
-  return stored - left;
 }
 
 /**
- * Removes goods from a storage yard (native StorageRemove): takes from the parts holding the resource, last part
- * first so the root keeps its load.
- * @param {Object} state city state with buildings
- * @param {number} rootId root building id of the storage
- * @param {number} resource resource id
- * @param {number} amount goods to remove
- * @returns {number} the amount actually removed
- */
-export function removeStorageLoad(state, rootId, resource, amount) {
-  let left = Math.max(0, amount);
-  const parts = storageParts(state, rootId).reverse();
-  for (const id of parts) {
-    const part = buildingOf(state, id);
-    if (!part || part.resourceId !== resource || left <= 0) continue;
-    const take = Math.min(left, part.storedAmount ?? 0);
-    part.storedAmount = (part.storedAmount ?? 0) - take;
-    left -= take;
-    if (part.storedAmount <= 0) part.resourceId = 0;
-  }
-  return Math.max(0, amount) - left;
-}
-
-/**
- * Finds the nearest storage room that accepts a resource (native StorageDeliveryDestination). Candidates are in
- * use, have road access and lie on the walker's road network; distance is the Manhattan distance to the walker.
+ * Finds the nearest storage bay that accepts a resource for a cart pusher: in-use bays with road access whose yard
+ * accepts the resource (native Accepts); distance is the Manhattan distance to the walker. The native search takes the
+ * road network and a route-nearest tile instead; the chain from the producer is routed elsewhere in the web.
  * @param {Object} state city state with buildings and storages
  * @param {{x: number, y: number}} walker walker record fields (position)
  * @param {number} resource resource id
- * @param {number} [sourceRootId=0] root id of the walker's source storage, 0 when none
- * @returns {number} building id of the chosen storage part, or 0 when none accepts the resource
+ * @param {number} [sourceRootId=0] root id of the walker's source yard, 0 when none
+ * @returns {number} building id of the chosen storage bay, or 0 when none accepts the resource
  */
 export function findStorageDestination(state, walker, resource, sourceRootId = 0) {
+  if (resource === GOLD_RESOURCE) return 0;
   let best = 0;
   let bestDistance = Infinity;
   for (let id = 1; state.buildings && id < state.buildings.length; id += 1) {
@@ -203,57 +382,23 @@ export function findStorageDestination(state, walker, resource, sourceRootId = 0
 }
 
 /**
- * Stock of one resource summed over every storage yard of the city (native StorageyardResourceAmount use). Each
- * in-use yard contributes the stored amounts of all its parts (storageAmount), not only the root part.
- * @param {{buildings: Array<Object>}} state city state with buildings
+ * Stock of one resource over all storage yards of the city: the city's stored counter (native resourcesStored, which
+ * the placement checks of the obelisks and the library compare with the amount they withdraw).
+ * @param {{city?: {resourcesStored?: ArrayLike<number>}}} state city state
  * @param {number} resource resource id
- * @returns {number} the stored amount over all yards
+ * @returns {number} the stored amount of the resource
  */
 export function yardStockOf(state, resource) {
-  let total = 0;
-  for (const yard of yardRoots(state)) total += storageAmount(state, yard, resource);
-  return total;
+  return state.city?.resourcesStored?.[resource] | 0;
 }
 
 /**
- * Withdraws a resource from the storage yards of the city (native StorageWithdrawCity): yards are visited in id order
- * and each gives up goods through removeStorageLoad until the amount is met. The web keeps no city-wide stock total,
- * so this is the only source of stone that monuments take.
- * @param {Object} state city state with buildings
+ * Withdraws a resource from the yards of the city (native StorageWithdrawCity); thin name kept for the monument callers.
+ * @param {Object} state city state with buildings and city
  * @param {number} resource resource id
- * @param {number} amount amount to withdraw
- * @returns {number} the amount actually withdrawn
+ * @param {number} amount goods to take
+ * @returns {number} the goods taken
  */
 export function withdrawFromYards(state, resource, amount) {
-  const wanted = Math.max(0, amount);
-  let left = wanted;
-  for (const yard of yardRoots(state)) {
-    if (left <= 0) break;
-    left -= removeStorageLoad(state, yard, resource, left);
-  }
-  return wanted - left;
-}
-
-/**
- * Lists the root ids of the in-use storage yards, in building id order.
- * @param {{buildings: Array<Object>}} state city state with buildings
- * @returns {number[]} root building ids of the yards
- */
-function yardRoots(state) {
-  const roots = [];
-  for (let id = 1; state.buildings && id < state.buildings.length; id += 1) {
-    const b = state.buildings[id];
-    if (!b || b.state !== BuildingState.InUse || !isStorageYard(b) || (b.prevPartBuildingId ?? 0) !== 0) continue;
-    roots.push(id);
-  }
-  return roots;
-}
-
-/**
- * Tells whether a building is a storage yard (native StorageYard and StorageYardUp types).
- * @param {{buildingType: number}} b building record
- * @returns {boolean} true for the two yard types
- */
-function isStorageYard(b) {
-  return b.buildingType === BuildingType.StorageYard || b.buildingType === BuildingType.StorageYardUp;
+  return storageWithdrawCity(state, resource, amount);
 }

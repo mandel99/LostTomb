@@ -18,10 +18,13 @@ import { Orientation } from "./cityGeometry.js";
 import { SG3_LAYER } from "../assets/sg3.js";
 import { walkerImage } from "../sim/walkerImages.js";
 import { groupRuntimeId } from "../sim/buildingImages.js";
+import { ensureTileChain } from "../sim/tileChain.js";
 
 
 /** Columns of the map grid (index = row * GRID_SIZE + column). */
 const GRID_SIZE = 228;
+/** Longest tile chain that is followed (the chain keeps at most 20 places; this stops a broken loop). */
+const CHAIN_GUARD = 64;
 /** Load states of a walker sprite in the per-renderer cache. */
 const SpriteState = Object.freeze({ loading: "loading", ready: "ready", failed: "failed" });
 /** Walker sprite caches, one per city renderer, so the renderer itself is not changed. */
@@ -249,26 +252,66 @@ export function walkerRuntimeImageId(renderer, walker, baseCache, orientation) {
 }
 
 /**
+ * Draws one walker figure at its tile when its image is decoded.
+ * @param {CanvasRenderingContext2D} ctx canvas context of the city renderer
+ * @param {Object} renderer the city renderer
+ * @param {Object} walker walker record
+ * @param {Map<number, number|null>} baseCache group base per group number, shared by one draw pass
+ * @returns {void}
+ */
+function drawFigure(ctx, renderer, walker, baseCache) {
+  const imageId = walkerRuntimeImageId(renderer, walker, baseCache, renderer.orientation);
+  if (imageId <= 0) return;
+  const sprite = walkerSprite(renderer, imageId);
+  if (!sprite) return;
+  const facing = imageFacing(figureFacing(walker), renderer.orientation);
+  // Map x and y are relative to the map's start; the renderer works in grid columns and rows.
+  const centre = renderer.tileCentre(walker.gridOffset % GRID_SIZE, Math.trunc(walker.gridOffset / GRID_SIZE));
+  const offset = figureOffset(walker, facing, renderer.orientation);
+  const { left, top } = figureTopLeft(centre, offset, sprite);
+  ctx.drawImage(sprite.bitmap, Math.round(left), Math.round(top));
+}
+
+/**
+ * Draws the walkers standing on one tile in the order of the tile chain (native CityDrawTop walker loops: a walker that
+ * is not a ghost and has no monument walk mode is drawn, following nextWalkerIdOnSameTile from the walkerIds head).
+ * Drawn walkers are added to `drawn`, so the later whole-city pass skips them.
+ * @param {CanvasRenderingContext2D} ctx canvas context of the city renderer
+ * @param {Object} renderer the city renderer
+ * @param {{walkers: Array<Object>}} state city state
+ * @param {number} tile grid index of the tile
+ * @param {Map<number, number|null>} baseCache group base per group number, shared by one draw pass
+ * @param {Set<Object>} drawn walkers already drawn in this frame
+ * @returns {void}
+ */
+export function drawTileWalkers(ctx, renderer, state, tile, baseCache, drawn) {
+  const chain = ensureTileChain(state);
+  let id = chain?.gridHeads[tile] ?? 0;
+  for (let guard = 0; id > 0 && guard < CHAIN_GUARD; guard++) {
+    const walker = state.walkers[id];
+    if (!walker) return;
+    if (walker.state === WalkerState.Alive && !walker.isGhost && (walker.monumentWalkMode ?? 0) === 0 && walker.gridOffset === tile) {
+      drawFigure(ctx, renderer, walker, baseCache);
+      drawn.add(walker);
+    }
+    id = walker.nextWalkerIdOnSameTile ?? 0;
+  }
+}
+
+/**
  * Draws every alive walker after the buildings. Figures whose image is not decoded yet are skipped; the
- * renderer's onImageReady redraws them once the sprite arrives.
+ * renderer's onImageReady redraws them once the sprite arrives. Walkers that the row passes already drew
+ * (drawTileWalkers, listed in `drawn`) are skipped.
  * @param {CanvasRenderingContext2D} ctx canvas context of the city renderer
  * @param {{tileCentre: Function, sprites: Object, runtimeImages: Array, imageTags: Array, onImageReady: (Function|null), disposed: boolean, orientation: number}} renderer the city renderer
  * @param {{walkers: Array<Object>}} state city state from createCityState
+ * @param {Set<Object>} [drawn] walkers drawn already in this frame
  * @returns {void}
  */
-export function drawWalkers(ctx, renderer, state) {
+export function drawWalkers(ctx, renderer, state, drawn = new Set()) {
   const baseCache = new Map();
   for (const walker of state?.walkers ?? []) {
-    if (walker.state !== WalkerState.Alive || walker.isGhost) continue;
-    const imageId = walkerRuntimeImageId(renderer, walker, baseCache, renderer.orientation);
-    if (imageId <= 0) continue;
-    const sprite = walkerSprite(renderer, imageId);
-    if (!sprite) continue;
-    const facing = imageFacing(figureFacing(walker), renderer.orientation);
-    // Map x and y are relative to the map's start; the renderer works in grid columns and rows.
-    const centre = renderer.tileCentre(walker.gridOffset % GRID_SIZE, Math.trunc(walker.gridOffset / GRID_SIZE));
-    const offset = figureOffset(walker, facing, renderer.orientation);
-    const { left, top } = figureTopLeft(centre, offset, sprite);
-    ctx.drawImage(sprite.bitmap, Math.round(left), Math.round(top));
+    if (walker.state !== WalkerState.Alive || walker.isGhost || drawn.has(walker)) continue;
+    drawFigure(ctx, renderer, walker, baseCache);
   }
 }

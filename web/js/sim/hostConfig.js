@@ -9,12 +9,14 @@
  * Not ported yet, so the host supplies neutral values: floodplain farms, temple upgrades, plague and disease rolls,
  * the temple wage bonus and the monument completion hook.
  */
+import { createCriminalConfig } from "./criminalConfig.js";
 import { createRandomGenerator } from "./random.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
 import { decodeFormations } from "./military/formations.js";
 import { createSoldierCombatHooks } from "./military/combat.js";
 import { createProjectileHooks, PROJECTILE_IMAGE_GROUPS } from "./military/projectiles.js";
+import { createPlayerSoldierHooks } from "./military/playerSoldierCombat.js";
 import { enemySoldierTick } from "./military/soldierTick.js";
 import {
   SoldierImageGroup, StandardBearerImageGroup, ENEMY_SOLDIER_IMAGE_GROUPS, SPEAR_IMAGE_GROUPS, SHIP_IMAGE_GROUPS,
@@ -87,7 +89,10 @@ const STORAGE_CAPACITY = 200;
 /** Byte offsets inside one storage record. */
 const STORAGE_BUILDING_ID_OFFSET = 4;
 const STORAGE_IN_USE_OFFSET = 8;
+const STORAGE_EMPTY_ALL_OFFSET = 9;
 const STORAGE_RESOURCE_STATE_OFFSET = 10;
+const STORAGE_ACCEPT_AMOUNT_OFFSET = 52;
+const STORAGE_GET_AMOUNT_OFFSET = 124;
 /** Resource slots of one storage record. */
 const STORAGE_RESOURCE_COUNT = 36;
 
@@ -138,7 +143,8 @@ function sectionByte(section) {
 /**
  * Decodes the storage records of the saved game (BuildingStorageRecord, the table index is the storage id).
  * @param {{data:Uint8Array}|undefined} section the storages section
- * @returns {{id:number, buildingId:number, inUse:number, resourceState:number[]}[]} one record per storage id
+ * @returns {{id:number, buildingId:number, inUse:number, emptyAll:number, resourceState:number[], acceptAmount:number[],
+ *   getAmount:number[]}[]} one record per storage id
  */
 function decodeStorages(section) {
   if (!section) return [];
@@ -150,8 +156,13 @@ function decodeStorages(section) {
       id,
       buildingId: view.getInt16(at + STORAGE_BUILDING_ID_OFFSET, true),
       inUse: view.getUint8(at + STORAGE_IN_USE_OFFSET),
+      emptyAll: view.getUint8(at + STORAGE_EMPTY_ALL_OFFSET),
       resourceState: Array.from({ length: STORAGE_RESOURCE_COUNT },
         (_, r) => view.getUint8(at + STORAGE_RESOURCE_STATE_OFFSET + r)),
+      acceptAmount: Array.from({ length: STORAGE_RESOURCE_COUNT },
+        (_, r) => view.getInt16(at + STORAGE_ACCEPT_AMOUNT_OFFSET + r * 2, true)),
+      getAmount: Array.from({ length: STORAGE_RESOURCE_COUNT },
+        (_, r) => view.getInt16(at + STORAGE_GET_AMOUNT_OFFSET + r * 2, true)),
     };
   });
 }
@@ -405,13 +416,16 @@ export function imageGroupBasesOf(groupBase) {
  * neutral values of the unported temple wage bonus and monument check. raTempleComplex is live: it follows the
  * temple complex of the active city.
  * @param {Object} state city state from createCityState
- * @param {{parsed:Object, info:Object, models:{building?:Object, figure?:Object, taxSentiment?:number[][]}, groupBase?: (group: number) => number|null}} host
+ * @param {{parsed:Object, info:Object, models:{building?:Object, figure?:Object, taxSentiment?:number[][]}, groupBase?: (group: number) => number|null, tradeRecommendations?: number[][]}} host
  *   the parsed saved game, its scenario info (scenarioInfo), the loaded models, and the runtime base image of an image
  *   group (buildingImages.js groupRuntimeId, bound to the renderer's image tables)
  * @returns {Object} the same state, for chaining
  */
-export function attachHostConfig(state, { parsed, info, models, groupBase, reasonTable }) {
+export function attachHostConfig(state, { parsed, info, models, groupBase, reasonTable, tradeRecommendations }) {
   const sections = parsed.sections;
+  /* Export keep inputs (exportKeep.js): the trade recommendation rows and the scenario metadata section. */
+  state.tradeRecommendations = tradeRecommendations ?? [];
+  state.scenarioMetadata = sections.scenario;
   const buildingModel = models?.building ?? { buildings: [], houses: [] };
   const laborersByType = new Map(
     buildingModel.buildings.filter((row) => row.typeId !== null)
@@ -452,6 +466,9 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
     survival: info.survival,
     deadlineYear: sectionInt32(sections.deadlineYear),
   };
+  // The scenario flag that the kingdom supplies the grain (native kingdomSuppliesGrain); the bazaars then skip granaries.
+  state.kingdomSuppliesGrain = info.kingdomSuppliesGrain ?? 0;
+  state.criminalConfig = { ...createCriminalConfig(), robberWarning: missionId };
   state.laborConfig = laborConfigOf(state, laborersByType);
   state.sentimentConfig = sentimentConfigOf(state, {
     difficulty,
@@ -491,7 +508,7 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   };
   /* Melee and corpse hooks of the soldiers (military/combat.js), the walker type columns of the figure model, the
      move speeds (the model speed column) and the runtime base image of the soldier image groups. */
-  state.soldierHooks = { ...createSoldierCombatHooks(), ...createProjectileHooks() };
+  state.soldierHooks = { ...createSoldierCombatHooks(), ...createProjectileHooks(), ...createPlayerSoldierHooks() };
   /* Enemy soldier movement and combat tick (military/soldierTick.js, native SoldierTickLive). */
   state.enemySoldierTick = enemySoldierTick;
   state.walkerTypes = walkerTypesOf(models?.figure);

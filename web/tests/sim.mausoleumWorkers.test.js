@@ -9,6 +9,7 @@ import { MAUSOLEUM_PART_COUNT, MAUSOLEUM_PART_ROWS } from "../js/sim/mausoleumPa
 import { mausoleumBlockOffset, mausoleumNextSubtile, mausoleumPartKind } from "../js/sim/mausoleumProgress.js";
 import { updateMausoleumWalker, mausoleumWorkNeeds } from "../js/sim/mausoleumWorkers.js";
 import { SledWalkerType } from "../js/sim/sledWalkers.js";
+import { addNativeYard } from "./storageFixture.js";
 
 const ROOT = 1;
 const CAMP = 118;
@@ -29,11 +30,9 @@ function mausoleumCity() {
     };
   }
   buildings[CAMP] = { id: CAMP, state: BuildingState.InUse, buildingType: BuildingType.WorkCamp };
-  buildings[YARD] = {
-    id: YARD, state: BuildingState.InUse, buildingType: BuildingType.StorageYard, prevPartBuildingId: 0,
-    nextPartBuildingId: 0, resourceId: ResourceId.Sandstone, storedAmount: 0,
-  };
-  return { buildings, walkers: [null] };
+  const state = { buildings, walkers: [null], city: { resourcesStored: new Array(36).fill(0), storageSpace: new Array(36).fill(0) } };
+  addNativeYard(state, YARD, {}, [{ resource: ResourceId.Sandstone, amount: 0 }]);
+  return state;
 }
 
 /**
@@ -123,9 +122,10 @@ test("a stonemason waits without stored sandstone and advances its block once a 
   runWork(state, mason, 60);
   assert.equal(state.buildings[block].monumentStage, 0, "no sandstone: the block does not advance");
   assert.equal(mason.state, WalkerState.Alive, "the mason keeps waiting");
-  state.buildings[YARD].storedAmount = 400;
+  state.buildings[YARD + 1].storedAmount = 400;
+  state.city.resourcesStored[ResourceId.Sandstone] = 400;
   runWork(state, mason, 60);
   assert.notEqual(state.buildings[block].monumentStage, 0, "with sandstone the block subtile is laid");
-  assert.equal(state.buildings[YARD].storedAmount, 0, "one load of sandstone is taken from the yard");
+  assert.equal(state.buildings[YARD + 1].storedAmount, 0, "one load of sandstone is taken from the yard");
   assert.equal(mason.state, WalkerState.Dead, "the mason ends after its step");
 });

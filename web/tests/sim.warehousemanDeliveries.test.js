@@ -98,7 +98,7 @@ test("a yard sends the weapons the recruiter is short of before its generic kind
   const state = makeCity();
   state.formations = [null, { state: BuildingState.InUse, isLegion: 1 }];
   const yard = add(state, { buildingType: BuildingType.StorageYard, storageId: 0, nextPartBuildingId: 2, x: 4, y: ROW + 1 });
-  add(state, { buildingType: BuildingType.StorageRoom, resourceId: ResourceId.Weapons, storedAmount: 100, nextPartBuildingId: 0 });
+  add(state, { buildingType: BuildingType.StorageRoom, subtype: ResourceId.Weapons, storedAmount: 100, nextPartBuildingId: 0 });
   add(state, { buildingType: BuildingType.Recruiter, subtype: 8, storedAmount: 0, secondaryResourceModel: 14, secondaryInputStock: 0 });
   assert.equal(yardResourceToSend(state, yard, 0), ResourceId.Weapons);
   state.city.resourceStockpiled[ResourceId.Weapons] = 1;

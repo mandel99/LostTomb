@@ -3,6 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BuildingType, ResourceId } from "../js/sim/buildMenu.js";
+import { addNativeYard } from "./storageFixture.js";
+import { storageyardResourceAmount } from "../js/sim/storage.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 import {
   ABU_SIMBEL_SPECIAL_KIND, MonumentTerrain, abuSimbelTileIsFree, monumentDefinition,
@@ -27,11 +29,12 @@ function tombCity(lamps) {
     state: BuildingState.InUse, buildingType: BuildingType.SmallRoyalTomb, subtype: 0, x: 12, y: 9,
     roadAccessX: 12, roadAccessY: 10, royalTombStock: 0,
   };
-  buildings[YARD] = {
-    state: BuildingState.InUse, buildingType: BuildingType.StorageYard, x: 6, y: 6, roadAccessX: 6, roadAccessY: 7,
-    prevPartBuildingId: 0, nextPartBuildingId: 0, resourceId: ResourceId.Lamps, storedAmount: lamps,
+  const state = {
+    buildings, walkers: [], gridStart: 0, laborConfig: { laborersOf: () => 1 },
+    storages: [null, { resourceState: [], acceptAmount: new Array(36).fill(3200), getAmount: new Array(36).fill(3200) }],
   };
-  return { buildings, walkers: [], gridStart: 0, storages: [] };
+  addNativeYard(state, YARD, { x: 6, y: 6, roadAccessX: 6, roadAccessY: 7 }, lamps > 0 ? [{ resource: ResourceId.Lamps, amount: lamps }] : []);
+  return state;
 }
 
 /**
@@ -89,7 +92,7 @@ test("a full load is withdrawn at the yard and hauled to the tomb", () => {
   walker.state = WalkerState.Alive;
   walker.actionState = LaborerAction.atStorage;
   updateLaborer(state, walker);
-  assert.equal(state.buildings[YARD].storedAmount, 400 - TOMB_LOAD_AMOUNT);
+  assert.equal(storageyardResourceAmount(state, YARD, ResourceId.Lamps), 400 - TOMB_LOAD_AMOUNT);
   assert.equal(walker.actionState, LaborerAction.haulingToTomb);
   assert.equal(walker.carriedAmount, TOMB_LOAD_AMOUNT);
   assert.equal(walker.destinationX, 12);
@@ -104,7 +107,7 @@ test("a short load goes back to the yard and the laborer gives up", () => {
   walker.targetBuildingId = TOMB;
   walker.actionState = LaborerAction.atStorage;
   tombLaborerHooks.atStorage(state, walker);
-  assert.equal(state.buildings[YARD].storedAmount, 100);
+  assert.equal(storageyardResourceAmount(state, YARD, ResourceId.Lamps), 100);
   assert.equal(walker.actionState, LaborerAction.idle);
   assert.equal(walker.carriedAmount, 0);
 });

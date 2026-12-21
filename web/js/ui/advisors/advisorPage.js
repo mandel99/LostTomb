@@ -5,6 +5,7 @@
  */
 import { el, place } from "../dom.js";
 import { tagImageUrl } from "../uiTextures.js";
+import { GameFont } from "../gameFont.js";
 
 /** Size of one panel block in pixels. */
 export const BLOCK = 16;
@@ -66,4 +67,56 @@ export function rightAligned(x, y, parts, font = "Black") {
 /** Text of entry `entry` in text group `group`, or "" when it is missing. */
 export function gameText(context, group, entry) {
   return context.texts.get(group, entry) ?? "";
+}
+
+/**
+ * One line of consecutive drawn runs placed where the native text width carries the pen (the g->textWidth the
+ * advisor draws read): a text run draws at the pen, a number run draws the value after a blank prefix glyph and
+ * before a space, and an amount run (InfoTextDrawAmount) restarts the pen with a blank-prefixed number followed by
+ * the singular or plural word. Every drawn string adds its glyph widths and one end space to the pen.
+ * @param {object} context game context with the fonts
+ * @param {number} x left of the line
+ * @param {number} y native text y of the line
+ * @param {Array<{text?: string, number?: number, year?: {value: number, era: string}, amount?: {value: number, word: (plural: boolean) => string}}>} runs runs in drawing order
+ * @param {string} [font] font name of the line
+ * @returns {Promise<HTMLElement[]>} the text nodes
+ */
+export async function penLine(context, x, y, runs, font = "White") {
+  const tag = GameFont[font];
+  const fonts = context.fonts;
+  const space = await fonts.spaceWidth(tag);
+  const nodes = [];
+  let pen = 0;
+  for (const run of runs) {
+    if (run.text !== undefined) {
+      nodes.push(text(x + pen, y, run.text, font));
+      pen += await fonts.penAdvance(run.text, tag);
+    } else if (run.number !== undefined) {
+      const digits = String(run.number);
+      nodes.push(text(x + pen + space, y, digits, font));
+      pen += await fonts.penAdvance(`@${digits} `, tag);
+    } else if (run.year !== undefined) {
+      // BitmapTextDrawYearNative: a negative year is its number then the era word, a positive one the era word then the number.
+      const { value, era } = run.year;
+      const digits = String(Math.abs(value));
+      const numberRun = ` ${digits} `;
+      const origin = x + pen;
+      const numberAt = value < 0 ? 0 : await fonts.penAdvance(era, tag);
+      nodes.push(text(origin + numberAt + space, y, digits, font));
+      nodes.push(text(origin + (value < 0 ? await fonts.penAdvance(numberRun, tag) : 0), y, era, font));
+      pen = (await fonts.penAdvance(numberRun, tag)) + (await fonts.penAdvance(era, tag));
+    } else {
+      const { value, word } = run.amount;
+      const digits = String(Math.abs(value));
+      const prefix = value < 0 ? "-" : " ";
+      const origin = x + pen;
+      nodes.push(text(origin + (value < 0 ? await fonts.advance("-", tag) : space), y, digits, font));
+      pen = await fonts.penAdvance(`${prefix}${digits}`, tag);
+      const label = word(value !== 1 && value !== -1);
+      nodes.push(text(origin + pen, y, label, font));
+      // The native frame shows one more space after an amount's word than the string end alone accounts for.
+      pen += await fonts.penAdvance(label, tag) + space;
+    }
+  }
+  return nodes;
 }

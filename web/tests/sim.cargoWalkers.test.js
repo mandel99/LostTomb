@@ -7,8 +7,9 @@ import {
   CartPusherAction,
 } from "../js/sim/cargoWalkers.js";
 import {
-  storageAccepts, addStorageLoad, removeStorageLoad, findStorageDestination, storageAmount,
+  storageAccepts, storageDeliver, storageWithdraw, findStorageDestination, storageyardResourceAmount,
 } from "../js/sim/storage.js";
+import { addNativeYard } from "./storageFixture.js";
 import { cartImageFor, cartSpriteGroup, WalkerTypeNumber, STONE_RESOURCES } from "../js/sim/walkerImages.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 import { BuildingType, ResourceId } from "../js/sim/buildMenu.js";
@@ -21,6 +22,8 @@ const ACCEPT = 0;
 const REFUSE = 1;
 /** Row of the road that joins the producer and the storage room. */
 const ROW = 5;
+/** First bay of the yard whose root has id 2. */
+const BAY = 3;
 
 /**
  * Builds a city with a road row from x=2 to x=12, a producer at x=2 and a storage room at x=12.
@@ -35,12 +38,14 @@ function makeCity({ policy = ACCEPT } = {}) {
   const buildings = [null,
     { id: 1, state: BuildingState.InUse, buildingType: BuildingType.Granary, x: 2, y: ROW, resourceId: ResourceId.Grain,
       storedAmount: 0, walkerId: 0, storageId: 0 },
-    { id: 2, state: BuildingState.InUse, buildingType: BuildingType.StorageRoom, x: 12, y: ROW, resourceId: 0,
-      storedAmount: 0, hasRoadAccess: 1, distanceFromEntry: 1, storageId: 1, walkerId: 0 },
   ];
-  const storages = [null, { id: 1, buildingId: 2, inUse: 1, resourceState }];
+  const storages = [null, {
+    id: 1, buildingId: 2, inUse: 1, resourceState, acceptAmount: new Array(37).fill(3200), getAmount: new Array(37).fill(3200),
+  }];
   const walkers = [null, ...Array.from({ length: 9 }, () => ({ state: WalkerState.Unused }))];
-  return { buildings, storages, walkers, grids: { terrain }, orientation: 0 };
+  const state = { buildings, storages, walkers, grids: { terrain }, orientation: 0, laborConfig: { laborersOf: () => 1 } };
+  addNativeYard(state, 2, { x: 12, y: ROW });
+  return state;
 }
 
 /**
@@ -65,17 +70,19 @@ test("storage accepts and refuses by policy", () => {
 
 test("storage add and remove keep the stored amount", () => {
   const state = makeCity();
-  assert.equal(addStorageLoad(state, 2, ResourceId.Grain, 100), 100);
-  assert.equal(storageAmount(state, 2, ResourceId.Grain), 100);
-  assert.equal(removeStorageLoad(state, 2, ResourceId.Grain, 40), 40);
-  assert.equal(storageAmount(state, 2, ResourceId.Grain), 60);
-  assert.equal(removeStorageLoad(state, 2, ResourceId.Grain, 500), 60);
-  assert.equal(storageAmount(state, 2, ResourceId.Grain), 0);
+  assert.equal(storageDeliver(state, BAY, ResourceId.Grain, 100), 100);
+  assert.equal(storageyardResourceAmount(state, 2, ResourceId.Grain), 100);
+  assert.equal(state.buildings[2].storedAmount, 0, "the root holds no goods");
+  assert.equal(storageWithdraw(state, 2, ResourceId.Grain, 40), 0);
+  assert.equal(storageyardResourceAmount(state, 2, ResourceId.Grain), 60);
+  assert.equal(storageWithdraw(state, 2, ResourceId.Grain, 500), 440, "reports what it could not take");
+  assert.equal(storageyardResourceAmount(state, 2, ResourceId.Grain), 0);
+  assert.equal(state.buildings[BAY].subtype, 0, "an emptied bay loses its resource");
 });
 
 test("the nearest accepting storage room is the destination", () => {
   const state = makeCity();
-  assert.equal(findStorageDestination(state, { x: 3, y: ROW }, ResourceId.Grain), 2);
+  assert.equal(findStorageDestination(state, { x: 3, y: ROW }, ResourceId.Grain), BAY);
   assert.equal(findStorageDestination(makeCity({ policy: REFUSE }), { x: 3, y: ROW }, ResourceId.Grain), 0);
 });
 
@@ -98,7 +105,7 @@ test("a cart pusher walks the load to the storage, unloads it and walks home", (
   }
   assert.equal(reachedStorage, true);
   assert.equal(walker.state, WalkerState.Dead);
-  assert.equal(storageAmount(state, 2, ResourceId.Grain), 100);
+  assert.equal(storageyardResourceAmount(state, 2, ResourceId.Grain), 100);
   assert.equal(walker.carriedAmount, 0);
 });
 
@@ -112,18 +119,42 @@ test("a market buyer dies when its bazaar is gone", () => {
   assert.equal(walker.state, WalkerState.Dead);
 });
 
-test("a market trader keeps roaming when its market has no stock hook", () => {
-  const state = makeCity();
+/**
+ * A market trader roaming from the bazaar of the test city (building 1 becomes a bazaar).
+ * @param {Object} state test city
+ * @param {number} food food stock of the bazaar slot 0
+ * @returns {Object} the trader record
+ */
+function makeTrader(state, food) {
+  const bazaar = state.buildings[1];
+  bazaar.buildingType = BuildingType.Bazaar;
+  bazaar.size = 1;
+  bazaar.resourceStock = new Array(36).fill(0);
+  bazaar.resourceStock[0] = food;
+  state.foodConfig = { foodResources: [ResourceId.Grain] };
   const walker = { id: 4, type: WalkerTypeNumber.marketTrader, state: WalkerState.Alive, buildingId: 1,
     actionState: 1, animationFrame: 0, direction: 0, previousDirection: 0, roamLength: 96, maxRoamLength: 384,
     roamChoseDestination: 1, roamRandomCounter: 0, roamTurnDirection: 0, roamTicksUntilTurn: 100, gridOffset: 2 + ROW * SIZE,
     x: 2, y: ROW, previousX: 2, previousY: ROW, progressOnTile: 0, isOnRoad: 1, waitTicks: 0 };
-  state.buildings[1].walkerId = 4;
+  bazaar.walkerId = 4;
   state.walkers[4] = walker;
+  return walker;
+}
+
+test("a market trader keeps roaming while its market holds stock (MarketTraderLive)", () => {
+  const state = makeCity();
+  const walker = makeTrader(state, 300);
   updateMarketTrader(state, walker);
   assert.equal(walker.state, WalkerState.Alive);
   assert.equal(walker.maxRoamLength, 384);
-  assert.equal(walker.roamLength, 96);
+  assert.ok(walker.roamLength < 384);
+});
+
+test("a market trader with an empty market heads back after 96 roam steps (MarketTraderLive)", () => {
+  const state = makeCity();
+  const walker = makeTrader(state, 0);
+  updateMarketTrader(state, walker);
+  assert.ok(walker.state === WalkerState.Dead || walker.actionState === 2);
 });
 
 test("the cart images follow the load bands and the stone rule", () => {

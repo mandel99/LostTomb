@@ -19,6 +19,9 @@ import {
 } from "./surfaceImages.js";
 import { refreshFloodplainImages } from "./floodplainImages.js";
 import { floodListsOf } from "./floodBuild.js";
+import { attachSurfaceBounds, forEachRectTile } from "./surfaceBounds.js";
+import { placeEntryExitFlags, refreshPavedImages, refreshRubbleImages } from "./surfaceLoadPasses.js";
+import { refreshIrrigationDitches } from "./irrigationDitchImages.js";
 
 /** Terrain bits of a road and of a submerged road (the native road flags; see construction.js). */
 const TERRAIN_ROAD = 64;
@@ -35,20 +38,24 @@ function isHouseType(type) {
 
 /**
  * Runs the surface image passes in the native MapRefreshAllTiles order (fault, rock, tree, garden, empty ground,
- * floodplain, meadow, marsh, dune, floodplain, water shore, roads). The flood lists come from floodListsOf(state).
+ * floodplain, meadow, marsh, dune, floodplain, water shore, rubble, roads, plazas, irrigation ditches). The flood lists
+ * come from floodListsOf(state). The entry and exit flags (native MapUpdateEntryExitFlags) run only when options.markers is given.
  * A scenario file stores road images of its editor, so the road pass (MapRefreshRoads) rewrites every road tile.
  * @param {object} context game context with imageTags and runtimeImages
  * @param {object} state city state holding the flood lists
  * @param {object} grids the city grids (the map renderer)
  * @param {number} orientation the surface orientation (Orientation value)
+ * @param {{markers?: {entry: {x: number, y: number}, exit: {x: number, y: number}}}} [options] optional entry and exit markers
  * @returns {void}
  */
-export function refreshSurfaceImages(context, state, grids, orientation) {
+export function refreshSurfaceImages(context, state, grids, orientation, options = {}) {
   const lists = floodListsOf(state);
+  attachSurfaceBounds(grids, state);
   refreshFaultImages(grids, context, orientation);
   refreshRockImages(grids, context, orientation);
   refreshTreeImages(grids, context);
   refreshGardenImages(grids, context, orientation);
+  if (options.markers) placeEntryExitFlags(grids, context, options.markers, orientation);
   refreshEmptyGround(grids, context, orientation, lists);
   refreshFloodplainImages(grids, context, lists);
   refreshMeadowImages(grids, context);
@@ -56,7 +63,10 @@ export function refreshSurfaceImages(context, state, grids, orientation) {
   refreshDuneImages(grids, context, orientation);
   refreshFloodplainImages(grids, context, lists);
   refreshWaterShoreImages(grids, context, orientation, lists);
+  refreshRubbleImages(grids, context);
   refreshRoadImages(context, grids, orientation);
+  refreshPavedImages(grids, context, orientation, state.buildings, BuildingType.Roadblock);
+  refreshIrrigationDitches(grids, context);
 }
 
 /**
@@ -67,15 +77,12 @@ export function refreshSurfaceImages(context, state, grids, orientation) {
  * @returns {void}
  */
 export function refreshRoadImages(context, grids, orientation) {
-  for (let y = 0; y < MAP_SIDE; y++) {
-    for (let x = 0; x < MAP_SIDE; x++) {
-      const index = gridIndex(x, y);
-      if ((grids.terrain[index] & (TERRAIN_ROAD | TERRAIN_SUBMERGED_ROAD)) === 0) continue;
-      if (grids.buildingIds[index] !== 0) continue;
-      const image = roadImage(context, grids, x, y, { orientation });
-      if (image !== 0) grids.images[index] = image;
-    }
-  }
+  forEachRectTile(grids, (index, x, y) => {
+    if ((grids.terrain[index] & (TERRAIN_ROAD | TERRAIN_SUBMERGED_ROAD)) === 0) return;
+    if (grids.buildingIds[index] !== 0) return;
+    const image = roadImage(context, grids, x, y, { orientation });
+    if (image !== 0) grids.images[index] = image;
+  });
 }
 
 /**

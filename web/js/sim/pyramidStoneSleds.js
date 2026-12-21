@@ -1,309 +1,268 @@
 /**
- * Stone sleds for pyramids: the stone that a pyramid's masons lay is carried out of the storage yards by a sled and
- * kept on the site until it is laid. The per-site stock (site.stoneOnSite) feeds the hasStone gate of monumentWorkers.js.
- * Original owners: game/walker/SledLive.c and game/walker/SledPullerLive.c (the sled chain), game/walker/LaborerLive.c
- * (SpawnTeam and SpawnSled: five pullers and one sled per load, LoadAmount 400, TeamSize 5), and
- * game/commerce/StorageWithdraw.c (the withdrawal from the yards).
+ * Stone sled teams of the monument laborers: a laborer that has taken a load from a storage yard leads five sled pullers
+ * and one sled, which follow it closely (walkerFollow.js) to the monument and disappear when the laborer stops hauling.
+ * The sled team carries no stone itself: the laborer carries the load (carriedAmount) and hands it over on arrival.
  *
- * Simplified:
- * - The load is withdrawn from the yard when the sled chain is dispatched, not when a laborer reaches the storage tile.
- * - The chain spawns at the yard's road access and the first puller and the sled both route to the site's road access.
- *   The other pullers hold at the native follow gap (pullerFollowGap) from the puller in front of them, by map tiles
- *   rather than by the native path steps.
- * - The sled holds at its follow gap (sledFollowGap) behind the last puller and deposits its whole load once the lead
- *   puller has reached the site; a lost route or a leader that stops keeping the sled drops the chain.
- * - Sled and puller images are chosen in the updates: the group from walkerImages.js (SLED_IMAGE_GROUPS, SledPullerImageGroup)
- *   and the facing relative to the city orientation.
- * - STONE_PER_BLOCK is the stock one block needs (native MaterialLoadsPerBlock of game/ui/BuildingInfoMonumentsLive.c).
+ * Original owners: game/walker/LaborerLive.c (SpawnTeam: five pullers behind the laborer, alternating sides, then
+ * SpawnSled behind the last puller), game/walker/SledLive.c (WalkerSledActionLive, SledLeaderKeepsSled, SledImageGroup),
+ * game/walker/SledPullerLive.c (WalkerSledPullerActionLive, SledLeaderKeepsPuller), game/walker/RecordQueries.c
+ * (WalkerFindLaborerInChain: the laborer of a chain and the depth of a walker in it) and game/commerce/StorageSource.c
+ * (StorageFindSource: the yard a laborer fetches stone from).
  *
- * Record fields added to the walkers: siteRootId (pyramid root the chain serves), carriedAmount (sled load),
- * pullSide (puller side: 1 hauls, 0 walks, alternating as native SpawnTeam), imageGroup and imageOffset (image choice).
+ * Chain walkers keep these record fields: leadingWalkerId (the walker in front), actionState (SledAction.following while
+ * attached), resourceId (the sled's cargo, or the puller's side: 1 hauls, 0 walks), imageGroup and imageOffset.
  */
 import { BuildingState, WalkerState } from "./cityState.js";
-import { BuildingType, ResourceId } from "./buildMenu.js";
-import { deliverStone, MonumentKind } from "./monuments.js";
-import { withdrawFromYards } from "./storage.js";
+import { BuildingType } from "./buildMenu.js";
+import { STORAGE_POLICY_GET } from "./storage.js";
+import { ResourceId } from "./buildMenu.js";
+import { mapDistanceWithPenalty, yardPartTotal } from "./warehouseSearch.js";
 import { createWalkerRecord } from "./walkerSpawn.js";
-import { registerWalkerUpdate, routeTick, WalkerDirection } from "./walkers.js";
+import { registerWalkerUpdate } from "./walkers.js";
+import { followClosely } from "./walkerFollow.js";
 import { leaderKeepsPuller, leaderKeepsSled, pullerFollowGap, SledAction, SledWalkerType, sledFacing,
   sledFollowGap, sledImageGroup } from "./sledWalkers.js";
 import { SledPullerImageGroup, WALKER_DIRECTION_COUNT } from "./walkerImages.js";
 
-/** Stone one sled load brings from the yards (native LoadAmount of game/walker/LaborerLive.c). */
+/** Stone one laborer load brings from the yards (native LoadAmount of game/walker/LaborerLive.c). */
 export const SLED_LOAD_AMOUNT = 400;
-/** Pullers in one chain (native TeamSize of game/walker/LaborerLive.c). */
+/** Pullers in one team (native TeamSize of game/walker/LaborerLive.c). */
 export const SLED_TEAM_SIZE = 5;
-/** Stone one laid block uses from the site stock: the native material stock per block (MaterialLoadsPerBlock), one sled load. */
-export const STONE_PER_BLOCK = 400;
-/** Row length of the city grid (native map width including the border). */
-const GRID_SIZE = 228;
-/** Facing of a new chain walker before its first route step: a value past the eight facings, so the route picks one. */
-const NO_FACING = 8;
+/** Start distance of the source search (native Far of StorageSource.c). */
+const FAR_DISTANCE = 10000;
+/** Links the native chain search follows before it gives up (WalkerFindLaborerInChain). */
+const CHAIN_SEARCH_LINKS = 8;
+/** Walker type id of the laborer (walker/WalkerTypeIds.h: Laborer). */
+const LABORER_TYPE = SledWalkerType.laborer;
+/** Progress on a tile of a new walker (native WalkerCreate: 15, the end of a tile). */
+const NEW_WALKER_PROGRESS = 15;
+/** Sub-tile steps per map tile (native cross-country coordinates). */
+const CROSS_COUNTRY_STEPS = 15;
+/** Stand-in for the zeroed walker record 0 that the native chain search returns when it finds no laborer. */
+const EMPTY_RECORD = Object.freeze({ actionState: 0, waitTicks: 0, type: 0, leadingWalkerId: 0 });
 
 /**
- * Finds the pyramid monument site of a root building.
- * @param {{monumentSites?: Array<Object>}} state city state with monumentSites
- * @param {number} rootId root building id of the pyramid
- * @returns {Object|null} the pyramid site, or null when the building is not a registered pyramid site
+ * Reads a walker record the way the native table does: a deleted walker (state unused) is a zeroed record, so it has no
+ * type, action or leader. A dead walker that is not deleted yet keeps its fields.
+ * @param {Array<Object>} walkers walker table
+ * @param {number} id walker id
+ * @returns {Object} the record, or the empty record for a deleted or missing walker
  */
-export function pyramidSiteOf(state, rootId) {
-  return (state.monumentSites ?? []).find((site) => site.kind === MonumentKind.pyramid && site.buildingId === rootId) ?? null;
+function recordOf(walkers, id) {
+  const record = walkers[id];
+  return record && record.state !== WalkerState.Unused ? record : EMPTY_RECORD;
 }
 
 /**
- * Takes stone off a site's stock for laid blocks, never below zero.
- * @param {{stoneOnSite?: number}|null} site pyramid site, or null when there is none
- * @param {number} amount stone used
- * @returns {number} the stone actually taken
+ * Finds the laborer at the head of a chain and the depth of a walker in it (native WalkerFindLaborerInChain): the
+ * search follows leadingWalkerId for up to eight links. A walker one link behind the laborer has depth 2.
+ * @param {Array<Object>} walkers walker table
+ * @param {number} walkerId walker whose leaders are followed
+ * @returns {{laborerId: number, position: number}} the laborer's id (0 when none is found) and the depth reached
  */
-export function consumeSiteStone(site, amount = STONE_PER_BLOCK) {
-  if (!site) return 0;
-  const taken = Math.min(amount, site.stoneOnSite ?? 0);
-  site.stoneOnSite = (site.stoneOnSite ?? 0) - taken;
-  return taken;
+export function findLaborerInChain(walkers, walkerId) {
+  let links = 0;
+  let linked = walkers[walkerId].leadingWalkerId ?? 0;
+  let position = 1;
+  do {
+    if (recordOf(walkers, linked).type === LABORER_TYPE) return { laborerId: linked, position };
+    links += 1;
+    position += 1;
+    linked = recordOf(walkers, linked).leadingWalkerId ?? 0;
+  } while (links < CHAIN_SEARCH_LINKS);
+  return { laborerId: 0, position };
 }
 
 /**
- * Grid index of a map tile (native gridOffset: the grid start plus row times row length plus column).
- * @param {{gridStart?: number}} state city state with the grid start
- * @param {number} x map column
- * @param {number} y map row
- * @returns {number} grid index of the tile
+ * Creates a chain walker at a laborer's tile (native c->create followed by the common SpawnTeam and SpawnSled fields).
+ * The record is not made when the walker table is full; the native code then writes into walker 0, which is not kept here.
+ * @param {Object} state city state with walkers
+ * @param {number} type walker type id (sled or sled puller)
+ * @param {Object} laborer laborer record the chain stands next to
+ * @param {number} player owner of the new walker
+ * @param {number} leader walker the new one follows
+ * @returns {Object|null} the new record, or null when no slot is free
  */
-function gridOffsetAt(state, x, y) {
-  return (state.gridStart ?? 0) + y * GRID_SIZE + x;
-}
-
-/**
- * Yard that holds plain stone and has a road access, in building id order (the order withdrawFromYards draws in).
- * @param {{buildings?: Array<Object>}} state city state
- * @returns {Object|null} the yard record, or null when no yard holds stone
- */
-function stockedYard(state) {
-  return (state.buildings ?? []).find((b) => b && b.state === BuildingState.InUse
-    && b.buildingType === BuildingType.StorageYard && b.resourceId === ResourceId.PlainStone
-    && (b.storedAmount ?? 0) > 0 && b.roadAccessX !== undefined) ?? null;
-}
-
-/**
- * Counts the unused walker slots of the city (native WalkerCreate needs one per walker).
- * @param {{walkers?: Array<Object>}} state city state
- * @returns {number} the number of free slots, slot 0 excluded
- */
-function freeWalkerSlots(state) {
-  return (state.walkers ?? []).slice(1).filter((w) => w && w.state === WalkerState.Unused).length;
-}
-
-/**
- * Tells whether a live sled chain already serves a pyramid root.
- * @param {{walkers?: Array<Object>}} state city state
- * @param {number} rootId pyramid root building id
- * @returns {boolean} true while a sled of that root is alive
- */
-function sledActiveFor(state, rootId) {
-  return (state.walkers ?? []).some((w) => w && w.state === WalkerState.Alive && w.type === SledWalkerType.sled
-    && w.siteRootId === rootId);
-}
-
-/**
- * Creates one walker record at a map tile with the given fields (the native WalkerCreate then the team fields).
- * @param {Object} state city state with walkers and the grid start
- * @param {number} type walker type id
- * @param {{x: number, y: number}} tile map tile where the walker stands
- * @param {Object} fields extra record fields
- * @returns {Object|null} the created record, or null when no slot is free
- */
-function createChainWalker(state, type, tile, fields) {
-  const id = createWalkerRecord(state, { type, x: tile.x, y: tile.y, direction: 0, owner: 0, maxRoamLength: 0 });
+function createChainWalker(state, type, laborer, player, leader) {
+  const id = createWalkerRecord(state, { type, x: laborer.x, y: laborer.y, direction: 0, owner: player, maxRoamLength: 0 });
   if (id === 0) return null;
   const walker = state.walkers[id];
-  walker.gridOffset = gridOffsetAt(state, tile.x, tile.y);
-  walker.direction = NO_FACING;
-  return Object.assign(walker, fields);
+  walker.progressOnTile = NEW_WALKER_PROGRESS;
+  walker.crossCountryX = laborer.x * CROSS_COUNTRY_STEPS;
+  walker.crossCountryY = laborer.y * CROSS_COUNTRY_STEPS;
+  walker.actionState = SledAction.following;
+  walker.leadingWalkerId = leader;
+  walker.buildingId = 0;
+  walker.waitTicks = 0;
+  walker.roamLength = 0;
+  return walker;
 }
 
 /**
- * Dispatches one sled chain for a pyramid: withdraws one load from the first stocked yard, then creates five pullers
- * (each following the one before it) and the sled behind them, all at the yard's road access. The lead puller and the
- * sled route to the pyramid's road access. Nothing is dispatched when no yard stone or no free slots exist.
- * @param {Object} state city state with buildings, walkers and grids
- * @param {{buildingId: number}} site pyramid site of the root
- * @param {{id: number, roadAccessX: number, roadAccessY: number}} root pyramid root record
- * @returns {boolean} true when a sled chain was dispatched
+ * Spawns the five pullers behind a laborer (native SpawnTeam): each puller follows the one before it, the first follows
+ * the laborer, and the sides alternate (the first puller walks, the second hauls, and so on).
+ * @param {Object} state city state with walkers
+ * @param {Object} laborer laborer record that leads the team
+ * @param {number} player owner of the new walkers
+ * @returns {number} id of the last puller, the leader of the sled (the laborer's id when no slot was free)
  */
-function dispatchSledChain(state, site, root) {
-  const yard = stockedYard(state);
-  if (!yard || root.roadAccessX === undefined) return false;
-  if (freeWalkerSlots(state) < SLED_TEAM_SIZE + 1) return false;
-  const loaded = withdrawFromYards(state, ResourceId.PlainStone, SLED_LOAD_AMOUNT);
-  if (loaded <= 0) return false;
-  const yardTile = { x: yard.roadAccessX, y: yard.roadAccessY };
-  const siteOffset = gridOffsetAt(state, root.roadAccessX, root.roadAccessY);
-  let leader = 0;
-  for (let k = 0; k < SLED_TEAM_SIZE; k++) {
-    const puller = createChainWalker(state, SledWalkerType.sledPuller, yardTile, {
-      actionState: SledAction.following, leadingWalkerId: leader, destinationGridOffset: siteOffset,
-      siteRootId: root.id, pullSide: k % 2, waitTicks: 0,
-    });
+export function spawnLaborerTeam(state, laborer, player) {
+  let leader = laborer.id;
+  let side = 0;
+  for (let left = SLED_TEAM_SIZE; left > 0; left -= 1) {
+    const puller = createChainWalker(state, SledWalkerType.sledPuller, laborer, player, leader);
+    if (!puller) break;
+    puller.resourceId = side;
+    side = 1 - side;
     leader = puller.id;
   }
-  createChainWalker(state, SledWalkerType.sled, yardTile, {
-    actionState: SledAction.following, leadingWalkerId: leader, destinationGridOffset: siteOffset,
-    siteRootId: root.id, carriedAmount: loaded, resourceId: ResourceId.PlainStone, waitTicks: 0,
-  });
-  return true;
+  return leader;
 }
 
 /**
- * Stops every puller of a chain that a sled leads (the sled's leader, then each leader in turn).
- * @param {{walkers: Array<Object>}} state city state
- * @param {{leadingWalkerId: number}} sled the sled whose chain ends
- * @returns {void}
+ * Spawns the sled behind a team (native SpawnSled): it carries the laborer's stone kind and follows the last puller.
+ * @param {Object} state city state with walkers
+ * @param {Object} laborer laborer record whose carrierStockIndex is the sled's cargo
+ * @param {number} player owner of the new walker
+ * @param {number} leader walker the sled follows (the last puller, or the laborer for a tomb sled)
+ * @param {boolean} clearSource true to clear the source tile of the sled (the tomb sled)
+ * @returns {Object|null} the sled record, or null when no slot is free
  */
-function endSledChain(state, sled) {
-  let id = sled.leadingWalkerId;
-  for (let k = 0; k < SLED_TEAM_SIZE && id; k++) {
-    const puller = state.walkers[id];
-    if (!puller || puller.type !== SledWalkerType.sledPuller) break;
-    puller.state = WalkerState.Dead;
-    id = puller.leadingWalkerId;
+export function spawnSled(state, laborer, player, leader, clearSource) {
+  const sled = createChainWalker(state, SledWalkerType.sled, laborer, player, leader);
+  if (!sled) return null;
+  sled.resourceId = laborer.carrierStockIndex ?? 0;
+  if (clearSource) {
+    sled.sourceX = 0;
+    sled.sourceY = 0;
   }
+  return sled;
 }
 
 /**
- * Sled tick (native WalkerSledActionLive, simplified): the sled routes to the pyramid's road access. On arrival its
- * load goes to the monument's delivered stone and to the site stock, and the chain ends. A lost route ends the chain too.
- * @param {Object} state city state with grids, monumentSites and walkers
- * @param {Object} walker sled walker record
+ * Finds the storage a monument laborer fetches a load from (native StorageFindSource with requireStock set, for a monument
+ * building): the storage slots are walked in slot order and the nearest source by the region distance wins, the first slot on
+ * a tie. A yard needs a full load of the resource over the subtype and stored amount of its eight bays (yardPartTotal; with
+ * stock required the native accepts any order, also get); a granary needs a full load of a food resource and an order
+ * other than get. A stockpiled resource is never fetched. The road network does not matter for a
+ * monument, a yard's own orders only decide when the asking building is a storage.
+ * @param {Object} state city state with buildings, storages and city.resourceStockpiled
+ * @param {number} buildingId root building id of the monument that asks
+ * @param {number} resource resource id to fetch
+ * @returns {{id: number, x: number, y: number}|null} the source and its road access tile, or null when none qualifies
+ */
+export function findStoneSource(state, buildingId, resource) {
+  const home = state.buildings?.[buildingId];
+  if (!home || (state.city?.resourceStockpiled?.[resource] ?? 0) !== 0) return null;
+  const granaryResource = resource >= 1 && resource <= ResourceId.GameMeat;
+  const storages = state.storages ?? [];
+  let best = null;
+  let bestDistance = FAR_DISTANCE;
+  for (let slot = 1; slot < storages.length; slot += 1) {
+    const record = storages[slot];
+    const id = record?.buildingId ?? 0;
+    if (!record || !record.inUse || id === 0) continue;
+    const source = state.buildings[id];
+    if (!source || source.state !== BuildingState.InUse || id === buildingId) continue;
+    const order = record.resourceState?.[resource] ?? 0;
+    let qualifies = false;
+    if (source.buildingType === BuildingType.StorageYard) {
+      const total = yardPartTotal(state, id, resource);
+      qualifies = total >= SLED_LOAD_AMOUNT && total > 0;
+    } else if (granaryResource && source.buildingType === BuildingType.Granary) {
+      qualifies = (source.granaryResourceStored?.[resource] ?? 0) >= SLED_LOAD_AMOUNT && order !== STORAGE_POLICY_GET;
+    }
+    if (!qualifies) continue;
+    const distance = mapDistanceWithPenalty(source.x, source.y, home.x, home.y, home.distanceFromEntry ?? 0, source.distanceFromEntry ?? 0);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = { id, x: source.roadAccessX, y: source.roadAccessY };
+    }
+  }
+  return best;
+}
+
+/**
+ * Wraps a number into the signed byte range (native int8 direction).
+ * @param {number} value integer
+ * @returns {number} the value as a signed byte
+ */
+function toInt8(value) {
+  return (value << 24) >> 24;
+}
+
+/**
+ * Sled tick (native WalkerSledActionLive): the sled follows the walker in front of it (the last puller) with a gap of twelve
+ * ticks, or a gap from the laborer's unloading queue position while the laborer rests. It ends when its leader no longer
+ * keeps it. It stays put while the laborer waits for a ferry and then is a ghost.
+ * @param {Object} state city state with walkers
+ * @param {Object} walker sled record
  * @returns {void}
  */
 export function updateSledWalker(state, walker) {
   if (walker.state !== WalkerState.Alive) return;
-  const leader = state.walkers[walker.leadingWalkerId];
-  if (!leader || leader.state !== WalkerState.Alive || !leaderKeepsSled(leader)) {
-    walker.state = WalkerState.Dead;
-    endSledChain(state, walker);
-    return;
-  }
-  const gap = sledFollowGap(SledAction.following, 0, 0);
-  const lead = chainLeadOf(state, walker);
-  if (lead && lead.direction === WalkerDirection.arrived && tileDistance(walker, leader) <= gap) {
-    depositSled(state, walker);
-    return;
-  }
-  if (tileDistance(walker, leader) > gap) {
-    walker.destinationGridOffset = leader.gridOffset;
-    routeTick(walker, state.grids);
-    if (walker.state !== WalkerState.Alive) {
-      endSledChain(state, walker);
+  const { laborerId, position } = findLaborerInChain(state.walkers, walker.id);
+  const laborer = recordOf(state.walkers, laborerId);
+  if (walker.actionState === SledAction.following) {
+    walker.isGhost = 0;
+    walker.useCrossCountry = 0;
+    const leader = recordOf(state.walkers, walker.leadingWalkerId);
+    if (leaderKeepsSled(leader)) {
+      if (laborer.actionState !== SledAction.waiting) {
+        followClosely(state, walker, leader, 1, sledFollowGap(laborer.actionState, position, laborer.waitTicks ?? 0));
+      }
+      refreshSledImage(state, walker, laborer);
       return;
     }
   }
-  walker.imageGroup = sledImageGroup(walker.resourceId, (walker.carriedAmount ?? 0) > 0);
-  walker.imageOffset = sledFacing(walkerImageFacing(walker), state.orientation ?? 0);
+  walker.state = WalkerState.Dead;
+  refreshSledImage(state, walker, laborer);
 }
 
 /**
- * Puts a sled's load on its pyramid's stock and the monument's delivered stone, then ends the sled and its chain.
- * @param {Object} state city state with monumentSites and walkers
- * @param {Object} walker sled walker record at the site
+ * Sets the image of a sled and its ghost flag (native image step of WalkerSledActionLive): the group depends on the
+ * cargo and on whether the sled is travelling up a monument; the image is the facing relative to the city orientation.
+ * @param {Object} state city state with orientation
+ * @param {Object} walker sled record
+ * @param {Object} laborer laborer of the chain, or the empty record
  * @returns {void}
  */
-function depositSled(state, walker) {
-  const site = pyramidSiteOf(state, walker.siteRootId);
-  if (site) {
-    deliverStone(site, walker.carriedAmount ?? 0);
-    site.stoneOnSite = (site.stoneOnSite ?? 0) + (walker.carriedAmount ?? 0);
-  }
-  walker.carriedAmount = 0;
-  walker.state = WalkerState.Dead;
-  endSledChain(state, walker);
+function refreshSledImage(state, walker, laborer) {
+  if (laborer.actionState === SledAction.waiting) walker.isGhost = 1;
+  const moving = Boolean(walker.monumentWalkMode) && walker.monumentFromPosition < walker.monumentToPosition;
+  walker.imageGroup = sledImageGroup(walker.resourceId, moving);
+  walker.imageOffset = sledFacing(toInt8(walker.direction), state.orientation ?? 0);
 }
 
 /**
- * Map tile distance between two walkers (sum of the column and row differences), used for the follow gaps.
- * @param {{x: number, y: number}} a first walker
- * @param {{x: number, y: number}} b second walker
- * @returns {number} tiles between them
- */
-function tileDistance(a, b) {
-  return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-}
-
-/**
- * Lead puller of a sled chain: the puller without a leader, found by following the chain from the sled.
- * @param {{walkers: Array<Object>}} state city state
- * @param {{leadingWalkerId: number}} sled sled whose chain is searched
- * @returns {Object|null} the lead puller, or null when the chain has none
- */
-function chainLeadOf(state, sled) {
-  let lead = null;
-  let id = sled.leadingWalkerId;
-  for (let k = 0; k < SLED_TEAM_SIZE && id; k++) {
-    const puller = state.walkers[id];
-    if (!puller || puller.type !== SledWalkerType.sledPuller) break;
-    lead = puller;
-    id = puller.leadingWalkerId;
-  }
-  return lead;
-}
-
-/**
- * Facing of a chain walker's image: its direction, or its previous direction while it has none (native image step).
- * @param {{direction: number, previousDirection?: number}} walker walker record
- * @returns {number} facing 0 to 7 before the orientation is applied
- */
-function walkerImageFacing(walker) {
-  const facing = walker.direction < NO_FACING ? walker.direction : (walker.previousDirection ?? 0);
-  return facing;
-}
-
-/**
- * Sled puller tick (native WalkerSledPullerActionLive, simplified): the lead puller (no leader) routes to the pyramid's
- * road access; every other puller routes to the tile of the puller in front of it. A puller whose leader is gone stops.
- * @param {Object} state city state with grids and walkers
+ * Sled puller tick (native WalkerSledPullerActionLive): the puller follows the walker in front of it with a gap of seven
+ * ticks, or a gap from the laborer's unloading queue position while the laborer rests. It ends when its leader no longer
+ * keeps it. Its image is the haul group on side one and the walk group on side zero.
+ * @param {Object} state city state with walkers
  * @param {Object} walker sled puller record
  * @returns {void}
  */
 export function updateSledPuller(state, walker) {
   if (walker.state !== WalkerState.Alive) return;
-  if (walker.leadingWalkerId !== 0) {
-    const leader = state.walkers[walker.leadingWalkerId];
-    if (!leader || leader.state !== WalkerState.Alive || !leaderKeepsPuller(leader)) {
-      walker.state = WalkerState.Dead;
-      return;
+  const { laborerId, position } = findLaborerInChain(state.walkers, walker.id);
+  const laborer = recordOf(state.walkers, laborerId);
+  let attached = false;
+  if (walker.actionState === SledAction.following) {
+    walker.isGhost = 0;
+    walker.useCrossCountry = 0;
+    const leader = recordOf(state.walkers, walker.leadingWalkerId);
+    if (leaderKeepsPuller(leader)) {
+      attached = true;
+      if (laborer.actionState !== SledAction.waiting) {
+        followClosely(state, walker, leader, 1, pullerFollowGap(laborer.actionState, position, laborer.waitTicks ?? 0));
+      }
     }
-    if (tileDistance(walker, leader) > pullerFollowGap(SledAction.following, 0, 0)) {
-      walker.destinationGridOffset = leader.gridOffset;
-      routeTick(walker, state.grids);
-    }
-  } else {
-    routeTick(walker, state.grids);
   }
-  if (walker.state !== WalkerState.Alive) return;
-  const facing = sledFacing(walkerImageFacing(walker), state.orientation ?? 0);
-  walker.imageGroup = walker.pullSide ? SledPullerImageGroup.haul : SledPullerImageGroup.walk;
-  walker.imageOffset = (walker.animationFrame ?? 0) * WALKER_DIRECTION_COUNT + facing;
-}
-
-/**
- * Sled tick of the pyramids: a pyramid that still has blocks to lay and holds less than one load starts a sled chain
- * when no chain of that pyramid is out. The chain carries its load to the site stock (see updateSledWalker).
- * @param {Object} state city state with buildings, monumentSites, walkers and storage yards
- * @returns {number} the number of sled chains dispatched this tick
- */
-export function stepPyramidStoneSleds(state) {
-  if (!state.walkers) return 0;
-  let dispatched = 0;
-  for (const site of state.monumentSites ?? []) {
-    if (site.kind !== MonumentKind.pyramid) continue;
-    const root = state.buildings?.[site.buildingId];
-    if (!root || root.state !== BuildingState.InUse || (root.monumentRemainingBlocks ?? 0) < 1) continue;
-    site.stoneOnSite ??= 0;
-    if (site.stoneOnSite >= SLED_LOAD_AMOUNT || sledActiveFor(state, root.id)) continue;
-    if (dispatchSledChain(state, site, root)) dispatched += 1;
-  }
-  return dispatched;
+  if (!attached) walker.state = WalkerState.Dead;
+  if (laborer.actionState === SledAction.waiting) walker.isGhost = 1;
+  walker.imageGroup = walker.resourceId ? SledPullerImageGroup.haul : SledPullerImageGroup.walk;
+  walker.imageOffset = (walker.animationFrame ?? 0) * WALKER_DIRECTION_COUNT
+    + sledFacing(toInt8(walker.direction), state.orientation ?? 0);
 }
 
 registerWalkerUpdate(SledWalkerType.sled, updateSledWalker);

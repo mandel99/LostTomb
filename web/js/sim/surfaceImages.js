@@ -30,6 +30,10 @@ import {
   matchRecords, resetMatchRecords, wrapSlot,
 } from "./imageContextMatch.js";
 import { FAULT_RECORDS, FLOODPLAIN_EDGE_RECORDS, WATER_RECORDS } from "./surfaceMatchTables.js";
+import { gridSizeReachesOutside } from "./mapGeometry.js";
+import {
+  forEachAroundCentre, forEachDiamondTile, forEachRectTile, neighbourhoodMask, surfaceBoundsOf,
+} from "./surfaceBounds.js";
 
 /** Native sprite group of empty ground whose footprint bit 32 is clear (native image group 507). */
 export const EMPTY_GROUND_GROUP = 507;
@@ -121,16 +125,28 @@ export function emptyGroundImage(grids, x, y, context = null) {
  * @param {number} x left column
  * @param {number} y top row
  * @param {number} size block side in tiles
+ * @param {Map<number, {isFloodplain: boolean}>} [floods] flood tile by grid index (a non-floodplain flood tile blocks)
  * @returns {boolean} whether the block can take one image
  */
-function rectangleFits(grids, ids, x, y, size) {
-  const limit = MAP_SIDE - 3;
-  if (x < 3 || y < 3 || x + size - 1 >= limit || y + size - 1 >= limit) return false;
+function rectangleFits(grids, ids, x, y, size, floods = undefined) {
+  // Native MapEmptyRectangleFits: the block stays three tiles inside the map rectangle (map-relative coordinates), clear of
+  // the diamond edge, off the non-floodplain flood tiles and off the tiles that hold a walker.
+  const bounds = surfaceBoundsOf(grids);
+  const left = bounds.whole ? 0 : bounds.left;
+  const top = bounds.whole ? 0 : bounds.top;
+  const width = bounds.whole ? MAP_SIDE : bounds.width;
+  const height = bounds.whole ? MAP_SIDE : bounds.height;
+  if (x - left < 3 || y - top < 3 || x - left + size - 1 >= width - 3 || y - top + size - 1 >= height - 3) return false;
+  const walkers = grids.walkerIds ?? grids.loadWalkerIds ?? null;
   let seenFlood = false;
   let seenDry = false;
   for (let row = 0; row < size; row++) {
     for (let col = 0; col < size; col++) {
       const index = gridIndex(x + col, y + row);
+      if (bounds.geometry !== null && gridSizeReachesOutside(bounds.geometry, x + col, y + row, 3)) return false;
+      const flood = floods?.get(index);
+      if (flood !== undefined && !flood.isFloodplain) return false;
+      if (walkers !== null && walkers[index] !== 0) return false;
       let flags = (grids.terrain[index] & (TERRAIN_FIT_LOW | TERRAIN_FLOODPLAIN | TERRAIN_MONUMENT_SITE)) >>> 0;
       if ((flags & TERRAIN_FLOODPLAIN) !== 0) {
         if (seenDry) return false;
@@ -281,14 +297,19 @@ export function refreshEmptyGround(grids, context = null, orientation = 0, lists
   const eligible = new Uint8Array(total);
   const done = new Uint8Array(total);
   const redrawn = new Uint8Array(total);
+  // The native MapRefreshEmptyRegion visits the map rectangle only; tiles outside it keep their image and stay empty.
+  const inRect = new Uint8Array(total);
+  forEachRectTile(grids, (index) => {
+    inRect[index] = 1;
+  });
   for (let index = 0; index < total; index++) {
     if ((grids.terrain[index] & TERRAIN_EXCLUDED) !== 0) ids[index] = grids.images[index];
-    else eligible[index] = 1;
+    else if (inRect[index] === 1) eligible[index] = 1;
   }
   const floods = floodTileByIndex(lists);
   const scratch = { adjacent: new Uint8Array(NEIGHBOUR_DELTAS.length), selection: createSelection() };
   for (let index = 0; index < total; index++) {
-    if ((grids.terrain[index] & TERRAIN_GROUNDWATER) === 0) continue;
+    if ((grids.terrain[index] & TERRAIN_GROUNDWATER) === 0 || inRect[index] === 0) continue;
     const image = groundwaterImage(grids, index, context, orientation, floods, scratch);
     if (image === null) continue;
     ids[index] = image;
@@ -309,13 +330,13 @@ export function refreshEmptyGround(grids, context = null, orientation = 0, lists
       const random = grids.random[index];
       let size = 1;
       let image = random & 7;
-      if (rectangleFits(grids, ids, x, y, 4)) {
+      if (rectangleFits(grids, ids, x, y, 4, floods)) {
         size = 4;
         image = BLOCK_FOUR_IMAGE;
-      } else if (rectangleFits(grids, ids, x, y, 3)) {
+      } else if (rectangleFits(grids, ids, x, y, 3, floods)) {
         size = 3;
         image = BLOCK_THREE_BASE + (random & 1) * BLOCK_THREE_STEP;
-      } else if (rectangleFits(grids, ids, x, y, 2)) {
+      } else if (rectangleFits(grids, ids, x, y, 2, floods)) {
         size = 2;
         image = BLOCK_TWO_BASE + (random & 3) * BLOCK_TWO_STEP;
       }
@@ -427,9 +448,10 @@ function surfaceRectangleFits(grids, x, y, width, height, flags) {
  * @param {number} image runtime image id of the block
  * @param {number} flags terrain flags written over the kept bits
  * @param {number} orientation surface orientation (0, 2, 4 or 6)
+ * @param {number} [buildingId] building id written to every tile (the native building argument); 0 for ground
  * @returns {void}
  */
-function placeSurfaceSquare(grids, x, y, width, height, image, flags, orientation) {
+export function placeSurfaceSquare(grids, x, y, width, height, image, flags, orientation, buildingId = 0) {
   let cornerX = 0;
   let cornerY = 0;
   if (orientation === 0) cornerY = height - 1;
@@ -442,7 +464,7 @@ function placeSurfaceSquare(grids, x, y, width, height, image, flags, orientatio
     for (let col = 0; col < width; col++) {
       const index = gridIndex(x + col, y + row);
       grids.terrain[index] = ((grids.terrain[index] & TERRAIN_KEPT_ON_CLEAR) | flags) >>> 0;
-      grids.buildingIds[index] = 0;
+      grids.buildingIds[index] = buildingId;
       grids.footprints[index] &= FOOTPRINT_KEPT_BITS;
       if (width >= 2 && width <= 6) grids.footprints[index] |= width - 1;
       grids.images[index] = image;
@@ -460,13 +482,13 @@ function placeSurfaceSquare(grids, x, y, width, height, image, flags, orientatio
  * @returns {void}
  */
 function clearSurfaceKind(grids, flag) {
-  for (let index = 0; index < MAP_SIDE * MAP_SIDE; index++) {
-    if ((grids.terrain[index] & flag) === 0) continue;
-    if ((grids.footprints[index] & PROPERTY_FIXED_IMAGE) !== 0 || (grids.terrain[index] & TERRAIN_ELEVATED) !== 0) continue;
+  forEachDiamondTile(grids, (index) => {
+    if ((grids.terrain[index] & flag) === 0) return;
+    if ((grids.footprints[index] & PROPERTY_FIXED_IMAGE) !== 0 || (grids.terrain[index] & TERRAIN_ELEVATED) !== 0) return;
     grids.images[index] = 0;
     grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
     grids.edges[index] |= DRAW_TILE_FLAG;
-  }
+  });
 }
 
 /**
@@ -518,33 +540,30 @@ function monumentRockVariant(grids, index, orientation) {
  */
 export function refreshRockImages(grids, context = null, orientation = 0) {
   clearSurfaceKind(grids, TERRAIN_ROCK);
-  for (let y = 0; y < MAP_SIDE; y++) {
-    for (let x = 0; x < MAP_SIDE; x++) {
-      const index = gridIndex(x, y);
-      const terrain = grids.terrain[index];
-      if ((terrain & TERRAIN_ROCK) === 0 || (grids.footprints[index] & PROPERTY_FIXED_IMAGE) !== 0) continue;
-      if ((terrain & TERRAIN_ELEVATED) !== 0 || grids.images[index] !== 0) continue;
-      const random = grids.random[index];
-      let mask = TERRAIN_ROCK;
-      let group = ROCK_GROUP;
-      if ((terrain & TERRAIN_ORE_ROCK_MASK) === TERRAIN_ORE_ROCK_MASK) {
-        mask = TERRAIN_ORE_ROCK_MASK;
-        group = ORE_ROCK_GROUP;
-      } else if ((terrain & TERRAIN_MONUMENT_ROCK_MASK) === TERRAIN_MONUMENT_ROCK_MASK) {
-        const variant = monumentRockVariant(grids, index, orientation);
-        grids.images[index] = variant === -1 ? groupImage(context, ROCK_GROUP, random & 7)
-          : groupImage(context, MONUMENT_ROCK_GROUP, variant);
-        continue;
-      }
-      if (surfaceRectangleFits(grids, x, y, 3, 3, mask)) {
-        placeSurfaceSquare(grids, x, y, 3, 3, groupImage(context, group, (random & 1) + 12), mask, orientation);
-      } else if (surfaceRectangleFits(grids, x, y, 2, 2, mask)) {
-        placeSurfaceSquare(grids, x, y, 2, 2, groupImage(context, group, (random & 3) + 8), mask, orientation);
-      } else {
-        grids.images[index] = groupImage(context, group, random & 7);
-      }
+  forEachDiamondTile(grids, (index, x, y) => {
+    const terrain = grids.terrain[index];
+    if ((terrain & TERRAIN_ROCK) === 0 || (grids.footprints[index] & PROPERTY_FIXED_IMAGE) !== 0) return;
+    if ((terrain & TERRAIN_ELEVATED) !== 0 || grids.images[index] !== 0) return;
+    const random = grids.random[index];
+    let mask = TERRAIN_ROCK;
+    let group = ROCK_GROUP;
+    if ((terrain & TERRAIN_ORE_ROCK_MASK) === TERRAIN_ORE_ROCK_MASK) {
+      mask = TERRAIN_ORE_ROCK_MASK;
+      group = ORE_ROCK_GROUP;
+    } else if ((terrain & TERRAIN_MONUMENT_ROCK_MASK) === TERRAIN_MONUMENT_ROCK_MASK) {
+      const variant = monumentRockVariant(grids, index, orientation);
+      grids.images[index] = variant === -1 ? groupImage(context, ROCK_GROUP, random & 7)
+        : groupImage(context, MONUMENT_ROCK_GROUP, variant);
+      return;
     }
-  }
+    if (surfaceRectangleFits(grids, x, y, 3, 3, mask)) {
+      placeSurfaceSquare(grids, x, y, 3, 3, groupImage(context, group, (random & 1) + 12), mask, orientation);
+    } else if (surfaceRectangleFits(grids, x, y, 2, 2, mask)) {
+      placeSurfaceSquare(grids, x, y, 2, 2, groupImage(context, group, (random & 3) + 8), mask, orientation);
+    } else {
+      grids.images[index] = groupImage(context, group, random & 7);
+    }
+  });
 }
 
 /**
@@ -558,22 +577,19 @@ export function refreshRockImages(grids, context = null, orientation = 0) {
  */
 export function refreshDuneImages(grids, context = null, orientation = 0) {
   clearSurfaceKind(grids, TERRAIN_DUNE);
-  for (let y = 0; y < MAP_SIDE; y++) {
-    for (let x = 0; x < MAP_SIDE; x++) {
-      const index = gridIndex(x, y);
-      const terrain = grids.terrain[index];
-      if ((terrain & TERRAIN_DUNE) === 0 || (grids.footprints[index] & PROPERTY_FIXED_IMAGE) !== 0) continue;
-      if ((terrain & TERRAIN_ELEVATED) !== 0 || grids.images[index] !== 0) continue;
-      const random = grids.random[index];
-      if (surfaceRectangleFits(grids, x, y, 3, 3, TERRAIN_DUNE)) {
-        placeSurfaceSquare(grids, x, y, 3, 3, groupImage(context, DUNE_GROUP, (random & 1) + 12), TERRAIN_DUNE, orientation);
-      } else if (surfaceRectangleFits(grids, x, y, 2, 2, TERRAIN_DUNE)) {
-        placeSurfaceSquare(grids, x, y, 2, 2, groupImage(context, DUNE_GROUP, (random & 3) + 8), TERRAIN_DUNE, orientation);
-      } else {
-        grids.images[index] = groupImage(context, DUNE_GROUP, random & 7);
-      }
+  forEachDiamondTile(grids, (index, x, y) => {
+    const terrain = grids.terrain[index];
+    if ((terrain & TERRAIN_DUNE) === 0 || (grids.footprints[index] & PROPERTY_FIXED_IMAGE) !== 0) return;
+    if ((terrain & TERRAIN_ELEVATED) !== 0 || grids.images[index] !== 0) return;
+    const random = grids.random[index];
+    if (surfaceRectangleFits(grids, x, y, 3, 3, TERRAIN_DUNE)) {
+      placeSurfaceSquare(grids, x, y, 3, 3, groupImage(context, DUNE_GROUP, (random & 1) + 12), TERRAIN_DUNE, orientation);
+    } else if (surfaceRectangleFits(grids, x, y, 2, 2, TERRAIN_DUNE)) {
+      placeSurfaceSquare(grids, x, y, 2, 2, groupImage(context, DUNE_GROUP, (random & 3) + 8), TERRAIN_DUNE, orientation);
+    } else {
+      grids.images[index] = groupImage(context, DUNE_GROUP, random & 7);
     }
-  }
+  });
 }
 
 /** Native sprite groups of the meadow pass (ImageGroup 534 meadow, 563 bare meadow, 552 edge, 551 corner). */
@@ -646,13 +662,15 @@ function meadowImage(grids, index, context) {
  * @returns {void}
  */
 export function refreshMeadowImages(grids, context = null) {
-  for (let index = 0; index < MAP_SIDE * MAP_SIDE; index++) {
-    const terrain = grids.terrain[index];
-    if ((terrain & TERRAIN_MEADOW) === 0 || meadowExcluded(terrain)) continue;
+  const isMeadow = (index) => (grids.terrain[index] & TERRAIN_MEADOW) !== 0 && !meadowExcluded(grids.terrain[index]);
+  // MapSetMeadowImage rewrites the 3x3 block of each meadow centre inside the diamond, outside tiles of the block included.
+  const reached = neighbourhoodMask(grids, isMeadow);
+  forEachRectTile(grids, (index) => {
+    if (reached[index] === 0 || !isMeadow(index)) return;
     grids.images[index] = meadowImage(grids, index, context);
     grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
     grids.edges[index] |= DRAW_TILE_FLAG;
-  }
+  });
 }
 
 /** Terrain bit of a tree tile (native TerrainFlagTree). */
@@ -756,15 +774,17 @@ function treeImage(grids, context, x, y) {
  * @returns {void}
  */
 export function refreshTreeImages(grids, context = null) {
-  for (let y = 0; y < MAP_SIDE; y++) {
-    for (let x = 0; x < MAP_SIDE; x++) {
-      const index = gridIndex(x, y);
-      if ((grids.terrain[index] & TERRAIN_TREE) === 0 || (grids.terrain[index] & TERRAIN_ELEVATED) !== 0) continue;
-      grids.images[index] = treeImage(grids, context, x, y);
-      grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
-      grids.edges[index] |= DRAW_TILE_FLAG;
-    }
-  }
+  const isTree = (index) => (grids.terrain[index] & TERRAIN_TREE) !== 0 && (grids.terrain[index] & TERRAIN_ELEVATED) === 0;
+  // The native MapSetTreeImage rewrites the 3x3 block of each tree centre inside the diamond, and a block tile takes the
+  // vegetation image only when it is a tree or marsh tile outside the outside-map flag (MapSetVegetationImage).
+  const reached = neighbourhoodMask(grids, isTree);
+  forEachRectTile(grids, (index, x, y) => {
+    if (reached[index] === 0 || !isTree(index)) return;
+    // A tree tile with the outside-map flag takes no image: the marsh branch of MapSetVegetationImage needs a marsh tile.
+    if ((grids.terrain[index] & TERRAIN_OUTSIDE_MAP) === 0) grids.images[index] = treeImage(grids, context, x, y);
+    grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
+    grids.edges[index] |= DRAW_TILE_FLAG;
+  });
 }
 
 /**
@@ -778,28 +798,29 @@ export function refreshTreeImages(grids, context = null) {
  * @returns {void}
  */
 export function refreshGardenImages(grids, context = null, orientation = 0) {
-  for (let index = 0; index < MAP_SIDE * MAP_SIDE; index++) {
-    if ((grids.terrain[index] & TERRAIN_GARDEN) === 0 || (grids.terrain[index] & TERRAIN_ELEVATED) !== 0) continue;
+  // The native passes walk the diamond rows; the single-tile image follows the parity of the map-relative column and row.
+  const bounds = surfaceBoundsOf(grids);
+  forEachDiamondTile(grids, (index) => {
+    if ((grids.terrain[index] & TERRAIN_GARDEN) === 0 || (grids.terrain[index] & TERRAIN_ELEVATED) !== 0) return;
     grids.images[index] = 0;
     grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
     grids.edges[index] |= DRAW_TILE_FLAG;
-  }
-  for (let y = 0; y < MAP_SIDE; y++) {
-    for (let x = 0; x < MAP_SIDE; x++) {
-      const index = gridIndex(x, y);
-      if ((grids.terrain[index] & TERRAIN_GARDEN) === 0 || (grids.terrain[index] & TERRAIN_ELEVATED) !== 0) continue;
-      if (grids.images[index] !== 0) continue;
-      if (surfaceRectangleFits(grids, x, y, 3, 3, TERRAIN_GARDEN)) {
-        placeSurfaceSquare(grids, x, y, 3, 3, groupImage(context, GARDEN_GROUP, GARDEN_BLOCK_THREE), TERRAIN_GARDEN, orientation);
-      } else if (surfaceRectangleFits(grids, x, y, 2, 2, TERRAIN_GARDEN)) {
-        const variation = (grids.random?.[index] ?? 0) & 3;
-        const offset = variation <= 1 ? GARDEN_BLOCK_TWO_SMALL : variation === 2 ? GARDEN_BLOCK_TWO_MID : GARDEN_BLOCK_TWO_LARGE;
-        placeSurfaceSquare(grids, x, y, 2, 2, groupImage(context, GARDEN_GROUP, offset), TERRAIN_GARDEN, orientation);
-      } else {
-        grids.images[index] = groupImage(context, GARDEN_GROUP, (x & 1) + (y & 1) * 2);
-      }
+  });
+  forEachDiamondTile(grids, (index, x, y) => {
+    if ((grids.terrain[index] & TERRAIN_GARDEN) === 0 || (grids.terrain[index] & TERRAIN_ELEVATED) !== 0) return;
+    if (grids.images[index] !== 0) return;
+    if (surfaceRectangleFits(grids, x, y, 3, 3, TERRAIN_GARDEN)) {
+      placeSurfaceSquare(grids, x, y, 3, 3, groupImage(context, GARDEN_GROUP, GARDEN_BLOCK_THREE), TERRAIN_GARDEN, orientation);
+    } else if (surfaceRectangleFits(grids, x, y, 2, 2, TERRAIN_GARDEN)) {
+      const variation = (grids.random?.[index] ?? 0) & 3;
+      const offset = variation <= 1 ? GARDEN_BLOCK_TWO_SMALL : variation === 2 ? GARDEN_BLOCK_TWO_MID : GARDEN_BLOCK_TWO_LARGE;
+      placeSurfaceSquare(grids, x, y, 2, 2, groupImage(context, GARDEN_GROUP, offset), TERRAIN_GARDEN, orientation);
+    } else {
+      const left = bounds.whole ? 0 : bounds.left;
+      const top = bounds.whole ? 0 : bounds.top;
+      grids.images[index] = groupImage(context, GARDEN_GROUP, ((x - left) & 1) + ((y - top) & 1) * 2);
     }
-  }
+  });
 }
 
 /** Terrain bits of the marsh and water passes (native TerrainFlagWater, Marshland, DeepWater). */
@@ -854,16 +875,16 @@ const SHORE_BANK_OFFSETS = [SHORE_BANK_FIRST, SHORE_BANK_SECOND, SHORE_BANK_THIR
 const SHORE_EDGE_OFFSETS = [SHORE_EDGE_FIRST, SHORE_EDGE_SECOND, SHORE_EDGE_THIRD, SHORE_EDGE_FOURTH];
 
 /**
- * Calls a visitor for each tile of the 3x3 block around a tile that lies inside the grid, row by row (native order).
+ * Calls a visitor for each tile of the 3x3 block around a centre tile, clipped to the map rectangle, row by row (native
+ * order). A centre outside the diamond visits nothing, as the native Set*Image functions return first.
+ * @param {object} grids the city grids
  * @param {number} x column of the centre tile
  * @param {number} y row of the centre tile
  * @param {(index: number, x: number, y: number) => void} visit called once per tile of the block
  * @returns {void}
  */
-function forEachAround(x, y, visit) {
-  for (let row = Math.max(0, y - 1); row <= Math.min(MAP_SIDE - 1, y + 1); row++) {
-    for (let col = Math.max(0, x - 1); col <= Math.min(MAP_SIDE - 1, x + 1); col++) visit(gridIndex(col, row), col, row);
-  }
+function forEachAround(grids, x, y, visit) {
+  forEachAroundCentre(grids, x, y, visit);
 }
 
 /**
@@ -903,23 +924,21 @@ export function refreshMarshImages(grids, context = null, orientation = 0) {
   const selection = createSelection();
   const adjacent = new Uint8Array(NEIGHBOUR_DELTAS.length);
   const terrain = grids.terrain;
-  for (let y = 0; y < MAP_SIDE; y++) {
-    for (let x = 0; x < MAP_SIDE; x++) {
-      const centre = terrain[gridIndex(x, y)];
-      if ((centre & TERRAIN_MARSHLAND) === 0 || (centre & TERRAIN_BUILDING) !== 0) continue;
-      forEachAround(x, y, (index) => {
-        const flags = terrain[index];
-        if ((flags & TERRAIN_MARSHLAND) === 0 || (flags & TERRAIN_BUILDING) !== 0) return;
-        adjacentTerrainAny(adjacent, terrain, index, TERRAIN_MARSHLAND);
-        invertAdjacentFlags(adjacent);
-        matchRecords(adjacent, orientation, WATER_MATCH, grids.random[index], false, selection);
-        grids.images[index] = groupImage(context, MARSH_GROUP, selection.frame + selection.orientationOffset);
-        grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
-        grids.edges[index] |= DRAW_TILE_FLAG;
-        marshVegetation(grids, context, index);
-      });
-    }
-  }
+  forEachRectTile(grids, (centreIndex, x, y) => {
+    const centre = terrain[centreIndex];
+    if ((centre & TERRAIN_MARSHLAND) === 0 || (centre & TERRAIN_BUILDING) !== 0) return;
+    forEachAround(grids, x, y, (index) => {
+      const flags = terrain[index];
+      if ((flags & TERRAIN_MARSHLAND) === 0 || (flags & TERRAIN_BUILDING) !== 0) return;
+      adjacentTerrainAny(adjacent, terrain, index, TERRAIN_MARSHLAND);
+      invertAdjacentFlags(adjacent);
+      matchRecords(adjacent, orientation, WATER_MATCH, grids.random[index], false, selection);
+      grids.images[index] = groupImage(context, MARSH_GROUP, selection.frame + selection.orientationOffset);
+      grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
+      grids.edges[index] |= DRAW_TILE_FLAG;
+      marshVegetation(grids, context, index);
+    });
+  });
 }
 
 /**
@@ -972,23 +991,21 @@ export function refreshFaultImages(grids, context = null, orientation = 0) {
   const selection = createSelection();
   const adjacent = new Uint8Array(NEIGHBOUR_DELTAS.length);
   const isFault = (index) => (grids.terrain[index] & TERRAIN_ROCK) !== 0 && (grids.footprints[index] & FAULT_PROPERTY_BIT) !== 0;
-  for (let y = 0; y < MAP_SIDE; y++) {
-    for (let x = 0; x < MAP_SIDE; x++) {
-      if (!isFault(gridIndex(x, y))) continue;
-      forEachAround(x, y, (index) => {
-        if (!isFault(index)) return;
-        for (let i = 0; i < NEIGHBOUR_DELTAS.length; i++) {
-          const at = index + NEIGHBOUR_DELTAS[i];
-          adjacent[i] = (grids.terrain[at] & TERRAIN_ROCK) !== 0 && (grids.footprints[at] & FAULT_PROPERTY_BIT) !== 0 ? 1 : 0;
-        }
-        const matched = matchRecords(adjacent, orientation, records, -1, false, selection);
-        grids.images[index] = matched !== 0 ? groupImage(context, FAULT_GROUP, selection.frame + selection.orientationOffset)
-          : groupImage(context, FAULT_GROUP, 0);
-        grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
-        grids.edges[index] |= DRAW_TILE_FLAG;
-      });
-    }
-  }
+  forEachRectTile(grids, (centreIndex, x, y) => {
+    if (!isFault(centreIndex)) return;
+    forEachAround(grids, x, y, (index) => {
+      if (!isFault(index)) return;
+      for (let i = 0; i < NEIGHBOUR_DELTAS.length; i++) {
+        const at = index + NEIGHBOUR_DELTAS[i];
+        adjacent[i] = (grids.terrain[at] & TERRAIN_ROCK) !== 0 && (grids.footprints[at] & FAULT_PROPERTY_BIT) !== 0 ? 1 : 0;
+      }
+      const matched = matchRecords(adjacent, orientation, records, -1, false, selection);
+      grids.images[index] = matched !== 0 ? groupImage(context, FAULT_GROUP, selection.frame + selection.orientationOffset)
+        : groupImage(context, FAULT_GROUP, 0);
+      grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
+      grids.edges[index] |= DRAW_TILE_FLAG;
+    });
+  });
 }
 
 /**
@@ -1177,15 +1194,12 @@ export function refreshWaterShoreImages(grids, context = null, orientation = 0, 
     adjacent: new Uint8Array(NEIGHBOUR_DELTAS.length), floodTiles: floodTileByIndex(lists),
   };
   const terrain = grids.terrain;
-  for (let y = 0; y < MAP_SIDE; y++) {
-    for (let x = 0; x < MAP_SIDE; x++) {
-      const flags = terrain[gridIndex(x, y)];
-      if (!isShoreTile(flags)) continue;
-      forEachAround(x, y, (index) => {
-        if (isShoreTile(terrain[index])) setShoreImage(state, index);
-      });
-    }
-  }
+  forEachRectTile(grids, (centreIndex, x, y) => {
+    if (!isShoreTile(terrain[centreIndex])) return;
+    forEachAround(grids, x, y, (index) => {
+      if (isShoreTile(terrain[index])) setShoreImage(state, index);
+    });
+  });
 }
 
 /**

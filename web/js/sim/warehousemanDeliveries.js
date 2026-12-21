@@ -20,7 +20,7 @@
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
-import { buildingOf, storageRecordOf, storageAmount, storageRootOf, addStorageLoad, STORAGE_POLICY_GET }
+import { buildingOf, storageRecordOf, storageRootOf, storageDeliver, storageAccepts, STORAGE_POLICY_GET }
   from "./storage.js";
 import { laborShare, findRoadAccess } from "./walkerSpawn.js";
 import { workshopInputModel, addWorkshopInput, WORKSHOP_INPUT_MODEL } from "./workshopInput.js";
@@ -45,8 +45,6 @@ const POLICY_ACCEPT = 0;
 const FULL_STAFF = 100;
 /** Free granary space a getter granary needs left, over this value (native GranaryGettingDestinationLive). */
 const GETTER_FREE_SPACE = 100;
-/** Stock that a part holds at most (native part limit 400 of Accepts). */
-const PART_LIMIT = 400;
 /** Footprint size used for the road access of storage yards (native MapHasRoadAccess size 3). */
 const YARD_ACCESS_SIZE = 3;
 /** Footprint size used for the road access of granaries (native MapHasRoadAccessGranary: size 4). */
@@ -356,30 +354,6 @@ export function foodDestination(state, walker, force, resource, network, result)
 }
 
 /**
- * Whether a storage room takes a load (native StorageDeliveryDestination Accepts): the root of the room must have its
- * policy and room, be fully staffed, and the room itself must hold the kind or nothing and under 400.
- * @param {Object} state city state with storages
- * @param {number} source building id of the sending yard (0 for none)
- * @param {number} id storage room building id
- * @param {number} resource goods kind
- * @returns {boolean} true when the room accepts the kind
- */
-function roomAccepts(state, source, id, resource) {
-  const part = state.buildings[id];
-  const root = storageRootOf(state, id);
-  const rootBuilding = state.buildings[root];
-  const record = storageRecordOf(state, rootBuilding);
-  const policy = record?.resourceState?.[resource] ?? POLICY_ACCEPT;
-  if (source === root && policy !== STORAGE_POLICY_GET) return false;
-  if (policy !== POLICY_ACCEPT && policy !== STORAGE_POLICY_GET) return false;
-  const limit = policy === POLICY_ACCEPT ? record?.acceptAmount?.[resource] ?? 0 : record?.getAmount?.[resource] ?? 0;
-  if (storageAmount(state, root, resource) >= limit) return false;
-  if (laborShare(state, rootBuilding) < FULL_STAFF) return false;
-  const kind = part.resourceId ?? 0;
-  return !(kind !== 0 && (kind !== resource || (part.storedAmount ?? 0) >= PART_LIMIT));
-}
-
-/**
  * Storage yard destination (native StorageDeliveryDestination): the storage room of the road network that accepts the
  * kind and whose yard is reached first by road.
  * @param {Object} state city state
@@ -397,7 +371,7 @@ export function storageDestination(state, source, walker, resource, network, res
   for (let id = 1; id < state.buildings.length; id += 1) {
     const b = state.buildings[id];
     if (!b || b.state !== BuildingState.InUse || b.buildingType !== BuildingType.StorageRoom || !b.hasRoadAccess
-      || (b.distanceFromEntry ?? 0) <= 0 || b.roadNetworkId !== network || !roomAccepts(state, source, id, resource)) continue;
+      || (b.distanceFromEntry ?? 0) <= 0 || b.roadNetworkId !== network || !storageAccepts(state, id, resource, source)) continue;
     const root = state.buildings[storageRootOf(state, id)];
     if (root.hasRoadAccess === 1) {
       ids.push(id);
@@ -582,7 +556,7 @@ export function unloadIntoBuilding(state, walker) {
     case BuildingType.Granary: case BuildingType.GranaryUp:
       return granaryAddResource(state, target, resource, load);
     case BuildingType.StorageYard: case BuildingType.StorageRoom: case BuildingType.StorageYardUp:
-      return addStorageLoad(state, target, resource, load);
+      return storageDeliver(state, target, resource, load);
     case BuildingType.Recruiter:
       return recruiterAddInput(state, target, load, resource);
     default:

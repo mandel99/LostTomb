@@ -3,15 +3,19 @@
  * the selected graph mode, the food supply ratio, the room in houses and the migration report.
  */
 import { el, place } from "../../dom.js";
-import { panel, innerPanel, border, sprite, text, centred, multiline, gameText } from "../advisorPage.js";
-import { yearText } from "../../city/cityChrome.js";
+import { panel, innerPanel, border, sprite, text, centred, multiline, gameText, penLine } from "../advisorPage.js";
+import { tagImageUrl } from "../../uiTextures.js";
 
 /** Text groups: the page (55) and the amount group (8) and the migration detail group (61). */
 const TEXTS = 55;
 const AMOUNT_TEXTS = 8;
 const DETAIL_TEXTS = 61;
 /** Image tags: the advisor portraits, the festival graph background and the advisor bullet. */
-const ImageTag = Object.freeze({ Portraits: 397, GraphBackground: 21, Bullet: 427 });
+const ImageTag = Object.freeze({ Portraits: 397, GraphBackground: 21, Bullet: 427, GraphBars: 426 });
+/** Font of the graph numbers and captions (the Small font the native graph code reads from its font id). */
+const GRAPH_FONT = "Small";
+/** Bar picture variants: 20, 40 and 100 history samples, the age graph and 200 samples (native ImageGroupProblemIcons + variant). */
+const BarVariant = Object.freeze({ wide: 0, age: 2 });
 const PORTRAIT_OFFSET = 5;
 const GRAPH_BACKGROUND_OFFSET = 14;
 /** Height of a large graph; its bars rise from the bottom edge at y + GRAPH_HEIGHT. */
@@ -44,6 +48,8 @@ const HISTORY_CAPACITY = 2400;
 const MONTHS_PER_YEAR = 12;
 /** Month names of the calendar (text group 25) and the group of the graph dates. */
 const MONTH_TEXTS = 25;
+/** Text group of the era words (BC, AD) after a year. */
+const ERA_TEXTS = 20;
 /** Drawing order of each mode: kind 0 history, kind 1 age buckets, kind 2 census tiers. */
 const GRAPH_ORDER = Object.freeze([
   [0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0],
@@ -166,24 +172,36 @@ export function populationGraphDates(city, date, startYear, distance) {
  * @param {number} x left of the graph
  * @param {number} y top of the graph
  * @param {(x: number, y: number, scale: number) => HTMLElement[]} axis builds the axis nodes
+ * @param {string | null} barUrl picture of one bar
+ * @param {boolean} [lines] draw one-pixel lines instead of pictures (the 400-sample history)
  * @returns {{nodes: HTMLElement[], shift: number}} the graph nodes and the shift
  */
-function largeGraph(values, x, y, axis) {
+function largeGraph(values, x, y, axis, barUrl, lines = false) {
   const max = values.reduce((top, value) => Math.max(top, value), 0);
   const { scale, shift } = populationGraphScale(max);
   const barWidth = LARGE_WIDTH / values.length;
-  const canvas = el("canvas", { class: "advisor-graph", width: LARGE_WIDTH, height: GRAPH_HEIGHT });
-  const drawing = canvas.getContext?.("2d");
-  if (drawing) drawing.fillStyle = BAR_RED;
+  // The bars are the native bar pictures drawn from the value's top down to the baseline (clipped at y + 200).
+  const bars = el("div", { class: "advisor-graph" });
+  bars.style.overflow = "hidden";
   values.forEach((value, index) => {
     const height = graphBarHeight(value, shift);
-    if (height > 0 && drawing) drawing.fillRect(index * barWidth, GRAPH_HEIGHT - height, barWidth >= 4 ? barWidth - 1 : barWidth, height);
+    if (height <= 0) return;
+    if (lines) {
+      const line = el("div", { class: "advisor-graph-line" });
+      line.style.cssText = `position:absolute;left:${index}px;top:${GRAPH_HEIGHT - height}px;width:1px;height:${height}px;background:${BAR_RED}`;
+      bars.append(line);
+      return;
+    }
+    const bar = el("img", { alt: "", class: "advisor-sprite", src: barUrl ?? "" });
+    bar.style.cssText = `position:absolute;left:${index * barWidth}px;top:${GRAPH_HEIGHT - height}px`;
+    bars.append(bar);
   });
+  const number = (ny, value) => centred(x - 66, ny, 60, String(value), GRAPH_FONT);
   const nodes = [
-    place(canvas, x, y, LARGE_WIDTH, GRAPH_HEIGHT),
-    centred(x - 66, y - 3, 60, String(scale)),
-    centred(x - 66, y + 96, 60, String(Math.trunc(scale / 2))),
-    centred(x - 66, y + 196, 60, "0"),
+    place(bars, x, y, LARGE_WIDTH, GRAPH_HEIGHT),
+    number(y - 3, scale),
+    number(y + 96, Math.trunc(scale / 2)),
+    number(y + 196, 0),
     ...axis(x, y, scale),
   ];
   return { nodes, shift };
@@ -198,9 +216,9 @@ function largeGraph(values, x, y, axis) {
  */
 function valueAxis(census, t) {
   return (x, y) => {
-    if (census) return [centred(x - 80, y + 210, 200, t(9)), centred(x + 280, y + 210, 200, t(10))];
+    if (census) return [centred(x - 80, y + 210, 200, t(9), GRAPH_FONT), centred(x + 280, y + 210, 200, t(10), GRAPH_FONT)];
     const nodes = [];
-    for (let step = 0; step <= 100; step += 10) nodes.push(centred(x - 22 + 4 * step, y + 210, 40, String(step)));
+    for (let step = 0; step <= 100; step += 10) nodes.push(centred(x - 22 + 4 * step, y + 210, 40, String(step), GRAPH_FONT));
     return nodes;
   };
 }
@@ -216,17 +234,18 @@ function valueAxis(census, t) {
  * @param {number} y top of the graph
  * @returns {{nodes: HTMLElement[], shift: number}} the graph nodes and the shift
  */
-function largeHistory(city, state, context, x, y) {
+function largeHistory(city, state, context, x, y, barUrl) {
   const n = historyCount(city.populationHistoryRecordedCount ?? 0, true);
   const values = Array.from({ length: n }, (_, i) => historyValue(city, n, i));
   const dates = populationGraphDates(city, { month: state.month ?? 0, year: state.year ?? 0 },
     state.scenario?.startYear ?? 0, n);
   const monthName = (month) => gameText(context, MONTH_TEXTS, month);
+  const era = (year) => gameText(context, ERA_TEXTS, year < 0 ? 0 : 1);
   const axis = (ax, ay) => [
-    text(ax - 20, ay + 210, [monthName(dates.startMonth), " ", yearText(context.texts, dates.startYear)]),
-    text(ax + 380, ay + 210, [monthName(dates.endMonth), " ", yearText(context.texts, dates.endYear)]),
+    penLine(context, ax - 20, ay + 210, [{ text: monthName(dates.startMonth) }, { year: { value: dates.startYear, era: era(dates.startYear) } }], GRAPH_FONT),
+    penLine(context, ax + 380, ay + 210, [{ text: monthName(dates.endMonth) }, { year: { value: dates.endYear, era: era(dates.endYear) } }], GRAPH_FONT),
   ];
-  return largeGraph(values, x, y, axis);
+  return largeGraph(values, x, y, axis, barUrl, n === 400);
 }
 
 /**
@@ -263,25 +282,30 @@ function smallGraph(values, wide, x, y) {
  * @param {object} city city record
  * @param {number} mode graph mode 0 to 5
  * @param {(entry: number) => string} t page text by entry
- * @returns {HTMLElement[]} graph nodes
+ * @returns {Promise<HTMLElement[]>} graph nodes
  */
-function modeGraphs(context, data, city, mode, t) {
+async function modeGraphs(context, data, city, mode, t) {
   const order = GRAPH_ORDER[mode];
   const state = data.state ?? {};
   const census = (kind) => kind === CENSUS;
   const values = (kind, n) => (kind === HISTORY
     ? Array.from({ length: n }, (_, i) => historyValue(city, n, i))
     : graphValues(city, census(kind)));
+  const samples = historyCount(city.populationHistoryRecordedCount ?? 0, true);
+  const historyVariant = samples === 20 ? 0 : samples === 40 ? 1 : samples === 100 ? 2 : 3;
+  const variant = order[0] === HISTORY ? historyVariant : census(order[0]) ? BarVariant.wide : BarVariant.age;
+  const barUrl = await tagImageUrl(context, ImageTag.GraphBars, variant);
   const large = order[0] === HISTORY
-    ? largeHistory(city, state, context, 64, 64)
-    : largeGraph(values(order[0]), 64, 64, valueAxis(census(order[0]), t));
+    ? largeHistory(city, state, context, 64, 64, barUrl)
+    : largeGraph(values(order[0]), 64, 64, valueAxis(census(order[0]), t), barUrl);
   const nodes = [...large.nodes];
   for (const [kind, y] of [[order[1], 63], [order[2], 163]]) {
     const n = kind === HISTORY ? historyCount(city.populationHistoryRecordedCount ?? 0, false) : 0;
     const samples = kind === HISTORY ? values(kind, n) : values(kind);
     nodes.push(smallGraph(samples, kind === CENSUS || (kind === HISTORY && n === 20), 505, y));
   }
-  return nodes;
+  const settled = await Promise.all(nodes);
+  return (await Promise.all(settled.flat(Infinity))).flat(Infinity);
 }
 
 /**
@@ -303,7 +327,7 @@ function migrationReport(context, city, t) {
     return [text(75, MIGRATION_TITLE_Y, t(26), "White"), text(75, MIGRATION_DETAIL_Y, gameText(context, DETAIL_TEXTS, 43), "White")];
   }
   if (newcomers > 4) {
-    return [text(75, MIGRATION_TITLE_Y, t(25), "White"), text(75, MIGRATION_DETAIL_Y, [newcomers, " ", t(18)], "White")];
+    return [text(75, MIGRATION_TITLE_Y, t(25), "White"), penLine(context, 75, MIGRATION_DETAIL_Y, [{ number: newcomers }, { text: t(18) }], "White")];
   }
   if ((city.refusedImmigrantsToday ?? 0) !== 0 || (city.roomInHouses ?? 0) < 1) {
     return [text(75, MIGRATION_TITLE_Y, t(25), "White"), text(75, MIGRATION_DETAIL_Y, t(20), "White")];
@@ -311,7 +335,7 @@ function migrationReport(context, city, t) {
   if ((city.migrationPercentage ?? 0) > 79) {
     return [
       text(75, MIGRATION_TITLE_Y, t(25), "White"),
-      text(75, MIGRATION_DETAIL_Y, [newcomers, " ", t(newcomers === 1 ? 19 : 18)], "White"),
+      penLine(context, 75, MIGRATION_DETAIL_Y, [{ number: newcomers }, { text: t(newcomers === 1 ? 19 : 18) }], "White"),
     ];
   }
   return [text(75, MIGRATION_TITLE_Y, t(26), "White"), ...detail()];
@@ -347,7 +371,7 @@ export async function populationPage(context, data) {
   if (mode >= 0 && mode < 6) {
     const [main, upper, lower] = CAPTIONS[mode];
     nodes.push(centred(60, 280, 400, t(main)), centred(504, 120, 100, t(upper)), centred(504, 220, 100, t(lower)));
-    nodes.push(...modeGraphs(context, data, city, mode, t));
+    nodes.push(modeGraphs(context, data, city, mode, t));
   }
   nodes.push(innerPanel(48, 305, 34, 7));
   for (const y of BULLET_Y) nodes.push(sprite(context, ImageTag.Bullet, 0, 56, y));
@@ -359,7 +383,7 @@ export async function populationPage(context, data) {
   const delta = city.migrationPercentage ?? 0;
   if (delta < 0) entry += 1;
   else if (delta > 0) entry += 2;
-  nodes.push(text(75, FOOD_LINE_Y, [t(34), " ", supply, " ", t(35)], "Green"));
+  nodes.push(penLine(context, 75, FOOD_LINE_Y, [{ text: t(34) }, { number: supply }, { text: t(35) }], "Green"));
   nodes.push(text(75, FOOD_DETAIL_Y, t(entry), foodFont(ratio)));
 
   if ((info.kingdomSuppliesGrain ?? 0) !== 0) {
@@ -367,17 +391,18 @@ export async function populationPage(context, data) {
   } else {
     // One line, as the native draw continues each text after the previous amount (its text width).
     const months = city.foodMonths ?? 0;
-    const granaries = [city.staffedGranaries ?? 0, " ", gameText(context, AMOUNT_TEXTS, city.staffedGranaries === 1 ? 6 : 7)];
+    const granaries = { amount: { value: city.staffedGranaries ?? 0, word: (plural) => gameText(context, AMOUNT_TEXTS, plural ? 7 : 6) } };
     if (months > 0) {
-      nodes.push(text(75, GRANARY_Y, [...granaries, " ", t(12), " ", months, " ", gameText(context, AMOUNT_TEXTS, months === 1 || months === -1 ? 4 : 5)], "White"));
+      nodes.push(penLine(context, 75, GRANARY_Y, [granaries, { text: t(12) },
+        { amount: { value: months, word: (plural) => gameText(context, AMOUNT_TEXTS, plural ? 5 : 4) } }], "White"));
     } else {
       const workers = city.foodStoredTotal ?? 0;
       const demand = city.foodMonthlyNeed ?? 0;
       const line = workers > Math.trunc(demand / 2) ? 13 : workers <= 0 ? 14 : 15;
-      nodes.push(text(75, GRANARY_Y, [...granaries, " ", t(line)], "White"));
+      nodes.push(penLine(context, 75, GRANARY_Y, [granaries, { text: t(line) }], "White"));
     }
   }
-  nodes.push(text(75, ROOM_Y, [t(16), " ", city.roomInHouses ?? 0, " ", t(17)], "White"));
+  nodes.push(penLine(context, 75, ROOM_Y, [{ text: t(16) }, { number: city.roomInHouses ?? 0 }, { text: t(17) }], "White"));
   nodes.push(...migrationReport(context, city, t));
   return nodes;
 }

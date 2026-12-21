@@ -6,6 +6,7 @@
  */
 import { el, place } from "../dom.js";
 import { tagImageUrl } from "../uiTextures.js";
+import { GameFont } from "../gameFont.js";
 
 /** Image groups of the city interface (ImageGroups.h). */
 const ImageGroup = Object.freeze({
@@ -102,7 +103,7 @@ const CATEGORY_PICTURES = Object.freeze([0, 1, 9, 5, 10, 4, 7, 11, 3, 8, 6, 12, 
 /** Minimap area and the caption above it (SidebarDrawMinimap, SidebarDrawCaption). */
 const MINIMAP = Object.freeze({ x: 13, y: 59, width: 146, height: 111 });
 /** Caption above the minimap: native y 34 less the 3-pixel glyph offset of the word pictures (see TOP_TEXT_Y). */
-const CAPTION = Object.freeze({ x: 11, y: 31, width: 117, text: [6, 4] });
+const CAPTION = Object.freeze({ x: 11, y: 31, width: 117, text: [6, 4], overlayGroup: 14 });
 const CATEGORY_PICTURE = Object.freeze({ x: 11, y: 211 });
 /**
  * Mission hint strip under the top bar (WarningDrawLive): a label 464 pixels wide from x 193, its caps at 194 and
@@ -114,7 +115,7 @@ const HINT = Object.freeze({ x: 193, y: 30, width: 464, height: 20, capGroup: 40
  * 840-pixel view at y 40, with its text (group 13, entry 2) centred 18 pixels below the panel top (native y 58, less
  * the 3-pixel glyph offset). While the game is paused the hint strip moves 70 pixels down (WarningDrawLive).
  */
-const PAUSED = Object.freeze({ viewWidth: 840, width: 448, height: 48, y: 40, textY: 8, group: 13, entry: 2, hintShift: 70 });
+const PAUSED = Object.freeze({ viewWidth: 840, width: 448, height: 48, y: 40, textY: 6, group: 13, entry: 2, hintShift: 70 });
 /** Message count drawn over the messages button: native y 453 less the 3-pixel glyph offset (see TOP_TEXT_Y). */
 const MESSAGE_COUNT = Object.freeze({ x: 47, y: 450, width: 32 });
 /** The count is drawn in white with a black shadow one pixel up-left (SidebarDrawMessageCount). */
@@ -132,6 +133,11 @@ const BUILD_POPUP_ROW_TOP = 110;
 const BUILD_POPUP_ROW_STEP = 24;
 /** Width over which a popup row's text is centred (CityBuildPopupDrawForeground, PopupText). */
 const POPUP_TEXT_WIDTH = 176;
+/** Text group of the building names, whose widest entry sets the popup strip width (UiLayoutInitLabelWidth). */
+const BUILDING_NAME_GROUP = 28;
+/** Pixels per label column and the columns added to the name columns for the popup strip (CityLabelDrawAnimatedUi). */
+const LABEL_COLUMN_PIXELS = 16;
+const POPUP_EXTRA_COLUMNS = 7;
 /** Money suffix after a cost ("Db", the native popup postfix). */
 const MONEY_POSTFIX = "Db";
 
@@ -389,6 +395,16 @@ export async function buildCityChrome(root, context, map, city) {
     hintBar.style.top = `calc(${HINT.y + (paused ? PAUSED.hintShift : 0)} * var(--px) * 1px)`;
   };
 
+  /**
+   * Captions the sidebar with the current overlay (SidebarDrawCaption): the word "Overlays" for none, else the
+   * overlay's name from text group 14.
+   * @param {number} overlay current overlay id (0 for none)
+   * @returns {void}
+   */
+  const setOverlayCaption = (overlay) => {
+    caption.textContent = overlay === 0 ? texts.get(...CAPTION.text) : texts.get(CAPTION.overlayGroup, overlay);
+  };
+
   /** Redraws the changing texts and button states from the city. */
   const update = () => {
     setHint(city.hint?.() ?? null);
@@ -406,6 +422,16 @@ export async function buildCityChrome(root, context, map, city) {
     commands.undo?.setEnabled(Boolean(city.canUndo?.()));
   };
 
+  /**
+   * Width of a build popup strip: (columns + 7) * 16 pixels, with the columns the widest building name takes
+   * (UiLayoutInitLabelWidth measures group 28 in the normal popup font as BitmapTextWidthNative does).
+   */
+  let popupStripWidth = null;
+  if (context.fonts) {
+    let widest = 1;
+    for (const name of texts.group(BUILDING_NAME_GROUP).slice(1)) widest = Math.max(widest, await context.fonts.centringWidth(name, GameFont.Black));
+    popupStripWidth = (Math.ceil(widest / LABEL_COLUMN_PIXELS) + POPUP_EXTRA_COLUMNS) * LABEL_COLUMN_PIXELS;
+  }
   let popup = null;
   /** Closes the build popup. */
   const closeBuildPopup = () => {
@@ -439,6 +465,7 @@ export async function buildCityChrome(root, context, map, city) {
     popup.querySelectorAll(".popup-name").forEach((name) => name.style.setProperty("--w", POPUP_TEXT_WIDTH));
     popup.style.setProperty("--top", top);
     popup.style.setProperty("--step", BUILD_POPUP_ROW_STEP);
+    if (popupStripWidth !== null && rows.every((row) => row.text[0] === BUILDING_NAME_GROUP)) popup.style.setProperty("--strip", popupStripWidth);
     root.append(popup);
   };
   addEventListener("pointerdown", (event) => popup && !popup.contains(event.target) && !frame.contains(event.target) && closeBuildPopup(), { capture: true, signal: city.signal });
@@ -451,5 +478,5 @@ export async function buildCityChrome(root, context, map, city) {
   await setCategory(START_CATEGORY);
   setHint(null);
   update();
-  return { update, setPaused, setCategory, setBuildEnabled, setHint, minimap, closeMenu, openBuildPopup, closeBuildPopup };
+  return { update, setPaused, setOverlayCaption, setCategory, setBuildEnabled, setHint, minimap, closeMenu, openBuildPopup, closeBuildPopup };
 }

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
-import { SOLDIER_TYPES } from "../js/sim/military/soldiers.js";
+import { SOLDIER_TYPES, SoldierAction } from "../js/sim/military/soldiers.js";
 import { RequestState, RequestItem, dispatchRequest, processRequest } from "../js/sim/requests.js";
 import { TransportShipAction, WarshipAction, WARSHIP_TYPE, TRANSPORT_SHIP_TYPE } from "../js/sim/warships.js";
 import {
@@ -157,6 +157,7 @@ test("a land request detaches each leaving soldier from its slot", () => {
 test("a sea request sends the legion aboard a transport and the kingdom warships", () => {
   const walkers = [null];
   const formations = [null, makeLegion(walkers, 1, 1, { shipWalkerId: 9 })];
+  walkers[1].actionState = SoldierAction.onShip;
   walkers[9] = { id: 9, state: WalkerState.Alive, type: TRANSPORT_SHIP_TYPE, shipFormationId: 1, actionState: 0 };
   walkers[10] = { id: 10, state: WalkerState.Alive, type: WARSHIP_TYPE, kingdomService: 1, requestEventId: -1, actionState: 0 };
   walkers[11] = { id: 11, state: WalkerState.Alive, type: WARSHIP_TYPE, kingdomService: 0, requestEventId: -1, actionState: 0 };
@@ -167,13 +168,65 @@ test("a sea request sends the legion aboard a transport and the kingdom warships
   assert.equal(walkers[10].requestEventId, 4);
   assert.equal(walkers[10].actionState, WarshipAction.leaving);
   assert.equal(walkers[11].requestEventId, -1);
-  assert.equal(walkers[1].actionState, 0);
+  assert.equal(walkers[1].actionState, SoldierAction.onShip);
 });
 
 test("a land request skips legions aboard a transport", () => {
   const walkers = [null];
   const formations = [null, makeLegion(walkers, 1, 1, { shipWalkerId: 9 })];
+  walkers[1].actionState = SoldierAction.onShip;
   const state = { formations, walkers, city: { kingdomExitX: 5, kingdomExitY: 6 } };
   assert.equal(dispatchLegionsToRequest(state, 4, false), 0);
   assert.equal(formations[1].requestEventId, -1);
+});
+
+test("the strength of a request counts its warships and a defeat sinks them with the transport", () => {
+  const walkers = [null];
+  const formations = [null, makeLegion(walkers, 1, 1, { requestEventId: 4 })];
+  walkers[1].actionState = SoldierAction.onShip;
+  walkers[9] = { id: 9, state: WalkerState.Alive, type: TRANSPORT_SHIP_TYPE, shipFormationId: 1, hitPoints: 50, requestEventId: 4 };
+  walkers[10] = { id: 10, state: WalkerState.Alive, type: WARSHIP_TYPE, owner: 0, hitPoints: 200, requestEventId: 4 };
+  const state = { formations, walkers, currentCity: 0 };
+  assert.equal(requestStrength(state, 4), 1 + 20);
+  applyRequestLosses(state, 100, 4);
+  assert.equal(walkers[9].state, 4);
+  assert.equal(walkers[9].requestEventId, -1);
+  assert.equal(walkers[10].hitPoints, 0);
+  assert.equal(walkers[10].state, 4);
+  assert.equal(formations[1].requestEventId, -1);
+});
+
+test("a victory leaves the surplus hit points on the last warship", () => {
+  const walkers = [null];
+  walkers[10] = { id: 10, state: WalkerState.Alive, type: WARSHIP_TYPE, owner: 0, hitPoints: 200, requestEventId: 4 };
+  const state = { formations: [null], walkers, currentCity: 0 };
+  applyRequestLosses(state, 50, 4);
+  assert.equal(walkers[10].hitPoints, 100);
+});
+
+test("the sea status reads the warship and the ready counters", () => {
+  const walkers = [null, null];
+  const state = { formations: [null], walkers, currentCity: 0, eventHooks: { isSeaRoute: () => true } };
+  const event = { routeRuntimeValue: 1 };
+  assert.equal(troopsRequestStatus(state, event), TroopsStatus.noWarships);
+  walkers[1] = { id: 1, state: WalkerState.Alive, type: WARSHIP_TYPE, owner: 0, kingdomService: 0 };
+  assert.equal(troopsRequestStatus(state, event), TroopsStatus.noneReadyAtSea);
+  walkers[1].kingdomService = 1;
+  assert.equal(troopsRequestStatus(state, event), TroopsStatus.ready);
+});
+
+test("a recall sends a warship back to its dock and the transport of a legion at sea to relanding", () => {
+  const walkers = [null];
+  const formations = [null, makeLegion(walkers, 1, 1, { requestEventId: 4, x: 7, y: 8 })];
+  walkers[1].actionState = SoldierAction.onShip;
+  walkers[9] = { id: 9, state: WalkerState.Alive, type: TRANSPORT_SHIP_TYPE, shipFormationId: 1, x: 30, y: 30, actionState: 0 };
+  walkers[10] = { id: 10, state: WalkerState.Alive, type: WARSHIP_TYPE, owner: 0, requestEventId: 4, x: 20, y: 21, buildingId: 1 };
+  const terrain = new Uint32Array(228 * 228);
+  const state = { formations, walkers, currentCity: 0, buildings: [null, { x: 5, y: 5, size: 1 }], grids: { terrain } };
+  recallLegions(state, 4);
+  assert.equal(formations[1].requestEventId, -1);
+  assert.equal(walkers[9].actionState, TransportShipAction.relanding);
+  assert.equal(walkers[9].shipLandingX, 7);
+  assert.equal(walkers[10].actionState, WarshipAction.returning);
+  assert.equal(walkers[10].requestEventId, -1);
 });

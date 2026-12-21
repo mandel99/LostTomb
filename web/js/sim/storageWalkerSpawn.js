@@ -15,7 +15,7 @@
  * game/population/HouseEconomy.c (GranaryRemoveResource).
  *
  * Read from the city state: buildings (state, buildingType, numWorkers, walkerId, shipwrightBoatId, hasRoadAccess, roadAccessX,
- * roadAccessY, roadNetworkId, player, storageId, storedAmount, resourceId, nextPartBuildingId, subtype is resourceId),
+ * roadAccessY, roadNetworkId, player, storageId, storedAmount, resourceId of an industry, nextPartBuildingId, subtype of a storage bay),
  * walkers, storages (resourceState, getAmount), city.resourceStockpiled, city.workshopSpace, city.granaryFoodTotals
  * and laborConfig.
  */
@@ -28,7 +28,7 @@ import { WarehousemanAction } from "./cargoWalkers.js";
 import {
   rankYardGathering, chooseStorageWanted, granaryRemoveResource, withdrawFromYardChain,
 } from "./warehouseSearch.js";
-import { buildingOf, storageRecordOf, storageAmount, STORAGE_POLICY_GET } from "./storage.js";
+import { buildingOf, storageRecordOf, storageyardResourceAmount, STORAGE_POLICY_GET } from "./storage.js";
 import { workshopInputModel } from "./workshopInput.js";
 import { recruiterCounts, legionCount } from "./warehousemanDeliveries.js";
 
@@ -195,7 +195,7 @@ function yardPartHolds(state, yardId, resource) {
   for (let i = 0; i < YARD_PARTS; i += 1) {
     part = buildingOf(state, part)?.nextPartBuildingId ?? 0;
     const p = buildingOf(state, part);
-    if (part > 0 && (p?.storedAmount ?? 0) > 0 && !yardStopped(state, p.resourceId ?? 0) && (p.resourceId ?? 0) === resource) {
+    if (part > 0 && (p?.storedAmount ?? 0) > 0 && !yardStopped(state, p.subtype ?? 0) && (p.subtype ?? 0) === resource) {
       return true;
     }
   }
@@ -249,7 +249,7 @@ export function yardResourceToSend(state, building, wanted) {
   if (wanted !== 0) {
     for (let r = 1; r < YARD_KIND_END; r += 1) {
       if (modes[r] !== STORAGE_POLICY_GET || yardStopped(state, r)) continue;
-      if (storageAmount(state, building.id, r) <= (record?.getAmount?.[r] ?? 0)) {
+      if (storageyardResourceAmount(state, building.id, r) <= (record?.getAmount?.[r] ?? 0)) {
         state.gatherResource = r;
         return 0;
       }
@@ -270,7 +270,7 @@ export function yardResourceToSend(state, building, wanted) {
       part = buildingOf(state, part)?.nextPartBuildingId ?? 0;
       const p = part > 0 ? buildingOf(state, part) : null;
       if (!p || (p.storedAmount ?? 0) <= 0 || b.roadNetworkId !== network) continue;
-      const resource = p.resourceId ?? 0;
+      const resource = p.subtype ?? 0;
       if (yardStopped(state, resource) || !workshopNeedsKind(state, resource)) continue;
       const type = workshopInputModel(resource);
       if (b.subtype === type) {
@@ -284,7 +284,7 @@ export function yardResourceToSend(state, building, wanted) {
   for (let i = 0; ; i += 1) {
     part = buildingOf(state, part)?.nextPartBuildingId ?? 0;
     const p = part >= 1 ? buildingOf(state, part) : null;
-    if (p && (p.storedAmount ?? 0) >= 1 && modes[p.resourceId ?? 0] === STORAGE_ORDER_EMPTY) return p.resourceId ?? 0;
+    if (p && (p.storedAmount ?? 0) >= 1 && modes[p.subtype ?? 0] === STORAGE_ORDER_EMPTY) return p.subtype ?? 0;
     if (i >= YARD_PARTS - 1) return -1;
   }
 }
@@ -303,7 +303,7 @@ function sendOutgoingLoad(state, building, resource) {
   const limit = outgoingLimit(storageRecordOf(state, building), resource);
   const stock = granary
     ? (building.granaryResourceStored?.[resource] ?? 0)
-    : storageAmount(state, building.id, resource);
+    : storageyardResourceAmount(state, building.id, resource);
   const amount = Math.min(stock, limit);
   const walkerId = createWalkerRecord(state, {
     type: WalkerTypeNumber.warehouseman,

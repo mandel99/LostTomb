@@ -14,6 +14,7 @@
 import { WalkerState } from "./cityState.js";
 import { provideServiceVisit } from "./serviceProvision.js";
 import { citizenRouteEnterable } from "./routingGrids.js";
+import { attachToTile, detachFromTile } from "./tileChain.js";
 
 /** Route search kinds: citizen grid (destination walkers), road tiles only (service roamers), noncitizen grid (enemies). */
 export const RouteKind = Object.freeze({ citizen: 0, road: 1, noncitizen: 2 });
@@ -138,11 +139,14 @@ export function walkerFacing(walker) {
 export function moveToNextTile(walker, grids) {
   const direction = walker.direction;
   if (direction < 0 || direction >= DIRECTION_COUNT) return;
+  const chain = grids.tileChain;
+  if (chain) detachFromTile(chain, walker);
   walker.previousX = walker.x;
   walker.previousY = walker.y;
   walker.x += DIRECTION_DX[direction];
   walker.y += DIRECTION_DY[direction];
   walker.gridOffset += DIRECTION_DELTA[direction];
+  if (chain) attachToTile(chain, walker);
   walker.isOnRoad = isRoadTile(grids, walker.gridOffset) ? 1 : 0;
 }
 
@@ -677,6 +681,7 @@ export function updateWalkers(state) {
     }
     /* Native UpdateCycleLive: a walker that died this tick is deleted, which frees its building's walker slot. */
     if (walker.state === WalkerState.Dead) {
+      if (grids.tileChain) detachFromTile(grids.tileChain, walker);
       walker.state = WalkerState.Unused;
       continue;
     }

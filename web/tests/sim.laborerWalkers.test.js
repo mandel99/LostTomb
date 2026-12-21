@@ -86,9 +86,9 @@ test("a laborer whose camp is no longer in use dies and frees no slot", () => {
 });
 
 test("arrival at the site delivers one load and the laborer rests, then goes idle", () => {
-  const state = makeState({ stoneNeeded: 1000 });
+  const state = makeState({ stoneNeeded: 1000, kind: MonumentKind.sunTemple });
   const walker = makeLaborer({
-    actionState: LaborerAction.haulingToPyramid, entertainmentBuildingId: 2,
+    actionState: LaborerAction.haulingToSunTemple, entertainmentBuildingId: 2,
     direction: WalkerDirection.arrived,
   });
   updateLaborer(state, walker);

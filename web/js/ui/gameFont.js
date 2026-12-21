@@ -11,8 +11,6 @@ import { TEXT_PENDING } from "./paintGate.js";
 export const FontColour = Object.freeze({
   /** City names on the empire map (EmpireMapDrawLive, RGB565 pixel mode). */
   CityName: 33220,
-  /** Red highlight: keeps the red channel of the glyph pixels (the Red font). */
-  RedMask: 63488,
 });
 
 /** Draw type of glyphs drawn in the text colour (ImageDrawCompressedColor, ImageDrawTypeIds.h). */
@@ -182,6 +180,25 @@ export class GameFonts {
     return this.#fonts.get(tag);
   }
 
+  /**
+   * Pen position change of one drawn string (BitmapTextDrawNative cursor): a space or underscore and every character
+   * without a glyph advance the font space, a glyph advances its width plus the font gap, and the end of the string
+   * adds one more space. The native text width of consecutive runs is the sum of these.
+   * @param {string} text text of one drawn run
+   * @param {number} tag font image tag
+   * @returns {Promise<number>} advance in game pixels
+   */
+  async penAdvance(text, tag) {
+    const font = await this.#font(tag);
+    const space = font?.metrics.space ?? DEFAULT_METRICS.space;
+    let width = space;
+    for (const character of text) {
+      const image = character === " " || character === "_" ? undefined : font?.glyphs.get(glyphOf(character));
+      width += image ? image.width + font.metrics.gap : space;
+    }
+    return width;
+  }
+
   /** Space width of a font in game pixels. */
   async spaceWidth(tag) {
     return (await this.#font(tag))?.metrics.space ?? DEFAULT_METRICS.space;
@@ -317,7 +334,7 @@ export class GameFonts {
     const words = splitWords(text);
     // Spaces between the words: a run of spaces is drawn as wide as all of them.
     const gaps = (text.replace(/[_#]/g, " ").match(/\s+/g) ?? []).map((run) => run.length);
-    const colour = colourOf(element, tag);
+    const colour = colourOf(element);
     const pictures = await Promise.all(words.map((word) => this.word(word, tag, colour)));
     if (pictures.some((picture) => !picture)) return false;
     const space = await this.spaceWidth(tag);
@@ -373,15 +390,14 @@ function centringBox(element) {
 }
 
 /**
- * Text colour of an element in RGB565: its data-colour, else the colour of its font (the Red font is drawn
- * with the red mask). Undefined keeps the glyphs' own pixels.
+ * Text colour of an element in RGB565: its data-colour, else undefined, which keeps the glyphs' own pixels.
+ * The Red font (tag 638) has gold glyphs of the plain draw type; the native glyph draw skips the tint for
+ * that type (ImageDraw.c), so no colour is applied to it.
  * @param {HTMLElement} element text element
- * @param {number} tag font image tag
  * @returns {number|undefined} colour or undefined
  */
-function colourOf(element, tag) {
-  if (element.dataset.colour) return Number(element.dataset.colour);
-  return tag === GameFont.Red ? FontColour.RedMask : undefined;
+function colourOf(element) {
+  return element.dataset.colour ? Number(element.dataset.colour) : undefined;
 }
 
 /** Default font of an element (title, heading or body text), unless it names one in data-font. */

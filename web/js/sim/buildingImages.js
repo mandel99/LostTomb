@@ -347,6 +347,18 @@ function neighbourRoadFlags(grids, x, y) {
 }
 
 /**
+ * Returns the signed value of the native height grid of a tile, which is the desirability chunk of the saved game
+ * (the native heightValues pointer). An explicit context.heights array wins; without any grid the default applies.
+ * @param {{heights?: Uint8Array | number[]} | null} context image context with the optional tile heights
+ * @param {{desirability?: Int8Array | number[]}} grids grid object with the optional desirability grid
+ * @param {number} index grid index of the tile
+ * @returns {number} the signed height value
+ */
+function tileHeight(context, grids, index) {
+  return context?.heights?.[index] ?? grids?.desirability?.[index] ?? DEFAULT_HEIGHT;
+}
+
+/**
  * Tells whether a tile counts as buildable for road and canal images (native MapLastTileIsBuildableForEditor): a height
  * above 4, or a height of at least 1 with the buildable terrain bit.
  * @param {{heights?: Uint8Array | number[]} | null} context image context with the optional tile heights
@@ -355,7 +367,7 @@ function neighbourRoadFlags(grids, x, y) {
  * @returns {boolean} true when the tile is buildable
  */
 export function isBuildableTile(context, grids, index) {
-  const height = context?.heights?.[index] ?? DEFAULT_HEIGHT;
+  const height = tileHeight(context, grids, index);
   return height > 4 || (height >= 1 && (grids.terrain[index] & TERRAIN_BUILDABLE_BIT) !== 0);
 }
 
@@ -428,7 +440,7 @@ export function roadImage(context, grids, x, y, options = {}) {
   if (!forcePaved && (terrain & TERRAIN_FLOODPLAIN) !== 0) {
     return floodplainRoadImage(context, grids, x, y, options.orientation ?? 0);
   }
-  const height = context?.heights?.[index] ?? DEFAULT_HEIGHT;
+  const height = tileHeight(context, grids, index);
   const buildable = height > 4 || (height >= 1 && ((terrain & TERRAIN_BUILDABLE_BIT) !== 0));
   const paved = forcePaved || buildable;
   const rows = paved ? PAVED_ROAD_ROWS : DIRT_ROAD_ROWS;

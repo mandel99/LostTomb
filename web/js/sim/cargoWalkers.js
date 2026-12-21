@@ -11,18 +11,18 @@
  *
  * Workshop deliveries go through workshopInput.js for the cart pusher; the loaded warehouseman searches its destination
  * in warehousemanDeliveries.js. The granary warehouseman's idle search and the getter legs follow GranaryIdle,
- * GranaryGettingSourceLive and GranaryTakeFoodLive (warehouseSearch.js). Not ported yet: the market buyer's shop
- * (through the optional state.cargoHooks.shop), the market trader's stock check (state.cargoHooks.marketStock), the
- * ferry queue, the fight and the corpse, and the laborer walkers (monument haul system). The cart pusher still picks its workshop and storage
+ * GranaryGettingSourceLive and GranaryTakeFoodLive (warehouseSearch.js). The market buyer's shop and the delivery boys are in bazaar.js. Not ported yet:
+ * the ferry queue, the fight and the corpse, and the laborer walkers (monument haul system). The cart pusher still picks its workshop and storage
  * room by tile distance (workshopInput.js, storage.js); its native searches are the same as the warehouseman's.
  *
  * Walker fields that the walker record layout does not hold yet are kept as plain properties: resourceId,
  * carriedAmount, destinationBuildingId, cartImage. They are not saved with the city.
  */
 import { BuildingState, WalkerState } from "./cityState.js";
-import { routeTick, roamTick, WalkerDirection, DIRECTION_COUNT } from "./walkers.js";
+import { routeTick, serviceRoamTick, WalkerDirection, DIRECTION_COUNT } from "./walkers.js";
+import { buyerShop, marketTraderStock, sendBuyerHome } from "./bazaar.js";
 import { createWalkerRecord } from "./walkerSpawn.js";
-import { buildingOf, addStorageLoad, findStorageDestination, storageRecordOf, STORAGE_POLICY_GET } from "./storage.js";
+import { buildingOf, storageDeliver, findStorageDestination, storageRecordOf, STORAGE_POLICY_GET } from "./storage.js";
 import { addWorkshopInput, findWorkshopDestination } from "./workshopInput.js";
 import { WalkerTypeNumber, cartImageFor, STONE_RESOURCES, walkerImageFacing } from "./walkerImages.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
@@ -309,7 +309,7 @@ export function updateCartPusher(state, walker) {
       break;
     case CartPusherAction.atStorageYard:
       if (unloadReady(state, walker, STORAGE_UNLOAD_TICKS)) {
-        const stored = addStorageLoad(state, walker.destinationBuildingId, walker.resourceId ?? 0,
+        const stored = storageDeliver(state, walker.destinationBuildingId, walker.resourceId ?? 0,
           walker.carriedAmount ?? 0);
         finishDelivery(state, walker, stored);
       }
@@ -680,7 +680,7 @@ export function updateWarehouseman(state, walker) {
       break;
     case WarehousemanAction.returnGoods:
       if (travelOrEnd(state, walker)) {
-        const stored = addStorageLoad(state, walker.buildingId, walker.resourceId ?? 0, walker.carriedAmount ?? 0);
+        const stored = storageDeliver(state, walker.buildingId, walker.resourceId ?? 0, walker.carriedAmount ?? 0);
         finishUnload(state, walker, stored, networkOf(state, walker), true, unloadHooks(state));
       }
       break;
@@ -708,10 +708,17 @@ export function updateWarehouseman(state, walker) {
   }
 }
 
+/** Terrain usage of a walker that keeps to the roads (TerrainUsageIds.h TerrainUsageRoads). */
+const TERRAIN_USAGE_ROADS = 1;
+/** Ticks a buyer waits for the ferry before it asks again (MarketBuyerLive.c FerryWaitLimit). */
+const FERRY_WAIT_LIMIT = 100;
+
 /**
- * Runs one tick of a market buyer (native WalkerMarketBuyerActionLive): walks to the granary or storage it buys
- * from, shops there, and walks back to its bazaar. The shop is done by the optional state.cargoHooks.shop(state,
- * walker, bazaarId, sourceId) hook; without it the buyer walks home after the visit.
+ * Runs one tick of a market buyer (native WalkerMarketBuyerActionLive): walks to the granary or storage yard it buys
+ * from, shops there (bazaar.js buyerShop picks the loads and the next stop), and walks back to its bazaar. A buyer is dead
+ * when its bazaar is gone or does not list it in one of its two buyer slots (walkerId2 and shipwrightBoatId). A buyer that
+ * waits for the ferry asks state.cargoHooks.queuedForFerry(state, walker) after the wait limit and goes home when no
+ * ferry takes it; the dying and fighting actions and the ferry ride have no owner here yet.
  * @param {Object} state city state with buildings, grids and the optional cargoHooks
  * @param {Object} walker market buyer record
  * @returns {void}
@@ -719,22 +726,31 @@ export function updateWarehouseman(state, walker) {
 export function updateMarketBuyer(state, walker) {
   const bazaarId = walker.buildingId;
   const bazaar = buildingOf(state, bazaarId);
+  walker.terrainUsage = TERRAIN_USAGE_ROADS;
+  walker.useCrossCountry = 0;
   walker.maxRoamLength = BUYER_ROAM_LENGTH;
   if (!bazaar || bazaar.state !== BuildingState.InUse) walker.state = WalkerState.Dead;
-  else if (bazaar.walkerId !== walker.id && bazaar.walkerId2 !== walker.id) walker.state = WalkerState.Dead;
+  if (!bazaar || (bazaar.walkerId2 !== walker.id && bazaar.shipwrightBoatId !== walker.id)) walker.state = WalkerState.Dead;
   advanceFrame(walker);
   switch (walker.actionState) {
     case WalkerMotion.dying:
     case WalkerMotion.fighting:
     case WalkerMotion.onFerry:
       break;
+    case WalkerMotion.waitingForFerry:
+      walker.animationFrame = 0;
+      walker.waitTicks = (walker.waitTicks ?? 0) + 1;
+      if (walker.waitTicks > FERRY_WAIT_LIMIT) {
+        walker.waitTicks = 0;
+        if (!state.cargoHooks?.queuedForFerry?.(state, walker)) walker.actionState = MarketBuyerAction.returnHome;
+      }
+      break;
     case MarketBuyerAction.toSource: {
       const direction = moveOnRoute(state, walker);
       if (direction === WalkerDirection.arrived) {
-        state.cargoHooks?.shop?.(state, walker, bazaarId, walker.destinationBuildingId);
-        returnBuyerHome(state, walker, bazaar);
-      } else if (direction === WalkerDirection.lost) {
-        returnBuyerHome(state, walker, bazaar);
+        buyerShop(state, walker, bazaarId, walker.entertainmentBuildingId);
+      } else if (direction === WalkerDirection.reroute || direction === WalkerDirection.lost) {
+        sendBuyerHome(state, walker);
       }
       break;
     }
@@ -743,54 +759,39 @@ export function updateMarketBuyer(state, walker) {
       if (direction === WalkerDirection.arrived || direction === WalkerDirection.lost) {
         walker.state = WalkerState.Dead;
       } else if (direction === WalkerDirection.reroute) {
-        clearRoute(walker);
-        if (bazaar?.walkerId === walker.id) bazaar.walkerId = 0;
-        if (bazaar?.walkerId2 === walker.id) bazaar.walkerId2 = 0;
+        state.cargoHooks?.detachSlot?.(state, walker);
       }
       break;
     }
     default:
-      returnBuyerHome(state, walker, bazaar);
+      sendBuyerHome(state, walker);
       break;
   }
 }
 
 /**
- * Sends a market buyer back to its bazaar (native GoHome; the bazaar position stands in for the native source).
- * @param {Object} state city state
- * @param {Object} walker market buyer record
- * @param {Object|null} bazaar bazaar building record
- * @returns {void}
- */
-function returnBuyerHome(state, walker, bazaar) {
-  walker.actionState = MarketBuyerAction.returnHome;
-  if (bazaar) setRoute(walker, bazaar.x, bazaar.y, state.gridStart);
-  else clearRoute(walker);
-}
-
-/**
- * Runs one tick of a market trader (native WalkerMarketTraderActionLive): roams the roads from its market and heads
- * back once the market is empty after the empty-return length. The stock comes from the optional
- * state.cargoHooks.marketStock(state, marketId) hook; without it the trader never heads back early.
- * @param {Object} state city state with grids and buildings
+ * Runs one tick of a market trader (native WalkerMarketTraderActionLive): roams the roads from its market, handing the
+ * market stock to the houses it passes (serviceProvision.js), and heads back once the market holds no food and no goods
+ * after the empty-return length. A trader is dead when its market is gone or does not list it in the walker or trader
+ * slot.
+ * @param {Object} state city state with grids, buildings and foodConfig
  * @param {Object} walker market trader record
  * @returns {void}
  */
 export function updateMarketTrader(state, walker) {
   const marketId = walker.buildingId;
   const market = buildingOf(state, marketId);
+  walker.terrainUsage = TERRAIN_USAGE_ROADS;
   walker.useCrossCountry = 0;
   walker.maxRoamLength = TRADER_ROAM_LENGTH;
   if (!market || market.state !== BuildingState.InUse) walker.state = WalkerState.Dead;
-  else if (market.walkerId !== walker.id && market.traderWalkerId !== walker.id) walker.state = WalkerState.Dead;
+  if (!market || (market.walkerId !== walker.id && market.traderWalkerId !== walker.id)) walker.state = WalkerState.Dead;
   advanceFrame(walker);
-  if (walker.actionState === ROAMING_ACTION) {
-    const stock = state.cargoHooks?.marketStock?.(state, marketId);
-    if (stock !== undefined && stock <= 0 && walker.roamLength >= TRADER_EMPTY_RETURN_LENGTH) {
-      walker.roamLength = walker.maxRoamLength;
-    }
+  if (walker.actionState === ROAMING_ACTION && marketTraderStock(state, marketId) <= 0
+    && walker.roamLength >= TRADER_EMPTY_RETURN_LENGTH) {
+    walker.roamLength = walker.maxRoamLength;
   }
-  if (state.grids?.terrain) roamTick(walker, state.grids);
+  if (state.grids?.terrain) serviceRoamTick(state, walker);
 }
 
 /**

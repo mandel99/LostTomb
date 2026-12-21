@@ -7,13 +7,15 @@
  * The load size is the native LoadAmount (TRADE_LOAD, 100 goods); a load is taken or left only when the whole load
  * fits (WarehouseTrade.c). The resource a trader takes follows StorageTradeExport: the last stocked room of the yard whose
  * resource the trader may export (tradeCanExport, native WalkerPhraseTradeCanExport). Not ported: the export keep table
- * of the exportSurplus status (TickStepExportKeep, read as 0 until it is) and the native yard search with its resource
- * cursor, road network and region distance (ExportYardSearch, ImportYardSearch; findTradeYard stays the nearest yard).
- * Each counted trade also adds one to the route's traded table (empireTrade.js countTraded, the
+ * of the exportSurplus and import as needed statuses (TickStepExportKeep, read as 0 until it is: its monument amounts
+ * of the scenario goal metadata and the trade recommendation table do not reach the city state) and the native yard
+ * search of the land traders (TraderYardSearch; findTradeYard stays the nearest yard). The trade ships use the native
+ * yard searches and loads of tradeYards.js. Each counted trade also adds one to the route's traded table (empireTrade.js countTraded, the
  * native CountTraded). The land caravans start in tradeSpawn.js (TraderSpawnUpdate, land branch). Money follows the
  * native per-load rule: a load taken by a trader credits the sell price to the treasury and the year's trade income
  * (StorageTradeExport), a load left by a trader charges the buy price to the treasury and the trade expense
- * (StorageTradeImport, FinancePayForImport). The trade ships and their docks are in walkerTypes/tradeShips.js.
+ * (StorageTradeImport, FinancePayForImport). The trade ships and their docks are in walkerTypes/tradeShips.js, their
+ * pushers in walkerTypes/dockPushers.js and the yard trade of the ships in tradeYards.js.
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
@@ -25,8 +27,8 @@ import { setTreasury } from "./finance.js";
 import { adjustByPercentage } from "./percentage.js";
 import { spawnTradeCaravans } from "./tradeSpawn.js";
 import {
-  GOLD_RESOURCE, STORAGE_LIMIT_DEFAULT, addStorageLoad, removeStorageLoad, storageAccepts, storageAmount,
-  storageParts, storageRootOf,
+  GOLD_RESOURCE, storageDeliver, storageWithdraw, storageAccepts, storageyardResourceAmount, storageResourceLimit,
+  storageRootOf,
 } from "./storage.js";
 
 /** Goods moved by one trade: the native LoadAmount (WarehouseTrade.c). */
@@ -149,7 +151,7 @@ export function largestYardStock(state, yardId) {
   let bestAmount = 0;
   for (let resource = 1; resource < RESOURCE_COUNT; resource += 1) {
     if (resource === GOLD_RESOURCE) continue;
-    const amount = storageAmount(state, root, resource);
+    const amount = storageyardResourceAmount(state, root, resource);
     if (amount > bestAmount) {
       best = resource;
       bestAmount = amount;
@@ -170,12 +172,14 @@ export function largestYardStock(state, yardId) {
 export function exportableResource(state, yardId, walker = {}) {
   const root = storageRootOf(state, yardId);
   let resource = 0;
-  for (const id of storageParts(state, root).slice(0, YARD_ROOMS + 1)) {
-    const room = state.buildings[id];
-    const roomResource = room?.resourceId ?? 0;
-    if (!(room?.storedAmount > 0) || !tradeCanExport(state, walker, roomResource)) continue;
-    if (storageAmount(state, root, roomResource) < TRADE_LOAD) return 0;
-    resource = roomResource;
+  let node = root;
+  for (let index = 0; index < YARD_ROOMS; index += 1) {
+    node = state.buildings[node]?.nextPartBuildingId ?? 0;
+    if (node <= 0) continue;
+    const room = state.buildings[node];
+    if (!(room?.storedAmount > 0) || !tradeCanExport(state, walker, room.subtype)) continue;
+    if (storageyardResourceAmount(state, root, room.subtype) < TRADE_LOAD) return 0;
+    resource = room.subtype;
   }
   return resource;
 }
@@ -191,7 +195,7 @@ export function exportableResource(state, yardId, walker = {}) {
 export function loadFits(state, yardId, resource) {
   const root = storageRootOf(state, yardId);
   return storageAccepts(state, root, resource)
-    && STORAGE_LIMIT_DEFAULT - storageAmount(state, root, resource) >= TRADE_LOAD;
+    && storageResourceLimit(state, root, resource) - storageyardResourceAmount(state, root, resource) >= TRADE_LOAD;
 }
 
 /**
@@ -268,7 +272,7 @@ export const TRADE_HOOKS = Object.freeze({
     const resource = exportableResource(state, yardId, walker);
     if (!resource) return 0;
     const root = storageRootOf(state, yardId);
-    if (removeStorageLoad(state, root, resource, TRADE_LOAD) < TRADE_LOAD) return 0;
+    storageWithdraw(state, root, resource, TRADE_LOAD);
     creditTradeSale(state, tradePrice(state, resource, true));
     return resource;
   },
@@ -282,7 +286,7 @@ export const TRADE_HOOKS = Object.freeze({
   tradeImport(state, walker, yardId) {
     const resource = walker.tradeResource ?? 0;
     if (!resource || !loadFits(state, yardId, resource)) return 0;
-    if (addStorageLoad(state, yardId, resource, TRADE_LOAD) < TRADE_LOAD) return 0;
+    if (storageDeliver(state, yardId, resource, TRADE_LOAD) < TRADE_LOAD) return 0;
     walker.tradeResource = 0;
     chargeTradePurchase(state, tradePrice(state, resource, false));
     return resource;

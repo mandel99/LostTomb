@@ -138,10 +138,11 @@ export async function applyUiTextures(context) {
 /** Native size of the menu pictures the interface is laid over. */
 const MENU_WIDTH = 640;
 const MENU_HEIGHT = 480;
-/** The city interface is laid out for this screen; it is never drawn below this scale. */
+/** The city interface is laid out for this screen; it is never drawn below this scale (a landscape phone
+ * shows the whole 768 pixel high sidebar down to 300 CSS pixels of height). */
 const CITY_WIDTH = 1024;
 const CITY_HEIGHT = 768;
-const CITY_MIN_SCALE = 0.75;
+const CITY_MIN_SCALE = 0.4;
 
 /**
  * Keeps `--px` (one game pixel in CSS pixels) equal to the scale of the menu pictures, which fill the
@@ -155,6 +156,8 @@ export function trackUiScale() {
     document.documentElement.style.setProperty("--px", String(Math.max(0.5, scale)));
     const cityScale = Math.min(innerWidth / CITY_WIDTH, innerHeight / CITY_HEIGHT);
     document.documentElement.style.setProperty("--city-px", String(Math.max(CITY_MIN_SCALE, cityScale)));
+    // One device pixel in CSS pixels: the city sidebar snaps its pieces to it.
+    document.documentElement.style.setProperty("--device-px", `${1 / (devicePixelRatio || 1)}px`);
   };
   update();
   addEventListener("resize", update);

@@ -141,7 +141,7 @@ export function gridOffsetOf(state, x, y) {
  * @param {Function} fallback default used when the hook is absent
  * @returns {Function} the hook to call
  */
-function hookOf(state, name, fallback) {
+export function hookOf(state, name, fallback) {
   const hook = state.soldierHooks ? state.soldierHooks[name] : undefined;
   return typeof hook === "function" ? hook : fallback;
 }
@@ -162,7 +162,7 @@ function removeSoldier(_state, walker) {
  * @param {number} speed figure speed of the walker type (used by hooks.move)
  * @returns {void}
  */
-function moveStep(state, walker, speed) {
+export function moveStep(state, walker, speed) {
   const move = hookOf(state, "move", null);
   if (move) move(state, walker, speed);
   else routeTick(walker, state.grids);

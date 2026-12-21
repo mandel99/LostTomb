@@ -7,7 +7,9 @@
  * cost of the last commit), count, ids (525 entries), snapshot (a copy of each captured record), kind (the construction
  * tool), redraw and earthquake. The ticks run in undoTimer.js and the id list is read by the allocator
  * (buildingAllocator.js undoIdsOf). The copies of the terrain, image and byte grids that ConstructionBackupMap also
- * makes belong to the undo restore, which is not ported, so they are not made.
+ * makes are kept in undo.saved (images, terrain, canalWater, footprints, edges and tileDirection, the native canal
+ * water, footprint, edge and sprite byte grids), and undo.costs holds the 36 resource costs of the construction; the
+ * undo restore (undoRestore.js) reads them.
  */
 import { BuildingState } from "./cityState.js";
 
@@ -15,6 +17,10 @@ import { BuildingState } from "./cityState.js";
 export const UNDO_ID_SLOTS = 525;
 /** Building record slots scanned by the backup (native ids 1 to 3999). */
 const RECORD_SLOTS = 4000;
+/** Resource cost entries of a construction (native 36 DWORDs). */
+const RESOURCE_SLOTS = 36;
+/** Grids that the backup copies (the renderer grid names of the native image, terrain and four byte grids). */
+const SAVED_GRIDS = Object.freeze(["images", "terrain", "canalWater", "footprints", "edges", "tileDirection"]);
 /** Ticks the undo stays available after a construction (native GameUndoFinishBuild writes 500). */
 export const UNDO_TICKS = 500;
 
@@ -27,6 +33,7 @@ export function undoRecordOf(state) {
   state.undoTimer ??= {
     ready: 0, mode: 0, ticks: 0, cursor: 0, count: 0, kind: 0, redraw: 0, earthquake: 0,
     ids: new Array(UNDO_ID_SLOTS).fill(0), snapshot: new Array(UNDO_ID_SLOTS).fill(null),
+    costs: new Array(RESOURCE_SLOTS).fill(0), saved: null,
   };
   return state.undoTimer;
 }
@@ -49,6 +56,7 @@ export function backupConstruction(state, tool) {
   undo.kind = tool;
   undo.ids.fill(0);
   undo.snapshot.fill(null);
+  undo.costs = new Array(RESOURCE_SLOTS).fill(0);
   for (let id = 1; id < RECORD_SLOTS; id += 1) {
     const recordState = state.buildings[id]?.state ?? BuildingState.Unused;
     if (recordState === BuildingState.Undo) {
@@ -57,7 +65,21 @@ export function backupConstruction(state, tool) {
     }
     if (recordState === BuildingState.DeletedByPlayer) undo.mode = 0;
   }
+  undo.saved = saveGrids(state.grids);
   return true;
+}
+
+/**
+ * Copies the grids that the undo restore needs (the native copy of the live image, terrain and four byte grids to
+ * their undo owners). A grid that the city does not hold is left out.
+ * @param {Object|undefined} grids city grids (the map renderer)
+ * @returns {Object|null} copies by grid name, null without grids
+ */
+function saveGrids(grids) {
+  if (!grids) return null;
+  const saved = {};
+  for (const name of SAVED_GRIDS) if (grids[name]) saved[name] = grids[name].slice();
+  return saved;
 }
 
 /**

@@ -1,0 +1,11 @@
+{
+  "name": "LostTomb Web",
+  "short_name": "LostTomb",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#0b0805",
+  "theme_color": "#0b0805"
+}

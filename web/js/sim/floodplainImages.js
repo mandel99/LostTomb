@@ -14,7 +14,7 @@
  * Not ported: the blood variant. The native pass takes the blood groups (720 and 721) on tiles that a map sweep has
  * passed, and the web port keeps no sweep state yet.
  */
-import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
+import { forEachRectTile, neighbourhoodMask } from "./surfaceBounds.js";
 import { groupRuntimeId } from "./buildingImages.js";
 
 /** Native sprite group of the floodplain edge images (ImageGroupFloodplainEdge). */
@@ -76,21 +76,23 @@ function floodListByTile(lists) {
 export function refreshFloodplainImages(grids, context = null, lists = undefined) {
   const edgeBase = groupBase(context, FLOODPLAIN_EDGE_GROUP);
   const byTile = floodListByTile(lists);
-  for (let y = 0; y < MAP_SIDE; y++) {
-    for (let x = 0; x < MAP_SIDE; x++) {
-      const index = gridIndex(x, y);
-      const terrain = grids.terrain[index];
-      if ((terrain & TERRAIN_FLOODPLAIN) === 0 || (terrain & (TERRAIN_BUILDING | TERRAIN_ROAD | TERRAIN_CANAL)) !== 0) continue;
-      let sprite = edgeBase;
-      const list = byTile.get(index);
-      if (list && edgeBase !== 0) {
-        const scaled = Math.trunc(grids.meadow[index] * BANK_FIRST_SCALE * BANK_SECOND_SCALE);
-        const variant = (scaled & ~1) | (grids.random[index] & 1);
-        sprite += list.recedePasses + variant * VARIANT_STRIDE;
-      }
-      grids.images[index] = edgeBase === 0 ? 0 : sprite;
-      grids.edges[index] |= EDGE_FLAG_DRAWN;
-      grids.footprints[index] &= FOOTPRINT_KEPT_BITS;
+  // MapRefreshFloodplain starts at each floodplain tile without a building; MapSetFloodplainImage rewrites the 3x3 block
+  // of a centre inside the diamond (floodplain tiles without building, road or canal), outside tiles of the block included.
+  const isCentre = (index) => (grids.terrain[index] & TERRAIN_FLOODPLAIN) !== 0 && (grids.terrain[index] & TERRAIN_BUILDING) === 0;
+  const reached = neighbourhoodMask(grids, isCentre);
+  forEachRectTile(grids, (index) => {
+    const terrain = grids.terrain[index];
+    if (reached[index] === 0) return;
+    if ((terrain & TERRAIN_FLOODPLAIN) === 0 || (terrain & (TERRAIN_BUILDING | TERRAIN_ROAD | TERRAIN_CANAL)) !== 0) return;
+    let sprite = edgeBase;
+    const list = byTile.get(index);
+    if (list && edgeBase !== 0) {
+      const scaled = Math.trunc(grids.meadow[index] * BANK_FIRST_SCALE * BANK_SECOND_SCALE);
+      const variant = (scaled & ~1) | (grids.random[index] & 1);
+      sprite += list.recedePasses + variant * VARIANT_STRIDE;
     }
-  }
+    grids.images[index] = edgeBase === 0 ? 0 : sprite;
+    grids.edges[index] |= EDGE_FLAG_DRAWN;
+    grids.footprints[index] &= FOOTPRINT_KEPT_BITS;
+  });
 }

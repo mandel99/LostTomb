@@ -43,9 +43,11 @@ import { animateMonumentGroups } from "./monumentAnimation.js";
 import { createCrtRandom } from "./random.js";
 import { WALKER_UPDATES as GATHERER_UPDATES } from "./walkerTypes/gatherers.js";
 import { WALKER_UPDATES as CRIME_UPDATES } from "./walkerTypes/crime.js";
+import { WALKER_UPDATES as MUMMY_UPDATES } from "./walkerTypes/mummy.js";
 import { updateImmigrant, updateEmigrant, updateHomeless } from "./migrantWalkers.js";
 import { spawnWalkers } from "./walkerSpawn.js";
 import { spawnStorageWarehousemen } from "./storageWalkerSpawn.js";
+import { serveShipQueues } from "./shipyardRepair.js";
 import { evolveHouses, decayHouseCulture, calculateHouseCulture, updateBuildingDesirability } from "./houseEvolve.js";
 import { updateDesirabilityGrid } from "./desirability.js";
 import { countActiveBuildings, updateVenueCoverage } from "./cultureCoverage.js";
@@ -83,6 +85,7 @@ import { updateKingdomAccess } from "./kingdomAccess.js";
 import { stepLocusts, tickLocustCountdown } from "./locusts.js";
 import { updateUndoTimer } from "./undoTimer.js";
 import { refreshDockWaterAccess } from "./dockAccess.js";
+import { updateExportKeep } from "./exportKeep.js";
 
 registerWalkerUpdate(migration.MigrantWalkerType.immigrant, updateImmigrant);
 registerWalkerUpdate(migration.MigrantWalkerType.emigrant, updateEmigrant);
@@ -104,6 +107,7 @@ registerWalkerUpdate(FERRY_BOAT_TYPE, createFerryBoatUpdate(createFerryHooks));
 setRouteArrivalHook(ferryRouteArrival);
 for (const [type, update] of Object.entries(GATHERER_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(CRIME_UPDATES)) registerWalkerUpdate(Number(type), update);
+for (const [type, update] of Object.entries(MUMMY_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(SOLDIER_UPDATES)) registerWalkerUpdate(Number(type), update);
 
 export { SALARY_TREASURY_FLOOR, payMonthlyWages, payMonthlySalary } from "./finance.js";
@@ -167,12 +171,8 @@ function checkCityVictory(state) { runVictoryCheck(state); }
 
 /** TickStepGodsMood / GodsMoodStep (game/religion, phase 1); cityPhases.js. */
 function stepGodsMood(state) { cityPhases.stepGodsMood(state); }
-/**
- * TickStepExportKeep (phase 2, EmpireUpdateExportKeep in game/commerce/ExportKeep.c): not ported, the table of kept
- * stock per resource has no web owner yet (it needs the native population limit table and the category list of the
- * trade window, which are not in the C sources as data).
- */
-function stepExportKeep(state) { void state; }
+/** TickStepExportKeep (phase 2): the table of kept stock per resource (exportKeep.js; ExportKeep.c). */
+function stepExportKeep(state) { updateExportKeep(state); }
 /** TickStepDebtBailout (phase 4): bailout and debt warning (debtSteps.js; DebtBailout.c). */
 function stepDebtBailout(state) { runDebtBailout(state); }
 /**
@@ -309,6 +309,7 @@ function stepWalkerGeneration(state) {
   updateFortRecruitTypes(state);
   if (state.grids) spawnWalkers(state);
   spawnStorageWarehousemen(state);
+  serveShipQueues(state);
   updateFarms(state);
 }
 /** Trade tick (TickStepTraders, phase 32; trade.js): the trade hooks and the land caravan spawn (tradeSpawn.js). */

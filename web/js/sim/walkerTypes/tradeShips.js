@@ -12,16 +12,15 @@
  * dock) returns the dock's registry slot (0 to DOCK_SLOTS-1); canLeaveDock(state, walker) tells whether the ship may
  * cast off (default true); step(state, walker) moves the ship one tick on water and returns its route direction;
  * swept(state, x, y) tells whether a sweep passed. Without step a ship does not move: a leaving ship is removed.
- * Goods are exchanged by the dock pusher (walkerTypes/dockPushers.js), which a docked ship asks for at its first
- * tick at the dock. The ship's sailing follows the boat speed cadence (boatSpeed.js, WalkerUpdateBoatSpeed). The
- * departure follows ShipDocked, TradeShipAssignmentInvalid and TradeShipCanLeaveDock (shipRouting.js hooks). Not ported:
- * the blocked-ship message counter of ShipToDock. The ship asks for its pusher at its first docked tick; natively the dock
- * building spawns up to three pushers by its workers (WalkerGenerationLive DockSlots, dock.dockWalkerIds).
+ * Goods are exchanged by the pushers of the dock (walkerTypes/dockPushers.js), which the dock spawns by its workers
+ * (WalkerGenerationLive DockSlots, dock.dockWalkerIds) and which work on the ship while it is docked (its
+ * shipImportBalance, tradeLoadsHeld and trader record). The ship's sailing follows the boat speed cadence (boatSpeed.js,
+ * WalkerUpdateBoatSpeed). The departure follows ShipDocked, TradeShipAssignmentInvalid and TradeShipCanLeaveDock
+ * (shipRouting.js hooks). Not ported: the blocked-ship message counter of ShipToDock.
  */
 import { WalkerDirection, PROGRESS_PER_TILE } from "../walkers.js";
 import { setDead, setImage, imageFacing } from "./common.js";
 import { boatSpeedTick } from "../boatSpeed.js";
-import { ensureDockPusher } from "./dockPushers.js";
 
 /** Walker type id of the trade ship (game/walker/WalkerTypeIds.h TradeShip). */
 export const TRADE_SHIP_TYPE = 20;
@@ -164,11 +163,6 @@ function dockedShip(state, walker) {
   const dockId = walker.entertainmentBuildingId;
   const dock = state.buildings?.[dockId];
   const hooks = state.shipHooks ?? {};
-  if (!walker.dockServed) {
-    walker.dockServed = true;
-    walker.loadedAtDock = 0;
-    if (dock) ensureDockPusher(state, dockId);
-  }
   if (hooks.assignmentInvalid ? hooks.assignmentInvalid(state, walker) : false) {
     walker.carrierStockIndex = (hooks.dockSlot ? hooks.dockSlot(state, dockId) : 0) + 1;
     walker.dockWaitTicks = 0;
@@ -267,7 +261,6 @@ export function updateTradeShip(state, walker) {
       if (walker.direction === WalkerDirection.arrived) {
         walker.actionState = TradeShipAction.docked;
         walker.waitTicks = 0;
-        walker.dockServed = false;
       } else if (walker.direction === WalkerDirection.reroute) {
         walker.actionState = TradeShipAction.waiting;
         walker.waitTicks = 0;
