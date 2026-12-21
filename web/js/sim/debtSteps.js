@@ -9,8 +9,9 @@
  * state.difficulty, state.scenario.bailoutAmount, state.scenarioEvents, state.eventPopup, state.cityMessages and the
  * optional state.eventHooks.scheduleFollowup(state, event, id, followup) and calledOff(state, event).
  * Not ported: the bailout totals refresh (BailoutTotals, CityFinanceCalculateTotals in game/city/AdvisorFinance.c). It sums
- * the player record's income and expense component fields, whose wage, salary and interest copies are written by the advisor
- * finance refresh, which has no sim owner; the finance page computes its own totals.
+ * the expense copy fields, which only CityFinanceEstimateWages, CityFinanceEstimateInterest and CityFinanceEstimateSalary
+ * write (called from AdvisorInitialize.c when an advisor opens, so a UI event); the web keeps no such copy fields and the
+ * finance page computes its own totals.
  */
 import { EventFlag, EventType } from "./events.js";
 import { publish } from "./cityMessages.js";

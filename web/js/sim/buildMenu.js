@@ -21,7 +21,7 @@
  *  - climate [0]: scenario climate (0, 1 or 2) for the predator popup labels.
  *  - empire {}: callbacks canProduce(resource), canProducePotentially(resource), canImport(resource).
  *    Not ported; each defaults to () => true.
- *  - monuments {}: callback guildRequired(buildingType) (MonumentGuildIsRequired, not ported). Default () => false.
+ *  - monuments {}: callback guildRequired(buildingType) (MonumentGuildIsRequired in game/monuments/BuildRequirements.c: needs the monument progress of every type, MonumentResourceIsRequired with includeCompleted 0; monumentDemand.js only holds the includeCompleted variant, so the host wires it later). Default () => false.
  */
 
 export const BuildingType = Object.freeze({

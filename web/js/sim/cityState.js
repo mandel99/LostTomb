@@ -121,6 +121,15 @@ export const CityField = Object.freeze({
   initialRank: { offset: 17484, type: ValueType.I32 },
   /** Running countdown that locks the salary window (CityRecord countdownValue). */
   countdownValue: { offset: 17620, type: ValueType.I32 },
+  /* Reign countdown flag, the months a continue granted, and the once-only mission end flags (CityRecord countdownActive,
+     countdownExtensionMonths, missionLostMessageShown, missionWonWindowShown; victory.js, missionEnd.js). */
+  countdownActive: { offset: 17616, type: ValueType.I32 },
+  countdownExtensionMonths: { offset: 17624, type: ValueType.I32 },
+  missionLostMessageShown: { offset: 18196, type: ValueType.I32 },
+  missionWonWindowShown: { offset: 18200, type: ValueType.I32 },
+  /* Difficulty of the mission (0 very easy to 4 impossible) and the score base the city score subtracts (CityRecord difficulty, cityScoreBase). */
+  difficulty: { offset: 18344, type: ValueType.I32 },
+  cityScoreBase: { offset: 17568, type: ValueType.I32 },
   carriedIncomePreviousYear: { offset: 17492, type: ValueType.U32 },
   templeComplexPlaced: { offset: 17528, type: ValueType.I16 },
   /** Herd animals, birds and predators ticked in this walker cycle (CityRecord animalCount). */
