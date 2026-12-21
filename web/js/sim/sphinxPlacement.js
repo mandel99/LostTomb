@@ -6,13 +6,14 @@
  * A sphinx is three records of size 6 side by side along the grid columns: the first at the anchor, the second 6 columns
  * on and the third 12 columns on, chained through prevPartBuildingId and nextPartBuildingId. Only one sphinx may stand
  * (city.sphinxStage is not zero while it does).
- * Not ported: the scenario entry point test (native ConstructionAreaHasEntryPoint over the second and third square; the
- * entry points are not part of the city state), and the ghost pictures of the three parts (native TripleBuildingGhostDraw).
+ * The scenario entry points (state.scenarioEntries, in map tiles) refuse the sphinx as the native commit does. The ghost
+ * pictures of the three parts are drawn by sphinxGhost.js.
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { groupRuntimeId } from "./buildingImages.js";
 import { mapTileGridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
+import { areaHasEntryPoint } from "./entryPoints.js";
 
 /** Side of each square part in tiles (native definitions size of the sphinx). */
 export const SPHINX_PART_SIDE = 6;
@@ -22,6 +23,8 @@ export const SPHINX_PART_COUNT = 3;
 export const SPHINX_DEFINITION = 21;
 /** Image groups of the three sphinx parts (native ImageGroupMonumentPartFirst, Second and Third). */
 export const SPHINX_IMAGE_GROUPS = Object.freeze([564, 565, 566]);
+/** Reason of a site that holds a scenario entry point (native WarningCannotBuildOverAnimalBreedingGrounds). */
+export const PROTECTED_REGION = "protected-region";
 /** Quarter turns of the view orientation (the native orientation Top, Right, Bottom and Left divided by 2). */
 const View = Object.freeze({ top: 0, right: 1, bottom: 2, left: 3 });
 
@@ -81,12 +84,25 @@ export function sphinxFootprint(x, y) {
  * @returns {{ok: boolean, reason: string | null, onlyOne: boolean}} ok when placeable; onlyOne when a sphinx stands
  */
 export function sphinxSiteCheck(checkSquare, state, x, y) {
+  const entries = state?.scenarioEntries;
+  const tile = mapTileOfGrid(x, y, state?.gridStart ?? 0);
+  // The commit tests the first square for an entry point before any other check.
+  if (areaHasEntryPoint(entries, tile.x, tile.y, tile.x + SPHINX_PART_SIDE - 1, tile.y + SPHINX_PART_SIDE - 1)) {
+    return { ok: false, reason: PROTECTED_REGION, onlyOne: false };
+  }
   const first = checkSquare(x, y);
   if (!first.ok) return { ...first, onlyOne: false };
   if ((state?.city?.sphinxStage ?? 0) !== 0) return { ok: false, reason: "only-one", onlyOne: true };
   for (let part = 1; part < SPHINX_PART_COUNT; part++) {
     const square = checkSquare(x + part * SPHINX_PART_SIDE, y);
     if (!square.ok) return { ...square, onlyOne: false };
+  }
+  // The second and the third square must also be free of entry points.
+  for (let part = 1; part < SPHINX_PART_COUNT; part++) {
+    const left = tile.x + part * SPHINX_PART_SIDE;
+    if (areaHasEntryPoint(entries, left, tile.y, left + SPHINX_PART_SIDE - 1, tile.y + SPHINX_PART_SIDE - 1)) {
+      return { ok: false, reason: PROTECTED_REGION, onlyOne: false };
+    }
   }
   return { ok: true, reason: null, onlyOne: false };
 }

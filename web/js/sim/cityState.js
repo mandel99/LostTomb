@@ -138,6 +138,8 @@ export const CityField = Object.freeze({
   taxForecast: { offset: 17900, type: ValueType.U32 },
   goldIncomePreviousYear: { offset: 18348, type: ValueType.U32 },
   templeComplexBuildingId: { offset: 18220, type: ValueType.U32 },
+  /* Alternates 0 and 10 while a Bast temple complex halves the culture decay (TickPhases case 35). */
+  templeGodBonus: { offset: 18832, type: ValueType.U32 },
   monumentBuildingIds: { offset: 18236, type: ValueType.I32, count: 3 },
   monumentDefinitionIds: { offset: 18224, type: ValueType.I32, count: 3 },
   sphinxStage: { offset: 17210, type: ValueType.I16 },
@@ -239,6 +241,9 @@ export const CityField = Object.freeze({
   happiness: { offset: 16, type: ValueType.I32 },
   sentimentLowMoodCause: { offset: 17728, type: ValueType.I32 },
   crimeLevel: { offset: 18272, type: ValueType.I32 },
+  /* Newcomers of the previous month and the criminal count, which share a union with the yearly stolen amount. */
+  migrationNewcomersPrevious: { offset: 18268, type: ValueType.I32 },
+  criminals: { offset: 18276, type: ValueType.I32 },
   /* Ratings advisor: selected button and explanation codes. */
   selectedRating: { offset: 17456, type: ValueType.I32 },
   cultureExplanation: { offset: 17460, type: ValueType.I32 },
@@ -274,6 +279,12 @@ export const CityField = Object.freeze({
   festivalEventsCurrentYear: { offset: 18308, type: ValueType.U32 },
   specialExpensesPreviousYear: { offset: 18260, type: ValueType.U32 },
   specialExpensesCurrentYear: { offset: 18264, type: ValueType.U32 },
+  /* Collapse and theft counters (PlayerRecord.h unions: kingdomYearCounterG, festivalCostCurrentYear, festivalEventsCurrentYear
+     and sundriesCurrentYear; CellCollapse.c). collapseCount is capped at 12, robberyCount is a 16-bit count. */
+  collapseCount: { offset: 18008, type: ValueType.I32 },
+  robberyCount: { offset: 17548, type: ValueType.I16 },
+  savingsLost: { offset: 18308, type: ValueType.I32 },
+  stolenAmountTotal: { offset: 11396, type: ValueType.I32 },
 });
 
 /** BuildingRecord fields used by the port. */
@@ -415,6 +426,12 @@ export const BuildingField = Object.freeze({
   /* Shipwright boat order (union with farmLaborerId, static assert boatOrder == 180) and the monument stage (static assert monumentStage == 88). */
   boatOrder: { offset: 180, type: ValueType.I16 },
   monumentStage: { offset: 88, type: ValueType.I32 },
+  /* Royal tomb part (static asserts royalTombChamberKind == 104, royalTombView == 144; BuildingRecord.h order: progress, take-workers flag, chamber kind, view, completed image, stock, closed image). */
+  royalTombProgress: { offset: 96, type: ValueType.I32 },
+  royalTombChamberKind: { offset: 104, type: ValueType.I32 },
+  royalTombView: { offset: 144, type: ValueType.U32 },
+  royalTombCompletedImage: { offset: 148, type: ValueType.U8 },
+  royalTombClosedImage: { offset: 156, type: ValueType.U8 },
   /* Flood and disease distances (static asserts marshDistance == 248, waterDistance == 244; housePlagueDistance follows houseMalariaRisk). */
   housePlagueDistance: { offset: 236, type: ValueType.I32 },
   waterDistance: { offset: 244, type: ValueType.I32 },
@@ -630,6 +647,25 @@ function firstU32(section) {
   return view && view.byteLength >= 4 ? view.getUint32(0, true) : 0;
 }
 
+/** Number of message delay counters (ChunkMessageDelays: 20 DWORDs). */
+export const MESSAGE_DELAY_COUNT = 20;
+/** Message delay counter slots read by the port (WindowsSimulation.c bindings of ChunkMessageDelays). */
+export const MessageDelaySlot = Object.freeze({ fire: 1, collapse: 2, workers: 8 });
+
+/**
+ * Decodes the message delay counters (ChunkMessageDelays) of a saved game.
+ * @param {{data:Uint8Array}|undefined} section saved section
+ * @returns {Int32Array} 20 counters, zero when the section is missing
+ */
+function loadMessageDelays(section) {
+  const delays = new Int32Array(MESSAGE_DELAY_COUNT);
+  const view = viewOf(section);
+  for (let slot = 0; slot < MESSAGE_DELAY_COUNT && view && view.byteLength >= (slot + 1) * 4; slot++) {
+    delays[slot] = view.getInt32(slot * 4, true);
+  }
+  return delays;
+}
+
 /**
  * Decodes a fixed-stride table of records.
  * @param {{data:Uint8Array}|undefined} section table section
@@ -688,6 +724,8 @@ export function createCityState(parsed) {
     currentCity,
     buildings: decodeTable(sections.buildings, BUILDING_RECORD_SIZE, BUILDING_CAPACITY, BuildingField),
     walkers: decodeTable(sections.walkers, WALKER_RECORD_SIZE, WALKER_CAPACITY, WalkerField),
+    /** Message delay counters (ChunkMessageDelays), counted down monthly by decrementMessageDelays. */
+    messageDelays: loadMessageDelays(sections.messageDelays),
     random: { first: firstU32(sections.randomFirst), second: firstU32(sections.randomSecond) },
     /** Scenario inputs the host supplies (debtInterestRate, startYear, kingdomFixed, robberWarning, kingdomPenalty, milestoneYears, ratingGoals, populationGoal). */
     scenario: null,

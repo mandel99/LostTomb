@@ -19,6 +19,7 @@ import { canalImageBases } from "../../sim/canalRouting.js";
 import { placeWaterBridge } from "../../sim/waterBridges.js";
 import { isWallType, placeWallStrip } from "../../sim/wallPlacement.js";
 import { loadGhostMask, drawGhost, drawGhostCost } from "../../render/constructionGhost.js";
+import { drawSphinxGhost } from "../../render/sphinxGhost.js";
 import { pyramidFootprintTiles, pyramidSpecOf } from "../../sim/pyramidPlacement.js";
 import { monumentLiftAt } from "../../render/monumentStages.js";
 import { drawMonumentStages } from "../../render/monumentDraw.js";
@@ -55,7 +56,9 @@ import { buildCityChrome } from "../city/cityChrome.js";
 import { installTooltips } from "../tooltip/tooltips.js";
 import { createCitySource } from "../tooltip/citySource.js";
 import { cityHintEntry } from "../city/cityHint.js";
-import { buildMenuRows, sidebarCategoryEnabled, BuildingType } from "../../sim/buildMenu.js";
+import { buildMenuRows, sidebarCategoryEnabled, BuildingType, BuildMenuGroup } from "../../sim/buildMenu.js";
+import { monumentMenuTool } from "../../sim/monumentMenu.js";
+import { loadSphinxStageLibraries } from "../../sim/sphinxWork.js";
 import { canProduceResource, canProducePotentially, supplyFromState } from "../../sim/resourceSupply.js";
 
 /** Tint word of a building marked for demolition (RGB565; the native tint written in decimal). */
@@ -341,7 +344,14 @@ export const cityScreen = {
       if (DIRECT_CATEGORIES.has(category) && rows.length > 0 && (rows[0].submenu === null || rows[0].submenu === undefined)) return void construction.start(rows[0].type);
       this.chrome.openBuildPopup(rows, (row) => {
         if (row.submenu !== null && row.submenu !== undefined) openBuildMenu(row.submenu);
-        else construction.start(row.type);
+        else if (category === BuildMenuGroup.MenuMonuments) {
+          // A monument slot starts the tool of its scenario definition (CityIngameDispatch, case MenuMonuments); the
+          // sphinx loads its first stage pictures for the preview.
+          const choice = monumentMenuTool(state.goalDefinitionIds?.[row.type - 1] ?? 0);
+          if (choice === null) return;
+          if (choice.sphinx) loadSphinxStageLibraries(context, 1);
+          construction.start(choice.tool);
+        } else construction.start(row.type);
       });
     };
 
@@ -383,6 +393,7 @@ export const cityScreen = {
           image: construction.type > BuildingType.HouseCrudeHut && construction.type < BuildingType.Bandstand
             ? 0 : buildingImage(context, construction.type, { orientation: this.map.orientation }),
           anchor: tile,
+          sphinx: construction.type === BuildingType.Sphinx,
         };
         this.redraw();
       },
@@ -593,7 +604,8 @@ export const cityScreen = {
       drawWalkers(ctx, renderer, state, drawnWalkers);
       drawnWalkers.clear();
       walkerBases.clear();
-      drawGhost(ctx, renderer, construction.ghost);
+      if (construction.ghost?.sphinx) drawSphinxGhost(ctx, renderer, renderer, construction.ghost.anchor, state.city);
+      else drawGhost(ctx, renderer, construction.ghost);
       drawGhostCost(ctx, renderer, construction.ghost);
     };
     this.minimap.onPick(({ x, y }) => {

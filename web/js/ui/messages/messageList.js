@@ -66,6 +66,9 @@ const DELETE_HEIGHT = 28;
 /** Help and close corner buttons (MessageListDrawMessages): help at (16, 342), close at (442, 348). */
 const HELP_BUTTON = Object.freeze({ x: 16, y: 342, size: 27 });
 const CLOSE_BUTTON = Object.freeze({ x: 442, y: 348, size: 24 });
+/** Image focus ids of the help and close buttons (hover tooltips). */
+const HELP_TIP_IMAGE = 10;
+const CLOSE_TIP_IMAGE = 11;
 /** Message type the help button shows (CityMessageListHelp opens message 34). */
 const HELP_MESSAGE = 34;
 /** Messages shown at once (the list shows ten rows). */
@@ -230,9 +233,9 @@ export function deleteOpenedMessages(state) {
 export async function openMessageList(context, state) {
   let close = null;
   const iconUrls = await rowIconUrls(context, listedMessages(state));
-  const help = await windowImageButton(context, { tag: ImageTag.HelpClose, offset: HelpCloseOffset.Help, x: HELP_BUTTON.x, y: HELP_BUTTON.y, width: HELP_BUTTON.size, height: HELP_BUTTON.size },
+  const help = await windowImageButton(context, { tag: ImageTag.HelpClose, offset: HelpCloseOffset.Help, tipImage: HELP_TIP_IMAGE, x: HELP_BUTTON.x, y: HELP_BUTTON.y, width: HELP_BUTTON.size, height: HELP_BUTTON.size },
     "Help", () => void openMessageType(context, state, HELP_MESSAGE));
-  const closeButton = await windowImageButton(context, { tag: ImageTag.HelpClose, offset: HelpCloseOffset.Close, x: CLOSE_BUTTON.x, y: CLOSE_BUTTON.y, width: CLOSE_BUTTON.size, height: CLOSE_BUTTON.size },
+  const closeButton = await windowImageButton(context, { tag: ImageTag.HelpClose, offset: HelpCloseOffset.Close, tipImage: CLOSE_TIP_IMAGE, x: CLOSE_BUTTON.x, y: CLOSE_BUTTON.y, width: CLOSE_BUTTON.size, height: CLOSE_BUTTON.size },
     "Close", () => close?.(true));
   await nativeWindow((redraw, done) => {
     close = done;

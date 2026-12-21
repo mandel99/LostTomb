@@ -25,6 +25,8 @@ const OK_LABEL = [18, 3];
 /** Image group of the god portraits (the temple page's god pictures) and the first god's offset. */
 const GOD_IMAGE_GROUP = 21;
 const GOD_IMAGE_FIRST = 21;
+/** Image focus ids of the buttons the hover tooltips read (the confirm and cancel image buttons of the native window). */
+const TipImage = Object.freeze({ Ok: 12, Cancel: 13 });
 /** Window panel and the god row. */
 const PANEL = Object.freeze({ x: 78, y: 78, width: 34 * 16, height: 20 * 16 });
 const GOD_Y = 126;
@@ -108,17 +110,17 @@ export async function openFestivalWindow(context, state, onChanged) {
     }
     for (let god = 0; god < GOD_COUNT; god += 1) {
       nodes.push(place(el("button", {
-        type: "button", class: "plain",
+        type: "button", class: "plain", "data-tip-focus": god + 1,
         onclick: () => {
           if (selectFestivalGod(state, god)) redraw();
         },
       }), GOD_X + god * GOD_STEP, GOD_Y, 80, 80));
     }
     nodes.push(place(el("button", {
-      type: "button", class: "plain-text", onclick: () => close(),
+      type: "button", class: "plain-text", "data-tip-image": TipImage.Cancel, onclick: () => close(),
     }, texts.get(...CANCEL_LABEL)), BUTTON.cancelX, BUTTON.y, BUTTON.width, BUTTON.height));
     nodes.push(place(el("button", {
-      type: "button", class: "plain-text", disabled: debt,
+      type: "button", class: "plain-text", disabled: debt, "data-tip-image": TipImage.Ok,
       onclick: () => {
         if (holdFestival(state)) {
           close();
@@ -127,5 +129,5 @@ export async function openFestivalWindow(context, state, onChanged) {
       },
     }, texts.get(...OK_LABEL)), BUTTON.okX, BUTTON.y, BUTTON.width, BUTTON.height));
     return nodes;
-  }, () => {});
+  }, () => {}, "festival-window");
 }

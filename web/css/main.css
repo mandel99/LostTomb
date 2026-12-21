@@ -72,7 +72,7 @@ html, body {
 }
 .city-screen .map-canvas {
   position: absolute; left: 0; top: 0; display: block;
-  width: calc(100% - 186px * var(--px)); height: 100%;
+  width: calc(100% - var(--map-sidebar, 186) * var(--px) * 1px); height: 100%;
 }
 .city-topbar {
   position: absolute; z-index: 5; inset: 0 0 auto 0; height: calc(30px * var(--px));
@@ -102,11 +102,21 @@ html, body {
 .city-dropdown button { white-space: nowrap; text-align: left; }
 .game-textures .city-dropdown { background: none; border-image: var(--ui-outer-panel) 16 fill / 0 round; }
 .city-sidebar {
-  position: absolute; right: 0; top: 0; bottom: 0; width: calc(186px * var(--px));
+  position: absolute; right: 0; top: 0; bottom: 0; width: calc(var(--sidebar-w, 186) * var(--px) * 1px);
   overflow-x: hidden; overflow-y: auto; scrollbar-width: none;
   background: linear-gradient(transparent calc(30px * var(--px)), #2a1d0c 0);
 }
-.city-sidebar-frame { position: relative; width: calc(186px * var(--px)); height: calc(768px * var(--px)); }
+.city-sidebar-frame { position: absolute; right: 0; top: 0; width: calc(186px * var(--px)); height: calc(768px * var(--px)); }
+/* Collapsed or sliding sidebar (CitySidebarSlide): the dark fill under the picture belongs to the open sidebar only; the open
+   part slides right by the slide offset and the strip down the right edge stays on top of it. */
+.city-screen.sidebar-collapsed .city-sidebar, .city-screen.sidebar-sliding .city-sidebar { background: none; }
+.city-sidebar-expanded, .city-sidebar-collapsed { position: absolute; top: 0; height: 100%; }
+.city-sidebar-expanded { left: 0; width: 100%; transform: translateX(calc(var(--slide, 0) * var(--px) * 1px)); }
+.city-sidebar-collapsed { left: calc(120px * var(--px)); width: calc(66px * var(--px)); }
+.city-sidebar-frame .city-edge { z-index: 1; }
+.city-sidebar-frame [hidden] { display: none; }
+/* The native hit rectangle of the collapsed buttons starts 6 pixels above their picture (ImageMouse origin 24, drawing 30). */
+.sprite-button.hit-shifted > img { position: relative; top: calc(6px * var(--px)); pointer-events: none; }
 .city-sidebar-frame [style*="--x"] {
   position: absolute; margin: 0; left: calc(var(--x) * var(--px) * 1px); top: calc(var(--y) * var(--px) * 1px);
 }
@@ -147,7 +157,7 @@ html, body {
 /* Build popup: label strips 20 pixels high, 24 apart, ending 4 pixels left of the sidebar (x 838); the text 8 pixels
    in and the cost 77 pixels from the right end (CityBuildPopupDrawForeground). */
 .city-build-popup {
-  position: absolute; z-index: 2; right: calc(190px * var(--px)); top: calc(var(--top) * var(--px) * 1px);
+  position: absolute; z-index: 2; right: calc((var(--map-sidebar, 186) + 4) * var(--px) * 1px); top: calc(var(--top) * var(--px) * 1px);
   display: grid; row-gap: calc((var(--step) - 20) * var(--px) * 1px);
 }
 .city-build-popup[style*="--strip"] { width: calc(var(--strip) * var(--px) * 1px); }

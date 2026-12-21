@@ -78,7 +78,7 @@ function robberyLosses(state, id) {
   state.moneyPopup = 1;
   city.robberyCount = ((city.robberyCount ?? 0) + 1) | 0;
   city.stolenAmountTotal = (city.stolenAmountTotal ?? 0) + amount;
-  city.stolenAmountCurrentYear = (city.stolenAmountCurrentYear ?? 0) + amount;
+  city.criminals = (city.criminals ?? 0) + amount; /* native union: stolenAmountCurrentYear shares the criminals field */
   city.treasury -= amount;
   switch (b.buildingType) {
     case BuildingType.VillagePalace: case BuildingType.TownPalace: case BuildingType.TaxCollector: case BuildingType.TaxCollectorUp:

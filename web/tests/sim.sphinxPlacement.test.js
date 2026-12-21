@@ -98,3 +98,15 @@ test("a sphinx stage loads its four libraries into slots 5 to 8", () => {
   assert.equal(state.city.sphinxStage, 4);
   assert.equal(context.runtimeImages[7].name, "SPHINX2C");
 });
+
+test("a scenario entry point in any of the three squares refuses the sphinx", () => {
+  const state = emptyState();
+  state.gridStart = 0;
+  const entries = (x, y) => ({ primaryX: [x, -1, -1, -1], primaryY: [y, -1, -1, -1], secondaryX: [-1, -1, -1, -1], secondaryY: [-1, -1, -1, -1] });
+  for (const x of [30, 36, 47]) {
+    state.scenarioEntries = entries(x, 32);
+    assert.equal(canPlace(emptyGrids(), BuildingType.Sphinx, 30, 30, state).reason, "protected-region");
+  }
+  state.scenarioEntries = entries(48, 32);
+  assert.equal(canPlace(emptyGrids(), BuildingType.Sphinx, 30, 30, state).ok, true);
+});

@@ -204,3 +204,13 @@ test("areaHasEntryPoint tests the rectangle corners ordered low to high", () => 
   assert.equal(areaHasEntryPoint(entries, 6, 6, 9, 9), false);
   assert.equal(areaHasEntryPoint(null, 0, 0, 9, 9), false);
 });
+
+test("scenario entry points are map tiles, shifted by the grid start", () => {
+  const grids = emptyGrids();
+  const entries = { primaryX: [2, 0, 0, 0], primaryY: [3, 0, 0, 0], secondaryX: [], secondaryY: [] };
+  const state = { ...emptyState(), gridStart: 5 * 228 + 7, scenarioEntries: entries };
+  const laid = placeWallStrip(grids, state, BuildingType.MudWall, 9, 8, 9, 8, MODELS);
+  assert.equal(laid.laid, 0);
+  const free = placeWallStrip(grids, { ...emptyState(), gridStart: 5 * 228 + 7, scenarioEntries: entries }, BuildingType.MudWall, 10, 10, 10, 10, MODELS);
+  assert.equal(free.laid, 1);
+});

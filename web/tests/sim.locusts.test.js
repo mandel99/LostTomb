@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   COUNTDOWN_ARMED, COUNTDOWN_START, LOCUSTS_PER_FARM, LOCUST_TYPE, LocustAction, floodPreviousMonth, startLocusts,
-  stepLocusts, tickLocustCountdown, updateLocust,
+  stepLocusts, tickSoundCountdowns, updateLocust,
 } from "../js/sim/locusts.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
@@ -61,10 +61,10 @@ test("no swarm starts outside the eligible months or when not armed", () => {
 
 test("the countdown falls by one per tick and stops at zero", () => {
   const state = locustState({ locustCountdown: 2 });
-  tickLocustCountdown(state);
+  tickSoundCountdowns(state);
   assert.equal(state.locustCountdown, 1);
-  tickLocustCountdown(state);
-  tickLocustCountdown(state);
+  tickSoundCountdowns(state);
+  tickSoundCountdowns(state);
   assert.equal(state.locustCountdown, 0);
 });
 
@@ -100,4 +100,17 @@ test("an eating locust leaves once the countdown is at the eat limit", () => {
   assert.equal(walker.actionState, LocustAction.leave);
   assert.equal(walker.roamLength, 0);
   assert.equal(walker.imageId, LOCUST_IMAGE_GROUPS.swarm + walker.animationFrame);
+});
+
+test("the frogs and hailstorm sound countdowns close the ambient sound at zero; hailstorm runs only in the city window", () => {
+  const state = { frogsCountdown: 2, hailstormCountdown: 1, ambientPlaying: 1, locustSound: { track: "x" }, currentWindowId: 5 };
+  tickSoundCountdowns(state);
+  assert.equal(state.frogsCountdown, 1);
+  assert.equal(state.hailstormCountdown, 1, "the hailstorm countdown waits outside the city window");
+  state.currentWindowId = 1;
+  tickSoundCountdowns(state);
+  assert.equal(state.frogsCountdown, 0);
+  assert.equal(state.hailstormCountdown, 0);
+  assert.equal(state.ambientPlaying, 0);
+  assert.equal(state.locustSound, null);
 });

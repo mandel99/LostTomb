@@ -11,12 +11,15 @@
  * changed tile, less half the base price of each mud wall replaced and half the first upgrade price of each brick wall
  * upgraded to stone (native upgrade credits). Images are refreshed by the surface pass, not here.
  */
-import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
+import { MAP_SIDE, gridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
 import { BuildingType } from "./buildMenu.js";
 import { refreshCitizenRouting } from "./routingGrids.js";
 import { CREDIT_LIMIT, MAP_MARGIN } from "./construction.js";
 import { walkerTileSet } from "./freeTileSearch.js";
+import { areaHasEntryPoint } from "./entryPoints.js";
 import { finishConstruction } from "./undoArming.js";
+
+export { areaHasEntryPoint };
 
 /** Terrain bit of a building tile (native TerrainFlagBuilding). */
 const TERRAIN_BUILDING = 8;
@@ -112,46 +115,6 @@ export function wallStripBounds(x1, y1, x2, y2) {
 }
 
 /**
- * Tells whether a rectangle of tiles holds one of the scenario entry points (native ConstructionAreaHasEntryPoint):
- * the four primary and the four secondary points are tested against the corners ordered low to high.
- * @param {{primaryX?: number[], primaryY?: number[], secondaryX?: number[], secondaryY?: number[]} | null | undefined} entries
- *   the scenario entry points (native shortEntry and wideEntry), or none
- * @param {number} x1 first column
- * @param {number} y1 first row
- * @param {number} x2 second column
- * @param {number} y2 second row
- * @returns {boolean} true when an entry point lies inside the rectangle
- */
-export function areaHasEntryPoint(entries, x1, y1, x2, y2) {
-  if (!entries) return false;
-  const left = Math.min(x1, x2);
-  const right = Math.max(x1, x2);
-  const top = Math.min(y1, y2);
-  const bottom = Math.max(y1, y2);
-  return pointsInside(entries.primaryX, entries.primaryY, left, top, right, bottom) ||
-    pointsInside(entries.secondaryX, entries.secondaryY, left, top, right, bottom);
-}
-
-/**
- * Tells whether any of the entry point pairs lies inside the rectangle.
- * @param {number[] | undefined} xs entry columns
- * @param {number[] | undefined} ys entry rows
- * @param {number} left smallest column
- * @param {number} top smallest row
- * @param {number} right largest column
- * @param {number} bottom largest row
- * @returns {boolean} true when a pair lies inside
- */
-function pointsInside(xs, ys, left, top, right, bottom) {
-  for (let i = 0; i < 4; i++) {
-    const x = xs?.[i];
-    const y = ys?.[i];
-    if (x !== undefined && y !== undefined && x >= left && x <= right && y >= top && y <= bottom) return true;
-  }
-  return false;
-}
-
-/**
  * Maps the grid offsets of the flood tiles to their tile records, the native floodTiles lookup.
  * @param {Array<{tiles?: Array<{gridOffset: number, isFloodplain: boolean}>}> | undefined} lists the flood lists (state.flood.lists)
  * @returns {Map<number, {isFloodplain: boolean}>} the flood tile record by grid index
@@ -229,7 +192,10 @@ function planWallStrip(grids, state, type, x1, y1, x2, y2, models) {
   else if (type === BuildingType.BrickWall) mask = MASK_BRICK_WALL;
   else if (type === BuildingType.Wall) mask = MASK_STONE_WALL;
   else return null;
-  const protectedArea = areaHasEntryPoint(state?.scenarioEntries, x1, y1, x2, y2);
+  const gridStart = state?.gridStart ?? 0;
+  const dragFrom = mapTileOfGrid(x1, y1, gridStart);
+  const dragTo = mapTileOfGrid(x2, y2, gridStart);
+  const protectedArea = areaHasEntryPoint(state?.scenarioEntries, dragFrom.x, dragFrom.y, dragTo.x, dragTo.y);
   const strip = wallStripBounds(x1, y1, x2, y2);
   const basePrice = models?.[BuildingType.MudWall]?.cost ?? 0;
   const firstUpgradePrice = models?.[BuildingType.BrickWall]?.cost ?? 0;
@@ -241,9 +207,10 @@ function planWallStrip(grids, state, type, x1, y1, x2, y2, models) {
   for (let y = strip.y1; y <= strip.y2; y++) {
     for (let x = strip.x1; x <= strip.x2; x++) {
       const index = gridIndex(x, y);
+      const mapTile = mapTileOfGrid(x, y, gridStart);
       const inside = x >= MAP_MARGIN && y >= MAP_MARGIN && x < last && y < last;
       const free = inside && wallTileFree(grids.terrain[index], index, floods) &&
-        !areaHasEntryPoint(entries, x, y, x, y) && !walkers.has(index);
+        !areaHasEntryPoint(entries, mapTile.x, mapTile.y, mapTile.x, mapTile.y) && !walkers.has(index);
       const change = free ? wallTileChange(grids.terrain[index], mask, basePrice, firstUpgradePrice) : { changed: 0, credit: 0 };
       tiles.push({ x, y, index, free, valid: !protectedArea && change.changed > 0, changed: change.changed, credit: change.credit });
     }

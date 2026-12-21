@@ -240,18 +240,31 @@ export function stepLocusts(state) {
   startLocusts(state);
 }
 
+/** City window id (native currentWindowId 1): the hailstorm sound countdown runs only while it is the current window. */
+const CITY_WINDOW_ID = 1;
+/** State keys of the three sound countdowns in native order: locusts, frogs and hailstorm (CityTickPhase soundCountdowns). */
+const SOUND_COUNTDOWN_KEYS = Object.freeze(["locustCountdown", "frogsCountdown", "hailstormCountdown"]);
+/** Index of the hailstorm countdown, which is skipped unless the city window is current. */
+const HAILSTORM_SLOT = 2;
+
 /**
- * Ticks the locust countdown down to 0 (native CountDown in CityTickPhase); a running swarm runs out on its own.
- * @param {Object} state city state
+ * Ticks the three sound countdowns (native CountDown in CityTickPhase): a countdown above zero goes down by one and, when it
+ * reaches zero, the sound channel closes (the ambient request ends and the ambient flag clears). The hailstorm countdown only
+ * runs while the city window is current (state.currentWindowId, default the city window).
+ * @param {Object} state city state with locustCountdown, frogsCountdown and hailstormCountdown
  * @returns {void}
  */
-export function tickLocustCountdown(state) {
-  const countdown = state.locustCountdown ?? 0;
-  if (countdown <= 0) return;
-  state.locustCountdown = countdown - 1;
-  if (countdown - 1 === 0) {
-    state.locustSound = null;
-    state.ambientPlaying = 0;
+export function tickSoundCountdowns(state) {
+  for (let slot = 0; slot < SOUND_COUNTDOWN_KEYS.length; slot++) {
+    if (slot === HAILSTORM_SLOT && (state.currentWindowId ?? CITY_WINDOW_ID) !== CITY_WINDOW_ID) break;
+    const key = SOUND_COUNTDOWN_KEYS[slot];
+    const countdown = state[key] ?? 0;
+    if (countdown <= 0) continue;
+    state[key] = countdown - 1;
+    if (countdown - 1 === 0) {
+      state.locustSound = null;
+      state.ambientPlaying = 0;
+    }
   }
 }
 

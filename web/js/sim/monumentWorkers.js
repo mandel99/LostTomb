@@ -10,9 +10,8 @@
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
-import { spawnAtRoad, laborShare, roadAccessChecked } from "./walkerSpawn.js";
+import { spawnAtRoad, laborShare, roadAccessChecked, registerGenerationPrelude, registerBuildingSpawn } from "./walkerSpawn.js";
 import { registerWalkerUpdate } from "./walkers.js";
-import { stepPyramidPreparation } from "./pyramidPrep.js";
 import {
   updateStonemasonWalker, updateBricklayerWalker, updateCarpenterWalker, findCarpenterJob,
 } from "./monumentBuilders.js";
@@ -149,43 +148,37 @@ function recountGuildWalkers(state) {
 }
 
 /**
- * Guild tick: each in-use bricklayer's, stonemason's and carpenter's guild spawns a walker at its road access while it keeps
- * fewer walkers than its laborer share allows (native GuildSpawnBricklayer, GuildSpawnStonemason and
- * GuildSpawnMonumentWorker: the spawn delay and the material stock are cleared, the bricklayer's guild also its stored
- * load). Nothing spawns without road grids, since the walker needs a road tile.
+ * Guild spawn of one in-use guild in the walker generation building pass (native WalkerGenerationLive cases
+ * CarpentersGuild, BricklayersGuild, StonemasonsGuild and ArtisansGuild; GuildSpawnBricklayer, GuildSpawnStonemason,
+ * GuildSpawnMonumentWorker and GuildSpawnArtisan): the guild spawns a walker at its road access while it keeps fewer walkers
+ * than its laborer share allows; the spawn delay and the material stock are cleared, the bricklayer's guild also its stored load.
  * @param {Object} state city state with buildings and grids
- * @returns {number} the number of walkers spawned this tick
+ * @param {Object} guild guild building record
+ * @returns {void}
  */
-export function stepMonumentWork(state) {
-  stepPyramidPreparation(state);
-  if (!state.grids?.terrain) return 0;
-  recountGuildWalkers(state);
-  let spawned = 0;
-  const buildings = state.buildings ?? [];
-  for (let id = 1; id < buildings.length; id++) {
-    const guild = buildings[id];
-    if (!guild || guild.state !== BuildingState.InUse) continue;
-    if (guild.buildingType === BuildingType.ArtisansGuild) {
-      if (spawnArtisan(state, guild, allowedGuildWalkers(state, guild, false))) spawned += 1;
-      continue;
-    }
-    const type = GUILD_WALKERS.get(guild.buildingType);
-    if (type === undefined) continue;
-    const allowed = allowedGuildWalkers(state, guild, type === MasonWalkerType.carpenter);
-    if (type === MasonWalkerType.carpenter) {
-      if (spawnCarpenter(state, guild, allowed)) spawned += 1;
-      continue;
-    }
-    if (allowed === 0 || (guild.assignedWalkerCount ?? 0) >= allowed) continue;
-    const walkerId = spawnAtRoad(state, guild, type, MASON_SPAWN_ACTION, true);
-    if (walkerId === 0) continue;
-    state.walkers[walkerId].roamLength = 0;
-    guild.assignedWalkerCount = (guild.assignedWalkerCount ?? 0) + 1;
-    guild.farmProgress = 0;
-    if (type === MasonWalkerType.bricklayer) guild.storedAmount = 0;
-    spawned += 1;
+function spawnGuildWalker(state, guild) {
+  if (guild.buildingType === BuildingType.ArtisansGuild) {
+    spawnArtisan(state, guild, allowedGuildWalkers(state, guild, false));
+    return;
   }
-  return spawned;
+  const type = GUILD_WALKERS.get(guild.buildingType);
+  const allowed = allowedGuildWalkers(state, guild, type === MasonWalkerType.carpenter);
+  if (type === MasonWalkerType.carpenter) {
+    spawnCarpenter(state, guild, allowed);
+    return;
+  }
+  if (allowed === 0 || (guild.assignedWalkerCount ?? 0) >= allowed) return;
+  const walkerId = spawnAtRoad(state, guild, type, MASON_SPAWN_ACTION, true);
+  if (walkerId === 0) return;
+  state.walkers[walkerId].roamLength = 0;
+  guild.assignedWalkerCount = (guild.assignedWalkerCount ?? 0) + 1;
+  guild.farmProgress = 0;
+  if (type === MasonWalkerType.bricklayer) guild.storedAmount = 0;
+}
+
+registerGenerationPrelude(recountGuildWalkers);
+for (const guildType of [BuildingType.CarpentersGuild, BuildingType.BricklayersGuild, BuildingType.StonemasonsGuild, BuildingType.ArtisansGuild]) {
+  registerBuildingSpawn(guildType, spawnGuildWalker);
 }
 
 /**

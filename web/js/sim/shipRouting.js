@@ -7,9 +7,11 @@
  * passable), game/platform/WindowsSimulation.c (ShipClaimDock, ShipDockIndex, ShipCanLeave, the ship water hooks),
  * game/walker/RecordQueries.c (TradeShipCanLeaveDock), game/walker/TraderLive.c (ShipClaimDock, ShipRequeue).
  *
- * Routing: the FIFO distance field of WaterRouting.c with the native routing classes (land passable, coastal water
- * blocked, outer-ring water deferred with +4 cost and four passes), then a walk to the smallest label. Not ported: the
- * tile-direction blocks (routing values 255 and 253) and the native route table (MapRouteBuildWater). A ship takes one
+ * Routing: the FIFO distance field of WaterRouting.c from the ship tile with the native routing classes (land passable, coastal
+ * water and closed bridge-direction tiles blocked, outer-ring water deferred with +4 cost and four passes), then the native
+ * backtrack from the destination (MapRouteBuildWater, and MapBacktrackDirectional for a warship moving to attack).
+ * The river boats (isBoat 2) fill the field over the eight neighbours (WaterRoutingFillEight, findWaterRoute eightFrom);
+ * the editor branch of the native fill has no web owner. A ship takes one
  * visit to a dock per trip, then sails back to the river exit; the dock has no waiting point, so a ship without a free
  * dock leaves. canLeaveDock uses the native can-leave rule only.
  */
@@ -38,6 +40,26 @@ const ROUTE_OPEN = 0;
 const ROUTE_LAND = 252;
 const ROUTE_DEFERRED = 254;
 const ROUTE_BLOCKED = 255;
+const ROUTE_CLOSED = 253;
+/** Terrain bit of a tile outside the map (native TerrainFlagOutsideMap) and of a floodplain tile (TerrainFlagFloodplain). */
+const TERRAIN_OUTSIDE_MAP = 524288;
+const TERRAIN_FLOODPLAIN = 65536;
+/** Tile direction values that block or close a water tile (MapRoutingUpdateWaterRect). */
+const TILE_DIRECTION_BLOCKED = 13;
+const TILE_DIRECTION_CLOSED_A = 5;
+const TILE_DIRECTION_CLOSED_B = 2;
+/** Cell offsets of the eight route directions (native walkerSteps) and the longest stored route. */
+const STEP_CELLS = Object.freeze([-MAP_SIDE, -MAP_SIDE + 1, 1, MAP_SIDE + 1, MAP_SIDE, MAP_SIDE - 1, -1, -MAP_SIDE - 1]);
+const ROUTE_STEP_LIMIT = 500;
+/** Column and row steps of the eight route directions. */
+const DIRECTION_DX = Object.freeze([0, 1, 1, 1, 0, -1, -1, -1]);
+const DIRECTION_DY = Object.freeze([-1, -1, 0, 1, 1, 1, 0, -1]);
+/** Value of a walker's isBoat that marks a river boat (native isBoat 2). */
+const RIVER_BOAT_KIND = 2;
+/** Warship type, its moving-to-attack action state and its attack patrol order (they select the directional route). */
+const WARSHIP_TYPE_ID = 78;
+const WARSHIP_MOVING_TO_ATTACK = 9;
+const WARSHIP_ATTACK_ORDER = 9;
 /** Extra distance of a deferred tile (WaterNeighbor adds 4) and the passes before it is expanded (deferredVisits < 4). */
 const DEFERRED_COST = 4;
 const DEFERRED_PASSES = 4;
@@ -68,23 +90,41 @@ export function isWaterTile(grids, x, y) {
 
 /**
  * Routing class of a grid tile for the water distance field (native routing tile values of MapRoutingUpdateWaterRect):
- * land (252) is passed through, a water tile with a land neighbour (255) is blocked, a water tile on the outer ring of
- * the map (254) is deferred, and other water tiles are open (0). The native tile directions that block or defer more
- * tiles (255 and 253 from tileDirection) are not in the city grid and are not modelled.
- * @param {{terrain: ArrayLike<number>, width?: number, height?: number}|undefined} grids city grids
+ * land (252) is passed through, a water tile outside the map or with a land neighbour (255) is blocked, a water tile on
+ * the outer ring of the map (254) is deferred, a bridge-direction tile of the tile direction grid is blocked (13) or
+ * closed (5 and 2, value 253), and other water tiles are open (0).
+ * @param {{terrain: ArrayLike<number>, buildingDamage?: ArrayLike<number>, width?: number, height?: number}|undefined} grids city grids
  * @param {number} x tile column
  * @param {number} y tile row
- * @returns {number} the routing class: ROUTE_LAND, ROUTE_BLOCKED, ROUTE_DEFERRED or ROUTE_OPEN
+ * @returns {number} the routing class: ROUTE_LAND, ROUTE_BLOCKED, ROUTE_CLOSED, ROUTE_DEFERRED or ROUTE_OPEN
  */
 function routingClass(grids, x, y) {
   if (!isWaterTile(grids, x, y)) return ROUTE_LAND;
+  const cell = gridIndex(x, y);
+  if ((grids.terrain[cell] & TERRAIN_OUTSIDE_MAP) !== 0) return ROUTE_BLOCKED;
   for (const [dx, dy] of NEIGHBOURS_EIGHT) {
     if (!isWaterTile(grids, x + dx, y + dy)) return ROUTE_BLOCKED;
   }
   const width = grids?.width ?? MAP_SIDE;
   const height = grids?.height ?? MAP_SIDE;
   if (x < 1 || y < 1 || y > height - 2 || x > width - 2) return ROUTE_DEFERRED;
+  const direction = grids.buildingDamage?.[cell] ?? 0;
+  if (direction === TILE_DIRECTION_BLOCKED) return ROUTE_BLOCKED;
+  if (direction === TILE_DIRECTION_CLOSED_A || direction === TILE_DIRECTION_CLOSED_B) return ROUTE_CLOSED;
   return ROUTE_OPEN;
+}
+
+/**
+ * Signed water routing value of a grid cell as the native boat terrain check reads it (int8 of the routing tile value):
+ * 0 for open water, negative for every other class.
+ * @param {{terrain: ArrayLike<number>, buildingDamage?: ArrayLike<number>}} grids city grids
+ * @param {number} cell grid index of the cell
+ * @returns {number} the int8 routing value
+ */
+export function waterRoutingValue(grids, cell) {
+  const x = cell % MAP_SIDE;
+  const value = routingClass(grids, x, (cell - x) / MAP_SIDE);
+  return value > 127 ? value - 256 : value;
 }
 
 /**
@@ -143,7 +183,7 @@ function buildWaterDistance(grids, startCell, destCell) {
       const next = gridIndex(nx, ny);
       if (fieldStamp[next] === generation) continue;
       const nextClass = routingClass(grids, nx, ny);
-      if (nextClass === ROUTE_BLOCKED) continue;
+      if (nextClass === ROUTE_BLOCKED || nextClass === ROUTE_CLOSED) continue;
       fieldStamp[next] = generation;
       fieldDistance[next] = fieldDistance[cell] + 1 + (nextClass === ROUTE_DEFERRED ? DEFERRED_COST : 0);
       fieldQueue[tail] = next;
@@ -154,63 +194,206 @@ function buildWaterDistance(grids, startCell, destCell) {
   return fieldStamp[startCell] === generation;
 }
 
+/** Neighbour order of the eight-neighbour fill: north, east, south, west, then the diagonals (WaterRoutingFillEight steps). */
+const NEIGHBOURS_FILL_EIGHT = Object.freeze([[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1]]);
+
 /**
- * Finds the water route between two tiles: the distance field is built from the destination, then the route steps
- * from the start to the neighbour with the smallest smaller distance until the destination. A deferred tile has a
- * larger distance step than its neighbours, so the walk takes the smallest label below the current one instead of
- * only the label one less. The start tile is not part of the result; the destination is. Native tie-breaking is not
- * ported (the first neighbour in north, east, south, west order wins).
+ * Builds the distance field of the river boats (native WaterRoutingFillEight, called for a boat with isBoat 2 or while the
+ * editor is active): a first-in first-out search over the eight neighbours from the source tile, which has distance 1.
+ * Only a blocked tile (routing value 255) stops it; land, closed and deferred tiles are entered at one step each. A blocked
+ * source leaves no field. Tiles outside the grid are treated as blocked.
  * @param {{terrain: ArrayLike<number>}|undefined} grids city grids holding the terrain flags
- * @param {number} startX start tile column
- * @param {number} startY start tile row
- * @param {number} destX destination tile column (must be a water tile)
- * @param {number} destY destination tile row
- * @returns {number[]|null} grid indices of the route tiles in order, or null when no water route exists
+ * @param {number} startCell grid index of the source tile
+ * @returns {boolean} true when the source tile is not blocked and the field was built
  */
-export function findWaterRoute(grids, startX, startY, destX, destY) {
-  if (!isWaterTile(grids, destX, destY)) return null;
-  const start = gridIndex(startX, startY);
-  const goal = gridIndex(destX, destY);
-  if (start === goal) return [];
-  if (!buildWaterDistance(grids, start, goal)) return null;
+function buildWaterDistanceEight(grids, startCell) {
+  const cells = MAP_SIDE * MAP_SIDE;
+  if (!fieldStamp) {
+    fieldDistance = new Uint32Array(cells);
+    fieldStamp = new Uint32Array(cells);
+    fieldQueue = new Int32Array(cells);
+    fieldDeferred = new Uint8Array(cells);
+  }
+  fieldGeneration += 1;
   const generation = fieldGeneration;
-  const cells = [];
-  let cell = start;
-  while (cell !== goal) {
+  const startX = startCell % MAP_SIDE;
+  if (routingClass(grids, startX, (startCell - startX) / MAP_SIDE) === ROUTE_BLOCKED) return false;
+  let head = 0;
+  let tail = 1;
+  fieldStamp[startCell] = generation;
+  fieldDistance[startCell] = 1;
+  fieldQueue[0] = startCell;
+  for (let iteration = 0; iteration < MAX_ROUTING_ITERATIONS; iteration += 1) {
+    const cell = fieldQueue[head];
     const cx = cell % MAP_SIDE;
     const cy = (cell - cx) / MAP_SIDE;
-    let step = -1;
-    let best = fieldDistance[cell];
-    for (const [dx, dy] of NEIGHBOURS) {
+    const distance = fieldDistance[cell] + 1;
+    for (const [dx, dy] of NEIGHBOURS_FILL_EIGHT) {
       const nx = cx + dx;
       const ny = cy + dy;
       if (nx < 0 || ny < 0 || nx >= MAP_SIDE || ny >= MAP_SIDE) continue;
       const next = gridIndex(nx, ny);
-      if (fieldStamp[next] === generation && fieldDistance[next] < best) {
-        best = fieldDistance[next];
-        step = next;
+      if (fieldStamp[next] === generation || routingClass(grids, nx, ny) === ROUTE_BLOCKED) continue;
+      fieldStamp[next] = generation;
+      fieldDistance[next] = distance;
+      fieldQueue[tail] = next;
+      tail = (tail + 1) % cells;
+    }
+    head = (head + 1) % cells;
+    if (head === tail) break;
+  }
+  return true;
+}
+
+/**
+ * Finds the water route between two tiles (native WalkerRouteToDestinationLive boat branch): the distance field is built
+ * from the ship tile (WaterRoutingBuildDistance), then the route is backtracked from the destination to the ship over the
+ * eight neighbours (MapRouteBuildWater): the smallest distance wins, and a tie goes to the later direction when
+ * the tie value equals the random value (mode 0: always; mode 1: the tile random of the tile), or to a water tile when
+ * the current tile is floodplain. The start tile is not part of the result; the destination is. A route of 500 steps
+ * or more fails.
+ * @param {{terrain: ArrayLike<number>, random?: ArrayLike<number>}|undefined} grids city grids holding the terrain flags
+ * @param {number} startX start tile column
+ * @param {number} startY start tile row
+ * @param {number} destX destination tile column
+ * @param {number} destY destination tile row
+ * @param {{random?: number, mode?: number, directionalBias?: number, eightFrom?: {x: number, y: number}}} [options] random: the 7-bit game random (random1_7Bit); mode 1 uses the tile random; eightFrom: source of the eight-neighbour fill of the river boats
+ * @returns {number[]|null} grid indices of the route tiles in order, or null when no water route exists
+ */
+export function findWaterRoute(grids, startX, startY, destX, destY, options = {}) {
+  const start = gridIndex(startX, startY);
+  const goal = gridIndex(destX, destY);
+  if (start === goal) return [];
+  const fillFrom = options.eightFrom;
+  if (fillFrom) {
+    if (!buildWaterDistanceEight(grids, gridIndex(fillFrom.x, fillFrom.y))) return null;
+  } else if (!buildWaterDistance(grids, start, start)) return null;
+  if (options.directionalBias !== undefined) {
+    const directional = backtrackDirectional(goal, startX, startY, destX, destY, options.directionalBias);
+    if (directional) return directional;
+  }
+  return backtrackWater(grids, goal, options.random ?? 0, options.mode ?? 0);
+}
+
+/**
+ * Walks from the destination down the distance field with a bias toward the ship for the first steps (native
+ * MapBacktrackDirectional, used by a warship that moves to attack): while the step count is within the bias the step
+ * must follow the general direction from the destination to the ship; later steps take the smallest distance and prefer
+ * that direction on a tie.
+ * @param {number} goal grid index of the destination
+ * @param {number} shipX ship column
+ * @param {number} shipY ship row
+ * @param {number} destX destination column
+ * @param {number} destY destination row
+ * @param {number} bias number of biased steps (the walker's fast-run tile limit)
+ * @returns {number[]|null} route cells from the ship to the destination (without the ship tile), or null
+ */
+function backtrackDirectional(goal, shipX, shipY, destX, destY, bias) {
+  let tile = goal;
+  let best = fieldValue(tile);
+  if (best <= 0) return null;
+  let cx = destX;
+  let cy = destY;
+  let previous = -1;
+  const visited = [];
+  while (best > 1) {
+    best = fieldValue(tile);
+    const biased = visited.length <= bias;
+    const preferred = generalDirection(biased ? destX : cx, biased ? destY : cy, shipX, shipY) & 255;
+    let chosen = -1;
+    for (let i = 0; i < 8; i += 1) {
+      if (i === previous) continue;
+      const v = fieldValue(tile + STEP_CELLS[i]);
+      if (v === 0) continue;
+      const take = biased ? (v <= best && i === preferred) : (v < best || (v === best && (i === preferred || chosen === -1)));
+      if (take) {
+        best = v;
+        chosen = i;
       }
     }
-    if (step < 0) return null;
-    cells.push(step);
-    cell = step;
+    if (chosen < 0) return null;
+    visited.push(tile);
+    cx += DIRECTION_DX[chosen];
+    cy += DIRECTION_DY[chosen];
+    tile += STEP_CELLS[chosen];
+    previous = (chosen + 4) & 7;
+    if (visited.length >= ROUTE_STEP_LIMIT) return null;
   }
-  return cells;
+  return visited.reverse();
+}
+
+/**
+ * Reads the distance of a cell in the field of the last build (native distance grid: zero where unreached).
+ * @param {number} cell grid index
+ * @returns {number} the distance, 0 when the cell was not reached
+ */
+function fieldValue(cell) {
+  return cell >= 0 && cell < fieldStamp.length && fieldStamp[cell] === fieldGeneration ? fieldDistance[cell] : 0;
+}
+
+/**
+ * Walks from the destination down the distance field to the ship (native MapRouteBuildWater).
+ * @param {{terrain: ArrayLike<number>, random?: ArrayLike<number>}} grids city grids
+ * @param {number} goal grid index of the destination
+ * @param {number} random the game random, masked to two bits
+ * @param {number} mode 0 for the shared random, 1 for the tile random
+ * @returns {number[]|null} route cells from the ship to the destination (without the ship tile), or null
+ */
+function backtrackWater(grids, goal, random, mode) {
+  const randomBits = random & 3;
+  let tile = goal;
+  let best = fieldValue(tile);
+  if (best <= 0) return null;
+  const visited = [];
+  let exclude = -1;
+  while (best > 1) {
+    best = fieldValue(tile);
+    let land = (grids.terrain[tile] & TERRAIN_FLOODPLAIN) !== 0 ? 1 : 0;
+    const tie = mode === 1 ? (grids.random?.[tile] ?? 0) & 3 : randomBits;
+    let chosen = -1;
+    for (let d = 0; d < 8; d += 1) {
+      if (d === exclude) continue;
+      const next = tile + STEP_CELLS[d];
+      const value = fieldValue(next);
+      const nextLand = ((grids.terrain[next] ?? 0) & TERRAIN_FLOODPLAIN) !== 0 ? 1 : 0;
+      if (value === 0) continue;
+      if (value < best || (value === best && ((land !== 0 && nextLand === 0) || randomBits === tie))) {
+        chosen = d;
+        best = value;
+        land = nextLand;
+      }
+    }
+    if (chosen === -1) return null;
+    visited.push(tile);
+    tile += STEP_CELLS[chosen];
+    exclude = (chosen + 4) & 7;
+    if (visited.length >= ROUTE_STEP_LIMIT) return null;
+  }
+  return visited.reverse();
 }
 
 /**
  * Returns the remaining route of a ship to its destination, reusing the cached route while the ship keeps to it.
- * @param {{terrain: ArrayLike<number>}|undefined} grids city grids holding the terrain flags
+ * @param {Object} state city state with grids and rng
  * @param {Object} walker ship walker record (x, y, destinationX, destinationY)
  * @returns {number[]|null} remaining grid indices, or null when the destination cannot be reached by water
  */
-function remainingRoute(grids, walker) {
+function remainingRoute(state, walker) {
+  const grids = state.grids;
   const cached = routes.get(walker);
   if (cached && cached.destX === walker.destinationX && cached.destY === walker.destinationY
     && cached.cells.length > 0 && isAdjacent(walker, cached.cells[0])) {
     return cached.cells;
   }
-  const cells = findWaterRoute(grids, walker.x, walker.y, walker.destinationX, walker.destinationY);
+  const cells = findWaterRoute(grids, walker.x, walker.y, walker.destinationX, walker.destinationY,
+    {
+      random: state.rng?.values?.random1_7Bit ?? 0,
+      /* A boat with isBoat 2 (the river boats) fills the field over the eight neighbours and routes by the tile random. */
+      ...(walker.isBoat === RIVER_BOAT_KIND ? { eightFrom: { x: walker.x, y: walker.y }, mode: 1 } : {}),
+      directionalBias: walker.type === WARSHIP_TYPE_ID
+        && (walker.actionState === WARSHIP_MOVING_TO_ATTACK || walker.shipOrder === WARSHIP_ATTACK_ORDER)
+        ? (walker.fastRunTileLimit ?? 0) : undefined,
+    });
   if (!cells) return null;
   routes.set(walker, { destX: walker.destinationX, destY: walker.destinationY, cells });
   return cells;
@@ -253,7 +436,7 @@ export function peekShipStep(state, walker) {
   if (walker.x === walker.destinationX && walker.y === walker.destinationY) {
     return { facing: WalkerDirection.arrived, cell: -1 };
   }
-  const cells = remainingRoute(state.grids, walker);
+  const cells = remainingRoute(state, walker);
   if (!cells || cells.length === 0) return { facing: WalkerDirection.lost, cell: -1 };
   const next = cells[0];
   const nx = next % MAP_SIDE;
@@ -270,7 +453,7 @@ export function peekShipStep(state, walker) {
  * @returns {void}
  */
 export function enterShipCell(state, walker, cell) {
-  const cells = remainingRoute(state.grids, walker);
+  const cells = remainingRoute(state, walker);
   if (cells && cells[0] === cell) cells.shift();
   const nx = cell % MAP_SIDE;
   walker.x = nx;

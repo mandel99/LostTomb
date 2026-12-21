@@ -197,12 +197,14 @@ export function resourceImage(context, resource, x, y) {
  * Native image button placed in the window: the image `offset` of game image tag `tag` at (x, y) with the button
  * size of the native record (ImageInput and ImageTooltip). `label` is for assistive technology only.
  * @param {object} context game context with the image tags and sprites
- * @param {{tag: number, offset: number, x: number, y: number, width: number, height: number}} spec button placement
+ * @param {{tag: number, offset: number, x: number, y: number, width: number, height: number, tipImage?: number}} spec button
+ *   placement; `tipImage` is the image focus id the hover tooltip rules read
  * @param {string} label accessible label
  * @param {Function} onclick click handler
  * @returns {Promise<object>} the placed button node
  */
 export async function windowImageButton(context, spec, label, onclick) {
   const node = await tagImageButton(context, { tag: spec.tag, offset: spec.offset }, label, onclick);
+  if (spec.tipImage) node.dataset.tipImage = String(spec.tipImage);
   return place(node, spec.x, spec.y, spec.width, spec.height);
 }

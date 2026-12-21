@@ -7,7 +7,8 @@ import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { PyramidStyle } from "../js/sim/pyramidPlacement.js";
 import { updateWalkers } from "../js/sim/walkers.js";
-import { MasonWalkerType, stepMonumentWork } from "../js/sim/monumentWorkers.js";
+import { MasonWalkerType } from "../js/sim/monumentWorkers.js";
+import { spawnWalkers as stepMonumentWork } from "../js/sim/walkerSpawn.js";
 import { assignPyramidWorker } from "../js/sim/monumentBuilders.js";
 import { BricklayerAction, CarpenterAction, StonemasonAction } from "../js/sim/pyramidWorkerSelection.js";
 

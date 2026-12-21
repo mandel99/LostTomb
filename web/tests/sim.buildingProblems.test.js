@@ -54,3 +54,9 @@ test("the problems sentence lists the heading and the numbered flags", () => {
   state.buildings[1].problemOverlayFlags = 0;
   assert.equal(buildingProblemsText(state, follow, text, 1), null);
 });
+
+test("a line break inside a word keeps the digits that follow it", async () => {
+  const { richTextLines } = await import("../js/ui/richText.js");
+  const lines = richTextLines("Head@L@L1. A@L2. B", 190, (word) => word.length * 5).map((line) => line.text);
+  assert.deepEqual(lines, ["Head", "", "1. A", "2. B"]);
+});

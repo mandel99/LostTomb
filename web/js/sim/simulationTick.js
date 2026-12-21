@@ -6,7 +6,7 @@
  * (FinanceLoad/FinanceStore, which map the CityRecord fields to the ledger).
  * Steps not yet ported are named no-ops; each TODO names the native step it stands for.
  */
-import { advanceTickCounter, advanceDay, advanceMonth, advanceYear, emitCalendarEvent } from "./gameTime.js";
+import { advanceTickCounter, advanceDay, advanceYear, emitCalendarEvent } from "./gameTime.js";
 import { AGE_BUCKET_COUNT } from "./cityState.js";
 import {
   collectMonthlyTaxes, payMonthlyInterest, payMonthlySalary, payMonthlyWages, rolloverYearlyFinance,
@@ -39,7 +39,9 @@ import { FERRY_BOAT_TYPE, createFerryBoatUpdate, createFerryHooks, ferryRouteArr
 import { stepTraders as runTradersStep, yearlyTrade } from "./trade.js";
 import { stepMonuments as runMonumentsStep, advancePyramidSpeedupCountdown } from "./monuments.js";
 import { stepPyramidPreparation } from "./pyramidPrep.js";
-import { stepMonumentWork } from "./monumentWorkers.js";
+import { rebuildDestinationCounters } from "./destinationCounters.js";
+import { sortMessages } from "./cityMessages.js";
+import "./monumentWorkers.js"; /* registers the guild spawns of the walker generation */
 import { checkMonumentCompletion } from "./monumentCompletion.js";
 import { animateMonumentGroups } from "./monumentAnimation.js";
 import { createCrtRandom } from "./random.js";
@@ -53,7 +55,7 @@ import { serveShipQueues } from "./shipyardRepair.js";
 import { evolveHouses, decayHouseCulture, calculateHouseCulture, updateBuildingDesirability } from "./houseEvolve.js";
 import { updateDesirabilityGrid } from "./desirability.js";
 import { countActiveBuildings, updateVenueCoverage } from "./cultureCoverage.js";
-import { updateFlood, floodPredictionNotification } from "./flood.js";
+import { updateFlood, floodPredictionNotification, FloodState } from "./flood.js";
 import { updateFarms } from "./farms.js";
 import { updateIndustry } from "./industry.js";
 import { stepVegetationGrowth } from "./vegetationGrowth.js";
@@ -84,7 +86,7 @@ import { BuildingType } from "./buildMenu.js";
 import { updateRoadNetworks } from "./roadNetworks.js";
 import { ensureRoutingGrids } from "./routingGrids.js";
 import { updateKingdomAccess } from "./kingdomAccess.js";
-import { stepLocusts, tickLocustCountdown } from "./locusts.js";
+import { stepLocusts, tickSoundCountdowns } from "./locusts.js";
 import { updateUndoTimer } from "./undoTimer.js";
 import { refreshDockWaterAccess } from "./dockAccess.js";
 import { updateExportKeep } from "./exportKeep.js";
@@ -114,10 +116,20 @@ for (const [type, update] of Object.entries(MUMMY_UPDATES)) registerWalkerUpdate
 for (const [type, update] of Object.entries(SOLDIER_UPDATES)) registerWalkerUpdate(Number(type), update);
 
 export { SALARY_TREASURY_FLOOR, payMonthlyWages, payMonthlySalary } from "./finance.js";
+/** Value of the temple god bonus after a decayed culture step of a Bast complex (TickPhases case 35). */
+const TEMPLE_GOD_BONUS_VALUE = 10;
+/** Value of the Osiris farm destruction flag while the flood destroys farms (SimulationTickRun). */
+const OSIRIS_FARM_DESTRUCTION_PENDING = 2;
+/** Last month index of a year (native: a month above 11 wraps). */
+const LAST_MONTH_OF_YEAR = 11;
 /** Months that set the city state word (DayTick: months 0 and 6). */
 const CITY_STATE_WORD_MONTHS = Object.freeze([0, 6]);
 /** Value written to the city state word at those months. */
 const CITY_STATE_WORD_VALUE = 2;
+/** Value of the monthly autosave setting that turns the autosave on (GameDayTick autosaveEnabled == 1). */
+const MONTHLY_AUTOSAVE_ON = 1;
+/** File the month-end autosave passes to the host (DayTick autosaveFile). */
+const AUTOSAVE_FILE = "last.sav";
 
 /* ---- Per-tick dispatcher (SimulationTickRun order) ---- */
 
@@ -153,7 +165,13 @@ export function advancePlayerOneCountdown(state) {
   if (player && player.floodCityCountdown > 0) player.floodCityCountdown -= 1;
 }
 /** Flood update of the tick (updateFloods, flood.js; game/simulation/FloodSimulation.c). */
-function updateFloods(state) { if (state.rng) updateFlood(state); }
+function updateFloods(state) {
+  if (state.rng) updateFlood(state);
+  /* SimulationTickRun: at the flood crest the pending Osiris farm destruction (value 2) ends. */
+  if (state.flood?.state === FloodState.Crest && state.city?.osirisFloodDestroysFarms === OSIRIS_FARM_DESTRUCTION_PENDING) {
+    state.city.osirisFloodDestroysFarms = 0;
+  }
+}
 /**
  * Work-spot animation of the monuments (MonumentAnimateAll, monumentAnimation.js). Runs only when the city has a
  * registry in state.monumentAnimation; the scene scripts and the spot bindings are not registered yet.
@@ -326,7 +344,19 @@ function stepServiceCoverage(state) { updateVenueCoverage(state); }
 /** TickStepMoneyValues (phase 34); cityPhases.js. */
 function stepMoneyValues(state) { cityPhases.stepMoneyValues(state); }
 /** House culture decay (TickStepCultureDecay, phase 35; HouseDecayCulture lowers every access cell by one). */
-function stepCultureDecay(state) { decayHouseCulture(state); }
+function stepCultureDecay(state) {
+  const city = state.city;
+  const type = state.buildings[city.templeComplexBuildingId]?.buildingType;
+  const bast = type === BuildingType.TempleBast || type === BuildingType.TempleComplexBast;
+  if (!city.templeComplexPlaced || !bast) {
+    decayHouseCulture(state);
+  } else if ((city.templeGodBonus ?? 0) === 0) {
+    decayHouseCulture(state);
+    city.templeGodBonus = TEMPLE_GOD_BONUS_VALUE;
+  } else {
+    city.templeGodBonus = 0;
+  }
+}
 /** House culture access (TickStepHouseCulture, phase 36): entertainment, education, health and god counts. */
 function stepHouseCulture(state) { calculateHouseCulture(state, state.venueCoverage ?? []); }
 /** Desirability grid from the buildings and the terrain (TickStepDesirabilityBuildings and Terrain, phase 37; desirability.js). */
@@ -399,7 +429,7 @@ function runTickPhase(state) {
     case 29: stepArmies(state, 1); break;
     case 30: state.phaseFlag = 1; break;
     case 31: stepWalkerGeneration(state); break;
-    case 32: stepTraders(state); stepMonuments(state); stepMonumentWork(state); break;
+    case 32: stepTraders(state); stepMonuments(state); break;
     case 33: stepBuildingCounts(state); stepServiceCoverage(state); break;
     case 34: stepMoneyValues(state); break;
     case 35: stepCultureDecay(state); break;
@@ -435,17 +465,46 @@ function dailySentiment(state) {
  */
 function dailyHousePopulation(state) { updateHouseCrimeRisk(state); }
 /**
- * Monthly block before the month increment: the health rating (health.js), the house food (food.js) and the morale.
- * Not ported: the message
- * delay decrement, the road refresh and the init steps of the land routes, destinations and message sort.
+ * Monthly counters reset at the start of the month end (GameDayTick): the newcomers of the month move to the previous
+ * month, the crime level and the criminal count are cleared and the months since the last festival go up by one.
+ * @param {Object} state city state with the city record
+ */
+function monthlyCounterReset(state) {
+  const city = state.city;
+  city.migrationNewcomersPrevious = city.migrationNewcomers | 0;
+  city.migrationNewcomers = 0;
+  city.crimeLevel = 0;
+  city.criminals = 0;
+  city.monthsSinceFestival = ((city.monthsSinceFestival ?? 0) + 1) | 0;
+}
+/**
+ * Health rating step of the month end (DayStepHealthRating, health.js with the disease roll).
  * @param {Object} state city state
  */
-function monthlyBlockBeforeMonth(state) {
+function monthlyHealth(state) {
   runHealthStep(state);
   if (state.rng) updateDisease(state);
-  runHouseFoodStep(state);
-  if (state.formations?.length) updateMoraleLive(state.formations);
 }
+/**
+ * House food consumption (DayStepHouseFood, food.js) and the formation morale (DayStepMorale, formationMorale.js).
+ * @param {Object} state city state
+ */
+function monthlyFoodStep(state) { runHouseFoodStep(state); }
+/**
+ * Counts the message delays down (DayStepMessageDelays, NativePositiveCountersDecrement): every positive counter of the 20
+ * goes down by one.
+ * @param {Object} state city state with messageDelays
+ */
+function decrementMessageDelays(state) {
+  const delays = state.messageDelays;
+  if (!delays) return;
+  for (let slot = 0; slot < delays.length; slot++) if (delays[slot] > 0) delays[slot] -= 1;
+}
+/**
+ * Formation morale step of the month end (DayStepMorale).
+ * @param {Object} state city state
+ */
+function monthlyMorale(state) { if (state.formations?.length) updateMoraleLive(state.formations); }
 /**
  * Survival countdown (DayStepSurvivalCountdown, ActiveCounterStep): while the player's countdown is active its value
  * goes down by one every month (the native value wraps as an unsigned 32-bit count, read back as signed).
@@ -456,17 +515,31 @@ function stepSurvivalCountdown(state) {
   if (city?.countdownActive) city.countdownValue = (city.countdownValue - 1) | 0;
 }
 /**
- * Monthly debt penalty (DayStepDebt, debtSteps.js), the trade statistics (DayStepTradeStats, calendarSteps.js), the
- * invasion pass (DayStepInvasions, invasionLaunch.js), then the monthly scenario event pass (EventsMonthTick;
- * events.js), the survival countdown, the locust start (DayStepLocusts; locusts.js), then the tomb material requests (DayStepTombMaterials; tombMaterials.js).
+ * Monthly debt penalty (DayStepDebt, debtSteps.js) and the trade statistics (DayStepTradeStats, calendarSteps.js).
+ * @param {Object} state city state
  */
-function monthlyBlockAfterMonth(state) {
+function monthlyDebtAndTradeStats(state) {
   stepDebtPenalty(state);
   updateYearlyTradeStats(state);
+}
+/**
+ * Monthly invasion pass (DayStepInvasions, invasionLaunch.js), the scenario event pass (DayStepEvents; events.js) and
+ * the survival countdown (DayStepSurvivalCountdown).
+ * @param {Object} state city state
+ */
+function monthlyInvasionsAndEvents(state) {
   runInvasionEvents(state);
   runScenarioEvents(state);
   stepSurvivalCountdown(state);
+}
+/**
+ * Month steps after the month increment (DayStepLocusts, DayStepTombMaterials): the locust start reads the new month,
+ * which is 12 at a year end.
+ * @param {Object} state city state
+ */
+function monthlyAfterIncrement(state) {
   stepLocusts(state);
+  rebuildDestinationCounters(state);
   updateTombMaterialRequests(state);
 }
 /**
@@ -483,8 +556,20 @@ function runYearlySteps(state) {
   updateFireDirection(state);
 }
 /**
+ * Monthly autosave of the month end (GameDayTick): when no save has been done this year (autosaveDone, cleared at the year
+ * wrap) and the monthly autosave setting is 1, the host hook state.autosave is called with the native file name. The hook
+ * is a host service (native WindowsSimulationBindAutosave); without it nothing is written.
+ * @param {Object} state city state with hostSettings.monthlyAutosave and the optional autosave hook
+ * @returns {void}
+ */
+function runMonthlyAutosave(state) {
+  if ((state.autosaveDone ?? 0) === 0 && state.hostSettings?.monthlyAutosave === MONTHLY_AUTOSAVE_ON) {
+    state.autosave?.(AUTOSAVE_FILE);
+  }
+}
+/**
  * Monthly population history (DayStepPopulationHistory, calendarSteps.js) and the festival month step
- * (DayStepFestivals, gods.js). The autosave hook is not ported (host service).
+ * (DayStepFestivals, gods.js).
  * @param {Object} state city state
  */
 function monthlyTail(state) { recordPopulationHistory(state); festivalMonthlyUpdate(state); }
@@ -517,16 +602,26 @@ function monthlyInterest(state) {
 export function runDayStep(state) {
   const monthEnded = advanceDay(state);
   if (monthEnded) {
-    monthlyBlockBeforeMonth(state);
+    monthlyCounterReset(state);
+    monthlyHealth(state);
     monthlyTaxes(state);
     payMonthlyWages(state);
     monthlyInterest(state);
     payMonthlySalary(state);
-    monthlyBlockAfterMonth(state);
-    const yearEnded = advanceMonth(state);
+    monthlyDebtAndTradeStats(state);
+    monthlyFoodStep(state);
+    monthlyInvasionsAndEvents(state);
+    monthlyMorale(state);
+    decrementMessageDelays(state);
+    if (state.cityMessages) sortMessages(state.cityMessages);
+    state.month += 1;
+    monthlyAfterIncrement(state);
+    const yearEnded = state.month > LAST_MONTH_OF_YEAR;
     if (!yearEnded) {
       updateRatings(state, { yearly: false, hooks: state.ratingHooks });
     } else {
+      state.month = 0;
+      state.autosaveDone = 0;
       advanceYear(state);
       runYearlySteps(state);
       updateRatings(state, { yearly: true, hooks: state.ratingHooks });
@@ -536,6 +631,7 @@ export function runDayStep(state) {
       state.city.cityStateWord = CITY_STATE_WORD_VALUE;
     }
     monthlyTail(state);
+    runMonthlyAutosave(state);
     emitCalendarEvent(state, "newMonth", { month: state.month, year: state.year });
     if (yearEnded) emitCalendarEvent(state, "newYear", { year: state.year });
   }
@@ -555,7 +651,7 @@ export function cityTickPhase(state) {
      refresh of the map sweep (CityTickPhase); only the sweep countdown itself is advanced. */
   if ((state.sweepCountdown ?? 0) > 0) state.sweepCountdown -= 1;
   advancePyramidSpeedupCountdown(state);
-  tickLocustCountdown(state);
+  tickSoundCountdowns(state);
   if (advanceTickCounter(state)) runDayStep(state);
   if (state.pyramidSpeedupActive) stepPyramids(state);
 }

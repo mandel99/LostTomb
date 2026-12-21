@@ -112,6 +112,10 @@ function helpAt(rowTop, record) {
   return { x: record.x, y: rowTop + record.y, width: record.width, height: record.height };
 }
 
+/** Image focus ids of the help and close buttons (the hover tooltips of the building info window). */
+const HELP_TIP_IMAGE = 10;
+const CLOSE_TIP_IMAGE = 11;
+
 /**
  * Shows a built window: the page nodes, the help and close buttons, the Escape key and the window placement.
  * Resolves when the window closes.
@@ -137,9 +141,9 @@ async function showWindow(context, view, page, placement) {
     event.preventDefault();
     close?.();
   };
-  const help = await windowImageButton(context, { tag: ImageTag.HelpClose, offset: HelpCloseOffset.Help, ...helpAt(buttonY, HELP_BUTTON) },
+  const help = await windowImageButton(context, { tag: ImageTag.HelpClose, offset: HelpCloseOffset.Help, tipImage: HELP_TIP_IMAGE, ...helpAt(buttonY, HELP_BUTTON) },
     "Help", () => context.showHelp?.(view.helpId));
-  const closeButton = await windowImageButton(context, { tag: ImageTag.HelpClose, offset: HelpCloseOffset.Close, ...helpAt(buttonY, CLOSE_BUTTON) },
+  const closeButton = await windowImageButton(context, { tag: ImageTag.HelpClose, offset: HelpCloseOffset.Close, tipImage: CLOSE_TIP_IMAGE, ...helpAt(buttonY, CLOSE_BUTTON) },
     "Close", () => close?.(true));
   document.addEventListener("keydown", onKey, true);
   try {

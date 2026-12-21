@@ -128,6 +128,9 @@ export function createMessageQueue(hooks = {}) {
     delay: 0,
     nextSequence: 0,
     messagesUsed: 0,
+    /** Largest scroll position of the message list and its current scroll (CityMessagesSort scroll limit and scroll index). */
+    scrollLimit: 0,
+    listScroll: 0,
     newestIndex: 0,
     shownIndex: 0,
     currentMessage: -1,
@@ -229,6 +232,37 @@ export function loadMessageQueue(parsed, hooks = {}) {
   queue.messagesUsed = savedU32(parsed.sections.messageCount, 0);
   queue.newestIndex = savedU32(parsed.sections.newestMessage, 0);
   return queue;
+}
+
+/** Messages the list shows at once (CityMessagesSort scroll window). */
+const LIST_ROWS = 10;
+
+/**
+ * Sorts the message table (CityMessagesSort, DayStepSortMessages, MissionSceneSortMessages): used records come first, newest
+ * sequence first; the native bubble passes only swap on a strict order, so the result is the stable sort of this order. The
+ * used count and the scroll limit are recomputed (the list scroll resets when everything fits), and the shown message is
+ * found again by its sequence number.
+ * @param {Object} queue message queue state (createMessageQueue)
+ * @returns {void}
+ */
+export function sortMessages(queue) {
+  const records = queue.records;
+  const key = queue.shownIndex >= 0 ? records[queue.shownIndex].sequence : -1;
+  const sorted = records.map((record, index) => ({ record, index })).sort((a, b) => {
+    const usedA = a.record.type !== NO_MESSAGE;
+    const usedB = b.record.type !== NO_MESSAGE;
+    if (usedA !== usedB) return usedA ? -1 : 1;
+    return usedA ? b.record.sequence - a.record.sequence : 0;
+  });
+  for (let index = 0; index < sorted.length; index++) records[index] = sorted[index].record;
+  const count = records.filter((record) => record.type !== NO_MESSAGE).length;
+  queue.messagesUsed = count;
+  queue.scrollLimit = 0;
+  if (count > LIST_ROWS) queue.scrollLimit = count - LIST_ROWS;
+  else queue.listScroll = 0;
+  if (key < 0) return;
+  const found = records.findIndex((record) => record.sequence === key);
+  if (found >= 0) queue.shownIndex = found;
 }
 
 /**

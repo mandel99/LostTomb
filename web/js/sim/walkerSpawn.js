@@ -651,6 +651,26 @@ export function spawnHunters(state, building) {
   }
 }
 
+/** Steps run before the building pass of the walker generation (registered by modules that own such a prelude). */
+const generationPreludes = [];
+/** Spawn steps of building types owned by other modules, run after the generic spawns of the building (native dispatch). */
+const buildingSpawnHooks = new Map();
+
+/**
+ * Registers a step that runs before the building pass of the walker generation (native Prelude of WalkerGenerationLive).
+ * @param {function(Object): void} step step taking the city state
+ * @returns {void}
+ */
+export function registerGenerationPrelude(step) { generationPreludes.push(step); }
+
+/**
+ * Registers the spawn step of one building type in the walker generation building pass.
+ * @param {number} buildingType building type id
+ * @param {function(Object, Object): void} step step taking the city state and the building record
+ * @returns {void}
+ */
+export function registerBuildingSpawn(buildingType, step) { buildingSpawnHooks.set(buildingType, step); }
+
 /** Building types with an entertainer, gatherer or hunter spawn (native Pass cases not in GENERIC_SERVICE_SPAWNS). */
 export const SPECIAL_SPAWNS = Object.freeze({
   [BuildingType.Booth]: (state, building) => spawnEntertainers(state, building, 1),
@@ -676,6 +696,7 @@ export const SPECIAL_SPAWNS = Object.freeze({
  */
 export function spawnWalkers(state) {
   if (!state?.buildings || !state.walkers || !state.grids?.terrain) return 0;
+  for (const prelude of generationPreludes) prelude(state);
   const before = state.walkers.filter((walker) => walker && walker.state !== WalkerState.Unused).length;
   let marketSerial = 0;
   for (let id = 1; id < state.buildings.length; id += 1) {
@@ -690,6 +711,7 @@ export function spawnWalkers(state) {
     if (spec) runGenericService(state, building, spec);
     const special = SPECIAL_SPAWNS[building.buildingType];
     if (special && !building.prevPartBuildingId) special(state, building);
+    buildingSpawnHooks.get(building.buildingType)?.(state, building);
   }
   const after = state.walkers.filter((walker) => walker && walker.state !== WalkerState.Unused).length;
   return after - before;

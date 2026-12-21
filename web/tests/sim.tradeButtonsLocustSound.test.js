@@ -7,7 +7,7 @@ import {
 } from "../js/sim/empireTrade.js";
 import { EmpireCityType, EmpireObjectKind, RESOURCE_COUNT } from "../js/sim/empire.js";
 import {
-  COUNTDOWN_ARMED, LOCUST_SOUND, LOCUST_TYPE, startLocusts, tickLocustCountdown, updateLocust, LocustAction,
+  COUNTDOWN_ARMED, LOCUST_SOUND, LOCUST_TYPE, startLocusts, tickSoundCountdowns, updateLocust, LocustAction,
 } from "../js/sim/locusts.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
@@ -109,12 +109,12 @@ test("the countdown that reaches zero closes the swarm sound", () => {
   const state = locustState();
   startLocusts(state);
   state.locustCountdown = 2;
-  tickLocustCountdown(state);
+  tickSoundCountdowns(state);
   assert.notEqual(state.locustSound, null);
-  tickLocustCountdown(state);
+  tickSoundCountdowns(state);
   assert.equal(state.locustSound, null);
   assert.equal(state.ambientPlaying, 0);
-  tickLocustCountdown(state);
+  tickSoundCountdowns(state);
   assert.equal(state.locustCountdown, 0);
 });
 

@@ -29,6 +29,11 @@ const TOOLTIP_TEXT_GROUP = 68;
 const TOP_INFO_TOP = 3;
 const TOP_INFO_BOTTOM = 18;
 const TOP_INFO_WIDTH = 128;
+/** Dialog classes and the native window each one stands for (the classes are set by the window code). */
+const DIALOG_WINDOWS = Object.freeze([
+  ["advisors-window", TooltipWindow.Advisors], ["festival-window", TooltipWindow.Festival],
+  ["building-info-window", TooltipWindow.BuildingInfo], ["messages-window", TooltipWindow.MessageList],
+]);
 /** Trade advisor id, luxury goods resource, the trade statuses that list luxury kinds and the rows the list shows. */
 const ADVISOR_TRADE = 6;
 const LUXURY_GOODS = 19;
@@ -69,7 +74,7 @@ export function installTooltips(context) {
     if (document.querySelector(MENU_SELECTOR)) return null;
     const dialog = target.closest("dialog");
     if (dialog) {
-      if (dialog.classList.contains("advisors-window")) return { name: TooltipWindow.Advisors, dialog };
+      for (const [className, name] of DIALOG_WINDOWS) if (dialog.classList.contains(className)) return { name, dialog };
       return null;
     }
     if (document.querySelector("dialog[open]")) return null;
@@ -148,6 +153,16 @@ export function installTooltips(context) {
     };
   };
 
+  /** Inputs of the hover rules for a dialog with image buttons and generic buttons marked by data attributes. */
+  const dialogInput = (target, win, scale) => {
+    const rect = win.dialog.querySelector(".native-frame").getBoundingClientRect();
+    const state = city?.state ?? {};
+    return {
+      imageFocus: focusOf(target, "image"), focus: focusOf(target, "focus"), arrowFocus: focusOf(target, "arrow"),
+      festivalCounts: state.godConfig?.godStatus ?? [], origin: { x: rect.left / scale, y: rect.top / scale },
+    };
+  };
+
   /** Runs one frame: finds the tooltip for the pointer and shows or hides the panel. */
   const tick = () => {
     frame = 0;
@@ -172,7 +187,7 @@ export function installTooltips(context) {
       tile = tileUnder(target, scale);
       input = cityInput(target, tile, mouseX, mouseY, scale);
     } else {
-      input = advisorInput(target, win, scale);
+      input = win.name === TooltipWindow.Advisors ? advisorInput(target, win, scale) : dialogInput(target, win, scale);
       origin = input.origin;
     }
     const result = resolveHover({ ...input, mode, nowMs: now, window: win.name }, memory);

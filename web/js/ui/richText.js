@@ -62,11 +62,11 @@ export function richTextLines(content, width, measure) {
       if (used + chunkWidth >= width && line) break;
       used += chunkWidth;
       // A code inside the word ends the line where it stands; the rest of the word starts the next line.
-      const code = /@([PLG])(\d*)/i.exec(chunk);
+      const code = /@(?:([PL])|(G)(\d*))/i.exec(chunk);
       if (code) {
         chunk = chunk.slice(0, code.index);
-        if (code[1].toUpperCase() === "P") indent = true;
-        if (code[1].toUpperCase() === "G") picture = Number(code[2]);
+        if (code[1]?.toUpperCase() === "P") indent = true;
+        if (code[2]) picture = Number(code[3]);
         position += code.index + code[0].length;
       } else position += word.length;
       line += line ? chunk : chunk.trimStart();

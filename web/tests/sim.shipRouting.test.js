@@ -35,15 +35,15 @@ function makeChannelGrids() {
 }
 
 /**
- * Builds a city state with the channel, a river entry at the west end, a river exit next to it and one dock on the
- * north bank of the channel.
+ * Builds a city state with the channel, a river entry at the west end, a river exit next to it and one dock on water
+ * (native docks keep the water flag, so their neighbour tiles are open water).
  * @returns {Object} city state with grids, buildings and walkers
  */
 function makeHarbour() {
   return {
     grids: makeChannelGrids(),
     city: { riverEntryX: CHANNEL_FIRST_X, riverEntryY: CHANNEL_Y, riverExitX: CHANNEL_FIRST_X + 1, riverExitY: CHANNEL_Y },
-    buildings: [null, { id: 1, state: BuildingState.InUse, buildingType: BuildingType.Dock, x: 6, y: 1, size: 2, boatWalkerId: 0, numWorkers: 0 }],
+    buildings: [null, { id: 1, state: BuildingState.InUse, buildingType: BuildingType.Dock, x: 6, y: 5, size: 2, boatWalkerId: 0, numWorkers: 0 }],
     walkers: [null],
   };
 }
@@ -92,7 +92,7 @@ test("the dock claim picks a dock with a sea tile beside it, once per trip", () 
   const ship = makeShip();
   assert.equal(hooks.claimDock(state, ship), 1);
   assert.equal(state.buildings[1].boatWalkerId, ship.id);
-  assert.deepEqual(hooks.dockPoint(state, 1), { x: 5, y: SEA_TOP_Y });
+  assert.deepEqual(hooks.dockPoint(state, 1), { x: 5, y: 4 });
   assert.equal(hooks.dockSlot(state, 1), 0);
   assert.equal(hooks.claimDock(state, ship), 0);
 });
@@ -146,4 +146,27 @@ test("a route still reaches a destination through deferred water on the outer ri
 
 test("a water route to the start tile itself is empty", () => {
   assert.deepEqual(findWaterRoute(makeChannelGrids(), CHANNEL_FIRST_X, CHANNEL_Y, CHANNEL_FIRST_X, CHANNEL_Y), []);
+});
+
+test("a bridge-direction tile of the closed kind blocks the water route like land", () => {
+  const grids = makeChannelGrids();
+  grids.buildingDamage = new Uint8Array(MAP_SIDE * MAP_SIDE);
+  for (let y = 4; y <= 6; y += 1) grids.buildingDamage[gridIndex(7, y)] = 5;
+  assert.equal(findWaterRoute(grids, 4, CHANNEL_Y, 9, CHANNEL_Y), null);
+});
+
+test("a directional route of a warship reaches the destination", () => {
+  const grids = makeChannelGrids();
+  const route = findWaterRoute(grids, 4, CHANNEL_Y, 9, CHANNEL_Y, { directionalBias: 2 });
+  assert.ok(route);
+  assert.equal(route[route.length - 1], gridIndex(9, CHANNEL_Y));
+});
+
+test("the eight-neighbour fill of a river boat reaches the destination and a blocked source gives no field", () => {
+  const grids = makeChannelGrids();
+  const route = findWaterRoute(grids, 4, CHANNEL_Y, 9, CHANNEL_Y, { eightFrom: { x: 4, y: CHANNEL_Y }, mode: 1 });
+  assert.ok(route, "the route is found");
+  assert.equal(route[route.length - 1], gridIndex(9, CHANNEL_Y));
+  grids.terrain[gridIndex(4, CHANNEL_Y - 1)] = 0;
+  assert.equal(findWaterRoute(grids, 4, CHANNEL_Y, 9, CHANNEL_Y, { eightFrom: { x: 4, y: CHANNEL_Y } }), null, "a source with a land neighbour is blocked");
 });

@@ -99,7 +99,7 @@ export const GHOST_INVALID_COLOUR = "rgba(224, 56, 56, 0.55)";
  * @param {boolean} valid true when the tile takes the building
  * @returns {void}
  */
-function fillDiamond(ctx, cx, cy, valid) {
+export function drawMaskDiamond(ctx, cx, cy, valid) {
   if (maskCanvases) {
     const mask = valid ? maskCanvases.valid : maskCanvases.invalid;
     ctx.drawImage(mask, Math.round(cx - mask.width / 2), Math.round(cy - TILE_HALF_HEIGHT));
@@ -128,7 +128,7 @@ export function drawGhost(ctx, renderer, ghost) {
     // A drag preview colours every cell by its own validity.
     for (const cell of ghost.cells) {
       const { sx, sy } = renderer.tileCentre(cell.x, cell.y);
-      fillDiamond(ctx, sx, sy, cell.valid);
+      drawMaskDiamond(ctx, sx, sy, cell.valid);
     }
     return;
   }
@@ -136,7 +136,7 @@ export function drawGhost(ctx, renderer, ghost) {
   if (ghost.valid && ghost.image && ghost.anchor && drawSprite(ctx, renderer, ghost)) return;
   for (const tile of ghost.tiles) {
     const { sx, sy } = renderer.tileCentre(tile.x, tile.y);
-    fillDiamond(ctx, sx, sy, ghost.valid);
+    drawMaskDiamond(ctx, sx, sy, ghost.valid);
   }
 }
 

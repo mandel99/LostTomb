@@ -664,6 +664,21 @@ export class CityRenderer {
   }
 
   /**
+   * Draws an isometric footprint picture the way ImageDraw places it: (x, y) is the top left of the picture's top tile,
+   * its bottom rows hold the footprint (the placement of the images grid, FootprintPosition). Honours the current tint.
+   * @param {number} imageId runtime image id of a footprint picture
+   * @param {number} x left of the top tile in backing-store pixels
+   * @param {number} y top of the top tile in backing-store pixels
+   * @returns {void}
+   */
+  drawFootprintImage(imageId, x, y) {
+    const bitmap = this.#bitmap(imageId, SG3_LAYER.full);
+    if (!bitmap) return;
+    const tiles = footprintTiles(bitmap.width);
+    this.ctx.drawImage(bitmap, Math.round(x - (tiles - 1) * (TILE_STEP / 2)), Math.round(y - (bitmap.height - tiles * DIAMOND_ROWS)));
+  }
+
+  /**
    * Draws the image of a named sprite library (a Data .sg3 file that the game loads on demand, such as the mausoleum
    * block libraries) with its origin at (x, y), as drawRuntimeImage does. The image is the first group's first image
    * less the variant (native SpriteLibraryLoadFile result of MausoleumQueryImage). Nothing is drawn until the image is

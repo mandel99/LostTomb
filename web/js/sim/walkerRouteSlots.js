@@ -13,7 +13,7 @@
  * web route search stands in. The terrain check (checkNextTerrain, also used by the route
  * tick of walkers.js through setTerrainCheckHook) is complete for land walkers, with the ferry landing branch. The heat that an
  * attacking walker adds to a building tile is cellHeat.js addHeat (state.walkerHooks.addHeat overrides it). The boat branch of the
- * check is not ported.
+ * check reroutes a boat off open water (shipRouting.js waterRoutingValue).
  */
 import { WalkerState } from "./cityState.js";
 import {
@@ -26,6 +26,7 @@ import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { nearestFreeLand } from "./shipLanding.js";
 import { attachToTile, detachFromTile } from "./tileChain.js";
 import { addHeat } from "./cellHeat.js";
+import { waterRoutingValue } from "./shipRouting.js";
 import { FERRY_QUEUE_CAPACITY, enqueueFerryPassenger, relocateTurnedAwayWalker } from "./ferry.js";
 
 /** Number of route slots; slot 0 means no slot (native routeOwners table size). */
@@ -317,6 +318,10 @@ export function checkNextTerrain(state, walker, link = null) {
   const tile = walker.gridOffset + FACING_DELTA[direction];
   const raw = state.grids.terrain[tile];
   const masked = (raw & TERRAIN_NOT_CLEAR) >>> 0;
+  if (walker.isBoat) {
+    if ((raw & TERRAIN_WATER) === 0 || waterRoutingValue(state.grids, tile) < 0) walker.direction = WalkerDirection.reroute;
+    return;
+  }
   const usage = walker.terrainUsage ?? USAGE_ANY;
   if (usage === USAGE_ATTACK) {
     const value = state.grids.noncitizenRouting?.[tile] ?? 0;

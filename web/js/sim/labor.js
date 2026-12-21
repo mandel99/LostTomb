@@ -8,7 +8,7 @@
  * available workforce and the category priorities and weights) come from `state.laborConfig`, supplied by the host.
  * Without that config the labour steps are skipped.
  */
-import { BuildingState } from "./cityState.js";
+import { BuildingState, MessageDelaySlot, MESSAGE_DELAY_COUNT } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { adjustByPercentage, scaleValueToPercent, PERCENTAGE_SCALE_OK } from "./percentage.js";
 import { smoothSenateUnemployment } from "./ratings.js";
@@ -189,8 +189,9 @@ export function updateLaborUnemployment(state) {
   const shortageStarted = smoothSenateUnemployment(city, priorUnfilled);
   const startYear = state.scenario?.startYear;
   if (shortageStarted && startYear !== undefined && startYear <= state.year &&
-      (state.workersMessageDelay ?? 0) < 1) {
-    state.workersMessageDelay = WORKERS_MESSAGE_DELAY;
+      (state.messageDelays?.[MessageDelaySlot.workers] ?? 0) < 1) {
+    state.messageDelays ??= new Int32Array(MESSAGE_DELAY_COUNT);
+    state.messageDelays[MessageDelaySlot.workers] = WORKERS_MESSAGE_DELAY;
     state.laborConfig.postEmployeesNeeded?.(state);
   }
 }
