@@ -18,6 +18,7 @@ import {
   refreshRockImages, refreshTreeImages, refreshWaterShoreImages,
 } from "./surfaceImages.js";
 import { refreshFloodplainImages } from "./floodplainImages.js";
+import { floodListsOf } from "./floodBuild.js";
 
 /** Terrain bits of a road and of a submerged road (the native road flags; see construction.js). */
 const TERRAIN_ROAD = 64;
@@ -33,6 +34,30 @@ function isHouseType(type) {
 }
 
 /**
+ * Runs the surface image passes in the native MapRefreshAllTiles order (fault, rock, tree, garden, empty ground,
+ * floodplain, meadow, marsh, dune, floodplain, water shore). The flood lists come from floodListsOf(state).
+ * @param {object} context game context with imageTags and runtimeImages
+ * @param {object} state city state holding the flood lists
+ * @param {object} grids the city grids (the map renderer)
+ * @param {number} orientation the surface orientation (Orientation value)
+ * @returns {void}
+ */
+export function refreshSurfaceImages(context, state, grids, orientation) {
+  const lists = floodListsOf(state);
+  refreshFaultImages(grids, context, orientation);
+  refreshRockImages(grids, context, orientation);
+  refreshTreeImages(grids, context);
+  refreshGardenImages(grids, context, orientation);
+  refreshEmptyGround(grids, context);
+  refreshFloodplainImages(grids, context, lists);
+  refreshMeadowImages(grids, context);
+  refreshMarshImages(grids, context, orientation);
+  refreshDuneImages(grids, context, orientation);
+  refreshFloodplainImages(grids, context, lists);
+  refreshWaterShoreImages(grids, context, orientation, lists);
+}
+
+/**
  * Rewrites the images grid of the roads and the non-house buildings for a surface orientation, so that the
  * sprites follow the turned view. Building images are written on every footprint tile, as placeBuilding does.
  * Surface passes are redrawn first, so no tile keeps an image from the previous orientation.
@@ -43,17 +68,7 @@ function isHouseType(type) {
  * @returns {void}
  */
 export function refreshRotatedImages(context, state, grids, orientation) {
-  refreshFaultImages(grids, context, orientation);
-  refreshRockImages(grids, context, orientation);
-  refreshTreeImages(grids, context);
-  refreshGardenImages(grids, context, orientation);
-  refreshEmptyGround(grids, context);
-  refreshFloodplainImages(grids, context, state.flood?.lists);
-  refreshMeadowImages(grids, context);
-  refreshMarshImages(grids, context, orientation);
-  refreshDuneImages(grids, context, orientation);
-  refreshFloodplainImages(grids, context, state.flood?.lists);
-  refreshWaterShoreImages(grids, context, orientation, state.flood?.lists);
+  refreshSurfaceImages(context, state, grids, orientation);
   for (const building of state.buildings) {
     if (!building || building.state !== BuildingState.InUse || isHouseType(building.buildingType)) continue;
     const anchor = mapTileGridIndex(building.x, building.y, state.gridStart);

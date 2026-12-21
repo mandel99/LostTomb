@@ -5,6 +5,7 @@
  */
 import { panel, innerPanel, border, sprite, text, centred, multiline, gameText } from "../advisorPage.js";
 import { BuildingType } from "../../../sim/buildMenu.js";
+import { GameFont } from "../../gameFont.js";
 
 /** Text groups: the page labels, the god names and the god-status labels. */
 const TEXTS = 59;
@@ -17,6 +18,8 @@ const MESSAGES = 59;
 /** Festival texts: the amounts (group 8), the festival message group (295), the months (160) and the festival graph. */
 const AMOUNT_TEXTS = 8;
 const FESTIVAL_MESSAGES = 295;
+/** Festival status line texts (native group 58): the "since" word, the wait and the month lines. */
+const FESTIVAL_TEXTS = 58;
 const MONTH_NAMES = 160;
 const FESTIVAL_GRAPH_GROUP = 21;
 /** Image tags: the advisor portraits, the wrath bolt and the happy ankh. */
@@ -34,6 +37,9 @@ const SHRINE_X = 330;
 const COMPLEX_X = 200;
 const MONTHS_X = 390;
 const MOOD_X = 450;
+/** Wrath bolts and happy ankhs: ten pixels apart, at row + 62 (native Py(row + 62)), after the mood text (native textWidth). */
+const ICON_STEP = 10;
+const ICON_TOP = 62;
 const MODE_COLUMNS = Object.freeze([210, 245, 310, 360]);
 
 /**
@@ -103,17 +109,20 @@ async function godStatusRow(context, city, data, god) {
     text(40, 87 + row, gameText(context, GOD_NAMES, god), Font.Alternate),
   ];
   if (enabled) {
+    const mood = gameText(context, TEXTS, (city.godDisplayedMoods?.[god] ?? 0) / 10 + 20);
+    const moodWidth = context.fonts ? await context.fonts.centringWidth(mood, GameFont[Font.Heading]) : 0;
     nodes.push(
       centred(TEMPLE_X, y, 50, String(godBuildingCount(data, "temple", god)), Font.Heading),
       centred(SHRINE_X, y, 50, String(godBuildingCount(data, "shrine", god)), Font.Heading),
       centred(MONTHS_X, y, 50, String(city.godMonthsSinceFestival?.[god] ?? 0), Font.Heading),
-      text(MOOD_X, y, gameText(context, TEXTS, (city.godDisplayedMoods?.[god] ?? 0) / 10 + 20), Font.Heading),
+      text(MOOD_X, y, mood, Font.Heading),
     );
+    const icons = MOOD_X + moodWidth;
     for (let j = 0; j < iconCount(city.godWrathBolts?.[god]); j += 1) {
-      nodes.push(sprite(context, ImageTag.WrathBolt, 0, MOOD_X + j * 10, y + 62));
+      nodes.push(sprite(context, ImageTag.WrathBolt, 0, icons + j * ICON_STEP, row + ICON_TOP));
     }
     for (let j = 0; j < iconCount(city.godHappyAnkhs?.[god]); j += 1) {
-      nodes.push(sprite(context, ImageTag.HappyAnkh, 0, MOOD_X + j * 10, y + 62));
+      nodes.push(sprite(context, ImageTag.HappyAnkh, 0, icons + j * ICON_STEP, row + ICON_TOP));
     }
   } else {
     for (const x of [TEMPLE_X, SHRINE_X, MONTHS_X, MOOD_X]) nodes.push(centred(x, y, 50, gameText(context, TEXTS, 37), Font.Heading));
@@ -168,12 +177,12 @@ export function festivalMessageEntry(city) {
  * @returns {object[]} the status nodes
  */
 function festivalStatus(context, city, month) {
-  const t = (entry) => gameText(context, TEXTS, entry);
+  const t = (entry) => gameText(context, FESTIVAL_TEXTS, entry);
   const since = city.monthsSinceFestival ?? 0;
   const nodes = [
     innerPanel(48, 320, 34, 6),
     sprite(context, FESTIVAL_GRAPH_GROUP, 15, 460, 323),
-    text(112, 328, [since, " ", gameText(context, AMOUNT_TEXTS, 4), " ", t(15)], Font.Normal),
+    text(112, 328, [since, " ", gameText(context, AMOUNT_TEXTS, since === 1 || since === -1 ? 4 : 5), " ", t(15)], Font.Normal),
     border(102, 348, 300, 20),
   ];
   const size = city.festivalSize ?? 0;

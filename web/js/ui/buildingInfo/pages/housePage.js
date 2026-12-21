@@ -12,6 +12,8 @@ import { BuildingType, ResourceId } from "../../../sim/buildMenu.js";
 import { BuildingState } from "../../../sim/cityState.js";
 import { houseEvolveText } from "../../../sim/houseEvolve.js";
 import { MAP_SIDE, mapTileGridIndex } from "../../../render/cityGeometry.js";
+import { determineAvailable, supplyFromState } from "../../../sim/resourceSupply.js";
+import { houseTradeGoods } from "../../../sim/houseTradeGoods.js";
 
 /** House text group and entries (GroupHouse 127, GroupVacant 128). */
 export const HouseText = Object.freeze({
@@ -102,7 +104,7 @@ export async function housePage(context, view) {
     text(TEXT_X, CRIME_Y, [gameText(context, HouseText.Group,
       crimeEntry(building.houseSentiment ?? 0, view.info?.crimeThresholds ?? CRIME_THRESHOLDS))]),
     ...(building.houseFoodVariety ? [] : [text(TEXT_X, FOOD_Y, [gameText(context, HouseText.Group, HouseText.HutsNeedFood)])]),
-    ...(await goodsRows(context, building)),
+    ...(await goodsRows(context, building, listedFoods(view.state ?? {}))),
     ...evolveNodes(context, view, building),
   ];
 }
@@ -115,6 +117,9 @@ const WORST_SECOND_LINE = 41;
 const NEARBY_NAME_GROUP = 41;
 const EVOLVE_Y = 36;
 const EVOLVE_SECOND_Y = 52;
+/** Height of an evolve description line and the label offset of the needed-goods line (HouseNeededGoods). */
+const EVOLVE_LINE_HEIGHT = 16;
+const NEEDED_LABEL_OFFSET = 23;
 const DESCRIPTION_WIDTH = (WIDTH_BLOCKS - 4) * BLOCK;
 const DESCRIPTION_X = 32;
 /** Goods rows (HouseGood): the food row at 110, the house goods row at 130, columns 110 pixels apart. */
@@ -129,6 +134,16 @@ const GOOD_INVENTORY = Object.freeze({
 });
 /** House goods shown in the second row, in native order. */
 const HOUSE_GOODS = Object.freeze([ResourceId.Pottery, ResourceId.LuxuryGoods, ResourceId.Linen, ResourceId.Beer]);
+/** Luxury name labels of the needed-goods line (group 23, entry 39 + slot) and the line offset (HouseNeededGoods). */
+const LUXURY_NAME_GROUP = 23;
+const LUXURY_NAME_FIRST_ENTRY = 39;
+/** Needed-goods line below a two-line description: the cursor after two lines plus one line gap. */
+const NEEDED_GOODS_Y = EVOLVE_Y + 3 * EVOLVE_LINE_HEIGHT + NEEDED_LABEL_OFFSET;
+/** Evolve codes of the goods lines: 68 and 72 list the exports (imports 0), 70 and 74 the imports. */
+const EXPORT_GOODS_CODES = Object.freeze([68, 72]);
+const IMPORT_GOODS_CODES = Object.freeze([70, 74]);
+/** Largest number of luxury names on the needed-goods line (HouseEvolveGoods). */
+const MAX_NEEDED_GOODS = 4;
 /** Radius of the desirability search around a house (InfoHouseFindWorstDesirability). */
 const NEARBY_RADIUS = 6;
 
@@ -154,16 +169,24 @@ function stockAmount(building, resource) {
 }
 
 /**
- * Foods the house holds (the food rows of HouseDraw): food resources in id order with a nonzero stock.
- * @param {object} building building record fields
- * @returns {number[]} ResourceId values
+ * Known flags of the player (native resourceKnown and foodKnown), created on first use.
+ * @param {object} state city state
+ * @returns {{resourceKnown: number[], foodKnown: number[]}} the flags, stored on state.city
  */
-function houseFoods(building) {
-  const foods = [];
-  for (let resource = ResourceId.Grain; resource <= ResourceId.GameMeat; resource++) {
-    if (stockAmount(building, resource) !== 0) foods.push(resource);
-  }
-  return foods;
+function knownFlags(state) {
+  state.city ??= {};
+  state.city.resourceKnown ??= [];
+  state.city.foodKnown ??= [];
+  return { resourceKnown: state.city.resourceKnown, foodKnown: state.city.foodKnown };
+}
+
+/**
+ * Foods listed for the player (the u->foods list that CityResourceDetermineAvailable rebuilds for the house info).
+ * @param {object} state city state with the empire data
+ * @returns {number[]} ResourceId values in native order
+ */
+function listedFoods(state) {
+  return determineAvailable(supplyFromState(state), knownFlags(state)).foods;
 }
 
 /**
@@ -171,11 +194,12 @@ function houseFoods(building) {
  * house goods on the second.
  * @param {object} context game context with sprites and texts
  * @param {object} building building record fields
+ * @param {number[]} foods listed foods of the player (listedFoods)
  * @returns {Promise<object[]>} nodes
  */
-async function goodsRows(context, building) {
+async function goodsRows(context, building, foods) {
   const nodes = [];
-  const rows = [[houseFoods(building), FOOD_ROW_Y], [HOUSE_GOODS, GOODS_ROW_Y]];
+  const rows = [[foods, FOOD_ROW_Y], [HOUSE_GOODS, GOODS_ROW_Y]];
   for (const [resources, y] of rows) {
     for (let column = 0; column < resources.length; column++) {
       const x = column * GOOD_COLUMN;
@@ -228,6 +252,35 @@ export function worstNearbyDesirability(state, buildingId) {
 }
 
 /**
+ * Needed-goods line of an evolve text (HouseEvolveGoods and HouseNeededGoods): the luxury names of the counted
+ * slots, the last two joined by "or". Up to four names are shown; with none, the first name.
+ * @param {object} context game context with texts
+ * @param {object} state city state
+ * @param {boolean} imports true for the imports list, false for the exports list
+ * @returns {object} text node
+ */
+function neededGoods(context, state, imports) {
+  const { counts, count: found } = houseTradeGoods(state, imports);
+  const shown = [...counts];
+  let count = Math.min(found, MAX_NEEDED_GOODS);
+  if (count === 0) {
+    count = 1;
+    shown.fill(0);
+    shown[0] = 1;
+  }
+  const parts = [];
+  let drawn = 0;
+  for (let slot = 0; slot < shown.length && drawn < count; slot++) {
+    if (!shown[slot]) continue;
+    if (count > 1 && drawn === count - 1) parts.push(" or ");
+    else if (drawn > 0) parts.push(", ");
+    parts.push(gameText(context, LUXURY_NAME_GROUP, slot + LUXURY_NAME_FIRST_ENTRY));
+    drawn += 1;
+  }
+  return text(DESCRIPTION_X, NEEDED_GOODS_Y, parts);
+}
+
+/**
  * Evolve text of a house (InfoDrawHouse): the evolve code from the house rules, then the description of its entry
  * in group 127. The worst-desirability code names the nearby building that lowers the desirability.
  * @param {object} context game context with texts
@@ -241,7 +294,11 @@ function evolveNodes(context, view, building) {
   const ctx = { models: state.houseModels ?? [], luxuryKinds: state.city?.luxuryKindsAvailable ?? 0 };
   const code = houseEvolveText(ctx, building, worst.building !== 0, building.houseNoSpaceToExpand === 1);
   if (code !== WORST_CODE) {
-    return [multiline(DESCRIPTION_X, EVOLVE_Y, DESCRIPTION_WIDTH, [gameText(context, HouseText.Group, code + EVOLVE_OFFSET)])];
+    const description = multiline(DESCRIPTION_X, EVOLVE_Y, DESCRIPTION_WIDTH,
+      [gameText(context, HouseText.Group, code + EVOLVE_OFFSET)]);
+    if (EXPORT_GOODS_CODES.includes(code)) return [description, neededGoods(context, state, false)];
+    if (IMPORT_GOODS_CODES.includes(code)) return [description, neededGoods(context, state, true)];
+    return [description];
   }
   const nearby = state.buildings[worst.building];
   const vacant = nearby.buildingType === BuildingType.HouseCrudeHut && (nearby.housePopulation ?? 0) === 0;

@@ -46,8 +46,8 @@ export function entertainmentAdviceEntry(city) {
 /** Draws the entertainment page. `data.state.city` is the player's city record. Missing fields read as 0. */
 export async function entertainmentPage(context, data) {
   const city = data.state?.city ?? {};
-  const services = city.serviceCounts ?? [];
-  const coverage = city.coverage ?? [];
+  const services = data.state?.activeBuildings ?? [];
+  const coverage = data.state?.venueCoverage ?? [];
   const t = (entry) => gameText(context, TEXTS, entry);
   const nodes = [
     panel(0, 0, 40, PANEL_HEIGHT),

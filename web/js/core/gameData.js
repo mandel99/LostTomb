@@ -5,6 +5,7 @@ import { parseTextEng } from "../assets/textEng.js";
 import { parseMessagesEng } from "../assets/messagesEng.js";
 import { SpriteCache } from "../assets/spriteCache.js";
 import { MusicPlayer } from "../assets/media.js";
+import { AmbientSound } from "../ui/ambientSound.js";
 
 /** Placeholder in texts that the game replaces by the family name. */
 const PLAYER_NAME_TOKEN = "[player_name]";
@@ -39,4 +40,6 @@ export async function loadGameData(context, gameFolder) {
   context.sprites = new SpriteCache(gameFolder);
   context.music?.stop();
   context.music = new MusicPlayer(gameFolder);
+  context.ambient?.stop();
+  context.ambient = new AmbientSound(gameFolder);
 }

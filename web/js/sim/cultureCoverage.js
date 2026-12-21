@@ -7,6 +7,7 @@
  */
 import { BuildingState } from "./cityState.js";
 import { scaleValueToPercent } from "./percentage.js";
+import { findRoadAccess } from "./walkerSpawn.js";
 
 /** Number of building type slots in the native count arrays (memset of 237 entries). */
 const TYPE_SLOTS = 237;
@@ -18,6 +19,8 @@ const BuildingKind = Object.freeze({
   SenetHouse: 32,
   Pavilion: 33,
   Zoo: 226,
+  ShrineOsiris: 140,
+  ShrineGod9: 149,
 });
 
 /** The five venue types of the entertainment coverage, in native order, with their population capacity. */
@@ -56,6 +59,17 @@ function countVenue(active, b) {
 }
 
 /**
+ * Whether a shrine has road access nearby (native MapHasRoadAccessNearby, approximated by the ring search of
+ * findRoadAccess). Shrines need no workers, so their active count depends on the road only.
+ * @param {Object} state city state with grids and mapOrigin
+ * @param {{x: number, y: number, size: number}} b the shrine record
+ * @returns {boolean} true when a road is near
+ */
+function shrineHasRoad(state, b) {
+  return state.grids?.terrain !== undefined && findRoadAccess(state.grids, { x: b.x, y: b.y, size: 1 }, state.mapOrigin ?? 0) !== null;
+}
+
+/**
  * Counts the active buildings by type into state.activeBuildings (native CityRebuildBuildingCounts, partial). A house
  * counts when it has people in it; the venues use countVenue; other buildings count when staffed.
  * @param {Object} state city state with buildings and highestBuildingId
@@ -71,7 +85,11 @@ export function countActiveBuildings(state) {
       if (b.housePopulation) active[b.buildingType] += 1;
       continue;
     }
-    if (b.buildingType >= 0 && b.buildingType < TYPE_SLOTS) countVenue(active, b);
+    if (b.buildingType >= BuildingKind.ShrineOsiris && b.buildingType <= BuildingKind.ShrineGod9) {
+      if (shrineHasRoad(state, b)) active[b.buildingType] += 1;
+    } else if (b.buildingType >= 0 && b.buildingType < TYPE_SLOTS) {
+      countVenue(active, b);
+    }
   }
   state.activeBuildings = active;
 }

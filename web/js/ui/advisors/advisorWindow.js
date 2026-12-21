@@ -5,7 +5,8 @@
  */
 import { el, place } from "../dom.js";
 import { nativeWindow } from "../dialogs.js";
-import { tagImageUrl } from "../uiTextures.js";
+import { tagImageUrl, imageButton } from "../uiTextures.js";
+import { openMessageType } from "../messages/messageDialog.js";
 import { ratingsPage } from "./pages/ratingsPage.js";
 import { laborPage } from "./pages/laborPage.js";
 import { militaryPage } from "./pages/militaryPage.js";
@@ -28,6 +29,39 @@ export const Advisor = Object.freeze({
   None: 0, Labor: 1, Military: 2, Navy: 3, Political: 4, Ratings: 5, Trade: 6, Population: 7,
   Health: 8, Education: 9, Entertainment: 10, Religion: 11, Finance: 12, Summary: 13, Monuments: 14,
 });
+
+/** Help message by advisor id (native advisorHelpTopics, one entry per advisor id). */
+const ADVISOR_HELP_TOPICS = Object.freeze([0, 20, 21, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 373]);
+/** Help button of the frame: image tag and offset of the question mark, placement and size in pixels. */
+const HELP_BUTTON = Object.freeze({ tag: 403, offset: 0, x: 10, width: 27, height: 27 });
+/** Pixels between the bottom of the outer panel and the top of the help button (native panelHeight - 2 blocks). */
+const HELP_BOTTOM_GAP = 32;
+
+/**
+ * Pixel height of the outer panel of a page (the native panelHeight global the frame reads).
+ * @param {Node[]} nodes the page nodes
+ * @returns {number} the panel height in pixels, 0 when the page has no outer panel
+ */
+function pagePanelHeight(nodes) {
+  const outer = nodes.find((node) => node?.classList?.contains("panel"));
+  return outer ? Number(outer.style.getPropertyValue("--h")) || 0 : 0;
+}
+
+/**
+ * The help button of the advisor frame (SmallButtonAdvisorHelp): opens the help message of the current advisor.
+ * @param {object} context render context
+ * @param {object} data window data with the city state
+ * @param {number} advisor advisor id of the open page
+ * @param {number} panelHeight outer panel height of the page in pixels
+ * @returns {Promise<HTMLElement | null>} the help button, or null for an advisor without a help topic
+ */
+async function helpButton(context, data, advisor, panelHeight) {
+  const topic = ADVISOR_HELP_TOPICS[advisor];
+  if (topic === undefined || advisor === Advisor.None) return null;
+  const node = await imageButton(context, { tag: HELP_BUTTON.tag, offset: HELP_BUTTON.offset }, "Help",
+    () => openMessageType(context, data.state ?? {}, topic));
+  return place(node, HELP_BUTTON.x, panelHeight - HELP_BOTTOM_GAP, HELP_BUTTON.width, HELP_BUTTON.height);
+}
 
 /** Pages by advisor id; each is `async (context, data) => nodes` placed in the 640 x 480 area. */
 export const ADVISOR_PAGES = {
@@ -147,12 +181,14 @@ export async function openAdvisors(context, data, advisor) {
     }));
     const page = ADVISOR_PAGES[current];
     const pageNodes = page ? (await Promise.all([await page(context, data)].flat(Infinity))).flat(Infinity) : [];
+    const help = await helpButton(context, data, current, pagePanelHeight(pageNodes));
     nodes = [
       place(el("img", { alt: "", class: "advisor-sprite", src: background ?? "" }),
         -(SCREEN_WIDTH - AREA_WIDTH) / 2, -(SCREEN_HEIGHT - AREA_HEIGHT) / 2),
       place(el("img", { alt: "", class: "advisor-sprite", src: tabBar ?? "" }), 0, TAB_BAR_Y),
       ...tabs,
       ...pageNodes,
+      ...(help ? [help] : []),
     ];
     redraw?.();
   };

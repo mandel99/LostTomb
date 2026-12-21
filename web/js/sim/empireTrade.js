@@ -96,6 +96,62 @@ export function setTradeStatus(state, resource, mode) {
 }
 
 /**
+ * Next trade status of the import button (native ResourceSettingsImport): import as needed becomes import, import
+ * becomes none, and none, export or surplus export becomes import as needed.
+ * @param {number} mode current TradeMode value
+ * @returns {number} the next TradeMode value
+ */
+export function nextImportMode(mode) {
+  switch (mode) {
+    case TradeMode.importAsNeeded: return TradeMode.import;
+    case TradeMode.import: return TradeMode.none;
+    case TradeMode.none: case TradeMode.export: case TradeMode.exportSurplus: return TradeMode.importAsNeeded;
+    default: return mode;
+  }
+}
+
+/**
+ * Next trade status of the export button (native ResourceSettingsExport): surplus export becomes export, export
+ * becomes none, and none, import or import as needed becomes surplus export.
+ * @param {number} mode current TradeMode value
+ * @returns {number} the next TradeMode value
+ */
+export function nextExportMode(mode) {
+  switch (mode) {
+    case TradeMode.exportSurplus: return TradeMode.export;
+    case TradeMode.export: return TradeMode.none;
+    case TradeMode.none: case TradeMode.import: case TradeMode.importAsNeeded: return TradeMode.exportSurplus;
+    default: return mode;
+  }
+}
+
+/**
+ * Presses the import button of a resource: the native gates (a potential import, then an open city that sells it)
+ * refuse the press, otherwise the status moves to nextImportMode.
+ * @param {{city: {tradeStatus: number[]}, empire?: object}} state city state with the empire data
+ * @param {number} resource resource code
+ * @returns {number} the resulting trade status, or -1 when the press is refused
+ */
+export function pressImportButton(state, resource) {
+  if (!canTradeResource(state.empire, resource, true, false, raTradeValues(state))) return -1;
+  if (!canImportResource(state, resource)) return -1;
+  return setTradeStatus(state, resource, nextImportMode(state.city.tradeStatus[resource]));
+}
+
+/**
+ * Presses the export button of a resource: the native gates (a potential export, then an open city that buys it)
+ * refuse the press, otherwise the status moves to nextExportMode.
+ * @param {{city: {tradeStatus: number[]}, empire?: object}} state city state with the empire data
+ * @param {number} resource resource code
+ * @returns {number} the resulting trade status, or -1 when the press is refused
+ */
+export function pressExportButton(state, resource) {
+  if (!canTradeResource(state.empire, resource, false, false, raTradeValues(state))) return -1;
+  if (!canExportResource(state, resource)) return -1;
+  return setTradeStatus(state, resource, nextExportMode(state.city.tradeStatus[resource]));
+}
+
+/**
  * Counts one trade in the per-route traded table (CountTraded): the route of the trading city gets one more of the
  * resource. Nothing changes when the city or the table is missing.
  * @param {{empire?: {objects?: Array<object>, traded?: number[][]}}} state city state with the empire data

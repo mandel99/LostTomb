@@ -367,9 +367,9 @@ export async function populationPage(context, data) {
   } else {
     // One line, as the native draw continues each text after the previous amount (its text width).
     const months = city.foodMonths ?? 0;
-    const granaries = [city.staffedGranaries ?? 0, " ", gameText(context, AMOUNT_TEXTS, 6)];
+    const granaries = [city.staffedGranaries ?? 0, " ", gameText(context, AMOUNT_TEXTS, city.staffedGranaries === 1 ? 6 : 7)];
     if (months > 0) {
-      nodes.push(text(75, GRANARY_Y, [...granaries, " ", t(12), " ", months, " ", gameText(context, AMOUNT_TEXTS, 4)], "White"));
+      nodes.push(text(75, GRANARY_Y, [...granaries, " ", t(12), " ", months, " ", gameText(context, AMOUNT_TEXTS, months === 1 || months === -1 ? 4 : 5)], "White"));
     } else {
       const workers = city.foodStoredTotal ?? 0;
       const demand = city.foodMonthlyNeed ?? 0;

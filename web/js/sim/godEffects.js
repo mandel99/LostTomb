@@ -1,11 +1,18 @@
 /**
  * Host effects of the gods (state.godEffects, read by gods.js through its effect helper): the flood quality change
- * of the Osiris blessings and curses, and the storage yard count of the Seth curse. Other effects of
+ * of the Osiris blessings and curses, the storage yard count and the storage curse of Seth, the god trade and farm
+ * counters of Ra and Osiris, and the curses of godCurses.js and the Bast blessing of godBlessings.js. Other effects of
  * game/religion/GodCurses.c and GodEffects.c (plagues, hailstorms, ships, trade months, pyramid progress) are not
  * ported yet, so they are left undefined and gods.js treats them as no-ops.
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
+import { startLocusts } from "./locusts.js";
+import {
+  adjustHouseSentiment, cityStartPlague, destroyBestHouses, frogPlague, hailstorm, ptahMajorCurse, ptahMinorCurse,
+  sethDestroyStrongestFort, sethStorageCurse, sinkAllShips,
+} from "./godCurses.js";
+import { bastMajorBlessing } from "./godBlessings.js";
 
 /** Flood quality range (percent), as the host clamps it. */
 const FLOOD_QUALITY_MIN = 0;
@@ -39,9 +46,48 @@ export function storageYardCount(state) {
 }
 
 /**
- * Creates the god effect table for a city state (state.godEffects). Only the effects listed here change state.
- * @returns {{floodQualityAdd: Function, storageYardCount: Function}} the effect table read by gods.js
+ * Sets a god counter of the city record (the native assignments of GodDispatch.c store the value itself).
+ * @param {Object} state city state with city
+ * @param {string} field city field name
+ * @param {number} value value to store
+ * @returns {number} the value stored
+ */
+function setCityField(state, field, value) {
+  state.city[field] = value;
+  return value;
+}
+
+/**
+ * Creates the god effect table for a city state (state.godEffects). The curses and blessings of the gods are
+ * ported here: the flood and storage effects, the Osiris, Ra and Seth counters, and the curses of
+ * godCurses.js and the Bast blessing of godBlessings.js. Ptah minor blessing, celebrants and the pyramid hurry are
+ * still no-ops.
+ * @returns {Object} the effect table read by gods.js
  */
 export function createGodEffects() {
-  return { floodQualityAdd, storageYardCount };
+  return {
+    floodQualityAdd,
+    storageYardCount,
+    osirisDoubleFarmYield: (state, value) => { state.osirisDoubleFarmYield = value; return value; },
+    osirisFloodDestroysFarms: (state, value) => setCityField(state, "osirisFloodDestroysFarms", value),
+    raExportsBonusMonths: (state, months) => setCityField(state, "raExportsBonusMonths", months),
+    raTradeBonusMonths: (state, months) => setCityField(state, "raTradeBonusMonths", months),
+    raTradePenaltyMonths: (state, months) => setCityField(state, "raTradePenaltyMonths", months),
+    raTradeMinorPenaltyMonths: (state, months) => setCityField(state, "raTradeMinorPenaltyMonths", months),
+    raNoTradeMonths: (state, months) => setCityField(state, "raNoTradeMonths", months),
+    enemiesToLeave: (state, count) => setCityField(state, "enemiesToLeave", count),
+    forceRequestResolution: (state, count) => setCityField(state, "forceRequestResolution", count),
+    startLocusts,
+    adjustHouseSentiment,
+    sethDestroyStrongestFort,
+    sethStorageCurse,
+    ptahMajorCurse,
+    ptahMinorCurse,
+    destroyBestHouses,
+    hailstorm,
+    frogPlague,
+    sinkAllShips,
+    cityStartPlague,
+    bastMajorBlessing,
+  };
 }

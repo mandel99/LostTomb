@@ -1,0 +1,263 @@
+// Tests for the god curses (js/sim/godCurses.js) and the Bast blessing (js/sim/godBlessings.js), reached through the
+// effect table of js/sim/godEffects.js: one test group per curse or blessing.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createGodEffects } from "../js/sim/godEffects.js";
+import {
+  adjustHouseSentiment, destroyBestHouses, frogPlague, hailstorm, ptahMajorCurse, ptahMinorCurse,
+  sethDestroyStrongestFort, sethStorageCurse, sinkAllShips, WalkerKind,
+} from "../js/sim/godCurses.js";
+import { bastMajorBlessing } from "../js/sim/godBlessings.js";
+import { BuildingState, WalkerState } from "../js/sim/cityState.js";
+import { BuildingType, ResourceId } from "../js/sim/buildMenu.js";
+
+const GRID_SIDE = 228;
+
+/** A random source whose next 15-bit value is fixed. */
+function fixedRng(value) {
+  return { advance: () => ({ random1_15Bit: value }) };
+}
+
+/** Grid arrays of the map, all empty. */
+function makeGrids() {
+  const size = GRID_SIDE * GRID_SIDE;
+  return {
+    terrain: new Uint32Array(size), images: new Uint32Array(size), buildingIds: new Uint16Array(size),
+    footprints: new Uint8Array(size), edges: new Uint8Array(size), random: new Uint8Array(size),
+  };
+}
+
+/** A building record with the fields the curses read. */
+function building(fields = {}) {
+  return {
+    state: BuildingState.InUse, buildingType: BuildingType.ClearLand, size: 1, subtype: 0, x: 0, y: 0,
+    housePopulation: 0, houseSize: 0, houseSentiment: 50, nextPartBuildingId: 0, prevPartBuildingId: 0,
+    resourceId: 0, storedAmount: 0, gridOffset: 0, farmLaborerId: 0, fireRisk: 0, damageRisk: 0, ...fields,
+  };
+}
+
+/** A walker record in use. */
+function walker(fields = {}) {
+  return { state: WalkerState.Alive, type: 0, actionState: 0, buildingId: 0, waitTicks: 0, ...fields };
+}
+
+/** Tells whether a building type is a house. */
+function isHouseType(type) {
+  return type >= BuildingType.HouseCrudeHut && type <= BuildingType.HousePalatialEstate;
+}
+
+/** A city state with buildings (index 0 unused), walkers and grids. */
+function makeState(overrides = {}) {
+  const buildings = [null];
+  return {
+    buildings,
+    highestBuildingId: 0,
+    walkers: [null],
+    grids: makeGrids(),
+    rng: fixedRng(0),
+    city: { population: 0 },
+    cities: [{ population: 0 }],
+    currentCity: 0,
+    gridStart: 0,
+    mapWidth: GRID_SIDE,
+    mapHeight: GRID_SIDE,
+    ...overrides,
+  };
+}
+
+/** Adds a building and keeps the highest id up to date. */
+function addBuilding(state, fields) {
+  const id = state.buildings.length;
+  state.buildings.push(building(fields));
+  state.highestBuildingId = id;
+  return id;
+}
+
+test("adjustHouseSentiment changes houses in use only and clamps to 0..100", () => {
+  const state = makeState();
+  const house = addBuilding(state, { houseSize: 1, housePopulation: 5, houseSentiment: 95 });
+  const empty = addBuilding(state, { houseSize: 0, houseSentiment: 95 });
+  adjustHouseSentiment(state, 20);
+  assert.equal(state.buildings[house].houseSentiment, 100);
+  assert.equal(state.buildings[empty].houseSentiment, 95);
+  adjustHouseSentiment(state, -150);
+  assert.equal(state.buildings[house].houseSentiment, 0);
+});
+
+test("Seth storage curse refills the least-stocked luxury of the poorest yard", () => {
+  const state = makeState();
+  const yard = addBuilding(state, { buildingType: BuildingType.StorageYard, storageId: 0 });
+  const room = addBuilding(state, { buildingType: BuildingType.StorageRoom, prevPartBuildingId: yard });
+  state.buildings[yard].nextPartBuildingId = room;
+  state.buildings[room].resourceId = ResourceId.Gems;
+  state.buildings[room].storedAmount = 4;
+  state.storages = [{ acceptAmount: { [ResourceId.Gems]: 16 } }];
+  assert.equal(sethStorageCurse(state), yard);
+  assert.equal(state.buildings[room].storedAmount, 16);
+});
+
+test("Seth storage curse returns 0 when no yard holds a luxury", () => {
+  const state = makeState();
+  addBuilding(state, { buildingType: BuildingType.StorageYard });
+  assert.equal(sethStorageCurse(state), 0);
+});
+
+test("minor Ptah curse removes sixteen loads from the fullest yard's rooms", () => {
+  const state = makeState();
+  const yard = addBuilding(state, { buildingType: BuildingType.StorageYard });
+  const room = addBuilding(state, { buildingType: BuildingType.StorageRoom, prevPartBuildingId: yard });
+  state.buildings[yard].nextPartBuildingId = room;
+  state.buildings[room].resourceId = ResourceId.Grain;
+  state.buildings[room].storedAmount = 20;
+  ptahMinorCurse(state, 0);
+  assert.equal(state.buildings[room].storedAmount, 4);
+});
+
+test("minor Ptah curse with destroy 1 destroys the fullest yard", () => {
+  const state = makeState();
+  const yard = addBuilding(state, { buildingType: BuildingType.StorageYard });
+  ptahMinorCurse(state, 1);
+  assert.notEqual(state.buildings[yard].buildingType, BuildingType.StorageYard);
+});
+
+test("major Ptah curse destroys every building of one present industry", () => {
+  const state = makeState({ rng: fixedRng(0) });
+  const mine1 = addBuilding(state, { buildingType: BuildingType.GoldMine });
+  const mine2 = addBuilding(state, { buildingType: BuildingType.GoldMine });
+  const clay = addBuilding(state, { buildingType: BuildingType.ClayPit });
+  assert.equal(ptahMajorCurse(state), 1);
+  const destroyed = [mine1, mine2, clay].filter((id) => state.buildings[id].buildingType !== BuildingType.GoldMine ||
+    state.buildings[id].state !== BuildingState.InUse);
+  assert.ok(destroyed.includes(mine1) && destroyed.includes(mine2));
+  assert.equal(state.buildings[clay].state, BuildingState.InUse);
+});
+
+test("major Ptah curse returns 0 without industries", () => {
+  const state = makeState();
+  addBuilding(state, { buildingType: BuildingType.Bazaar });
+  assert.equal(ptahMajorCurse(state), 0);
+});
+
+test("Seth fort curse kills the strongest legion's members and destroys its fort", () => {
+  const state = makeState();
+  const fort = addBuilding(state, { buildingType: BuildingType.Fort });
+  state.walkers.push(walker({ type: WalkerKind.infantry }));
+  state.walkers.push(walker({ type: WalkerKind.infantry }));
+  const members = new Array(16).fill(0);
+  members[0] = 1;
+  members[1] = 2;
+  state.formations = [null, { state: 1, isLegion: 1, strength: 30, buildingId: fort, memberIds: members }];
+  assert.equal(sethDestroyStrongestFort(state), 1);
+  assert.equal(state.walkers[1].state, WalkerState.Dead);
+  assert.equal(state.walkers[2].state, WalkerState.Dead);
+  assert.notEqual(state.buildings[fort].buildingType, BuildingType.Fort);
+});
+
+test("Seth fort curse returns 0 without a legion", () => {
+  const state = makeState({ formations: [null] });
+  assert.equal(sethDestroyStrongestFort(state), 0);
+});
+
+test("best-houses curse destroys the twenty highest-level houses", () => {
+  const state = makeState();
+  const ids = [];
+  for (let level = 0; level < 22; level += 1) {
+    ids.push(addBuilding(state, { buildingType: BuildingType.HouseCrudeHut, subtype: level, houseSize: 1,
+      housePopulation: 1 }));
+  }
+  destroyBestHouses(state);
+  const survivors = ids.filter((id) => isHouseType(state.buildings[id].buildingType));
+  assert.equal(survivors.length, 2);
+  assert.deepEqual(survivors.map((id) => state.buildings[id].subtype), [0, 1]);
+});
+
+test("hail kills idle animals on a 25 percent roll and starts the countdown", () => {
+  const state = makeState({ rng: fixedRng(30) });
+  state.walkers.push(walker({ type: 1, actionState: 8 }));
+  state.walkers.push(walker({ type: 1, actionState: 0 }));
+  hailstorm(state);
+  assert.equal(state.walkers[1].actionState, 8);
+  assert.equal(state.walkers[2].actionState, 4);
+  assert.equal(state.hailstormCountdown, 408);
+});
+
+test("sinking all ships turns boats into shipwrecks and leaves other walkers", () => {
+  const state = makeState();
+  const dock = addBuilding(state, { buildingType: BuildingType.Shipwright, farmLaborerId: 9 });
+  state.walkers.push(walker({ type: WalkerKind.warship, buildingId: dock }));
+  state.walkers.push(walker({ type: WalkerKind.infantry, buildingId: dock }));
+  sinkAllShips(state);
+  assert.equal(state.walkers[1].type, WalkerKind.shipwreck);
+  assert.equal(state.walkers[1].buildingId, 0);
+  assert.equal(state.walkers[2].type, WalkerKind.infantry);
+  assert.equal(state.buildings[dock].farmLaborerId, 0);
+});
+
+test("frog plague sets the frog countdown and spawns frogs only when water is near", () => {
+  const state = makeState({ rng: fixedRng(0) });
+  const big = addBuilding(state, { buildingType: BuildingType.HousePalatialEstate, houseSize: 1, housePopulation: 5,
+    x: 10, y: 10 });
+  const small = addBuilding(state, { buildingType: BuildingType.HouseCrudeHut, houseSize: 1, housePopulation: 5,
+    x: 20, y: 20 });
+  state.grids.terrain[11 * GRID_SIDE + 12] = 4;
+  frogPlague(state, 6);
+  assert.equal(state.frogPlagueScratch, 6 * 816);
+  const frogs = state.walkers.filter((w) => w && w.type === WalkerKind.frog);
+  assert.equal(frogs.length, 1);
+  assert.equal(frogs[0].targetBuildingId, big);
+  assert.equal(state.buildings[big].houseSentiment, 35);
+  assert.equal(state.buildings[small].houseSentiment, 35);
+});
+
+test("frog plague with no water creates no frog", () => {
+  const state = makeState({ rng: fixedRng(0) });
+  addBuilding(state, { buildingType: BuildingType.HousePalatialEstate, houseSize: 1, housePopulation: 10, x: 5, y: 5 });
+  frogPlague(state, 6);
+  assert.equal(state.walkers.filter((w) => w && w.type === WalkerKind.frog).length, 0);
+});
+
+test("plague curse empties the chosen house and starts a plagued citizen", () => {
+  const state = makeState({ rng: { ...fixedRng(0), pool: new Array(128).fill(0), poolIndex: 0 } });
+  state.cities[0].peopleAtAge = Array.from({ length: 128 }, (_, i) => (i === 3 ? 10 : 0));
+  const house = addBuilding(state, { buildingType: BuildingType.HouseCrudeHut, houseSize: 1, housePopulation: 6,
+    housePlagueRisk: 90, x: 3, y: 4 });
+  const effects = createGodEffects();
+  assert.equal(effects.cityStartPlague(state, 0), 1);
+  assert.equal(state.buildings[house].housePopulation, 0);
+  assert.equal(state.buildings[house].houseDiseaseState, 1);
+  assert.equal(state.plagueHouse, house);
+  assert.ok(state.walkers.some((w) => w && w.type === WalkerKind.plaguedCitizen && w.buildingId === house));
+});
+
+test("Bast major blessing fills house food and goods, and raises bazaar food", () => {
+  const state = makeState();
+  const house = addBuilding(state, { buildingType: BuildingType.HouseCrudeHut, subtype: 1, houseSize: 1,
+    housePopulation: 4, houseInventory: [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0] });
+  const bazaar = addBuilding(state, { buildingType: BuildingType.Bazaar, houseInventory: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] });
+  state.houseModels = [{}, { beer: 10, pottery: 0, linen: 0, jewelry: 0 }];
+  bastMajorBlessing(state);
+  assert.equal(state.buildings[house].houseInventory[8], 20);
+  assert.equal(state.buildings[bazaar].houseInventory[1], 600);
+});
+
+test("Bast major blessing gives the house goods the model requirement times the house factor", () => {
+  const state = makeState();
+  const house = addBuilding(state, { buildingType: BuildingType.HouseCrudeHut, subtype: 0, size: 2, houseSize: 1,
+    housePopulation: 4, houseInventory: [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0] });
+  state.houseModels = [{ beer: 10 }];
+  bastMajorBlessing(state);
+  assert.equal(state.buildings[house].houseInventory[8], 80);
+});
+
+test("god effect table sets the Ra and Osiris counters", () => {
+  const state = makeState({ city: { population: 0 } });
+  const effects = createGodEffects();
+  effects.raExportsBonusMonths(state, 12);
+  effects.raTradePenaltyMonths(state, 12);
+  effects.osirisFloodDestroysFarms(state, 1);
+  effects.osirisDoubleFarmYield(state, 1);
+  assert.equal(state.city.raExportsBonusMonths, 12);
+  assert.equal(state.city.raTradePenaltyMonths, 12);
+  assert.equal(state.city.osirisFloodDestroysFarms, 1);
+  assert.equal(state.osirisDoubleFarmYield, 1);
+});

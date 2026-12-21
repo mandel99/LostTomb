@@ -89,6 +89,42 @@ export class SpeechPlayer {
 }
 
 /**
+ * Ambient loop on its own channel, used for the locust swarm (stream 2 of the native city ambience). A new track
+ * replaces the one playing; `stop()` silences it.
+ */
+export class AmbientLoop {
+  #gameFolder;
+  #audio = new Audio();
+  #currentPath = null;
+
+  constructor(gameFolder) {
+    this.#gameFolder = gameFolder;
+  }
+
+  /** Volume from 0 to 1. */
+  set volume(value) {
+    this.#audio.volume = Math.min(1, Math.max(0, value));
+  }
+
+  /** Starts a track, looping; a track already playing is left alone and missing files are ignored. */
+  async play(path) {
+    if (path === this.#currentPath) return;
+    const url = await mediaUrl(this.#gameFolder, path);
+    if (!url) return;
+    this.#currentPath = path;
+    this.#audio.loop = true;
+    this.#audio.src = url;
+    await this.#audio.play().catch(() => {});
+  }
+
+  /** Stops the track. */
+  stop() {
+    this.#audio.pause();
+    this.#currentPath = null;
+  }
+}
+
+/**
  * Interface sound effects through the shared Web Audio output, decoded once so a click sounds without
  * delay. Like the native sample request, a sound that is still playing is not started again.
  */

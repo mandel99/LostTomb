@@ -20,7 +20,8 @@ import { drawMonumentStages } from "../../render/monumentDraw.js";
 import { drawWalkers } from "../../render/walkerLayer.js";
 import { buildingImage } from "../../sim/buildingImages.js";
 import { groundImage } from "../../sim/groundImages.js";
-import { refreshRotatedImages } from "../../sim/rotationImages.js";
+import { refreshRotatedImages, refreshSurfaceImages } from "../../sim/rotationImages.js";
+import { buildFloodLists } from "../../sim/floodBuild.js";
 import { attachHostConfig } from "../../sim/hostConfig.js";
 import { groupRuntimeId } from "../../sim/buildingImages.js";
 import { handleOutcome } from "../outcomeFlow.js";
@@ -321,6 +322,8 @@ export const cityScreen = {
           const image = buildingImage(context, type, { orientation: this.map.orientation, random: Math.trunc(Math.random() * 256) });
           placeBuilding(this.map, state, type, tile.x, tile.y, { ...models, [type]: { ...models[type], image } });
         }
+        // Native ConstructionLive: the surface images are refreshed after each construction.
+        refreshSurfaceImages(context, state, this.map, this.map.orientation);
         construction.hover(tile);
         this.chrome.update();
         this.redraw();
@@ -368,6 +371,7 @@ export const cityScreen = {
             placeBuilding(this.map, state, type, anchor.x, anchor.y, { ...models, [type]: { ...models[type], image } });
           }
         }
+        refreshSurfaceImages(context, state, this.map, this.map.orientation);
         this.chrome.update();
         this.redraw();
       },
@@ -435,6 +439,11 @@ export const cityScreen = {
     await this.map.load(parsed);
     // The walkers move on the map grids that the renderer holds.
     state.grids = this.map;
+    // Native MapLoadResetLive: the flood lists of the map, then the surface images (MapRefreshAllTiles).
+    buildFloodLists(state);
+    refreshSurfaceImages(context, state, this.map, this.map.orientation);
+    // Later collapses and flood-list builds refresh the surface images through the simulation (fire.js, floodBuild.js).
+    state.surfaceRefresh = (s) => refreshSurfaceImages(context, s, this.map, this.map.orientation);
     // Pyramid parts still under construction are drawn raised (monumentStages.js).
     this.map.monumentLift = (renderer, index) => monumentLiftAt(state, renderer.buildingIds, index);
     this.map.monumentDraw = (renderer, index, x, y) => {
@@ -480,6 +489,7 @@ export const cityScreen = {
       else if (isTickDue({ lastTickMs: lastTick, nowMs: now, gameSpeed: context.settings?.gameSpeed ?? 100 })) {
         lastTick = now;
         advanceTick(state);
+        context.ambient?.sync(state, context.settings);
         processQueue(state);
         // Water and building animations step with the game frames, then the view is drawn again.
         this.map.advanceAnimation();

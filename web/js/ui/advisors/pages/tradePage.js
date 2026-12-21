@@ -4,7 +4,7 @@
  * and the amounts, plus the filter button at the foot. The price view and the scroll buttons are not drawn.
  */
 import { innerPanel, border, sprite, text, centred, gameText } from "../advisorPage.js";
-import { setTradeStatus } from "../../../sim/empireTrade.js";
+import { pressExportButton, pressImportButton, setTradeStatus } from "../../../sim/empireTrade.js";
 
 /** Text groups: the trade page texts and the resource names. */
 const TEXTS = 54;
@@ -198,4 +198,41 @@ export function scrollTradeList(state, delta) {
   const last = Math.max(1, (state.resourceIds ?? []).length - VISIBLE_ROWS + 1);
   state.city.resourceScroll = Math.min(last, Math.max(1, (state.city.resourceScroll ?? 1) + delta));
   return state.city.resourceScroll;
+}
+
+/**
+ * Import and export buttons of the resource settings window (native trade rows of WindowsAdvisors.c): the rectangles
+ * in window pixels, left, top, right and bottom. A press on a button goes to the same gates as the native
+ * ResourceSettingsImport and ResourceSettingsExport (pressTradeSettingsButton).
+ */
+export const TRADE_SETTINGS_BUTTONS = Object.freeze({
+  import: Object.freeze({ left: 26, top: 212, right: 317, bottom: 242 }),
+  export: Object.freeze({ left: 321, top: 212, right: 612, bottom: 242 }),
+});
+
+/**
+ * Button of the resource settings window under a point.
+ * @param {number} x window x of the point
+ * @param {number} y window y of the point
+ * @returns {"import"|"export"|null} the button name, or null when no trade button is there
+ */
+export function tradeSettingsButtonAt(x, y) {
+  for (const [name, rect] of Object.entries(TRADE_SETTINGS_BUTTONS)) {
+    if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) return name;
+  }
+  return null;
+}
+
+/**
+ * Presses an import or export button for a resource (the native ResourceSettingsImport and ResourceSettingsExport):
+ * the status moves to the next mode when the trade gates allow it.
+ * @param {{city: {tradeStatus: number[]}, empire?: object}} state city state with the empire data
+ * @param {number} resource resource code
+ * @param {"import"|"export"} button the pressed button
+ * @returns {number} the resulting trade status, or -1 when the press is refused
+ */
+export function pressTradeSettingsButton(state, resource, button) {
+  if (button === "import") return pressImportButton(state, resource);
+  if (button === "export") return pressExportButton(state, resource);
+  return -1;
 }

@@ -8,9 +8,10 @@
  * per tick), game/simulation/FloodSimulation.c (FloodPreviousMonth).
  *
  * Countdown: state.locustCountdown, -1 when armed (the event may start), 0 when idle, the swarm count while running.
- * Not ported: the locust sound (the event only clears the ambient flag), the sound countdown close, the house sentiment
- * of CityLocustsStart, the corpse of a dying locust (it dies at once), and the slot chain of the native route
- * (a locust that gets a route starts travelling at once).
+ * The swarm sound is a request in `state.locustSound` (track, stream and loop, null when silent) with the ambient flag
+ * `state.ambientPlaying`; the host opens the track. The countdown that reaches zero closes it (CityTickPhase).
+ * Not ported: the house sentiment of CityLocustsStart, and the slot chain of the native route (a locust that gets a
+ * route starts travelling at once).
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { WalkerDirection, registerWalkerUpdate, routeTick } from "./walkers.js";
@@ -27,6 +28,8 @@ const LABORER_TYPE = 85;
 export const LocustAction = Object.freeze({ approach: 8, travel: 9, eat: 10, leave: 11 });
 /** Walker action state of a dying walker (native WalkerActionDying). */
 const ACTION_DYING = 4;
+/** Swarm sound (DayStepLocusts): the locust track on sound stream 2, looped; the countdown closes it. */
+export const LOCUST_SOUND = Object.freeze({ track: "AUDIO/ambient/locusts.mp3", stream: 2, loop: true });
 /** Terrain usage of a walker that may cross anything (native TerrainUsageUnrestricted). */
 const TERRAIN_USAGE_UNRESTRICTED = 11;
 /** Walker locusts spawned per farm (native loop of nine per farm). */
@@ -80,6 +83,8 @@ export function startLocusts(state) {
   const current = state.month ?? 0;
   if (previous !== current + START_MONTHS_AHEAD && previous !== current + START_MONTHS_BEHIND) return false;
   state.locustCountdown = COUNTDOWN_START;
+  state.ambientPlaying = 1;
+  state.locustSound = { ...LOCUST_SOUND };
   const width = state.mapWidth ?? MAP_SIDE;
   const highest = state.highestBuildingId ?? state.buildings.length - 1;
   for (let id = 1; id <= highest; id += 1) {
@@ -196,7 +201,7 @@ export function updateLocust(state, walker) {
   walker.animationFrame = (walker.animationFrame + 1) % LOCUST_IMAGE_GROUPS.frames;
   switch (walker.actionState) {
     case ACTION_DYING:
-      walker.state = WalkerState.Dead;
+      state.walkerHooks?.corpseTick?.(state, walker);
       break;
     case LocustAction.approach:
       walker.isGhost = 1;
@@ -242,7 +247,12 @@ export function stepLocusts(state) {
  */
 export function tickLocustCountdown(state) {
   const countdown = state.locustCountdown ?? 0;
-  if (countdown > 0) state.locustCountdown = countdown - 1;
+  if (countdown <= 0) return;
+  state.locustCountdown = countdown - 1;
+  if (countdown - 1 === 0) {
+    state.locustSound = null;
+    state.ambientPlaying = 0;
+  }
 }
 
 registerWalkerUpdate(LOCUST_TYPE, updateLocust);
