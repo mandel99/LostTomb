@@ -19,6 +19,7 @@ import {
 } from "./surfaceImages.js";
 import { refreshFloodplainImages } from "./floodplainImages.js";
 import { sweepOfState } from "./mapSweep.js";
+import { updateDeepWater } from "./deepWater.js";
 import { floodListsOf } from "./floodBuild.js";
 import { attachSurfaceBounds, forEachRectTile } from "./surfaceBounds.js";
 import { placeEntryExitFlags, refreshPavedImages, refreshRubbleImages } from "./surfaceLoadPasses.js";
@@ -104,10 +105,14 @@ export function refreshRotatedImages(context, state, grids, orientation) {
   refreshRotatedBuildingImages(context, state, grids, orientation);
 }
 
+/** Margin of the deep water update around the refreshed rectangle (native MapRefreshWater: x0 - 5 to x1 + 5). */
+const DEEP_WATER_MARGIN = 5;
+
 /**
  * Rewrites the images of the map sweep of the river of blood (native CityTickPhase sweep branch): the water images
- * (MapRefreshWater), the marsh images (MapRefreshMarshland), then the view-dependent building images. The deep-water
- * update that the native water call asks for (its flags argument) is not ported (see surfaceImages.js).
+ * (MapRefreshWater, which first updates the deep water flags five tiles around the rectangle since the native call
+ * sets its flags argument), the marsh images (MapRefreshMarshland), then the view-dependent building images. The whole
+ * map pass keeps the native corner order (0, 0, map height - 1, map width - 1).
  * @param {object} context game context with imageTags and runtimeImages
  * @param {Object} state city state with the sweep, the flood lists, gridStart and buildings
  * @param {object} grids the city grids (the map renderer)
@@ -116,6 +121,12 @@ export function refreshRotatedImages(context, state, grids, orientation) {
  * @returns {void}
  */
 export function refreshSweepImages(context, state, grids, orientation, rect) {
+  const bounds = attachSurfaceBounds(grids, state);
+  if (!bounds.whole) {
+    const area = rect ?? { left: 0, top: 0, right: bounds.height - 1, bottom: bounds.width - 1 };
+    updateDeepWater(grids.terrain, bounds, area.left - DEEP_WATER_MARGIN, area.top - DEEP_WATER_MARGIN,
+      area.right + DEEP_WATER_MARGIN, area.bottom + DEEP_WATER_MARGIN);
+  }
   let gridRect = null;
   if (rect) {
     const first = gridTileOfMap(Math.max(rect.left, 0), Math.max(rect.top, 0), state.gridStart ?? 0);

@@ -19,8 +19,8 @@
  * The floodplain pass is in floodplainImages.js. Also ported: the marsh pass (refreshMarshImages), the water shore pass
  * (refreshWaterShoreImages) and the fault and elevation pass (refreshFaultImages), which use the neighbour tables of
  * imageContextMatch.js. The marsh and water passes take the blood and sweep variants of the river of blood from an
- * optional sweep argument ({countdown, start}, mapSweep.js). Not ported: the deep-water update of MapRefreshWater
- * (its flags argument), the road pass of SurfaceRefreshAll, the building parts of the royal tomb rock rule, and the
+ * optional sweep argument ({countdown, start}, mapSweep.js). The deep-water update of MapRefreshWater (its flags
+ * argument) is deepWater.js, which the map sweep calls first (rotationImages.js). Not ported: the road pass of SurfaceRefreshAll, the building parts of the royal tomb rock rule, and the
  * flood tile check (the grids carry no flood records).
  */
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
