@@ -15,6 +15,7 @@ import { BuildingType } from "./buildMenu.js";
 import { MAP_SIDE, gridIndex, mapTileGridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
 import { roadImage } from "./buildingImages.js";
 import { bridgeImageAt, roadUnderCanal } from "./canalRouting.js";
+import { updateWaterLiftImage, waterLiftImageBases, waterLiftOrientation } from "./waterLifts.js";
 import { buildingSize } from "./buildingSizes.js";
 import { checkPlacement } from "./constructionRequirements.js";
 import { FerryLink, ferryRouteValid, linkFerryLanding, unlinkFerryLanding } from "./ferry.js";
@@ -348,6 +349,9 @@ export function placeBuilding(grids, state, type, x, y, models) {
     buildingType: type,
     subtype: 0,
     housePopulation: 0,
+    ...(type === BuildingType.WaterLift
+      ? { orientation: waterLiftOrientation(grids, state, gridIndex(x, y), mapTileOfGrid(x, y, state.gridStart).x, mapTileOfGrid(x, y, state.gridStart).y) }
+      : {}),
   });
 
   if (ids) writePyramidRecords(state, ids, pyramid, plan);
@@ -376,6 +380,11 @@ export function placeBuilding(grids, state, type, x, y, models) {
     const tiles = stamps.flatMap((part) => part.tiles);
     refreshCitizenRouting(state, Math.min(...tiles.map((t) => t.x)) - 1, Math.min(...tiles.map((t) => t.y)) - 1,
       Math.max(...tiles.map((t) => t.x)) + 1, Math.max(...tiles.map((t) => t.y)) + 1);
+  }
+  // A new water lift takes its full or empty footprint image at once (native ConstructionLoad lift branch).
+  if (type === BuildingType.WaterLift && state) {
+    grids.waterLiftBases ??= waterLiftImageBases(state.lifecycleContext ?? null);
+    updateWaterLiftImage(grids, state, id);
   }
   if (type === BuildingType.FerryLanding) linkFerryLanding(state, grids, id);
   registerMonumentSite(state, type, id, models);

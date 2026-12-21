@@ -16,6 +16,7 @@ import {
   runLaborAssignStep, runLaborDemandStep, runLaborSharesStep, runLaborUnemploymentStep,
 } from "./labor.js";
 import { runSentimentStep } from "./sentiment.js";
+import { stepWaterLifts as runWaterLiftsStep } from "./waterLifts.js";
 import { runHealthStep } from "./health.js";
 import { runFoodStep, runGranarySupplyStep, runHouseFoodStep } from "./food.js";
 import { updateWalkers, registerWalkerUpdate } from "./walkers.js";
@@ -255,8 +256,8 @@ function stepLaborShares(state) { runLaborSharesStep(state); }
  * @param {Object} state city state
  */
 function stepLaborAssign(state) { runLaborAssignStep(state); }
-/** TODO: port TickStepWaterLifts (phase 27). */
-function stepWaterLifts(state) { void state; }
+/** TickStepWaterLifts (phase 27): lift intakes, canal irrigation and canal water images (waterLifts.js). */
+function stepWaterLifts(state) { runWaterLiftsStep(state); }
 /** TickStepWaterAccess (phase 28); cityPhasesB.js. */
 function stepWaterAccess(state) { cityPhasesB.stepWaterAccess(state); }
 /** Walker generation and farm harvest deliveries (TickStepWalkerGeneration, phase 31). */

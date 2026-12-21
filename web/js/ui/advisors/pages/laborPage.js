@@ -3,7 +3,9 @@
  * and wage summary, the column headings and the nine labor categories with their needed and assigned
  * workers and priority marks.
  */
-import { panel, innerPanel, border, sprite, text, gameText } from "../advisorPage.js";
+import { el, place } from "../../dom.js";
+import { panel, innerPanel, border, sprite, text, centred, gameText } from "../advisorPage.js";
+import { locateRuntimeImage } from "../../../core/startup.js";
 
 /** Text group of the page. */
 const TEXTS = 50;
@@ -19,6 +21,42 @@ const Entry = Object.freeze({
 /** Font names of the native advisor font indexes: FontHeading is the White font, FontHighlight the Red font. */
 const HEADING_FONT = "White";
 const HIGHLIGHT_FONT = "Red";
+/** Runtime images of the wage arrows (up and down; the picture before each one is the pressed state). */
+const ArrowImage = Object.freeze({ Up: 16, Down: 18 });
+/** Wage arrows (SquareButtonRecord rows): the down arrow at the left, the up arrow at the right. */
+const WAGE_ARROWS = Object.freeze([
+  { image: ArrowImage.Down, x: 158, width: 18, step: -1, label: "Lower wages" },
+  { image: ArrowImage.Up, x: 182, width: 16, step: 1, label: "Raise wages" },
+]);
+const WAGE_ARROW_TOP = 354;
+const WAGE_ARROW_HEIGHT = 24;
+/** Priority popup (LaborPriorityPopupDraw): the panel, the nine rank squares, the clear bar and the hint. */
+const POPUP_LEFT = 160;
+const POPUP_TOP = 176;
+const POPUP_WIDTH = 320;
+const POPUP_HEIGHT = 144;
+const POPUP_TITLE_TOP = 185;
+const RANK_COUNT = 9;
+const RANK_LEFT = 178;
+const RANK_STEP = 32;
+const RANK_TOP = 221;
+const RANK_SIZE = 27;
+const RANK_LABEL_TOP = 224;
+const CLEAR_LEFT = 180;
+const CLEAR_TOP = 256;
+const CLEAR_WIDTH = 280;
+const CLEAR_HEIGHT = 25;
+const CLEAR_TEXT_TOP = 263;
+const HINT_TOP = 296;
+/** Text entries of the priority popup (TEXTS group) and of the hint (group 13). */
+const PopupEntry = Object.freeze({ Title: 25, Clear: 26, FirstRank: 27 });
+const HINT_GROUP = 13;
+const HINT_ENTRY = 3;
+/** Width the sector name may take before the Need column (native Need column at 410, names at 170). */
+const NAME_WIDTH = 230;
+/** Opacity of the cover over unavailable ranks in the popup. */
+const COVER_STYLE = "background:rgba(0,0,0,0.5)";
+const CLICK_STYLE = "background:none;border:0;padding:0;cursor:pointer";
 /** Suffix after the forecast payroll (debenText). */
 const DEBEN_SUFFIX = " Db";
 /** Closing suffix after the kingdom wage (spaceCloseText). */
@@ -84,8 +122,84 @@ export function laborCategories(city) {
 }
 
 /**
+ * Picture of a runtime image (the wage arrows) by its runtime id, or "" when it is not loaded.
+ * @param {object} context render context with the runtime image table and sprites
+ * @param {number} id runtime image id
+ * @returns {Promise<string>} image URL
+ */
+async function runtimePicture(context, id) {
+  const location = locateRuntimeImage(context.runtimeImages, id);
+  return location ? ((await context.sprites.imageUrl(location.library, location.imageIndex)) ?? "") : "";
+}
+
+/**
+ * Transparent click target over a box of the page (the native generic button rectangles).
+ * @param {number} x left edge in window pixels
+ * @param {number} y top edge in window pixels
+ * @param {number} width width in pixels
+ * @param {number} height height in pixels
+ * @param {string} label accessible name
+ * @param {Function} onclick handler run on click
+ * @returns {HTMLElement} the button placed over the box
+ */
+function clickTarget(x, y, width, height, label, onclick) {
+  const node = el("button", { type: "button", "aria-label": label, onclick });
+  node.style.cssText = CLICK_STYLE;
+  return place(node, x, y, width, height);
+}
+
+/**
+ * Wage arrow buttons (SquareButtonRecord rows of the labor page). The primary parameter 1 lowers the wage and 0 raises it.
+ * @param {object} context render context
+ * @param {object} data page data with the labor actions
+ * @returns {Promise<HTMLElement[]>} the two arrow buttons
+ */
+async function wageArrows(context, data) {
+  return Promise.all(WAGE_ARROWS.map(async (arrow) => {
+    const picture = el("img", { alt: "", src: await runtimePicture(context, arrow.image) });
+    const node = el("button", { type: "button", class: "image-button", "aria-label": arrow.label,
+      onclick: () => data.laborActions?.changeWage(arrow.step) }, picture);
+    return place(node, arrow.x, WAGE_ARROW_TOP, arrow.width, WAGE_ARROW_HEIGHT);
+  }));
+}
+
+/**
+ * Priority popup over the labor page (LaborPriorityPopupDraw): the title, the nine rank squares (the ranks above
+ * the popup limit are covered), the clear bar and the hint. Right click closes it.
+ * @param {object} context render context with the texts
+ * @param {object} data page data with `laborPopup` and the labor actions
+ * @returns {Promise<HTMLElement[]>} the popup nodes
+ */
+async function priorityPopup(context, data) {
+  const t = (entry) => gameText(context, TEXTS, entry);
+  const { limit } = data.laborPopup;
+  const frame = panel(POPUP_LEFT, POPUP_TOP, POPUP_WIDTH / 16, POPUP_HEIGHT / 16);
+  frame.addEventListener("contextmenu", (event) => {
+    event.preventDefault();
+    data.laborActions?.closePriority();
+  });
+  const nodes = [frame, centred(POPUP_LEFT, POPUP_TITLE_TOP, POPUP_WIDTH, t(PopupEntry.Title), "Title")];
+  for (let rank = 0; rank < RANK_COUNT; rank += 1) {
+    const x = RANK_LEFT + rank * RANK_STEP;
+    const enabled = rank < limit;
+    nodes.push(border(x, RANK_TOP, RANK_SIZE, RANK_SIZE));
+    nodes.push(centred(x, RANK_LABEL_TOP, RANK_SIZE, t(PopupEntry.FirstRank + rank), "Title"));
+    if (!enabled) nodes.push(place(el("div", { style: COVER_STYLE }), x + 1, RANK_TOP + 1, RANK_SIZE - 2, RANK_SIZE - 2));
+    if (enabled) nodes.push(clickTarget(x, RANK_TOP, RANK_SIZE, RANK_SIZE, `Priority ${rank + 1}`,
+      () => data.laborActions?.setPriority(rank + 1)));
+  }
+  nodes.push(border(CLEAR_LEFT, CLEAR_TOP, CLEAR_WIDTH, CLEAR_HEIGHT));
+  nodes.push(centred(CLEAR_LEFT, CLEAR_TEXT_TOP, CLEAR_WIDTH, t(PopupEntry.Clear), "Black"));
+  nodes.push(clickTarget(CLEAR_LEFT, CLEAR_TOP, CLEAR_WIDTH, CLEAR_HEIGHT, "Clear priority",
+    () => data.laborActions?.setPriority(0)));
+  nodes.push(centred(POPUP_LEFT, HINT_TOP, POPUP_WIDTH, gameText(context, HINT_GROUP, HINT_ENTRY), "Black"));
+  return nodes;
+}
+
+/**
  * Draws the labor page. `data.state.city` is the player record (labor figures and categories),
  * `data.state.laborSelected` the highlighted category index and `data.wageBonus` the temple wage bonus.
+ * A click on a sector row opens the priority popup (`data.laborPopup`); the wage arrows call `data.laborActions`.
  * @param {object} context render context with the texts and image lookups
  * @param {{state: object, info: object, parsed: object}} data advisor data
  * @returns {Promise<Array>} nodes placed in the advisor area
@@ -95,6 +209,7 @@ export async function laborPage(context, data) {
   const t = (entry) => gameText(context, TEXTS, entry);
   const bonus = data.wageBonus ?? 0;
   const selected = data.state?.laborSelected ?? -1;
+  const popup = data.laborPopup ?? null;
   const nodes = [
     panel(0, 0, PANEL_WIDTH, PANEL_HEIGHT),
     sprite(context, ImageTag.Portraits, PORTRAIT, 10, 10),
@@ -114,7 +229,7 @@ export async function laborPage(context, data) {
     const top = categoryRowTop(index);
     nodes.push(
       border(CATEGORY_LEFT, top, CATEGORY_WIDTH, CATEGORY_HEIGHT, index === selected),
-      text(NAME_LEFT, top + 5, t(index + 1), HEADING_FONT),
+      clipped(NAME_LEFT, top + 5, NAME_WIDTH, t(index + 1), HEADING_FONT),
       text(NEEDED_LEFT, top + 5, category.demand, HEADING_FONT),
       text(ASSIGNED_LEFT, top + 5, category.allocated, assignedFont(category.allocated, category.demand)),
     );
@@ -124,6 +239,27 @@ export async function laborPage(context, data) {
         text(PRIORITY_TEXT_LEFT, top + 5, category.priority, HEADING_FONT),
       );
     }
+    if (!popup) nodes.push(clickTarget(CATEGORY_LEFT, top, CATEGORY_WIDTH, CATEGORY_HEIGHT, `Sector ${index + 1}`,
+      () => data.laborActions?.openPriority(index)));
   });
+  if (popup) nodes.push(...(await priorityPopup(context, data)));
+  else nodes.push(...(await wageArrows(context, data)));
   return nodes;
+}
+
+/**
+ * Text clipped to `width` pixels from x, so that a long sector name stops before the Need column.
+ * @param {number} x left edge in window pixels
+ * @param {number} y native text position
+ * @param {number} width visible width in pixels
+ * @param {string} parts text to draw
+ * @param {string} font game font name
+ * @returns {HTMLElement} the clipped text
+ */
+function clipped(x, y, width, parts, font) {
+  const node = text(x, y, parts, font);
+  node.style.width = `${width}px`;
+  node.style.overflow = "hidden";
+  node.style.whiteSpace = "nowrap";
+  return node;
 }

@@ -14,7 +14,8 @@ import { BuildingState } from "./cityState.js";
 import { MAP_SIDE, gridIndex, gridTileOfMap, mapTileGridIndex } from "../render/cityGeometry.js";
 import { buildingImage, roadImage } from "./buildingImages.js";
 import {
-  refreshDuneImages, refreshEmptyGround, refreshGardenImages, refreshMeadowImages, refreshRockImages, refreshTreeImages,
+  refreshDuneImages, refreshEmptyGround, refreshFaultImages, refreshGardenImages, refreshMarshImages, refreshMeadowImages,
+  refreshRockImages, refreshTreeImages, refreshWaterShoreImages,
 } from "./surfaceImages.js";
 import { refreshFloodplainImages } from "./floodplainImages.js";
 
@@ -42,14 +43,17 @@ function isHouseType(type) {
  * @returns {void}
  */
 export function refreshRotatedImages(context, state, grids, orientation) {
+  refreshFaultImages(grids, context, orientation);
   refreshRockImages(grids, context, orientation);
   refreshTreeImages(grids, context);
   refreshGardenImages(grids, context, orientation);
   refreshEmptyGround(grids, context);
   refreshFloodplainImages(grids, context, state.flood?.lists);
   refreshMeadowImages(grids, context);
+  refreshMarshImages(grids, context, orientation);
   refreshDuneImages(grids, context, orientation);
   refreshFloodplainImages(grids, context, state.flood?.lists);
+  refreshWaterShoreImages(grids, context, orientation, state.flood?.lists);
   for (const building of state.buildings) {
     if (!building || building.state !== BuildingState.InUse || isHouseType(building.buildingType)) continue;
     const anchor = mapTileGridIndex(building.x, building.y, state.gridStart);

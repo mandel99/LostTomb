@@ -21,6 +21,7 @@ import { educationPage } from "./pages/educationPage.js";
 import { entertainmentPage } from "./pages/entertainmentPage.js";
 import { dispatchRequest, sendGift } from "../../sim/requests.js";
 import { legionReturnToFort } from "../../sim/legionRoute.js";
+import { openLaborPriority, setLaborPriority, changeWageRate } from "../../sim/laborActions.js";
 
 /** Advisor ids in tab order (AdvisorIds.h). */
 export const Advisor = Object.freeze({
@@ -119,6 +120,16 @@ export async function openAdvisors(context, data, advisor) {
     /** Sends a gift of the chosen size to the kingdom, then redraws the page. */
     sendGift: (choice) => { sendGift(data.state ?? {}, choice); void show(); },
   };
+  data.laborActions ??= {
+    /** Opens the priority popup of a sector (native LaborAdvisorOpenPriority), then redraws the page. */
+    openPriority: (category) => { data.laborPopup = openLaborPriority(data.state ?? {}, category); void show(); },
+    /** Sets the popup sector's priority (0 clears it), closes the popup and redraws the page. */
+    setPriority: (value) => { setLaborPriority(data.state ?? {}, data.laborPopup?.category ?? 0, value); data.laborPopup = null; void show(); },
+    /** Closes the priority popup without a change. */
+    closePriority: () => { data.laborPopup = null; void show(); },
+    /** Raises or lowers the wage rate by one step and redraws the page. */
+    changeWage: (step) => { changeWageRate(data.state ?? {}, step); void show(); },
+  };
   data.militaryActions ??= {
     /** Sends a company back to its fort (native MilitaryOverseerReturnCompanyToFort), then redraws the page. */
     returnToFort: (company) => { legionReturnToFort(data.state ?? {}, company.homeX, company.homeY, company.id); void show(); },
@@ -151,6 +162,7 @@ export async function openAdvisors(context, data, advisor) {
     if (next === Advisor.None) return close?.();
     if (next === current) return;
     current = next;
+    data.laborPopup = null;
     void show();
   }
 

@@ -367,6 +367,8 @@ export class CityRenderer {
     this.footprints = readGrid(s.footprints, BYTES_PER_U8, false);
     this.terrain = readGrid(s.terrain, BYTES_PER_U32, false);
     this.edges = readGrid(s.edges, BYTES_PER_U8, false);
+    // Canal water byte per tile (native canalWater); zero in saves without it, until the water lifts wet the canals.
+    this.canalWater = readGrid(s.canalWater, BYTES_PER_U8, false);
     // Per-tile random bytes the fire and house steps read; absent in scenarios.
     this.random = s.random ? readGrid(s.random, BYTES_PER_U8, false) : new Uint8Array(this.terrain.length);
     // Per-tile meadow value and fertility the meadow surface pass reads (rotation redraw).

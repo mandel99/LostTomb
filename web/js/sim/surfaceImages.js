@@ -15,11 +15,20 @@
  * Also ported: the tree pass (refreshTreeImages) and the garden pass (refreshGardenImages), which run before the
  * empty ground in the native order.
  *
- * The floodplain pass is in floodplainImages.js. Not ported: marshland, water edge and road passes of SurfaceRefreshAll,
- * the building parts of the royal tomb rock rule, and the flood tile check (the grids carry no flood records).
+ * The floodplain pass is in floodplainImages.js. Also ported: the marsh pass (refreshMarshImages), the water shore pass
+ * (refreshWaterShoreImages) and the fault and elevation pass (refreshFaultImages), which use the neighbour tables of
+ * imageContextMatch.js. Not ported: the blood and sweep variants of the marsh and water passes (the grids hold no sweep
+ * state), the deep-water update of MapRefreshWater (its flags argument), the road pass of SurfaceRefreshAll, the
+ * building parts of the royal tomb rock rule, and the flood tile check (the grids carry no flood records).
  */
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { groupRuntimeId } from "./buildingImages.js";
+import { FLOODPLAIN_EDGE_GROUP } from "./floodplainImages.js";
+import {
+  NEIGHBOUR_DELTAS, adjacentTerrainAny, countAdjacentFlags, createMatchRecords, createSelection, invertAdjacentFlags,
+  matchRecords, resetMatchRecords, wrapSlot,
+} from "./imageContextMatch.js";
+import { FAULT_RECORDS, FLOODPLAIN_EDGE_RECORDS, WATER_RECORDS } from "./surfaceMatchTables.js";
 
 /** Native sprite group of empty ground whose footprint bit 32 is clear (native image group 507). */
 export const EMPTY_GROUND_GROUP = 507;
@@ -229,9 +238,6 @@ const TERRAIN_ELEVATED = TERRAIN_ELEVATION | TERRAIN_ACCESS_RAMP;
 /** Property bit that fixes a tile's image (native propertyFlags bit 7) and the mask that keeps the low nibble on redraw. */
 const PROPERTY_FIXED_IMAGE = 128;
 const PROPERTY_KEPT_ON_REDRAW = 240;
-
-/** Neighbour offsets in native order: north-west, north, north-east, east, south-east, south, south-west, west. */
-const NEIGHBOUR_DELTAS = [-228, -227, 1, 229, 228, 227, -1, -229];
 
 /** Royal tomb rock image offsets by row and half-turn (native royalTombRockOffsets). */
 const ROYAL_TOMB_ROCK_OFFSETS = [
@@ -662,4 +668,382 @@ export function refreshGardenImages(grids, context = null, orientation = 0) {
       }
     }
   }
+}
+
+/** Terrain bits of the marsh and water passes (native TerrainFlagWater, Marshland, DeepWater). */
+const TERRAIN_WATER = 4;
+const TERRAIN_MARSHLAND = 262144;
+const TERRAIN_DEEP_WATER = 67108864;
+
+/** Native sprite groups of the marsh pass: marsh (ImageGroupFloodplain), untagged marsh vegetation (native group 529). */
+export const MARSH_GROUP = 508;
+export const MARSH_VEGETATION_GROUP = 529;
+
+/** Native sprite groups of the fault pass (ImageGroupEarthquakeFault). */
+export const FAULT_GROUP = 503;
+
+/** Native sprite groups of the water shore pass: water, riverbank, riverbank canal and deep water. */
+export const WATER_GROUP = 502;
+export const RIVERBANK_GROUP = 516;
+export const RIVERBANK_CANAL_GROUP = 541;
+export const DEEP_WATER_GROUP = 558;
+
+/** Property bit that fixes a fault tile's image is read from the property byte (native propertyFlags bit 7). */
+const FAULT_PROPERTY_BIT = 128;
+
+/** Neighbour-table records of the water shore and marsh passes (native waterContext) and of the deep-water edge. */
+const WATER_MATCH = createMatchRecords(WATER_RECORDS);
+const DEEP_EDGE_MATCH = createMatchRecords(FLOODPLAIN_EDGE_RECORDS);
+
+/** Scale of a deep-water image frame in the sprite group (native frame * 15). */
+const DEEP_WATER_FRAME_STRIDE = 15;
+
+/** Sprite offsets of the floodplain edge images of the water shore (native 60 and the three-sprite step). */
+const SHORE_EDGE_BASE = 60;
+const SHORE_EDGE_STEP = 3;
+
+/** Largest count of floodplain neighbours that picks an edge level (native min(count, 2) * 2). */
+const SHORE_LEVEL_LIMIT = 2;
+
+/** Edge level of a single floodplain neighbour, and of a lone neighbour that also meets another (native level 2 and 4). */
+const SHORE_LEVEL_STEP = 2;
+const SHORE_LEVEL_CORNER = 4;
+
+/** Orientation offsets of the water shore records (native values 8 to 36 in steps of four) by rule: bank and edge. */
+const SHORE_BANK_FIRST = 8;
+const SHORE_BANK_SECOND = 12;
+const SHORE_BANK_THIRD = 16;
+const SHORE_BANK_FOURTH = 20;
+const SHORE_EDGE_FIRST = 24;
+const SHORE_EDGE_SECOND = 28;
+const SHORE_EDGE_THIRD = 32;
+const SHORE_EDGE_FOURTH = 36;
+const SHORE_BANK_OFFSETS = [SHORE_BANK_FIRST, SHORE_BANK_SECOND, SHORE_BANK_THIRD, SHORE_BANK_FOURTH];
+const SHORE_EDGE_OFFSETS = [SHORE_EDGE_FIRST, SHORE_EDGE_SECOND, SHORE_EDGE_THIRD, SHORE_EDGE_FOURTH];
+
+/**
+ * Calls a visitor for each tile of the 3x3 block around a tile that lies inside the grid, row by row (native order).
+ * @param {number} x column of the centre tile
+ * @param {number} y row of the centre tile
+ * @param {(index: number, x: number, y: number) => void} visit called once per tile of the block
+ * @returns {void}
+ */
+function forEachAround(x, y, visit) {
+  for (let row = Math.max(0, y - 1); row <= Math.min(MAP_SIDE - 1, y + 1); row++) {
+    for (let col = Math.max(0, x - 1); col <= Math.min(MAP_SIDE - 1, x + 1); col++) visit(gridIndex(col, row), col, row);
+  }
+}
+
+/**
+ * Counts the neighbours of a tile that carry a terrain bit (native MapTerrainCountNeighboursWith).
+ * @param {Uint32Array} terrain the terrain flags of the grid
+ * @param {number} index grid index of the tile
+ * @param {number} mask the terrain bit counted
+ * @returns {number} number of the eight neighbours with the bit
+ */
+function neighbourCount(terrain, index, mask) {
+  let count = 0;
+  for (let i = 0; i < NEIGHBOUR_DELTAS.length; i++) if ((terrain[index + NEIGHBOUR_DELTAS[i]] & mask) !== 0) count++;
+  return count;
+}
+
+/**
+ * Returns the runtime image id of a [group, offset] sprite, or 0 when the group is not loaded.
+ * @param {object | null} context game context with imageTags and runtimeImages
+ * @param {[number, number]} sprite the native group and the offset inside it
+ * @returns {number} runtime image id or 0
+ */
+function spriteImage(context, sprite) {
+  return groupImage(context, sprite[0], sprite[1]);
+}
+
+/**
+ * Rewrites the marsh images, the native MapRefreshMarshland. Every marsh tile without a building takes an image of
+ * the marsh group: the neighbour table (native waterContext) picks the frame and orientation offset from the marsh
+ * neighbours, and the variation byte of the tile is the animation value. A marsh tile with eight marsh neighbours
+ * then takes a vegetation image (native MapSetVegetationImage, the marsh branch). Tree tiles are owned by the tree pass.
+ * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, random: Uint8Array, variation?: Uint8Array}} grids the city grids
+ * @param {object | null} context game context with imageTags and runtimeImages; without it the images are 0
+ * @param {number} [orientation] the surface orientation, a value from 0 to 7
+ * @returns {void}
+ */
+export function refreshMarshImages(grids, context = null, orientation = 0) {
+  const selection = createSelection();
+  const adjacent = new Uint8Array(NEIGHBOUR_DELTAS.length);
+  const terrain = grids.terrain;
+  for (let y = 0; y < MAP_SIDE; y++) {
+    for (let x = 0; x < MAP_SIDE; x++) {
+      const centre = terrain[gridIndex(x, y)];
+      if ((centre & TERRAIN_MARSHLAND) === 0 || (centre & TERRAIN_BUILDING) !== 0) continue;
+      forEachAround(x, y, (index) => {
+        const flags = terrain[index];
+        if ((flags & TERRAIN_MARSHLAND) === 0 || (flags & TERRAIN_BUILDING) !== 0) return;
+        adjacentTerrainAny(adjacent, terrain, index, TERRAIN_MARSHLAND);
+        invertAdjacentFlags(adjacent);
+        matchRecords(adjacent, orientation, WATER_MATCH, grids.random[index], false, selection);
+        grids.images[index] = groupImage(context, MARSH_GROUP, selection.frame + selection.orientationOffset);
+        grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
+        grids.edges[index] |= DRAW_TILE_FLAG;
+        marshVegetation(grids, context, index);
+      });
+    }
+  }
+}
+
+/**
+ * Sets the vegetation image of a marsh tile whose eight neighbours are all marsh (the marsh branch of native
+ * MapSetVegetationImage). The group is the untagged vegetation group for a tile without a variation, and the marsh
+ * group otherwise; the image adds the low three bits of the random byte.
+ * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, random: Uint8Array, variation?: Uint8Array}} grids the city grids
+ * @param {object | null} context game context with imageTags and runtimeImages
+ * @param {number} index grid index of the marsh tile
+ * @returns {void}
+ */
+function marshVegetation(grids, context, index) {
+  const flags = grids.terrain[index];
+  if ((flags & TERRAIN_TREE) !== 0 || (flags & TERRAIN_OUTSIDE_MAP) !== 0) return;
+  if (neighbourCount(grids.terrain, index, TERRAIN_MARSHLAND) !== NEIGHBOUR_DELTAS.length) return;
+  const variation = grids.variation?.[index] ?? VARIATION_NONE;
+  const group = variation === VARIATION_NONE ? MARSH_VEGETATION_GROUP : MARSH_GROUP;
+  grids.images[index] = groupImage(context, group, (grids.random[index] & 7));
+}
+
+/**
+ * Rewrites the fault images, the native MapRefreshFaults with its MapSetFaultImage calls. Each fault tile (rock with
+ * the fixed-image bit) is recomputed for itself and for each fault tile of its 3x3 block, in native order. The
+ * neighbour table cycles its frame on every match, so the frame state lives on the grids and persists across calls.
+ * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, faultRecords?: object[]}} grids the city grids
+ * @param {object | null} context game context with imageTags and runtimeImages
+ * @param {number} [orientation] the surface orientation, a value from 0 to 7
+ * @returns {void}
+ */
+export function refreshFaultImages(grids, context = null, orientation = 0) {
+  const records = grids.faultRecords ?? (grids.faultRecords = createMatchRecords(FAULT_RECORDS));
+  const selection = createSelection();
+  const adjacent = new Uint8Array(NEIGHBOUR_DELTAS.length);
+  const isFault = (index) => (grids.terrain[index] & TERRAIN_ROCK) !== 0 && (grids.footprints[index] & FAULT_PROPERTY_BIT) !== 0;
+  for (let y = 0; y < MAP_SIDE; y++) {
+    for (let x = 0; x < MAP_SIDE; x++) {
+      if (!isFault(gridIndex(x, y))) continue;
+      forEachAround(x, y, (index) => {
+        if (!isFault(index)) return;
+        for (let i = 0; i < NEIGHBOUR_DELTAS.length; i++) {
+          const at = index + NEIGHBOUR_DELTAS[i];
+          adjacent[i] = (grids.terrain[at] & TERRAIN_ROCK) !== 0 && (grids.footprints[at] & FAULT_PROPERTY_BIT) !== 0 ? 1 : 0;
+        }
+        const matched = matchRecords(adjacent, orientation, records, -1, false, selection);
+        grids.images[index] = matched !== 0 ? groupImage(context, FAULT_GROUP, selection.frame + selection.orientationOffset)
+          : groupImage(context, FAULT_GROUP, 0);
+        grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
+        grids.edges[index] |= DRAW_TILE_FLAG;
+      });
+    }
+  }
+}
+
+/**
+ * Maps each tile of the flood lists to its flood tile, the native floodTiles lookup used by the water shore.
+ * @param {Array<{tiles: Array<{gridOffset: number, isFloodplain: boolean}>}> | undefined} lists the flood lists (state.flood.lists)
+ * @returns {Map<number, {isFloodplain: boolean}>} flood tile by grid index
+ */
+function floodTileByIndex(lists) {
+  const byIndex = new Map();
+  for (const list of lists ?? []) {
+    for (const tile of list?.tiles ?? []) byIndex.set(tile.gridOffset, tile);
+  }
+  return byIndex;
+}
+
+/**
+ * Tests whether a neighbour slot of a tile is an inactive flood tile (native inactive[i]): a flood tile that is not
+ * a floodplain tile.
+ * @param {Map<number, {isFloodplain: boolean}>} floodTiles flood tile by grid index
+ * @param {number} index grid index of the tile
+ * @param {number} slot neighbour slot from 0 to 7
+ * @returns {boolean} true for an inactive flood tile
+ */
+function inactiveNeighbour(floodTiles, index, slot) {
+  const flood = floodTiles.get(index + NEIGHBOUR_DELTAS[slot]);
+  return flood !== undefined && !flood.isFloodplain;
+}
+
+/**
+ * Picks the shore edge sprite of a water tile outside floodplain, the non-floodplain branch of native MapSetWaterImage.
+ * Returns null when the native code takes the fallback (no floodplain neighbour), a [group, offset] pair otherwise. The
+ * bank and edge rules pick the edge sprite; a tile that meets neither rule takes the default road rule.
+ * @param {{grids: object, context: object | null, orientation: number, selection: object, adjacent: Uint8Array, floodTiles: Map<number, {isFloodplain: boolean}>}} state the shore pass state
+ * @param {number} index grid index of the water tile
+ * @returns {[number, number] | null} the sprite group and offset, or null for the fallback
+ */
+function shoreEdgeSprite(state, index) {
+  const { grids, orientation, selection, adjacent, floodTiles } = state;
+  adjacentTerrainAny(adjacent, grids.terrain, index, TERRAIN_FLOODPLAIN);
+  const count = countAdjacentFlags(adjacent);
+  if (count === 0) return null;
+  const inactive = (slot) => inactiveNeighbour(floodTiles, index, wrapSlot(slot));
+  let level = Math.min(count, SHORE_LEVEL_LIMIT) * SHORE_LEVEL_STEP;
+  const variant = selection.orientationOffset;
+  let code = -1;
+  const rot = orientation;
+  if (SHORE_BANK_OFFSETS.includes(variant)) {
+    const slot = variant === SHORE_BANK_FIRST ? rot - 4 : variant === SHORE_BANK_SECOND ? rot - 2 : variant === SHORE_BANK_THIRD ? rot : rot + 2;
+    if (inactive(slot)) code = variant === SHORE_BANK_FIRST ? 4 : variant === SHORE_BANK_SECOND ? 6 : variant === SHORE_BANK_THIRD ? 0 : 2;
+    level = 0;
+    if (code < 0) return defaultRoadSprite(state, index);
+  } else if (SHORE_EDGE_OFFSETS.includes(variant)) {
+    const first = variant === SHORE_EDGE_FIRST || variant === SHORE_EDGE_SECOND ? rot - 2 : rot + 2;
+    if (inactive(first)) {
+      code = variant === SHORE_EDGE_FIRST || variant === SHORE_EDGE_SECOND ? 6 : 2;
+    } else {
+      const second = variant === SHORE_EDGE_FIRST || variant === SHORE_EDGE_FOURTH ? rot - 4 : rot;
+      if (!inactive(second)) return defaultRoadSprite(state, index);
+      code = variant === SHORE_EDGE_FIRST || variant === SHORE_EDGE_FOURTH ? 4 : 0;
+    }
+    if (level === SHORE_LEVEL_STEP) {
+      const others = adjacent[6] | adjacent[4] | adjacent[2] | adjacent[0];
+      if (others) level = SHORE_LEVEL_CORNER;
+    }
+  } else {
+    return defaultRoadSprite(state, index);
+  }
+  let offset = SHORE_EDGE_STEP * wrapSlot(code - 4) + SHORE_EDGE_BASE + level;
+  if (adjacent[wrapSlot(rot + code + 1)]) offset++;
+  else if (adjacent[wrapSlot(rot + code + 2)]) offset++;
+  return [FLOODPLAIN_EDGE_GROUP, offset];
+}
+
+/**
+ * The default road rule of the water shore (native defaultRoad): the riverbank sprite, refined by the canal
+ * neighbours (the canal side of the water) when the view and the neighbours give a canal rule.
+ * @param {{grids: object, orientation: number, selection: object, adjacent: Uint8Array}} state the shore pass state
+ * @param {number} index grid index of the water tile
+ * @returns {[number, number]} the sprite group and offset
+ */
+function defaultRoadSprite(state, index) {
+  const { grids, orientation, selection, adjacent } = state;
+  const bank = [RIVERBANK_GROUP, selection.frame + selection.orientationOffset];
+  for (let i = 0; i < NEIGHBOUR_DELTAS.length; i++) {
+    const flags = grids.terrain[index + NEIGHBOUR_DELTAS[i]];
+    adjacent[i] = (flags & TERRAIN_CANAL) !== 0 && (flags & TERRAIN_WATER) === 0 ? 1 : 0;
+  }
+  adjacent[7] = 0;
+  adjacent[5] = 0;
+  adjacent[3] = 0;
+  adjacent[1] = 0;
+  if (countAdjacentFlags(adjacent) === 0) return bank;
+  const variant = selection.orientationOffset;
+  const rot = orientation;
+  let code = -1;
+  if (SHORE_BANK_OFFSETS.includes(variant)) {
+    const slot = variant === SHORE_BANK_FIRST ? rot - 4 : variant === SHORE_BANK_SECOND ? rot - 2 : variant === SHORE_BANK_THIRD ? rot : rot + 2;
+    if (!adjacent[wrapSlot(slot)]) return bank;
+    code = variant === SHORE_BANK_FIRST ? 3 : variant === SHORE_BANK_SECOND ? 0 : variant === SHORE_BANK_THIRD ? 1 : 2;
+  } else {
+    const other = adjacent[wrapSlot(rot - 2)];
+    if (other && adjacent[wrapSlot(rot - 4)]) code = 7;
+    else if (other && adjacent[wrapSlot(rot)]) code = 4;
+    else if (adjacent[wrapSlot(rot + 2)]) {
+      if (adjacent[wrapSlot(rot)]) code = 5;
+      else if (adjacent[wrapSlot(rot - 4)]) code = 6;
+    }
+    if (variant === SHORE_EDGE_FIRST) {
+      if (adjacent[wrapSlot(rot - 4)]) code = 11;
+      else if (other) code = 8;
+    } else if (variant === SHORE_EDGE_SECOND) {
+      if (other) code = 13;
+      else if (adjacent[wrapSlot(rot)]) code = 10;
+    } else if (variant === SHORE_EDGE_THIRD) {
+      if (adjacent[wrapSlot(rot + 2)]) code = 12;
+      else if (adjacent[wrapSlot(rot)]) code = 15;
+    } else if (variant === SHORE_EDGE_FOURTH) {
+      if (adjacent[wrapSlot(rot + 2)]) code = 9;
+      else if (adjacent[wrapSlot(rot - 4)]) code = 14;
+    }
+    if (code < 0) return bank;
+  }
+  return [RIVERBANK_CANAL_GROUP, code];
+}
+
+/**
+ * Picks the sprite of one water tile, the native MapSetWaterImage for a tile without the blood and sweep variants.
+ * A floodplain water tile takes the riverbank rule for the bank orientations; other water takes the shore edge rule,
+ * then the fallback: a deep-water tile takes the deep-water edge table and its deep-water group, and a shallow tile
+ * takes the water group when the match gives an orientation offset, and the riverbank group otherwise.
+ * @param {{grids: object, context: object | null, orientation: number, selection: object, adjacent: Uint8Array, floodTiles: Map<number, {isFloodplain: boolean}>}} state the shore pass state
+ * @param {number} index grid index of the water tile
+ * @returns {void}
+ */
+function setShoreImage(state, index) {
+  const { grids, context, orientation, selection, adjacent } = state;
+  const terrain = grids.terrain;
+  adjacentTerrainAny(adjacent, terrain, index, TERRAIN_WATER);
+  invertAdjacentFlags(adjacent);
+  matchRecords(adjacent, orientation, WATER_MATCH, grids.random[index], false, selection);
+  let sprite = null;
+  if ((terrain[index] & TERRAIN_FLOODPLAIN) !== 0 && selection.orientationOffset >= SHORE_BANK_OFFSETS[0]) {
+    sprite = [RIVERBANK_GROUP, selection.frame + selection.orientationOffset];
+  } else if ((terrain[index] & TERRAIN_FLOODPLAIN) === 0) {
+    sprite = shoreEdgeSprite(state, index);
+  }
+  if (sprite === null) sprite = shoreFallbackSprite(state, index);
+  grids.images[index] = spriteImage(context, sprite);
+  grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
+  grids.edges[index] |= DRAW_TILE_FLAG;
+}
+
+/**
+ * The fallback of the water shore (native fallback label): the deep-water edge table for a deep tile, and the water
+ * or riverbank group for a shallow one. The deep-water sweep group is not ported.
+ * @param {{grids: object, orientation: number, selection: object, adjacent: Uint8Array}} state the shore pass state
+ * @param {number} index grid index of the water tile
+ * @returns {[number, number]} the sprite group and offset
+ */
+function shoreFallbackSprite(state, index) {
+  const { grids, orientation, selection, adjacent } = state;
+  if ((grids.terrain[index] & TERRAIN_DEEP_WATER) !== 0) {
+    resetMatchRecords(DEEP_EDGE_MATCH);
+    adjacentTerrainAny(adjacent, grids.terrain, index, TERRAIN_DEEP_WATER);
+    invertAdjacentFlags(adjacent);
+    matchRecords(adjacent, orientation, DEEP_EDGE_MATCH, grids.random[index], true, selection);
+    return [DEEP_WATER_GROUP, selection.frame * DEEP_WATER_FRAME_STRIDE + selection.orientationOffset];
+  }
+  const group = selection.orientationOffset ? WATER_GROUP : RIVERBANK_GROUP;
+  return [group, selection.frame + selection.orientationOffset];
+}
+
+/**
+ * Rewrites the water shore images, the native MapRefreshWater. Each water tile without a building is recomputed for
+ * itself and for each water tile of its 3x3 block, in native order (MapSetWaterImage), so that the last computation
+ * wins as in the native pass. The inactive flood tiles of the flood lists decide the bank edges.
+ * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, random: Uint8Array}} grids the city grids
+ * @param {object | null} context game context with imageTags and runtimeImages; without it the images are 0
+ * @param {number} [orientation] the surface orientation, a value from 0 to 7
+ * @param {Array<{tiles: Array<{gridOffset: number, isFloodplain: boolean}>}> | undefined} [lists] the flood lists (state.flood.lists)
+ * @returns {void}
+ */
+export function refreshWaterShoreImages(grids, context = null, orientation = 0, lists = undefined) {
+  const state = {
+    grids, context, orientation, selection: createSelection(),
+    adjacent: new Uint8Array(NEIGHBOUR_DELTAS.length), floodTiles: floodTileByIndex(lists),
+  };
+  const terrain = grids.terrain;
+  for (let y = 0; y < MAP_SIDE; y++) {
+    for (let x = 0; x < MAP_SIDE; x++) {
+      const flags = terrain[gridIndex(x, y)];
+      if (!isShoreTile(flags)) continue;
+      forEachAround(x, y, (index) => {
+        if (isShoreTile(terrain[index])) setShoreImage(state, index);
+      });
+    }
+  }
+}
+
+/**
+ * Tests whether a tile takes a water shore image: water without a building or a canal. Canal tiles keep the images of
+ * the canal pass (canalRouting.js refreshCanalImage), which the rotation does not rerun.
+ * @param {number} flags the terrain flags of the tile
+ * @returns {boolean} true when the water shore pass owns the tile
+ */
+function isShoreTile(flags) {
+  return (flags & TERRAIN_WATER) !== 0 && (flags & (TERRAIN_BUILDING | TERRAIN_CANAL)) === 0;
 }

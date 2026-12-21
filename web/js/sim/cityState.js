@@ -330,6 +330,8 @@ export const BuildingField = Object.freeze({
   houseLinen: { offset: 104, type: ValueType.I16 },
   houseJewelry: { offset: 106, type: ValueType.I16 },
   waterAccessState: { offset: 53, type: ValueType.U8 },
+  /* Water lifts: the facing of the intake axis (native orientation union member at the reserved block, waterLifts.js). */
+  orientation: { offset: 68, type: ValueType.U8 },
   /* Patrol cycle of a temple: the facing of its next priest patrol target (WalkerPatrolSetTarget). */
   walkerRoamDirection: { offset: 52, type: ValueType.U8 },
   hasWellAccess: { offset: 63, type: ValueType.U8 },

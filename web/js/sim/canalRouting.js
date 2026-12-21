@@ -364,8 +364,9 @@ export function canalImageAt(grids, state, context, index, alternate) {
 
 /**
  * Re-images a canal tile by its neighbours (native MapRefreshChannelRegion): a canal tile without water or a building
- * takes the image of canalImageAt. The wet or dry variant is kept from the current image: an image at or above the dry
- * shift of the group, or outside the group, is dry. Not ported: the canal water byte, which only the animation reads.
+ * takes the image of canalImageAt. The wet or dry variant follows the canal water byte (grids.canalWater): a non-zero byte
+ * gives the full image, zero the empty image. Without the byte, the variant is kept from the current image: an image at
+ * or above the dry shift of the group, or outside the group, is dry.
  * @param {Object} grids grid object with terrain, images, edges, buildingIds, imageBases and orientation
  * @param {Object | null} state city state with the building records
  * @param {{heights?: Uint8Array | number[]} | null} context image context with the tile heights
@@ -377,8 +378,14 @@ export function refreshCanalImage(grids, state, context, index) {
   if ((flags & TERRAIN_CANAL) === 0 || (flags & (TERRAIN_WATER | TERRAIN_BUILDING)) !== 0) return false;
   const base = grids.imageBases?.canal;
   if (!Number.isFinite(base)) return false;
-  const difference = grids.images[index] - base;
-  const alternate = difference < 0 || difference >= CANAL_DRY_SHIFT ? CANAL_DRY_SHIFT : 0;
+  let alternate;
+  if (grids.canalWater) {
+    // The canal water byte says whether the canal holds water: full images when set, empty images otherwise.
+    alternate = grids.canalWater[index] !== 0 ? 0 : CANAL_DRY_SHIFT;
+  } else {
+    const difference = grids.images[index] - base;
+    alternate = difference < 0 || difference >= CANAL_DRY_SHIFT ? CANAL_DRY_SHIFT : 0;
+  }
   const image = canalImageAt(grids, state, context, index, alternate);
   if (image === null) return false;
   grids.images[index] = image;
