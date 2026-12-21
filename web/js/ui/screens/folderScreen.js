@@ -92,6 +92,7 @@ export const folderScreen = {
     const pickerBlocked = "Chrome does not allow selecting this folder (for example it is inside Program Files). "
       + "Choose it with the upload button or drop it here instead; the game files stay read-only and saves are kept in this browser.";
     if (isFolderAccessSupported()) {
+      showFallback("If the folder picker refuses your folder (for example inside Program Files), choose it with the upload button or drop it anywhere on this page; the game files stay read-only and saves are kept in this browser.");
       const remembered = await getRememberedFolderHandle();
       reuseButton.hidden = !remembered;
       if (remembered) reuseButton.textContent = `Use folder “${remembered.name}”`;
@@ -110,12 +111,12 @@ export const folderScreen = {
 
     root.querySelector('[data-action="upload-folder"]').onclick = () => folderInput.click();
     folderInput.onchange = () => tryOpen(async () => openFallback(await openFromFileList(folderInput.files)));
-    dropZone.ondragover = (event) => {
+    root.ondragover = (event) => {
       event.preventDefault();
       dropZone.classList.add("over");
     };
-    dropZone.ondragleave = () => dropZone.classList.remove("over");
-    dropZone.ondrop = (event) => {
+    root.ondragleave = () => dropZone.classList.remove("over");
+    root.ondrop = (event) => {
       event.preventDefault();
       dropZone.classList.remove("over");
       // The item list is only valid during the event, so the entries are read synchronously first.

@@ -6,8 +6,9 @@
  * it shifts the image by the figure's pixel progress across its tile, the height of the figure, and the image's
  * sprite offset, then draws it at the tile's diamond.
  *
- * Carts, spear shadows and ship sails are drawn with their figure (native CityDrawWalker switch). Not ported yet: the
- * standard bearer and map flag icons, pyramid walkers, and the depth order with the high walkers of the native city pass. The layer is drawn after the buildings.
+ * Carts, spear shadows, ship sails, the standard bearer's pole, health bar and legion icon and the map flag with its number
+ * are drawn with their figure (native CityDrawWalker switch). Not ported yet: pyramid walkers, and the depth order with the
+ * high walkers of the native city pass. The layer is drawn after the buildings.
  *
  * Walker fields read here, by their native names: type, state, direction, previousDirection, imageId, x, y,
  * progressOnTile, isOnRoad, currentHeight, useCrossCountry, crossCountryX, crossCountryY, missileDamage.
@@ -19,6 +20,7 @@ import { SG3_LAYER } from "../assets/sg3.js";
 import { walkerImage } from "../sim/walkerImages.js";
 import { groupRuntimeId } from "../sim/buildingImages.js";
 import { ensureTileChain } from "../sim/tileChain.js";
+import { drawFlagNumber } from "./flagNumber.js";
 
 
 /** Columns of the map grid (index = row * GRID_SIZE + column). */
@@ -220,8 +222,8 @@ export function walkerSprite(renderer, imageId) {
         bitmap.close?.();
         return;
       }
-      const { offsetX, offsetY } = sg3.images[location.imageIndex].animation;
-      record.sprite = { bitmap, offsetX, offsetY };
+      const { animation, width, height } = sg3.images[location.imageIndex];
+      record.sprite = { bitmap, offsetX: animation.offsetX, offsetY: animation.offsetY, width, height };
       record.state = SpriteState.ready;
       renderer.onImageReady?.();
     },
@@ -254,7 +256,7 @@ export function walkerRuntimeImageId(renderer, walker, baseCache, orientation) {
 /** Walker type ids of the cart draw cases (WalkerTypeIds.h). */
 const CartType = Object.freeze({
   immigrant: 1, emigrant: 2, deliveryMan: 4, warehouseman: 9, charioteer: 13, docker: 38, enemyChariot: 45, egyptianChariot: 56,
-  nativeTrader: 58, javelin: 60, spear: 71, hunterSpear: 74, transport: 77, warship: 78, frog: 106,
+  nativeTrader: 58, javelin: 60, standardBearer: 14, mapFlag: 36, spear: 71, hunterSpear: 74, transport: 77, warship: 78, frog: 106,
 });
 /** Pixels a cart sits above the figure base (native CartRaiseY), a spear shadow below it (MissileShadowY) and a sail above (SailRaiseY). */
 const CART_RAISE_Y = 10;
@@ -262,6 +264,30 @@ const MISSILE_SHADOW_Y = 10;
 const SAIL_RAISE_Y = 24;
 /** Image facing of the bottom-right direction, which draws the figure before its cart (WalkerDirectionBottomRight). */
 const FACING_BOTTOM_RIGHT = 3;
+/** Image groups of the legion icons (ImageGroupLegionStandard) and the standard bearer's health bars (ImageGroupLegionHealth). */
+const LEGION_STANDARD_GROUP = 396;
+const LEGION_HEALTH_GROUP = 493;
+/** Pixel offset of a map flag's number from the flag's draw position, and the health bar divisor and base (native WalkerDraw.c). */
+const FLAG_NUMBER_X = 9;
+const FLAG_NUMBER_Y = 14;
+const HEALTH_STRENGTH_ROUND = 3;
+const HEALTH_STRENGTH_STEP = 5;
+const HEALTH_BAR_BASE = 20;
+
+/**
+ * Number shown on a map flag from the flag's resource id (native FlagNumber): the flags are numbered per group of ids.
+ * @param {number} id walker resourceId of the flag
+ * @returns {number} number to draw, 0 for none
+ */
+export function flagNumber(id) {
+  if (id >= 4 && id <= 12) return id - 3;
+  if (id >= 14 && id <= 21) return id - 13;
+  if (id >= 22 && id <= 25) return id - 21;
+  if (id >= 26 && id <= 29) return id - 25;
+  if (id >= 30 && id <= 32) return id - 29;
+  if (id >= 50 && id <= 65) return id - 49;
+  return 0;
+}
 
 /**
  * Runtime image id of the cart or shadow a walker draws with: the picture of its load (group and offset set by the cart
@@ -281,14 +307,27 @@ function cartRuntimeImageId(renderer, walker, baseCache) {
 }
 
 /**
+ * Runtime image id of the first image of an image group, cached per draw pass.
+ * @param {Object} renderer the city renderer
+ * @param {number} group image group number
+ * @param {Map<number, number|null>} baseCache group base per group number
+ * @returns {number|null} first runtime image id, or null when the group is not loaded
+ */
+function legionGroupBase(renderer, group, baseCache) {
+  if (!baseCache.has(group)) baseCache.set(group, groupRuntimeId({ imageTags: renderer.imageTags, runtimeImages: renderer.runtimeImages }, group));
+  return baseCache.get(group);
+}
+
+/**
  * Draws one walker figure at its tile when its image is decoded.
  * @param {CanvasRenderingContext2D} ctx canvas context of the city renderer
  * @param {Object} renderer the city renderer
+ * @param {{formations: Array<Object>}} state city state (the standard bearer reads its formation)
  * @param {Object} walker walker record
  * @param {Map<number, number|null>} baseCache group base per group number, shared by one draw pass
  * @returns {void}
  */
-function drawFigure(ctx, renderer, walker, baseCache) {
+function drawFigure(ctx, renderer, state, walker, baseCache) {
   const imageId = walkerRuntimeImageId(renderer, walker, baseCache, renderer.orientation);
   if (imageId <= 0) return;
   const sprite = walkerSprite(renderer, imageId);
@@ -305,7 +344,8 @@ function drawFigure(ctx, renderer, walker, baseCache) {
     ctx.drawImage(sprite.bitmap, Math.round(left), Math.round(top));
     return;
   }
-  const figure = () => ctx.drawImage(sprite.bitmap, Math.round(left), Math.round(top));
+  const figure = (lift = 0) => ctx.drawImage(sprite.bitmap, Math.round(left), Math.round(top + lift));
+  const drawAt = (picture, x, y) => ctx.drawImage(picture.bitmap, Math.round(x), Math.round(y));
   const drawCart = (x, y) => ctx.drawImage(cart.bitmap, Math.round(x), Math.round(y));
   // Native cartX and cartY: the figure base without its own sprite offset, the cart's sprite offset and the raise.
   const cartX = centre.sx + offset.x - FIGURE_PIXEL_X - cart.offsetX;
@@ -313,6 +353,34 @@ function drawFigure(ctx, renderer, walker, baseCache) {
   const offsetX = walker.cartOffsetX ?? 0;
   const offsetY = walker.cartOffsetY ?? 0;
   switch (walker.type) {
+    case CartType.standardBearer: {
+      const formation = state.formations?.[walker.formationIndex];
+      if (!formation || formation.requestEventId >= 0) return;
+      const standardBase = legionGroupBase(renderer, LEGION_STANDARD_GROUP, baseCache);
+      const icon = standardBase === null ? null : walkerSprite(renderer, standardBase + formation.legionId);
+      if (formation.shipWalkerId) {
+        if (icon) drawAt(icon, left, top - cart.height);
+        return;
+      }
+      figure();
+      const healthBase = legionGroupBase(renderer, LEGION_HEALTH_GROUP, baseCache);
+      const health = healthBase === null ? null
+        : walkerSprite(renderer, healthBase - Math.trunc((formation.strength + HEALTH_STRENGTH_ROUND) / HEALTH_STRENGTH_STEP) + HEALTH_BAR_BASE);
+      if (health) drawAt(health, left, top);
+      drawAt(cart, left, top - cart.height);
+      if (icon) drawAt(icon, left, top - icon.height - cart.height);
+      return;
+    }
+    case CartType.mapFlag:
+      if (walker.x < 0 || walker.y < 0) return;
+      {
+        const lift = walker.animationFrame & 1 ? -1 : 0;
+        figure(lift);
+        drawAt(cart, left, top + lift - cart.height);
+        const number = flagNumber(walker.resourceId);
+        if (number) drawFlagNumber(ctx, renderer, number, left + FLAG_NUMBER_X, top + lift + FLAG_NUMBER_Y);
+      }
+      return;
     case CartType.deliveryMan:
     case CartType.docker:
     case CartType.warehouseman: {
@@ -369,7 +437,7 @@ export function drawTileWalkers(ctx, renderer, state, tile, baseCache, drawn) {
     const walker = state.walkers[id];
     if (!walker) return;
     if (walker.state === WalkerState.Alive && !walker.isGhost && (walker.monumentWalkMode ?? 0) === 0 && walker.gridOffset === tile) {
-      drawFigure(ctx, renderer, walker, baseCache);
+      drawFigure(ctx, renderer, state, walker, baseCache);
       drawn.add(walker);
     }
     id = walker.nextWalkerIdOnSameTile ?? 0;
@@ -392,6 +460,6 @@ export function drawWalkers(ctx, renderer, state, drawn = new Set()) {
     if (walker.state !== WalkerState.Alive || drawn.has(walker)) continue;
     /* Native CityObjectLayers draws a ghost with a height timer (a wall sentry) on the high layer. */
     if (walker.isGhost && !(walker.heightAdjustedTicks > 0)) continue;
-    drawFigure(ctx, renderer, walker, baseCache);
+    drawFigure(ctx, renderer, state, walker, baseCache);
   }
 }

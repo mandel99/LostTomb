@@ -82,21 +82,22 @@ export async function copyGameToStorage(source, onProgress, storage = navigator.
   return total;
 }
 
-/** Lists the files (path relative to the overlay) the overlay holds under `Save`. */
+/** Lists the files below `Save` of the overlay and of the stored game copy (overlay wins on equal paths). */
 export async function listOverlaySaves(storage = navigator.storage) {
-  const overlay = await storageDirectory(OVERLAY_NAME, false, storage);
-  if (!overlay) return [];
-  const save = await overlay.getDirectoryHandle("Save", { create: false }).catch(() => null);
-  const files = [];
+  const found = new Map();
   /** Collects files recursively below `dir`. */
   const walk = async (dir, prefix) => {
     for await (const [name, child] of dir.entries()) {
       if (child.kind === "directory") await walk(child, `${prefix}${name}/`);
-      else files.push({ path: `${prefix}${name}`, handle: child });
+      else found.set(`${prefix}${name}`.toLowerCase(), { path: `${prefix}${name}`, handle: child });
     }
   };
-  if (save) await walk(save, "Save/");
-  return files;
+  for (const name of [GAME_NAME, OVERLAY_NAME]) {
+    const top = await storageDirectory(name, false, storage);
+    const save = top && (await top.getDirectoryHandle("Save", { create: false }).catch(() => null));
+    if (save) await walk(save, "Save/");
+  }
+  return [...found.values()];
 }
 
 /**
@@ -106,7 +107,8 @@ export async function listOverlaySaves(storage = navigator.storage) {
 export async function importOverlayFile(file, separator = "~", storage = navigator.storage) {
   const parts = file.name.split(separator).filter(Boolean);
   if (parts[0]?.toLowerCase() !== "save") parts.unshift("Save");
-  let dir = await storageDirectory(OVERLAY_NAME, true, storage);
+  // With a stored game copy the game reads its saves from the copy, otherwise from the overlay.
+  let dir = (await storageDirectory(GAME_NAME, false, storage)) ?? (await storageDirectory(OVERLAY_NAME, true, storage));
   for (const folder of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(folder, { create: true });
   const out = await (await dir.getFileHandle(parts.at(-1), { create: true })).createWritable();
   await out.write(await file.arrayBuffer());
