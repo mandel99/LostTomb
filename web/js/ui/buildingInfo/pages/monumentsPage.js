@@ -4,7 +4,7 @@
  */
 import { BuildingType } from "../../../sim/buildMenu.js";
 import {
-  BLOCK, WIDTH_BLOCKS, frameTitle, hasRoad, noRoadNode, workersNodes, multiline, gameText,
+  BLOCK, WIDTH_BLOCKS, frameTitle, hasRoad, noRoadNode, workersNodes, multiline, gameText, text,
 } from "../buildingInfoPage.js";
 import { INDUSTRY_SPECS, renderIndustry } from "./industryPage.js";
 import { renderService } from "./servicePage.js";
@@ -12,7 +12,7 @@ import { fortPage } from "./fortPage.js";
 import { isWharfType, wharfPage } from "./wharfPage.js";
 import { pyramidBuildProgressReport } from "../../../sim/pyramidProgress.js";
 import { ResourceId, BuildingType as Type } from "../../../sim/buildMenu.js";
-import { BuildingState } from "../../../sim/cityState.js";
+import { BuildingState, WalkerState } from "../../../sim/cityState.js";
 import { yardStockOf } from "../../../sim/storage.js";
 import { mausoleumProgress } from "../../../sim/mausoleumProgress.js";
 import { mausoleumWorkerCounts } from "../../../sim/mausoleumWorkers.js";
@@ -20,6 +20,10 @@ import { FloodState } from "../../../sim/flood.js";
 import { expandMonumentText, monumentTokenValues } from "../monumentTokens.js";
 import { GameFont, splitWords } from "../../gameFont.js";
 import { seededMonumentPage } from "./seededMonumentPage.js";
+import { SeededWalkerType } from "../../../sim/seededMonumentWork.js";
+import { obeliskBindings, obeliskPartNumber } from "../../../sim/obeliskWork.js";
+import { SPHINX_WORK_SPOT_COUNT as SPHINX_SPOTS } from "../../../sim/sphinxWork.js";
+import { penLine } from "../../advisors/advisorPage.js";
 
 /** Text entries of the monument text (Described, Text and the tower states). */
 const DESCRIPTION_ENTRY = 1;
@@ -453,7 +457,7 @@ export function pyramidPageLines(state, buildingId, hasRoadAccess) {
  * @param {object} view window view (state, buildingId, heightBlocks, building)
  * @returns {object[]} nodes
  */
-function pyramidPage(context, view) {
+async function pyramidPage(context, view) {
   const { help, lines, report, rule } = pyramidPageLines(view.state, view.buildingId, hasRoad(view.building));
   view.helpId = help;
   // Native InfoMonumentsDrawPyramid sets the text resources to the style's main and casing materials for the tokens.
@@ -465,9 +469,196 @@ function pyramidPage(context, view) {
   const nodes = frameTitle(context, view.heightBlocks, PYRAMID_TEXT_GROUP, PYRAMID_FOREMAN_ENTRY);
   for (const line of lines) {
     const parts = line.entries.map((entry) => expandMonumentText(context, entry, values));
-    if (line.percent !== null) parts.push(" ", line.percent, "%");
-    nodes.push(multiline(32, line.y, width, parts));
+    if (line.percent !== null) nodes.push(...await workLine(context, parts.join(""), line.percent, line.y));
+    else nodes.push(multiline(32, line.y, width, parts));
   }
+  return nodes;
+}
+
+/** Group 178 entries of the sphinx and obelisk pages (native MonumentText values). */
+const WORK_TEXT = Object.freeze({
+  complete: 0, noStonemasons: 14, noCarpenters: 16, stonemasonsNotComing: 18, carpentersNotComing: 20,
+  obeliskCarpentersFinishing: 42, obeliskCarving: 43, obeliskComplete: 44, sphinxRoughShape: 45,
+  sphinxFineCarving: 46, sphinxFinishing: 47, sphinxComplete: 48, carpentryIs: 49, masonWorkIs: 50, blocked: 149,
+});
+/** Help pages of the sphinx and the obelisks. */
+const SPHINX_HELP = 362;
+const OBELISK_HELP = 372;
+/** Map row stride of the native road-access index (x + 228 * y). */
+const MAP_STRIDE = 228;
+/** Native MonumentRequirementsY: top of the sphinx work lines below the status text. */
+const REQUIREMENTS_Y = 80;
+/** Sphinx stages of the page (native SphinxStageFineCarving 7, SphinxStageFinishing 13, SphinxStageComplete 16). */
+const SPHINX_STAGE = Object.freeze({ fineCarving: 7, finishing: 13, complete: 16 });
+/** Obelisk progress at which it is finished (the unsigned progress byte). */
+const OBELISK_COMPLETE = 100;
+
+/**
+ * A work line (native MonumentDrawWorkLine and the percent lines): the label, then at the pen the percent number with a
+ * blank prefix glyph and the percent suffix, then the "complete. " label.
+ * @param {object} context game context
+ * @param {string} label the label text
+ * @param {number} percent the percent
+ * @param {number} y native text y
+ * @returns {Promise<HTMLElement[]>} the nodes
+ */
+async function workLine(context, label, percent, y) {
+  return penLine(context, MAUSOLEUM.textX, y,
+    [{ text: label }, { percent }, { text: gameText(context, MAUSOLEUM.group, WORK_TEXT.complete) }], "Black");
+}
+
+/**
+ * Whether the staging road tile of a monument is blocked (native MonumentNoRoadToStagingArea): the citizen routing at
+ * the road access (read at x + 228 * y like the native) is negative, or the building has no entry distance.
+ * @param {Object} state city state with buildings and grids.citizenRouting
+ * @param {number} id building id of the window
+ * @returns {boolean} true when the workers cannot reach the staging area
+ */
+function noRoadToStagingArea(state, id) {
+  const record = state.buildings?.[id] ?? {};
+  const routing = state.grids?.citizenRouting;
+  const blocked = (routing?.[(record.roadAccessX ?? 0) + MAP_STRIDE * (record.roadAccessY ?? 0)] ?? 0) < 0;
+  return blocked || (record.distanceFromEntry ?? 0) === 0;
+}
+
+/**
+ * Whether an alive walker of a type heads to a building whose destination tile matches (native
+ * SphinxWalkerIsWorkingOnBorrowed and ObeliskWalkerIsWorkingOnBorrowed).
+ * @param {Object} state city state with walkers, buildings and grids.buildingIds
+ * @param {number} walkerType walker type
+ * @param {(destinationId: number) => boolean} matches test of the destination tile's building id
+ * @returns {boolean} true when such a walker exists
+ */
+function walkerHeadsTo(state, walkerType, matches) {
+  const ids = state.grids?.buildingIds;
+  for (const walker of state.walkers ?? []) {
+    if (!walker || walker.state !== WalkerState.Alive || walker.type !== walkerType) continue;
+    if (matches(ids?.[walker.destinationGridOffset] ?? 0)) return true;
+  }
+  return false;
+}
+
+/**
+ * Status text of the sphinx page (native MonumentSphinxText, and the completion line at stage 16).
+ * @param {Object} state city state
+ * @param {number} buildingId building id of the window
+ * @returns {number} the group 178 entry
+ */
+export function sphinxStatusEntry(state, buildingId) {
+  const bindings = state.monumentAnimation?.sphinx ?? [];
+  const stage = state.city?.sphinxStage ?? 0;
+  if (stage >= SPHINX_STAGE.complete) return WORK_TEXT.sphinxComplete;
+  const assigned = (type) => bindings.filter((b) => b.spot.walkerId !== 0 && b.aux === type).length;
+  const free = (type) => bindings.some((b) => b.spot.walkerId === 0 && b.tag === stage && b.aux === type && b.spot.workRemaining > 0);
+  const working = (type) => walkerHeadsTo(state, type, (id) => state.buildings?.[id]?.buildingType === BuildingType.Sphinx);
+  const { carpenter, stoneMason } = SeededWalkerType;
+  if (noRoadToStagingArea(state, buildingId)) return WORK_TEXT.blocked;
+  if (builtCount(state, BuildingType.StonemasonsGuild) === 0) return WORK_TEXT.noStonemasons;
+  if (builtCount(state, BuildingType.CarpentersGuild) === 0) return WORK_TEXT.noCarpenters;
+  if (assigned(stoneMason) === 0 && !working(stoneMason) && free(stoneMason)) return WORK_TEXT.stonemasonsNotComing;
+  if (assigned(carpenter) === 0 && !working(carpenter) && free(carpenter)) return WORK_TEXT.carpentersNotComing;
+  if (stage < SPHINX_STAGE.fineCarving) return WORK_TEXT.sphinxRoughShape;
+  return stage < SPHINX_STAGE.finishing ? WORK_TEXT.sphinxFineCarving : WORK_TEXT.sphinxFinishing;
+}
+
+/**
+ * Carpentry and mason percentages of the sphinx (native SphinxGetWorkPercentages): the share of each worker kind's
+ * spots whose stage is below the current one; every spot that is not a carpenter's counts as a mason's.
+ * The native table always holds 22 spots; a missing registry gives 0.
+ * @param {Object} state city state with city.sphinxStage and monumentAnimation.sphinx
+ * @returns {{carpentry: number, masonry: number}} the two percentages
+ */
+export function sphinxWorkPercents(state) {
+  const stage = state.city?.sphinxStage ?? 0;
+  const rows = (state.monumentAnimation?.sphinx ?? []).slice(0, SPHINX_SPOTS);
+  const share = (list) => (list.length === 0 ? 0 : Math.trunc((list.filter((b) => b.tag < stage).length * 100) / list.length));
+  const carpenter = SeededWalkerType.carpenter;
+  return { carpentry: share(rows.filter((b) => b.aux === carpenter)), masonry: share(rows.filter((b) => b.aux !== carpenter)) };
+}
+
+/**
+ * Sphinx page (native InfoMonumentsDrawSphinx): the stage or problem text, then the carpentry and mason percentages,
+ * or the completion line.
+ * @param {object} context game context
+ * @param {object} view window view
+ * @returns {Promise<object[]>} nodes
+ */
+async function sphinxPage(context, view) {
+  const state = view.state ?? {};
+  view.helpId = SPHINX_HELP;
+  const nodes = frameTitle(context, view.heightBlocks, MAUSOLEUM.group, MAUSOLEUM.title);
+  const entry = sphinxStatusEntry(state, view.buildingId);
+  if (entry === WORK_TEXT.sphinxComplete) {
+    nodes.push(text(MAUSOLEUM.textX, REQUIREMENTS_Y, gameText(context, MAUSOLEUM.group, entry)));
+    return nodes;
+  }
+  const width = WIDTH_BLOCKS * STATUS_WIDTH_PER_BLOCK;
+  const status = gameText(context, MAUSOLEUM.group, entry);
+  nodes.push(multiline(MAUSOLEUM.textX, MAUSOLEUM.textY, width, [status]));
+  let y = REQUIREMENTS_Y + await wrappedHeight(context, status, width);
+  const { carpentry, masonry } = sphinxWorkPercents(state);
+  const carpentryLabel = gameText(context, MAUSOLEUM.group, WORK_TEXT.carpentryIs);
+  nodes.push(...await workLine(context, carpentryLabel, carpentry, y));
+  y += await wrappedHeight(context, carpentryLabel, width);
+  nodes.push(...await workLine(context, gameText(context, MAUSOLEUM.group, WORK_TEXT.masonWorkIs), masonry, y));
+  return nodes;
+}
+
+/**
+ * Status of the obelisk page (native MonumentObeliskWaitingText, the completion test and the carving choice).
+ * @param {Object} state city state
+ * @param {number} id obelisk building id
+ * @returns {{entry: number, percentLine: boolean}} the group 178 entry and whether the percent line follows it
+ */
+export function obeliskStatus(state, id) {
+  const record = state.buildings[id];
+  const bindings = obeliskBindings(state, record);
+  const part = obeliskPartNumber(record);
+  const assigned = (type) => bindings.filter((b) => b.spot.walkerId !== 0 && b.aux === type).length;
+  const free = (type) => bindings.some((b) => b.spot.walkerId === 0 && b.tag === part && b.aux === type && b.spot.workRemaining > 0);
+  const working = (type) => walkerHeadsTo(state, type, (destination) => destination === id);
+  const { carpenter, stoneMason } = SeededWalkerType;
+  const carpenters = assigned(carpenter);
+  const stonemasons = assigned(stoneMason);
+  const carpenterWorking = working(carpenter);
+  const stonemasonWorking = working(stoneMason);
+  const plain = (entry) => ({ entry, percentLine: false });
+  if (builtCount(state, BuildingType.StonemasonsGuild) === 0) return plain(WORK_TEXT.noStonemasons);
+  if (builtCount(state, BuildingType.CarpentersGuild) === 0) return plain(WORK_TEXT.noCarpenters);
+  if (stonemasons === 0 && !stonemasonWorking && free(stoneMason)) return plain(WORK_TEXT.stonemasonsNotComing);
+  if (carpenters === 0 && !carpenterWorking && free(carpenter)) return plain(WORK_TEXT.carpentersNotComing);
+  if ((record.pyramidWorkPhase ?? 0) >= OBELISK_COMPLETE) return plain(WORK_TEXT.obeliskComplete);
+  const carpentersOnly = !(stonemasons !== 0 || stonemasonWorking) && (carpenters !== 0 || carpenterWorking);
+  return { entry: carpentersOnly ? WORK_TEXT.obeliskCarpentersFinishing : WORK_TEXT.obeliskCarving, percentLine: true };
+}
+
+/**
+ * Obelisk page (native InfoMonumentsDrawObelisk): a guild problem, the completion line, or the carving text with the
+ * percent line below it.
+ * @param {object} context game context
+ * @param {object} view window view
+ * @returns {Promise<object[]>} nodes
+ */
+async function obeliskPage(context, view) {
+  const state = view.state ?? {};
+  view.helpId = OBELISK_HELP;
+  const nodes = frameTitle(context, view.heightBlocks, MAUSOLEUM.group, MAUSOLEUM.title);
+  const id = view.buildingId;
+  const record = state.buildings?.[id];
+  if (!record) return nodes;
+  const { entry, percentLine } = obeliskStatus(state, id);
+  const status = gameText(context, MAUSOLEUM.group, entry);
+  const statusWidth = WIDTH_BLOCKS * STATUS_WIDTH_PER_BLOCK;
+  if (entry === WORK_TEXT.obeliskComplete) {
+    nodes.push(text(MAUSOLEUM.textX, MAUSOLEUM.textY, status));
+    return nodes;
+  }
+  nodes.push(multiline(MAUSOLEUM.textX, MAUSOLEUM.textY, statusWidth, [status]));
+  if (!percentLine) return nodes;
+  const y = MAUSOLEUM.textY + await wrappedHeight(context, status, statusWidth);
+  const values = monumentTokenValues(context, state, { buildingId: id, buildingType: record.buildingType, resources: { first: 0, second: 0 } });
+  nodes.push(multiline(MAUSOLEUM.textX, y, WIDTH_BLOCKS * BLOCK - REQUIREMENT_MARGIN,
+    [expandMonumentText(context, MAUSOLEUM.percentComplete, values)]));
   return nodes;
 }
 
@@ -482,6 +673,8 @@ export async function monumentsPage(context, view) {
   if (INDUSTRY_SPECS.has(type)) return renderIndustry(context, view, INDUSTRY_SPECS.get(type));
   if (type === BuildingType.Pyramid) return pyramidPage(context, view);
   if (type === BuildingType.Mausoleum) return mausoleumPage(context, view);
+  if (type === BuildingType.Sphinx) return sphinxPage(context, view);
+  if (type === BuildingType.SmallObelisk || type === BuildingType.LargeObelisk) return obeliskPage(context, view);
   if (type === BuildingType.AbuSimbel || type === BuildingType.Caesareum) return seededMonumentPage(context, view);
   if (isWharfType(type)) return wharfPage(context, view);
   if (type === BuildingType.BullfightSchool) return renderService(context, view, { help: 0, group: 78 });

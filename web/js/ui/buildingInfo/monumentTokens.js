@@ -141,6 +141,9 @@ export function monumentTokenValues(context, state, cells) {
     if (type === Type.pyramid) value = p.percent;
     else if (type === Type.mausoleum) value = cells.mausoleum?.percent ?? 0;
     else if (type === Type.caesareum) value = cells.caesareum?.percent ?? 0;
+    else if (type === Type.smallObelisk || type === Type.largeObelisk) {
+      value = state.buildings?.[cells.buildingId]?.pyramidWorkPhase ?? 0; // the obelisk progress of the window building
+    } else if (type === Type.sphinx) value = Math.trunc(((state.city?.sphinxStage ?? 0) * COMPLETE) / SPHINX_STAGES);
     else if (type === Type.abuSimbel) value = cells.abuSimbelPercent ?? 0;
     else return null;
     value = Math.min(Math.max(value, 0), COMPLETE);
