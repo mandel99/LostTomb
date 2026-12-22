@@ -895,6 +895,11 @@ export function placeBuilding(grids, state, type, x, y, models) {
   if (type === BuildingType.WaterLift && state) {
     grids.waterLiftBases ??= waterLiftImageBases(state.lifecycleContext ?? null);
     updateWaterLiftImage(grids, state, id);
+    // Native WaterLiftTool commit: the canal water byte of the lift's tile is cleared and the channel images of the whole
+    // map are refreshed (MapRefreshChannelRegion).
+    const lift = state.buildings[id];
+    if (grids.canalWater && lift) grids.canalWater[(state.mapOrigin ?? 0) + lift.y * MAP_SIDE + lift.x] = 0;
+    refreshChannelRegion(state, 0, 0, (state.mapWidth ?? MAP_SIDE) - 1, (state.mapHeight ?? MAP_SIDE) - 1, grids);
   }
   if (type === BuildingType.FerryLanding) linkFerryLanding(state, grids, id);
   registerMonumentSite(state, type, id, models);

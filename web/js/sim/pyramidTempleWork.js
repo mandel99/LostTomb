@@ -4,8 +4,8 @@
  * game/monuments/TempleWorkerLive.c (PyramidTempleWorkerLive), game/map/PyramidSurface.c (PyramidMapSegmentUpdate mode 3),
  * game/monuments/PyramidConstruction.c (PlaceComplexTemple, the speedup branch with no frontier left).
  *
- * Not ported (no web owner): the surface refreshes of the native (PyramidMapSegmentUpdate at the temple cell redraws the
- * segment in mode 3 only as a search; MapRefreshChannelRegion), the building-orientation draw anchor of
+ * After a piece is stamped the channel images of the whole map are refreshed (MapRefreshChannelRegion). Not ported (no web
+ * owner): the segment redraw of PyramidMapSegmentUpdate at the temple cell (mode 3, only a search), the building-orientation draw anchor of
  * MapPlaceSurfaceSquare (the corner is the bottom-left tile as in construction.js) and the water footprint stamp of the
  * valley temple (MapBuildingTilesAddWaterSize2): the valley temple is stamped as a plain 2x2 building.
  */
@@ -14,6 +14,7 @@ import { mapGridGeometry } from "./mapGeometry.js";
 import { allocateBuildingRecord } from "./buildingAllocator.js";
 import { buildCitizenRouting, buildNoncitizenRouting, refreshCitizenRouting } from "./routingGrids.js";
 import { buildingImage } from "./buildingImages.js";
+import { refreshChannelRegion } from "./imageRefresh.js";
 import { BuildingType } from "./buildMenu.js";
 import { pyramidHasComplexTemple, segmentMissingTile, SegmentPieceKind } from "./pyramidPlacement.js";
 import { PYRAMID_COMPLEX_TEMPLE_OFFSETS } from "./pyramidPlacementData.js";
@@ -133,9 +134,19 @@ export function pyramidTempleWork(state, buildingId, walker, next) {
   const id = allocateBuildingRecord(state, state.currentCity ?? 0, type, at.x, at.y, 0, 0, null, state.grids);
   if (id === 0) return;
   stampTemplePiece(state, id, gridX, gridY, type);
+  refreshAllChannels(state);
   const piece = state.buildings[id];
   refreshCitizenRouting(state, piece.x - piece.size, piece.y - piece.size, piece.x + piece.size, piece.y + piece.size, 1);
   walker.actionState = next;
+}
+
+/**
+ * Refreshes the channel images of the whole map (native MapRefreshChannelRegion over the map, after a temple piece).
+ * @param {Object} state city state with grids, mapWidth and mapHeight
+ * @returns {void}
+ */
+function refreshAllChannels(state) {
+  refreshChannelRegion(state, 0, 0, (state.mapWidth ?? MAP_SIDE) - 1, (state.mapHeight ?? MAP_SIDE) - 1);
 }
 
 /**
@@ -156,6 +167,7 @@ export function placeComplexTemple(state, root) {
   const id = allocateBuildingRecord(state, state.currentCity ?? 0, type, at.x, at.y, 0, 0, null, state.grids);
   if (id === 0) return;
   stampTemplePiece(state, id, gridX, gridY, type);
+  refreshAllChannels(state);
   buildCitizenRouting(state);
   buildNoncitizenRouting(state);
 }
