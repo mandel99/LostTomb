@@ -1,20 +1,25 @@
 /**
  * Service roamers that walk the roads around their home and serve the houses they pass: the teacher, the librarian,
- * the dentist, the physician, the herbalist, the embalmer and the missionary. Each update runs one tick of one walker;
+ * the dentist, the physician, the herbalist, the embalmer, the missionary, the water carrier and the priest. Each update runs one tick of one walker;
  * WALKER_UPDATES maps the walker type id to its update.
  *
  * Original owners: game/walker/ServiceRoamersLive.c (RoamerWithHomeWalker, ServiceRoamer and the Walker*ActionLive
  * entries of these types), game/walker/RecordQueries.c (WalkerUpdateServiceRoaming, the roam callback NobleRoam of the
- * serviceRoamer binding), game/walker/WalkerActionIds.h (ServiceRoamerActionRoaming, ServiceRoamerActionReturning).
+ * serviceRoamer binding), game/walker/RecordQueries.c (WalkerUpdateWaterCarrier), game/walker/PriestLive.c
+ * (WalkerPriestActionLive), game/walker/WalkerActionIds.h (ServiceRoamerActionRoaming, ServiceRoamerActionReturning,
+ * ServiceRoamerActionStarting).
  *
- * The walk image is chosen by the walker tick from the image groups of the type (walkers.js selectWalkerImage); the
- * house visits are serviceProvision.js, which the walker tick runs after the update.
+ * The walk image of the types with one group is chosen by the walker tick from the image groups of the type
+ * (walkers.js selectWalkerImage); the priest sets the walk and corpse group of its temple god. The house visits are
+ * serviceProvision.js, which the walker tick runs after the update.
  */
 import { BuildingState, WalkerState } from "../cityState.js";
 import { WalkerDirection, roamTick, removeHeldRoute } from "../walkers.js";
-import { moveWalker, findRoadWithin } from "./common.js";
+import { moveWalker, findRoadWithin, setImage } from "./common.js";
 import { meleeTick, corpseWaitTick } from "../military/combat.js";
 import { TerrainUsage } from "../routeSearch.js";
+import { buildingGroupIndex } from "../buildMenu.js";
+import { MIGRANT_CORPSE_OFFSETS } from "../walkerImages.js";
 
 /** Walker type ids of the service roamers (game/walker/WalkerTypeIds.h). */
 export const ServiceRoamerType = Object.freeze({
@@ -25,10 +30,17 @@ export const ServiceRoamerType = Object.freeze({
   herbalist: 33,
   embalmer: 34,
   missionary: 64,
+  waterCarrier: 87,
+  priest: 27,
 });
 
 /** Action states of a service roamer (WalkerActionIds.h). */
-export const ServiceRoamerAction = Object.freeze({ roaming: 1, returning: 2 });
+export const ServiceRoamerAction = Object.freeze({ roaming: 1, returning: 2, starting: 8 });
+
+/** Walk and corpse image groups of the priest per god index: Osiris, Ra, Ptah, Seth, Bast (PriestLive.c priestGroups). */
+const PRIEST_GROUPS = Object.freeze([[236, 237], [249, 250], [226, 227], [232, 233], [247, 248]]);
+/** Facings of a walker image (Directions). */
+const DIRECTIONS = 8;
 
 /** Native action states of a fighting and a dying walker (WalkerActionFighting, WalkerActionDying). */
 const FIGHTING = 5;
@@ -112,6 +124,36 @@ function roamerWithHome(roamLength) {
 }
 
 /**
+ * One tick of a priest (native WalkerPriestActionLive): the priest dies when its temple is gone, is blocked (the
+ * ruin timer word of the record, TempleBlockedOffset) or lists another walker; its first tick only starts the roam.
+ * The walk and corpse images come from the god of the temple (Osiris for any other building).
+ * @param {Object} state city state with buildings, grids, orientation and figureSpeeds
+ * @param {Object} walker priest walker record
+ * @returns {void}
+ */
+function updatePriest(state, walker) {
+  walker.terrainUsage = TerrainUsage.roads;
+  walker.useCrossCountry = 0;
+  walker.maxRoamLength = LONG_ROAM;
+  const temple = state.buildings[walker.buildingId];
+  if (!temple || temple.state !== BuildingState.InUse || (temple.ruinTimer ?? 0) !== 0 || temple.walkerId !== walker.id) {
+    walker.state = WalkerState.Dead;
+    return;
+  }
+  walker.animationFrame = (walker.animationFrame + 1) & 255;
+  if (walker.animationFrame >= ANIMATION_FRAMES) walker.animationFrame = 0;
+  if (walker.actionState === ServiceRoamerAction.starting) walker.actionState = ServiceRoamerAction.roaming;
+  else updateServiceRoaming(state, walker);
+  let direction = ((walker.direction << 24) >> 24) - (state.orientation ?? 0);
+  if (direction < 0) direction += DIRECTIONS;
+  let god = buildingGroupIndex(temple);
+  if (god < 0 || god > PRIEST_GROUPS.length - 1) god = 0;
+  const [walk, corpse] = PRIEST_GROUPS[god];
+  if (walker.actionState === DYING) setImage(walker, corpse, MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2)]);
+  else setImage(walker, walk, walker.animationFrame * DIRECTIONS + direction);
+}
+
+/**
  * Update function per service roamer type id; the walker tick uses it instead of the generic roam step.
  * @type {Readonly<Record<number, (state: Object, walker: Object) => void>>}
  */
@@ -123,4 +165,6 @@ export const WALKER_UPDATES = Object.freeze({
   [ServiceRoamerType.herbalist]: roamerWithHome(LONG_ROAM),
   [ServiceRoamerType.embalmer]: roamerWithHome(LONG_ROAM),
   [ServiceRoamerType.missionary]: roamerWithHome(SHORT_ROAM),
+  [ServiceRoamerType.waterCarrier]: roamerWithHome(LONG_ROAM),
+  [ServiceRoamerType.priest]: updatePriest,
 });

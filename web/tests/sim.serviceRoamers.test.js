@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { WALKER_UPDATES, ServiceRoamerType, ServiceRoamerAction } from "../js/sim/walkerTypes/serviceRoamers.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
+import { BuildingType } from "../js/sim/buildMenu.js";
 
 const SIDE = 228;
 
@@ -33,5 +34,19 @@ test("a missionary at its short roam length with no road near home is removed", 
     actionState: ServiceRoamerAction.roaming, roamLength: 191, animationFrame: 0, x: 10, y: 11, direction: 0 };
   WALKER_UPDATES[ServiceRoamerType.missionary](state, walker);
   assert.equal(walker.maxRoamLength, 192);
+  assert.equal(walker.state, WalkerState.Dead);
+});
+
+test("a priest of a Ra temple walks with the Ra priest images and a blocked temple removes it", () => {
+  const state = clinicCity();
+  state.buildings[1].buildingType = BuildingType.TempleRa;
+  const walker = { id: 1, type: ServiceRoamerType.priest, buildingId: 1, state: WalkerState.Alive,
+    actionState: ServiceRoamerAction.starting, roamLength: 0, animationFrame: 0, x: 10, y: 11, direction: 2 };
+  WALKER_UPDATES[ServiceRoamerType.priest](state, walker);
+  assert.equal(walker.actionState, ServiceRoamerAction.roaming);
+  assert.equal(walker.imageGroup, 249);
+  assert.equal(walker.imageOffset, 8 + 2);
+  state.buildings[1].ruinTimer = 5;
+  WALKER_UPDATES[ServiceRoamerType.priest](state, walker);
   assert.equal(walker.state, WalkerState.Dead);
 });
