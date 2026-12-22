@@ -199,6 +199,7 @@ uint32_t ScenarioEventReset(ScenarioEvent *event,
 _Static_assert(sizeof(ScenarioEvent) == 0x7c,
     "scenario event must keep the native 124-byte record layout");
 _Static_assert(offsetof(ScenarioEvent, flags) == 0x28 &&
+    offsetof(ScenarioEvent, monthsMargin) == 0x61 &&
     offsetof(ScenarioEvent, reason) == 0x6a,
     "scenario event fields must keep their native offsets");
 _Static_assert(offsetof(ScenarioEventObject, table.events) == 4 &&

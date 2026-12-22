@@ -10,6 +10,6 @@ int32_t RequestMonthsUntilDue(const ScenarioEvent *event,
     if (months < 1) {
         months = 12;
     }
-    months = remaining - ((const uint8_t *)event)[0x61] - months + 6;
+    months = remaining - event->monthsMargin - months + 6;
     return months < 1 ? 1 : months;
 }
