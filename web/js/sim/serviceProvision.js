@@ -11,6 +11,9 @@
  */
 import { houseMarketSupply } from "./bazaarStock.js";
 import { BuildingType } from "./buildMenu.js";
+import { followLink } from "./fire.js";
+import { plagueSpread } from "./disease.js";
+import { SERVICE_VISIT_CHANNEL_BY_TYPE, serviceVisitIncrement } from "./serviceDecay.js";
 
 /** Row stride of the tile grids (native 228-wide map grid). */
 const GRID_STRIDE = 228;
@@ -22,6 +25,8 @@ const ACCESS_STAMP = 96;
 const TAX_SERVICE_STAMP = 50;
 /** Upper clamp of the houses-covered count a service building keeps (WalkerDispatchServiceLive). */
 const HOUSES_COVERED_MAX = 300;
+/** Walker type of the scribe, which the native service dispatch returns at once for (WalkerTypeIds.h Scribe). */
+const SCRIBE_TYPE = 40;
 /** First and last temple building types, in the order of the five gods (BuildingTypeIds.h TempleOsiris..TempleComplexBast). */
 const TEMPLE_FIRST = 60;
 const TEMPLE_LAST = 69;
@@ -49,6 +54,9 @@ export const ServiceWalkerType = Object.freeze({
   zookeeper: 105,
   missionary: 64,
   constable: 88,
+  architect: 8,
+  fireman: 10,
+  plaguedCitizen: 98,
 });
 
 /** House access field stamped by each walker type (the house record field names, see cityState.js BuildingField). */
@@ -134,6 +142,9 @@ function houseStampOf(state, walker) {
   }
   // The labor seeker (HouseServiceLaborSeeker) writes no house field: its visit only counts the houses it covers.
   if (walker.type === ServiceWalkerType.laborSeeker) return () => {};
+  // Native HouseServiceWater: while the river of blood runs (the sweep countdown above 0) the water carrier serves no house
+  // and counts none.
+  if (walker.type === ServiceWalkerType.waterCarrier && (state.sweepCountdown ?? 0) > 0) return null;
   const field = ACCESS_FIELD_BY_WALKER.get(walker.type);
   if (!field) return null;
   return (house) => { house[field] = ACCESS_STAMP; };
@@ -317,6 +328,58 @@ function priestComplexEffects(state, walker) {
   }
 }
 
+/** Starting maximum of the risk scans (native *maximum = 1000 of the nearby service and wall scans). */
+const RISK_SCAN_START = 1000;
+/** Terrain flag of a wall tile (native TerrainFlagWall), whose damage value the architect lowers. */
+const TERRAIN_WALL = 16384;
+
+/**
+ * Lowers a building risk around a walker (native BuildingReduceNearbyServiceValue for the fire risk and
+ * MapReduceWallAndBuildingValues for the damage risk): every building within two tiles, by its first part, loses the
+ * reduction (not below 0), and the architect also lowers the damage value of the wall tiles (the heat grid). The scan
+ * keeps the highest value it met, starting from 1000.
+ * @param {Object} state city state with grids, buildings, mapWidth, mapHeight and mapOrigin
+ * @param {Object} walker walker with x and y
+ * @param {"fireRisk"|"damageRisk"} field building risk field
+ * @param {number} reduction risk reduction (the serviceReduction of the building model)
+ * @param {boolean} walls whether wall tiles lose their damage value too
+ * @returns {{count: number, maximum: number}} the inhabited houses in range and the highest value met
+ */
+function reduceNearbyRisk(state, walker, field, reduction, walls) {
+  const ids = state.grids.buildingIds;
+  const terrain = state.grids.terrain ?? [];
+  const wallValues = state.grids.heat;
+  const left = Math.max(0, walker.x - SERVICE_RADIUS);
+  const top = Math.max(0, walker.y - SERVICE_RADIUS);
+  const right = Math.min(state.mapWidth - 1, walker.x + SERVICE_RADIUS);
+  const bottom = Math.min(state.mapHeight - 1, walker.y + SERVICE_RADIUS);
+  const origin = state.mapOrigin ?? 0;
+  let count = 0;
+  let maximum = RISK_SCAN_START;
+  for (let row = top; row <= bottom; row += 1) {
+    for (let column = left; column <= right; column += 1) {
+      const tile = origin + row * GRID_STRIDE + column;
+      const id = ids[tile] ?? 0;
+      if (id > 0) {
+        const first = followLink(state.buildings, id);
+        const building = state.buildings[first];
+        if (!building) continue;
+        const value = building[field] ?? 0;
+        if (value > maximum) maximum = value;
+        const next = (value - reduction) << 16 >> 16;
+        building[field] = next < 0 ? 0 : next;
+        if (first > 0 && building.houseSize && building.housePopulation > 0) count += 1;
+      } else if (walls && wallValues && (terrain[tile] & TERRAIN_WALL) !== 0) {
+        const value = wallValues[tile];
+        if (value > maximum) maximum = value;
+        const next = (value - reduction) << 16 >> 16;
+        wallValues[tile] = next < 0 ? 0 : next;
+      }
+    }
+  }
+  return { count, maximum };
+}
+
 /**
  * The service effects of a walker beyond the house stamps (native WalkerDispatchServiceLive): the crime cut of constables
  * and magistrates, the risk cuts of physicians and herbalists, the missionary and the priest's temple complex effects.
@@ -352,24 +415,48 @@ function extraServiceEffects(state, walker) {
 }
 
 /**
- * One visit of a house-serving walker at its tile (native WalkerDispatchServiceLive): the houses around it get their
- * stamp, and the walker's home building counts the houses it covered (clamped to the native maximum).
- * @param {Object} state city state with grids.buildingIds, buildings, mapWidth and mapHeight
- * @param {Object} walker a living walker with type, x, y and buildingId
+ * One visit of a walker at the end of a tile (native WalkerDispatchServiceLive, the prepare step of the route and roam
+ * ticks): the houses around a service walker get their stamp, the walker's home building counts the houses it covered
+ * (clamped to the native maximum), and the walker's visit channel of its tile counts one more visit. A scribe visits
+ * nothing.
+ * @param {Object} state city state with grids.buildingIds, grids.serviceVisits, buildings, mapWidth and mapHeight
+ * @param {Object} walker a living walker with type, x, y, gridOffset and buildingId
  * @returns {number} number of houses stamped this visit
  */
 export function provideServiceVisit(state, walker) {
-  if (!state.grids?.buildingIds) return 0;
-  const apply = houseStampOf(state, walker);
-  if (!apply && !EXTRA_EFFECT_WALKERS.has(walker.type)) return 0;
-  // The missionary returns 1 in native HouseServiceMissionary; the constable and the magistrate add no covered count.
-  let count = apply ? serviceScan(state, walker.x, walker.y, apply) : 0;
-  if (walker.type === ServiceWalkerType.missionary) count = 1;
-  extraServiceEffects(state, walker);
-  const home = state.buildings[walker.buildingId];
+  if (walker.type === SCRIBE_TYPE) return 0;
+  let count = 0;
+  if (state.grids?.buildingIds) {
+    const apply = houseStampOf(state, walker);
+    const models = state.buildingModels ?? {};
+    if (walker.type === ServiceWalkerType.plaguedCitizen) {
+      // Native PlaguedCitizen branch: the plague spreads to the houses around the walker (CityHealthPlagueSpread).
+      plagueSpread(state, walker.x, walker.y);
+    } else if (walker.type === ServiceWalkerType.fireman) {
+      // Native Fireman branch: the fire risk scan, whose house count is also the walker's service metric.
+      count = reduceNearbyRisk(state, walker, "fireRisk", models[BuildingType.Firehouse]?.serviceReduction ?? 0, false).count;
+      walker.serviceMetric = count & 255;
+    } else if (walker.type === ServiceWalkerType.architect) {
+      // Native Architect branch: the damage scan over buildings and walls, then DecayOrRaise with the highest value met.
+      const scan = reduceNearbyRisk(state, walker, "damageRisk", models[BuildingType.ArchitectPost]?.serviceReduction ?? 0, true);
+      count = scan.count;
+      decayOrRaise(walker, scan.maximum);
+    } else if (apply || EXTRA_EFFECT_WALKERS.has(walker.type)) {
+      // The missionary returns 1 in native HouseServiceMissionary; the constable and the magistrate add no covered count.
+      count = apply ? serviceScan(state, walker.x, walker.y, apply) : 0;
+      if (walker.type === ServiceWalkerType.missionary) count = 1;
+      if (walker.type === ServiceWalkerType.magistrate) count = 0;
+      extraServiceEffects(state, walker);
+    }
+  }
+  const home = state.buildings?.[walker.buildingId];
   if (home && walker.buildingId > 0) {
     const covered = ((home.housesCovered ?? 0) + count) << 16 >> 16;
     home.housesCovered = Math.min(HOUSES_COVERED_MAX, covered);
+  }
+  const visits = state.grids?.serviceVisits;
+  if (visits && Number.isInteger(walker.gridOffset)) {
+    serviceVisitIncrement(visits, SERVICE_VISIT_CHANNEL_BY_TYPE[walker.type] ?? -1, walker.gridOffset);
   }
   return count;
 }

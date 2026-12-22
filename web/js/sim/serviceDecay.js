@@ -16,6 +16,55 @@ export const SERVICE_VISIT_MAX = 7;
 export const SERVICE_VISIT_DECAY_DAYS = 20;
 
 /**
+ * Visit channel of each walker type (native walkerServiceChannels of WindowsSimulation.c, indexed by walker type); -1
+ * marks a type without a channel, whose packed shift wraps to bit 29 as in the native code.
+ */
+export const SERVICE_VISIT_CHANNEL_BY_TYPE = Object.freeze([
+  -1, -1, -1, -1, -1, 7, -1, 7, 2, -1, 1, -1, -1, -1, -1, 4, 4, 4, 4, -1, -1, -1,
+  -1, -1, -1, -1, 8, 6, -1, 5, 5, 9, 9, 9, 9, -1, -1, -1, -1, 8, 3, -1, -1, -1,
+  -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 6, -1,
+  8, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0,
+  3, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 4, -1, -1, -1, -1,
+]);
+
+/**
+ * Bit shift of a visit channel in a packed cell (native ServiceShift: channel times 3, masked to 31).
+ * @param {number} channel visit channel, -1 to 9
+ * @returns {number} the shift 0 to 31
+ */
+function channelShift(channel) {
+  return (channel * SERVICE_VISIT_BITS) & 31;
+}
+
+/**
+ * Visit count of a channel on a tile (native MapServiceVisitGet).
+ * @param {ArrayLike<number>} grid packed visit grid
+ * @param {number} channel visit channel
+ * @param {number} gridOffset grid index of the tile
+ * @returns {number} the count 0 to 7
+ */
+export function serviceVisitGet(grid, channel, gridOffset) {
+  return ((grid[gridOffset] ?? 0) >>> channelShift(channel)) & SERVICE_VISIT_MAX;
+}
+
+/**
+ * Counts one visit of a channel on a tile up to the maximum (native MapServiceVisitIncrement), with the native clear
+ * mask that also clears the upper half of the cell.
+ * @param {Uint32Array | number[]} grid packed visit grid, updated in place
+ * @param {number} channel visit channel
+ * @param {number} gridOffset grid index of the tile
+ * @returns {void}
+ */
+export function serviceVisitIncrement(grid, channel, gridOffset) {
+  const shift = channelShift(channel);
+  const previous = (grid[gridOffset] ?? 0) >>> 0;
+  const value = (previous >>> shift) & SERVICE_VISIT_MAX;
+  if (value >= SERVICE_VISIT_MAX) return;
+  const clearMask = ((SERVICE_VISIT_MAX << shift) ^ 65535) >>> 0;
+  grid[gridOffset] = (((previous & clearMask) >>> 0) | ((value + 1) << shift)) >>> 0;
+}
+
+/**
  * Decays one packed visit cell by one in every nonzero channel, with the native clear mask of MapServiceVisitDecay.
  * @param {number} packed packed cell value (unsigned 32-bit)
  * @returns {number} decayed cell value (unsigned 32-bit)

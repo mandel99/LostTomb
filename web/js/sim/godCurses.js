@@ -158,6 +158,25 @@ export function cityStartPlague(state, force) {
 }
 
 /**
+ * Empties a house struck by a disease and marks it sick (native HousePlagueClear): its people leave the city, the
+ * disease state starts with a countdown of 2, the plague and malaria risks reset, and the plague tutorial is set when
+ * it is due. The disease spread infects houses through it (state.diseaseHooks.infectHouse, native DiseaseInfect).
+ * @param {Object} state city state
+ * @param {number} house house id
+ * @returns {void}
+ */
+export function housePlagueClear(state, house) {
+  const b = state.buildings[house];
+  changeCityPopulation(state, state.currentCity, -(b.housePopulation ?? 0));
+  b.housePopulation = 0;
+  b.houseDiseaseState = 1;
+  b.houseDiseaseCountdown = 2;
+  b.housePlagueRisk = 0;
+  b.houseMalariaRisk = 0;
+  if (tutorialIsDue(state, TUTORIAL_PLAGUE)) setTutorialFlag(state, TUTORIAL_PLAGUE);
+}
+
+/**
  * Empties a house, sets the plague tutorial when it is due, and creates its plagued citizen with the patrol target of
  * its home (native HousePlagueSpawn with HousePlagueClear and WalkerPatrolSetTarget).
  * @param {Object} state city state
@@ -168,13 +187,7 @@ function housePlagueSpawn(state, house) {
   if (house === 0) return false;
   const b = state.buildings[house];
   const player = state.currentCity;
-  changeCityPopulation(state, player, -(b.housePopulation ?? 0));
-  b.housePopulation = 0;
-  b.houseDiseaseState = 1;
-  b.houseDiseaseCountdown = 2;
-  b.housePlagueRisk = 0;
-  b.houseMalariaRisk = 0;
-  if (tutorialIsDue(state, TUTORIAL_PLAGUE)) setTutorialFlag(state, TUTORIAL_PLAGUE);
+  housePlagueClear(state, house);
   const city = state.cities?.[player];
   if (city) city.plagueWalkers = (city.plagueWalkers ?? 0) + 1;
   const walkerId = createWalkerRecord(state, {

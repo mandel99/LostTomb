@@ -5,8 +5,8 @@
  * (WalkerServiceChoicesLive), game/walker/RecordQueries.c (WalkerMovementAdvanceTick), game/map/RouteExtensions.c
  * (WalkerMoveToNextTile), game/walker/WalkerMotionIds.h (directions) and game/walker/WalkerStateIds.h (states).
  *
- * Not ported yet: cross-country walkers (useCrossCountry), the service visit counts that thin out crowded crossings, the
- * road-turn chooser, contact with other walkers, combat. The speed and wait schedules are ported
+ * The service visit of a walker (provideServiceVisit) runs at each tile end of the route and roam ticks, as the native
+ * prepare step does. Not ported yet: cross-country walkers (useCrossCountry), contact with other walkers, combat. The speed and wait schedules are ported
  * (speedScheduleStep, waitScheduleStep) but not yet called by the tick: the per-type speed mode is not traced yet.
  * Image groups are read from state.walkerImageGroups when the city screen supplies them; otherwise imageId is kept.
  */
@@ -15,6 +15,8 @@ import { provideServiceVisit } from "./serviceProvision.js";
 import { citizenRouteEnterable } from "./routingGrids.js";
 import { nativeLandRoute, hasNativeLandRoute, TerrainUsage } from "./routeSearch.js";
 import { attachToTile, detachFromTile } from "./tileChain.js";
+import { SERVICE_VISIT_CHANNEL_BY_TYPE, serviceVisitGet } from "./serviceDecay.js";
+import { BuildingType } from "./buildMenu.js";
 
 /** Route search kinds: citizen grid (destination walkers), road tiles only (service roamers), noncitizen grid (enemies). */
 export const RouteKind = Object.freeze({ citizen: 0, road: 1, noncitizen: 2 });
@@ -309,17 +311,69 @@ function chooseRoadTurn(walker, grids) {
   walker.roamTicksUntilTurn = 5;
 }
 
+/** Terrain flags a roaming walker may step on (native TerrainFlagRoad and TerrainFlagAccessRamp) and the building flag. */
+const ROAM_TERRAIN = ROAD_FLAG | 1024;
+const BUILDING_FLAG = 8;
+/** Walker type of a plagued citizen, which may pass a roadblock (WalkerTypeIds.h PlaguedCitizen). */
+const PLAGUED_CITIZEN_TYPE = 98;
+/** Largest visit count of a channel, the starting minimum of the crossing test (native minimum = 7). */
+const VISIT_COUNT_MAX = 7;
+
+/**
+ * Whether a building on a neighbouring road stops a roaming walker (native Blocked of ServiceChoicesLive.c): a
+ * gatehouse, a roadblock unless the walker is a plagued citizen, or a ferry landing.
+ * @param {number} type building type on the tile
+ * @param {number} walkerType walker type
+ * @returns {boolean} true when the walker may not enter
+ */
+function roamBlockedBy(type, walkerType) {
+  return type === BuildingType.Gatehouse || type === BuildingType.GatehouseUp
+    || (type === BuildingType.Roadblock && walkerType !== PLAGUED_CITIZEN_TYPE) || type === BuildingType.FerryLanding;
+}
+
+/**
+ * Open roads around a roaming walker (native WalkerServiceChoicesLive): the four orthogonal neighbours with a road or
+ * access ramp that no blocking building stands on. At a crossing of three or more open roads, only the roads with the
+ * fewest visits of the walker's service channel stay open.
+ * @param {Object} walker walker record fields (gridOffset, type)
+ * @param {{terrain: ArrayLike<number>, buildingIds?: ArrayLike<number>, serviceVisits?: ArrayLike<number>}} grids city grids
+ * @param {Object | null} state city state with the building records
+ * @returns {boolean[]} the open flags of the facings 0, 2, 4 and 6
+ */
+function roamChoices(walker, grids, state) {
+  const open = ORTHOGONAL_DIRECTIONS.map((d) => {
+    if (!hasNeighbour(walker.gridOffset, d)) return false;
+    const cell = walker.gridOffset + DIRECTION_DELTA[d];
+    const terrain = grids.terrain[cell] ?? 0;
+    if ((terrain & ROAM_TERRAIN) === 0) return false;
+    if ((terrain & BUILDING_FLAG) !== 0) {
+      const type = state?.buildings?.[grids.buildingIds?.[cell] ?? 0]?.buildingType ?? 0;
+      if (roamBlockedBy(type, walker.type)) return false;
+    }
+    return true;
+  });
+  const visitsGrid = grids.serviceVisits;
+  if (open.filter(Boolean).length >= 3 && visitsGrid) {
+    const channel = SERVICE_VISIT_CHANNEL_BY_TYPE[walker.type] ?? -1;
+    const visits = ORTHOGONAL_DIRECTIONS.map((d) => serviceVisitGet(visitsGrid, channel, walker.gridOffset + DIRECTION_DELTA[d]));
+    let minimum = VISIT_COUNT_MAX;
+    for (let i = 0; i < open.length; i += 1) if (open[i] && visits[i] <= minimum) minimum = visits[i];
+    for (let i = 0; i < open.length; i += 1) if (open[i] && visits[i] > minimum) open[i] = false;
+  }
+  return open;
+}
+
 /**
  * Chooses the facing a roaming walker takes at the end of a tile (native WalkerServiceRoamLive): one road leads on,
  * two roads turn toward the destination on a road-turn chooser, three or more take the tile's random facing when it
  * is a road and not the way back. A turn that has no road rotates until one is found. Sets walker.direction.
  * @param {Object} walker walker record fields (direction, previousDirection, roamRandomCounter, roamTicksUntilTurn)
  * @param {{terrain: ArrayLike<number>, random?: ArrayLike<number>}} grids city grids with terrain and the random byte
+ * @param {Object | null} [state] city state with the building records (the blocking buildings)
  * @returns {number} the facing 0 to 7, or -1 when no road leads on
  */
-export function chooseRoamDirection(walker, grids) {
-  const open = ORTHOGONAL_DIRECTIONS.map((d) => hasNeighbour(walker.gridOffset, d)
-    && isRoadTile(grids, walker.gridOffset + DIRECTION_DELTA[d]));
+export function chooseRoamDirection(walker, grids, state = null) {
+  const open = roamChoices(walker, grids, state);
   const isOpen = (d) => open[d >> 1];
   const count = open.filter(Boolean).length;
   if (count <= 0) return -1;
@@ -380,9 +434,10 @@ export function startRoaming(walker) {
  * @param {Object} walker walker record fields
  * @param {{terrain: ArrayLike<number>}} grids city grids holding the terrain flags
  * @param {boolean} [countTiles=true] whether each tile step counts toward the roam length and ends the roam
+ * @param {Object | null} [state] city state; default: the state updateWalkers last ran for these grids
  * @returns {void}
  */
-export function roamTick(walker, grids, countTiles = true) {
+export function roamTick(walker, grids, countTiles = true, state = null) {
   /* A patrolling walker first walks its route to the patrol target, until the route reports arrival (native movement
    * before WalkerServiceRoamLive). */
   if (!walker.roamChoseDestination && walker.destinationGridOffset !== 0 && walker.direction !== WalkerDirection.arrived) {
@@ -397,7 +452,9 @@ export function roamTick(walker, grids, countTiles = true) {
   if (!startRoaming(walker)) return;
   if (advanceProgress(walker)) {
     walker.roamRandomCounter = (walker.roamRandomCounter + 1) & 255;
-    const next = chooseRoamDirection(walker, grids);
+    const owner = state ?? stateOfGrids.get(grids) ?? null;
+    if (owner) provideServiceVisit(owner, walker);
+    const next = chooseRoamDirection(walker, grids, owner);
     if (next < 0) {
       walker.roamLength = walker.maxRoamLength;
       walker.state = WalkerState.Dead;
@@ -743,6 +800,7 @@ export function routeTick(walker, grids, kind = RouteKind.citizen, state = null)
   if (walker.direction >= DIRECTION_COUNT) walker.progressOnTile = PROGRESS_PER_TILE;
   if (advanceProgress(walker)) {
     const owner = state ?? stateOfGrids.get(grids) ?? null;
+    if (owner) provideServiceVisit(owner, walker);
     const step = nextRouteFacing(walker, grids, kind, owner);
     if (step.facing < 0) {
       walker.direction = WalkerDirection.lost;
@@ -938,7 +996,6 @@ export function updateWalkers(state) {
       continue;
     }
     if (walker.state !== WalkerState.Alive) continue;
-    provideServiceVisit(state, walker);
     const group = groups[walker.type];
     if (group) walker.imageId = selectWalkerImage(walker, group);
   }
