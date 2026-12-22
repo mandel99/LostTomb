@@ -18,6 +18,7 @@ import { loadedChunk, SAVE_FILE_VERSION } from "./saveGameWriter.js";
 import { CityField, CITY_RECORD_SIZE, writeValue } from "./cityState.js";
 import { drawWalkerNames, WALKER_NAME_CHUNKS } from "./walkerNames.js";
 import { createCrtRandom } from "./random.js";
+import { upgradeMapChunks } from "./mapUpgrade.js";
 import { MESSAGE_RECORD_SIZE, MESSAGE_PHRASES_AT, MESSAGE_CAPACITY } from "./cityMessages.js";
 
 /** The player record the new game uses (currentPlayer is 1; record 0 stays zero). */
@@ -329,6 +330,7 @@ export function newGameFromMap(map, options) {
     const data = loadedChunk(map, name);
     if (data && name !== "fileVersion" && name !== "schemaPresent" && name !== "schema") chunks[name].set(data.subarray(0, chunks[name].length));
   }
+  if (Number.isInteger(map.version)) upgradeMapChunks(chunks, map.version);
 
   // ScenarioInitCustom.
   const scenario = chunkView(chunks, "scenario");
