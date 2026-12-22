@@ -12,6 +12,8 @@ import { BuildingType } from "./buildMenu.js";
 import { BuildingState, WalkerState } from "./cityState.js";
 import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting } from "./routingGrids.js";
 import { adjustByPercentage } from "./percentage.js";
+import { postCityWarning } from "./cityWarnings.js";
+import { stepMoneyValues } from "./cityPhases.js";
 import { followLink, destroyLinkedParts } from "./fire.js";
 import { clearBuildingRect } from "./destruction.js";
 import { TERRAIN_WALL } from "./constructionRequirements.js";
@@ -71,7 +73,7 @@ function robberyLosses(state, id) {
   const city = state.city;
   const b = state.buildings[id];
   const rate = ROBBERY_RATES[state.difficulty ?? 0];
-  const warn = state.fireHooks?.postWarning;
+  const warn = state.fireHooks?.postWarning ?? ((st, message) => postCityWarning(st, message));
   city.collapseCount = (city.collapseCount ?? 0) + 1;
   if (b.buildingType >= BuildingType.PersonalMansion && b.buildingType <= BuildingType.DynastyMansion) {
     const amount = adjustByPercentage(city.personalSavings, rate);
@@ -85,8 +87,8 @@ function robberyLosses(state, id) {
   if (!TREASURY_TYPES.has(b.buildingType)) return;
   const amount = adjustByPercentage(b.moneyValue | 0, rate);
   if (amount === 0) return;
-  state.fireHooks?.refreshMoneyValues?.(state);
-  state.moneyPopup = 1;
+  (state.fireHooks?.refreshMoneyValues ?? stepMoneyValues)(state);
+  state.eventPopup = 1;
   city.robberyCount = ((city.robberyCount ?? 0) + 1) | 0;
   city.stolenAmountTotal = (city.stolenAmountTotal ?? 0) + amount;
   city.criminals = (city.criminals ?? 0) + amount; /* native union: stolenAmountCurrentYear shares the criminals field */
