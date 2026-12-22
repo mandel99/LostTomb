@@ -10,8 +10,8 @@
  *
  * Notes on the original:
  * - PyramidPairWaitingMason reads the building's walker slot (the walkerId word), not pyramidWorkerId; the port keeps it.
- * - The tile chain of the native walker grid is not modelled; the optional options.detach and options.attach hooks stand
- *   in for it (see monumentTravel.js).
+ * - A walker that changes tile moves in the city tile chain (monumentTravel.js tileChainSteps); options.detach and
+ *   options.attach replace those steps when given.
  * - The loop of the stonemason arrival is bounded by ARRIVAL_STEP_LIMIT (the native loop ends when the walk around the
  *   work ring returns to the first piece; the bound only stops a ring that never returns).
  */
@@ -24,7 +24,7 @@ import {
   PYRAMID_WORK_SELECTION, MASTABA_WORK_SELECTION, PYRAMID_WORK_SEGMENTS, MASTABA_PAIRS, PYRAMID_PAIRS,
 } from "./pyramidWorkTables.js";
 import {
-  beginMonumentTravel, advanceMonumentTravel, snapMonumentWalkerToTarget, MonumentWalkMode,
+  beginMonumentTravel, advanceMonumentTravel, snapMonumentWalkerToTarget, MonumentWalkMode, tileChainSteps,
 } from "./monumentTravel.js";
 
 /** Walker type ids (walker/WalkerTypeIds.h). */
@@ -519,11 +519,12 @@ export function walkOnPyramidRamp(state, walker, mode, failedState, readyState, 
   const rows = selectionRowCount(style);
   const kind = b.pyramidSizeVariant;
   const entry = (row) => workSelectionEntry(style, kind, row);
-  options.detach?.(walker);
+  const steps = tileChainSteps(state, options);
+  steps.detach(walker);
   walker.x = walker.destinationX;
   walker.y = walker.destinationY;
   walker.gridOffset = walker.destinationGridOffset;
-  options.attach?.(walker);
+  steps.attach(walker);
   const slot = (part) => pyramidAvailableWorkerSlot(buildings, part, style);
   const travel = (row) => {
     const part = entry(row)[0] - b.subtype + buildingId;

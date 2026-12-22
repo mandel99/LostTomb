@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   advanceMonumentTravel, beginMonumentTravel, MonumentWalkMode, snapMonumentWalkerToTarget, unitTargetDirection,
 } from "../js/sim/monumentTravel.js";
+import { ensureTileChain } from "../js/sim/tileChain.js";
 import { MASTABA_PART_SHAPES, PYRAMID_PART_SHAPES } from "../js/sim/pyramidShapeData.js";
 
 /** Builds a city state with a few part records and a building id grid. */
@@ -111,4 +112,20 @@ test("snap to target uses the current walker destination and the part position",
   assert.deepEqual([walker.x, walker.y, walker.gridOffset], [9, 8, 1833]);
   assert.equal(walker.monumentToPosition, 15);
   assert.equal(walker.waitTicks, 0);
+});
+
+test("a snapped walker leaves the tile chain of its old tile and joins the new one (WalkerDetachFromTile, WalkerAttachToTile)", () => {
+  const part = { x: 6, y: 2, pyramidWorkColumn: 0, pyramidWorkRow: 0, subtype: 0 };
+  const state = cityWith([{ x: 0, y: 0, subtype: 0 }, null, null, null, null, part]);
+  state.grids.terrain = new Uint32Array(228 * 228);
+  const walker = walkerAt(1, 1);
+  walker.gridOffset = 229;
+  walker.state = 1;
+  walker.monumentToBuilding = 5;
+  state.walkers = [null, walker];
+  const chain = ensureTileChain(state);
+  assert.equal(chain.gridHeads[229], 1);
+  snapMonumentWalkerToTarget(state, walker, { destinationX: 9, destinationY: 8, destinationGridOffset: 1833 });
+  assert.equal(chain.gridHeads[229], 0);
+  assert.equal(chain.gridHeads[1833], 1);
 });

@@ -9,12 +9,12 @@
  * monumentToPosition, monumentTravelProgress and monumentTravelLength (16-bit), monumentWalkMode, x, y, gridOffset,
  * destinationX, destinationY, destinationGridOffset, direction, waitTicks.
  *
- * Not ported here (still open, see the monument walker rewrite): the tile chain of the native walker grid (the
- * options.detach and options.attach hooks stand in for WalkerDetachFromTile and WalkerAttachToTile and are optional),
- * and the piece selection (PyramidWorkerSelectPiece), the ramp walk (PyramidWalkerWalkOnRamp) and the stonemason arrival
- * (PyramidStonemasonArrivePart) that call these steps.
+ * A walker that changes tile leaves the tile chain of its old tile and joins the new one (WalkerDetachFromTile and
+ * WalkerAttachToTile on the city chain, tileChain.js); options.detach and options.attach replace them when given. The
+ * piece selection, the ramp walk and the stonemason arrival that call these steps are pyramidWorkerSelection.js.
  */
 import { mapTileGridIndex } from "../render/cityGeometry.js";
+import { attachToTile, detachFromTile, ensureTileChain } from "./tileChain.js";
 import { PYRAMID_PART_COUNTS, MASTABA_PART_COUNTS } from "./pyramidPlacementData.js";
 import { PYRAMID_PART_SHAPES, MASTABA_PART_SHAPES } from "./pyramidShapeData.js";
 
@@ -252,15 +252,31 @@ export function advanceMonumentTravel(state, walker, amount, options = {}) {
     }
   }
   if (walker.x !== tile.x || walker.y !== tile.y) {
-    options.detach?.(walker);
+    const steps = tileChainSteps(state, options);
+    steps.detach(walker);
     walker.x = tile.x;
     walker.y = tile.y;
     walker.gridOffset = cell;
-    options.attach?.(walker);
+    steps.attach(walker);
   } else {
     walker.gridOffset = cell;
   }
   return complete;
+}
+
+/**
+ * Tile chain steps of a monument walker: the hooks of the options when given, else the city chain (native
+ * WalkerDetachFromTile and WalkerAttachToTile).
+ * @param {Object} state city state with grids and walkers
+ * @param {{detach?: (walker: Object) => void, attach?: (walker: Object) => void}} options caller hooks
+ * @returns {{detach: (walker: Object) => void, attach: (walker: Object) => void}} the two steps
+ */
+export function tileChainSteps(state, options = {}) {
+  const chain = options.detach && options.attach ? null : ensureTileChain(state);
+  return {
+    detach: options.detach ?? ((walker) => { if (chain) detachFromTile(chain, walker); }),
+    attach: options.attach ?? ((walker) => { if (chain) attachToTile(chain, walker); }),
+  };
 }
 
 /**
@@ -273,11 +289,12 @@ export function advanceMonumentTravel(state, walker, amount, options = {}) {
  * @returns {void}
  */
 export function snapMonumentWalkerToTarget(state, walker, current, options = {}) {
-  options.detach?.(walker);
+  const steps = tileChainSteps(state, options);
+  steps.detach(walker);
   walker.x = current.destinationX;
   walker.y = current.destinationY;
   walker.gridOffset = current.destinationGridOffset;
-  options.attach?.(walker);
+  steps.attach(walker);
   const target = state.buildings[walker.monumentToBuilding];
   walker.monumentToPosition = toInt16(target.pyramidWorkColumn + target.pyramidWorkRow * 6);
   walker.waitTicks = 0;
