@@ -81,7 +81,8 @@ test("a player-deleted building loses its tiles to the grass ground image and it
   const index = gridIndex(11, 11);
   assert.equal(state.grids.buildingIds[index], 0);
   assert.equal(state.grids.terrain[index] & TERRAIN_BUILDING, 0);
-  assert.equal(state.grids.edges[index], 0);
+  // Native MapClearBuildingTiles keeps the top edge bits and marks the tile as drawn from itself.
+  assert.equal(state.grids.edges[index], 64);
   // The building footprint byte has bit 32 set, so the flagged empty-ground group applies.
   assert.equal(state.grids.images[index], expectedGroup(EMPTY_GROUND_GROUP_FLAGGED) + (5 & 7));
 });
