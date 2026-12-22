@@ -3,12 +3,13 @@
  * RecruiterCreateTowerSentry, game/military/RecruiterSpawn.c): the recruiter first sends a sentry to an idle tower of
  * its road network, and otherwise creates a recruit for the legion that asks for one (createRecruitSoldier).
  *
- * The spawn waits for road access and for the spawn delay of the labor share (spawnDelayPassed). Not ported: the
- * warning popup of the building and the native road query side effects on the shared result tile.
+ * The spawn marks the no-houses problem, waits for road access (keeping the labor seeker of the recruiter) and for the
+ * spawn delay of the labor share (spawnDelayPassed). Not ported: the native road query side effects on the shared
+ * result tile.
  */
 import { BuildingState, WalkerState } from "../cityState.js";
 import { BuildingType } from "../buildMenu.js";
-import { createWalkerRecord, spawnDelayPassed } from "../walkerSpawn.js";
+import { createWalkerRecord, spawnDelayPassed, spawnFloodplainWalker } from "../walkerSpawn.js";
 import { createRecruitSoldier } from "./recruitment.js";
 import { mapTileGridIndex } from "../../render/cityGeometry.js";
 import { roadRingOffset, roadRingStep, RING_SLOTS } from "../ringTables.js";
@@ -16,6 +17,10 @@ import { TERRAIN_BUILDING, TERRAIN_ROAD, TERRAIN_WATER } from "../constructionRe
 
 /** Spawn delay table of the recruiter (native SpawnFromRecruiter ticks, by labor share). */
 const RECRUITER_SPAWN_TICKS = Object.freeze([8, 12, 16, 32, 48]);
+/** Problem flag of a building that covers no houses (native Warning: problemFlag 2). */
+const PROBLEM_NO_HOUSES = 2;
+/** Houses covered up to which the recruiter keeps its labor seeker (native HasRoadAccess limit 100). */
+const SEEKER_COVERED_LIMIT = 100;
 /** Walker type of a tower sentry (native WalkerTypeIds.h Sentry). */
 export const SENTRY_WALKER_TYPE = 42;
 /** Action of a sentry that walks to its tower (native ActionGoingToTower). */
@@ -170,7 +175,8 @@ export function createTowerSentry(state, recruiterId) {
 }
 
 /**
- * Daily recruiter spawn (native SpawnFromRecruiter): once the road access and the spawn delay allow it, a tower
+ * Daily recruiter spawn (native SpawnFromRecruiter): a recruiter covering no houses shows the no-houses problem; with
+ * road access it keeps its labor seeker while it covers at most 100 houses. Once the spawn delay allows it, a tower
  * sentry is sent when one is due, and otherwise a recruit is created for a legion that needs one.
  * @param {Object} state city state with buildings, walkers, grids and formations
  * @param {number} buildingId building id of the recruiter
@@ -178,7 +184,11 @@ export function createTowerSentry(state, recruiterId) {
  */
 export function spawnFromRecruiter(state, buildingId) {
   const building = state.buildings[buildingId];
-  if (!building || recruiterRoadAccess(state, building.x, building.y, building.size) === null) return;
+  if (!building) return;
+  if ((building.housesCovered ?? 0) <= 0) building.problemFlag = PROBLEM_NO_HOUSES;
+  const road = recruiterRoadAccess(state, building.x, building.y, building.size);
+  if (road === null) return;
+  if ((building.housesCovered ?? 0) <= SEEKER_COVERED_LIMIT) spawnFloodplainWalker(state, building, road);
   if (!spawnDelayPassed(state, building, RECRUITER_SPAWN_TICKS)) return;
   building.walkerSpawnDelay = 0;
   if (!createTowerSentry(state, buildingId)) createRecruitSoldier(state, buildingId, state.recruitHooks ?? {});

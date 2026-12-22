@@ -7,8 +7,9 @@
  * difficulty, sets the kingdom favor of the difficulty, takes over the savings of the last mission and derives the rank
  * and salary.
  *
- * The tutorial rule flags of the start are set by enableTutorialRules (tutorialFlags.js). Not ported: the walker action
- * initialisation.
+ * The tutorial rule flags of the start are set by enableTutorialRules (tutorialFlags.js). The walker action
+ * initialisation of the native start (WalkerActionProfileInitialize) only resets the timing profiler of the walker
+ * actions, which has no game effect; the web keeps no such profiler.
  */
 import { adjustByPercentage } from "./percentage.js";
 import { META } from "../assets/saveFile.js";

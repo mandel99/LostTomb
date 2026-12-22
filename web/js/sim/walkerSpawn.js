@@ -851,6 +851,88 @@ export function registerGenerationPrelude(step) { generationPreludes.push(step);
  */
 export function registerBuildingSpawn(buildingType, step) { buildingSpawnHooks.set(buildingType, step); }
 
+/** Problem flag of a building that covers no houses (native Warning: problemFlag 2). */
+const PROBLEM_NO_HOUSES = 2;
+/** Walker types of the boats of the transport and warship wharves (native 77 TransportShip and 78 Warship). */
+const TRANSPORT_SHIP_WALKER = 77;
+const WARSHIP_WALKER = 78;
+
+/**
+ * Generation step of a building that only keeps its labor seeker (the native WaterLift and MilitaryAcademy case):
+ * the no-houses problem, then the road check that keeps the seeker while at most 100 houses are covered.
+ * @param {Object} state city state with grids
+ * @param {Object} building building record
+ * @returns {void}
+ */
+function spawnSeekerOnly(state, building) {
+  if ((building.housesCovered ?? 0) <= 0) building.problemFlag = PROBLEM_NO_HOUSES;
+  roadAccessChecked(state, building, 100);
+}
+
+/**
+ * Generation step of a transport or warship wharf (native TransportWharf and WarshipWharf case): the no-houses problem,
+ * the wharf forgets a boat that is no longer alive or no longer its kind, and the road check keeps the labor seeker
+ * while at most 50 houses are covered.
+ * @param {Object} state city state with walkers and grids
+ * @param {Object} building wharf building record
+ * @returns {void}
+ */
+function spawnWharf(state, building) {
+  if ((building.housesCovered ?? 0) <= 0) building.problemFlag = PROBLEM_NO_HOUSES;
+  const boat = building.boatWalkerId ?? 0;
+  const kind = building.buildingType === BuildingType.TransportWharf ? TRANSPORT_SHIP_WALKER : WARSHIP_WALKER;
+  const walker = state.walkers[boat];
+  if (boat && (walker?.state !== WalkerState.Alive || walker?.type !== kind)) building.boatWalkerId = 0;
+  roadAccessChecked(state, building, 50);
+}
+
+/** Walker types of the fishing wharf: its boat (native FishingBoat) and its fish cart (native DeliveryMan). */
+const FISHING_BOAT_WALKER = 25;
+const FISH_CART_WALKER = 4;
+/** Facing of a new fish cart (the native spawn passes 4). */
+const FISH_CART_DIRECTION = 4;
+/** Action state of a new fish cart (native CartPusherActionWaiting). */
+const FISH_CART_WAITING = 8;
+/** Fish of one catch, doubled by the Osiris temple complex upgrade 2 (native TempleBonus(0, 2)). */
+const FISH_CATCH = 100;
+const FISH_CATCH_BLESSED = 200;
+/** Ticks the fish cart waits before it leaves (native 30). */
+const FISH_CART_WAIT = 30;
+/** Temple complex upgrade of Osiris that doubles the catch (native TempleBonus(0, 2)). */
+const OSIRIS_CATCH_UPGRADE = 2;
+
+/**
+ * Generation step of a fishing wharf (native GoldCarrier): the no-houses problem, the wharf forgets a boat that is no
+ * longer alive or no longer a fishing boat, and once a boat has unloaded (walkerSpawnDelay set) a fish cart leaves from
+ * the road access with the catch: 100 fish, 200 with the Osiris temple complex upgrade. The catch counts toward the
+ * yearly exports of the city.
+ * @param {Object} state city state with walkers, grids and city
+ * @param {Object} building fishing wharf building record
+ * @returns {void}
+ */
+function spawnFishCart(state, building) {
+  if ((building.housesCovered ?? 0) <= 0) building.problemFlag = PROBLEM_NO_HOUSES;
+  const boat = building.boatWalkerId ?? 0;
+  const walker = state.walkers[boat];
+  if (boat && (walker?.state !== WalkerState.Alive || walker?.type !== FISHING_BOAT_WALKER)) building.boatWalkerId = 0;
+  const road = roadAccessChecked(state, building, 50);
+  if (!road || hasValidSlot(state, building, FISH_CART_WALKER) || !building.walkerSpawnDelay) return;
+  building.walkerSpawnDelay = 0;
+  building.pyramidWorkerId = 0;
+  if (state.city) state.city.exportsAccumulator = ((state.city.exportsAccumulator ?? 0) + FISH_CATCH) >>> 0;
+  building.resourceId = ResourceId.Fish;
+  const id = createWalkerRecord(state, { type: FISH_CART_WALKER, x: road.x, y: road.y, direction: FISH_CART_DIRECTION,
+    owner: building.player ?? 0, maxRoamLength: 0 });
+  if (id === 0) return;
+  const cart = state.walkers[id];
+  cart.actionState = FISH_CART_WAITING;
+  cart.carriedAmount = templeBonus(state, OSIRIS_GOD, OSIRIS_CATCH_UPGRADE) ? FISH_CATCH_BLESSED : FISH_CATCH;
+  cart.resourceId = ResourceId.Fish;
+  building.walkerId = id;
+  cart.buildingId = building.id;
+  cart.waitTicks = FISH_CART_WAIT;
+}
+
 /** Building types with an entertainer, gatherer or hunter spawn (native Pass cases not in GENERIC_SERVICE_SPAWNS). */
 export const SPECIAL_SPAWNS = Object.freeze({
   [BuildingType.Booth]: (state, building) => spawnEntertainers(state, building, 1),
@@ -882,6 +964,13 @@ export const SPECIAL_SPAWNS = Object.freeze({
   [BuildingType.Recruiter]: (state, building) => spawnFromRecruiter(state, building.id),
   [BuildingType.Dock]: (state, building) => spawnDockPushers(state, building),
   [BuildingType.DockUp]: (state, building) => spawnDockPushers(state, building),
+  [BuildingType.FishingWharf]: spawnFishCart,
+  [BuildingType.TransportWharf]: spawnWharf,
+  [BuildingType.WarshipWharf]: spawnWharf,
+  [BuildingType.WaterLift]: spawnSeekerOnly,
+  [BuildingType.MilitaryAcademy]: spawnSeekerOnly,
+  [BuildingType.MilitaryAcademy2]: spawnSeekerOnly,
+  [BuildingType.MilitaryAcademy3]: spawnSeekerOnly,
 });
 
 /**

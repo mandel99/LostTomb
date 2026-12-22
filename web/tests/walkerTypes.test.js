@@ -185,3 +185,29 @@ test("the special spawn table covers the venues and gatherers", () => {
     assert.equal(typeof SPECIAL_SPAWNS[type], "function");
   }
 });
+
+test("a fishing wharf sends a fish cart with the catch once its boat has unloaded", () => {
+  const state = makeCity([{ buildingType: BuildingType.FishingWharf, x: 5, y: ROAD_ROW + 1, size: 2, housesCovered: 60 }]);
+  state.city = { exportsAccumulator: 0, population: 0 };
+  const wharf = state.buildings[1];
+  SPECIAL_SPAWNS[BuildingType.FishingWharf](state, wharf);
+  assert.equal(wharf.walkerId, 0, "no cart before a catch");
+  wharf.walkerSpawnDelay = 1;
+  SPECIAL_SPAWNS[BuildingType.FishingWharf](state, wharf);
+  const cart = state.walkers[wharf.walkerId];
+  assert.equal(cart.type, 4);
+  assert.equal(cart.actionState, 8);
+  assert.equal(cart.carriedAmount, 100);
+  assert.equal(cart.resourceId, 7);
+  assert.equal(cart.waitTicks, 30);
+  assert.equal(wharf.walkerSpawnDelay, 0);
+  assert.equal(state.city.exportsAccumulator, 100);
+});
+
+test("the academies, the water lift and the military wharves keep their labor seeker and mark the no-houses problem", () => {
+  for (const type of [BuildingType.WaterLift, BuildingType.MilitaryAcademy, BuildingType.TransportWharf, BuildingType.WarshipWharf]) {
+    const state = makeCity([{ buildingType: type, x: 5, y: ROAD_ROW + 1, housesCovered: 0 }]);
+    SPECIAL_SPAWNS[type](state, state.buildings[1]);
+    assert.equal(state.buildings[1].problemFlag, 2);
+  }
+});

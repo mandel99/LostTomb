@@ -7,9 +7,8 @@
  * Requests run their state machine in requests.js (dispatch, gifts and donations are called from the advisor page).
  * Gifts from the Pharaoh run in giftEvents.js; the trade routes (open, city, limits, status) read the empire data
  * (state.empire, empire.js) and the status rules of empireTrade.js.
- * The locust, frog and hailstorm events run the native effects (cityLocustsStart, frogPlague, hailstorm). Not ported yet,
- * and so left undefined (events.js then does nothing):
- * the callbacks of the mummy walker that are native hooks of walkerHooks (corpse, melee, roam start of a raised mummy).
+ * The locust, frog and hailstorm events run the native effects (cityLocustsStart, frogPlague, hailstorm). A raised mummy
+ * runs the shared corpse, melee and roam steps (walkerTypes/mummy.js).
  * The destruction of the first building of a kind, the river of blood, the crime wave and the city status change are
  * in scenarioEffects.js; the mummies run the spawn effect of walkerTypes/mummy.js.
  */
