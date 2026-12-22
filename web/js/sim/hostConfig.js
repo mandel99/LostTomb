@@ -46,7 +46,8 @@ import { buildPayload, callOffInvasion } from "./military/invasionLaunch.js";
 import { scheduleFollowup } from "./eventFollowup.js";
 import { empireCityImage } from "./empireCityImage.js";
 import { waterFindFreeTile } from "./shipWaterLine.js";
-import { boatInitTransport } from "./shipwrightBoats.js";
+import { boatInitCombat, boatInitTransport } from "./shipwrightBoats.js";
+import { deleteWalker } from "./walkerDelete.js";
 import { collapseCell } from "./cellHeat.js";
 import { earthquakeBreakTile, earthquakeTileFree } from "./earthquake.js";
 import { ringTerrainSearch } from "./animalSearch.js";
@@ -905,6 +906,11 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   state.invasionHooks = {
     ...state.invasionHooks,
     freeWaterTile: (st, x, y) => waterFindFreeTile(st, x, y),
+    // InvasionCombat (WalkerInitCombat): the warship's combat set-up, counted among the boats out.
+    initCombat: (st, id) => {
+      boatInitCombat(st, id);
+      if (st.city) st.city.boatsOut = (st.city.boatsOut ?? 0) + 1;
+    },
     initTransport: (st, id) => boatInitTransport(st, id),
     collapseCell: (st, x, y, cell) => collapseCell(st, x, y, cell),
   };
@@ -916,6 +922,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   /* God effects of the curses and blessings that are ported (godEffects.js); the others stay no-ops. */
   state.godEffects = createGodEffects();
   /* Building destruction of fires and curses: rubble tiles, cleared building tiles and the house population (destruction.js). */
+  // WalkerDelete of the walker update: a dead walker releases its links and its record is cleared.
+  state.deleteWalker = deleteWalker;
   state.fireHooks = {
     ...createFireHooks(),
     // BuildingSpawnDust of a collapse, and CityUndoVenueRemove of a burnt venue's main part (BuildingDestroyByFire).

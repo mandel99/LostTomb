@@ -76,6 +76,26 @@ export class DynamicQueueList extends Array {
   }
 
   /**
+   * Removes the first occurrence of an id (DynamicQueueRemoveValue): the later ring words move one place forward and
+   * the tail steps back.
+   * @param {number} value walker id
+   * @returns {boolean} true when the id was in the queue
+   */
+  removeValue(value) {
+    const at = this.indexOf(value);
+    if (at < 0) return false;
+    let index = this.wrap(this.ringHead + at);
+    for (let scanned = at; scanned < this.length - 1; scanned += 1) {
+      const next = this.wrap(index + 1);
+      this.ring[index] = this.ring[next];
+      index = this.wrap(index + 1);
+    }
+    this.ringTail = this.wrap(this.ringTail - 1);
+    super.splice(at, 1);
+    return true;
+  }
+
+  /**
    * Grows the ring (DynamicQueueGrow): the new ring starts zeroed and takes the old words, the head and the tail. The native copy reads
    * the words past the old ring from the heap behind it; those are zero here.
    * @param {number} capacity new ring words

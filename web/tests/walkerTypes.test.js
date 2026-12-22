@@ -159,6 +159,19 @@ test("gatherers spawn a lumberjack from a wood cutter when trees are found", () 
   assert.ok(spawned.waitTicks >= 0 && spawned.waitTicks < 30);
 });
 
+test("gatherers are counted by the building byte and stop while the city stops the resource", () => {
+  const state = makeCity([{ buildingType: BuildingType.WoodCutter, x: 5, y: 8, size: 2, numWorkers: 10, storedAmount: 0,
+    assignedWalkerCount: 2, resourceId: 20 }]);
+  state.treesFound = true;
+  spawnGatherers(state, state.buildings[1], true);
+  assert.equal(state.buildings[1].assignedWalkerCount, 3, "only the missing lumberjack is spawned");
+  assert.equal(countAssignedWalkers(state, 1, LUMBERJACK), 1);
+  state.city = { resourcePermissions: Object.assign(new Array(36).fill(0), { 20: 1 }) };
+  state.buildings[1].assignedWalkerCount = 0;
+  spawnGatherers(state, state.buildings[1], true);
+  assert.equal(state.buildings[1].assignedWalkerCount, 0, "a stopped resource spawns nobody");
+});
+
 test("a hunting lodge with meat in stock sends a cart pusher and keeps hunters", () => {
   const state = makeCity([{ buildingType: BuildingType.HuntingLodge, x: 5, y: 8, size: 2, numWorkers: 10, storedAmount: 150 }]);
   spawnHunters(state, state.buildings[1]);

@@ -173,6 +173,11 @@ export const CityField = Object.freeze({
   raTradeBonusMonths: { offset: 18820, type: ValueType.I16 },
   raTradePenaltyMonths: { offset: 18822, type: ValueType.I16 },
   raTradeMinorPenaltyMonths: { offset: 18824, type: ValueType.I16 },
+  /* Kingdom soldiers that left the map, plague walkers alive and enemy and Egyptian warships alive (CityRecord
+   * rescuedCount, plagueWalkers, boatsOut): the walker deletion and the combat set-up keep them. */
+  rescuedCount: { offset: 18068, type: ValueType.I32 },
+  plagueWalkers: { offset: 18816, type: ValueType.I32 },
+  boatsOut: { offset: 18848, type: ValueType.I32 },
   taxForecast: { offset: 17900, type: ValueType.U32 },
   goldIncomePreviousYear: { offset: 18348, type: ValueType.U32 },
   templeComplexBuildingId: { offset: 18220, type: ValueType.U32 },

@@ -991,8 +991,12 @@ export function updateWalkers(state) {
     }
     /* Native UpdateCycleLive: a walker that died this tick is deleted, which frees its building's walker slot. */
     if (walker.state === WalkerState.Dead) {
-      if (grids.tileChain) detachFromTile(grids.tileChain, walker);
-      walker.state = WalkerState.Unused;
+      if (state.deleteWalker) {
+        state.deleteWalker(state, id);
+      } else {
+        if (grids.tileChain) detachFromTile(grids.tileChain, walker);
+        walker.state = WalkerState.Unused;
+      }
       continue;
     }
     if (walker.state !== WalkerState.Alive) continue;

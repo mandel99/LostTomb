@@ -20,7 +20,7 @@ const COUNTED_TYPES = new Set([
  * @param {number} kind building type
  * @returns {boolean} true for the Brewery to Potter range and the listed types
  */
-function isCountedKind(kind) {
+export function isCountedKind(kind) {
   return (kind >= BuildingType.Brewery && kind <= BuildingType.Potter) || COUNTED_TYPES.has(kind);
 }
 

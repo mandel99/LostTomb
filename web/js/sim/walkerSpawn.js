@@ -20,7 +20,7 @@
  * (game/map/RoadAccess.c, MapHasRoadAccess) of recruiterSpawn.js.
  */
 import { BuildingState, WalkerField, WalkerState } from "./cityState.js";
-import { BuildingType, buildingGroupIndex } from "./buildMenu.js";
+import { BuildingType, ResourceId, buildingGroupIndex } from "./buildMenu.js";
 import { scaleValueToPercent, adjustByPercentage } from "./percentage.js";
 import { isRoadTile, registerWalkerUpdate, serviceRoamTick } from "./walkers.js";
 import { spawnFromRecruiter, recruiterRoadAccess } from "./military/recruiterSpawn.js";
@@ -480,6 +480,10 @@ const WOOD_CART_STOCK = 100;
 const REED_CART_STOCK = 50;
 /** Storage limit of a gatherer's stock (Gatherers and StockGatherers: 500). */
 const GATHERER_STORE_LIMIT = 500;
+/** Gatherer count above which the byte counter is recounted from the living walkers (Gatherers: more than 5). */
+const MAX_TRUSTED_GATHERER_COUNT = 5;
+/** God group of Osiris, whose temple complex upgrade 2 doubles a hunting lodge's meat cart (StockGatherers). */
+const OSIRIS_GOD = 0;
 
 /**
  * Counts the living walkers of a type that work for a building (native WalkerCountAssignedToBuilding).
@@ -694,18 +698,6 @@ export function spawnNoble(state, building) {
 }
 
 /**
- * Whether a walker id names a live walker of a type (native ValidSlot test for the entertainer slots).
- * @param {Object} state city state with walkers
- * @param {number} walkerId walker id (0 for none)
- * @param {number} type walker type id
- * @returns {boolean} true when the walker is alive and of the type
- */
-function isLiveWalker(state, walkerId, type) {
-  const walker = walkerId ? state.walkers[walkerId] : null;
-  return Boolean(walker && walker.state === WalkerState.Alive && walker.type === type);
-}
-
-/**
  * Whether a building has a road within the road-access limit of its footprint (native HasRoadAccess with a limit).
  * @param {Object} state city state with grids
  * @param {Object} building building record
@@ -717,80 +709,116 @@ function hasRoadAccessNear(state, building, limit) {
 }
 
 /**
- * Spawns the gatherers of a woodcutter or a reed gatherer (native Gatherers): a cart pusher carries the stock home
- * when there is enough, and the gatherer walkers are kept up to the count the laborers allow.
- * @param {Object} state city state with treesFound and reedsFound flags (false when absent)
+ * Wraps a value to a signed 16-bit record field (the native int16_t building fields).
+ * @param {number} value the value
+ * @returns {number} the wrapped value
+ */
+function int16(value) {
+  return (value << 16) >> 16;
+}
+
+/**
+ * Brings the gatherer count of a building back to its living walkers when the byte counter went past 5 (native
+ * WalkerCountAssignedToBuilding recount of Gatherers and StockGatherers).
+ * @param {Object} state city state with walkers
+ * @param {Object} building gatherer building record
+ * @param {number} type gatherer walker type
+ * @returns {void}
+ */
+function recountGatherers(state, building, type) {
+  if ((building.assignedWalkerCount ?? 0) > MAX_TRUSTED_GATHERER_COUNT) {
+    building.assignedWalkerCount = countAssignedWalkers(state, building.id, type) & 255;
+  }
+}
+
+/**
+ * Spawns the gatherers of a woodcutter or a reed gatherer (native Gatherers): nothing while the city stops the
+ * building's resource; a cart pusher carries 100 of the stock home, and the gatherers are kept up to the count the
+ * laborers allow, counted by the building's assigned-walker byte (each walker deletion lowers it).
+ * @param {Object} state city state with rng, city.resourcePermissions and the treesFound and reedsFound flags
  * @param {Object} building woodcutter or reed gatherer record
  * @param {boolean} wood true for the woodcutter, false for the reed gatherer
  * @returns {void}
  */
 export function spawnGatherers(state, building, wood) {
+  if ((building.housesCovered ?? 0) <= 0) building.problemFlag = 2;
   if (!hasRoadAccessNear(state, building, 50)) return;
+  if ((state.city?.resourcePermissions?.[building.resourceId] ?? 0) !== 0) return;
   const share = laborShare(state, building);
   if (share < 1) return;
   const type = wood ? LUMBERJACK_SPAWN_TYPE : REED_GATHERER_SPAWN_TYPE;
   let want = wood ? (share >= 100 ? 3 : share >= 50 ? 2 : 1) : (share >= 100 ? 5 : share >= 75 ? 4 : share >= 50 ? 2 : 1);
   const stock = building.storedAmount ?? 0;
   const cartStock = wood ? stock >= WOOD_CART_STOCK : stock > REED_CART_STOCK;
-  if (!isLiveWalker(state, building.walkerId, CART_PUSHER_TYPE) && cartStock) {
+  if (!hasValidSlot(state, building, CART_PUSHER_TYPE) && cartStock) {
     const cartId = spawnAtRoad(state, building, CART_PUSHER_TYPE, CART_PUSHER_WAITING);
     building.walkerId = cartId;
+    building.storedAmount = int16(stock - WOOD_CART_STOCK);
+    if (wood) building.resourceId = ResourceId.Wood;
     if (cartId) {
-      building.storedAmount = stock - WOOD_CART_STOCK;
       const cart = state.walkers[cartId];
+      cart.resourceId = wood ? ResourceId.Wood : ResourceId.Reeds;
       cart.waitTicks = CART_WAIT_TICKS;
       cart.carriedAmount = WOOD_CART_STOCK;
     }
   }
   const cost = wood ? 25 : 50;
   const space = GATHERER_STORE_LIMIT - (building.storedAmount ?? 0);
-  if (want * cost > space) want = Math.floor(space / cost);
-  const assigned = countAssignedWalkers(state, building.id, type);
+  if (want * cost > space) want = Math.trunc(space / cost);
+  recountGatherers(state, building, type);
   if (wood) {
-    if (assigned >= want || !state.treesFound) return;
-  } else if (!state.reedsFound) {
-    return;
+    if ((building.assignedWalkerCount ?? 0) >= want || !state.treesFound) return;
+    building.walkerSpawnDelay = 0;
+  } else {
+    building.walkerSpawnDelay = 0;
+    if (!state.reedsFound) return;
   }
-  building.walkerSpawnDelay = 0;
-  let count = assigned;
-  while (count < want) {
+  while ((building.assignedWalkerCount ?? 0) < want) {
     const id = spawnAtRoad(state, building, type, wood ? LOOKING_FOR_TREE : LOOKING_FOR_REEDS);
-    if (id === 0) break;
-    state.walkers[id].waitTicks = state.rng.advance().random1_15Bit % 30;
-    count += 1;
+    const wait = state.rng.advance().random1_15Bit % 30;
+    building.assignedWalkerCount = ((building.assignedWalkerCount ?? 0) + 1) & 255;
+    if (id) state.walkers[id].waitTicks = wait;
   }
 }
 
 /**
  * Keeps the hunters of a hunting lodge at the count the laborers allow (native StockGatherers): a cart pusher carries
- * the meat out, then the hunters are spawned resting.
- * @param {Object} state city state with rng
+ * 100 meat out (200 with the Osiris temple complex upgrade 2) and counts as an import, then the hunters are spawned
+ * resting, counted by the lodge's assigned-walker byte.
+ * @param {Object} state city state with rng and city
  * @param {Object} building hunting lodge record
  * @returns {void}
  */
 export function spawnHunters(state, building) {
+  if ((building.housesCovered ?? 0) <= 0) building.problemFlag = 2;
   if (!hasRoadAccessNear(state, building, 100)) return;
   const share = laborShare(state, building);
   if (share < 1) return;
   let want = share >= 100 ? 3 : share >= 75 ? 2 : share >= 25 ? 1 : 0;
-  if (!isLiveWalker(state, building.walkerId, CART_PUSHER_TYPE) && (building.storedAmount ?? 0) > 0) {
+  if (!hasValidSlot(state, building, CART_PUSHER_TYPE) && (building.storedAmount ?? 0) > 0) {
     const cartId = spawnAtRoad(state, building, CART_PUSHER_TYPE, CART_PUSHER_WAITING);
+    if (state.city) state.city.importsAccumulator = ((state.city.importsAccumulator ?? 0) + WOOD_CART_STOCK) >>> 0;
     building.walkerId = cartId;
     if (cartId) {
       const cart = state.walkers[cartId];
+      cart.resourceId = ResourceId.GameMeat;
       cart.waitTicks = CART_WAIT_TICKS;
       cart.carriedAmount = WOOD_CART_STOCK;
-      building.storedAmount -= WOOD_CART_STOCK;
+      if (templeBonus(state, OSIRIS_GOD, 2)) cart.carriedAmount = (cart.carriedAmount * 2) & 65535;
     }
+    building.storedAmount = int16((building.storedAmount ?? 0) - WOOD_CART_STOCK);
+    building.resourceId = ResourceId.GameMeat;
   }
   const space = GATHERER_STORE_LIMIT - (building.storedAmount ?? 0);
-  if (want * WOOD_CART_STOCK > space) want = Math.floor(space / WOOD_CART_STOCK);
-  if (countAssignedWalkers(state, building.id, HUNTER_SPAWN_TYPE) >= want) return;
+  if (want * WOOD_CART_STOCK > space) want = Math.trunc(space / WOOD_CART_STOCK);
+  recountGatherers(state, building, HUNTER_SPAWN_TYPE);
+  if ((building.assignedWalkerCount ?? 0) >= want) return;
   building.walkerSpawnDelay = 0;
-  while (countAssignedWalkers(state, building.id, HUNTER_SPAWN_TYPE) < want) {
+  while ((building.assignedWalkerCount ?? 0) < want) {
     const id = spawnAtRoad(state, building, HUNTER_SPAWN_TYPE, HUNTER_RESTING);
-    if (id === 0) break;
-    state.walkers[id].waitTicks = state.rng.advance().random1_15Bit & 31;
+    const wait = state.rng.advance().random1_15Bit & 31;
+    if (id) state.walkers[id].waitTicks = wait;
+    building.assignedWalkerCount = ((building.assignedWalkerCount ?? 0) + 1) & 255;
   }
 }
 
