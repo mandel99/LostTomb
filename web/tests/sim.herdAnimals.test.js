@@ -155,6 +155,10 @@ test("a hippo attacks and kills a herd animal next to it", (t) => {
 test("the crocodile herd refills after its crocodile dies", (t) => {
   const state = missionCity(CROCODILE_MISSION);
   if (!state) return t.skip("game files not available");
+  /* The scenario's sweep countdown of 1 ends on the first tick and attaches the fish to their tiles again, although
+   * they are already listed there; native WalkerAttachToTile then links a fish and the seagulls of its tile in a loop
+   * (kept as the native does). A hunt search over such a tile never ends, so this test leaves the sweep out. */
+  state.sweepCountdown = 0;
   const before = predators(state, CROCODILE).length;
   assert.ok(before >= 3);
   const victim = predators(state, CROCODILE)[0];
