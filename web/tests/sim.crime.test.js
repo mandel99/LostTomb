@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { thiefRob, tombRob, updateCriminal, updateTombRobber, CriminalAction } from "../js/sim/walkerTypes/crime.js";
+import { thiefRob, tombRob, updateCriminal, updateTombRobber, updateConstable, CriminalAction } from "../js/sim/walkerTypes/crime.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 
@@ -58,4 +58,19 @@ test("a caught tomb robber raises the kingdom rating", () => {
   assert.equal(robber.state, WalkerState.Dead);
   assert.equal(state.city.kingdomRating, 51);
   assert.equal(state.cityWarnings[0].warningId, 254);
+});
+
+test("a constable chases an enemy soldier nearby while the city has a law breach", () => {
+  const cells = 228 * 228;
+  const state = city({ buildingType: BuildingType.PoliceStation, x: 5, y: 5, size: 1, walkerId: 1 }, { lawBreach: 3 });
+  state.grids = { terrain: new Uint32Array(cells), citizenRouting: new Int8Array(cells), buildingIds: new Uint16Array(cells) };
+  const constable = { id: 1, state: WalkerState.Alive, type: 88, buildingId: 1, actionState: 10, animationFrame: 11,
+    waitTicksNextTarget: 9, x: 10, y: 10, gridOffset: 10 * 228 + 10, direction: 0, previousDirection: 0, roamLength: 0 };
+  const enemy = { id: 2, state: WalkerState.Alive, type: 44, x: 12, y: 10, gridOffset: 10 * 228 + 12, createdSequence: 7 };
+  state.walkers = [null, constable, enemy];
+  updateConstable(state, constable);
+  assert.equal(constable.actionState, 14);
+  assert.equal(constable.targetWalkerId, 2);
+  assert.equal(enemy.targetedByWalkerId, 1);
+  assert.equal(constable.targetWalkerCreatedSequence, 7);
 });
