@@ -51,7 +51,15 @@ export const SiteWarning = Object.freeze({
   needsGroundwater: "structure-needs-groundwater",
   inlandLakeNoAccessSea: "inland-lake-no-access-sea",
   maxDocks: "may-only-10-docks-active-at-once",
+  scoutAlongRiver: "scout-along-river-find-suitable-site",
+  fullWarshipWharves: "city-full-complement-warship-wharves",
 });
+
+/** Maximum number of warship wharves the native commit allows (WarningCityFullComplementWarshipWharves). */
+export const MAX_WARSHIP_WHARVES = 6;
+
+/** Wharves on a 2x2 shore footprint whose water search must cost nothing (native FishingWharf and TransportWharf case). */
+const WHARF_TYPES = new Set([BuildingType.FishingWharf, BuildingType.TransportWharf, BuildingType.WaterLift]);
 
 /** Dock tools that need open water next to them (native dock case in ConstructionCommit.c). */
 const DOCK_TYPES = new Set([BuildingType.WarshipWharf, BuildingType.Shipwright, BuildingType.Dock, BuildingType.DockUp]);
@@ -226,18 +234,32 @@ function touchesWater(grids, x, y, size) {
  * @returns {number} the number of dock records in use
  */
 function activeDockCount(state) {
+  return countInUse(state, LIMITED_DOCK_TYPES);
+}
+
+/**
+ * Counts the building records in use of the given types.
+ * @param {Object | null} state city state with the buildings records, or null
+ * @param {Set<number>} types building types to count
+ * @returns {number} the number of records in use
+ */
+function countInUse(state, types) {
   if (!state?.buildings) return 0;
   let count = 0;
   for (const record of state.buildings) {
-    if (record && LIMITED_DOCK_TYPES.has(record.buildingType) && record.state === BuildingState.InUse) count++;
+    if (record && types.has(record.buildingType) && record.state === BuildingState.InUse) count++;
   }
   return count;
 }
 
+/** The warship wharf type, for the wharf limit (native BuildingCountActiveWarshipWharves). */
+const WARSHIP_WHARF_TYPES = new Set([BuildingType.WarshipWharf]);
+
 /**
  * Checks the site requirements of a building type at (x, y). The footprint must already be clear (see canPlace in
  * construction.js). The native order of the requirement branches is kept, and the first failed requirement returns
- * its warning key; the dock limit is checked first, as the native dock case does.
+ * its warning key. The waterside buildings follow the native commit order: the dock limit, the water search cost, the
+ * open water connection, then the warship wharf limit.
  * @param {Object} map grid object { images, buildingIds, footprints, edges, terrain }
  * @param {Object | null} state city state (buildings records) for the dock limit; null skips that limit
  * @param {number} type BuildingType value
@@ -245,20 +267,29 @@ function activeDockCount(state) {
  * @param {number} y placement row
  * @param {{[type: number]: {size?: number}}} [models] building models by BuildingType; a size there overrides the table
  * @param {number} [orientation] view orientation, a WalkerDirection value; the ferry landing shore rule uses it
+ * @param {number} [waterCost] cost of the water search of a waterside building (waterLifts.js); only 0 is accepted
  * @returns {{ok: boolean, warning: string | null}} ok when the site qualifies; warning names the failed requirement
  */
-export function checkPlacement(map, state, type, x, y, models = null, orientation = 0) {
+export function checkPlacement(map, state, type, x, y, models = null, orientation = 0, waterCost = 0) {
   const size = models?.[type]?.size || buildingSize(type);
   if (isMonumentPlacementType(type)) {
     // Monument parts are checked by their own tile tests (monumentPlacement.js), not by a square footprint.
     return { ok: checkMonumentSite(map, type, x, y, state?.cityOrientation ?? orientation).ok, warning: null };
   }
   if (DOCK_TYPES.has(type)) {
-    const connected = dockConnection ? dockConnection(state, x, y) : null;
-    if (!(connected ?? touchesWater(map, x, y, size))) return { ok: false, warning: SiteWarning.inlandLakeNoAccessSea };
     if (LIMITED_DOCK_TYPES.has(type) && activeDockCount(state) >= MAX_ACTIVE_DOCKS) {
       return { ok: false, warning: SiteWarning.maxDocks };
     }
+    if (waterCost !== 0) return { ok: false, warning: SiteWarning.scoutAlongRiver };
+    const connected = dockConnection ? dockConnection(state, x, y) : null;
+    if (!(connected ?? touchesWater(map, x, y, size))) return { ok: false, warning: SiteWarning.inlandLakeNoAccessSea };
+    if (type === BuildingType.WarshipWharf && countInUse(state, WARSHIP_WHARF_TYPES) >= MAX_WARSHIP_WHARVES) {
+      return { ok: false, warning: SiteWarning.fullWarshipWharves };
+    }
+    return { ok: true, warning: null };
+  }
+  if (WHARF_TYPES.has(type)) {
+    if (waterCost !== 0) return { ok: false, warning: SiteWarning.scoutAlongRiver };
     return { ok: true, warning: null };
   }
   if (FARM_TYPES.has(type)) {

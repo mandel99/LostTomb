@@ -183,7 +183,7 @@ export function sphinxImage(context, subtype, orientation) {
 }
 
 /**
- * Redraws a waterfront building (native WaterBuilding).
+ * Redraws a waterfront building (native WaterBuilding; ConstructionLoad draws a new one the same way).
  * @param {object | null} context game context
  * @param {Object} state city state
  * @param {Object} grids city grids
@@ -191,7 +191,7 @@ export function sphinxImage(context, subtype, orientation) {
  * @param {number} orientation native city orientation
  * @returns {void}
  */
-function waterBuilding(context, state, grids, building, orientation) {
+export function waterBuildingUpdateMap(context, state, grids, building, orientation) {
   const type = building.buildingType;
   const d = relativeDirection(building, orientation);
   let image;
@@ -227,7 +227,7 @@ export function refreshRotatedBuildingImages(context, state, grids, orientation)
     } else if (type === BuildingType.Sphinx) {
       square(context, state, grids, building, sphinxImage(context, building.subtype ?? 0, orientation), TERRAIN_BUILDING, orientation);
     } else if (WATER_GROUPS.has(type) || type === BuildingType.DockUp) {
-      waterBuilding(context, state, grids, building, orientation);
+      waterBuildingUpdateMap(context, state, grids, building, orientation);
     } else if (type === BuildingType.WaterLift) {
       grids.waterLiftBases ??= waterLiftImageBases(context);
       updateWaterLiftImage(grids, state, building.id);

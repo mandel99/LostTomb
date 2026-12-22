@@ -17,7 +17,7 @@ import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting, refreshC
 import { buildFloodDepth } from "./floodDepth.js";
 import { recordPlacedBuilding } from "./buildingLinks.js";
 import { refreshMarshImages, refreshWaterShoreImages } from "./surfaceImages.js";
-import { BuildingType } from "./buildMenu.js";
+import { BuildingType, BuildMenuRow } from "./buildMenu.js";
 import { inactiveFloodTiles } from "./farmTypes.js";
 import { MAP_SIDE, gridIndex, mapTileGridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
 import { createFortLegion, fortGroundOffset, isFortKind } from "./fortLegion.js";
@@ -31,7 +31,10 @@ import { markPyramidCorners, refreshPyramidPartImages } from "./pyramidImages.js
 import { isRoyalTombType } from "./royalTombProgress.js";
 import { roadImage } from "./buildingImages.js";
 import { bridgeImageAt, roadUnderCanal } from "./canalRouting.js";
-import { updateWaterLiftImage, waterLiftImageBases, waterLiftOrientation } from "./waterLifts.js";
+import {
+  floodLookup, updateWaterLiftImage, waterLiftImageBases, waterLiftOrientation, waterOrientationSize2, waterOrientationSize3,
+} from "./waterLifts.js";
+import { waterBuildingUpdateMap } from "./rotatedBuildings.js";
 import { buildingSize } from "./buildingSizes.js";
 import { areaHasEntryPoint } from "./entryPoints.js";
 import { gatehouseSiteFits, gatehouseSiteTiles, gatehouseUpdateMap, isGatehouseStripType } from "./gatehousePlacement.js";
@@ -265,6 +268,31 @@ export function constructionTiles(type, x, y) {
   return tiles;
 }
 
+/** Waterside buildings on a 3x3 shore footprint (native MapWaterDetermineOrientationSize3 callers). */
+const WATER_SIZE3_TYPES = new Set([BuildingType.Shipwright, BuildingType.Dock, BuildingType.DockUp, BuildingType.WarshipWharf]);
+/** Waterside buildings whose placement is the water search (the 3x3 kinds, the wharves and the water lift). */
+const WATER_SEARCH_TYPES = new Set([...WATER_SIZE3_TYPES, BuildingType.FishingWharf, BuildingType.TransportWharf,
+  BuildingType.WaterLift]);
+
+/**
+ * Runs the water search of a waterside building with its footprint's top-left tile at (x, y): the 3x3 search for the
+ * shipwright, docks and warship wharf, the 2x2 search for the wharves, and the 2x2 search with flood water allowed for
+ * the water lift (native MapWaterDetermineOrientationSize3 and MapWaterDetermineOrientationSize2).
+ * @param {Object} grids grid object with terrain and the view orientation
+ * @param {Object | null} state city state with gridStart, the map size and the flood lists
+ * @param {number} type BuildingType value
+ * @param {number} x grid column of the top-left tile
+ * @param {number} y grid row of the top-left tile
+ * @returns {{cost: number, raw: number, adjusted: number}} the search result (cost 999 when nothing fits)
+ */
+export function waterPlacementSearch(grids, state, type, x, y) {
+  const at = mapTileOfGrid(x, y, state?.gridStart ?? 0);
+  const bounds = { x: at.x, y: at.y, width: state?.mapWidth ?? MAP_SIDE, height: state?.mapHeight ?? MAP_SIDE };
+  const view = grids.orientation ?? 0;
+  if (WATER_SIZE3_TYPES.has(type)) return waterOrientationSize3(grids.terrain, gridIndex(x, y), bounds, floodLookup(state), view);
+  return waterOrientationSize2(grids.terrain, gridIndex(x, y), bounds, floodLookup(state), view, type === BuildingType.WaterLift);
+}
+
 /**
  * Checks that a square footprint of the given side lies inside the buildable map and clear of the
  * terrain and buildings that block construction.
@@ -341,6 +369,15 @@ function gatehouseCanPlace(grids, state, type, x, y) {
  *   first failed check, and warning carries the requirement warning key when reason is requirement
  */
 export function canPlace(grids, type, x, y, state = null, models = null) {
+  // Native ConstructionCommit turns the water lift tool into the water lift before its checks.
+  if (type === BuildMenuRow.WaterLiftTool) type = BuildingType.WaterLift;
+  if (WATER_SEARCH_TYPES.has(type)) {
+    // Native ConstructionPreview and ConstructionCommit test the waterside buildings by their water search alone.
+    const water = waterPlacementSearch(grids, state, type, x, y);
+    const requirement = checkPlacement(grids, state, type, x, y, models, 0, water.cost);
+    if (!requirement.ok) return { ok: false, reason: PlacementReason.requirement, warning: requirement.warning };
+    return { ok: true, reason: null, warning: null };
+  }
   if (type === BuildingType.Sphinx) {
     const site = sphinxSiteCheck((sx, sy) => checkFootprint(grids, SPHINX_PART_SIDE, sx, sy), state, x, y);
     if (site.onlyOne) return { ok: false, reason: PlacementReason.onlySphinx, warning: null };
@@ -598,6 +635,11 @@ function venueImageContext(state) {
  * @returns {{ok: boolean, reason: string | null, id: number, cost: number}} result; id is the record index
  */
 export function placeBuilding(grids, state, type, x, y, models) {
+  if (type === BuildMenuRow.WaterLiftTool) {
+    type = BuildingType.WaterLift;
+    // The commit charges the cost of the selected tool.
+    if (models?.[BuildMenuRow.WaterLiftTool]) models = { ...models, [type]: models[BuildMenuRow.WaterLiftTool] };
+  }
   // The existing-landing preview does not place a record: a landing on an occupied cell stays refused here.
   if (type === BuildingType.FerryLanding && grids.buildingIds[gridIndex(x, y)] !== 0) {
     return { ok: false, reason: PlacementReason.occupied, id: 0, cost: 0 };
@@ -706,6 +748,7 @@ export function placeBuilding(grids, state, type, x, y, models) {
   // The record run of the commit (native ConstructionCommit switch) and the allocator write of the starting fields
   // (BuildingAllocate). The monument kinds skip the undo capture of the first record.
   const contiguous = CONTIGUOUS_RUN[type] ?? 0;
+  const waterSide = WATER_SEARCH_TYPES.has(type) && type !== BuildingType.WaterLift;
   const tile = mapTileOfGrid(x, y, state.gridStart);
   const allocated = allocateBuildingRecord(state, state.currentCity, type, tile.x, tile.y, contiguous, 0, null, grids);
   const record = allocated > 0 ? state.buildings[allocated] : undefined;
@@ -752,6 +795,8 @@ export function placeBuilding(grids, state, type, x, y, models) {
     ...(type === BuildingType.FerryLanding
       ? { industryOrientation: shorePattern(grids, WalkerDirection.top, x, y) }
       : {}),
+    // Native ConstructionLoad keeps the map orientation of the water search in a waterside record.
+    ...(waterSide ? { orientation: waterPlacementSearch(grids, state, type, x, y).raw } : {}),
   });
 
   if (STORAGE_OWNERS.has(type)) record.storageId = allocateStorageRecord(state, id);
@@ -767,7 +812,7 @@ export function placeBuilding(grids, state, type, x, y, models) {
   // at its own corner (its stage images are drawn there), and only the root keeps the building top image.
   // A gatehouse draws its four parts itself (gatehouseUpdateMap, native GatehouseUpdateMap).
   const gateStrip = isGatehouseStripType(type);
-  const stamps = gateStrip ? [] : parts.map((part, partIndex) => ({
+  const stamps = gateStrip || waterSide ? [] : parts.map((part, partIndex) => ({
     ...part, id: ids ? ids.partIds[partIndex] : id, image: type === BuildingType.Mausoleum && partIndex > 0 ? 0 : image,
   }));
   if (ids && ids.entryId !== 0) {
@@ -826,9 +871,12 @@ export function placeBuilding(grids, state, type, x, y, models) {
     const context = state.spriteSlotContext ?? state.lifecycleContext ?? null;
     for (const partId of ids.partIds) updatePart(state, grids, context, partId, state.cityOrientation ?? 0);
   }
+  // Native MapBuildingTilesAddWaterSize3 and Size2: the waterside footprint takes the picture turned to the shore.
+  if (waterSide) waterBuildingUpdateMap(state.spriteSlotContext ?? state.lifecycleContext ?? null, state, grids, record, grids.orientation ?? 0);
   if (gateStrip) gatehouseUpdateMap(state.spriteSlotContext ?? state.lifecycleContext ?? null, state, grids, id, state.godConfig?.godStatus ?? state.godStatus ?? null);
   if (state) {
-    const tiles = gateStrip ? gatehouseSiteTiles(grids, state, x, y, state.buildRotation ?? 0) : stamps.flatMap((part) => part.tiles);
+    const tiles = gateStrip ? gatehouseSiteTiles(grids, state, x, y, state.buildRotation ?? 0)
+      : waterSide ? constructionTiles(type, x, y) : stamps.flatMap((part) => part.tiles);
     refreshCitizenRoutingOfGrid(state, Math.min(...tiles.map((t) => t.x)) - 1, Math.min(...tiles.map((t) => t.y)) - 1,
       Math.max(...tiles.map((t) => t.x)) + 1, Math.max(...tiles.map((t) => t.y)) + 1);
   }

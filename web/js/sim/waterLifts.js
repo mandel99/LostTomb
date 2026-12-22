@@ -89,10 +89,137 @@ export function liftHasIntake(terrain, record) {
   return ((terrain[tile + LIFT_OFFSETS[orientation + 4]] ?? 0) & TERRAIN_WATER) !== 0;
 }
 
+/** Terrain bit of a tree tile (native TerrainFlagTree). */
+const TERRAIN_TREE = 1;
+/** Terrain bits of an obstacle (native TerrainMaskObstacle: trees, rocks, water, shrubs and the other blockers). */
+const TERRAIN_OBSTACLE = 640946743;
+/** Result of a water placement search that found no orientation (native 999). */
+export const WATER_ORIENTATION_REFUSED = 999;
+/** Grid index deltas of the 3x3 footprint of a waterside building (native waterSize3FootprintOffsets). */
+const SIZE3_OFFSETS = Object.freeze([0, 1, 2, MAP_SIDE, MAP_SIDE + 1, MAP_SIDE + 2, 2 * MAP_SIDE, 2 * MAP_SIDE + 1, 2 * MAP_SIDE + 2]);
+/** Water pattern per candidate orientation over the 3x3 footprint, the shore edge (native waterSize3OrientationMasks). */
+const SIZE3_WATER = Object.freeze([
+  Object.freeze([1, 1, 1, 0, 0, 0, 0, 0, 0]),
+  Object.freeze([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+  Object.freeze([0, 0, 0, 0, 0, 0, 1, 1, 1]),
+  Object.freeze([1, 0, 0, 1, 0, 0, 1, 0, 0]),
+]);
+/** The two tiles beyond the shore edge of each candidate that must be water too (native waterSize3AccessOffsets). */
+const SIZE3_ACCESS = Object.freeze([
+  Object.freeze([-1, 3]), Object.freeze([-MAP_SIDE + 2, 3 * MAP_SIDE + 2]),
+  Object.freeze([2 * MAP_SIDE + 3, 2 * MAP_SIDE - 1]), Object.freeze([-MAP_SIDE, 3 * MAP_SIDE]),
+]);
+
 /**
- * Finds the orientation of a water placement on the 2x2 footprint at a grid index (native
- * MapWaterDetermineOrientationSize2 with allow set, rotation 0). Flood state persists across the candidate
- * orientations, as in the native loop. The result is the orientation in the view of the city, 0..3.
+ * Searches the orientation of a water placement on the 2x2 footprint at a grid index (native
+ * MapWaterDetermineOrientationSize2, called with the footprint's top-left tile). Flood state persists across the
+ * candidate orientations, as in the native loop. With allow set (the water lift) a flood tile that is not floodplain
+ * counts as water. The cost counts the roads, trees, obstacles and buildings under the footprint; the native callers
+ * accept a placement only at cost 0.
+ * @param {Uint32Array} terrain terrain flags of the grid
+ * @param {number} base grid index of the footprint's top-left tile
+ * @param {{x: number, y: number, width: number, height: number}} bounds map coordinates of the footprint and the map size
+ * @param {(index: number) => ({isFloodplain: boolean} | null)} floodAt flood tile at a grid index, or null
+ * @param {number} viewOrientation view orientation 0..7 (the native surface orientation)
+ * @param {boolean} allow true for the water lift search
+ * @returns {{cost: number, raw: number, adjusted: number}} the cost (WATER_ORIENTATION_REFUSED when no candidate
+ *   fits), the map orientation (native rawOrientation) and the orientation in the view (native adjustedOrientation)
+ */
+export function waterOrientationSize2(terrain, base, bounds, floodAt, viewOrientation, allow) {
+  const { x, y, width, height } = bounds;
+  const refused = { cost: WATER_ORIENTATION_REFUSED, raw: 0, adjusted: 0 };
+  if (x < 0 || y < 0 || x + 1 >= width || y + 1 >= height) return refused;
+  const borderMask = allow ? TERRAIN_WATER | TERRAIN_FLOODPLAIN : TERRAIN_WATER;
+  let state = 0;
+  for (let orient = 0; orient < 4; orient++) {
+    let cost = 0;
+    let matched = 0;
+    for (let i = 0; i < 4; i++) {
+      const tile = base + SIZE2_OFFSETS[i];
+      const flags = terrain[tile] ?? 0;
+      if (SIZE2_WATER[orient][i]) {
+        const flood = floodAt(tile);
+        let retain = false;
+        if (flood && !flood.isFloodplain && state !== 2) {
+          state = 1;
+          if (allow) retain = true;
+        }
+        if ((flags & TERRAIN_WATER) !== 0 && state !== 1) state = 2;
+        else if (!retain) break;
+        matched++;
+        if ((flags & TERRAIN_ROAD) !== 0) cost++;
+        if ((flags & TERRAIN_TREE) !== 0) cost++;
+      } else {
+        if ((flags & (TERRAIN_WATER | TERRAIN_FLOODPLAIN)) !== 0) {
+          if (!allow) break;
+          const flood = floodAt(tile);
+          if (!flood || flood.isFloodplain) break;
+        }
+        matched++;
+        if ((flags & (TERRAIN_ROAD | TERRAIN_OBSTACLE | TERRAIN_BUILDING)) !== 0) cost++;
+      }
+    }
+    for (let i = 0; i < 2; i++) {
+      for (let j = 0; j < 3; j++) {
+        const tile = base + SIZE2_BORDERS[j][orient][i];
+        if (((terrain[tile] ?? 0) & borderMask) === 0) {
+          if (!allow) matched = 0;
+          else {
+            const flood = floodAt(tile);
+            if (!flood || flood.isFloodplain) matched = 0;
+          }
+        }
+      }
+    }
+    if (matched === 4) return { cost, raw: orient, adjusted: (orient - (Math.floor(viewOrientation / 2) & 3) + 4) & 3 };
+  }
+  return refused;
+}
+
+/**
+ * Searches the orientation of a waterside building on the 3x3 footprint at a grid index (native
+ * MapWaterDetermineOrientationSize3, called with the footprint's top-left tile): the shore edge of the candidate is
+ * water and so are the two tiles beyond it, the other six tiles are dry land outside the flood.
+ * @param {Uint32Array} terrain terrain flags of the grid
+ * @param {number} base grid index of the footprint's top-left tile
+ * @param {{x: number, y: number, width: number, height: number}} bounds map coordinates of the footprint and the map size
+ * @param {(index: number) => ({isFloodplain: boolean} | null)} floodAt flood tile at a grid index, or null
+ * @param {number} viewOrientation view orientation 0..7 (the native surface orientation)
+ * @returns {{cost: number, raw: number, adjusted: number}} the cost of the roads, trees, obstacles and buildings
+ *   (WATER_ORIENTATION_REFUSED when no candidate fits), the map orientation and the orientation in the view
+ */
+export function waterOrientationSize3(terrain, base, bounds, floodAt, viewOrientation) {
+  const { x, y, width, height } = bounds;
+  const refused = { cost: WATER_ORIENTATION_REFUSED, raw: 0, adjusted: 0 };
+  if (x < 0 || y < 0 || x + 2 >= width || y + 2 >= height) return refused;
+  for (let candidate = 0; candidate < 4; candidate++) {
+    let valid = 0;
+    let cost = 0;
+    for (let index = 0; index < 9; index++) {
+      const tile = base + SIZE3_OFFSETS[index];
+      const flags = terrain[tile] ?? 0;
+      if (SIZE3_WATER[candidate][index] === 0) {
+        if ((flags & (TERRAIN_WATER | TERRAIN_FLOODPLAIN)) !== 0) break;
+        const flood = floodAt(tile);
+        if (flood && !flood.isFloodplain) break;
+        if ((flags & (TERRAIN_ROAD | TERRAIN_OBSTACLE | TERRAIN_BUILDING)) !== 0) cost++;
+      } else {
+        if ((flags & TERRAIN_WATER) === 0) break;
+        if ((flags & TERRAIN_ROAD) !== 0) cost++;
+        if ((flags & TERRAIN_TREE) !== 0) cost++;
+      }
+      valid++;
+    }
+    const [first, second] = SIZE3_ACCESS[candidate];
+    if (((terrain[base + first] ?? 0) & TERRAIN_WATER) === 0 || ((terrain[base + second] ?? 0) & TERRAIN_WATER) === 0) valid = 0;
+    if (valid === 9) return { cost, raw: candidate, adjusted: (candidate - (Math.floor(viewOrientation / 2) & 3) + 4) & 3 };
+  }
+  return refused;
+}
+
+/**
+ * Finds the orientation of a water lift on the 2x2 footprint at a grid index (waterOrientationSize2 with allow set,
+ * the cost ignored). The result is the orientation in the view of the city, 0..3.
  * @param {Uint32Array} terrain terrain flags of the grid
  * @param {number} base grid index of the footprint's top-left tile
  * @param {{x: number, y: number, width: number, height: number}} bounds map coordinates of the footprint and the map size
@@ -101,44 +228,8 @@ export function liftHasIntake(terrain, record) {
  * @returns {number} the orientation 0..3, or -1 when no orientation fits
  */
 export function determineWaterOrientation(terrain, base, bounds, floodAt, viewOrientation = 0) {
-  const { x, y, width, height } = bounds;
-  if (x < 0 || y < 0 || x + 1 >= width || y + 1 >= height) return -1;
-  let state = 0;
-  for (let orient = 0; orient < 4; orient++) {
-    let matched = 0;
-    for (let i = 0; i < 4; i++) {
-      const tile = base + SIZE2_OFFSETS[i];
-      const flags = terrain[tile] ?? 0;
-      if (SIZE2_WATER[orient][i]) {
-        const flood = floodAt(tile);
-        let retain = 0;
-        if (flood && !flood.isFloodplain && state !== 2) {
-          state = 1;
-          retain = 1;
-        }
-        if ((flags & TERRAIN_WATER) !== 0 && state !== 1) state = 2;
-        else if (retain === 0) break;
-      } else if ((flags & (TERRAIN_WATER | TERRAIN_FLOODPLAIN)) !== 0) {
-        const flood = floodAt(tile);
-        if (!flood || flood.isFloodplain) break;
-      }
-      matched++;
-    }
-    for (let i = 0; i < 2; i++) {
-      for (let j = 0; j < 3; j++) {
-        const tile = base + SIZE2_BORDERS[j][orient][i];
-        if (((terrain[tile] ?? 0) & (TERRAIN_WATER | TERRAIN_FLOODPLAIN)) === 0) {
-          const flood = floodAt(tile);
-          if (!flood || flood.isFloodplain) matched = 0;
-        }
-      }
-    }
-    if (matched === 4) {
-      const half = Math.floor(viewOrientation / 2) & 3;
-      return (orient - half + 4) & 3;
-    }
-  }
-  return -1;
+  const found = waterOrientationSize2(terrain, base, bounds, floodAt, viewOrientation, true);
+  return found.cost === WATER_ORIENTATION_REFUSED ? -1 : found.adjusted;
 }
 
 /**
@@ -146,7 +237,7 @@ export function determineWaterOrientation(terrain, base, bounds, floodAt, viewOr
  * @param {Object | null} state city state with the flood lists under flood.lists
  * @returns {(index: number) => ({isFloodplain: boolean} | null)} lookup by grid index
  */
-function floodLookup(state) {
+export function floodLookup(state) {
   const byTile = new Map();
   for (const list of state?.flood?.lists ?? []) {
     for (const tile of list?.tiles ?? []) byTile.set(tile.gridOffset, tile);
@@ -155,7 +246,7 @@ function floodLookup(state) {
 }
 
 /**
- * Orientation of a water lift placed on a grid index (native placement through the water footprint search).
+ * Map orientation of a water lift placed on a grid index (native placement through the water footprint search).
  * Returns 0 when the search finds no orientation.
  * @param {Object} grids grid object with terrain and imageBases
  * @param {Object} state city state with the flood lists, mapWidth, mapHeight and grids
@@ -165,14 +256,16 @@ function floodLookup(state) {
  * @returns {number} the orientation 0..3
  */
 export function waterLiftOrientation(grids, state, index, mapX, mapY) {
-  const orientation = determineWaterOrientation(
+  // Native ConstructionLoad keeps the map orientation of the search (rawOrientation) in the record.
+  const found = waterOrientationSize2(
     grids.terrain,
     index,
     { x: mapX, y: mapY, width: state.mapWidth, height: state.mapHeight },
     floodLookup(state),
     grids.orientation ?? 0,
+    true,
   );
-  return orientation < 0 ? 0 : orientation;
+  return found.cost === WATER_ORIENTATION_REFUSED ? 0 : found.raw;
 }
 
 /** Number of flood lists the canal refresh reads (native FloodLists). */
@@ -248,6 +341,8 @@ export function updateWaterLiftImage(grids, state, id) {
   const alternate = sweepHasPassed(sweepOfState(state), lift.x);
   const base = (alternate ? bases.alternate : bases.primary)[direction];
   const image = base + variant;
+  // Native WaterLiftImageState keeps the picture sets and the access flag of the last update; the lift ghost reads them.
+  grids.waterLiftImageState = { primary: bases.primary, alternate: bases.alternate, variantHigh: lift.farmWaterAccess ? 1 : 0 };
   for (const delta of SIZE2_OFFSETS) grids.images[lift.gridOffset + delta] = image;
   return true;
 }
