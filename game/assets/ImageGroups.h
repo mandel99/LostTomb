@@ -225,6 +225,7 @@ typedef enum ImageGroup {
     ImageGroupMeadowFarm = 494,
     ImageGroupShipMarker = 495,
     ImageGroupPyramidEntryTile = 497,
+    ImageGroupMapEdge = 498,
     ImageGroupMonumentGround = 500,
     ImageGroupWater = 502,
     ImageGroupEarthquakeFault = 503,

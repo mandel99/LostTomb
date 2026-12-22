@@ -528,6 +528,9 @@ static void Configure(MissionScene *r)
         .redrawRequested=&r->viewRedrawRequested,.orientation=&r->mapOrientation};
     r->view=(CityViewContext){.state=&r->viewState,.projection=&r->projection,
         .mapImageGrid=(const int32_t *)v->images,.mapBounds=&r->grid.bounds,.screenWidth=in->screenWidth,
+        /* 0x00F56B44 is group 498's first image (0x00F55BB4 + 498 * 8), filled
+           when the image collections load; 00430480/004306FA read it. */
+        .invalidTileOffsetSeed=(int32_t)in->groups[ImageGroupMapEdge].firstImage,
         .event54SuppressFlood=in->editorFlag,.scrollRequested=in->scrollRequested};
     CityViewSetViewportWithSidebar(&r->view);
     /* The first layout centres the camera; later layouts keep the saved camera. */

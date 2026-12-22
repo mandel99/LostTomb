@@ -93,7 +93,7 @@ typedef struct CityViewContext {
     CityProjectionLookup *projection; /* 0x0070E40C */
     const int32_t *mapImageGrid;         /* 0x00B7482C */
     const CityMapBounds *mapBounds; /* 0x00BCA2E8 */
-    int32_t invalidTileOffsetSeed;      /* 0x00F56B44 */
+    int32_t invalidTileOffsetSeed;      /* 0x00F56B44: ImageGroupMapEdge first image */
     int32_t screenWidth;                  /* 0x00E38DB0 */
     int32_t debugExtraCameraBoundsEnabled; /* 0x006FDC50 */
     const int32_t *event54SuppressFlood; /* historic name: the editor DWORD 0x00605A3C */
