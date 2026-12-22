@@ -168,14 +168,14 @@ static void SpawnWaterCarrier(WalkerGenerationLiveState *c,int32_t id){
 static void ClearSecondary(WalkerGenerationLiveState *c,BuildingRecord *b,int type){
     int w=b->boatWalkerId;if(w&&(c->walkers[w].state!=WalkerStateAlive||c->walkers[w].type!=type))b->boatWalkerId=0;
 }
-static void GoldCarrier(WalkerGenerationLiveState *c,int32_t id){
+static void FishCart(WalkerGenerationLiveState *c,int32_t id){
     BuildingRecord *b=&c->buildings[id];Warning(b);ClearSecondary(c,b,FishingBoat);
     if(!HasRoadAccess(c,id,50)||ValidSlot(c,id,DeliveryMan)||!b->walkerSpawnDelay)return;
-    b->walkerSpawnDelay=0;b->pyramidWorkerId=0;
+    b->walkerSpawnDelay=0;b->wharfCatches=0;
     Player(c)->exportsAccumulator+=100u;b->resourceId=Fish;
     int w=Spawn(c,b,DeliveryMan,4,false);c->walkers[w].actionState=CartPusherActionWaiting;c->walkers[w].carriedAmount=100;
     if(TempleBonus(c,0,2))c->walkers[w].carriedAmount=200;
-    c->walkers[w].resourceId=7;b->walkerId=(int16_t)w;c->walkers[w].buildingId=(int16_t)id;c->walkers[w].waitTicks=30;
+    c->walkers[w].resourceId=Fish;b->walkerId=(int16_t)w;c->walkers[w].buildingId=(int16_t)id;c->walkers[w].waitTicks=30;
 }
 /* The native hut and meeting place (water_image_* hold their image base and
    the random grid) spawn the indigenous native and the native trader. */
@@ -510,7 +510,7 @@ static void Pass(WalkerGenerationLiveState *c,int32_t id,bool *farmSeen,int32_t 
     case WoodCutter:case ReedGatherer:Gatherers(c,id,t);break;
     case ScribalSchool:case Library:case Mortuary:StockedPatrol(c,id,t);break;
     case WaterSupply:SpawnWaterCarrier(c,id);break;
-    case FishingWharf:GoldCarrier(c,id);break;
+    case FishingWharf:FishCart(c,id);break;
     case NativeHut:case NativeMeeting:WaterService(c,id,t);break;
     case Recruiter:SpawnFromRecruiter(c,id);break;
     case NativeCrops:c->nativeCrops(c->user,id);break;
