@@ -631,6 +631,8 @@ export const WalkerField = Object.freeze({
   monumentTravelProgress: { offset: 82, type: ValueType.I16 },
   monumentTravelLength: { offset: 84, type: ValueType.I16 },
   monumentWalkMode: { offset: 288, type: ValueType.I16 },
+  /* Ferry path record of a ferry boat (WalkerRecord ferryPathId, which shares its bytes with formationId and childGroupId). */
+  ferryPathId: { offset: 284, type: ValueType.I32 },
   /* Ghost flag, partner walker, terrain use, carried stock index and retry count (WalkerRecord isGhost, leadingWalkerId,
    * terrainUsage, carrierStockIndex and retryCount). */
   isGhost: { offset: 101, type: ValueType.U8 },

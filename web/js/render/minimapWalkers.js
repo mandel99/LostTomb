@@ -71,7 +71,7 @@ function walkChain(walkers, head, visit) {
 export function minimapWalkerLandKind(walkers, formations, head) {
   return walkChain(walkers, head, (walker) => {
     const type = walker.type;
-    if (type >= Type.archer && type <= Type.charioteer) return (formations?.[walker.herdTargetId]?.requestEventId ?? 0) < 0 ? 1 : 0;
+    if (type >= Type.archer && type <= Type.charioteer) return (formations?.[walker.formationIndex]?.requestEventId ?? 0) < 0 ? 1 : 0;
     if ((type >= Type.enemyArcher && type <= Type.kingdomSoldier) || type === Type.bedouinInfantry
       || (type === Type.indigenousNative && walker.actionState === NATIVE_GOING_TO_ALERT)) return LandKind.hostile;
     if (isDangerousAnimal(type)) return LandKind.animal;

@@ -14,8 +14,7 @@
  * percentage is seededProgressPercent; its scaled stage follows the native double arithmetic of X87ScaledProgress (the
  * extended-precision rounding of the x87 control word of the native process is not verified).
  *
- * Record fields: the main part holds abuSimbelStage (Abu Simbel) or monumentStage (Caesareum) and complexProgressFlags;
- * a spot-tick walker (seededSpotTick, kept for its tests and the Abu Simbel stage check) holds its monument root in seededRoot.
+ * Record fields: the main part holds abuSimbelStage (Abu Simbel) or monumentStage (Caesareum) and complexProgressFlags.
  */
 import { BuildingType } from "./buildMenu.js";
 import { monumentSpotStart, MonumentSpotMode } from "./monumentAnimation.js";

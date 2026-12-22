@@ -545,7 +545,7 @@ export function spawnEntertainers(state, building, count) {
   if (building.musicianShowDays && !building.bazaarJewelrySupply) {
     building.bazaarJewelrySupply = spawnAtRoad(state, building, MUSICIAN_TYPE, ENTERTAINER_ROAMING, true);
   }
-  if (count === 3 && building.bazaarLinenBuyerEnabled && !building.bazaarLinenSupply) {
+  if (count === 3 && building.dancerShowDays && !building.bazaarLinenSupply) {
     building.bazaarLinenSupply = spawnAtRoad(state, building, DANCER_TYPE, ENTERTAINER_ROAMING, true);
   }
 }

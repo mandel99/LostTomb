@@ -18,7 +18,7 @@
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
 import { MAP_SIDE, mapTileGridIndex } from "../render/cityGeometry.js";
-import { houseLevelImage, houseMergedImage } from "./buildingImages.js";
+import { buildingImage, houseLevelImage, houseMergedImage } from "./buildingImages.js";
 import { DRAW_TILE_FLAG, TERRAIN_NOT_CLEAR_BITS } from "./construction.js";
 import { allocateHouseRecord } from "./buildingAllocator.js";
 import { refreshGardenImages } from "./surfaceImages.js";
@@ -300,6 +300,53 @@ function changeType(ctx, id, type) {
     ? mergedImage(ctx, type)
     : levelImage(ctx, type, tileVariant(ctx, record.gridOffset));
   placeSquare(ctx, id, record.x, record.y, Math.max(1, field(record, "size")), image);
+}
+
+/**
+ * Changes the type of a house outside the evolve pass (native MigrantHouseType through EvolveChange, which is
+ * HouseChangeTypeImage): an immigrant moving into an empty vacant lot turns it into a crude hut.
+ * @param {Object} state city state with buildings, grids and the evolve context (state.evolveContext)
+ * @param {number} id house record index
+ * @param {number} type new house BuildingType
+ * @returns {void}
+ */
+export function changeHouseType(state, id, type) {
+  changeType(evolveContext(state, state.evolveContext ?? {}), id, type);
+}
+
+/**
+ * Turns an emptied house back into vacant lots (native HouseChangeToVacantLots): the record becomes a crude hut of level
+ * 0 with the vacant lot image; a merged house is split into four one-tile lots, the three new ones allocated as houses
+ * with no people.
+ * @param {Object} state city state with buildings, grids, currentPlayer and the evolve context (state.evolveContext)
+ * @param {number} id house record index
+ * @returns {void}
+ */
+export function changeHouseToVacantLots(state, id) {
+  const ctx = evolveContext(state, state.evolveContext ?? {});
+  const record = state.buildings[id];
+  const image = ctx.imageContext ? buildingImage(ctx.imageContext, BuildingType.HouseCrudeHut) : 0;
+  record.buildingType = BuildingType.HouseCrudeHut;
+  record.subtype = 0;
+  if (!record.houseIsMerged) {
+    ctx.grids.images[record.gridOffset] = image;
+    return;
+  }
+  clearTiles(ctx, id, record);
+  record.houseIsMerged = 0;
+  record.size = 1;
+  record.houseSize = 1;
+  placeSquare(ctx, id, record.x, record.y, 1, image);
+  const owner = state.currentPlayer ?? 0;
+  for (const [dx, dy] of [[1, 0], [0, 1], [1, 1]]) {
+    const child = allocateHouseRecord(state, owner, record.buildingType, record.x + dx, record.y + dy, 0, 0);
+    // Native DrawNew also writes record 0 after a failed allocation; the port has no record 0 to write.
+    const lot = state.buildings[child];
+    if (!lot) continue;
+    lot.housePopulation = 0;
+    lot.distanceFromEntry = 0;
+    placeSquare(ctx, child, lot.x, lot.y, 1, image);
+  }
 }
 
 /**

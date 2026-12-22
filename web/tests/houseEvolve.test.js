@@ -2,8 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  calculateHouseCulture, consumeHouseGoods, decayHouseCulture, evolveHouses, houseRequirementsMet, toInt8,
-  updateBuildingDesirability,
+  calculateHouseCulture, changeHouseToVacantLots, changeHouseType, consumeHouseGoods, decayHouseCulture, evolveHouses,
+  houseRequirementsMet, toInt8, updateBuildingDesirability,
 } from "../js/sim/houseEvolve.js";
 import { BuildingType, ResourceId } from "../js/sim/buildMenu.js";
 import { BuildingState } from "../js/sim/cityState.js";
@@ -234,4 +234,22 @@ test("a house holding a food resource counts it for the food requirement", () =>
   assert.equal(houseRequirementsMet(ctx, record, false), false);
   record.houseInventory[9] = 1;
   assert.equal(houseRequirementsMet(ctx, record, false), true);
+});
+
+test("a merged house that empties splits into four vacant lots and an immigrant turns a lot into a crude hut", () => {
+  const grids = emptyGrids();
+  const merged = house(1, BuildingType.HouseSturdyHut, 10, 10, { size: 2, houseSize: 2, houseIsMerged: 1 });
+  for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+    grids.buildingIds[gridIndex(10 + dx, 10 + dy)] = 1;
+    grids.terrain[gridIndex(10 + dx, 10 + dy)] = TERRAIN_BUILDING;
+  }
+  const state = { buildings: [null, merged], grids, highestBuildingId: 1, gridStart: 0, houseModels: models(), city: { healthRating: 50 } };
+  changeHouseToVacantLots(state, 1);
+  assert.equal(merged.buildingType, BuildingType.HouseCrudeHut);
+  assert.equal(merged.size, 1);
+  assert.equal(merged.houseIsMerged, 0);
+  const ids = [[1, 0], [0, 1], [1, 1]].map(([dx, dy]) => grids.buildingIds[gridIndex(10 + dx, 10 + dy)]);
+  assert.ok(ids.every((id) => id > 1 && state.buildings[id].buildingType === BuildingType.HouseCrudeHut));
+  changeHouseType(state, 1, BuildingType.HouseCrudeHut);
+  assert.equal(merged.subtype, 0);
 });

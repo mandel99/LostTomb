@@ -32,6 +32,7 @@ import { readEmpire } from "./empire.js";
 import { createGodEffects } from "./godEffects.js";
 import { updateHouseHealth, spreadPlague, spreadMalaria, decreasePlagueDistance, postDiseaseMessages } from "./disease.js";
 import { cityStartPlague, housePlagueClear } from "./godCurses.js";
+import { changeHouseToVacantLots, changeHouseType } from "./houseEvolve.js";
 import { ringTerrainSearch } from "./animalSearch.js";
 import { publish } from "./cityMessages.js";
 import { mapGridGeometry } from "./mapGeometry.js";
@@ -750,6 +751,12 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
     houseModels,
   });
   state.healthConfig = healthConfigOf();
+  // The house changes of the migrants (native MigrantHouseType through EvolveChange, and HouseChangeToVacantLots).
+  state.migrationHooks = {
+    ...state.migrationHooks,
+    changeHouseType: (st, id, type) => changeHouseType(st, id, type),
+    changeHouseToVacantLot: (st, id) => changeHouseToVacantLots(st, id),
+  };
   state.diseaseHooks = {
     // Native DiseaseInfect: a house the plague or malaria reaches is emptied and marked sick (HousePlagueClear).
     infectHouse: (st, id) => housePlagueClear(st, id),

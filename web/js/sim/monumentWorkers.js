@@ -182,27 +182,25 @@ for (const guildType of [BuildingType.CarpentersGuild, BuildingType.BricklayersG
 }
 
 /**
- * Walker tick of a stone mason or bricklayer: the walkers of the seeded monument path keep their own tick, the others run
- * the native state machine of their type.
+ * Walker tick of a stone mason or bricklayer: the native state machine of its type.
  * @param {Object} state city state with buildings, walkers, grids and pyramidStyle
  * @param {Object} walker mason or bricklayer record
  * @returns {void}
  */
 export function updateMason(state, walker) {
-  if (walker.state !== WalkerState.Alive || walker.seededRoot) return;
+  if (walker.state !== WalkerState.Alive) return;
   if (walker.type === MasonWalkerType.bricklayer) updateBricklayerWalker(state, walker);
   else updateStonemasonWalker(state, walker);
 }
 
 /**
- * Walker tick of a carpenter: seeded monument carpenters keep their own tick, the others run the native carpenter state
- * machine.
+ * Walker tick of a carpenter: the native carpenter state machine.
  * @param {Object} state city state
  * @param {Object} walker carpenter record
  * @returns {void}
  */
 function updateCarpenter(state, walker) {
-  if (walker.state !== WalkerState.Alive || walker.seededRoot) return;
+  if (walker.state !== WalkerState.Alive) return;
   updateCarpenterWalker(state, walker);
 }
 

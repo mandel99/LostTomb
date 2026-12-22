@@ -12,7 +12,7 @@ test("land kind: hostile soldier, dangerous animal and formation soldiers", () =
   assert.equal(minimapWalkerLandKind(table([[43]]), [], 1), LandKind.hostile);
   assert.equal(minimapWalkerLandKind(table([[82]]), [], 1), LandKind.animal);
   assert.equal(minimapWalkerLandKind(table([[5]]), [], 1), 0);
-  const soldiers = table([[11, 0, { herdTargetId: 1 }]]);
+  const soldiers = table([[11, 0, { formationIndex: 1 }]]);
   assert.equal(minimapWalkerLandKind(soldiers, [null, { requestEventId: -1 }], 1), 1);
   assert.equal(minimapWalkerLandKind(soldiers, [null, { requestEventId: 3 }], 1), 0);
 });
