@@ -218,20 +218,27 @@ export function scrollToTiles(dx, dy, orientation) {
 }
 
 /**
- * Returns the range of rotated diagonals needed to cover a canvas, with a margin of one tile.
+ * Native margins of the city draw loops beyond the view (CityDrawBase and CityDrawTop scan the projected cells from
+ * four columns left of the camera to two right of the view, and from eight rows above to ten below), so a building
+ * whose drawing tile lies just off the screen still draws its visible part. One column is two diagonal steps.
+ */
+const DRAW_MARGIN = Object.freeze({ left: 8, right: 4, top: 8, bottom: 10 });
+
+/**
+ * Returns the range of rotated diagonals needed to cover a canvas, with the native draw margins.
  * Tiles are visited in increasing a + b so that nearer diamonds are drawn last.
  * @param {number} canvasWidth canvas width in pixels
  * @param {number} canvasHeight canvas height in pixels
  * @returns {{minSum: number, maxSum: number, minDiff: number, maxDiff: number}} bounds of (a + b) and (a - b)
  */
 export function visibleDiagonalRange(canvasWidth, canvasHeight) {
-  const halfW = canvasWidth / 2 + 2 * TILE_HALF_WIDTH;
-  const halfH = canvasHeight / 2 + 2 * TILE_HALF_HEIGHT;
+  const halfW = canvasWidth / 2 + TILE_HALF_WIDTH;
+  const halfH = canvasHeight / 2 + TILE_HALF_HEIGHT;
   return {
-    minDiff: Math.floor(-halfW / TILE_HALF_WIDTH),
-    maxDiff: Math.ceil(halfW / TILE_HALF_WIDTH),
-    minSum: Math.floor(-halfH / TILE_HALF_HEIGHT),
-    maxSum: Math.ceil(halfH / TILE_HALF_HEIGHT),
+    minDiff: Math.floor(-halfW / TILE_HALF_WIDTH) - DRAW_MARGIN.left,
+    maxDiff: Math.ceil(halfW / TILE_HALF_WIDTH) + DRAW_MARGIN.right,
+    minSum: Math.floor(-halfH / TILE_HALF_HEIGHT) - DRAW_MARGIN.top,
+    maxSum: Math.ceil(halfH / TILE_HALF_HEIGHT) + DRAW_MARGIN.bottom,
   };
 }
 

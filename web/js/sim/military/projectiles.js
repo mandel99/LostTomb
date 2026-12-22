@@ -51,9 +51,8 @@ const INDIGENOUS_ALERT_ACTION = 11;
 /** Ticks after which an arrow or spear expires (ArrowMaxTicks, SpearMaxTicks) and its advance steps per tick. */
 const PROJECTILE_MAX_TICKS = 120;
 const PROJECTILE_STEPS = 4;
-/** Cross-country pixels per tile and the tile centre offset (TILE_SUBDIVISION, TILE_CENTRE). */
+/** Cross-country pixels per tile. */
 const TILE_SUBDIVISION = 15;
-const TILE_CENTRE = 7;
 /** Damage of a missile that is not a bolt, and of a bolt (WalkerProjectileCreate). */
 const MISSILE_DAMAGE = 10;
 const BOLT_DAMAGE = 60;
@@ -244,7 +243,9 @@ export function projectileAngle(x1, y1, x2, y2) {
   if (radius === 0) return 0;
   const ratio = Math.min(1, Math.max(-1, deltaY / radius));
   let angle = Math.asin(ratio);
-  if (ratio <= 0) angle = ANGLE_HALF_TURN - angle;
+  // The native test reads the x87 status of the horizontal compare: a target left of or straight above/below the
+  // origin takes the other half turn.
+  if (deltaX <= 0) angle = ANGLE_HALF_TURN - angle;
   angle -= ANGLE_BIAS;
   while (angle < 0) angle += ANGLE_TURN;
   return Math.trunc((ANGLE_TURN - angle) * ANGLE_SCALE) & 255;
@@ -596,8 +597,9 @@ export function createProjectile(state, owner, x, y, targetX, targetY, kind) {
   projectile.ownerWalkerId = owner;
   projectile.destinationX = targetX;
   projectile.destinationY = targetY;
-  projectile.crossCountryX = x * TILE_SUBDIVISION + TILE_CENTRE;
-  projectile.crossCountryY = y * TILE_SUBDIVISION + TILE_CENTRE;
+  // The native WalkerCreate puts the cross-country position on the tile corner (x * 15, y * 15).
+  projectile.crossCountryX = x * TILE_SUBDIVISION;
+  projectile.crossCountryY = y * TILE_SUBDIVISION;
   setCrossCountry(projectile, projectile.crossCountryX, projectile.crossCountryY,
     targetX * TILE_SUBDIVISION, targetY * TILE_SUBDIVISION, true);
   projectile.direction = projectileAngle(x, y, targetX, targetY);

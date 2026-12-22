@@ -208,7 +208,7 @@ const NATIVE_LEFT = 6;
  * finger, the arrow keys, and the minimap. A press released without dragging is a tap; `tools` receives
  * `hover(tile)`, `tap(tile)` and `cancel()` for the construction mode.
  */
-function startMapView(canvas, map, minimap, signal, tools = {}) {
+function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpeed = () => DEFAULT_SCROLL_SPEED) {
   let pending = false;
   /** Draws the map and the minimap once on the next animation frame. */
   const redraw = () => {
@@ -282,7 +282,108 @@ function startMapView(canvas, map, minimap, signal, tools = {}) {
     map.scrollBy(...move);
     redraw();
   }, { signal });
+  startEdgeScroll(map, redraw, signal, scrollSpeed);
   return redraw;
+}
+
+/** Scroll speed of the settings when none is stored (the default settings value). */
+const DEFAULT_SCROLL_SPEED = 70;
+/** Projected camera cell in game pixels: one column across, one row down (half a tile). */
+const CAMERA_COLUMN_PIXELS = 60;
+const CAMERA_ROW_PIXELS = 15;
+/** Camera moves of the eight scroll directions (WalkerDirection order top, top right, ... top left) in cells. */
+const SCROLL_MOVES = Object.freeze([[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]]);
+/** Direction that scrolls nothing (WalkerDirectionArrived). */
+const NO_SCROLL = 8;
+
+/**
+ * Scroll cadence gate (native CityScrollTickGatePoll): the speed index is (100 - scroll speed) / 10, the wait is
+ * index * 12 + 2 ms, and an index of 10 (speed 0) never scrolls. An open gate takes the current time.
+ * @param {{last: number}} gate time of the last open gate
+ * @param {number} speed scroll speed of the settings (0 to 100)
+ * @param {number} now current time in ms
+ * @returns {boolean} whether this poll may scroll
+ */
+function scrollGateOpen(gate, speed, now) {
+  const index = Math.trunc((100 - speed) / 10);
+  let elapsed = now - gate.last;
+  if (elapsed < 0) elapsed = 10000;
+  if (index < 10 && elapsed >= index * 12 + 2) {
+    gate.last = now;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Scroll direction of the cursor at the screen edge (native CameraScrollDirection): one pixel from the left or top
+ * edge, or the last pixel at the right or bottom, scrolls that way; two edges give the diagonal.
+ * @param {number} x cursor x in game pixels
+ * @param {number} y cursor y in game pixels
+ * @param {number} width screen width in game pixels
+ * @param {number} height screen height in game pixels
+ * @returns {number} the direction (0 top, clockwise to 7 top left) or NO_SCROLL
+ */
+export function edgeScrollDirection(x, y, width, height) {
+  const west = x < 1;
+  const east = x >= width - 1;
+  const north = y < 1;
+  const south = y >= height - 1;
+  if (west && north) return 7;
+  if (west && south) return 5;
+  if (east && north) return 1;
+  if (east && south) return 3;
+  if (west) return 6;
+  if (north) return 0;
+  if (south) return 4;
+  return east ? 2 : NO_SCROLL;
+}
+
+/**
+ * Scrolls the city when the mouse rests on a screen edge (native CameraScrollApply after CameraScrollDirection, polled
+ * every frame of a city window). A cursor that leaves the browser window stays on the edge it crossed, as the native
+ * cursor stays on the screen edge.
+ * @param {Object} map the city renderer
+ * @param {Function} redraw redraws the view
+ * @param {AbortSignal} signal ends the polling
+ * @param {Function} scrollSpeed returns the scroll speed of the settings
+ * @returns {void}
+ */
+function startEdgeScroll(map, redraw, signal, scrollSpeed) {
+  const cursor = { x: -1, y: -1, active: false };
+  const gate = { last: performance.now() };
+  addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse") return;
+    cursor.x = event.clientX;
+    cursor.y = event.clientY;
+    cursor.active = true;
+  }, { signal });
+  document.addEventListener("mouseout", (event) => {
+    if (event.relatedTarget !== null || !cursor.active) return;
+    // Out of the window: keep the cursor on the nearest edge.
+    const w = innerWidth;
+    const h = innerHeight;
+    const x = Math.min(Math.max(event.clientX, 0), w - 1);
+    const y = Math.min(Math.max(event.clientY, 0), h - 1);
+    const edges = [x, w - 1 - x, y, h - 1 - y];
+    const nearest = edges.indexOf(Math.min(...edges));
+    cursor.x = nearest === 0 ? 0 : nearest === 1 ? w - 1 : x;
+    cursor.y = nearest === 2 ? 0 : nearest === 3 ? h - 1 : y;
+  }, { signal });
+  addEventListener("blur", () => { cursor.active = false; }, { signal });
+  const poll = (now) => {
+    if (signal.aborted) return;
+    requestAnimationFrame(poll);
+    if (!cursor.active || document.querySelector("dialog[open]")) return;
+    if (!scrollGateOpen(gate, scrollSpeed() ?? DEFAULT_SCROLL_SPEED, now)) return;
+    const scale = cityScale();
+    const direction = edgeScrollDirection(cursor.x / scale, cursor.y / scale, innerWidth / scale, innerHeight / scale);
+    if (direction === NO_SCROLL) return;
+    const [dx, dy] = SCROLL_MOVES[direction];
+    map.scrollBy(dx * CAMERA_COLUMN_PIXELS, dy * CAMERA_ROW_PIXELS);
+    redraw();
+  };
+  requestAnimationFrame(poll);
 }
 
 export const cityScreen = {
@@ -909,7 +1010,8 @@ export const cityScreen = {
       heads: ensureTileChain(state)?.gridHeads ?? null, overlay: this.overlay, climate: info.climate ?? 0,
     });
     loadGhostMask(context).then(() => this.redraw?.());
-    this.redraw = startMapView(canvas, this.map, this.minimap, controller.signal, construction);
+    this.redraw = startMapView(canvas, this.map, this.minimap, controller.signal, construction,
+      () => context.settings?.scrollSpeed);
     // Hover tooltips (game/ui/TooltipHoverLive.c): the controller reads this city's map, state and overlay.
     const tooltipSource = createCitySource({ canvas, renderer: this.map, state, overlay: () => this.overlay });
     installTooltips(context).attachCity(tooltipSource);

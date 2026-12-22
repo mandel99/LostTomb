@@ -66,8 +66,10 @@ test("projectileAngle is a byte, zero for the same tile, and differs between opp
   const south = projectileAngle(0, 0, 0, 9);
   assert.ok(Number.isInteger(north) && north >= 0 && north < 256);
   assert.notEqual(north, south);
-  /* The native angle depends on the vertical delta only, so level targets to either side give the same byte. */
-  assert.equal(projectileAngle(0, 0, 9, 0), projectileAngle(0, 0, -9, 0));
+  /* The half turn follows the sign of the horizontal delta (the native status of the x compare), so the eight
+     neighbours give eight distinct bytes that turn round the circle. */
+  const ring = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]].map(([x, y]) => projectileAngle(0, 0, x, y));
+  assert.deepEqual(ring, [28, 31, 4, 8, 12, 15, 19, 24]);
 });
 
 test("setCrossCountry picks the major axis and advances towards the target", () => {
