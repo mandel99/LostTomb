@@ -70,8 +70,8 @@ export const TerrainFlag = Object.freeze({
 });
 
 /**
- * Fill behind the city. Tiles outside the land have no image in the saved grid; the native game paints an
- * invalid-tile background there, which is not decoded yet, so a flat colour stands in for it.
+ * Fill behind the city, visible only beyond the projection cells: the cells outside the map draw the map edge
+ * picture (#drawMapEdge), and the native game leaves the rest of its back buffer as it was.
  */
 export const EMPTY_GROUND_COLOUR = "#b8925a";
 
@@ -140,6 +140,19 @@ const TERRAIN_DEEP_WATER = 67108864;
 const CLEARED_FOOTPRINT_BIT = 16;
 /** Cell values from this number up are invalid tiles; the image id is the value minus this bias (CityView.c). */
 const INVALID_TILE_BIAS = 268369920;
+/**
+ * Map edge picture (CityView.c): a projection cell outside the map draws the first image of image group 498, the
+ * invalid tile seed of CityViewProjectionReset.
+ */
+const MAP_EDGE_GROUP = 498;
+/** Projection cells the ground scan visits: 457 screen rows of 231 cells (CityProjectionWidth and Height). */
+const PROJECTION_ROWS = 457;
+const PROJECTION_COLUMNS = 231;
+/**
+ * Projection cell offsets of the rotated tile (a, b) per orientation (LocalProjectionTraversal): the row is
+ * a + b + row offset and the doubled column a - b + column offset (top and bottom 1 and 230, right and left 3 and 228).
+ */
+const PROJECTION_OFFSETS = Object.freeze({ even: Object.freeze({ row: 1, column: 230 }), odd: Object.freeze({ row: 3, column: 228 }) });
 /** Images from this offset to the next one after the monument image are skipped by the ground pass. */
 const TOMB_SKIP_FROM = 48;
 const TOMB_SKIP_TO = 72;
@@ -935,6 +948,7 @@ export class CityRenderer {
       want(id, SG3_LAYER.body);
       want(id, SG3_LAYER.top);
     }
+    want(this.#groupRuntimeId(MAP_EDGE_GROUP) ?? 0, SG3_LAYER.full);
     const water = [[GroundGroup.riverbank, WaterCycle.shallow], [GroundGroup.deepWater, WaterCycle.deep]];
     for (const [group, cycle] of water) {
       const base = this.#groupRuntimeId(group);
@@ -1023,7 +1037,10 @@ export class CityRenderer {
         const a = baseA + (sum + diff) / 2;
         const b = baseB + (sum - diff) / 2;
         const tile = unrotateTile(a, b, this.viewTurn);
-        if (!insideMap(tile.x, tile.y)) continue;
+        if (!insideMap(tile.x, tile.y)) {
+          if (pass === PassKind.ground) this.#drawMapEdge(a, b, cam);
+          continue;
+        }
         const index = gridIndex(tile.x, tile.y);
         const { sx, sy } = this.#centreOf(a, b, cam);
         if (pass === PassKind.ground && this.images[index] >= INVALID_TILE_BIAS) {
@@ -1345,6 +1362,37 @@ export class CityRenderer {
     const next = nextWaterImage(imageId, base, deep ? WaterCycle.deep : WaterCycle.shallow);
     if (next !== imageId) this.images[index] = next;
     return next;
+  }
+
+  /**
+   * Draws the map edge picture at a rotated position outside the map when its projection cell is one the native
+   * ground scan visits (CityGround.c draws the seed image of an invalid cell).
+   * @param {number} a rotated tile a
+   * @param {number} b rotated tile b
+   * @param {{a: number, b: number}} cam rotated camera
+   * @returns {void}
+   */
+  #drawMapEdge(a, b, cam) {
+    const offsets = (this.viewTurn & 1) === 0 ? PROJECTION_OFFSETS.even : PROJECTION_OFFSETS.odd;
+    const row = a + b + offsets.row;
+    const column = Math.floor((a - b + offsets.column) / 2);
+    if (row < 0 || row >= PROJECTION_ROWS || column < 0 || column >= PROJECTION_COLUMNS) return;
+    const { sx, sy } = this.#centreOf(a, b, cam);
+    this.#drawEdgePicture(sx, sy);
+  }
+
+  /**
+   * Draws the map edge picture (the first image of group 498) at the top-left of a diamond.
+   * @param {number} sx diamond centre x in backing-store pixels
+   * @param {number} sy diamond centre y in backing-store pixels
+   * @returns {void}
+   */
+  #drawEdgePicture(sx, sy) {
+    const image = this.#groupRuntimeId(MAP_EDGE_GROUP);
+    if (image === null) return;
+    const bitmap = this.#bitmap(image, SG3_LAYER.full);
+    if (!bitmap) return;
+    this.ctx.drawImage(bitmap, Math.round(sx - DIAMOND_LEFT), Math.round(sy - DIAMOND_TOP));
   }
 
   /**
