@@ -16,7 +16,8 @@
  * immigrantWalkerId, housePopulationRoom, houseHighestPopulation and houseIsMerged; on the state
  * populationMilestones (9 flags), houseIds (the house list of the last capacity step) and grids (terrain flags).
  * Host hooks in state.migrationHooks (all optional): changeHouseType(state, buildingId, type),
- * changeHouseToVacantLot(state, buildingId), postMigrationWarning(state).
+ * changeHouseToVacantLot(state, buildingId). A changed migration percentage posts the migration warning
+ * (migrationWarnings.js).
  *
  * Not ported yet: the native house list
  * cursor (houseIndex), the native road search order (roadNear takes the first road tile of the search box).
@@ -28,6 +29,7 @@ import { createWalkerRecord } from "./walkerSpawn.js";
 import { WalkerDirection, isRoadTile } from "./walkers.js";
 import { MessageId, publish } from "./cityMessages.js";
 import { runYearlyPopulationUpdate } from "./yearlyPopulation.js";
+import { postMigrationMessage, NO_TOOL } from "./migrationWarnings.js";
 
 /** Mask of a 16-bit house population (the native int16 field, read as unsigned). */
 const UINT16_MASK = 65535;
@@ -463,7 +465,7 @@ function updateMigrationPercentage(state, playerId) {
     city.emigrationAmountPerBatch = adjustByPercentage(BASE_BATCH_SIZE, -percentage);
     city.immigrationDuration = OPPOSITE_DIRECTION_DELAY;
   }
-  if (previous !== city.migrationPercentage) state.migrationHooks?.postMigrationWarning?.(state);
+  if (previous !== city.migrationPercentage) postMigrationMessage(state, NO_TOOL);
 }
 
 /**
