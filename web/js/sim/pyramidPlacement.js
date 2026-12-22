@@ -288,6 +288,50 @@ function markSegmentBlock(grids, cell) {
 }
 
 /**
+ * Blocks the complex-temple segment preview draws (native PyramidMapSegmentUpdate mode 1): the first block once its
+ * tiles pass, every block the walk east crosses, and the terminal block on the water when the walk reaches one. A walk
+ * that stops early keeps the blocks drawn so far.
+ * @param {{terrain: ArrayLike<number>}} grids grid object with the terrain flag words
+ * @param {number} x start column
+ * @param {number} y start row
+ * @param {{xMin: number, yMin: number, xMax: number, yMax: number, xCenter: number, yCenter: number}} [g] diamond bounds
+ * @returns {Array<{x: number, y: number}>} the first tile of each drawn block, in drawing order
+ */
+export function segmentPreviewBlocks(grids, x, y, g = FULL_GEOMETRY) {
+  const drawn = [];
+  const terrain = grids.terrain;
+  const blocked = (cell) => ((terrain[cell + 1] ?? 0) & SEGMENT_REJECT_MASK) !== 0 ||
+    ((terrain[cell + MAP_SIDE] ?? 0) & SEGMENT_REJECT_MASK) !== 0 || ((terrain[cell + MAP_SIDE + 1] ?? 0) & SEGMENT_REJECT_MASK) !== 0;
+  if (outsideShifted(g, x, y, 0) || outsideShifted(g, x, y, 1)) return drawn;
+  let cell = y * MAP_SIDE + x;
+  if (blocked(cell)) return drawn;
+  drawn.push({ x, y });
+  let span = 0;
+  let cx = x + 2;
+  cell += 2;
+  if (outsideShifted(g, cx, y, 0)) return drawn;
+  for (;;) {
+    if (outsideShifted(g, cx, y, 1)) return drawn;
+    if (blocked(cell)) break;
+    drawn.push({ x: cx, y });
+    span += 1;
+    if (span > SEGMENT_MAX_SPAN) return drawn;
+    if (y >= g.yMax) return drawn;
+    cell += 2;
+    cx += 2;
+    if (outsideShifted(g, cx, y, 0)) return drawn;
+  }
+  if (span === 0) return drawn;
+  const value = terrain[cell + 1] ?? 0;
+  if ((value & SEGMENT_TERMINAL_MASK) !== 0 || ((terrain[cell + MAP_SIDE] ?? 0) & SEGMENT_REJECT_MASK) !== 0) return drawn;
+  const record = terrain[cell + MAP_SIDE + 1] ?? 0;
+  if ((record & SEGMENT_TERMINAL_MASK) !== 0 || (value & TERRAIN_WATER) === 0 || (record & TERRAIN_WATER) === 0) return drawn;
+  if (outsideShifted(g, cx, y, 0) || outsideShifted(g, cx, y, 1)) return drawn;
+  drawn.push({ x: cx, y });
+  return drawn;
+}
+
+/**
  * Writes the complex-temple segment ground (native PyramidMapSegmentUpdate, mode 2 at placement and mode 4 after a part
  * picture refresh): from (x, y) the walk moves east in steps of two tiles like segmentTerminalTile; the first block gets
  * the monument floor picture on its four tiles, the blocks walked get the monument site flag, and the terminal block on the

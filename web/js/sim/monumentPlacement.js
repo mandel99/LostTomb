@@ -373,6 +373,17 @@ export function monumentDefinition(type) {
 }
 
 /**
+ * The parts of a monument as placed in a view (the mausoleum re-describes its parts per view).
+ * @param {number} type BuildingType value of a monument
+ * @param {number} orientation native view orientation
+ * @returns {ReadonlyArray<{dx: number, dy: number, size: number, kind: number}>} the parts, empty for other types
+ */
+export function monumentParts(type, orientation) {
+  const def = monumentDefinition(type);
+  return def ? partsOf(def, orientation) : [];
+}
+
+/**
  * Tells whether a building type is placed as a monument (its footprint is its part table, not a square).
  * @param {number} type BuildingType value
  * @returns {boolean} true for the monument types of this module

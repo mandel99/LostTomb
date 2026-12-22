@@ -25,7 +25,7 @@ import { placeWaterBridge } from "../../sim/waterBridges.js";
 import { isWallType, placeWallStrip } from "../../sim/wallPlacement.js";
 import { loadGhostMask, drawGhost, drawGhostCost } from "../../render/constructionGhost.js";
 import { drawSphinxGhost } from "../../render/sphinxGhost.js";
-import { pyramidFootprintTiles, pyramidSpecOf } from "../../sim/pyramidPlacement.js";
+import { pyramidSpecOf } from "../../sim/pyramidPlacement.js";
 import { monumentLiftAt } from "../../render/monumentStages.js";
 import { drawMonumentStages } from "../../render/monumentDraw.js";
 import { drawPyramidPart } from "../../render/pyramidDraw.js";
@@ -40,6 +40,9 @@ import { drawTempleUpgradeGhost } from "../../render/templeUpgradeGhost.js";
 import { drawVenueGhost } from "../../render/venueGhost.js";
 import { drawStatueGhost, isStatueType, statueRotation } from "../../render/statueGhost.js";
 import { drawWaterGhost, isWaterGhostType } from "../../render/waterGhost.js";
+import { drawSunTempleGhost } from "../../render/sunTempleGhost.js";
+import { drawPyramidGhost } from "../../render/pyramidGhost.js";
+import { drawMonumentPartsGhost, isMonumentPartsGhostType } from "../../render/monumentPartsGhost.js";
 import { drawFortGhost, isFortType } from "../../render/fortGhost.js";
 import { isVenueType } from "../../sim/venues.js";
 import { groundImage } from "../../sim/groundImages.js";
@@ -485,6 +488,33 @@ export const cityScreen = {
           this.redraw();
           return;
         }
+        if (construction.type === BuildingType.Pyramid && spec) {
+          // Native PyramidDrawPreviewLive: the sample masks of every part, the complex temple segment and the strip.
+          construction.ghost = {
+            tiles: [], valid: canPlace(grids, construction.type, tile.x, tile.y, state, buildMenu.models).ok,
+            anchor: tile, pyramid: spec,
+          };
+          this.redraw();
+          return;
+        }
+        if (isMonumentPartsGhostType(construction.type)) {
+          // Native MonumentPreviewPartsLive: a mask per part tile, green where the part's tile test accepts it.
+          construction.ghost = {
+            tiles: [], valid: canPlace(grids, construction.type, tile.x, tile.y, state, buildMenu.models).ok,
+            anchor: tile, monumentParts: construction.type,
+          };
+          this.redraw();
+          return;
+        }
+        if (construction.type === BuildingType.SunTemple || construction.type === BuildingType.Mausoleum) {
+          // Native GhostDrawSunTemple and MausoleumPreviewDrawLive: the tile masks of every part, green when the site fits.
+          construction.ghost = {
+            tiles: [], valid: canPlace(grids, construction.type, tile.x, tile.y, state, buildMenu.models).ok,
+            anchor: tile, sunTemple: construction.type,
+          };
+          this.redraw();
+          return;
+        }
         if (isWaterGhostType(construction.type)) {
           // Native WaterLiftGhostDraw and WaterBuildingGhost3Draw: the picture turned to the shore, or red masks.
           construction.ghost = {
@@ -533,9 +563,7 @@ export const cityScreen = {
           return;
         }
         construction.ghost = {
-          tiles: construction.type === BuildingType.Pyramid
-            ? (spec ? pyramidFootprintTiles(tile.x, tile.y, spec) : [])
-            : constructionTiles(construction.type, tile.x, tile.y),
+          tiles: construction.type === BuildingType.Pyramid ? [] : constructionTiles(construction.type, tile.x, tile.y),
           valid: canPlace(grids, construction.type, tile.x, tile.y, state, buildMenu.models).ok,
           // CityBuildingGhost draws a valid ordinary building as its picture, except the house levels (masks per tile).
           image: construction.type > BuildingType.HouseCrudeHut && construction.type < BuildingType.Bandstand
@@ -902,6 +930,10 @@ export const cityScreen = {
       walkerBases.clear();
       if (construction.ghost?.sphinx) drawSphinxGhost(ctx, renderer, renderer, construction.ghost.anchor, state.city);
       else if (construction.ghost?.fort) drawFortGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.fort);
+      else if (construction.ghost?.pyramid) drawPyramidGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.pyramid);
+      else if (construction.ghost?.monumentParts) {
+        drawMonumentPartsGhost(ctx, renderer, state.grids, construction.ghost.anchor, construction.ghost.monumentParts);
+      } else if (construction.ghost?.sunTemple) drawSunTempleGhost(ctx, renderer, state.grids, construction.ghost.anchor, construction.ghost.sunTemple);
       else if (construction.ghost?.water) drawWaterGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.water);
       else if (construction.ghost?.statue) drawStatueGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.statue);
       else if (construction.ghost?.venue) drawVenueGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.venue);
