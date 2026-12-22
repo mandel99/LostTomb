@@ -51,7 +51,7 @@ import "./military/towerSentry.js";
 import { FERRY_BOAT_TYPE, createFerryBoatUpdate, createFerryHooks, ferryRouteArrival, stepFerryBoats } from "./ferry.js";
 import { stepTraders as runTradersStep, yearlyTrade } from "./trade.js";
 import { stepMonuments as runMonumentsStep, advancePyramidSpeedupCountdown } from "./monuments.js";
-import { stepPyramidPreparation } from "./pyramidPrep.js";
+import { stepPyramidConstruction } from "./pyramidConstructionTick.js";
 import { rebuildDestinationCounters } from "./destinationCounters.js";
 import { sortMessages } from "./cityMessages.js";
 import "./monumentWorkers.js"; /* registers the guild spawns of the walker generation */
@@ -416,13 +416,11 @@ function stepTaxCollectorDecay(state) { cityPhases.stepTaxCollectorDecay(state);
 /** TickStepEntertainment (phase 49); cityPhasesB.js. */
 function stepEntertainment(state) { cityPhasesB.stepEntertainment(state); }
 /**
- * Pyramid construction step of the speedup (TickStepPyramids, native PyramidConstructionTick): every pyramid whose
- * work phase is past the block stage takes one levelling step (pyramidPrep.js). Not ported: the block branch for
- * pyramids in the laying phase (PyramidSortWorkList frontier sort, PyramidAddBlock on the first frontier part, its
- * ramp and piece image) and PlaceComplexTemple; their layout and complex temple tables have no web owner yet.
+ * Pyramid construction step of the speedup (TickStepPyramids, native PyramidConstructionTick): every pyramid lays one
+ * block or complex temple piece, or levels one corner (pyramidConstructionTick.js).
  * @param {Object} state city state
  */
-function stepPyramids(state) { stepPyramidPreparation(state); }
+function stepPyramids(state) { stepPyramidConstruction(state); }
 
 /**
  * Runs the update of the current tick phase (RunPhase in TickPhases.c).

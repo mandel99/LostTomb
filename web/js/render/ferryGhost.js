@@ -15,12 +15,12 @@
  * caller's route cache, because each one searches the water of the whole map; a new cursor position starts a new
  * cache.
  */
-import { MAP_SIDE, gridIndex, gridTileOfMap, mapTileOfGrid } from "./cityGeometry.js";
+import { gridIndex, gridTileOfMap, mapTileOfGrid } from "./cityGeometry.js";
 import { drawMaskDiamond } from "./constructionGhost.js";
 import { PIXEL_OFFSETS } from "./sphinxGhost.js";
 import { drawWaterGhost, waterGhostCursor } from "./waterGhost.js";
 import { BuildingType } from "../sim/buildMenu.js";
-import { FerryLink, ferryRouteIsValid, scanCrossing } from "../sim/ferry.js";
+import { FerryLink, ferryLandingAt, ferryLandingCorner, ferryRouteIsValid, scanCrossing } from "../sim/ferry.js";
 import { shorePattern } from "../sim/ferryLanding.js";
 import { floodLookup, waterOrientationSize2 } from "../sim/waterLifts.js";
 import { WalkerDirection } from "../sim/walkers.js";
@@ -45,36 +45,11 @@ const UNLINKED = -1;
 const crossing = { direction: WalkerDirection.top, length: 0 };
 
 /**
- * Top-left tile of the landing whose cursor tile is (x, y) (native RotatePoint and MapFerryLandingAt shift).
- * @param {number} x cursor column
- * @param {number} y cursor row
- * @param {number} view view orientation, a WalkerDirection value
- * @returns {{x: number, y: number}} the top-left tile
+ * Crossing length of the last crossing scan (native ferryCrossing length), read by the link step of the preview.
+ * @returns {number} the crossing length
  */
-function landingCorner(x, y, view) {
-  if (view === WalkerDirection.left) return { x, y: y - 1 };
-  if (view === WalkerDirection.bottom) return { x: x - 1, y: y - 1 };
-  if (view === WalkerDirection.right) return { x: x - 1, y };
-  return { x, y };
-}
-
-/**
- * Whether the square whose cursor tile is (x, y) holds one whole ferry landing (native MapFerryLandingAt).
- * @param {Object} state city state with grids, buildings, gridStart, mapWidth and mapHeight
- * @param {number} x cursor column
- * @param {number} y cursor row
- * @param {number} view view orientation
- * @returns {boolean} true on a landing
- */
-function isLanding(state, x, y, view) {
-  const at = landingCorner(x, y, view);
-  const map = mapTileOfGrid(at.x, at.y, state.gridStart ?? 0);
-  if (map.x < 0 || map.y < 0 || map.x + 1 >= (state.mapWidth ?? 0) || map.y + 1 >= (state.mapHeight ?? 0)) return false;
-  const ids = state.grids.buildingIds;
-  const tile = gridIndex(at.x, at.y);
-  const id = ids[tile];
-  if (!id || state.buildings?.[id]?.buildingType !== BuildingType.FerryLanding) return false;
-  return ids[tile + 1] === id && ids[tile + MAP_SIDE] === id && ids[tile + MAP_SIDE + 1] === id;
+export function ferryCrossingLength() {
+  return crossing.length;
 }
 
 /**
@@ -97,7 +72,7 @@ function unlinkedAt(state, tile) {
  * @returns {number} the search cost, 0 when the landing fits
  */
 function waterCost(state, x, y, view, floodAt) {
-  const at = landingCorner(x, y, view);
+  const at = ferryLandingCorner(x, y, view);
   const map = mapTileOfGrid(at.x, at.y, state.gridStart ?? 0);
   const bounds = { x: map.x, y: map.y, width: state.mapWidth ?? 0, height: state.mapHeight ?? 0 };
   return waterOrientationSize2(state.grids.terrain, gridIndex(at.x, at.y), bounds, floodAt, view, false).cost;
@@ -196,7 +171,7 @@ function ghostScan(ctx, renderer, state, scan, direction, x, y, range) {
       const centre = renderer.tileCentre(tx, ty);
       const tile = gridIndex(tx, ty);
       const water = waterCost(state, tx, ty, scan.view, scan.floodAt);
-      if (isLanding(state, tx, ty, scan.view) && unlinkedAt(state, tile) && tile !== origin && ids[tile] !== ids[origin]) {
+      if (ferryLandingAt(state, tx, ty, scan.view) && unlinkedAt(state, tile) && tile !== origin && ids[tile] !== ids[origin]) {
         drawLanding(renderer, landingImage(scan.base, facing, scan.view), centre);
         drawn = true;
       }
@@ -240,7 +215,7 @@ export function drawFerryGhost(ctx, renderer, state, anchor, routes = new Map())
     const direction = crossing.direction;
     const water = waterCost(state, cursor.x, cursor.y, view, scan.floodAt);
     let ghost = false;
-    if (isLanding(state, cursor.x, cursor.y, view) && unlinkedAt(state, tile)) {
+    if (ferryLandingAt(state, cursor.x, cursor.y, view) && unlinkedAt(state, tile)) {
       ghost = true;
       ghostScan(ctx, renderer, state, scan, direction, cursor.x, cursor.y, crossing.length);
       drawLanding(renderer, landingImage(base, direction, view), centre);
@@ -257,7 +232,7 @@ export function drawFerryGhost(ctx, renderer, state, anchor, routes = new Map())
   const shore = shorePattern(grids, view, cursor.x, cursor.y) * 2;
   const facing = (first.industryOrientation ?? 0) * 2;
   const ids = grids.buildingIds;
-  if (isLanding(state, cursor.x, cursor.y, view) && ids[tile] !== link.firstFerry && unlinkedAt(state, tile)) {
+  if (ferryLandingAt(state, cursor.x, cursor.y, view) && ids[tile] !== link.firstFerry && unlinkedAt(state, tile)) {
     drawLanding(renderer, landingImage(base, shore, view), centre);
     return { routeOk: false };
   }

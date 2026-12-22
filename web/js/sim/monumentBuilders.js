@@ -35,6 +35,7 @@ import { findRoadWithin } from "./walkerTypes/common.js";
 import { PyramidStyle, pyramidPartCount } from "./pyramidPlacement.js";
 import { partHasPendingWork, isHalfLayer } from "./pyramidProgress.js";
 import { advancePyramidBlock } from "./pyramidWork.js";
+import { pyramidReleaseEntryTile } from "./demolitionParts.js";
 import { updatePyramidPart } from "./pyramidImages.js";
 import { pyramidAvailableWorkerSlot, buildPyramidRamp } from "./pyramidCrew.js";
 import { pyramidRampEntries } from "./pyramidRampTable.js";
@@ -89,7 +90,7 @@ const RAMP_MODE_MASON = 0;
  * @param {{pyramidSizeVariant: number}} root root record
  * @returns {{style: number, partCount: number, oneLayerFlag: Function}} block options
  */
-function blockArithmetic(state, root) {
+export function blockArithmetic(state, root) {
   const style = state.pyramidStyle ?? 0;
   return { style, partCount: pyramidPartCount(style, root.pyramidSizeVariant), oneLayerFlag: isHalfLayer };
 }
@@ -332,10 +333,13 @@ export function pyramidBlockWorkTick(state, partId, walker) {
   walker.waitTicks = ((walker.waitTicks + 1) << 16) >> 16;
   if (walker.waitTicks < delay) return false;
   const style = state.pyramidStyle ?? 0;
+  b.pyramidWorkerId = 0;
   const advanced = advancePyramidBlock(buildings, partId, blockArithmetic(state, main));
   walker.waitTicks = 0;
-  // Native PyramidBlockWorkTickLive redraws the part, and with the ramp shaped style the parts whose ramps were taken away.
+  // Native PyramidBlockWorkTickLive redraws the part, releases the entry tile after the last block, and with the ramp
+  // shaped style redraws the parts whose ramps were taken away.
   updatePyramidPart(state, partId);
+  if (advanced.released) pyramidReleaseEntryTile(state, root);
   for (const piece of advanced.ramped) updatePyramidPart(state, piece);
   if (style === PyramidStyle.stepped && main.monumentRemainingBlocks === 0) return true;
   if (b.pyramidWorkPhase === PHASE_REMOVING && buildings[root].pyramidWorkPhase !== 0) {

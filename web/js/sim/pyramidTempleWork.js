@@ -1,7 +1,8 @@
 /**
  * The complex temple branch of the pyramid builders: the job look for a missing temple piece and the temple work step.
  * Original owners: game/monuments/PyramidAssignWorker.c (the mode 1 branch after the block frontier loop),
- * game/monuments/TempleWorkerLive.c (PyramidTempleWorkerLive), game/map/PyramidSurface.c (PyramidMapSegmentUpdate mode 3).
+ * game/monuments/TempleWorkerLive.c (PyramidTempleWorkerLive), game/map/PyramidSurface.c (PyramidMapSegmentUpdate mode 3),
+ * game/monuments/PyramidConstruction.c (PlaceComplexTemple, the speedup branch with no frontier left).
  *
  * Not ported (no web owner): the surface refreshes of the native (PyramidMapSegmentUpdate at the temple cell redraws the
  * segment in mode 3 only as a search; MapRefreshChannelRegion), the building-orientation draw anchor of
@@ -11,7 +12,7 @@
 import { MAP_SIDE, gridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
 import { mapGridGeometry } from "./mapGeometry.js";
 import { allocateBuildingRecord } from "./buildingAllocator.js";
-import { refreshCitizenRouting } from "./routingGrids.js";
+import { buildCitizenRouting, buildNoncitizenRouting, refreshCitizenRouting } from "./routingGrids.js";
 import { buildingImage } from "./buildingImages.js";
 import { BuildingType } from "./buildMenu.js";
 import { pyramidHasComplexTemple, segmentMissingTile, SegmentPieceKind } from "./pyramidPlacement.js";
@@ -135,4 +136,26 @@ export function pyramidTempleWork(state, buildingId, walker, next) {
   const piece = state.buildings[id];
   refreshCitizenRouting(state, piece.x - piece.size, piece.y - piece.size, piece.x + piece.size, piece.y + piece.size, 1);
   walker.actionState = next;
+}
+
+/**
+ * Places the first missing complex temple piece of a pyramid at once (native PlaceComplexTemple of the speedup tick,
+ * called when no part has block work left): the piece is allocated and stamped, and both routing grids are rebuilt.
+ * @param {Object} state city state with buildings, grids, gridStart and currentCity
+ * @param {Object} root pyramid root record
+ * @returns {void}
+ */
+export function placeComplexTemple(state, root) {
+  if (!pyramidHasComplexTemple(state.pyramidStyle ?? 0, root.pyramidSizeVariant)) return;
+  const { tile, kind } = pyramidMissingTemplePiece(state, root);
+  if (!tile) return;
+  const gridX = tile % MAP_SIDE;
+  const gridY = Math.trunc(tile / MAP_SIDE);
+  const at = mapTileOfGrid(gridX, gridY, state.gridStart);
+  const type = PIECE_BUILDING_TYPE[kind];
+  const id = allocateBuildingRecord(state, state.currentCity ?? 0, type, at.x, at.y, 0, 0, null, state.grids);
+  if (id === 0) return;
+  stampTemplePiece(state, id, gridX, gridY, type);
+  buildCitizenRouting(state);
+  buildNoncitizenRouting(state);
 }

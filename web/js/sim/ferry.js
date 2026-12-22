@@ -10,15 +10,14 @@
  * tables in ringTables.js. Linking a landing pair (linkFerryLanding), its crossing road (ferryUpdateTiles), the
  * queues and the boarding and unloading of passengers, and the boat spawn (spawnFerryBoat, stepFerryBoats) are here.
  *
- * The orientation-radius test of a route is ferryRadiusCovers, used by ferryRouteValid with the landing's stored
- * industry orientation; the existing-first preview is ferryPreviewLink. Not ported: the
- * sweep of a map flood past a boat (images use the unswept groups) and the "no valid spot" warning of the landing placement (native ConstructionCommit.c
- * WarningNoValidSpotFerryLanding, which needs the link-accepted state of the preview), and the route result of the
- * first landing's preview (ferryLandingOk of FerryGhostDraw, drawn by render/ferryGhost.js), which the native commit
- * also requires; the web takes the first landing on its 2x2 water search alone (construction.js). The removal of a crossing when a
+ * The route test of the preview is ferryRouteIsValid; the link step of the preview on an existing landing is
+ * ferryLandingPreview. The commit takes the route result of the drawn preview (state.ferryLandingOk, native
+ * ferryLandingOk of FerryGhostDraw in render/ferryGhost.js) and the link-accepted flag (state.ferryLinkAccepted).
+ * Not ported: the sweep of a map flood past a boat (images use the unswept groups). The removal of a crossing when a
  * landing is demolished does not exist natively either (the crossing road stays).
  */
-import { MAP_SIDE, gridIndex, gridTileOfMap, mapTileGridIndex } from "../render/cityGeometry.js";
+import { MAP_SIDE, gridIndex, gridTileOfMap, mapTileGridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
+import { captureUndoBuilding } from "./undoArming.js";
 import { WalkerDirection, waitScheduleStep, advanceProgress, routeCellsTo } from "./walkers.js";
 import { WalkerState, BuildingState } from "./cityState.js";
 import { nearestFreeLand } from "./shipLanding.js";
@@ -488,35 +487,6 @@ function crossingBetweenGridTiles(grids, first, second) {
 }
 
 /**
- * Tells whether a landing can be linked to the first landing of a pair (native ConstructionFerryRouteIsValid,
- * without the orientation-radius test of the preview: a water path joins the two shores).
- * @param {Object} state city state with the buildings records
- * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags
- * @param {number} firstId building id of the landing already placed
- * When the first landing has its stored industry orientation, the candidate's shore facing must be the opposite of
- * that facing, and the first landing must lie in the orientation cone of the candidate (ferryRadiusCovers), whose
- * radius is the crossing length (native ConstructionFerryRouteIsValid, orientation == wantedOrientation && matched).
- * @param {Object} state city state with the buildings records
- * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags
- * @param {number} firstId building id of the landing already placed
- * @param {{x: number, y: number, size: number}} candidate footprint of the landing being placed, grid tile
- * @returns {boolean} true when the crossing exists and the orientation test passes
- */
-export function ferryRouteValid(state, grids, firstId, candidate) {
-  const first = state.buildings?.[firstId];
-  if (!first) return false;
-  /* The candidate is a grid tile from the placement cursor; the stored first landing is a map record. */
-  const origin = gridTileOfMap(first.x, first.y, state.gridStart ?? 0);
-  const crossing = crossingBetweenGridTiles(grids, { x: origin.x, y: origin.y, size: first.size }, candidate);
-  if (!crossing) return false;
-  if (first.industryOrientation === undefined) return true;
-  const shore = shorePattern(grids, WalkerDirection.top, candidate.x, candidate.y) * 2;
-  const wanted = (first.industryOrientation * 2 + 4) % 8;
-  return shore === wanted &&
-    ferryRadiusCovers(candidate.x, candidate.y, origin.x, origin.y, shore, crossing.path.length);
-}
-
-/**
  * The route test of the ferry landing preview (native ConstructionFerryRouteIsValid): the water tile beside each
  * landing (the first one moved from the cursor corner to its top-left tile, the second one too while no landing is
  * placed yet), the water path between them, and the search cone of the first landing that must hold the second; the
@@ -588,19 +558,77 @@ export function ferryRadiusCovers(x1, y1, x2, y2, orientation, radius) {
 }
 
 /**
- * The link stage a landing preview takes when no landing is placed yet (native FerryLanding preview, stage none):
- * the cell under the cursor holds a landing that still waits for its partner, so it becomes the first landing.
- * @param {Object} state city state with buildings
- * @param {number} cellBuildingId building id on the cursor cell, 0 when none
- * @returns {{ferryState: number, accepted: boolean, firstFerry: number}} the preview stage, whether the link is
- *   accepted and the first landing (0 when none)
+ * Top-left tile of the landing whose cursor tile is (x, y) (native RotatePoint and MapFerryLandingAt shift).
+ * @param {number} x cursor column
+ * @param {number} y cursor row
+ * @param {number} view view orientation, a WalkerDirection value
+ * @returns {{x: number, y: number}} the top-left tile
  */
-export function ferryPreviewLink(state, cellBuildingId) {
-  const landing = state.buildings?.[cellBuildingId];
-  if (landing && landing.buildingType === BuildingType.FerryLanding && (landing.linkedFerryBuildingId ?? 0) < 0) {
-    return { ferryState: FerryLink.existingFirst, accepted: true, firstFerry: cellBuildingId };
+export function ferryLandingCorner(x, y, view) {
+  if (view === WalkerDirection.left) return { x, y: y - 1 };
+  if (view === WalkerDirection.bottom) return { x: x - 1, y: y - 1 };
+  if (view === WalkerDirection.right) return { x: x - 1, y };
+  return { x, y };
+}
+
+/**
+ * Whether the square whose cursor tile is (x, y) holds one whole ferry landing (native MapFerryLandingAt).
+ * @param {Object} state city state with grids, buildings, gridStart, mapWidth and mapHeight
+ * @param {number} x cursor column
+ * @param {number} y cursor row
+ * @param {number} view view orientation, a WalkerDirection value
+ * @returns {boolean} true on a landing
+ */
+export function ferryLandingAt(state, x, y, view) {
+  const at = ferryLandingCorner(x, y, view);
+  const map = mapTileOfGrid(at.x, at.y, state.gridStart ?? 0);
+  if (map.x < 0 || map.y < 0 || map.x + 1 >= (state.mapWidth ?? 0) || map.y + 1 >= (state.mapHeight ?? 0)) return false;
+  const ids = state.grids.buildingIds;
+  const tile = gridIndex(at.x, at.y);
+  const id = ids[tile];
+  if (!id || state.buildings?.[id]?.buildingType !== BuildingType.FerryLanding) return false;
+  return ids[tile + 1] === id && ids[tile + MAP_SIDE] === id && ids[tile + MAP_SIDE + 1] === id;
+}
+
+/**
+ * The link step of the landing preview on an existing landing (native ConstructionPreview, FerryLanding case). With no
+ * landing placed, a landing that waits for its partner becomes the first landing (stage existingFirst). With a first
+ * landing placed, a waiting landing whose route to the first is valid is linked to it at once, and the link stage
+ * returns to none (ConstructionFerryLandingPlaced, which also takes an undo copy of the first landing).
+ * @param {Object} state city state with grids, buildings, ferryLink, gridStart, mapWidth and mapHeight
+ * @param {number} x cursor column (grid)
+ * @param {number} y cursor row (grid)
+ * @param {number} radius crossing length of the last crossing scan (native ferryCrossing length)
+ * @param {number} view view orientation, a WalkerDirection value
+ * @returns {boolean | null} the new link-accepted flag, or null when the native leaves it unchanged (no landing under
+ *   the cursor, or a link stage past the first landing)
+ */
+export function ferryLandingPreview(state, x, y, radius, view) {
+  if (!ferryLandingAt(state, x, y, view)) return null;
+  const link = state.ferryLink;
+  const buildings = state.buildings;
+  const id = state.grids.buildingIds[gridIndex(x, y)];
+  if (link.ferryState === FerryLink.none) {
+    if (buildings[id].linkedFerryBuildingId >= 0) return false;
+    link.ferryState = FerryLink.existingFirst;
+    link.firstFerry = id;
+    return true;
   }
-  return { ferryState: FerryLink.none, accepted: false, firstFerry: 0 };
+  if (link.ferryState !== FerryLink.firstPlaced) return null;
+  const sourceId = link.firstFerry;
+  const source = buildings[sourceId];
+  if (buildings[id].linkedFerryBuildingId >= 0) return false;
+  const sourceOrientation = ((source.industryOrientation ?? 0) * 2 + 4) & 7;
+  const targetOrientation = (buildings[id].industryOrientation ?? 0) * 2;
+  const at = gridTileOfMap(source.x, source.y, state.gridStart ?? 0);
+  if (!ferryRouteIsValid(state.grids, x, y, at.x, at.y, source.size, targetOrientation, sourceOrientation,
+    link.ferryState, radius, view).valid) return false;
+  buildings[id].linkedFerryBuildingId = sourceId;
+  source.linkedFerryBuildingId = id;
+  // Native ConstructionFerryLandingPlaced with the second-linked stage: back to none, and an undo copy of the first.
+  link.ferryState = FerryLink.none;
+  captureUndoBuilding(state, sourceId);
+  return true;
 }
 
 /**
@@ -1098,8 +1126,9 @@ export function updateFerryLinksOfLabor(state, grids) {
 
 /**
  * Places a ferry landing in the link state (native ConstructionFerryLandingPlaced with Allocation.c). The first
- * landing waits for its partner; the second one links to the first, marks the crossing and returns the link state to
- * none. The landing gets a queue slot in both cases.
+ * landing waits for its partner; the second one (after a placed first landing, or a waiting landing the preview took
+ * as the first) links to the first, marks the crossing and returns the link state to none. The landing gets a queue
+ * slot in both cases.
  * @param {Object} state city state with ferryLink, ferryQueues and buildings
  * @param {{terrain: Uint32Array}} grids city grids, for the road marking of a new pair
  * @param {number} buildingId the landing record just placed
@@ -1110,7 +1139,7 @@ export function linkFerryLanding(state, grids, buildingId) {
   const link = state.ferryLink;
   landing.linkedFerryBuildingId = -1;
   landing.ferryQueueId = ferryQueueAllocate(state, buildingId);
-  if (link.ferryState === FerryLink.firstPlaced) {
+  if (link.ferryState === FerryLink.firstPlaced || link.ferryState === FerryLink.existingFirst) {
     const first = link.firstFerry;
     landing.linkedFerryBuildingId = first;
     state.buildings[first].linkedFerryBuildingId = buildingId;

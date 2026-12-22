@@ -233,6 +233,23 @@ export function pyramidDeleteEntryTile(state, id) {
 }
 
 /**
+ * Sets the entry tile of a finished pyramid to the undo state (native PyramidUpdateAuxiliaryReservation with reserve 0,
+ * called when the last block of the monument is laid).
+ * @param {Object} state city state with grids, buildings and pyramidStyle
+ * @param {number} id pyramid part
+ * @returns {void}
+ */
+export function pyramidReleaseEntryTile(state, id) {
+  const part = state.buildings[id];
+  const root = state.buildings[id - (part?.subtype ?? 0)];
+  if (!root) return;
+  const offsets = state.pyramidStyle === MASTABA_STYLE ? AUXILIARY_OFFSETS_MASTABA : AUXILIARY_OFFSETS_REGULAR;
+  const child = state.grids.buildingIds[root.gridOffset + (offsets[root.pyramidSizeVariant ?? 0] ?? 0)] ?? 0;
+  if (child === 0 || state.buildings[child]?.buildingType !== BuildingType.PyramidEntryTile) return;
+  state.buildings[child].state = BuildingState.Undo;
+}
+
+/**
  * Takes the undo away after a fort demolition was confirmed (native undo available cell set to 0).
  * @param {Object} state city state
  * @returns {void}

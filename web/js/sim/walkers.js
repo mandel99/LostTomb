@@ -6,8 +6,9 @@
  * (WalkerMoveToNextTile), game/walker/WalkerMotionIds.h (directions) and game/walker/WalkerStateIds.h (states).
  *
  * The service visit of a walker (provideServiceVisit) runs at each tile end of the route and roam ticks, as the native
- * prepare step does. Not ported yet: cross-country walkers (useCrossCountry), contact with other walkers, combat. The speed and wait schedules are ported
- * (speedScheduleStep, waitScheduleStep) but not yet called by the tick: the per-type speed mode is not traced yet.
+ * prepare step does. The cross-country moves are in military/projectiles.js (setCrossCountry, crossCountryAdvance),
+ * the walker contact and combat in military/contact.js and military/combat.js; the speed and wait schedules
+ * (speedScheduleStep, waitScheduleStep) are called by the walker types that use them.
  * Image groups are read from state.walkerImageGroups when the city screen supplies them; otherwise imageId is kept.
  */
 import { WalkerState } from "./cityState.js";

@@ -39,7 +39,7 @@ import { buildingSize } from "./buildingSizes.js";
 import { areaHasEntryPoint } from "./entryPoints.js";
 import { gatehouseSiteFits, gatehouseSiteTiles, gatehouseUpdateMap, isGatehouseStripType } from "./gatehousePlacement.js";
 import { allocateStorageRecord } from "./storage.js";
-import { checkPlacement } from "./constructionRequirements.js";
+import { checkPlacement, SITE_WARNING_IDS } from "./constructionRequirements.js";
 import { sweepOfState } from "./mapSweep.js";
 import { postCityWarning } from "./cityWarnings.js";
 import { constructionWarnings } from "./constructionWarnings.js";
@@ -52,7 +52,7 @@ import {
 import { PERCENTAGE_SCALE_OK } from "./percentage.js";
 import { buildVenue, isVenueType, venueEntryGuardSize, postVenueSchoolWarnings } from "./venues.js";
 import { refreshChannelRegion, refreshWallRegion } from "./imageRefresh.js";
-import { FerryLink, ferryPreviewLink, ferryRouteValid, linkFerryLanding, unlinkFerryLanding } from "./ferry.js";
+import { linkFerryLanding, unlinkFerryLanding } from "./ferry.js";
 import { shorePattern } from "./ferryLanding.js";
 import { WalkerDirection } from "./walkers.js";
 import {
@@ -230,6 +230,8 @@ export const ROAD_BLOCKING_TERRAIN = 1 | 2 | 4 | 8 | 256 | 16384 | 4194304 | 838
 /** Warning ids of the commit opening (WarningIds.h): out of credit and too close to enemy troops. */
 const WARNING_OUT_OF_CREDIT = 3;
 const WARNING_TOO_CLOSE_ENEMY = 50;
+/** Native WarningNoValidSpotFerryLanding: the commit of a landing whose preview found no route. */
+const WARNING_NO_VALID_SPOT_FERRY_LANDING = 68;
 /** Treasury at or below which the city refuses construction (native WarningOutCredit, -5000). */
 export const CREDIT_LIMIT = -5000;
 
@@ -410,11 +412,6 @@ export function canPlace(grids, type, x, y, state = null, models = null) {
   const size = buildingSize(type);
   if (size === 0) return { ok: false, reason: PlacementReason.unsupported, warning: null };
   if (isGatehouseStripType(type)) return gatehouseCanPlace(grids, state, type, x, y);
-  // Native FerryLanding preview: a waiting landing under the cursor is the first landing, tested before the footprint.
-  if (type === BuildingType.FerryLanding && state &&
-      ferryPreviewLink(state, grids.buildingIds[gridIndex(x, y)]).accepted) {
-    return { ok: true, reason: null, warning: null };
-  }
   // Native ConstructionPreview and ConstructionCommit test a landing by its 2x2 water search, not the land footprint.
   const ferry = type === BuildingType.FerryLanding;
   if (!ferry) {
@@ -423,10 +420,6 @@ export function canPlace(grids, type, x, y, state = null, models = null) {
   }
   const requirement = checkPlacement(grids, state, type, x, y, models, 0, ferry ? waterPlacementSearch(grids, state, type, x, y).cost : 0);
   if (!requirement.ok) return { ok: false, reason: PlacementReason.requirement, warning: requirement.warning };
-  if (type === BuildingType.FerryLanding && state?.ferryLink?.ferryState === FerryLink.firstPlaced &&
-      !ferryRouteValid(state, grids, state.ferryLink.firstFerry, { x, y, size })) {
-    return { ok: false, reason: PlacementReason.requirement, warning: null };
-  }
   return { ok: true, reason: null, warning: null };
 }
 
@@ -670,6 +663,12 @@ export function placeBuilding(grids, state, type, x, y, models) {
       return { ok: false, reason: PlacementReason.protectedArea, id: 0, cost: 0 };
     }
   }
+  // Native ConstructionCommit FerryLanding case: the landing needs the route the drawn preview accepted; without it the
+  // "no valid spot" warning is posted unless the preview took a waiting landing under the cursor.
+  if (type === BuildingType.FerryLanding && !state.ferryLandingOk) {
+    if (!state.ferryLinkAccepted) postCityWarning(state, WARNING_NO_VALID_SPOT_FERRY_LANDING);
+    return { ok: false, reason: PlacementReason.requirement, id: 0, cost: 0 };
+  }
   // Native ConstructionCommit upgrade branch: an oracle or altar has no footprint and is checked against the complex.
   if (isTempleUpgradeType(type)) {
     const warning = templeUpgradeWarning(state, grids, type, gridIndex(x, y));
@@ -680,7 +679,11 @@ export function placeBuilding(grids, state, type, x, y, models) {
     return placeTempleUpgrade(grids, state, type, x, y, models);
   }
   const check = canPlace(grids, type, x, y, state, models);
-  if (!check.ok) return { ok: false, reason: check.reason, id: 0, cost: 0 };
+  if (!check.ok) {
+    // Native ConstructionCommit posts the warning of a refused site (the tool cases of the commit switch).
+    if (check.warning) postCityWarning(state, SITE_WARNING_IDS[check.warning]);
+    return { ok: false, reason: check.reason, id: 0, cost: 0 };
+  }
   // Native ConstructionCommit complex branch: one complex per city, then the 13 by 7 site at the pressed tile.
   if (isTempleComplexType(type)) {
     if (city.templeComplexPlaced) {

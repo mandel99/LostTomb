@@ -73,3 +73,21 @@ test("a ferry landing stands on its 2x2 water search", () => {
   assert.equal(canPlace(grids, BuildingType.FerryLanding, 50, SHORE - 1, state).ok, true);
   assert.equal(canPlace(grids, BuildingType.FerryLanding, 50, SHORE, state).warning, SiteWarning.scoutAlongRiver);
 });
+
+test("the commit posts the warning of a refused site and needs the preview route of a landing", async () => {
+  const { cityWarningSlots } = await import("../js/sim/cityWarnings.js");
+  const grids = riverGrids();
+  const state = cityState();
+  state.warningGate = { enabled: 1, constructionEnabled: 1, editorActive: 0 };
+  state.ferryLink = { ferryState: 0, firstFerry: 0 };
+  state.ferryQueues = Array.from({ length: 4 }, () => ({ state: 0, buildingId: 0, passengers: [] }));
+  const models = { [BuildingType.FerryLanding]: { cost: 50, image: 0 }, [BuildingType.Dock]: { cost: 100, image: 0 } };
+  assert.equal(placeBuilding(grids, state, BuildingType.Dock, 50, SHORE + 5, models).ok, false);
+  assert.equal(cityWarningSlots(state)[0].warningId, 25, "native WarningScoutAlongRiverFindSuitableSite");
+  state.ferryLandingOk = false;
+  state.ferryLinkAccepted = false;
+  assert.equal(placeBuilding(grids, state, BuildingType.FerryLanding, 50, SHORE - 1, models).ok, false);
+  assert.equal(cityWarningSlots(state)[1].warningId, 68, "native WarningNoValidSpotFerryLanding");
+  state.ferryLandingOk = true;
+  assert.equal(placeBuilding(grids, state, BuildingType.FerryLanding, 50, SHORE - 1, models).ok, true);
+});

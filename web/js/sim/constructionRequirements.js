@@ -54,6 +54,20 @@ export const SiteWarning = Object.freeze({
   fullWarshipWharves: "city-full-complement-warship-wharves",
 });
 
+/** Native warning id the commit posts for each site warning (game/ui/WarningIds.h). */
+export const SITE_WARNING_IDS = Object.freeze({
+  [SiteWarning.farmsOnMeadow]: 20,
+  [SiteWarning.clayPitsCloseWater]: 21,
+  [SiteWarning.rockyAreas]: 22,
+  [SiteWarning.scoutAlongRiver]: 25,
+  [SiteWarning.towersOnThickWalls]: 49,
+  [SiteWarning.inlandLakeNoAccessSea]: 56,
+  [SiteWarning.roadblocksOnRoads]: 66,
+  [SiteWarning.needsGroundwater]: 76,
+  [SiteWarning.fullWarshipWharves]: 84,
+  [SiteWarning.maxDocks]: 206,
+});
+
 /** Maximum number of warship wharves the native commit allows (WarningCityFullComplementWarshipWharves). */
 export const MAX_WARSHIP_WHARVES = 6;
 

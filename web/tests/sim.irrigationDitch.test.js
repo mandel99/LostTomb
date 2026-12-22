@@ -1,10 +1,10 @@
 // Tests of the irrigation ditch pass (js/sim/irrigationDitchImages.js, native MapRefreshCanals) and of the ferry
-// landing preview order (js/sim/construction.js canPlace, native existing landing before the footprint test).
+// landing commit on a waiting landing (js/sim/construction.js placeBuilding).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { refreshIrrigationDitches } from "../js/sim/irrigationDitchImages.js";
 import { DITCH_RECORDS, DITCH_FLOOD_RECORDS } from "../js/sim/ditchMatchTables.js";
-import { canPlace, placeBuilding } from "../js/sim/construction.js";
+import { placeBuilding } from "../js/sim/construction.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { BuildingState } from "../js/sim/cityState.js";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
@@ -48,12 +48,11 @@ test("a free wall tile is re-imaged and marked for drawing without a sprite grou
   assert.equal(grids.footprints[gridIndex(5, 5)], 240);
 });
 
-test("a ferry landing already waiting under the cursor is an accepted preview", () => {
+test("a ferry landing is not placed over a waiting landing", () => {
   const grids = makeGrids([]);
   const state = { buildings: [null, { id: 1, buildingType: BuildingType.FerryLanding, linkedFerryBuildingId: -1,
     state: BuildingState.InUse, x: 10, y: 10 }] };
   grids.buildingIds[gridIndex(10, 10)] = 1;
-  assert.equal(canPlace(grids, BuildingType.FerryLanding, 10, 10, state).ok, true);
   const placed = placeBuilding(grids, state, BuildingType.FerryLanding, 10, 10, {});
   assert.equal(placed.ok, false);
   assert.equal(placed.id, 0);

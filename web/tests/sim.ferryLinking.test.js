@@ -3,10 +3,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  linkFerryLanding, ferryRouteValid, spawnFerryBoat, boardFerryPassengers, unloadFerryPassengers,
+  linkFerryLanding, ferryRouteIsValid, spawnFerryBoat, boardFerryPassengers, unloadFerryPassengers,
   ferryPassengerCount, enqueueFerryPassenger, FERRY_BOAT_TYPE, FerryAction, PassengerAction, FerryLink,
   ferryLandingArrival, FerryArrival, findFerryOnRoute, unlinkFerryLanding, ferryQueueSize, FERRY_QUEUE_CAPACITY,
-  ferryRadiusCovers, ferryPreviewLink,
+  ferryRadiusCovers, ferryLandingPreview,
 } from "../js/sim/ferry.js";
 import { routeCellsTo } from "../js/sim/walkers.js";
 import { waterTileNextTo, roadAccessTile } from "../js/sim/ferryLanding.js";
@@ -111,7 +111,6 @@ test("two landings link into a pair, mark the crossing road and return the link 
   assert.equal(state.buildings[1].ferryQueueId > 0, true);
 
   placeLanding(state, 2, 20, 10);
-  assert.equal(ferryRouteValid(state, grids, 1, { x: 20, y: 10, size: LANDING_SIZE }), true);
   assert.deepEqual(linkFerryLanding(state, grids, 2), { linked: true });
   assert.equal(state.buildings[1].linkedFerryBuildingId, 2);
   assert.equal(state.buildings[2].linkedFerryBuildingId, 1);
@@ -125,7 +124,7 @@ test("a second landing with no water path to the first is refused", () => {
   const state = makeState(grids);
   placeLanding(state, 1, 8, 9);
   linkFerryLanding(state, grids, 1);
-  assert.equal(ferryRouteValid(state, grids, 1, { x: 22, y: 9, size: LANDING_SIZE }), false);
+  assert.equal(ferryRouteIsValid(grids, 22, 9, 8, 9, LANDING_SIZE, 0, 0, FerryLink.firstPlaced, 10, 0).valid, false);
 });
 
 test("a linked landing spawns a boat after its delay and the boat idles at the water", () => {
@@ -258,9 +257,21 @@ test("the route cone reaches the tiles ahead of the view orientation within twic
 });
 
 test("a landing waiting for its partner is the existing first landing of the preview", () => {
-  const state = { buildings: [null, { buildingType: BuildingType.FerryLanding, linkedFerryBuildingId: -1 },
-    { buildingType: BuildingType.FerryLanding, linkedFerryBuildingId: 1 }] };
-  assert.deepEqual(ferryPreviewLink(state, 1), { ferryState: FerryLink.existingFirst, accepted: true, firstFerry: 1 });
-  assert.deepEqual(ferryPreviewLink(state, 2), { ferryState: FerryLink.none, accepted: false, firstFerry: 0 });
-  assert.deepEqual(ferryPreviewLink(state, 0), { ferryState: FerryLink.none, accepted: false, firstFerry: 0 });
+  const grids = makeGrids([]);
+  const state = makeState(grids);
+  state.mapWidth = MAP_SIDE;
+  state.mapHeight = MAP_SIDE;
+  placeLanding(state, 1, 10, 10);
+  state.buildings[1].linkedFerryBuildingId = -1;
+  placeLanding(state, 2, 20, 10);
+  state.buildings[2].linkedFerryBuildingId = 3;
+  for (const [id, x, y] of [[1, 10, 10], [2, 20, 10]]) {
+    for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) grids.buildingIds[gridIndex(x + dx, y + dy)] = id;
+  }
+  assert.equal(ferryLandingPreview(state, 30, 30, 5, 0), null, "no landing under the cursor leaves the flag");
+  assert.equal(ferryLandingPreview(state, 20, 10, 5, 0), false, "a linked landing is refused");
+  assert.equal(state.ferryLink.ferryState, FerryLink.none);
+  assert.equal(ferryLandingPreview(state, 10, 10, 5, 0), true);
+  assert.deepEqual(state.ferryLink, { ferryState: FerryLink.existingFirst, firstFerry: 1 });
+  assert.equal(ferryLandingPreview(state, 10, 10, 5, 0), null, "a later stage leaves the flag");
 });

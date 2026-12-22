@@ -23,9 +23,10 @@ export function blocksPerLayer(rule) {
 }
 
 /**
- * One block of a part's progress (native PyramidBlockWorkTickLive after its delay): the root loses one remaining block,
- * the part moves to the next column, layer or stage, and a finished stepped pyramid clears its ramp heights.
- * Pieces are index-based records in `buildings`; the walker record and the delay are not touched here.
+ * One block of a part's progress (native PyramidAddBlock and the same arithmetic in PyramidBlockWorkTickLive after its
+ * delay): the root loses one remaining block, the part moves to the next column, layer or stage, and a finished stepped
+ * pyramid clears its ramp heights. Pieces are index-based records in `buildings`; the part's worker claim, the walker
+ * record and the delay are not touched here.
  * @param {Array<Object>} buildings building records indexed by id
  * @param {number} partId id of the part that receives the block
  * @param {{style: number, partCount: number, oneLayerFlag: (kind: number, row: number) => boolean}} options style
@@ -38,7 +39,6 @@ export function advancePyramidBlock(buildings, partId, options) {
   const root = partId - part.subtype;
   const main = buildings[root];
   const kind = main.pyramidSizeVariant;
-  part.pyramidWorkerId = 0;
   main.monumentRemainingBlocks -= 1;
 
   if (part.pyramidWorkPhase === 0) {

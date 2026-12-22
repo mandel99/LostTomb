@@ -39,11 +39,12 @@ import { drawTempleComplexGhost } from "../../render/templeComplexGhost.js";
 import { drawTempleUpgradeGhost } from "../../render/templeUpgradeGhost.js";
 import { drawVenueGhost } from "../../render/venueGhost.js";
 import { drawStatueGhost, isStatueType, statueRotation } from "../../render/statueGhost.js";
-import { drawWaterGhost, isWaterGhostType } from "../../render/waterGhost.js";
+import { drawWaterGhost, isWaterGhostType, waterGhostCursor } from "../../render/waterGhost.js";
 import { drawSunTempleGhost } from "../../render/sunTempleGhost.js";
 import { drawPyramidGhost } from "../../render/pyramidGhost.js";
 import { drawBridgeGhost, isBridgeGhostType } from "../../render/bridgeGhost.js";
-import { drawFerryGhost } from "../../render/ferryGhost.js";
+import { drawFerryGhost, ferryCrossingLength } from "../../render/ferryGhost.js";
+import { ferryLandingPreview } from "../../sim/ferry.js";
 import { drawMonumentPartsGhost, isMonumentPartsGhostType } from "../../render/monumentPartsGhost.js";
 import { drawFortGhost, isFortType } from "../../render/fortGhost.js";
 import { isVenueType } from "../../sim/venues.js";
@@ -491,6 +492,11 @@ export const cityScreen = {
           return;
         }
         if (construction.type === BuildingType.FerryLanding) {
+          // Native ConstructionPreview FerryLanding case: the link step on a waiting landing under the cursor.
+          const cursor = waterGhostCursor(tile.x, tile.y, 2, this.map.viewTurn);
+          const accepted = ferryLandingPreview(state, cursor.x, cursor.y, ferryCrossingLength(),
+            grids.orientation ?? this.map.viewTurn * 2);
+          if (accepted !== null) state.ferryLinkAccepted = accepted;
           // Native FerryGhostDraw: the crossing cone, the free landings and the route test of the cursor.
           construction.ghost = {
             tiles: [], valid: canPlace(grids, construction.type, tile.x, tile.y, state, buildMenu.models).ok,
@@ -677,7 +683,6 @@ export const cityScreen = {
           placeWallStrip(this.map, state, type, from.x, from.y, to.x, to.y, models);
         } else {
           for (const anchor of committedAnchors(preview)) {
-            if (!canPlace(this.map, type, anchor.x, anchor.y, state, models).ok) continue;
             const image = buildingImage(context, type, { orientation: this.map.orientation, random: Math.trunc(Math.random() * 256) });
             placeBuilding(this.map, state, type, anchor.x, anchor.y, { ...models, [type]: { ...models[type], image } });
           }
@@ -948,7 +953,10 @@ export const cityScreen = {
       walkerBases.clear();
       if (construction.ghost?.sphinx) drawSphinxGhost(ctx, renderer, renderer, construction.ghost.anchor, state.city);
       else if (construction.ghost?.fort) drawFortGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.fort);
-      else if (construction.ghost?.ferry) drawFerryGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.ferry);
+      else if (construction.ghost?.ferry) {
+        // Native ferryLandingOk: the commit reads the route result of the last drawn preview.
+        state.ferryLandingOk = drawFerryGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.ferry).routeOk;
+      }
       else if (construction.ghost?.bridge) drawBridgeGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.bridge);
       else if (construction.ghost?.pyramid) drawPyramidGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.pyramid);
       else if (construction.ghost?.monumentParts) {
