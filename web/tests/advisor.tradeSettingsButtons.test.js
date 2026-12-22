@@ -1,7 +1,7 @@
-// Tests for the import and export buttons of the resource settings window (js/ui/advisors/pages/tradePage.js).
+// Tests for the actions of the resource settings window (js/sim/resourceSettings.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pressTradeSettingsButton, tradeSettingsButtonAt } from "../js/ui/advisors/pages/tradePage.js";
+import { changeTradeAmount, pressExport, pressImport, toggleIndustry, toggleStockpile, tradeAmountLimit } from "../js/sim/resourceSettings.js";
 import { TradeMode } from "../js/sim/empireTrade.js";
 import { EmpireCityType, EmpireObjectKind, RESOURCE_COUNT } from "../js/sim/empire.js";
 
@@ -16,7 +16,8 @@ function tradeState() {
   limits[1] = new Array(RESOURCE_COUNT).fill(0);
   limits[1][SOLD] = 10;
   return {
-    city: { tradeStatus: new Array(RESOURCE_COUNT).fill(0), raTradeBonusMonths: 0, raTradePenaltyMonths: 0,
+    city: { tradeStatus: new Array(RESOURCE_COUNT).fill(0), tradeAmountHundreds: new Array(RESOURCE_COUNT).fill(0),
+      resourcePermissions: new Array(RESOURCE_COUNT).fill(0), resourceStockpiled: new Array(RESOURCE_COUNT).fill(0), raTradeBonusMonths: 0, raTradePenaltyMonths: 0,
       raTradeMinorPenaltyMonths: 0 },
     empire: {
       objects: [
@@ -30,15 +31,39 @@ function tradeState() {
   };
 }
 
-test("the import and export buttons are found under their window rectangles", () => {
-  assert.equal(tradeSettingsButtonAt(30, 220), "import");
-  assert.equal(tradeSettingsButtonAt(400, 220), "export");
-  assert.equal(tradeSettingsButtonAt(30, 100), null);
+test("the import button cycles as the native import rule and refuses with the native warnings", () => {
+  const state = tradeState();
+  assert.equal(pressImport(state, SOLD), null);
+  assert.equal(state.city.tradeStatus[SOLD], TradeMode.importAsNeeded);
+  assert.deepEqual(pressImport(state, SOLD + 1), { title: 112, body: 113 });
+  state.empire.objects[1].isOpen = false;
+  assert.deepEqual(pressImport(state, SOLD), { title: 116, body: 118 });
+  assert.deepEqual(pressExport(state, SOLD), { title: 114, body: 115 });
 });
 
-test("pressing the import button moves the status as the native import rule does", () => {
+test("the amount arrows keep the amount within the resource limit", () => {
   const state = tradeState();
-  assert.equal(pressTradeSettingsButton(state, SOLD, "import"), TradeMode.importAsNeeded);
-  assert.equal(pressTradeSettingsButton(state, SOLD, "export"), -1);
-  assert.equal(pressTradeSettingsButton(state, SOLD, "stockpile"), -1);
+  changeTradeAmount(state, SOLD, 1);
+  assert.equal(state.city.tradeAmountHundreds[SOLD], 0);
+  changeTradeAmount(state, SOLD, 0);
+  assert.equal(state.city.tradeAmountHundreds[SOLD], 1);
+  assert.equal(tradeAmountLimit(10, 50000), 10000);
+  assert.equal(tradeAmountLimit(11, 50000), 15000);
+  assert.equal(tradeAmountLimit(12, 50000), 30000);
+  assert.equal(tradeAmountLimit(5, 50000), 15000);
+  assert.equal(tradeAmountLimit(5, -1), 0);
+});
+
+test("stockpiling ends an export and the industry switch needs a building", () => {
+  const state = tradeState();
+  state.city.tradeStatus[SOLD] = TradeMode.export;
+  toggleStockpile(state, SOLD);
+  assert.equal(state.city.resourceStockpiled[SOLD], 1);
+  assert.equal(state.city.tradeStatus[SOLD], TradeMode.none);
+  toggleIndustry(state, SOLD);
+  assert.equal(state.city.resourcePermissions[SOLD], 0);
+  state.serviceTotals = new Array(RESOURCE_COUNT).fill(0);
+  state.serviceTotals[1] = 2;
+  toggleIndustry(state, 9);
+  assert.equal(state.city.resourcePermissions[9], 1);
 });

@@ -4,21 +4,23 @@
  * ./pages/*.js and register in ADVISOR_PAGES; an advisor without a page shows only its frame.
  */
 import { el, place } from "../dom.js";
-import { nativeWindow } from "../dialogs.js";
+import { nativeWindow, messageBox } from "../dialogs.js";
 import { tagImageUrl, imageButton } from "../uiTextures.js";
 import { openMessageType } from "../messages/messageDialog.js";
 import { ratingsPage } from "./pages/ratingsPage.js";
 import { laborPage } from "./pages/laborPage.js";
 import { militaryPage } from "./pages/militaryPage.js";
 import { politicalPage } from "./pages/politicalPage.js";
-import { tradePage } from "./pages/tradePage.js";
+import { tradePage, selectTradeRow, toggleTradeFilter, scrollTradeList } from "./pages/tradePage.js";
+import { resourceSettingsPage } from "./pages/resourceSettingsPage.js";
+import { WARNING_GROUP, pressImport, pressExport, toggleIndustry, toggleStockpile, changeTradeAmount } from "../../sim/resourceSettings.js";
 import { religionPage } from "./pages/religionPage.js";
 import { financePage } from "./pages/financePage.js";
 import { summaryPage } from "./pages/summaryPage.js";
 import { monumentsPage, monumentGoto } from "./pages/monumentsPage.js";
 import { burialPage } from "./burialDialog.js";
 import { openBurialGoods, backBurialGoods, selectAllBurialGoods, increaseBurialGoods, decreaseBurialGoods, consumeBurialGoods } from "../../sim/burialGoods.js";
-import { familyPopup } from "../popups.js";
+import { familyPopup, CommonText } from "../popups.js";
 import { populationPage } from "./pages/populationPage.js";
 import { healthPage } from "./pages/healthPage.js";
 import { educationPage } from "./pages/educationPage.js";
@@ -53,6 +55,8 @@ const ADVICE_HELP_BUTTON = Object.freeze({ tag: 403, offset: 0, width: 18, heigh
 const ADVICE_IMAGE_OFFSETS = Object.freeze([0, 0, 3, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30]);
 /** Message type of the help index (BuildingInfoActionsShowMessageHelp). */
 const HELP_INDEX_MESSAGE = 10;
+/** Help message of the resource settings window (SmallButtonResourceSettingsHelp). */
+const RESOURCE_SETTINGS_HELP_MESSAGE = 46;
 /** Help button of the frame: image tag and offset of the question mark, placement (matched to the reference screenshots; the native record says 11) and size in pixels. */
 const HELP_BUTTON = Object.freeze({ tag: 403, offset: 0, x: 9, width: 27, height: 27 });
 /** Pixels between the bottom of the outer panel and the top of the help button (native panelHeight - 2 blocks, less the button record's y of seven). */
@@ -269,6 +273,53 @@ export async function openAdvisors(context, data, advisor) {
   };
   /** Centres the city on an unfinished monument and closes the advisors (native MonumentGotoAction). */
   data.monumentGoto ??= (slot) => monumentGoto(data.state ?? {}, slot, (tile) => { context.goToTile?.(tile); close?.(); });
+  data.tradeActions ??= {
+    /** Opens the resource settings window on a row (native ResourceAdvisorSelect). */
+    select: (row) => {
+      const resource = selectTradeRow(data.state ?? { city: {} }, row);
+      if (!resource) return;
+      data.settingsResource = resource;
+      void show();
+    },
+    /** Scrolls the list by one row with an arrow (TradeAdvisorScroll), then redraws. */
+    scroll: (direction) => { scrollTradeList(data.state ?? { city: {} }, direction); void show(); },
+    /** Sets the first row from the scrollbar (UiPlayerListScrollClick), then redraws. */
+    scrollTo: (first) => {
+      const city = data.state?.city;
+      if (!city || city.resourceScroll === first) return;
+      city.resourceScroll = first;
+      void show();
+    },
+    /** Flips the price view (ResourceAdvisorToggleFilter), then redraws. */
+    toggleFilter: () => { toggleTradeFilter(data.state ?? { city: {} }); void show(); },
+    /** Leaves the advisors for the empire map (ResourceSettingsReturn, WorldMapShow). */
+    empireMap: () => {
+      close?.();
+      void import("../empire/empireWindow.js").then(({ openEmpire }) => openEmpire(context, { state: data.state, info: data.info, parsed: data.parsed }));
+    },
+  };
+  /** Shows a trade warning of the import or export button (group 5 title and body) in a message box with OK. */
+  const tradeWarning = async (warning) => {
+    if (!warning) return;
+    await messageBox(context, context.texts.get(WARNING_GROUP, warning.title), context.texts.get(WARNING_GROUP, warning.body),
+      [{ label: context.texts.get(...CommonText.Ok), value: true }]);
+  };
+  data.settingsActions ??= {
+    /** Turns the industry of the resource on or off (ResourceSettingsToggleIndustry). */
+    industry: () => { toggleIndustry(data.state, data.settingsResource); void show(); },
+    /** Presses the import button (ResourceSettingsImport), with its warning when refused. */
+    import: () => { const warning = pressImport(data.state, data.settingsResource); void show(); void tradeWarning(warning); },
+    /** Presses the export button (ResourceSettingsExport), with its warning when refused. */
+    export: () => { const warning = pressExport(data.state, data.settingsResource); void show(); void tradeWarning(warning); },
+    /** Changes the trade amount with an arrow (ResourceSettingsAmount). */
+    amount: (parameter) => { changeTradeAmount(data.state, data.settingsResource, parameter); void show(); },
+    /** Flips the stockpile flag (ResourceSettingsStockpile). */
+    stockpile: () => { toggleStockpile(data.state, data.settingsResource); void show(); },
+    /** Opens the help message of the window. */
+    help: () => openMessageType(context, data.state ?? {}, RESOURCE_SETTINGS_HELP_MESSAGE),
+    /** Returns to the trade page. */
+    back: () => { data.settingsResource = null; void show(); },
+  };
   data.laborActions ??= {
     /** Opens the priority popup of a sector (native LaborAdvisorOpenPriority), then redraws the page. */
     openPriority: (category) => { data.laborPopup = openLaborPriority(data.state ?? {}, category); void show(); },
@@ -298,9 +349,11 @@ export async function openAdvisors(context, data, advisor) {
     /* The donate and gift windows replace the request page and the help button (RequestDialogFrame). */
     const dialog = current === Advisor.Political && data.requestDialog ? (data.requestDialog === "donate" ? donatePage : data.requestDialog === "salary" ? salaryPage : giftPage) : null;
     const burial = current === Advisor.Monuments && data.burialDialog ? burialPage : null;
-    const page = burial ?? dialog ?? ADVISOR_PAGES[current];
+    /* The resource settings window replaces the trade page input and the help button (ResourceSettingsFrame). */
+    const settings = current === Advisor.Trade && data.settingsResource !== null ? resourceSettingsPage : null;
+    const page = burial ?? settings ?? dialog ?? ADVISOR_PAGES[current];
     const pageNodes = page ? (await Promise.all([await page(context, data)].flat(Infinity))).flat(Infinity) : [];
-    const help = dialog || burial ? null : await helpButton(context, data, current, pagePanelHeight(pageNodes));
+    const help = dialog || burial || settings ? null : await helpButton(context, data, current, pagePanelHeight(pageNodes));
     /* The god help is drawn over the religion page and its help button (window WindowGodHelp). */
     const godHelp = current === Advisor.Religion && data.godHelpShown !== null ? godHelpNodes(context, data.godHelpShown) : [];
     const advice = current === Advisor.Summary && data.summaryAdviceShown !== null ? await adviceNodes(data.summaryAdviceShown) : [];
@@ -350,7 +403,7 @@ export async function openAdvisors(context, data, advisor) {
 
   /** Switches to another advisor, or closes the window for the city button. */
   function pick(next) {
-    if (data.requestDialog || data.burialDialog || data.godHelpShown !== null || data.summaryAdviceShown !== null) return;
+    if (data.requestDialog || data.burialDialog || data.settingsResource !== null || data.godHelpShown !== null || data.summaryAdviceShown !== null) return;
     if (next === Advisor.None) return close?.();
     if (next === current) return;
     current = next;
@@ -360,8 +413,12 @@ export async function openAdvisors(context, data, advisor) {
 
   /* A right-click inside the donate or gift window returns to the request page instead of closing the advisors. */
   const onContextMenu = (event) => {
-    if ((!data.requestDialog && !data.burialDialog && data.godHelpShown === null && data.summaryAdviceShown === null)
-      || !event.target.closest?.(".advisors-window")) return;
+    if (!event.target.closest?.(".advisors-window")) return;
+    if (!data.requestDialog && !data.burialDialog && data.settingsResource === null && data.godHelpShown === null && data.summaryAdviceShown === null) {
+      /* A right click on the advisors closes them and turns the price view off (native input: right click -> city). */
+      if (data.state?.city) data.state.city.resourceListFilter = 0;
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
     if (data.burialDialog) {
@@ -369,6 +426,8 @@ export async function openAdvisors(context, data, advisor) {
       data.burialDialog = false;
     }
     data.requestDialog = null;
+    /* A right click in the resource settings window returns to the trade page (native input: right click -> window 7). */
+    data.settingsResource = null;
     /* A right click in the god help returns to the religion page (native input: right click -> window 7). */
     data.godHelpShown = null;
     data.summaryAdviceShown = null;
@@ -377,6 +436,7 @@ export async function openAdvisors(context, data, advisor) {
   document.addEventListener("contextmenu", onContextMenu, true);
   data.requestDialog = null;
   data.burialDialog = false;
+  data.settingsResource = null;
   data.godHelpShown = null;
   data.summaryAdviceShown = null;
   await show();

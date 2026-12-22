@@ -1,9 +1,9 @@
-// Tests for the trade advisor commands (js/ui/advisors/pages/tradePage.js): the row lookup, the status command, the
+// Tests for the trade advisor commands (js/ui/advisors/pages/tradePage.js): the row lookup, the row selection, the
 // price filter and the list scroll, on a list of 20 resources.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  resourceForRow, setRowTradeStatus, toggleTradeFilter, scrollTradeList,
+  resourceForRow, selectTradeRow, toggleTradeFilter, scrollTradeList,
 } from "../js/ui/advisors/pages/tradePage.js";
 import { TradeMode } from "../js/sim/empireTrade.js";
 import { RESOURCE_COUNT, EmpireCityType, EmpireObjectKind } from "../js/sim/empire.js";
@@ -35,15 +35,15 @@ test("resourceForRow follows the scroll position", () => {
   assert.equal(resourceForRow(makeState(3), 14), 17);
 });
 
-test("setRowTradeStatus sets the status of the resource in a row when the empire can serve it", () => {
+test("selectTradeRow picks the row resource and clears a status the empire cannot serve", () => {
   const state = makeState(1);
-  assert.equal(setRowTradeStatus(state, 1, TradeMode.import), TradeMode.import);
+  state.city.tradeStatus[1] = TradeMode.import;
+  state.city.tradeStatus[2] = TradeMode.import;
+  assert.equal(selectTradeRow(state, 0), 1);
+  assert.equal(state.city.tradeStatus[1], TradeMode.none);
+  assert.equal(selectTradeRow(state, 1), 2);
   assert.equal(state.city.tradeStatus[2], TradeMode.import);
-  assert.equal(setRowTradeStatus(state, 0, TradeMode.import), TradeMode.none);
-});
-
-test("setRowTradeStatus refuses an empty row", () => {
-  assert.equal(setRowTradeStatus(makeState(1), 40, TradeMode.export), -1);
+  assert.equal(selectTradeRow(state, 40), 0);
 });
 
 test("toggleTradeFilter flips the price filter", () => {
@@ -52,15 +52,12 @@ test("toggleTradeFilter flips the price filter", () => {
   assert.equal(toggleTradeFilter(state), 0);
 });
 
-test("scrollTradeList keeps the first row between 1 and the list length less 14", () => {
+test("scrollTradeList moves one row like the native arrows", () => {
   const state = makeState(1);
-  assert.equal(scrollTradeList(state, 3), 4);
-  assert.equal(scrollTradeList(state, 100), 6);
-  assert.equal(scrollTradeList(state, -100), 1);
-});
-
-test("a list that fits on the page does not scroll", () => {
-  const state = makeState(1);
-  state.resourceIds = LIST.slice(0, 5);
-  assert.equal(scrollTradeList(state, 2), 1);
+  assert.equal(scrollTradeList(state, 1), 2);
+  state.city.resourceScroll = 7;
+  assert.equal(scrollTradeList(state, 1), 7);
+  assert.equal(scrollTradeList(state, 0), 6);
+  state.city.resourceScroll = 1;
+  assert.equal(scrollTradeList(state, 0), 1);
 });
