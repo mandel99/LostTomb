@@ -5,11 +5,11 @@
  *
  * A record in the undo state (a house the city displaced, or one the undo tool took back) is removed like a player-deleted
  * one (native RemoveBuilding), and the citizen and noncitizen routing is refreshed around each removed building.
- * Not ported yet: the monument tile removal of the library, Abu Simbel, Caesareum, lighthouse and royal tombs, the water
+ * Not ported yet: the water
  * revalidation after a pyramid part and the undo tool's finish-build callback.
  */
 import { BuildingState } from "./cityState.js";
-import { MAP_SIDE, gridTileOfMap, mapTileGridIndex } from "../render/cityGeometry.js";
+import { MAP_SIDE, mapTileGridIndex } from "../render/cityGeometry.js";
 import { groundImage } from "./groundImages.js";
 import { buildCitizenRouting, buildNoncitizenRouting } from "./routingGrids.js";
 import { refreshIrrigationDitches } from "./irrigationDitchImages.js";
@@ -18,7 +18,8 @@ import { BuildingType } from "./buildMenu.js";
 import { GATE_PARTS } from "./gatehousePlacement.js";
 import { undoVenueRemove } from "./venues.js";
 import { followLink } from "./fire.js";
-import { SUN_TEMPLE_PARTS } from "./monumentPlacement.js";
+import { LIBRARY_PARTS, LIGHTHOUSE_PARTS, SUN_TEMPLE_PARTS } from "./monumentPlacement.js";
+import { ROYAL_TOMB_SPECIAL_PART, monumentPartTable, royalTombPartTable } from "./projectionRecords.js";
 import { TERRAIN_KEPT_ON_CLEAR } from "./construction.js";
 
 /** Terrain flag bit that marks a tile as holding a building (native TerrainFlagBuilding). */
@@ -40,6 +41,24 @@ const WALL_PIECE_TYPES = new Set([
   BuildingType.MudTower, BuildingType.BrickTower, BuildingType.Tower, BuildingType.MudGatehouse,
   BuildingType.BrickGatehouse, BuildingType.MudGatehouseUp, BuildingType.BrickGatehouseUp,
 ]);
+/** Footprint size bits and the edge column and row bits (native access & 15, edge & 7, edge & 56). */
+const FOOTPRINT_SIZE_BITS = 15;
+const EDGE_COLUMN_BITS = 7;
+const EDGE_ROW_BITS = 56;
+/** Groundwater bit, the rock bits and the surface kind bits (native TerrainFlagGroundwater, TerrainMaskMonumentRock,
+ * TerrainMaskAnyRock, TerrainMaskSurfaceKinds). */
+const TERRAIN_GROUNDWATER = 128;
+const TERRAIN_MASK_MONUMENT_ROCK = 536870914;
+const TERRAIN_MASK_ANY_ROCK = 540016642;
+const TERRAIN_MASK_SURFACE_KINDS = 1714751871;
+/** Abu Simbel part kind of open ground and lighthouse part kind of the tower (native AbuSimbelOpenGround, LighthouseTower). */
+const ABU_SIMBEL_OPEN_GROUND = 9;
+const LIGHTHOUSE_TOWER = 0;
+/** Royal tomb types and their part table names. */
+const ROYAL_TOMBS = new Map([
+  [BuildingType.SmallRoyalTomb, "small"], [BuildingType.MediumRoyalTomb, "medium"],
+  [BuildingType.LargeRoyalTomb, "large"], [BuildingType.GrandRoyalTomb, "grand"],
+]);
 /** Venue types (native FestivalSquare, Bandstand, Booth, Pavilion). */
 const VENUE_TYPES = new Set([BuildingType.FestivalSquare, BuildingType.Bandstand, BuildingType.Booth, BuildingType.Pavilion]);
 
@@ -56,43 +75,136 @@ const FOOTPRINT_KEPT_BITS = 224;
  * @param {number} [gridStart] grid index of the scenario's first tile (state.gridStart)
  * @returns {void}
  */
-function clearOwnedTiles(grids, id, record, ground, gridStart = 0, at = null, side = null, rubbleTypes = null) {
+function clearOwnedTiles(grids, id, record, ground, gridStart = 0, at = null, rubbleTypes = null) {
   const type = record.buildingType;
-  let x0 = at ? at.x : record.x;
-  let y0 = at ? at.y : record.y;
-  let size = side ?? Math.max(1, record.size ?? 1);
+  const x = at ? at.x : record.x;
+  const y = at ? at.y : record.y;
+  if (x < 0 || y < 0 || x >= MAP_SIDE || y >= MAP_SIDE) return;
+  let origin;
+  let size;
   if (type === BuildingType.Pyramid) {
     // Native MapClearBuildingTiles: a pyramid part clears the 2x2 square at its grid offset.
-    const tile = gridTileOfMap(0, 0, gridStart);
-    x0 = (record.gridOffset % MAP_SIDE) - tile.x;
-    y0 = Math.trunc(record.gridOffset / MAP_SIDE) - tile.y;
+    origin = record.gridOffset;
     size = 2;
-  } else if (FARM_TYPES.has(type)) {
-    size = 3;
-  } else if (type === BuildingType.SunTemple) {
-    size = SUN_TEMPLE_PARTS[record.subtype ?? 0]?.size ?? size;
+  } else {
+    ({ origin, size } = buildingTilesTopLeft(grids, mapTileGridIndex(x, y, gridStart)));
   }
-  const originIndex = mapTileGridIndex(x0, y0, gridStart);
-  if (grids.terrain[originIndex] === TERRAIN_ROCK) return;
+  if (grids.terrain[origin] === TERRAIN_ROCK) return;
+  if (FARM_TYPES.has(type)) size = 3;
+  else if (type === BuildingType.SunTemple) size = SUN_TEMPLE_PARTS[record.subtype ?? 0]?.size ?? size;
   let kept = TERRAIN_KEPT_ON_CLEAR | TERRAIN_WATER;
-  if (type === BuildingType.Roadblock) kept |= grids.terrain[originIndex] & (TERRAIN_ROAD | TERRAIN_CANAL);
+  if (type === BuildingType.Roadblock) kept |= grids.terrain[origin] & (TERRAIN_ROAD | TERRAIN_CANAL);
   for (let row = 0; row < size; row++) {
     for (let col = 0; col < size; col++) {
-      const mx = x0 + col;
-      const my = y0 + row;
-      if (mx < 0 || my < 0 || mx >= MAP_SIDE || my >= MAP_SIDE) continue;
-      const index = mapTileGridIndex(mx, my, gridStart);
-      if (grids.buildingIds[index] !== id) continue;
-      if (rubbleTypes && type !== BuildingType.BurningRuin) rubbleTypes.set(index, type);
-      const tile = gridTileOfMap(mx, my, gridStart);
+      const index = origin + row * MAP_SIDE + col;
+      if (id && grids.buildingIds[index] !== id) continue;
+      if (rubbleTypes && id && type !== BuildingType.BurningRuin) rubbleTypes.set(index, type);
       grids.buildingIds[index] = 0;
       grids.footprints[index] &= FOOTPRINT_KEPT_BITS;
+      if (grids.heat) grids.heat[index] = 0;
       if (grids.canalWater) grids.canalWater[index] = 0;
       grids.edges[index] = ((grids.edges[index] & EDGE_KEPT_BITS) | DRAW_TILE_FLAG) & 255;
+      if (grids.tileDirection) grids.tileDirection[index] = 0;
       const terrain = grids.terrain[index];
       grids.terrain[index] = ((terrain & TERRAIN_WATER) !== 0 && (terrain & TERRAIN_FLOODPLAIN) === 0
         ? terrain & TERRAIN_WATER : terrain & kept) >>> 0;
-      grids.images[index] = ground(grids, tile.x, tile.y);
+      grids.images[index] = ground(grids, index % MAP_SIDE, Math.trunc(index / MAP_SIDE));
+    }
+  }
+}
+
+/**
+ * Finds the top-left tile of the building drawn on a tile (native MapBuildingTilesTopLeft): the footprint byte gives the
+ * size, and the edge byte's column and row bits walk back to the first column and row.
+ * @param {Object} grids city grids with footprints and edges
+ * @param {number} cell grid index of the tile
+ * @returns {{origin: number, size: number}} grid index of the top-left tile and the square size
+ */
+function buildingTilesTopLeft(grids, cell) {
+  const access = grids.footprints[cell] & FOOTPRINT_SIZE_BITS;
+  const size = access >= 1 && access <= 5 ? access + 1 : 1;
+  let tile = cell;
+  for (let i = 0; i < size; i++) {
+    if ((grids.edges[tile] & EDGE_COLUMN_BITS) === 0) break;
+    tile -= 1;
+  }
+  for (let i = 0; i < size; i++) {
+    if ((grids.edges[tile] & EDGE_ROW_BITS) === 0) break;
+    tile -= MAP_SIDE;
+  }
+  return { origin: tile, size };
+}
+
+/**
+ * Sets the rock kind of a tile (native EditorTerrainSetRockKind): the rock bits are replaced and the other surface kinds
+ * dropped.
+ * @param {Object} grids city grids with terrain
+ * @param {number} cell grid index
+ * @param {number} kind rock bits to set
+ * @returns {void}
+ */
+function setRockKind(grids, cell, kind) {
+  const terrain = grids.terrain[cell];
+  if ((terrain & TERRAIN_MASK_ANY_ROCK) === kind) return;
+  grids.terrain[cell] = (((terrain & ~TERRAIN_MASK_ANY_ROCK) | kind) & (~TERRAIN_MASK_SURFACE_KINDS | TERRAIN_MASK_ANY_ROCK)) >>> 0;
+}
+
+/**
+ * Clears a royal tomb part (native RoyalTombClearTiles): every tile of the part loses its building, footprint, canal,
+ * heat, edge and damage values and keeps only monument rock, or groundwater under the last (shaft) part; the images stay.
+ * @param {Object} state city state with grids and gridStart
+ * @param {Object} record building record of the part
+ * @param {"small" | "medium" | "large" | "grand"} tomb royal tomb name
+ * @returns {void}
+ */
+function royalTombClearTiles(state, record, tomb) {
+  const grids = state.grids;
+  const part = record.subtype ?? 0;
+  const size = royalTombPartTable(tomb)[part]?.size ?? 0;
+  const terrain = part !== ROYAL_TOMB_SPECIAL_PART[tomb] ? TERRAIN_MASK_MONUMENT_ROCK : TERRAIN_GROUNDWATER;
+  for (let i = 0; i < size; i++) {
+    for (let j = 0; j < size; j++) {
+      const cell = mapTileGridIndex(record.x + i, record.y + j, state.gridStart);
+      grids.buildingIds[cell] = 0;
+      grids.footprints[cell] &= FOOTPRINT_KEPT_BITS;
+      if (grids.canalWater) grids.canalWater[cell] = 0;
+      if (grids.heat) grids.heat[cell] = 0;
+      grids.edges[cell] = ((grids.edges[cell] & EDGE_KEPT_BITS) | DRAW_TILE_FLAG) & 255;
+      if (grids.tileDirection) grids.tileDirection[cell] = 0;
+      grids.terrain[cell] = terrain;
+    }
+  }
+}
+
+/**
+ * Clears the tiles of a monument part one by one (native AbuSimbelRemoveTiles, LighthouseRemoveTiles, LibraryRemoveTiles
+ * and CaesareumRemoveTiles); Abu Simbel leaves monument rock under every part but the open ground, the lighthouse leaves
+ * rock under its tower, and the library first clears from its anchor.
+ * @param {Object} state city state
+ * @param {number} id record id
+ * @param {Object} record building record
+ * @param {(grids: Object, x: number, y: number) => number} ground ground image provider
+ * @param {Map} rubbleTypes rubble type per tile
+ * @returns {void}
+ */
+function monumentRemoveTiles(state, id, record, ground, rubbleTypes) {
+  const grids = state.grids;
+  const type = record.buildingType;
+  const table = type === BuildingType.AbuSimbel ? monumentPartTable("abuSimbel")
+    : type === BuildingType.Caesareum ? monumentPartTable("caesareum")
+      : type === BuildingType.Lighthouse ? LIGHTHOUSE_PARTS : LIBRARY_PARTS;
+  const part = table[record.subtype ?? 0];
+  if (!part) return;
+  const clear = (x, y) => clearOwnedTiles(grids, id, record, ground, state.gridStart, { x, y }, rubbleTypes);
+  if (type === BuildingType.AlexandriaLibrary) clear(record.x, record.y);
+  for (let i = 0; i < part.size; i++) {
+    for (let j = 0; j < part.size; j++) {
+      const x = record.x + i;
+      const y = record.y + j;
+      clear(x, y);
+      const cell = mapTileGridIndex(x, y, state.gridStart);
+      if (type === BuildingType.AbuSimbel && part.kind !== ABU_SIMBEL_OPEN_GROUND) setRockKind(grids, cell, TERRAIN_MASK_MONUMENT_ROCK);
+      if (type === BuildingType.Lighthouse && part.kind === LIGHTHOUSE_TOWER) setRockKind(grids, cell, TERRAIN_ROCK);
     }
   }
 }
@@ -100,7 +212,8 @@ function clearOwnedTiles(grids, id, record, ground, gridStart = 0, at = null, si
 /**
  * Removes the map tiles of a record the lifecycle frees (native RemoveBuilding of BuildingUpdateLifecycle): a gatehouse
  * clears its four parts (CityUndoGatehouseRemove), the first part of a venue removes the venue square (CityUndoVenueRemove)
- * and its other parts clear nothing, and the other buildings clear their footprint (MapClearBuildingTiles).
+ * and its other parts clear nothing, the monuments clear their parts tile by tile, and the other buildings clear their
+ * footprint (MapClearBuildingTiles).
  * @param {Object} state city state with grids, buildings and rubbleTypes
  * @param {number} id record id
  * @param {(grids: Object, x: number, y: number) => number} ground ground image provider
@@ -116,7 +229,7 @@ function removeBuildingTiles(state, id, ground) {
       const at = record.industryOrientation === 1
         ? { x: record.x + part.dy, y: record.y + part.dx }
         : { x: record.x + part.dx, y: record.y + part.dy };
-      clearOwnedTiles(grids, id, record, ground, state.gridStart, at, part.size, rubbleTypes);
+      clearOwnedTiles(grids, id, record, ground, state.gridStart, at, rubbleTypes);
     }
     return;
   }
@@ -124,7 +237,16 @@ function removeBuildingTiles(state, id, ground) {
     if (followLink(state.buildings, id) === id) undoVenueRemove(state, id, type);
     return;
   }
-  clearOwnedTiles(grids, id, record, ground, state.gridStart, null, null, rubbleTypes);
+  if (ROYAL_TOMBS.has(type)) {
+    royalTombClearTiles(state, record, ROYAL_TOMBS.get(type));
+    return;
+  }
+  if (type === BuildingType.AlexandriaLibrary || type === BuildingType.AbuSimbel || type === BuildingType.Caesareum
+    || type === BuildingType.Lighthouse) {
+    monumentRemoveTiles(state, id, record, ground, rubbleTypes);
+    return;
+  }
+  clearOwnedTiles(grids, id, record, ground, state.gridStart, null, rubbleTypes);
 }
 
 /**
@@ -197,7 +319,7 @@ export function stepLifecycle(state, context = null) {
       if (record.houseSize !== 0 && record.housePopulation !== 0) {
         state.fireHooks?.removePeople?.(state, record.housePopulation);
       }
-      clearOwnedTiles(grids, id, record, ground, state.gridStart);
+      clearOwnedTiles(grids, id, record, ground, state.gridStart, null, null);
       freeRecord(state, id);
       freed++;
     } else if (record.state === BuildingState.DeletedByGame) {

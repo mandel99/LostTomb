@@ -1,4 +1,5 @@
 /** Tests of the building lifecycle step (sim/lifecycle.js) and the ground images (sim/groundImages.js) on synthetic state. */
+import { royalTombPartTable } from "../js/sim/projectionRecords.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { stepLifecycle } from "../js/sim/lifecycle.js";
@@ -56,8 +57,9 @@ function own(grids, id, x, y, size) {
       grids.buildingIds[index] = id;
       grids.terrain[index] |= TERRAIN_BUILDING;
       grids.images[index] = 77;
-      grids.edges[index] = 64;
-      grids.footprints[index] = 255;
+      // Native stamping: the edge byte holds the row and column inside the square, the footprint byte the size.
+      grids.edges[index] = row * 8 + col;
+      grids.footprints[index] = 224 | (size >= 2 ? size - 1 : 0);
     }
   }
 }
@@ -169,4 +171,21 @@ test("clearing land with the ground provider gives cleared tiles the grass image
     models: {}, groundImage: (g, x, y) => groundImage(g, x, y, context),
   });
   assert.equal(grids.images[gridIndex(30, 30)], expectedGroup(EMPTY_GROUND_GROUP) + 5);
+});
+
+test("a lighthouse tower part leaves rock and a royal tomb part leaves monument rock", () => {
+  const state = stateWith([
+    record(1, { state: BuildingState.DeletedByPlayer, buildingType: BuildingType.Lighthouse, subtype: 0, size: 6, x: 20, y: 20 }),
+    record(2, { state: BuildingState.DeletedByPlayer, buildingType: BuildingType.SmallRoyalTomb, subtype: 0, size: 1, x: 40, y: 40 }),
+  ]);
+  own(state.grids, 1, 20, 20, 6);
+  const tombSize = royalTombPartTable("small")[0].size;
+  own(state.grids, 2, 40, 40, tombSize);
+  stepLifecycle(state, syntheticContext());
+  const tower = gridIndex(25, 25);
+  assert.equal(state.grids.buildingIds[tower], 0);
+  assert.equal(state.grids.terrain[tower] & 2, 2, "the tower tile is rock again");
+  const tomb = gridIndex(40 + tombSize - 1, 40 + tombSize - 1);
+  assert.equal(state.grids.buildingIds[tomb], 0);
+  assert.equal(state.grids.terrain[tomb], 536870914, "a tomb part other than the shaft leaves monument rock");
 });
