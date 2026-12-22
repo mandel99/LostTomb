@@ -27,7 +27,7 @@ const STORABLE_END = 36;
  * @param {number} resource resource code
  * @returns {boolean} true when one of our cities sells it
  */
-function ownCitySells(supply, resource) {
+export function ourCitySellsResource(supply, resource) {
   return (supply.cities ?? []).some((city) => city?.kind === EmpireObjectKind.City
     && city.cityType === EmpireCityType.Ours && (city.sold ?? []).includes(resource));
 }
@@ -112,7 +112,7 @@ export function canProduceResource(supply, resource) {
     if (supply.canImportPotentially(ResourceId.Straw) && supply.canImportPotentially(ResourceId.Clay)) return true;
   } else if (r === ResourceId.Papyrus) { r = ResourceId.Reeds; if (supply.canImportPotentially(r)) return true; }
   else if (r === ResourceId.Straw) { if (canProduceResource(supply, ResourceId.Grain)) return true; }
-  return ownCitySells(supply, r);
+  return ourCitySellsResource(supply, r);
 }
 
 /**
@@ -140,7 +140,7 @@ export function canProducePotentially(supply, resource) {
     if (r === ResourceId.Papyrus) r = ResourceId.Reeds;
     if (supply.canImportPotentially(r)) return true;
   }
-  return ownCitySells(supply, r);
+  return ourCitySellsResource(supply, r);
 }
 
 /**

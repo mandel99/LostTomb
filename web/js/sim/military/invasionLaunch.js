@@ -441,7 +441,7 @@ function monthsRemaining(state, event) {
  * @param {Object} event event record
  * @returns {boolean} true when running
  */
-function isRunning(state, event) {
+export function eventIsRunning(state, event) {
   if ((event.flags & (CHAIN_ONLY_FLAG | BY_FAVOUR_FLAG)) !== 0) return false;
   const eventYear = (event.yearRuntimeValue + (state.scenario?.startYear ?? 0)) | 0;
   const future = state.year < eventYear ? true : state.year > eventYear ? false : state.month < event.month;
@@ -563,7 +563,7 @@ export function processInvasionEvent(state, event) {
     payload[Payload.callerMessageKind] = row.kind + (row.byFavour && parentByFavour(state, event) ? 1 : 0);
   }
   buildPayload(state, event, payload);
-  if (!isRunning(state, event)) return 0;
+  if (!eventIsRunning(state, event)) return 0;
   if (parentByFavour(state, event) && (state.city?.kingdomRating ?? 0) >= CALLED_OFF_RATING) {
     state.eventPopup = 1;
     postInvasionMessage(state, MESSAGE_ATTACK_CALLED_OFF, 0, 0, null);

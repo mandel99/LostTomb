@@ -36,6 +36,8 @@ import { allocateStorageRecord } from "./storage.js";
 import { checkPlacement } from "./constructionRequirements.js";
 import { sweepOfState } from "./mapSweep.js";
 import { postCityWarning } from "./cityWarnings.js";
+import { constructionWarnings } from "./constructionWarnings.js";
+import { PERCENTAGE_SCALE_OK } from "./percentage.js";
 import { buildVenue, isVenueType, venueEntryGuardSize, postVenueSchoolWarnings } from "./venues.js";
 import { refreshChannelRegion, refreshWallRegion } from "./imageRefresh.js";
 import { FerryLink, ferryPreviewLink, ferryRouteValid, linkFerryLanding, unlinkFerryLanding } from "./ferry.js";
@@ -531,6 +533,14 @@ export function placeBuilding(grids, state, type, x, y, models) {
   if (!check.ok) return { ok: false, reason: check.reason, id: 0, cost: 0 };
   const city = state.city;
   if (city.treasury <= CREDIT_LIMIT) return { ok: false, reason: PlacementReason.outOfCredit, id: 0, cost: 0 };
+  if (!isVenueType(type)) {
+    // Native ConstructionCommit allocate label: the commit warnings run before the record is allocated, at the
+    // building's map tile with its footprint; a food supply fault ends the commit.
+    const at = mapTileOfGrid(x, y, state.gridStart);
+    if (constructionWarnings(state, type, at.x, at.y, buildingSize(type)) !== PERCENTAGE_SCALE_OK) {
+      return { ok: false, reason: PlacementReason.requirement, id: 0, cost: 0 };
+    }
+  }
   if (type === BuildingType.Sphinx) return placeSphinx(grids, state, x, y, models);
   if (isVenueType(type)) {
     // Native ConstructionCommit venue branch: the builder allocates the parts and lays the plaza.

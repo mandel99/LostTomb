@@ -13,6 +13,8 @@ import { sidebarProblem } from "../../sim/cityProblem.js";
 import { createCityState } from "../../sim/cityState.js";
 import { advanceTick } from "../../sim/simulationTick.js";
 import { canPlace, clearLandArea, constructionTiles, placeBuilding, placeRoadTiles } from "../../sim/construction.js";
+import { commitHousing } from "../../sim/housingConstruction.js";
+import { beginConstructionCommit } from "../../sim/constructionWarnings.js";
 import { backupConstruction } from "../../sim/undoArming.js";
 import { canUndo, sidebarUndo } from "../../sim/undoRestore.js";
 import { committedAnchors, dragPreview } from "../../sim/constructionDrag.js";
@@ -506,7 +508,11 @@ export const cityScreen = {
         construction.ghost = null;
         if (type === null || !preview) return void this.redraw();
         const models = buildMenu.models;
-        if (type === BuildingType.ClearLand) {
+        // Native ConstructionCommit clears the posted-warning flag first.
+        beginConstructionCommit(state);
+        if (type === BuildingType.HouseCrudeHut) {
+          commitHousing(this.map, state, context, from.x, from.y, to.x, to.y, models);
+        } else if (type === BuildingType.ClearLand) {
           clearLandArea(this.map, state, from.x, from.y, to.x, to.y, { models, roadContext: context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) });
         } else if (type === BuildingType.Road) {
           placeRoadTiles(this.map, state, committedAnchors(preview), models, context);

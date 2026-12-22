@@ -25,15 +25,16 @@ const HIGH_PERCENTAGE = 80;
 const QUIET_TUTORIAL_REASONS = new Set([0, 1, 3, 5]);
 
 /**
- * Posts the migration warning (native HousingMigrationPostMessage). The editor gate of the native binding is the
- * scenario's kingdom-supplies-grain cell and the scenario mode is the saved custom-scenario flag; the first two
- * missions of the campaign keep the reasons 0, 1, 3 and 5 quiet.
+ * Posts the migration warning (native HousingMigrationPostMessage). The editor gate of the migration step's binding is
+ * the scenario's kingdom-supplies-grain cell, while the housing commit binds the real editor flag; the scenario mode
+ * is the saved custom-scenario flag; the first two missions of the campaign keep the reasons 0, 1, 3 and 5 quiet.
  * @param {Object} state city state with city, kingdomSuppliesGrain, scenarioMode, missionId and hostSettings
  * @param {number} [tool] the building being placed, or NO_TOOL for the migration step
+ * @param {number} [editorGate] the bound editor cell (default: the migration step's kingdom-supplies-grain cell)
  * @returns {void}
  */
-export function postMigrationMessage(state, tool = NO_TOOL) {
-  if ((state.kingdomSuppliesGrain ?? 0) === 1) return;
+export function postMigrationMessage(state, tool = NO_TOOL, editorGate = state.kingdomSuppliesGrain ?? 0) {
+  if (editorGate === 1 || editorGate === true) return;
   const city = state.city;
   if (!city || (city.population ?? 0) < MINIMUM_POPULATION) return;
   const reason = (city.migrationReason ?? 0) >>> 0;
