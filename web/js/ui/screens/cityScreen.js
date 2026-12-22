@@ -58,6 +58,7 @@ import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting } from ".
 import { repairSentries } from "../../sim/military/towerSentry.js";
 import { LegionCommandMode, fighterAtTile, legionMapInput } from "../../sim/military/legionTarget.js";
 import { CursorSelector, CursorWindow, frameCursorSelector, selectCursor } from "../gameCursor.js";
+import { UnitWindow, selectUnitAtTile, shipCursorSelector, transportTargetInput, warshipTargetInput } from "../../sim/military/shipCommands.js";
 import { Adjust, adjustGameSpeed } from "../../sim/settingsActions.js";
 import { rebuildMapImages, republishVenueTiles } from "../../sim/savedGameImages.js";
 import { attachHostConfig, landMarkersOf, loadEnemyLibrary, refreshDifficultyModels } from "../../sim/hostConfig.js";
@@ -563,6 +564,10 @@ export const cityScreen = {
       type: null,
       /** Active legion command ({formationId, mode}) while the map targeting of a company runs, else null. */
       legion: null,
+      /** Open ship command window ({window, id, active}: native WindowTransportCommand or WindowWarshipCommand), else null. */
+      ship: null,
+      /** Cursor selector shown last (the transport input compares it with the embark and land cursors). */
+      cursor: CursorSelector.normal,
       ghost: null,
       roadStart: null,
       dragFrom: null,
@@ -579,6 +584,7 @@ export const cityScreen = {
       /** Leaves the construction mode. */
       cancel: () => {
         construction.legion = null;
+        construction.ship = null;
         construction.type = null;
         state.buildingTool = 0;
         construction.ghost = null;
@@ -722,7 +728,21 @@ export const cityScreen = {
           legionMapInput(state, construction.legion.mode, construction.legion.formationId, tile);
           return void this.redraw?.();
         }
-        if (construction.type === null) return void showBuildingInfo(tile);
+        // The ship command windows (native WindowTransportCommand, WindowWarshipCommand): a map click gives the ship its target.
+        if (construction.ship) {
+          if (construction.ship.window === UnitWindow.transport) transportTargetInput(state, construction.ship, tile, construction.cursor);
+          else warshipTargetInput(state, construction.ship, tile);
+          return void this.redraw?.();
+        }
+        if (construction.type === null) {
+          // A press on a legion or a ship opens its command window before anything else (native CitySelectLegion,
+          // CitySelectTransportLive, CitySelectWarshipLive).
+          const unit = selectUnitAtTile(state, tile);
+          if (unit?.window === UnitWindow.legion) construction.legion = { formationId: unit.id, mode: LegionCommandMode.target };
+          else if (unit) construction.ship = { window: unit.window, id: unit.id, active: true };
+          if (unit) return void this.redraw?.();
+          return void showBuildingInfo(tile);
+        }
         construction.hover(tile);
         // Native ConstructionBegin: the undo backup runs at the first tile of a construction (a road's second tap commits).
         if (!construction.roadStart) backupConstruction(state, construction.type);
@@ -848,7 +868,7 @@ export const cityScreen = {
       pressRotate();
     }, { signal: controller.signal });
     addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || (construction.type === null && !construction.legion)) return;
+      if (event.key !== "Escape" || (construction.type === null && !construction.legion && !construction.ship)) return;
       event.stopImmediatePropagation();
       construction.cancel();
     }, { signal: controller.signal, capture: true });
@@ -1144,7 +1164,7 @@ export const cityScreen = {
     // The [ key slows the game and ] speeds it up while the city window is in front (WM_CHAR, HotkeyChangeGameSpeed).
     addEventListener("keydown", (event) => {
       if ((event.key !== "[" && event.key !== "]") || event.ctrlKey || event.altKey || event.metaKey) return;
-      if (document.querySelector("dialog[open]") || event.target?.closest?.("input, textarea") || construction.legion) return;
+      if (document.querySelector("dialog[open]") || event.target?.closest?.("input, textarea") || construction.legion || construction.ship) return;
       if (context.settings) adjustGameSpeed(context.settings, event.key === "[" ? Adjust.Down : Adjust.Up);
     }, { signal: controller.signal });
     const step = (now) => {
@@ -1172,14 +1192,20 @@ export const cityScreen = {
       // The cursor block of the game frame (GameFrameUpdateCursor): an open dialog stands for another window.
       const legion = construction.legion;
       const pointer = construction.pointerTile;
-      selectCursor(frameCursorSelector({
+      const shipCursor = construction.ship && !document.querySelector("dialog[open]")
+        ? shipCursorSelector(state, construction.ship, pointer) : undefined;
+      // A ship window that selects no cursor keeps the one shown (the native returns before CursorSelect).
+      if (shipCursor !== undefined) {
+        if (shipCursor !== null) construction.cursor = shipCursor;
+      } else construction.cursor = frameCursorSelector({
         window: document.querySelector("dialog[open]") ? CursorWindow.other
           : legion ? (legion.mode === LegionCommandMode.fort ? CursorWindow.fortLegionCommand : CursorWindow.legionCommand)
             : CursorWindow.city,
         formation: legion ? state.formations?.[legion.formationId] : null,
         fighterId: legion && pointer ? fighterAtTile(state, pointer.x, pointer.y) : 0,
         tool: construction.type,
-      }));
+      });
+      selectCursor(construction.cursor);
       // Building animations run on the millisecond clock of every frame, whatever the game speed (GameFrameLive).
       if (!document.querySelector("dialog[open]") && this.map.advanceFrame(now)) this.redraw({ minimap: false });
       requestAnimationFrame(step);
