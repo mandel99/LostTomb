@@ -144,7 +144,7 @@ export function findTerrainTarget(state, x, y, mask) {
   search: for (let row = g.yMin; row <= g.yMax; row += 1, topHalfLeftX -= 1) {
     const leftX = row > g.yCenter ? g.xMin - g.yCenter + row - 1 : topHalfLeftX;
     const right = Math.min((g.xCenter - leftX) * 2 + 2 + leftX, g.xMin + width);
-    for (let col = leftX, tile = origin + row * MAP_WIDTH + leftX; col < right; col += 1, tile += 1) {
+    for (let col = leftX, tile = row * MAP_WIDTH + leftX; col < right; col += 1, tile += 1) {
       const flags = grids.terrain[tile];
       if ((flags & TERRAIN_OUTSIDE_MAP) !== 0) continue;
       if ((mask & flags) !== 0

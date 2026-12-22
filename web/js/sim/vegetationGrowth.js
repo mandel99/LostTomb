@@ -197,17 +197,18 @@ export function routeFindLandFallback(routing, x, y, targets, offset, count) {
  */
 function searchGatherers(state, vegetation, routing, front, back) {
   const last = state.highestBuildingId ?? (state.buildings.length - 1);
+  const origin = state.mapOrigin ?? 0;
   for (let id = 1; id <= last; id += 1) {
     const b = state.buildings[id];
     if (!b || b.state !== BuildingState.InUse || b.numWorkers === 0) continue;
     if (b.buildingType === BuildingType.WoodCutter && !vegetation.waterFound) {
-      if (routeFindLandFallback(routing, b.roadAccessX, b.roadAccessY, vegetation.candidates, 0, front)) {
+      if (routeFindLandFallbackIndex(routing, b.roadAccessX, b.roadAccessY, vegetation.candidates, 0, front, origin) > 0) {
         vegetation.waterFound = true;
       }
     } else if (b.buildingType === BuildingType.ReedGatherer && !vegetation.landFound) {
       /* Native passes the decremented index, not the first populated slot. */
-      if (routeFindLandFallback(routing, b.roadAccessX, b.roadAccessY, vegetation.candidates, back,
-        CANDIDATE_LAST - back)) {
+      if (routeFindLandFallbackIndex(routing, b.roadAccessX, b.roadAccessY, vegetation.candidates, back,
+        CANDIDATE_LAST - back, origin) > 0) {
         vegetation.landFound = true;
       }
     }
