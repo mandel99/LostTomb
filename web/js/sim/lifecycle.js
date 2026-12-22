@@ -12,6 +12,7 @@ import { BuildingState } from "./cityState.js";
 import { MAP_SIDE, gridTileOfMap, mapTileGridIndex } from "../render/cityGeometry.js";
 import { groundImage } from "./groundImages.js";
 import { refreshCitizenRouting } from "./routingGrids.js";
+import { releaseBuildingLinks } from "./buildingLinks.js";
 
 /** Terrain flag bit that marks a tile as holding a building (native TerrainFlagBuilding). */
 const TERRAIN_BUILDING = 8;
@@ -73,6 +74,8 @@ function unlinkParts(state, id) {
  * @returns {void}
  */
 function freeRecord(state, id) {
+  // Native BuildingDelete: BuildingReleaseLinks detaches the city-wide references first.
+  releaseBuildingLinks(state, id);
   unlinkParts(state, id);
   const record = state.buildings[id];
   for (const key of Object.keys(record)) {

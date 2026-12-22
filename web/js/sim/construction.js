@@ -7,13 +7,14 @@
  * MAP_SIDE x MAP_SIDE, indexed by y * MAP_SIDE + x. The per-type site requirements (farms, wells, quarries, docks,
  * towers, roadblocks) are in constructionRequirements.js and run from canPlace. Clear land is clearLandArea.
  * Walls are laid by wallPlacement.js (placeWallStrip). Road images on floodplain tiles come from buildingImages.js.
- * The gatehouse strip is gatehousePlacement.js (site test and picture). Not ported yet: the venue plazas and the monument sites.
+ * The gatehouse strip is gatehousePlacement.js (site test and picture); the venues and their plazas are venues.js.
  */
 import { BuildingState } from "./cityState.js";
 import { allocateBuildingRecord } from "./buildingAllocator.js";
 import { captureUndoBuilding, finishConstruction } from "./undoArming.js";
 import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting, refreshCitizenRoutingOfGrid } from "./routingGrids.js";
 import { buildFloodDepth } from "./floodDepth.js";
+import { recordPlacedBuilding } from "./buildingLinks.js";
 import { refreshMarshImages, refreshWaterShoreImages } from "./surfaceImages.js";
 import { BuildingType } from "./buildMenu.js";
 import { inactiveFloodTiles } from "./farmTypes.js";
@@ -646,6 +647,8 @@ export function placeBuilding(grids, state, type, x, y, models) {
   });
 
   if (STORAGE_OWNERS.has(type)) record.storageId = allocateStorageRecord(state, id);
+  // Native BuildingConstructionAddToMap (creating): the city record keeps the palace, mansion, academy and similar places.
+  recordPlacedBuilding(state, id);
   if (ids && plan) writePyramidRecords(state, ids, pyramid, plan);
   if (ids && type === BuildingType.Mausoleum) writeMausoleumRecords(state, ids.partIds, parts, state.currentCity, state.cityOrientation ?? 0);
   if (ids && type === BuildingType.SunTemple) writeSunTempleRecords(state, ids.partIds, parts, state.currentCity);
@@ -989,6 +992,8 @@ export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
   const bottomRight = mapTileOfGrid(right, bottom, state.gridStart ?? origin);
   refreshChannelRegion(state, topLeft.x, topLeft.y, bottomRight.x, bottomRight.y, grids);
   refreshRoadRegion(grids, surface, left - 1, top - 1, right + 1, bottom + 1, state);
+  // Native venue loop between the paved and the wall refresh: the venues lay their stage and plaza tiles again.
+  context?.republishVenues?.(state);
   refreshWallRegion(state, topLeft.x, topLeft.y, Math.max(bottomRight.x - topLeft.x + 1, bottomRight.y - topLeft.y + 1) + 2, grids);
   refreshWaterShoreImages(grids, surface, orientation, state.flood?.lists, rect, sweep);
   // Native ConstructionDemolish tail: the water, citizen, noncitizen and wall routing are built again over the map.

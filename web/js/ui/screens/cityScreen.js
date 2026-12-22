@@ -38,7 +38,7 @@ import { refreshRotatedImages, refreshSurfaceImages, refreshSweepImages } from "
 import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting } from "../../sim/routingGrids.js";
 import { repairSentries } from "../../sim/military/towerSentry.js";
 import { LegionCommandMode, legionMapInput } from "../../sim/military/legionTarget.js";
-import { rebuildMapImages } from "../../sim/savedGameImages.js";
+import { rebuildMapImages, republishVenueTiles } from "../../sim/savedGameImages.js";
 import { attachHostConfig, landMarkersOf, loadEnemyLibrary, refreshDifficultyModels } from "../../sim/hostConfig.js";
 import { loadSpriteLibrarySlot } from "../../sim/spriteSlots.js";
 import { reloadDifficultyModels } from "../../core/startup.js";
@@ -379,7 +379,10 @@ export const cityScreen = {
      * @returns {void}
      */
     const commitClearLand = (from, to) => {
-      const options = { models: buildMenu.models, roadContext: context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) };
+      const options = {
+        models: buildMenu.models, roadContext: context, groundImage: (grids, x, y) => groundImage(grids, x, y, context),
+        republishVenues: (s) => republishVenueTiles(context, s, this.map, this.map.orientation),
+      };
       const question = demolitionQuestion(this.map, state, from.x, from.y, to.x, to.y);
       if (!question) {
         clearLandArea(this.map, state, from.x, from.y, to.x, to.y, options);

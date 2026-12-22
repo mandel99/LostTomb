@@ -141,6 +141,28 @@ export const CityField = Object.freeze({
   /** Building id of the palace and whether a palace is placed (CityRecord palaceBuildingId, palacePlaced). */
   palaceBuildingId: { offset: 10128, type: ValueType.I32 },
   palacePlaced: { offset: 17542, type: ValueType.I16 },
+  /** Palace tile and grid offset (CityRecord palaceX, palaceY, palaceGridOffset). */
+  palaceX: { offset: 10120, type: ValueType.I16 },
+  palaceY: { offset: 10122, type: ValueType.I16 },
+  palaceGridOffset: { offset: 10124, type: ValueType.I32 },
+  /** Recruiter tile, grid offset, building and placed flag (CityRecord recruiterX to recruiterPlaced). */
+  recruiterX: { offset: 17572, type: ValueType.I16 },
+  recruiterY: { offset: 17574, type: ValueType.I16 },
+  recruiterGridOffset: { offset: 17576, type: ValueType.I32 },
+  recruiterBuildingId: { offset: 17580, type: ValueType.U32 },
+  recruiterPlaced: { offset: 17584, type: ValueType.U32 },
+  /** Distribution center tile, grid offset, building and placed flag (CityRecord distributionCenterX to distributionCenterPlaced). */
+  distributionCenterX: { offset: 17908, type: ValueType.I16 },
+  distributionCenterY: { offset: 17910, type: ValueType.I16 },
+  distributionCenterGridOffset: { offset: 17912, type: ValueType.I32 },
+  distributionCenterBuildingId: { offset: 17916, type: ValueType.I32 },
+  distributionCenterPlaced: { offset: 17920, type: ValueType.I32 },
+  /** Whether a military academy stands (CityRecord militaryAcademyPlaced). */
+  militaryAcademyPlaced: { offset: 18896, type: ValueType.I32 },
+  /** Upgrades of the temple complex (CityRecord templeComplexUpgrades). */
+  templeComplexUpgrades: { offset: 17546, type: ValueType.I16 },
+  /** Sphinx stage kept when the sphinx is deleted (CityRecord sphinxStageBeforeDelete). */
+  sphinxStageBeforeDelete: { offset: 18900, type: ValueType.I32 },
   /** Donate dialog amount, gift dialog size 0..2, the three gift name variants and costs (CityRecord, PlayerRecord.h). */
   donationAmount: { offset: 17500, type: ValueType.I32 },
   giftChoice: { offset: 17752, type: ValueType.I32 },

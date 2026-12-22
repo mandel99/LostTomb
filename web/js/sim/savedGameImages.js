@@ -87,6 +87,47 @@ export function markGardens(grids, context) {
  */
 export function addVenueTiles(context, state, grids, building, orientation) {
   const type = building.buildingType;
+  publishBandstandStage(context, state, grids, building, orientation);
+  if (type !== BuildingType.FestivalSquare) {
+    if (building.prevPartBuildingId >= 1 || !building.venueHasPlaza) return;
+  }
+  addVenuePlazaTiles(grids, context, orientation, building.venueGridOffset, type, building.id);
+}
+
+/**
+ * Lays the venue tiles again after a demolition (the venue loop of native ConstructionDemolish): every live booth,
+ * bandstand, pavilion and festival square publishes its bandstand stage images, and a first part with the plaza flag lays
+ * its plaza tiles.
+ * @param {object} context game context
+ * @param {{buildings: Array, gridStart?: number}} state city state
+ * @param {object} grids city grids
+ * @param {number} orientation surface orientation
+ * @returns {void}
+ */
+export function republishVenueTiles(context, state, grids, orientation) {
+  for (let id = 1; id < Math.min(state.buildings.length, 4000); id++) {
+    const building = state.buildings[id];
+    if (!building || !building.state || building.state === BuildingState.DeletedByPlayer) continue;
+    const type = building.buildingType;
+    if (type !== BuildingType.Booth && type !== BuildingType.Bandstand && type !== BuildingType.Pavilion && type !== BuildingType.FestivalSquare) continue;
+    publishBandstandStage(context, state, grids, building, orientation);
+    if ((building.prevPartBuildingId ?? 0) < 1 && building.venueHasPlaza) {
+      addVenuePlazaTiles(grids, context, orientation, building.venueGridOffset, type, id);
+    }
+  }
+}
+
+/**
+ * Publishes both stage images of a bandstand whose next part is a bandstand (native MapPublishVenueAdjacentImages).
+ * @param {object} context game context
+ * @param {{buildings: Array, gridStart?: number}} state city state
+ * @param {object} grids city grids
+ * @param {object} building building record
+ * @param {number} orientation surface orientation
+ * @returns {void}
+ */
+function publishBandstandStage(context, state, grids, building, orientation) {
+  const type = building.buildingType;
   if (type === BuildingType.Bandstand && state.buildings[building.nextPartBuildingId]?.buildingType === BuildingType.Bandstand) {
     const roadBase = groupRuntimeId(context, VenueImageGroup.venueRoad);
     const images = roadBase === null ? null : venueOrientationImages(orientation, roadBase, building.venueOrientation);
@@ -102,10 +143,6 @@ export function addVenueTiles(context, state, grids, building, orientation) {
       }
     }
   }
-  if (type !== BuildingType.FestivalSquare) {
-    if (building.prevPartBuildingId >= 1 || !building.venueHasPlaza) return;
-  }
-  addVenuePlazaTiles(grids, context, orientation, building.venueGridOffset, type, building.id);
 }
 
 /**
