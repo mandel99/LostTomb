@@ -61,7 +61,7 @@ test("a warship that moves to attack rams the enemy ship on its tile: damage by 
   /* bonus attack 20 (20 percent of 100, native AdjustByPercentage) over the divisor 5 of two equal facings */
   assert.equal(enemy.hitPoints, 200 - 4);
   assert.equal(ship.ramCooldownTicks, 15);
-  assert.equal(ship.actionState, WarshipAction.attackingShip);
+  assert.equal(ship.actionState, WarshipAction.hunting);
   assert.equal(ship.direction, 3);
   assert.equal(enemy.direction, 1);
   assert.equal(ship.targetWalkerId, 0);

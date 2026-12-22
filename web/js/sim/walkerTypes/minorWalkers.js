@@ -170,6 +170,15 @@ function updateStaticImage(state, walker) {
   setImage(walker, STATIC_IMAGE_GROUP, 0);
 }
 
+/** Walker types whose native action is the empty action (WalkerActionNone): none, chariot racer and funeral walker. */
+const NO_ACTION_TYPES = Object.freeze([0, 72, 94]);
+
+/**
+ * The empty action of the types without behaviour (native WalkerActionNone, a single return): the walker stays as it is.
+ * @returns {void}
+ */
+function noAction() {}
+
 /**
  * Update function per small walker type id.
  * @type {Readonly<Record<number, (state: Object, walker: Object) => void>>}
@@ -182,4 +191,5 @@ export const WALKER_UPDATES = Object.freeze({
   [MinorWalkerType.staticImage]: updateStaticImage,
   [MinorWalkerType.seagulls]: updateSeagulls,
   [MinorWalkerType.fishingSpot]: updateFishingSpot,
+  ...Object.fromEntries(NO_ACTION_TYPES.map((type) => [type, noAction])),
 });

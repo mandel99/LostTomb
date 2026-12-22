@@ -230,7 +230,7 @@ function advanceShip(state, walker, ticks) {
  * @param {boolean} timed true for the timed fast run (native cautious move, used for attacks)
  * @returns {number} the walker's direction after the move
  */
-function moveShip(state, walker, timed) {
+export function moveShip(state, walker, timed) {
   if (walker.x === walker.destinationX && walker.y === walker.destinationY && walker.direction === WalkerDirection.arrived) {
     return WalkerDirection.arrived;
   }
@@ -248,7 +248,7 @@ function moveShip(state, walker, timed) {
  * @param {Object} walker ship walker record, updated in place
  * @returns {number} the walker's direction after the move
  */
-function moveAtTypeSpeed(state, walker) {
+export function moveAtTypeSpeed(state, walker) {
   const model = state.walkerTypes?.[walker.type];
   const mode = model?.speed ?? FALLBACK_SPEED_MODE;
   walker.speedPhase = walker.speedPhase ?? 0;
@@ -499,14 +499,14 @@ function clampDirection(direction) {
 /**
  * Rams a ship (native RamTarget): the damage is the attack of the ship (the bonus attack until the fast run limit) less
  * the reduction, divided by the divisor of the two facings; the target loses the hit points, both ships turn by the
- * random one step in opposite ways, the ram rests and the ship attacks again.
+ * random one step in opposite ways, the ram rests and the ship hunts again (action 10, the invaders' attack action).
  * @param {Object} state city state with walkers, walkerTypes, rng and the optional shipHooks (sound, dust)
  * @param {Object} walker the ramming warship, updated in place
  * @param {Object} target the rammed ship, updated in place
  * @param {number} reduction damage taken off the ram
  * @returns {void}
  */
-function ramTarget(state, walker, target, reduction) {
+export function ramTarget(state, walker, target, reduction) {
   const facing = (target.direction & BYTE_MASK) >= DIRECTION_COUNT ? target.previousDirection : target.direction;
   const divisor = RAM_DIVISORS[facing * DIRECTION_COUNT + walker.direction];
   const model = state.walkerTypes?.[walker.type] ?? {};
@@ -520,7 +520,8 @@ function ramTarget(state, walker, target, reduction) {
   walker.direction = clampDirection(walker.direction + turn);
   target.direction = clampDirection(target.direction - turn);
   walker.ramCooldownTicks = RAM_COOLDOWN_TICKS;
-  walker.actionState = WarshipAction.attackingShip;
+  /* Native RamTarget stores action 10 for every rammer: hunting for a player warship, attacking for an invader. */
+  walker.actionState = WarshipAction.hunting;
   walker.targetWalkerId = 0;
   state.shipHooks?.dust?.(state, target.x, target.y);
 }

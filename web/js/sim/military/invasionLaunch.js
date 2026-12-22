@@ -109,7 +109,7 @@ export function splitInvasionGroup(total) {
  * @param {number} direction walker direction
  * @returns {number} walker id, or 0
  */
-function createInvader(state, type, x, y, direction) {
+export function createInvader(state, type, x, y, direction) {
   return createWalkerRecord(state, { owner: 0, type, x, y, direction, maxRoamLength: 0 });
 }
 
@@ -125,7 +125,7 @@ function createInvader(state, type, x, y, direction) {
  * @param {number} y entry tile y
  * @returns {number} formation id, or 0 when the table is full
  */
-function allocateInvasionFormation(state, type, rank, direction, x, y) {
+export function allocateInvasionFormation(state, type, rank, direction, x, y) {
   for (let id = FIRST_COMPANY_RECORD; id <= FORMATION_RECORD_COUNT; id += 1) {
     const f = state.formations[id];
     if (!f || f.state !== BuildingState.Unused) continue;
@@ -497,6 +497,36 @@ function buildPayload(state, event, payload) {
  */
 function postInvasionMessage(state, type, argument0, argument1, phrases) {
   if (state.cityMessages) publish(state, type, { argument0, argument1, phrases });
+}
+
+/** Landing phrases of the sea invasion warning per item 1, 2 and 4 (item 3 posts nothing). */
+const LANDING_PHRASES = Object.freeze({ 1: 296, 2: 295, 4: 297 });
+
+/**
+ * Posts the warning that invaders landed from the sea (native InvasionWarningPost, game/events/InvasionWarning.c): only
+ * for an invasion event of item 1 to 4; the payload takes the caller phrase and message kind of the item, the event
+ * payload and the landing phrase; item 3 posts nothing. The event popup flag is set before the message.
+ * @param {Object} state city state with scenarioEvents, invasionCounter, eventPopup and cityMessages
+ * @param {number} eventId scenario event id of the invasion
+ * @param {number} gridOffset grid index of the landing transport (the message argument)
+ * @returns {void}
+ */
+export function postLandingWarning(state, eventId, gridOffset) {
+  const events = state.scenarioEvents ?? [];
+  if (eventId < 0 || eventId >= events.length) return;
+  const event = events[eventId];
+  if (event.type !== INVASION_EVENT_TYPE) return;
+  const item = event.itemRuntimeValue;
+  if (item < 1 || item > ITEM_PAYLOAD.length) return;
+  const payload = new Array(PAYLOAD_SLOTS).fill(0);
+  const row = ITEM_PAYLOAD[item - 1];
+  payload[Payload.callerPhrase] = row.caller;
+  payload[Payload.callerMessageKind] = row.kind + (row.byFavour && parentByFavour(state, event) ? 1 : 0);
+  buildPayload(state, event, payload);
+  if (LANDING_PHRASES[item] === undefined) return;
+  payload[Payload.phrase] = LANDING_PHRASES[item];
+  state.eventPopup = 1;
+  postInvasionMessage(state, MESSAGE_INVASION_WARNING, state.invasionCounter ?? 0, gridOffset, payload);
 }
 
 /**

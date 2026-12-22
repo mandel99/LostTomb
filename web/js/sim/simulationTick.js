@@ -30,6 +30,7 @@ import { WALKER_UPDATES as CROSS_COUNTRY_ROAMER_UPDATES } from "./walkerTypes/cr
 import { WALKER_UPDATES as FIREMAN_UPDATES } from "./walkerTypes/firemen.js";
 import { WALKER_UPDATES as MINOR_WALKER_UPDATES } from "./walkerTypes/minorWalkers.js";
 import { WALKER_UPDATES as WATER_WALKER_UPDATES } from "./walkerTypes/waterWalkers.js";
+import { WALKER_UPDATES as ENEMY_SHIP_UPDATES } from "./military/enemyShips.js";
 import { WALKER_UPDATES as HERD_ANIMAL_UPDATES } from "./walkerTypes/herdAnimals.js";
 import { WALKER_UPDATES as BIRD_UPDATES } from "./walkerTypes/birds.js";
 import { WALKER_UPDATES as FROG_UPDATES } from "./walkerTypes/frogs.js";
@@ -118,6 +119,7 @@ for (const [type, update] of Object.entries(CROSS_COUNTRY_ROAMER_UPDATES)) regis
 for (const [type, update] of Object.entries(FIREMAN_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(MINOR_WALKER_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(WATER_WALKER_UPDATES)) registerWalkerUpdate(Number(type), update);
+for (const [type, update] of Object.entries(ENEMY_SHIP_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(HERD_ANIMAL_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(BIRD_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(ENEMY_SOLDIER_UPDATES)) registerWalkerUpdate(Number(type), update);
