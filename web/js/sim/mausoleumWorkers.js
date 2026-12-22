@@ -11,10 +11,8 @@
  * (action GoingToSite); a laborer either fetches a sandstone load for a waiting stonemason (the load is hauled to the
  * stonemason, which then works) or raises a single part itself.
  *
- * Map redraw of a part after a step (MausoleumUpdateMap): the city view is drawn again every tick and monumentDraw.js
- * reads the part stage when it draws, so the new picture follows from the stage change itself. Not ported: the terrain
- * and building-id writes of MausoleumUpdateMap on the part tiles (monument-site flag, floor flags, ground image variation),
- * because the surface image groups they use are not available to the simulation.
+ * Map redraw of a part after a step: every stage change runs MausoleumUpdateMap (monumentImages.js) on the part, which
+ * writes its picture, the monument-site and floor terrain bits and the building ids of its tiles.
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
@@ -24,6 +22,7 @@ import { MausoleumFlag, MausoleumStage, MAUSOLEUM_DONE, MausoleumWorker, mausole
 import { findStoneSource } from "./pyramidStoneSleds.js";
 import { mausoleumWorkTile } from "./buildingAccess.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
+import { mausoleumUpdateMap } from "./monumentImages.js";
 
 /** Walker type ids (walker/WalkerTypeIds.h: Laborer, Carpenter, StoneMason). */
 const LABORER_TYPE = SledWalkerType.laborer;
@@ -146,6 +145,17 @@ export function mausoleumAccessTile(state, buildingId) {
 }
 
 /**
+ * Redraws a part on the map after a stage change (native MausoleumUpdateMap), when the city has grids.
+ * @param {Object} state city state with grids and the sprite slot context
+ * @param {number} id part record id
+ * @returns {void}
+ */
+function updatePartMap(state, id) {
+  if (!state.grids?.images) return;
+  mausoleumUpdateMap(state, state.grids, state.spriteSlotContext ?? state.lifecycleContext ?? null, id, state.cityOrientation ?? 0);
+}
+
+/**
  * Sends a walker to a part (native MausoleumSend): the action, the part's worker claim and the destination.
  * @param {Object} state city state
  * @param {number} buildingId mausoleum part id
@@ -185,7 +195,10 @@ export function mausoleumCheckWork(state, buildingId, walker, assign) {
   const fullDone = (flags & MausoleumFlag.fullDone) !== 0;
   if (part.subtype === 0 && fullDone) {
     for (let k = 0; k < BLOCK_PART_COUNT; k++) {
-      if (buildings[buildingId + k].monumentStage < MAUSOLEUM_DONE) buildings[buildingId + k].monumentStage = MAUSOLEUM_DONE;
+      if (buildings[buildingId + k].monumentStage < MAUSOLEUM_DONE) {
+        buildings[buildingId + k].monumentStage = MAUSOLEUM_DONE;
+        updatePartMap(state, buildingId + k);
+      }
     }
   }
   if (isCarpenter && ((flags & ALL_CARPENTER_FLAGS) === ALL_CARPENTER_FLAGS || !lowDone)) return false;
@@ -301,7 +314,7 @@ export function mausoleumWork(state, buildingId, walker, doneAction) {
     return;
   }
   const work = { type: kind, waitTicks: walker.waitTicks ?? 0 };
-  const done = mausoleumWorkTick(state.buildings, buildingId, work);
+  const done = mausoleumWorkTick(state.buildings, buildingId, work, (id) => updatePartMap(state, id));
   walker.waitTicks = work.waitTicks;
   if (done) walker.actionState = doneAction;
 }

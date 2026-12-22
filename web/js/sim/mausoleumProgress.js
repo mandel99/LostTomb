@@ -204,9 +204,10 @@ function updateRunFlags(buildings, rootId) {
  * @param {Array<Object>} buildings building records
  * @param {number} partId record id of the part
  * @param {{waitTicks: number}} worker laborer walker record
+ * @param {(id: number) => void} update map update of a part (native MausoleumUpdateMap)
  * @returns {boolean} true when the step is finished and the worker released
  */
-function laborerStep(buildings, partId, worker) {
+function laborerStep(buildings, partId, worker, update) {
   const record = buildings[partId];
   const rootId = partId - record.subtype;
   const kind = MAUSOLEUM_PART_ROWS[record.subtype][3];
@@ -220,7 +221,11 @@ function laborerStep(buildings, partId, worker) {
   if (worker.waitTicks < MAUSOLEUM_WORK_TICKS) return false;
   stage++;
   record.monumentStage = stage;
-  if (copiesToNextPart(kind) && buildings[partId + 1]) buildings[partId + 1].monumentStage = stage;
+  if (copiesToNextPart(kind) && buildings[partId + 1]) {
+    buildings[partId + 1].monumentStage = stage;
+    update(partId + 1);
+  }
+  update(partId);
   updateRunFlags(buildings, rootId);
   releaseWorker(record);
   return true;
@@ -233,9 +238,10 @@ function laborerStep(buildings, partId, worker) {
  * @param {Array<Object>} buildings building records
  * @param {number} partId record id of the part
  * @param {{type: string, waitTicks: number}} worker stonemason or carpenter record
+ * @param {(id: number) => void} update map update of a part (native MausoleumUpdateMap)
  * @returns {boolean} true when the step is finished and the worker released
  */
-function blockStep(buildings, partId, worker) {
+function blockStep(buildings, partId, worker, update) {
   const record = buildings[partId];
   const kind = MAUSOLEUM_PART_ROWS[record.subtype][3];
   const rootId = partId - record.subtype;
@@ -258,9 +264,11 @@ function blockStep(buildings, partId, worker) {
   if (carpenter) {
     releaseWorker(record);
     root.complexProgressFlags = (root.complexProgressFlags ?? 0) | bit;
+    update(blockId);
     return true;
   }
   buildings[blockId].monumentStage = mask | bit;
+  update(blockId);
   let full = true;
   let lowDone = true;
   for (let part = 0; part < 4; part++) {
@@ -281,12 +289,13 @@ function blockStep(buildings, partId, worker) {
  * @param {Array<Object>} buildings building records
  * @param {number} partId record id of the part the worker is on
  * @param {{type: string, waitTicks: number}} worker worker record (type is a MausoleumWorker value)
+ * @param {(id: number) => void} [update] map update of a changed part (native MausoleumUpdateMap)
  * @returns {boolean} true when the step finished and the worker is released
  */
-export function mausoleumWorkTick(buildings, partId, worker) {
-  if (worker.type === MausoleumWorker.laborer) return laborerStep(buildings, partId, worker);
+export function mausoleumWorkTick(buildings, partId, worker, update = () => {}) {
+  if (worker.type === MausoleumWorker.laborer) return laborerStep(buildings, partId, worker, update);
   if (worker.type === MausoleumWorker.stoneMason || worker.type === MausoleumWorker.carpenter) {
-    return blockStep(buildings, partId, worker);
+    return blockStep(buildings, partId, worker, update);
   }
   releaseWorker(buildings[partId]);
   return true;
