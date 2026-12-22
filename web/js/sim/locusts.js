@@ -10,11 +10,14 @@
  * Countdown: state.locustCountdown, -1 when armed (the event may start), 0 when idle, the swarm count while running.
  * The swarm sound is a request in `state.locustSound` (track, stream and loop, null when silent) with the ambient flag
  * `state.ambientPlaying`; the host opens the track. The countdown that reaches zero closes it (CityTickPhase).
+ * The locusts move with the walker speed schedule (GathererMove) and the corpse counts its wait (GathererWait).
  * Not ported: the house sentiment of CityLocustsStart, and the slot chain of the native route (a locust that gets a
  * route starts travelling at once).
  */
 import { BuildingState, WalkerState } from "./cityState.js";
-import { WalkerDirection, registerWalkerUpdate, routeTick } from "./walkers.js";
+import { WalkerDirection, registerWalkerUpdate, removeHeldRoute } from "./walkers.js";
+import { moveWalker } from "./walkerTypes/common.js";
+import { corpseWaitTick } from "./military/combat.js";
 import { createWalkerRecord } from "./walkerSpawn.js";
 import { isFarmType } from "./farms.js";
 import { LOCUST_IMAGE_GROUPS } from "./walkerImages.js";
@@ -167,10 +170,11 @@ function eat(state, walker, farm) {
  */
 function travel(state, walker, farm) {
   walker.isGhost = 0;
-  routeTick(walker, state.grids);
+  moveWalker(state, walker, 1, true);
   if (walker.direction === ROUTE_FINISHED) {
     walker.actionState = LocustAction.approach;
     walker.waitTicks = 1;
+    removeHeldRoute(walker);
   } else if (walker.direction === ROUTE_LOST) {
     farm.immigrantWalkerId = 0;
     farm.distanceFromEntry = 0;
@@ -201,7 +205,7 @@ export function updateLocust(state, walker) {
   walker.animationFrame = (walker.animationFrame + 1) % LOCUST_IMAGE_GROUPS.frames;
   switch (walker.actionState) {
     case ACTION_DYING:
-      state.walkerHooks?.corpseTick?.(state, walker);
+      corpseWaitTick(state, walker);
       break;
     case LocustAction.approach:
       walker.isGhost = 1;
@@ -218,7 +222,7 @@ export function updateLocust(state, walker) {
       break;
     case LocustAction.leave:
       walker.isGhost = 0;
-      routeTick(walker, state.grids);
+      moveWalker(state, walker, 1, true);
       if (walker.direction === ROUTE_FINISHED || walker.direction === ROUTE_LOST || walker.direction === ROUTE_REACHED) {
         walker.state = WalkerState.Dead;
       }

@@ -15,7 +15,7 @@
  * kept in walker.appearance.
  */
 import { BuildingState, WalkerState } from "../cityState.js";
-import { BuildingType } from "../buildMenu.js";
+import { BuildingType, buildingGroupIndex } from "../buildMenu.js";
 import { WalkerDirection } from "../walkers.js";
 import { buildingOf } from "../storage.js";
 import { setDead, setImage, imageFacing, moveWalker, advanceAnimation } from "./common.js";
@@ -419,12 +419,14 @@ const PRIEST_GROUPS = Object.freeze({
   [BuildingType.Zoo]: { group: 679, appearance: 105 },
 });
 
-/** Festival priest image group per temple god (native templeGod switch). */
-const TEMPLE_GROUPS = Object.freeze({ osiris: 236, ra: 249, seth: 232, bast: 247, other: 226 });
+/** Festival priest image group per temple god index (native templeGod switch: Osiris 0, Ra 1, Seth 3, Bast 4). */
+const TEMPLE_GROUPS = Object.freeze({ 0: 236, 1: 249, 3: 232, 4: 247 });
+/** Festival priest image group of any other god (native default of the templeGod switch). */
+const OTHER_TEMPLE_GROUP = 226;
 
 /**
  * Image group and appearance of the priest from the home building (native PriestImageGroup).
- * @param {Object} state city state with buildings and the optional templeGod hook
+ * @param {Object} state city state with buildings
  * @param {Object} home home building record
  * @returns {{group: number, appearance: number}} image group and appearance byte
  */
@@ -435,8 +437,7 @@ export function priestImageOf(state, home) {
   if (PRIEST_GROUPS[type]) return PRIEST_GROUPS[type];
   if (type >= BuildingType.HouseCommonManor && type <= BuildingType.HousePalatialEstate) return fallback;
   if (isTempleType(type)) {
-    const god = state.walkerHooks?.templeGod ? state.walkerHooks.templeGod(state, home) : "other";
-    return { group: TEMPLE_GROUPS[god] ?? TEMPLE_GROUPS.other, appearance: 27 };
+    return { group: TEMPLE_GROUPS[buildingGroupIndex(home)] ?? OTHER_TEMPLE_GROUP, appearance: 27 };
   }
   return fallback;
 }

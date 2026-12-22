@@ -11,7 +11,7 @@
  * Output: state.festival {x, y} (the festival square, -1 when none) read by the festival priest walkers.
  */
 import { BuildingState } from "./cityState.js";
-import { BuildingType } from "./buildMenu.js";
+import { BuildingType, buildingGroupIndex } from "./buildMenu.js";
 import { setTreasury } from "./finance.js";
 import { followLink } from "./fire.js";
 import { createWalkerRecord, findRoadAccess } from "./walkerSpawn.js";
@@ -49,13 +49,13 @@ const CELEBRANT_SEQUENCE = Object.freeze({
   [CELEBRANT_VARIANT.scribal]: Object.freeze({ slot: 0, group: 271, limit: 31 }),
   [CELEBRANT_VARIANT.other]: Object.freeze({ slot: 14, group: 257, limit: 31 }),
 });
-/** Temple sequences by temple god: counter slot 5 Osiris down to 1 Bast, name groups 266..270 (limit 15). */
+/** Temple sequences by god index (buildingGroupIndex): counter slot 5 Osiris down to 1 Bast, name groups 266..270 (limit 15). */
 const TEMPLE_SEQUENCE = Object.freeze({
-  osiris: Object.freeze({ slot: 5, group: 266, limit: 15 }),
-  ra: Object.freeze({ slot: 4, group: 267, limit: 15 }),
-  ptah: Object.freeze({ slot: 3, group: 268, limit: 15 }),
-  seth: Object.freeze({ slot: 2, group: 269, limit: 15 }),
-  bast: Object.freeze({ slot: 1, group: 270, limit: 15 }),
+  0: Object.freeze({ slot: 5, group: 266, limit: 15 }),
+  1: Object.freeze({ slot: 4, group: 267, limit: 15 }),
+  2: Object.freeze({ slot: 3, group: 268, limit: 15 }),
+  3: Object.freeze({ slot: 2, group: 269, limit: 15 }),
+  4: Object.freeze({ slot: 1, group: 270, limit: 15 }),
 });
 /** Number of celebrant counter slots (the native celebrantCounters array). */
 const CELEBRANT_SLOTS = 15;
@@ -225,7 +225,7 @@ export function nextCelebrantName(counters, sequence) {
  * Creates one celebrant on a building with road access (native UniqueBuildingSpawnCelebrant). The celebrant takes
  * the variant of its home building (resourceId) and the next name of that variant's sequence; it walks to the
  * festival square from its home building.
- * @param {Object} state city state with grids, walkers, mapOrigin and optional walkerHooks.templeGod
+ * @param {Object} state city state with grids, walkers and mapOrigin
  * @param {Object} building building record that gets the celebrant
  * @returns {number} the walker id, or 0 when no road or no free walker slot
  */
@@ -247,8 +247,7 @@ export function spawnCelebrant(state, building) {
   state.celebrantCounters ??= new Array(CELEBRANT_SLOTS).fill(0);
   let sequence = CELEBRANT_SEQUENCE[variant];
   if (variant === CELEBRANT_VARIANT.temple) {
-    const god = state.walkerHooks?.templeGod ? state.walkerHooks.templeGod(state, building) : "other";
-    sequence = TEMPLE_SEQUENCE[god];
+    sequence = TEMPLE_SEQUENCE[buildingGroupIndex(building)];
   }
   if (sequence) Object.assign(walker, nextCelebrantName(state.celebrantCounters, sequence));
   return walkerId;

@@ -1021,3 +1021,20 @@ function costOf(e, type) {
   if (drawn === B.Fort) return 0;
   return e.models[drawn]?.cost ?? 0;
 }
+
+/**
+ * God index of a temple building (native BuildingGroupIndex, game/building/TypeQueries.c): Osiris 0, Ra 1, Ptah 2,
+ * Seth 3, Bast 4, -1 for any other building.
+ * @param {{buildingType: number}|undefined} building building record
+ * @returns {number} the god index, or -1
+ */
+export function buildingGroupIndex(building) {
+  switch (building?.buildingType) {
+    case BuildingType.TempleOsiris: case BuildingType.TempleComplexOsiris: return 0;
+    case BuildingType.TempleRa: case BuildingType.TempleComplexRa: return 1;
+    case BuildingType.TemplePtah: case BuildingType.TempleComplexPtah: return 2;
+    case BuildingType.TempleSeth: case BuildingType.TempleComplexSeth: return 3;
+    case BuildingType.TempleBast: case BuildingType.TempleComplexBast: return 4;
+    default: return -1;
+  }
+}

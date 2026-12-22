@@ -118,15 +118,14 @@ test("the countdown that reaches zero closes the swarm sound", () => {
   assert.equal(state.locustCountdown, 0);
 });
 
-test("a dying locust runs the corpse hook instead of dying at once", () => {
+test("a dying locust counts its corpse wait instead of dying at once", () => {
   const state = locustState();
   startLocusts(state);
-  const calls = [];
-  state.walkerHooks = { corpseTick: (s, walker) => calls.push(walker.id) };
   const walker = state.walkers.find((w) => w.type === LOCUST_TYPE && w.state === WalkerState.Alive);
   walker.actionState = 4;
+  walker.waitTicks = 0;
   updateLocust(state, walker);
-  assert.deepEqual(calls, [walker.id]);
+  assert.equal(walker.waitTicks, 1);
   assert.equal(walker.state, WalkerState.Alive);
   assert.notEqual(walker.actionState, LocustAction.eat);
 });
