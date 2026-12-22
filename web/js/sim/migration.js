@@ -19,14 +19,13 @@
  * changeHouseToVacantLot(state, buildingId). A changed migration percentage posts the migration warning
  * (migrationWarnings.js).
  *
- * Not ported yet: the native house list
- * cursor (houseIndex), the native road search order (roadNear takes the first road tile of the search box).
+ * The native house list cursor (houseIndex) only steps the loops here; no step reads it between the calls.
  */
 import { AGE_BUCKET_COUNT, BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { adjustByPercentage, scaleValueToPercent } from "./percentage.js";
 import { createWalkerRecord } from "./walkerSpawn.js";
-import { WalkerDirection, isRoadTile } from "./walkers.js";
+import { WalkerDirection } from "./walkers.js";
 import { MessageId, publish } from "./cityMessages.js";
 import { runYearlyPopulationUpdate } from "./yearlyPopulation.js";
 import { postMigrationMessage, NO_TOOL } from "./migrationWarnings.js";
@@ -297,26 +296,74 @@ export function removePeopleFromCensus(state, playerId, people) {
   recountPopulation(city);
 }
 
+/** Terrain bits of a road and of water (native TerrainMaskWaterRoad); a road tile must not be water. */
+const TERRAIN_ROAD_BIT = 64;
+const TERRAIN_WATER_BIT = 4;
+/** Ranked road networks that the closest-road search consults (native: the first five). */
+const CLOSEST_ROAD_RANKS = 5;
+/** Rank of a road whose network is not among the consulted ones, and the rank of no road. */
+const ROAD_RANK_UNLISTED = 11;
+const ROAD_RANK_NONE = 12;
+
 /**
- * Finds a road tile in the box around a footprint (MapRoadExistsWithinDistance; the first road in scan order).
- * @param {{grids?: Object}} state city state with the grids
- * @param {number} x footprint x
- * @param {number} y footprint y
+ * Finds the road of the best ranked network in the box of one radius around a footprint (native
+ * MapClosestRoadWithinRadius): the box is clipped to the map, a road on water does not count, and the first road of
+ * the best rank in scan order wins.
+ * @param {Object} state city state with grids (terrain, roadNetwork), mapWidth, mapHeight, gridStart and
+ *   largestRoadNetworks
+ * @param {number} x footprint column in map tiles
+ * @param {number} y footprint row in map tiles
  * @param {number} size footprint size in tiles
- * @param {number} distance tiles around the footprint to search
+ * @param {number} radius tiles around the footprint
+ * @returns {number} grid offset of the road tile, or -1 when there is none
+ */
+function closestRoadWithinRadius(state, x, y, size, radius) {
+  const grids = state.grids;
+  const width = num(state.mapWidth) || GRID_SIZE;
+  const height = num(state.mapHeight) || GRID_SIZE;
+  const left = Math.max(x - radius, 0);
+  const top = Math.max(y - radius, 0);
+  const right = Math.min(x + size + radius - 1, width - 1);
+  const bottom = Math.min(y + size + radius - 1, height - 1);
+  const ranks = state.largestRoadNetworks ?? [];
+  const labels = grids.roadNetwork;
+  let best = ROAD_RANK_NONE;
+  let bestTile = -1;
+  for (let row = top; row <= bottom; row += 1) {
+    for (let column = left; column <= right; column += 1) {
+      const tile = gridOffsetOf(column, row, state.gridStart);
+      if ((grids.terrain[tile] & (TERRAIN_ROAD_BIT | TERRAIN_WATER_BIT)) !== TERRAIN_ROAD_BIT) continue;
+      let rank = ROAD_RANK_UNLISTED;
+      for (let i = 0; i < CLOSEST_ROAD_RANKS && i < ranks.length; i += 1) {
+        if (ranks[i].id === (labels ? labels[tile] : 0)) {
+          rank = i;
+          break;
+        }
+      }
+      if (rank < best) {
+        best = rank;
+        bestTile = tile;
+      }
+    }
+  }
+  return bestTile;
+}
+
+/**
+ * Finds the road a footprint takes (native MapRoadExistsWithinDistance): the closest-road search runs with the radius
+ * 1, 2 and so on up to the distance, and the first radius with a road gives it.
+ * @param {{grids?: Object}} state city state with the grids
+ * @param {number} x footprint column in map tiles
+ * @param {number} y footprint row in map tiles
+ * @param {number} size footprint size in tiles
+ * @param {number} distance largest radius
  * @returns {number} grid offset of the road tile, or -1 when there is no road
  */
 export function roadNear(state, x, y, size, distance) {
-  const grids = state.grids;
-  if (!grids || !grids.terrain) return -1;
-  for (let dy = -distance; dy < size + distance; dy += 1) {
-    for (let dx = -distance; dx < size + distance; dx += 1) {
-      const tx = num(x) + dx;
-      const ty = num(y) + dy;
-      if (tx < 0 || ty < 0 || tx >= GRID_SIZE || ty >= GRID_SIZE) continue;
-      const offset = gridOffsetOf(tx, ty, state.gridStart);
-      if (isRoadTile(grids, offset)) return offset;
-    }
+  if (!state.grids?.terrain) return -1;
+  for (let radius = 1; radius <= distance; radius += 1) {
+    const tile = closestRoadWithinRadius(state, num(x), num(y), num(size), radius);
+    if (tile >= 0) return tile;
   }
   return -1;
 }

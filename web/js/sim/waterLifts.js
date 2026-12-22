@@ -5,7 +5,7 @@
  * (game/map/ConstructionFootprint.c, placement only). Grid indices are gridStart + y * 228 + x; the water lift
  * records keep the grid index in gridOffset and the map coordinates in x and y. The canal water byte (grids.canalWater)
  * is set by the canal walk and cleared on dry canals; the lift image update (MapUpdateWaterLiftImage) writes the full or
- * empty lift images over the 2x2 footprint. Not ported: the water supply image update (its sprites are drawn elsewhere).
+ * empty lift images over the 2x2 footprint. The water supply image update is waterSupplyImage.js (walker generation).
  * The flood list refresh (native FloodsFillCanals) runs between the lift intakes and the irrigation.
  */
 import { BuildingState } from "./cityState.js";
