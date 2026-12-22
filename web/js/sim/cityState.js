@@ -252,6 +252,11 @@ export const CityField = Object.freeze({
   riverBoatPendingCargo: { offset: 18176, type: ValueType.U32 },
   /* Luxury goods kinds the city gets, recounted by the trader spawn update (CityRecord luxuryKindsAvailable). */
   luxuryKindsAvailable: { offset: 18084, type: ValueType.I32 },
+  /* Resource cursors of the import and export yard searches (CityRecord tradeImportResource, tradeExportResource). */
+  tradeImportResource: { offset: 17552, type: ValueType.I32 },
+  tradeExportResource: { offset: 17556, type: ValueType.I32 },
+  /* Gift flags by gift item of the scenario gift events (CityRecord giftReceived). */
+  giftReceived: { offset: 18852, type: ValueType.U8, count: 40 },
   enemiesInCity: { offset: 17972, type: ValueType.I32 },
   rioters: { offset: 17452, type: ValueType.I32 },
   attackingNatives: { offset: 18216, type: ValueType.I32 },
