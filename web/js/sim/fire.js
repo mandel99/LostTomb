@@ -501,12 +501,28 @@ export function updateBurningRuins(state) {
   if (routing && hooks.refreshRouting) hooks.refreshRouting(state);
 }
 
+/** The monument types that a fire does not spread to (native BuildingIsNotMonument; the large obelisk is not listed). */
+const MONUMENT_TYPES = new Set([BuildingType.Pyramid, BuildingType.SmallObelisk, BuildingType.Sphinx,
+  BuildingType.SunTemple, BuildingType.PyramidEntryTile, BuildingType.MortuaryTemple, BuildingType.Causeway,
+  BuildingType.ValleyTemple, BuildingType.Mausoleum, BuildingType.AlexandriaLibrary, BuildingType.Caesareum,
+  BuildingType.Lighthouse, BuildingType.SmallRoyalTomb, BuildingType.AbuSimbel, BuildingType.MediumRoyalTomb,
+  BuildingType.LargeRoyalTomb, BuildingType.GrandRoyalTomb]);
+
+/**
+ * Whether a building is no monument (native BuildingIsNotMonument).
+ * @param {{buildingType: number}} b building record
+ * @returns {boolean} true for any building but a monument part
+ */
+export function buildingIsNotMonument(b) {
+  return !MONUMENT_TYPES.has(b.buildingType);
+}
+
 /**
  * The building on the neighbouring tile in a direction, when it can burn: it is not fireproof and not a monument.
  * @param {Object} state city state with grids.buildingIds
  * @param {number} grid grid offset of the ruin
  * @param {number} direction neighbour direction 0..7
- * @param {Object} hooks fire hooks; isNotMonument(state, id) defaults to true
+ * @param {Object} hooks fire hooks; isNotMonument(state, id) replaces buildingIsNotMonument
  * @returns {number} the building id, or 0
  */
 function flammableNeighbour(state, grid, direction, hooks) {
@@ -515,6 +531,6 @@ function flammableNeighbour(state, grid, direction, hooks) {
   if (id === 0) return 0;
   const b = state.buildings[id];
   if (b.isFireProof !== 0) return 0;
-  const monument = hooks.isNotMonument ? hooks.isNotMonument(state, id) : true;
-  return monument ? id : 0;
+  const notMonument = hooks.isNotMonument ? hooks.isNotMonument(state, id) : buildingIsNotMonument(b);
+  return notMonument ? id : 0;
 }

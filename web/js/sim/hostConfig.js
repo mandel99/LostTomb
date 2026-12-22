@@ -38,6 +38,9 @@ import { monumentGoalScore } from "./monumentScore.js";
 import { checkBlessingWrathTrigger, decreaseGodEffectTimers } from "./gods.js";
 import { setTutorialFlag } from "./tutorialFlags.js";
 import { calculateFigures } from "./military/formationFigures.js";
+import { spawnDust } from "./collapseDust.js";
+import { undoVenueRemove } from "./venues.js";
+import { followLink } from "./fire.js";
 import { ringTerrainSearch } from "./animalSearch.js";
 import { publish } from "./cityMessages.js";
 import { mapGridGeometry } from "./mapGeometry.js";
@@ -885,7 +888,15 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   /* God effects of the curses and blessings that are ported (godEffects.js); the others stay no-ops. */
   state.godEffects = createGodEffects();
   /* Building destruction of fires and curses: rubble tiles, cleared building tiles and the house population (destruction.js). */
-  state.fireHooks = createFireHooks();
+  state.fireHooks = {
+    ...createFireHooks(),
+    // BuildingSpawnDust of a collapse, and CityUndoVenueRemove of a burnt venue's main part (BuildingDestroyByFire).
+    dust: (st, x, y, size, collapse) => spawnDust(st, x, y, size, collapse),
+    removeVenue: (st, id) => {
+      const main = followLink(st.buildings, id);
+      if (main > 0 && main === id) undoVenueRemove(st, main, st.buildings[main].buildingType);
+    },
+  };
   state.city.festivalGod ??= state.city.festivalGodChoice ?? 0;
   /* Fishing points of the fishing boats (scenario metadata, eight raw slots). */
   if (info?.fishingPoints) state.fishingPoints = info.fishingPoints;
