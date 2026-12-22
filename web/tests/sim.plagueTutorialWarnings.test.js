@@ -35,16 +35,24 @@ function citizen(actionState) {
   };
 }
 
-test("a plagued citizen with a road near its home jumps to the road and then roams", () => {
+test("a plagued citizen with a road near its home walks cross-country to the road and then roams", () => {
   const state = {
     buildings: [null, { x: 10, y: 10, size: 2 }], grids: gridsWithRoads([[10, 9]]), orientation: 0,
   };
   const walker = citizen(PlagueCitizenAction.created);
+  walker.crossCountryX = 10 * 15;
+  walker.crossCountryY = 10 * 15;
   updatePlagueCitizen(state, walker);
   assert.equal(walker.actionState, PlagueCitizenAction.goingToRoad);
   assert.equal(walker.destinationX, 10);
   assert.equal(walker.destinationY, 9);
-  updatePlagueCitizen(state, walker);
+  // One pixel a tick (native SpearAdvance with one step): fifteen steps to the next tile, then the arrival tick.
+  let ticks = 0;
+  while (walker.actionState === PlagueCitizenAction.goingToRoad && ticks < 40) {
+    updatePlagueCitizen(state, walker);
+    ticks += 1;
+  }
+  assert.equal(ticks, 16);
   assert.equal(walker.actionState, PlagueCitizenAction.roaming);
   assert.equal(walker.x, 10);
   assert.equal(walker.y, 9);

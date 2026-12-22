@@ -7,12 +7,14 @@
  * WindowsSimulation.c (the image groups ImageGroupPlagueCitizenWalk and ImageGroupPlagueCitizenCorpse, and the corpse
  * frame table).
  *
- * Not ported yet: the cart shadow image (ImageGroupResourceCart) that the native walker draws under itself. The
- * cross-country jump is instant unless state.walkerHooks.moveCrossCountry is supplied (it returns 1 when the walker
- * arrived), as in the frog walker.
+ * The walk to the road is the native cross-country walk (MiscCrossCountry, one pixel step a tick with SpearAdvance);
+ * the roam starts at the patrol target of the home (MiscPatrol). The walker draws the cart shadow picture
+ * (ImageGroupResourceCart) under itself.
  */
 import { WalkerState } from "../cityState.js";
 import { roamTick } from "../walkers.js";
+import { setCrossCountry, walkerCrossCountryAdvance } from "../military/projectiles.js";
+import { patrolSetTarget } from "../walkerSpawn.js";
 import { setDead, setImage, imageFacing, advanceAnimation, findRoadWithin } from "./common.js";
 import { CORPSE_FRAMES } from "./herdAnimals.js";
 
@@ -37,21 +39,8 @@ const CROSS_UNITS_PER_TILE = 15;
 /** Facings of one walk frame in the image group (the eight directions of the walk images). */
 const FACINGS_PER_FRAME = 8;
 
-/**
- * Jumps the plagued citizen to its road tile: a hook moves it step by step, without a hook it arrives at once.
- * @param {Object} state city state with the optional walkerHooks.moveCrossCountry
- * @param {Object} walker plagued citizen record (destinationX and destinationY are the road tile)
- * @returns {boolean} true when the walker arrived
- */
-function jumpToRoad(state, walker) {
-  walker.useCrossCountry = 1;
-  walker.isGhost = 1;
-  const hook = state.walkerHooks?.moveCrossCountry;
-  if (hook) return hook(state, walker, 1) === 1;
-  walker.x = walker.destinationX;
-  walker.y = walker.destinationY;
-  return true;
-}
+/** Image group of the cart shadow the plagued citizen draws under itself (native shadowImage, ImageGroupResourceCart). */
+const SHADOW_GROUP = 116;
 
 /**
  * Sets the image of the plagued citizen: the corpse frame when it is dead, otherwise the walk frame and facing
@@ -75,6 +64,8 @@ function drawCitizen(state, walker) {
  * @returns {void}
  */
 export function updatePlagueCitizen(state, walker) {
+  walker.cartImage = { group: SHADOW_GROUP, offset: 0 };
+  walker.cartImageId = 1;
   walker.terrainUsage = TERRAIN_USAGE_ROADS;
   walker.useCrossCountry = 0;
   walker.maxRoamLength = walker.waitTicks;
@@ -92,29 +83,29 @@ export function updatePlagueCitizen(state, walker) {
     walker.actionState = PlagueCitizenAction.goingToRoad;
     walker.destinationX = road.x;
     walker.destinationY = road.y;
-    walker.crossCountryX = road.x * CROSS_UNITS_PER_TILE;
-    walker.crossCountryY = road.y * CROSS_UNITS_PER_TILE;
+    setCrossCountry(walker, walker.crossCountryX, walker.crossCountryY,
+      road.x * CROSS_UNITS_PER_TILE, road.y * CROSS_UNITS_PER_TILE, false);
     walker.roamLength = 0;
   } else if (walker.actionState === PlagueCitizenAction.goingToRoad) {
-    if (jumpToRoad(state, walker)) {
+    walker.useCrossCountry = 1;
+    walker.isGhost = 1;
+    if (walkerCrossCountryAdvance(state, walker, 1) === 1) {
       const ids = state.grids?.buildingIds;
       if (ids && ids[walker.gridOffset] === walker.buildingId) {
         setDead(walker);
-        return;
+      } else {
+        walker.actionState = PlagueCitizenAction.roaming;
+        patrolSetTarget(state, walker);
+        walker.roamLength = 0;
       }
-      walker.actionState = PlagueCitizenAction.roaming;
-      walker.roamLength = 0;
     }
   } else if (walker.actionState === PlagueCitizenAction.roaming) {
     walker.isGhost = 0;
     walker.roamLength += 1;
-    if (walker.roamLength >= walker.maxRoamLength) {
-      setDead(walker);
-      return;
-    }
-    if (state.grids?.terrain) roamTick(walker, state.grids, true);
+    // At the end of its roam the walker dies, and the roam step of the tick still runs (native order).
+    if (walker.roamLength >= walker.maxRoamLength) setDead(walker);
+    if (state.grids?.terrain) roamTick(walker, state.grids, false);
   }
-  if (walker.state !== WalkerState.Alive) return;
   drawCitizen(state, walker);
 }
 
