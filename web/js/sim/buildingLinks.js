@@ -127,7 +127,7 @@ export function releaseBuildingLinks(state, id) {
   if (b.ferryQueueId) {
     const slot = b.ferryQueueId;
     b.ferryQueueId = 0;
-    if (state.ferryQueues?.[slot]) state.ferryQueues[slot].buildingId = 0;
+    if (state.ferryQueues?.[slot]) state.ferryQueues[slot].state = 0;
   }
   if (b.repairQueueId) {
     repairQueueRemove(state, b);

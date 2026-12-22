@@ -11,7 +11,7 @@ export const FERRY_RECORD_COUNT = 50;
 export const FERRY_QUEUE_RECORD_BYTES = 224;
 export const FERRY_PATH_RECORD_BYTES = 44;
 /** Layout of a queue record: the RingQueue words, its item array and the landing building id. */
-const QUEUE = Object.freeze({ head: 4, tail: 8, capacity: 12, items: 20, itemCount: 50, buildingId: 220 });
+const QUEUE = Object.freeze({ state: 0, head: 4, tail: 8, capacity: 12, items: 20, itemCount: 50, buildingId: 220 });
 /** Layout of a boat path record: the active byte and the child walker ids. */
 const PATH = Object.freeze({ active: 0, children: 4, childCount: 4 });
 
@@ -37,12 +37,14 @@ function ringPassengers(view, base) {
 /**
  * Decodes the saved ferry queues.
  * @param {{data: Uint8Array}|undefined} section the ferryQueues chunk
- * @returns {Array<{buildingId: number, passengers: number[]}>|null} one entry per slot, or null without the chunk
+ * @returns {Array<{state: number, buildingId: number, passengers: number[]}>|null} one entry per slot (state is the
+ *   in-use word of the ring queue), or null without the chunk
  */
 export function decodeFerryQueues(section) {
   if (!section || section.data.length < FERRY_RECORD_COUNT * FERRY_QUEUE_RECORD_BYTES) return null;
   const view = new DataView(section.data.buffer, section.data.byteOffset, section.data.byteLength);
   return Array.from({ length: FERRY_RECORD_COUNT }, (_, slot) => ({
+    state: view.getInt32(slot * FERRY_QUEUE_RECORD_BYTES + QUEUE.state, true),
     buildingId: view.getInt32(slot * FERRY_QUEUE_RECORD_BYTES + QUEUE.buildingId, true),
     passengers: ringPassengers(view, slot * FERRY_QUEUE_RECORD_BYTES),
   }));
@@ -82,7 +84,8 @@ export function encodeFerryQueues(ctx) {
     const live = queues[slot];
     if (!live) continue;
     const passengers = live.passengers.slice(0, QUEUE.itemCount - 1);
-    const same = stored[slot].buildingId === live.buildingId && stored[slot].passengers.join() === passengers.join();
+    const same = stored[slot].state === (live.state ?? 0) && stored[slot].buildingId === live.buildingId
+      && stored[slot].passengers.join() === passengers.join();
     if (same) continue;
     const base = slot * FERRY_QUEUE_RECORD_BYTES;
     bytes.fill(0, base + QUEUE.items, base + QUEUE.items + QUEUE.itemCount * 4);
@@ -90,6 +93,7 @@ export function encodeFerryQueues(ctx) {
     view.setInt32(base + QUEUE.tail, passengers.length, true);
     view.setInt32(base + QUEUE.capacity, QUEUE.itemCount, true);
     passengers.forEach((walker, index) => view.setInt32(base + QUEUE.items + index * 4, walker, true));
+    view.setInt32(base + QUEUE.state, live.state ?? 0, true);
     view.setInt32(base + QUEUE.buildingId, live.buildingId ?? 0, true);
   }
   return bytes;

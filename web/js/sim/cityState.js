@@ -969,7 +969,7 @@ export function createCityState(parsed) {
     ferryLink: { ferryState: 0, firstFerry: 0 },
     /** Ferry passenger queues, FERRY_QUEUE_COUNT slots with slot 0 reserved (native FerryQueueRecord table). */
     ferryQueues: decodeFerryQueues(sections.ferryQueues)
-      ?? Array.from({ length: FERRY_QUEUE_COUNT }, () => ({ buildingId: 0, passengers: [] })),
+      ?? Array.from({ length: FERRY_QUEUE_COUNT }, () => ({ state: 0, buildingId: 0, passengers: [] })),
     /** Route paths of the ferry boats: active flag and passenger walker ids per boat (native ferry path table). */
     ferryPaths: decodeFerryPaths(sections.ferryPaths) ?? [],
   };

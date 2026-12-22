@@ -566,7 +566,8 @@ export function ferryPreviewLink(state, cellBuildingId) {
 }
 
 /**
- * Allocates a ferry queue slot for a landing (native ferryQueueAllocate). Slot 0 is reserved.
+ * Allocates a ferry queue slot for a landing (native ConstructionFerryQueueAllocate): the first slot from 1 whose queue is
+ * not in use is cleared and taken. Slot 0 is reserved.
  * @param {Object} state city state with ferryQueues
  * @param {number} buildingId landing building id that owns the queue
  * @returns {number} the slot index, or 0 when every slot is in use
@@ -574,11 +575,9 @@ export function ferryPreviewLink(state, cellBuildingId) {
 export function ferryQueueAllocate(state, buildingId) {
   for (let slot = 1; slot < state.ferryQueues.length; slot += 1) {
     const queue = state.ferryQueues[slot];
-    if (queue.buildingId === 0) {
-      queue.buildingId = buildingId;
-      queue.passengers = [];
-      return slot;
-    }
+    if ((queue.state ?? 0) !== 0) continue;
+    state.ferryQueues[slot] = { state: 1, buildingId, passengers: [] };
+    return slot;
   }
   return 0;
 }
@@ -596,7 +595,7 @@ export function ferryQueueRelease(state, slot) {
     const walker = state.walkers[id];
     if (walker) walker.actionState = walker.actionStateBeforeWait;
   }
-  state.ferryQueues[slot] = { buildingId: 0, passengers: [] };
+  state.ferryQueues[slot] = { state: state.ferryQueues[slot].state ?? 0, buildingId: 0, passengers: [] };
 }
 
 /**
@@ -1002,8 +1001,12 @@ export function ferryQueuesRelease(state, buildingId) {
   for (const id of linked > 0 ? [buildingId, linked] : [buildingId]) {
     const queue = state.ferryQueues[state.buildings[id]?.ferryQueueId ?? 0];
     if (!queue) continue;
-    for (const passenger of queue.passengers) {
-      const walker = state.walkers[passenger];
+    // Native FerryQueueRelease pops while its count is below the shrinking queue size, so only the first half of the
+    // passengers (rounded up) resume; the queue is then cleared.
+    let released = 0;
+    while (released < queue.passengers.length - released) {
+      const walker = state.walkers[queue.passengers[released]];
+      released += 1;
       if (!walker) continue;
       walker.actionState = walker.actionStateBeforeWait;
       detachRouteSlot(state, walker);

@@ -10,8 +10,8 @@
  * Clear land puts the saved records back (CityUndoRestoreBuilding), restores every saved grid and turns empty houses into
  * vacant lots.
  * The storage and repair slot links are rebuilt afterwards (CityUndoStorageResetLinks, CityUndoRepairResetLinks).
- * Not ported: the ferry queue link reset (CityUndoFerryResetLinks), whose queue state flag the web ferry queues do not
- * keep, and the highest storage slot count, which the web does not keep.
+ * The ferry queue links are rebuilt too (CityUndoFerryResetLinks).
+ * Not ported: the highest storage slot count, which the web does not keep.
  */
 import { rebuildMonumentSlots } from "./monumentSlots.js";
 import { BuildingType, BuildMenuRow } from "./buildMenu.js";
@@ -72,8 +72,9 @@ const STORAGE_OWNERS = new Set([
 const FORMATION_SLOTS = 50;
 const FORT_LEGION_KIND = new Map([[13, 2], [12, 0], [11, 1]]);
 
-/** Storage slots (native 200). */
+/** Storage slots (native 200) and ferry queue slots (native 50). */
 const STORAGE_SLOTS = 200;
+const FERRY_SLOTS = 50;
 
 /** Resources the undo gives back to the storage (native ResourceStorableEnd). */
 const RESOURCE_STORABLE_END = 36;
@@ -185,6 +186,7 @@ export function performUndo(state) {
   if (grids.wallRouting) buildWallRouting(state);
   undo.count = 0;
   storageResetLinks(state);
+  ferryResetLinks(state);
   repairResetLinks(state);
   // Native CityUndoLive: the monument slots are rebuilt before the tiles are refreshed.
   rebuildMonumentSlots(state);
@@ -253,8 +255,8 @@ function restoreBuilding(state, id) {
   }
   if (type === BuildingType.FerryLanding && state.ferryQueues) {
     const slot = b.ferryQueueId ?? 0;
-    if (slot === 0 || state.ferryQueues[slot]?.buildingId) b.ferryQueueId = ferryQueueAllocate(state, id);
-    else state.ferryQueues[slot].buildingId = id;
+    if (slot === 0 || (state.ferryQueues[slot]?.state ?? 0) !== 0) b.ferryQueueId = ferryQueueAllocate(state, id);
+    else state.ferryQueues[slot].state = 1;
   }
   if (type === BuildingType.Shipwright) {
     const slot = b.repairQueueId ?? 0;
@@ -336,6 +338,32 @@ function storageResetLinks(state) {
     if (slot === 0) b.storageId = allocateStorageRecord(state, id);
     else if (state.storages[slot] && state.storages[slot].buildingId === 0) state.storages[slot].buildingId = id;
     else b.storageId = allocateStorageRecord(state, id);
+  }
+}
+
+/**
+ * Relinks the ferry queue slots to their landings (native CityUndoFerryResetLinks): every slot loses its landing, the
+ * queue of each landing is marked in use, then each landing takes its slot back, or a new one when it has none or another
+ * landing already took it.
+ * @param {Object} state city state with ferryQueues and buildings
+ * @returns {void}
+ */
+function ferryResetLinks(state) {
+  if (!state.ferryQueues) return;
+  for (let slot = 1; slot < FERRY_SLOTS; slot++) if (state.ferryQueues[slot]) state.ferryQueues[slot].buildingId = 0;
+  const bound = state.buildings.length;
+  for (let id = 1; id < bound; id++) {
+    const b = state.buildings[id];
+    if (b && b.state !== BuildingState.Unused && b.buildingType === BuildingType.FerryLanding && b.ferryQueueId
+      && state.ferryQueues[b.ferryQueueId]) state.ferryQueues[b.ferryQueueId].state = 1;
+  }
+  for (let id = 1; id < state.buildings.length; id++) {
+    const b = state.buildings[id];
+    if (!b || b.state === BuildingState.Unused || b.buildingType !== BuildingType.FerryLanding) continue;
+    const slot = b.ferryQueueId ?? 0;
+    if (slot === 0) b.ferryQueueId = ferryQueueAllocate(state, id);
+    else if (state.ferryQueues[slot] && state.ferryQueues[slot].buildingId === 0) state.ferryQueues[slot].buildingId = id;
+    else b.ferryQueueId = ferryQueueAllocate(state, id);
   }
 }
 

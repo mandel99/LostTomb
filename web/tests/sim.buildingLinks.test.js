@@ -36,3 +36,17 @@ test("a mansion sets and clears the mansion flag and a monument frees its goal s
   assert.deepEqual(obelisk.city.monumentBuildingIds, [0, 0, 0]);
   assert.deepEqual(obelisk.city.monumentDefinitionIds, [0, 0, 0]);
 });
+
+test("a released ferry queue resumes only the first half of its passengers and frees its slot", async () => {
+  const { ferryQueuesRelease } = await import("../js/sim/ferry.js");
+  const walkers = Array.from({ length: 6 }, (_, id) => ({ id, actionState: 9, actionStateBeforeWait: 1 }));
+  const state = cityWith(BuildingType.FerryLanding);
+  Object.assign(state.buildings[2], { ferryQueueId: 1, linkedFerryBuildingId: 0 });
+  state.walkers = walkers;
+  state.ferryQueues = [null, { state: 1, buildingId: 2, passengers: [1, 2, 3, 4, 5] }];
+  ferryQueuesRelease(state, 2);
+  assert.deepEqual(walkers.slice(1).map((w) => w.actionState), [1, 1, 1, 9, 9]);
+  assert.deepEqual(state.ferryQueues[1].passengers, []);
+  releaseBuildingLinks(state, 2);
+  assert.equal(state.ferryQueues[1].state, 0);
+});
