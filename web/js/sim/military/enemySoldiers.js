@@ -35,7 +35,7 @@ const SHEET_GROUP = Object.freeze({ infantryWalkAlternate: 257, chariotWalkAlter
 /** Walker type ids of the one-sheet soldiers (WalkerTypeIds.h): skirmisher, heavy archer, heavy infantry, barbarian heavy archer. */
 const SheetType = Object.freeze({ skirmisher: 46, heavyArcher: 47, heavyInfantry: 48, barbarianHeavyArcher: 52 });
 /** Terrain usage of the preferred-roads route of the heavy types (TerrainUsagePreferRoads). */
-const PREFER_ROADS = 4;
+const PREFER_ROADS = 3;
 /** Cart sprite offsets per facing, as signed x and y pairs (SoldierCart table). */
 const CART_OFFSETS = Object.freeze([
   [22, -18], [27, -3], [23, 17], [0, 11], [-21, 17], [-25, -1], [-17, -17], [0, -12],
@@ -89,7 +89,8 @@ export function soldierAdvance(walker, routeMode) {
 }
 
 /**
- * Moves a soldier that stands on a flooded water tile out of the world, or advances it (native SoldierPrepare).
+ * Marks a soldier that stands on a flooded water tile dead (native SoldierRemove, WalkerSetStateDead; the walker tick
+ * then deletes it), or advances it (native SoldierPrepare).
  * @param {Object} state city state with walkers and grids
  * @param {Object} walker soldier record
  * @param {number} routeMode terrain usage of the route
@@ -99,7 +100,7 @@ export function soldierAdvance(walker, routeMode) {
 export function soldierPrepare(state, walker, routeMode, floodplainMask) {
   const flags = state.grids.terrain[walker.gridOffset];
   if ((flags & floodplainMask) === floodplainMask) {
-    walker.state = WalkerState.Unused;
+    walker.state = WalkerState.Dead;
     return null;
   }
   return soldierAdvance(walker, routeMode);
@@ -418,12 +419,141 @@ export function updateEnemyHeavyInfantry(state, walker) {
   walker.imageId = sheetHeavyInfantryImage(walker, direction, groupBase(state, SHEET_GROUP.chariotWalkAlternate));
 }
 
+/** Walker type ids of the soldiers that only publish a facing (WalkerTypeIds.h). */
+const FacingType = Object.freeze({ barbarianInfantry: 49, barbarianChariot: 50, barbarianArcher: 51, eliteInfantry: 53 });
+
+/**
+ * Barbarian infantry and chariot action (native FacingOnly): advance, tick and publish the facing; the native routine
+ * sets no image.
+ * @param {number} routeMode terrain usage of the route
+ * @returns {(state: Object, walker: Object) => void} the update
+ */
+function facingOnly(routeMode) {
+  return (state, walker) => {
+    soldierAdvance(walker, routeMode);
+    state.enemySoldierTick?.(state, walker);
+    publishDirection(state, soldierFacing(walker));
+  };
+}
+
+/**
+ * Barbarian archer action (WalkerBarbarianArcherActionLive, type 51): advance, tick and publish the volley facing.
+ * @param {Object} state city state
+ * @param {Object} walker archer record
+ * @returns {void}
+ */
+function updateBarbarianArcher(state, walker) {
+  soldierAdvance(walker, ROUTE.attack);
+  const formation = walker.formationIndex;
+  state.enemySoldierTick?.(state, walker);
+  publishDirection(state, volleyFacing(state, walker, formation));
+}
+
+/**
+ * Elite infantry action (WalkerEnemyEliteInfantryActionLive, type 53): removed on a flooded tile, else advance, tick and
+ * publish the facing.
+ * @param {Object} state city state
+ * @param {Object} walker infantry record
+ * @returns {void}
+ */
+function updateEliteInfantry(state, walker) {
+  if (soldierPrepare(state, walker, ROUTE.roads, WATER_FLOODPLAIN) === null) return;
+  state.enemySoldierTick?.(state, walker);
+  publishDirection(state, soldierFacing(walker));
+}
+
+/** Walker type ids of the bedouin and the formation sentry (WalkerTypeIds.h BedouinInfantry, KingdomSoldier). */
+const BEDOUIN_TYPE = 99;
+const FORMATION_SENTRY_TYPE = 57;
+/** Action states of a bedouin: attack and corpse (BedouinLive.c). */
+const BEDOUIN_ATTACK = 5;
+const BEDOUIN_CORPSE = 4;
+/** Image groups of the bedouin: walk, corpse and attack (ImageGroupBedouinWalk, Corpse, Attack). */
+const BEDOUIN_GROUP = Object.freeze({ walk: 590, death: 591, fight: 592 });
+/** Sound group and variant of a fighting bedouin. */
+const BEDOUIN_SOUND = 10;
+const BEDOUIN_SOUND_VARIANT = 2;
+/** Image groups of the formation sentry: the infantry alternate sheet and the chariot walk of a deployed sentry. */
+const SENTRY_SHEET_GROUP = 257;
+const SENTRY_DEPLOYED_GROUP = 106;
+/** Action state of a deployed soldier (SoldierActionDeployed). */
+const DEPLOYED_ACTION = 12;
+/** Image offsets in the sentry sheet: the corpse images and the walk images (MarkerWalkersLive.c). */
+const SENTRY_CORPSE_OFFSET = 152;
+const SENTRY_WALK_OFFSET = 48;
+
+/**
+ * Bedouin action (native WalkerBedouinActionLive, type 99): removed on a flooded tile; a member of a formation marked
+ * by its herd byte dies; after the soldier tick the attack plays its sound and draws the attack frames, the corpse its
+ * corpse frame, a walker facing the fight its fight frames, else the walk frame.
+ * @param {Object} state city state
+ * @param {Object} walker bedouin record
+ * @returns {void}
+ */
+function updateBedouin(state, walker) {
+  if (soldierPrepare(state, walker, ROUTE.attack, WATER_FLOODPLAIN) === null) return;
+  if (state.formations?.[walker.formationIndex]?.herdKind) walker.state = WalkerState.Dead;
+  state.enemySoldierTick?.(state, walker);
+  let facing;
+  if (walker.actionState === BEDOUIN_ATTACK) facing = asInt8(walker.attackDirection);
+  else if (asInt8(walker.direction) >= DIRECTIONS) facing = asInt8(walker.previousDirection);
+  else facing = asInt8(walker.direction);
+  const direction = publishDirection(state, facing);
+  const fight = groupBase(state, BEDOUIN_GROUP.fight);
+  if (walker.actionState === BEDOUIN_ATTACK) {
+    state.enemySoundHook?.(state, walker.id, BEDOUIN_SOUND, BEDOUIN_SOUND_VARIANT);
+    walker.imageId = fightImage(walker.combatDelay, state.imageDirection, fight);
+  } else if (walker.actionState === BEDOUIN_CORPSE) {
+    walker.imageId = dyingSoldierImage(walker.waitTicks, groupBase(state, BEDOUIN_GROUP.death));
+  } else if (walker.direction === FIGHT_FACING) {
+    walker.imageId = fight + (walker.animationFrame >> 1) * DIRECTIONS + direction;
+  } else {
+    walker.imageId = groupBase(state, BEDOUIN_GROUP.walk) + walker.animationFrame * DIRECTIONS + direction;
+  }
+}
+
+/**
+ * Formation sentry action (native WalkerFormationSentryActionLive, type 57): marked dead on a flooded tile; else it
+ * counts as a kingdom soldier in the city, runs the soldier tick and draws from the infantry alternate sheet (the
+ * chariot walk while deployed).
+ * @param {Object} state city state with city
+ * @param {Object} walker sentry record
+ * @returns {void}
+ */
+function updateFormationSentry(state, walker) {
+  if ((state.grids.terrain[walker.gridOffset] & WATER_FLOODPLAIN) === WATER_FLOODPLAIN) {
+    walker.state = WalkerState.Dead;
+    return;
+  }
+  if (state.city) state.city.kingdomSoldiersPresent = (state.city.kingdomSoldiersPresent ?? 0) + 1;
+  soldierAdvance(walker, ROUTE.roads);
+  state.enemySoldierTick?.(state, walker);
+  const direction = publishDirection(state, soldierFacing(walker));
+  const base = groupBase(state, SENTRY_SHEET_GROUP);
+  if (walker.direction === FIGHT_FACING) walker.imageId = base + Math.trunc((walker.combatDelay - FIGHT_FRAME_SPLIT) / 2) * DIRECTIONS + direction;
+  if (walker.actionState === WalkerAction.fighting) {
+    walker.imageId = fightImage(walker.combatDelay, direction, base);
+  } else if (walker.actionState === DEPLOYED_ACTION) {
+    walker.imageId = groupBase(state, SENTRY_DEPLOYED_GROUP) + direction;
+  } else if (walker.actionState === WalkerAction.dying) {
+    walker.imageId = dyingSoldierImage(walker.waitTicks, base + SENTRY_CORPSE_OFFSET);
+  } else {
+    walker.imageId = base + walker.animationFrame * DIRECTIONS + SENTRY_WALK_OFFSET + direction;
+  }
+}
+
 /**
  * Walker updates of the enemy and kingdom soldiers, keyed by walker type id; the walker tick uses them instead of the
- * generic route step. Types that are not listed here (the barbarian facing-only types) keep the generic path.
+ * generic route step.
  * @type {Readonly<Record<number, (state: Object, walker: Object) => void>>}
  */
 export const ENEMY_SOLDIER_UPDATES = Object.freeze({
+  [FacingType.barbarianInfantry]: facingOnly(ROUTE.attack),
+  [FacingType.barbarianChariot]: facingOnly(ROUTE.roads),
+  [FacingType.barbarianArcher]: updateBarbarianArcher,
+  [FacingType.eliteInfantry]: updateEliteInfantry,
+  [BEDOUIN_TYPE]: updateBedouin,
+  [FORMATION_SENTRY_TYPE]: updateFormationSentry,
   [SheetType.skirmisher]: updateEnemySkirmisher,
   [SheetType.heavyArcher]: updateEnemyHeavyArcher,
   [SheetType.heavyInfantry]: updateEnemyHeavyInfantry,

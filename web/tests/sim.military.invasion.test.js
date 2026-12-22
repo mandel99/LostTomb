@@ -167,12 +167,12 @@ test("an enemy on a flooded tile is removed before its action", () => {
   const state = { grids: { terrain: new Array(GRID * GRID).fill(WATER_FLOODPLAIN) } };
   const walker = { id: 1, state: WalkerState.Alive, gridOffset: 0 };
   assert.equal(soldierPrepare(state, walker, 1, WATER_FLOODPLAIN), null);
-  assert.equal(walker.state, WalkerState.Unused);
+  assert.equal(walker.state, WalkerState.Dead);
 });
 
-test("the enemy action table covers the enemy, sheet and kingdom soldier types", () => {
+test("the enemy action table covers the enemy, sheet, barbarian, kingdom, sentry and bedouin soldier types", () => {
   const keys = Object.keys(ENEMY_SOLDIER_UPDATES).map(Number).sort((a, b) => a - b);
-  assert.deepEqual(keys, [43, 44, 45, 46, 47, 48, 52, 54, 55, 56]);
+  assert.deepEqual(keys, [43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 99]);
 });
 
 test("a fort creates a recruit in its legion and takes the infantry weapon", () => {
