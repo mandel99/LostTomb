@@ -7,9 +7,7 @@
  * difficulty, sets the kingdom favor of the difficulty, takes over the savings of the last mission and derives the rank
  * and salary.
  *
- * Not ported: the tutorial rule flags set at the start (EnableTutorialRules), the legions and monuments carried over from the
- * last mission beyond what applyMissionRecords does (its legions are used by fort placement, fortLegion.js) and the
- * walker action initialisation.
+ * Not ported: the tutorial rule flags set at the start (EnableTutorialRules) and the walker action initialisation.
  */
 import { adjustByPercentage } from "./percentage.js";
 import { BuildingState } from "./cityState.js";
@@ -91,13 +89,33 @@ export function carriedSavings(context, missionId) {
 }
 
 /**
- * Stores the personal savings of the finished city for the next mission (MissionRecordsStore).
- * @param {{missionRecords?: {savings: number}}} context application context
- * @param {Object} state city state with city
+ * Stores the personal savings and the best legion of each kind of the finished city for the next mission (the first half
+ * of MissionRecordsStore): among the legions in use (formations 1 to 49), the infantry, the archers and the other
+ * legions each keep the one with the highest strength, the larger company winning a tie; the record holds its legion id
+ * (255 without one), its strength as the experience and its member count as the soldiers.
+ * @param {{missionRecords?: {savings: number, legions?: Object[]}}} context application context
+ * @param {Object} state city state with city and formations
  * @returns {void}
  */
 export function storeMissionSavings(context, state) {
-  context.missionRecords = { ...context.missionRecords, savings: state.city.personalSavings };
+  const best = Array.from({ length: LEGION_KINDS }, () => ({ value: -1, index: -1, tieBreaker: 0 }));
+  const formations = state.formations ?? [];
+  for (let index = 1; index < FORMATION_SLOTS; index++) {
+    const formation = formations[index];
+    if (!formation || formation.state !== 1 || !formation.isLegion) continue;
+    const slot = formation.walkerType === INFANTRY_WALKER ? 0 : formation.walkerType === ARCHER_WALKER ? 1 : 2;
+    const value = formation.strength ?? 0;
+    const tieBreaker = (formation.memberCount ?? 0) & BYTE;
+    if (value > best[slot].value || (value === best[slot].value && tieBreaker > best[slot].tieBreaker)) {
+      Object.assign(best[slot], { value, tieBreaker, index });
+    }
+  }
+  const legions = best.map((winner) => ({
+    legionId: winner.index < 0 ? NO_LEGION.legionId : formations[winner.index].legionId,
+    experience: winner.value,
+    soldiers: winner.tieBreaker,
+  }));
+  context.missionRecords = { ...context.missionRecords, savings: state.city.personalSavings, legions };
 }
 
 
@@ -146,6 +164,12 @@ const MAUSOLEUM_X_MASK = 8191;
 /** Position of the option that keeps the legions (the second option of the text). */
 const LEGION_OPTION = 2;
 const LEGION_KEPT = "1";
+/** Formation slots scanned for the carried legions (native 50), the infantry and archer walker types (native Infantry 12
+ * and Archer 11) and the byte mask of the member count. */
+const FORMATION_SLOTS = 50;
+const INFANTRY_WALKER = 12;
+const ARCHER_WALKER = 11;
+const BYTE = 255;
 /** Number of legion records carried and the values of an empty one (MissionLegionNone, experience -1, no soldiers). */
 const LEGION_KINDS = 3;
 const NO_LEGION = Object.freeze({ legionId: 255, experience: -1, soldiers: 0 });
@@ -211,8 +235,10 @@ export function applyMissionRecords(context, { state, grids, models, missionId, 
     ...records,
     legions: Array.from({ length: LEGION_KINDS }, (_, kind) => (kept ? { ...(records.legions?.[kind] ?? NO_LEGION) } : { ...NO_LEGION })),
   };
-  // Fort placement takes the carried soldiers and keeps their legion ids free (fortLegion.js).
+  // Fort placement takes the carried soldiers and keeps their legion ids free (fortLegion.js); the finished records stay
+  // for the undo of a fort (native finished and started records).
   state.carriedLegions = context.missionRecords.legions;
+  state.finishedLegions = Array.from({ length: LEGION_KINDS }, (_, kind) => ({ ...(records.legions?.[kind] ?? NO_LEGION) }));
   state.tutorialLegionsMessagePosted = kept ? 0 : 1;
   return { placed };
 }

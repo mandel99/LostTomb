@@ -11,9 +11,8 @@
  * custom flag; see missionRunOf), the game folder (a duck-typed object with tryReadBytes, writeBytes, has) and the
  * family profile (profileFile.js). Nothing here touches the document.
  *
- * Not ported: the monuments and legions that the next mission takes over (MissionRecordsApply options two and three; the
- * city has no call yet that places a finished monument at a stored place). The places themselves are stored by
- * missionStart.js (storeMonumentPlaces).
+ * The savings, the best legions and the monument places the next mission takes over are stored and applied by
+ * missionStart.js (storeMissionSavings, storeMonumentPlaces, applyMissionRecords).
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";

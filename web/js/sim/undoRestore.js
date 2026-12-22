@@ -9,8 +9,9 @@
  * game/building/ConstructionCommitSupport.c (MapRestoreFreeTileImages).
  * Clear land puts the saved records back (CityUndoRestoreBuilding), restores every saved grid and turns empty houses into
  * vacant lots.
- * Not ported: the fort's saved legion (UndoFort: the web keeps no started and
- * finished legion copies); the storage, ferry and repair link resets, which only relink restored records.
+ * The storage and repair slot links are rebuilt afterwards (CityUndoStorageResetLinks, CityUndoRepairResetLinks).
+ * Not ported: the ferry queue link reset (CityUndoFerryResetLinks), whose queue state flag the web ferry queues do not
+ * keep, and the highest storage slot count, which the web does not keep.
  */
 import { rebuildMonumentSlots } from "./monumentSlots.js";
 import { BuildingType, BuildMenuRow } from "./buildMenu.js";
@@ -65,6 +66,14 @@ const STORAGE_OWNERS = new Set([
   BuildingType.Granary, BuildingType.StorageYard, BuildingType.Bazaar, BuildingType.GranaryUp, BuildingType.StorageYardUp,
   BuildingType.BazaarUp,
 ]);
+
+/** Formation slots (native 50) and the mission record kind of each fort walker type (native Charioteer 13 to record 2,
+ * Infantry 12 to 0, Archer 11 to 1). */
+const FORMATION_SLOTS = 50;
+const FORT_LEGION_KIND = new Map([[13, 2], [12, 0], [11, 1]]);
+
+/** Storage slots (native 200). */
+const STORAGE_SLOTS = 200;
 
 /** Resources the undo gives back to the storage (native ResourceStorableEnd). */
 const RESOURCE_STORABLE_END = 36;
@@ -175,6 +184,8 @@ export function performUndo(state) {
   }
   if (grids.wallRouting) buildWallRouting(state);
   undo.count = 0;
+  storageResetLinks(state);
+  repairResetLinks(state);
   // Native CityUndoLive: the monument slots are rebuilt before the tiles are refreshed.
   rebuildMonumentSlots(state);
   state.surfaceRefresh?.(state);
@@ -302,6 +313,59 @@ function monumentRegister(state, id) {
 }
 
 /**
+ * Relinks the storage slots to their buildings (native CityUndoStorageResetLinks): every slot loses its building, the slot
+ * of each storage building is marked in use, then each storage building takes its slot back, or a new one when it has
+ * none or another building already took it.
+ * @param {Object} state city state with storages and buildings
+ * @returns {void}
+ */
+function storageResetLinks(state) {
+  if (!state.storages) return;
+  for (let slot = 1; slot < STORAGE_SLOTS; slot++) if (state.storages[slot]) state.storages[slot].buildingId = 0;
+  const bound = state.buildings.length;
+  for (let id = 1; id < bound; id++) {
+    const b = state.buildings[id];
+    if (b && b.state !== BuildingState.Unused && STORAGE_OWNERS.has(b.buildingType) && b.storageId && state.storages[b.storageId]) {
+      state.storages[b.storageId].inUse = 1;
+    }
+  }
+  for (let id = 1; id < state.buildings.length; id++) {
+    const b = state.buildings[id];
+    if (!b || b.state === BuildingState.Unused || !STORAGE_OWNERS.has(b.buildingType)) continue;
+    const slot = b.storageId ?? 0;
+    if (slot === 0) b.storageId = allocateStorageRecord(state, id);
+    else if (state.storages[slot] && state.storages[slot].buildingId === 0) state.storages[slot].buildingId = id;
+    else b.storageId = allocateStorageRecord(state, id);
+  }
+}
+
+/**
+ * Relinks the shipwright repair slots (native CityUndoRepairResetLinks): every slot loses its building, the slot of each
+ * shipwright is marked active, then each shipwright takes its slot back, or joins the queue again when it has none or
+ * another shipwright already took it.
+ * @param {Object} state city state with repairQueue and buildings
+ * @returns {void}
+ */
+function repairResetLinks(state) {
+  if (!state.repairQueue) return;
+  for (const slot of state.repairQueue) slot.buildingId = 0;
+  const bound = state.buildings.length;
+  for (let id = 1; id < bound; id++) {
+    const b = state.buildings[id];
+    if (b && b.state !== BuildingState.Unused && b.buildingType === BuildingType.Shipwright && b.repairQueueId
+      && state.repairQueue[b.repairQueueId - 1]) state.repairQueue[b.repairQueueId - 1].active = 1;
+  }
+  for (let id = 1; id < state.buildings.length; id++) {
+    const b = state.buildings[id];
+    if (!b || b.state === BuildingState.Unused || b.buildingType !== BuildingType.Shipwright) continue;
+    const slot = b.repairQueueId ?? 0;
+    if (slot === 0) enqueueRepair(state, id);
+    else if (state.repairQueue[slot - 1] && state.repairQueue[slot - 1].buildingId === 0) state.repairQueue[slot - 1].buildingId = id;
+    else enqueueRepair(state, id);
+  }
+}
+
+/**
  * Takes back the map changes of one created building (native RemoveCreatedTiles): a first pyramid part clears its
  * complex temple, a ferry landing unlinks its partner and frees its queues, and the venue, gatehouse and monument tiles
  * are removed.
@@ -318,6 +382,27 @@ function removeCreatedTiles(state, id) {
     ferryQueuesRelease(state, id);
   }
   undoRemoveCreatedTiles(state, id);
+  if (b.buildingType === BuildingType.Fort) undoFort(state, id);
+}
+
+/**
+ * Gives a fort's carried legion back to the mission records (native UndoFort): the first legion formation of the fort
+ * whose legion id is the finished record of its kind restores the started record of that kind.
+ * @param {Object} state city state with formations, carriedLegions (started) and finishedLegions
+ * @param {number} id fort record id
+ * @returns {void}
+ */
+function undoFort(state, id) {
+  const fort = state.buildings[id];
+  for (let formationId = 1; formationId < FORMATION_SLOTS; formationId++) {
+    const formation = state.formations?.[formationId];
+    if (!formation || formation.state === 0 || formation.isLegion !== 1 || formation.buildingId !== id) continue;
+    const kind = FORT_LEGION_KIND.get(fort.subtype);
+    if (kind === undefined) return;
+    const finished = state.finishedLegions?.[kind];
+    if (finished && state.carriedLegions && formation.legionId === finished.legionId) state.carriedLegions[kind] = { ...finished };
+    return;
+  }
 }
 
 /**
