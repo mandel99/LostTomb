@@ -41,10 +41,12 @@ const expand6 = (value) => (value << 2) | (value >> 4);
  * @param {number} left left of the picture in canvas pixels
  * @param {number} top top of the picture in canvas pixels
  * @param {number} colour mask colour in RGB565
+ * @param {{width: number, height: number, data: Uint8ClampedArray}} [picture] decoded picture whose opaque pixels mask
+ *   the screen; the placement mask picture by default
  * @returns {void}
  */
-function maskScreen(ctx, left, top, colour) {
-  const { width, height, data: shape } = maskPicture;
+function maskScreen(ctx, left, top, colour, picture = maskPicture) {
+  const { width, height, data: shape } = picture;
   const x0 = Math.max(0, left);
   const y0 = Math.max(0, top);
   const x1 = Math.min(ctx.canvas.width, left + width);
@@ -113,6 +115,35 @@ function drawSprite(ctx, renderer, ghost) {
   const top = sy - TILE_HALF_HEIGHT - (sprite.height - tiles * DIAMOND_ROWS);
   ctx.drawImage(sprite, Math.round(left), Math.round(top));
   return true;
+}
+
+/** Decoded pictures for masked draws by runtime image id: the picture, or null while the decode runs or when it failed. */
+const maskedPictures = new Map();
+
+/**
+ * Masks the screen under any picture (native ImageDrawMasked of a plain image): the pixels the picture draws take the
+ * valid or invalid mask colour. The picture's decode starts on first use; nothing is masked until it is ready.
+ * @param {CanvasRenderingContext2D} ctx target context
+ * @param {{runtimeImages: Array, sprites: {decode: function}, onImageReady?: function}} renderer city renderer
+ * @param {number} imageId runtime image id of the picture
+ * @param {number} left left of the picture in canvas pixels (the native draw position)
+ * @param {number} top top of the picture in canvas pixels
+ * @param {boolean} valid true for the valid colour
+ * @returns {void}
+ */
+export function drawMaskedPicture(ctx, renderer, imageId, left, top, valid) {
+  if (!maskedPictures.has(imageId)) {
+    maskedPictures.set(imageId, null);
+    const location = locateRuntimeImage(renderer.runtimeImages, imageId);
+    if (location) {
+      renderer.sprites.decode(location.library, location.imageIndex).then((picture) => {
+        maskedPictures.set(imageId, picture);
+        renderer.onImageReady?.();
+      }).catch(() => {});
+    }
+  }
+  const picture = maskedPictures.get(imageId);
+  if (picture) maskScreen(ctx, Math.round(left), Math.round(top), valid ? MASK_VALID : MASK_INVALID, picture);
 }
 
 /** Fill of a tile that can take the building. */

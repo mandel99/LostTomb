@@ -13,9 +13,9 @@
  * The orientation-radius test of a route is ferryRadiusCovers, used by ferryRouteValid with the landing's stored
  * industry orientation; the existing-first preview is ferryPreviewLink. Not ported: the
  * sweep of a map flood past a boat (images use the unswept groups) and the "no valid spot" warning of the landing placement (native ConstructionCommit.c
- * WarningNoValidSpotFerryLanding, which needs the link-accepted state of the preview), and the crossing scan of the
- * first landing's preview (FerryGhostScan of game/rendering/FerryGhost.c), whose route result the native commit also
- * requires; the web takes the first landing on its 2x2 water search alone (construction.js). The removal of a crossing when a
+ * WarningNoValidSpotFerryLanding, which needs the link-accepted state of the preview), and the route result of the
+ * first landing's preview (ferryLandingOk of FerryGhostDraw, drawn by render/ferryGhost.js), which the native commit
+ * also requires; the web takes the first landing on its 2x2 water search alone (construction.js). The removal of a crossing when a
  * landing is demolished does not exist natively either (the crossing road stays).
  */
 import { MAP_SIDE, gridIndex, gridTileOfMap, mapTileGridIndex } from "../render/cityGeometry.js";
@@ -514,6 +514,42 @@ export function ferryRouteValid(state, grids, firstId, candidate) {
   const wanted = (first.industryOrientation * 2 + 4) % 8;
   return shore === wanted &&
     ferryRadiusCovers(candidate.x, candidate.y, origin.x, origin.y, shore, crossing.path.length);
+}
+
+/**
+ * The route test of the ferry landing preview (native ConstructionFerryRouteIsValid): the water tile beside each
+ * landing (the first one moved from the cursor corner to its top-left tile, the second one too while no landing is
+ * placed yet), the water path between them, and the search cone of the first landing that must hold the second; the
+ * shore facing must be the wanted one.
+ * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags
+ * @param {number} x1 first landing column (cursor tile)
+ * @param {number} y1 first landing row
+ * @param {number} x2 second landing column
+ * @param {number} y2 second landing row
+ * @param {number} layout landing side
+ * @param {number} orientation shore facing of the route, a WalkerDirection value
+ * @param {number} wanted facing the route must have
+ * @param {number} ferryState link stage of the placement (native ferryState; 0 before a landing is placed)
+ * @param {number} radius crossing length of the last crossing scan (native ferryCrossing length)
+ * @param {number} viewOrientation view orientation, a WalkerDirection value
+ * @returns {{valid: boolean, path: number[]}} whether the route is valid, and the water path found
+ */
+export function ferryRouteIsValid(grids, x1, y1, x2, y2, layout, orientation, wanted, ferryState, radius, viewOrientation) {
+  const corner = (x, y) => {
+    if (viewOrientation === WalkerDirection.top) return { x, y };
+    if (viewOrientation === WalkerDirection.left) return { x, y: y - 1 };
+    return { x: x - 1, y: viewOrientation === WalkerDirection.bottom ? y - 1 : y };
+  };
+  const first = corner(x1, y1);
+  const second = ferryState === 0 ? corner(x2, y2) : { x: x2, y: y2 };
+  const start = waterTileNextTo(grids, first.x, first.y, layout);
+  if (!start) return { valid: false, path: [] };
+  const end = waterTileNextTo(grids, second.x, second.y, layout);
+  if (!end) return { valid: false, path: [] };
+  const { distances } = waterDistances(grids, start, end, (x, y) => !isOpenWater(grids, x, y));
+  const path = waterPath(distances, end.x, end.y);
+  const matched = ferryRadiusCovers(x1, y1, x2, y2, orientation, radius);
+  return { valid: orientation === wanted && path.length !== 0 && matched, path };
 }
 
 /**

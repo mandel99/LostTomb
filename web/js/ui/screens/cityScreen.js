@@ -42,6 +42,8 @@ import { drawStatueGhost, isStatueType, statueRotation } from "../../render/stat
 import { drawWaterGhost, isWaterGhostType } from "../../render/waterGhost.js";
 import { drawSunTempleGhost } from "../../render/sunTempleGhost.js";
 import { drawPyramidGhost } from "../../render/pyramidGhost.js";
+import { drawBridgeGhost, isBridgeGhostType } from "../../render/bridgeGhost.js";
+import { drawFerryGhost } from "../../render/ferryGhost.js";
 import { drawMonumentPartsGhost, isMonumentPartsGhostType } from "../../render/monumentPartsGhost.js";
 import { drawFortGhost, isFortType } from "../../render/fortGhost.js";
 import { isVenueType } from "../../sim/venues.js";
@@ -488,6 +490,21 @@ export const cityScreen = {
           this.redraw();
           return;
         }
+        if (construction.type === BuildingType.FerryLanding) {
+          // Native FerryGhostDraw: the crossing cone, the free landings and the route test of the cursor.
+          construction.ghost = {
+            tiles: [], valid: canPlace(grids, construction.type, tile.x, tile.y, state, buildMenu.models).ok,
+            anchor: tile, ferry: new Map(),
+          };
+          this.redraw();
+          return;
+        }
+        if (isBridgeGhostType(construction.type)) {
+          // Native CityBuildingGhost Bridge: the span pieces in the valid tint, or the end masks of a refused span.
+          construction.ghost = { tiles: [], valid: true, anchor: tile, bridge: construction.type };
+          this.redraw();
+          return;
+        }
         if (construction.type === BuildingType.Pyramid && spec) {
           // Native PyramidDrawPreviewLive: the sample masks of every part, the complex temple segment and the strip.
           construction.ghost = {
@@ -628,6 +645,7 @@ export const cityScreen = {
         const preview = dragPreview(this.map, state, construction.type, from.x, from.y, tile.x, tile.y, buildMenu.models);
         construction.preview = preview;
         construction.ghost = { tiles: [], valid: true, cells: preview.cells, cost: preview.cost };
+        if (isBridgeGhostType(construction.type)) Object.assign(construction.ghost, { anchor: tile, bridge: construction.type });
         this.redraw();
       },
       /** Ends the drag at `tile` and places the valid part of the preview. */
@@ -930,6 +948,8 @@ export const cityScreen = {
       walkerBases.clear();
       if (construction.ghost?.sphinx) drawSphinxGhost(ctx, renderer, renderer, construction.ghost.anchor, state.city);
       else if (construction.ghost?.fort) drawFortGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.fort);
+      else if (construction.ghost?.ferry) drawFerryGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.ferry);
+      else if (construction.ghost?.bridge) drawBridgeGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.bridge);
       else if (construction.ghost?.pyramid) drawPyramidGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.pyramid);
       else if (construction.ghost?.monumentParts) {
         drawMonumentPartsGhost(ctx, renderer, state.grids, construction.ghost.anchor, construction.ghost.monumentParts);

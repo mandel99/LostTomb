@@ -44,6 +44,7 @@ const WATER_GHOSTS = new Map([
   [BuildingType.WaterLift, { size: 2, group: 547, lift: true }],
   [BuildingType.FishingWharf, { size: 2, group: 515, lift: false }],
   [BuildingType.TransportWharf, { size: 2, group: 514, lift: false }],
+  [BuildingType.FerryLanding, { size: 2, group: 520, lift: false }],
   [BuildingType.Shipwright, { size: 3, group: 523, lift: false }],
   [BuildingType.WarshipWharf, { size: 3, group: 525, lift: false }],
   [BuildingType.Dock, { size: 3, group: 546, lift: false }],
@@ -53,7 +54,8 @@ const WATER_GHOSTS = new Map([
 /**
  * Whether a building tool draws a waterside ghost.
  * @param {number} type building type or build menu tool
- * @returns {boolean} true for the water lift, the wharves, the shipwright and the docks
+ * @returns {boolean} true for the water lift, the wharves, the ferry landing (drawn by ferryGhost.js once its route is
+ *   found), the shipwright and the docks
  */
 export function isWaterGhostType(type) {
   return WATER_GHOSTS.has(type);

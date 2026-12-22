@@ -785,6 +785,20 @@ export class CityRenderer {
   }
 
   /**
+   * Draws a plain picture the way ImageDraw places it: its top left at (x, y), with no sprite offset. Honours the
+   * current tint.
+   * @param {number} imageId runtime image id of a plain picture
+   * @param {number} x left in backing-store pixels
+   * @param {number} y top in backing-store pixels
+   * @returns {void}
+   */
+  drawPlainImage(imageId, x, y) {
+    const bitmap = this.#bitmap(imageId, SG3_LAYER.full);
+    if (!bitmap) return;
+    this.ctx.drawImage(bitmap, Math.round(x), Math.round(y));
+  }
+
+  /**
    * Draws an isometric footprint picture the way ImageDraw places it: (x, y) is the top left of the picture's top tile,
    * its bottom rows hold the footprint (the placement of the images grid, FootprintPosition). Honours the current tint.
    * @param {number} imageId runtime image id of a footprint picture
