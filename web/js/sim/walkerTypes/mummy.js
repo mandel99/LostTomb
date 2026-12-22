@@ -126,7 +126,7 @@ export function updateMummy(state, walker) {
       setDead(walker);
     }
     // The native roam step runs on every second frame, also on the tick the walker died.
-    if (walker.animationFrame % 2 === 0 && state.grids?.terrain) roamTick(walker, state.grids, false);
+    if (walker.animationFrame % 2 === 0 && state.grids?.terrain) roamTick(walker, state.grids);
   }
   // Native image direction: the raw facing minus the orientation, wrapped once (an arrival facing is not replaced).
   let facing = ((walker.direction << 24) >> 24) - (state.orientation ?? 0);

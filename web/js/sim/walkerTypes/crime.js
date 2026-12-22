@@ -737,7 +737,7 @@ function lawWalkerAction(state, walker, constable) {
       walker.roamLength += 1;
       /* The native roam step also runs after the walker turned home or was removed. */
       if (walker.roamLength >= walker.maxRoamLength) returnHome(state, walker, home);
-      if (state.grids?.terrain) roamTick(walker, state.grids, false);
+      if (state.grids?.terrain) roamTick(walker, state.grids);
       break;
     case LawWalkerAction.returning:
       moveWalker(state, walker, 1);

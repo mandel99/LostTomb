@@ -116,7 +116,7 @@ function crossCountryRoamer(state, walker, kind) {
           walker.destinationY = road.y;
         }
       }
-      if (state.grids?.terrain) roamTick(walker, state.grids, false);
+      if (state.grids?.terrain) roamTick(walker, state.grids);
       break;
     case CrossCountryRoamerAction.returning:
       moveWalker(state, walker, 1, true);

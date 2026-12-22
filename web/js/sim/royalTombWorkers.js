@@ -330,7 +330,7 @@ function artisanRoam(state, walker, home) {
       walker.roamLength = 0;
     }
   }
-  if (state.grids) roamTick(walker, state.grids, false);
+  if (state.grids) roamTick(walker, state.grids);
 }
 
 /**

@@ -431,24 +431,28 @@ export function startRoaming(walker) {
 
 /**
  * One tick of a roaming service walker: progress on its tile, a new direction at the tile end, and the step onto
- * the next tile at half progress. A walker with no road ahead is finished and removed.
+ * the next tile at half progress. A walker with no road ahead has used up its roam and stands.
  * @param {Object} walker walker record fields
  * @param {{terrain: ArrayLike<number>}} grids city grids holding the terrain flags
- * @param {boolean} [countTiles=true] whether each tile step counts toward the roam length and ends the roam
  * @param {Object | null} [state] city state; default: the state updateWalkers last ran for these grids
  * @returns {void}
  */
-export function roamTick(walker, grids, countTiles = true, state = null) {
-  /* A patrolling walker first walks its route to the patrol target, until the route reports arrival (native movement
-   * before WalkerServiceRoamLive). */
-  if (!walker.roamChoseDestination && walker.destinationGridOffset !== 0 && walker.direction !== WalkerDirection.arrived) {
-    routeTick(walker, grids, RouteKind.road);
-    if (walker.state !== WalkerState.Alive) return;
-  }
-  /* Native WalkerUpdateRouteDirection: a walker without a route whose destination is its own tile has arrived, which
-   * starts the roam of a freshly spawned service walker (native WalkerCreate sets the destination to the spawn tile). */
-  if (!walker.roamChoseDestination && walker.destinationGridOffset === 0 && walker.x === walker.destinationX && walker.y === walker.destinationY) {
-    walker.direction = WalkerDirection.arrived;
+export function roamTick(walker, grids, state = null) {
+  /* Until it roams, the walker moves on its route to the patrol target at its type speed (native WalkerServiceRoamLive
+   * runs WalkerSpeedScheduleLive); arrival, a reroute or a lost route starts the roam, and a lost route does not end it. */
+  if (!walker.roamChoseDestination) {
+    const owner = state ?? stateOfGrids.get(grids) ?? null;
+    walker.destinationGridOffset = (owner?.mapOrigin ?? owner?.gridStart ?? 0) + walker.destinationY * GRID_SIZE + walker.destinationX;
+    const mode = (owner?.figureSpeeds && owner.figureSpeeds[walker.type]) || 0;
+    speedScheduleStep(walker, mode, (w, steps) => {
+      for (let step = 0; step < steps; step += 1) {
+        routeTick(w, grids, RouteKind.road, owner);
+        if (w.state === WalkerState.Dead) w.state = WalkerState.Alive;
+        if (w.direction === WalkerDirection.lost || w.direction === WalkerDirection.arrived
+          || w.direction === WalkerDirection.reroute) break;
+      }
+      return w.direction;
+    });
   }
   if (!startRoaming(walker)) return;
   if (advanceProgress(walker)) {
@@ -456,9 +460,9 @@ export function roamTick(walker, grids, countTiles = true, state = null) {
     const owner = state ?? stateOfGrids.get(grids) ?? null;
     if (owner) provideServiceVisit(owner, walker);
     const next = chooseRoamDirection(walker, grids, owner);
+    // No open road: the roam is used up and the walker's action decides what follows (native count <= 0).
     if (next < 0) {
       walker.roamLength = walker.maxRoamLength;
-      walker.state = WalkerState.Dead;
       return;
     }
     walker.direction = next;
@@ -469,9 +473,6 @@ export function roamTick(walker, grids, countTiles = true, state = null) {
   const heading = walker.direction;
   if (walker.progressOnTile === PROGRESS_MOVE_TILE) {
     moveToNextTile(walker, grids);
-    if (countTiles) walker.roamLength += 1;
-    walker.roamTicksUntilTurn = (walker.roamTicksUntilTurn - 1) & 255;
-    if (countTiles && walker.roamLength >= walker.maxRoamLength) walker.state = WalkerState.Dead;
   }
   advanceMovementPixels(walker, heading);
 }
@@ -539,7 +540,7 @@ export function serviceRoamTick(state, walker) {
     routeTick(walker, grids, RouteKind.road);
     return;
   }
-  roamTick(walker, grids, false);
+  roamTick(walker, grids);
 }
 
 /**

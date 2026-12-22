@@ -444,7 +444,7 @@ function lookForJob(state, walker, home, kind) {
     const road = findRoadWithin(state, home.x, home.y, home.size, HOME_ROAD_RADIUS);
     if (!road) {
       walker.actionState = Motion.dying;
-      if (state.grids) roamTick(walker, state.grids, false);
+      if (state.grids) roamTick(walker, state.grids);
       return;
     }
     walker.actionState = kind.goingHome;
@@ -452,7 +452,7 @@ function lookForJob(state, walker, home, kind) {
     walker.destinationY = road.y;
     walker.roamLength = 0;
   }
-  if (state.grids) roamTick(walker, state.grids, false);
+  if (state.grids) roamTick(walker, state.grids);
 }
 
 /**
@@ -917,20 +917,20 @@ function carpenterLookForJob(state, walker, home) {
   }
   walker.roamLength += 1;
   if (walker.roamLength < walker.maxRoamLength) {
-    if (state.grids) roamTick(walker, state.grids, false);
+    if (state.grids) roamTick(walker, state.grids);
     return;
   }
   const road = findRoadWithin(state, home.x, home.y, home.size, HOME_ROAD_RADIUS);
   if (!road) {
     walker.actionState = Motion.dying;
-    if (state.grids) roamTick(walker, state.grids, false);
+    if (state.grids) roamTick(walker, state.grids);
     return;
   }
   walker.actionState = CarpenterAction.returningToRoute;
   walker.destinationX = road.x;
   walker.destinationY = road.y;
   walker.roamLength = 0;
-  if (state.grids) roamTick(walker, state.grids, false);
+  if (state.grids) roamTick(walker, state.grids);
 }
 
 /** Searches for more Abu Simbel work a carpenter makes before it goes home (native AbuSimbelRetries). */

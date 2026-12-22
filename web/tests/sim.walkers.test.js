@@ -86,12 +86,22 @@ test("a dead end leads back along the only road, and a crossing avoids the road 
   assert.equal(next, WalkerDirection.top);
 });
 
-test("a roaming walker at the end of a tile with no road ahead is removed", () => {
+test("a roaming walker at the end of a tile with no road ahead uses up its roam and stays alive (native count <= 0)", () => {
   const grids = makeGrids([[10, 10]]);
   const walker = makeWalker(10, 10, { previousDirection: WalkerDirection.top, progressOnTile: PROGRESS_PER_TILE - 1 });
   roamTick(walker, grids);
-  assert.equal(walker.state, WalkerState.Dead);
+  assert.equal(walker.state, WalkerState.Alive);
   assert.equal(walker.roamLength, walker.maxRoamLength);
+});
+
+test("a patrolling walker without a precomputed destination tile still walks to its patrol target", () => {
+  const grids = makeGrids([[10, 10], [10, 9], [10, 8], [10, 7]]);
+  const walker = makeWalker(10, 10, { roamChoseDestination: 0, destinationGridOffset: 0, destinationX: 10, destinationY: 7,
+    direction: WalkerDirection.top, previousDirection: WalkerDirection.top });
+  const start = walker.gridOffset;
+  for (let tick = 0; tick < 40; tick += 1) roamTick(walker, grids, { grids, figureSpeeds: { [walker.type]: 6 } });
+  assert.notEqual(walker.gridOffset, start);
+  assert.equal(walker.state, WalkerState.Alive);
 });
 
 test("a roaming walker that starts from a finished route begins to roam", () => {

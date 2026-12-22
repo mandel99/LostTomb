@@ -104,7 +104,7 @@ export function updatePlagueCitizen(state, walker) {
     walker.roamLength += 1;
     // At the end of its roam the walker dies, and the roam step of the tick still runs (native order).
     if (walker.roamLength >= walker.maxRoamLength) setDead(walker);
-    if (state.grids?.terrain) roamTick(walker, state.grids, false);
+    if (state.grids?.terrain) roamTick(walker, state.grids);
   }
   drawCitizen(state, walker);
 }

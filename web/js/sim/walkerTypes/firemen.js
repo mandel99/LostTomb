@@ -231,7 +231,7 @@ export function updateFireman(state, walker) {
       walker.isGhost = 0;
       walker.roamLength += 1;
       if (walker.roamLength >= walker.maxRoamLength) returnHome(state, walker, home);
-      if (state.grids?.terrain) roamTick(walker, state.grids, false);
+      if (state.grids?.terrain) roamTick(walker, state.grids);
       break;
     case FiremanAction.returning:
       moveWalker(state, walker, 1, true);

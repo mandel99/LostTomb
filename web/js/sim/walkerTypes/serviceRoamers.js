@@ -82,7 +82,7 @@ export function updateServiceRoaming(state, walker) {
       const road = home ? findRoadWithin(state, home.x, home.y, home.size, HOME_ROAD_DISTANCE) : null;
       if (!road) {
         walker.state = WalkerState.Dead;
-        if (state.grids?.terrain) roamTick(walker, state.grids, false);
+        if (state.grids?.terrain) roamTick(walker, state.grids);
         return;
       }
       walker.actionState = ServiceRoamerAction.returning;
@@ -91,7 +91,7 @@ export function updateServiceRoaming(state, walker) {
       removeHeldRoute(walker);
       walker.roamLength = 0;
     }
-    if (state.grids?.terrain) roamTick(walker, state.grids, false);
+    if (state.grids?.terrain) roamTick(walker, state.grids);
     return;
   }
   if (action === ServiceRoamerAction.returning) {
