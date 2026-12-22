@@ -43,7 +43,7 @@ import { PYRAMID_ENTRY_ENTRIES, MASTABA_ENTRY_ENTRIES } from "./pyramidEntranceT
 import { meleeTick, corpseWaitTick } from "./military/combat.js";
 import { refreshBuilderImage, BuilderKind } from "./builderImages.js";
 import { claimMissingTemplePiece, pyramidTempleWork } from "./pyramidTempleWork.js";
-import { beginMonumentTravel, advanceMonumentTravel, snapMonumentWalkerToTarget, MonumentWalkMode } from "./monumentTravel.js";
+import { beginMonumentTravel, advanceMonumentTravel, snapMonumentWalkerToTarget, MonumentWalkMode, tileChainSteps } from "./monumentTravel.js";
 import {
   WorkerType, CarpenterAction, BricklayerAction, StonemasonAction,
   collectWorkPieces, nextWorkPiece, pyramidWorkerClaimActive, selectPyramidPiece, walkOnPyramidRamp, stonemasonArriveAtPiece,
@@ -598,9 +598,12 @@ function stonemasonGoToSite(state, walker) {
     }
   } else if (walker.direction === WalkerDirection.lost || walker.direction === WalkerDirection.reroute) {
     if (isPyramidSiteTile(state, walker, gridOffset)) {
+      const steps = tileChainSteps(state);
+      steps.detach(walker);
       walker.x = walker.destinationX;
       walker.y = walker.destinationY;
       walker.gridOffset = walker.destinationGridOffset;
+      steps.attach(walker);
       walker.actionState = StonemasonAction.working;
       walker.waitTicks = 0;
       return;

@@ -24,6 +24,7 @@ import { landFarthestOnLine, nearestFreeLand } from "./shipLanding.js";
 import { legionMoveTo } from "./legionRoute.js";
 import { dockOrderRank } from "./shipyardQueue.js";
 import { floodMoveWalkerToDryTile } from "./floodWalkers.js";
+import { attachToTile, detachFromTile, ensureTileChain } from "./tileChain.js";
 
 /** Terrain flag bit of a water tile (native TerrainFlagWater). */
 export const TERRAIN_WATER = 4;
@@ -522,9 +523,13 @@ export function enterShipCell(state, walker, cell) {
   const cells = remainingRoute(state, walker);
   if (cells && cells[0] === cell) cells.shift();
   const { x, y } = pointOf(state.grids, cell);
+  // The native walker move (WalkerMoveTicks) leaves the tile chain of the old tile and joins the new one.
+  const chain = ensureTileChain(state);
+  if (chain) detachFromTile(chain, walker);
   walker.x = x;
   walker.y = y;
   walker.gridOffset = cell;
+  if (chain) attachToTile(chain, walker);
 }
 
 /**

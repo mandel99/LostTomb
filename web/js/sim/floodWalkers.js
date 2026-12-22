@@ -10,13 +10,15 @@
  */
 import { MAP_SIDE, mapTileGridIndex } from "../render/cityGeometry.js";
 import { findFreeTile } from "./freeTileSearch.js";
+import { attachToTile, detachFromTile, ensureTileChain } from "./tileChain.js";
 
 /** Sub-tile units per tile for the cross-country position of a moved walker (native CrossCountryScale). */
 const CROSS_COUNTRY_SCALE = 16;
 
 /**
  * Moves a walker that stands on a tile without water to the nearest free water tile (native FloodMoveWalkerToDryTile).
- * The cross-country position moves by the tile offset times the scale, and the grid offset moves with the tile.
+ * The cross-country position moves by the tile offset times the scale, and the grid offset moves with the tile; the walker
+ * leaves the tile chain of its old tile and joins the new one.
  * @param {Object} state city state with walkers and grids.floodDepth
  * @param {number} walkerId walker id
  * @returns {boolean} true when the walker was moved
@@ -33,10 +35,13 @@ export function floodMoveWalkerToDryTile(state, walkerId) {
   const dx = point.x - walker.x;
   const dy = point.y - walker.y;
   if (dx === 0 && dy === 0) return false;
+  const chain = ensureTileChain(state);
+  if (chain) detachFromTile(chain, walker);
   walker.crossCountryX = (walker.crossCountryX ?? 0) + dx * CROSS_COUNTRY_SCALE;
   walker.x = point.x;
   walker.crossCountryY = (walker.crossCountryY ?? 0) + dy * CROSS_COUNTRY_SCALE;
   walker.y = point.y;
   walker.gridOffset = offset + dx + dy * MAP_SIDE;
+  if (chain) attachToTile(chain, walker);
   return true;
 }
