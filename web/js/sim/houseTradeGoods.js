@@ -14,6 +14,8 @@ import { luxurySlotOfName } from "./empireCulture.js";
 /** Luxury name slots (the counters) and the last city id scanned (native cities 1 to 60). */
 const SLOT_COUNT = 16;
 const LAST_CITY_ID = 60;
+/** Service count slot of the jewelers, the native luxury industry count (servicesTotal[19], SceneCounts.c ServiceSlot). */
+const JEWELER_SERVICE_SLOT = 19;
 
 /**
  * Whether a city is a trading city that sells luxury goods and has a trade limit for them (the native test of
@@ -33,7 +35,7 @@ function sellsLuxuryWithLimit(city, state) {
  * non-zero slots. Without imports, the first slot counts when the empire can produce gems later; with imports, the
  * first slot counts when the city has no luxury industry, and the import status clears the slots of the cities it
  * already imports.
- * @param {{city: {tradeStatus?: number[], luxuryIndustryCount?: number}, empire?: object}} state city state
+ * @param {{city: {tradeStatus?: number[]}, serviceTotals?: number[], empire?: object}} state city state
  * @param {boolean} imports true for the imports list, false for the exports list
  * @returns {{counts: number[], count: number}} the 16 counters and the number of non-zero slots
  */
@@ -43,7 +45,7 @@ export function houseTradeGoods(state, imports) {
   const last = Math.min(LAST_CITY_ID, objects.length - 1);
   if (!imports) {
     if (canProducePotentially(supplyFromState(state), ResourceId.Gems)) counts[0] = 1;
-  } else if ((state.city?.luxuryIndustryCount ?? 0) < 1) {
+  } else if ((state.serviceTotals?.[JEWELER_SERVICE_SLOT] ?? 0) < 1) {
     counts[0] = 1;
   }
   for (let id = 1; id <= last; id++) {

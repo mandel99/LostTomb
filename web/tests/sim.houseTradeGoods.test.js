@@ -20,7 +20,8 @@ function luxuryState(nameId, status = TradeMode.none) {
   const tradeStatus = new Array(RESOURCE_COUNT).fill(0);
   tradeStatus[ResourceId.LuxuryGoods] = status;
   return {
-    city: { tradeStatus, luxuryIndustryCount: 1 },
+    city: { tradeStatus },
+    serviceTotals: Object.assign(new Array(36).fill(0), { 19: 1 }),
     empire: {
       objects: [
         { index: 0, kind: EmpireObjectKind.Ornament },
@@ -56,6 +57,17 @@ test("an import clears the slots of the cities that are already imported", () =>
 
 test("without luxury industry the first slot is needed for imports", () => {
   const state = luxuryState(2);
-  state.city.luxuryIndustryCount = 0;
+  state.serviceTotals[19] = 0;
   assert.equal(houseTradeGoods(state, true).counts[0], 1);
+});
+
+test("the luxury kinds count the jewelers and the imported cultures (native EmpireCountLuxuryGoodsKinds)", async () => {
+  const { countLuxuryKinds } = await import("../js/sim/tradeSpawn.js");
+  const state = luxuryState(2, TradeMode.import);
+  state.serviceTotals[19] = 0;
+  assert.equal(countLuxuryKinds(state), 1);
+  state.serviceTotals[19] = 1;
+  assert.equal(countLuxuryKinds(state), 2);
+  state.city.tradeStatus[ResourceId.LuxuryGoods] = TradeMode.export;
+  assert.equal(countLuxuryKinds(state), 1);
 });

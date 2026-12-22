@@ -250,6 +250,8 @@ export const CityField = Object.freeze({
   kingdomSoldiersPresent: { offset: 17988, type: ValueType.I32 },
   /* Cargo flag that puts the flagship sail on the next river boat (CityRecord riverBoatPendingCargo). */
   riverBoatPendingCargo: { offset: 18176, type: ValueType.U32 },
+  /* Luxury goods kinds the city gets, recounted by the trader spawn update (CityRecord luxuryKindsAvailable). */
+  luxuryKindsAvailable: { offset: 18084, type: ValueType.I32 },
   enemiesInCity: { offset: 17972, type: ValueType.I32 },
   rioters: { offset: 17452, type: ValueType.I32 },
   attackingNatives: { offset: 18216, type: ValueType.I32 },

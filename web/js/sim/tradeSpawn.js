@@ -7,7 +7,8 @@
  * Original owner: game/commerce/TraderSpawn.c (TraderSpawnUpdate; the land branch).
  * Sea cities send a trade ship from the river entry (state.city.riverEntryX, riverEntryY; -1 or missing means no
  * entry) when the city has a dock; the ship's behaviour is in walkerTypes/tradeShips.js. The sea branch uses the sea
- * entry delay (30 ticks) and the sea cooldown. Not ported: the luxury kinds count. The no-dock warning is posted at most every 384 ticks.
+ * entry delay (30 ticks) and the sea cooldown. The update first recounts the luxury goods kinds of the city (countLuxuryKinds,
+ * native EmpireCountLuxuryGoodsKinds of LuxuryGoods.c). The no-dock warning is posted at most every 384 ticks.
  * The trade fees come from the route limits (WindowsSimulation.c passes the limits table as tradeFees).
  */
 import { EmpireObjectKind, EmpireRouteKind, RESOURCE_COUNT, hasTradeLimit, raTradeValues } from "./empire.js";
@@ -17,7 +18,9 @@ import { TraderType, TradeCaravanAction } from "./walkerTypes/traders.js";
 import { WalkerDirection } from "./walkers.js";
 import { BuildingState } from "./cityState.js";
 import { MessageId, publish } from "./cityMessages.js";
-import { BuildingType } from "./buildMenu.js";
+import { BuildingType, ResourceId } from "./buildMenu.js";
+import { TradeMode } from "./empireTrade.js";
+import { luxurySlotOfName } from "./empireCulture.js";
 import { SHIP_IMPORT_BALANCE, SHIP_SPAWN_WAIT, TRADE_SHIP_TYPE, TradeShipAction } from "./walkerTypes/tradeShips.js";
 
 /** Fee thresholds of the weight (TraderSpawn.c: 26 for three, 16 for two, above zero for one). */
@@ -165,6 +168,36 @@ function countDocks(state) {
   return count;
 }
 
+/** Luxury slots of the culture table (native LuxuryKindCount) and the last empire city scanned (LuxuryCityLimit less one). */
+const LUXURY_KIND_COUNT = 16;
+const LUXURY_LAST_CITY = 60;
+/** Service count slot of the jewelers (SceneCounts.c ServiceSlot): a city with one counts its own luxury kind. */
+const JEWELER_SERVICE_SLOT = 19;
+
+/**
+ * Number of luxury goods kinds the city gets (native EmpireCountLuxuryGoodsKinds with the first slot preset by the
+ * jewelers): the city's own jewelry counts when it has a jeweler; while luxury goods are imported, every open city that
+ * sells them within a trade limit adds its culture's luxury slot. The result is the number of filled slots.
+ * @param {Object} state city state with empire, city.tradeStatus and serviceTotals
+ * @returns {number} the luxury kinds, 0 to 16
+ */
+export function countLuxuryKinds(state) {
+  const counts = new Array(LUXURY_KIND_COUNT).fill(0);
+  counts[0] = (state.serviceTotals?.[JEWELER_SERVICE_SLOT] ?? 0) > 0 ? 1 : 0;
+  const status = state.city?.tradeStatus?.[ResourceId.LuxuryGoods] ?? 0;
+  if (status === TradeMode.import || status === TradeMode.importAsNeeded) {
+    const ra = raTradeValues(state);
+    for (const city of state.empire?.objects ?? []) {
+      if (!city || city.kind !== EmpireObjectKind.City || city.index < 1 || city.index > LUXURY_LAST_CITY || !city.isOpen) continue;
+      if (!(city.sold ?? []).includes(ResourceId.LuxuryGoods)) continue;
+      if (!hasTradeLimit(city, state.empire.limits ?? [], ResourceId.LuxuryGoods, ra)) continue;
+      const slot = luxurySlotOfName(city.nameId);
+      if (slot >= 0 && slot < LUXURY_KIND_COUNT) counts[slot] += 1;
+    }
+  }
+  return counts.filter((value) => value !== 0).length;
+}
+
 /**
  * Runs one spawn update over the empire (TraderSpawnUpdate). Needs `state.empire` and the city state; without them
  * nothing spawns. Only the first ready city sends a caravan or a ship, and the update then ends. A land city sends a
@@ -176,6 +209,7 @@ export function spawnTradeCaravans(state) {
   const empire = state.empire;
   const entry = state.city;
   if (!empire || !entry) return 0;
+  entry.luxuryKindsAvailable = countLuxuryKinds(state);
   entry.landTraderCooldown = cooled(entry.landTraderCooldown ?? 0);
   entry.seaTraderCooldown = cooled(entry.seaTraderCooldown ?? 0);
   entry.landTradeCities = 0;
