@@ -664,6 +664,35 @@ export function spawnTaxCollector(state, building) {
   building.walkerId = spawnAtRoad(state, building, TAX_COLLECTOR_TYPE, TAX_COLLECTOR_ACTION, false);
 }
 
+/** Walker type, facing and starting action of the noble a manor sends (Scribe, Spawn direction 4, Home action 1). */
+const NOBLE_TYPE = 40;
+const NOBLE_DIRECTION = 4;
+const NOBLE_ACTION = 1;
+/** Spawn delay of a manor's noble (walkerSpawnDelay > 40). */
+const NOBLE_DELAY = 40;
+
+/**
+ * Sends a noble from a manor or an estate (native WalkerGenerationLive manor case): with road access, once its delay
+ * passes 40 and no other manor sent one in this pass, the noble starts at the road tile, facing 4, and patrols.
+ * @param {Object} state city state with grids, walkers and specialSpawned
+ * @param {Object} building manor or estate record
+ * @returns {void}
+ */
+export function spawnNoble(state, building) {
+  const road = findRoadAccess(state.grids, building, state.mapOrigin ?? 0, state);
+  if (!road) return;
+  building.walkerSpawnDelay = ((building.walkerSpawnDelay ?? 0) + 1) % BYTE_RANGE;
+  if (building.walkerSpawnDelay <= NOBLE_DELAY || state.specialSpawned) return;
+  building.walkerSpawnDelay = 0;
+  state.specialSpawned = 1;
+  const walkerId = createWalkerRecord(state, { type: NOBLE_TYPE, x: road.x, y: road.y, direction: NOBLE_DIRECTION,
+    owner: building.player ?? 0, maxRoamLength: 0 });
+  if (walkerId === 0) return;
+  state.walkers[walkerId].actionState = NOBLE_ACTION;
+  state.walkers[walkerId].buildingId = building.id;
+  patrolSetTarget(state, state.walkers[walkerId]);
+}
+
 /**
  * Whether a walker id names a live walker of a type (native ValidSlot test for the entertainer slots).
  * @param {Object} state city state with walkers
@@ -798,6 +827,12 @@ export const SPECIAL_SPAWNS = Object.freeze({
   [BuildingType.WaterSupply]: (state, building) => spawnWaterCarrier(state, building),
   [BuildingType.MissionPost]: (state, building) => spawnMissionary(state, building),
   [BuildingType.ScribalSchool]: (state, building) => spawnStockedPatrol(state, building),
+  [BuildingType.HouseCommonManor]: (state, building) => spawnNoble(state, building),
+  [BuildingType.HouseSpaciousManor]: (state, building) => spawnNoble(state, building),
+  [BuildingType.HouseElegantManor]: (state, building) => spawnNoble(state, building),
+  [BuildingType.HouseStatelyManor]: (state, building) => spawnNoble(state, building),
+  [BuildingType.HouseModestEstate]: (state, building) => spawnNoble(state, building),
+  [BuildingType.HousePalatialEstate]: (state, building) => spawnNoble(state, building),
   [BuildingType.VillagePalace]: (state, building) => spawnTaxCollector(state, building),
   [BuildingType.TownPalace]: (state, building) => spawnTaxCollector(state, building),
   [BuildingType.VillagePalaceUp]: (state, building) => spawnTaxCollector(state, building),
@@ -820,6 +855,8 @@ export const SPECIAL_SPAWNS = Object.freeze({
  */
 export function spawnWalkers(state) {
   if (!state?.buildings || !state.walkers || !state.grids?.terrain) return 0;
+  /* The prelude clears the flag of the one noble a pass may send (native Prelude specialSpawned). */
+  state.specialSpawned = 0;
   for (const prelude of generationPreludes) prelude(state);
   const before = state.walkers.filter((walker) => walker && walker.state !== WalkerState.Unused).length;
   let marketSerial = 0;

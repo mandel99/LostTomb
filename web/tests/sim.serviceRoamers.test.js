@@ -50,3 +50,13 @@ test("a priest of a Ra temple walks with the Ra priest images and a blocked temp
   WALKER_UPDATES[ServiceRoamerType.priest](state, walker);
   assert.equal(walker.state, WalkerState.Dead);
 });
+
+test("a noble dies once its manor is gone and draws the noble corpse", () => {
+  const state = clinicCity();
+  const walker = { id: 1, type: ServiceRoamerType.noble, buildingId: 1, state: WalkerState.Alive,
+    actionState: 4, waitTicks: 2, roamLength: 0, animationFrame: 0, x: 10, y: 11, direction: 2 };
+  state.buildings[1].state = 0;
+  WALKER_UPDATES[ServiceRoamerType.noble](state, walker);
+  assert.equal(walker.state, WalkerState.Dead);
+  assert.equal(walker.maxRoamLength, 128);
+});

@@ -1,11 +1,12 @@
 /**
  * Service roamers that walk the roads around their home and serve the houses they pass: the teacher, the librarian,
- * the dentist, the physician, the herbalist, the embalmer, the missionary, the water carrier and the priest. Each update runs one tick of one walker;
+ * the dentist, the physician, the herbalist, the embalmer, the missionary, the water carrier, the priest and the noble. Each update runs one tick of one walker;
  * WALKER_UPDATES maps the walker type id to its update.
  *
  * Original owners: game/walker/ServiceRoamersLive.c (RoamerWithHomeWalker, ServiceRoamer and the Walker*ActionLive
  * entries of these types), game/walker/RecordQueries.c (WalkerUpdateServiceRoaming, the roam callback NobleRoam of the
- * serviceRoamer binding), game/walker/RecordQueries.c (WalkerUpdateWaterCarrier), game/walker/PriestLive.c
+ * serviceRoamer binding), game/walker/RecordQueries.c (WalkerUpdateWaterCarrier), game/walker/NobleLive.c
+ * (WalkerNobleActionLive), game/walker/PriestLive.c
  * (WalkerPriestActionLive), game/walker/WalkerActionIds.h (ServiceRoamerActionRoaming, ServiceRoamerActionReturning,
  * ServiceRoamerActionStarting).
  *
@@ -32,6 +33,7 @@ export const ServiceRoamerType = Object.freeze({
   missionary: 64,
   waterCarrier: 87,
   priest: 27,
+  noble: 40,
 });
 
 /** Action states of a service roamer (WalkerActionIds.h). */
@@ -158,6 +160,29 @@ function updateWaterCarrier(state, walker) {
 /** The long service roam with the home check, shared by the water carrier. */
 const LONG_ROAMER = roamerWithHome(LONG_ROAM);
 
+/** Roam length and walk and corpse image groups of the noble (NobleLive.c RoamLength, ImageGroupNobleWalk/Corpse). */
+const NOBLE_ROAM = 128;
+const NOBLE_WALK = 238;
+const NOBLE_CORPSE = 239;
+
+/**
+ * One tick of a noble (native WalkerNobleActionLive): it roams the roads while its manor stands; it does not check
+ * that the manor lists it.
+ * @param {Object} state city state
+ * @param {Object} walker noble walker record
+ * @returns {void}
+ */
+function updateNoble(state, walker) {
+  walker.terrainUsage = TerrainUsage.roads;
+  walker.useCrossCountry = 0;
+  walker.maxRoamLength = NOBLE_ROAM;
+  if (state.buildings[walker.buildingId]?.state !== BuildingState.InUse) walker.state = WalkerState.Dead;
+  walker.animationFrame = (walker.animationFrame + 1) & 255;
+  if (walker.animationFrame >= ANIMATION_FRAMES) walker.animationFrame = 0;
+  updateServiceRoaming(state, walker);
+  setRoamerImage(state, walker, NOBLE_WALK, NOBLE_CORPSE);
+}
+
 /**
  * One tick of a priest (native WalkerPriestActionLive): the priest dies when its temple is gone, is blocked (the
  * ruin timer word of the record, TempleBlockedOffset) or lists another walker; its first tick only starts the roam.
@@ -202,4 +227,5 @@ export const WALKER_UPDATES = Object.freeze({
   [ServiceRoamerType.missionary]: roamerWithHome(SHORT_ROAM),
   [ServiceRoamerType.waterCarrier]: updateWaterCarrier,
   [ServiceRoamerType.priest]: updatePriest,
+  [ServiceRoamerType.noble]: updateNoble,
 });
