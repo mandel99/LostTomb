@@ -7,8 +7,8 @@
  * WalkerArchitectActionLive), game/walker/WalkerActionIds.h (CrossCountryRoamerAction values). The native hooks of the
  * crossRoamer binding are the melee and corpse ticks (combat.js), the road search (findRoadWithin), the cross-country
  * setup and advance (setCrossCountry, advanceCrossCountry), the patrol target (patrolSetTarget), the service roam
- * (roamTick) and the walker speed schedule (moveWalker). The walk image is chosen by the walker tick from the image
- * groups of the type; the house visits are serviceProvision.js.
+ * (roamTick) and the walker speed schedule (moveWalker). The walk and corpse images come from the image
+ * groups of the kind; the house visits are serviceProvision.js.
  */
 import { BuildingState, WalkerState } from "../cityState.js";
 import { WalkerDirection, roamTick } from "../walkers.js";
@@ -18,6 +18,7 @@ import { setCrossCountry } from "../military/projectiles.js";
 import { advanceCrossCountry } from "../pyramidLevelling.js";
 import { patrolSetTarget } from "../walkerSpawn.js";
 import { TerrainUsage } from "../routeSearch.js";
+import { setRoamerImage } from "./serviceRoamers.js";
 
 /** Walker type ids of the cross-country roamers (game/walker/WalkerTypeIds.h). */
 export const CrossCountryRoamerType = Object.freeze({ taxCollector: 7, architect: 8 });
@@ -36,11 +37,11 @@ const HOME_ROAD_DISTANCE = 2;
 const CROSS_COUNTRY_TILE = 15;
 
 /**
- * Roamer kinds (native RoamerKind): the roam length, whether the walker heads for the stored road access tile of its
+ * Roamer kinds (native RoamerKind): the roam length, the walk image group (the corpse group follows it), whether the walker heads for the stored road access tile of its
  * home, and whether an unknown action also clears the wait.
  */
-const TAX_COLLECTOR = Object.freeze({ maxRoam: 512, returnToRoadAccess: false, resetWait: false });
-const ARCHITECT = Object.freeze({ maxRoam: 640, returnToRoadAccess: true, resetWait: true });
+const TAX_COLLECTOR = Object.freeze({ maxRoam: 512, walkGroup: 80, returnToRoadAccess: false, resetWait: false });
+const ARCHITECT = Object.freeze({ maxRoam: 640, walkGroup: 43, returnToRoadAccess: true, resetWait: true });
 
 /**
  * Starts the cross-country walk to a tile from the walker's own cross-country position (native HeadFor).
@@ -62,7 +63,7 @@ function headFor(walker, x, y) {
  * One tick of a cross-country roamer (native CrossCountryRoamer).
  * @param {Object} state city state with buildings, grids and figureSpeeds
  * @param {Object} walker roamer walker record
- * @param {{maxRoam: number, returnToRoadAccess: boolean, resetWait: boolean}} kind roamer kind
+ * @param {{maxRoam: number, walkGroup: number, returnToRoadAccess: boolean, resetWait: boolean}} kind roamer kind
  * @returns {void}
  */
 function crossCountryRoamer(state, walker, kind) {
@@ -130,6 +131,7 @@ function crossCountryRoamer(state, walker, kind) {
       if (kind.resetWait) walker.waitTicks = 0;
       break;
   }
+  setRoamerImage(state, walker, kind.walkGroup, kind.walkGroup + 1);
 }
 
 /**

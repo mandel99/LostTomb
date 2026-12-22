@@ -123,6 +123,41 @@ function roamerWithHome(roamLength) {
   };
 }
 
+/** Walk and corpse image groups of the water carrier (ImageGroupWaterCarrierWalk, ImageGroupWaterCarrierCorpse). */
+const WATER_CARRIER_WALK = 98;
+const WATER_CARRIER_CORPSE = 99;
+
+/**
+ * Sets the walk or corpse image of a service roamer from its facing relative to the city orientation (the image tail
+ * of WalkerUpdateWaterCarrier and of the cross-country roamers).
+ * @param {Object} state city state with orientation
+ * @param {Object} walker walker record
+ * @param {number} walk walk image group
+ * @param {number} corpse corpse image group
+ * @returns {void}
+ */
+export function setRoamerImage(state, walker, walk, corpse) {
+  let direction = ((walker.direction << 24) >> 24) - (state.orientation ?? 0);
+  if (direction < 0) direction += DIRECTIONS;
+  if (walker.actionState === DYING) setImage(walker, corpse, MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2)]);
+  else setImage(walker, walk, walker.animationFrame * DIRECTIONS + direction);
+}
+
+/**
+ * One tick of a water carrier (native WalkerUpdateWaterCarrier): the long service roam with the home check, then the
+ * walk or corpse image of the water carrier groups.
+ * @param {Object} state city state
+ * @param {Object} walker water carrier walker record
+ * @returns {void}
+ */
+function updateWaterCarrier(state, walker) {
+  LONG_ROAMER(state, walker);
+  setRoamerImage(state, walker, WATER_CARRIER_WALK, WATER_CARRIER_CORPSE);
+}
+
+/** The long service roam with the home check, shared by the water carrier. */
+const LONG_ROAMER = roamerWithHome(LONG_ROAM);
+
 /**
  * One tick of a priest (native WalkerPriestActionLive): the priest dies when its temple is gone, is blocked (the
  * ruin timer word of the record, TempleBlockedOffset) or lists another walker; its first tick only starts the roam.
@@ -165,6 +200,6 @@ export const WALKER_UPDATES = Object.freeze({
   [ServiceRoamerType.herbalist]: roamerWithHome(LONG_ROAM),
   [ServiceRoamerType.embalmer]: roamerWithHome(LONG_ROAM),
   [ServiceRoamerType.missionary]: roamerWithHome(SHORT_ROAM),
-  [ServiceRoamerType.waterCarrier]: roamerWithHome(LONG_ROAM),
+  [ServiceRoamerType.waterCarrier]: updateWaterCarrier,
   [ServiceRoamerType.priest]: updatePriest,
 });
