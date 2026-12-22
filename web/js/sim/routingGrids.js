@@ -8,15 +8,17 @@
  * rectangle refresh that construction and clearing call.
  * The wall routing grid (state.grids.wallRouting, MapRoutingInitializeWalls) is built at attach time and not refreshed,
  * as the native init step is not repeated.
- * Not ported: the flood-tile branch (the Nile flood image records), the road-link clear of water tiles that need the
- * native tile direction, the cleared-rubble side effect (a building
- * tile without a building record keeps its previous cost). The noncitizen grid (state.grids.noncitizenRouting) is in
- * this file too. The water routing grid is floodDepth.js.
+ * A flood tile that is not floodplain (a flood list tile, farmTypes.js inactiveFloodTiles) takes its cost from its
+ * floodplain edge image; a building tile without a building record is cleared to plain ground and keeps its previous
+ * citizen cost, as the native does. The noncitizen grid (state.grids.noncitizenRouting) is in this file too. The water
+ * routing grid is floodDepth.js.
  * The water-lift cost uses the building orientation as stored by the web port.
  */
 import { MAP_SIDE, mapTileOfGrid } from "../render/cityGeometry.js";
 import { BuildingType } from "./buildMenu.js";
 import { buildFloodDepth } from "./floodDepth.js";
+import { inactiveFloodTiles } from "./farmTypes.js";
+import { groupRuntimeId } from "./buildingImages.js";
 
 /** Terrain flags used by the citizen cost table (native TerrainFlags.h, decimal values). */
 const FLAG_TREE = 1;
@@ -64,6 +66,20 @@ const COST_FORT_GROUND = 6;
 const COST_FESTIVAL = 4;
 const COST_WATER_LIFT_EVEN = -4;
 const COST_WATER_LIFT_ODD = -6;
+/** Citizen cost of a flood tile whose edge image is a crossing piece (native 251 as a signed byte). */
+const COST_FLOOD_CROSSING = -5;
+/** Floodplain edge image offsets below which a flood tile is open ground (native image < 48). */
+const FLOOD_OPEN_IMAGES = 48;
+/** Floodplain edge image offsets of the crossing pieces (native 48, 50, 52 and 54). */
+const FLOOD_CROSSING_IMAGES = new Set([48, 50, 52, 54]);
+/** Noncitizen cost of a cleared building tile (native 4). */
+const NONCITIZEN_CLEARED = 4;
+/** Edge byte of a cleared building tile (native 64, the draw-tile flag). */
+const CLEARED_EDGE = 64;
+/** Footprint bits a cleared building tile keeps (native & 240). */
+const CLEARED_FOOTPRINT_BITS = 240;
+/** Image group of the plain ground a cleared building tile takes (native ImageGroupNone). */
+const PLAIN_GROUND_GROUP = 0;
 
 /**
  * Converts a byte to its signed value.
@@ -104,11 +120,12 @@ function buildingCost(state, id, index) {
 
 /**
  * Citizen routing cost of one tile (the per-tile branch order of MapRoutingUpdateCitizenRect).
- * @param {Object} state city state with grids and buildings
+ * @param {Object} state city state with grids (terrain, buildingIds, images, imageBases) and buildings
  * @param {number} index grid index
+ * @param {Set<number>} [floodObjects] grid indexes of the non-floodplain flood tiles (inactiveFloodTiles)
  * @returns {number|null} the signed cost, or null when the tile keeps its previous cost (a building tile without a record)
  */
-export function citizenCostAt(state, index) {
+export function citizenCostAt(state, index, floodObjects = inactiveFloodTiles(state)) {
   const grids = state.grids;
   const flags = grids.terrain[index];
   if ((flags & FLAG_OUTSIDE_MAP) !== 0 || (flags & (FLAG_WATER | FLAG_FLOODPLAIN)) === (FLAG_WATER | FLAG_FLOODPLAIN)) {
@@ -123,6 +140,11 @@ export function citizenCostAt(state, index) {
     return buildingCost(state, id, index);
   }
   if ((flags & FLAG_CANAL) !== 0) return COST_OPEN;
+  if (floodObjects.has(index)) {
+    const image = grids.images[index] - (grids.imageBases?.floodplainEdge ?? Number.NaN);
+    if (image < FLOOD_OPEN_IMAGES) return COST_OPEN;
+    return FLOOD_CROSSING_IMAGES.has(image) ? COST_FLOOD_CROSSING : COST_BLOCKED;
+  }
   if ((flags & (FLAG_TREE | FLAG_SHRUB | FLAG_FLOODPLAIN | FLAG_MARSHLAND | FLAG_DUNE)) !== 0) return COST_OPEN;
   if ((flags & FLAG_RUBBLE) !== 0) return COST_RUBBLE;
   return (flags & MASK_NOT_CLEAR_OR_FLOODPLAIN) !== 0 ? COST_BLOCKED : COST_OPEN;
@@ -154,6 +176,25 @@ export function registerFerryLinkUpdate(update) {
 }
 
 /**
+ * Clears a building tile that has no building record (the native branch of MapRoutingUpdateCitizenRect): the building
+ * flag goes, the tile is plain ground for the noncitizens, takes a plain ground picture and an empty footprint, and
+ * the cleared count grows. The citizen cost of the tile is left as it was.
+ * @param {Object} state city state with grids and the image context (evolveContext.imageContext)
+ * @param {number} index grid index of the tile
+ * @returns {void}
+ */
+function clearBuildingWithoutRecord(state, index) {
+  const grids = state.grids;
+  grids.terrain[index] &= ~FLAG_BUILDING;
+  if (grids.noncitizenRouting) grids.noncitizenRouting[index] = NONCITIZEN_CLEARED;
+  const base = groupRuntimeId(state.evolveContext?.imageContext ?? null, PLAIN_GROUND_GROUP) ?? 0;
+  if (grids.images) grids.images[index] = ((grids.random?.[index] ?? 0) & 7) + base;
+  if (grids.edges) grids.edges[index] = CLEARED_EDGE;
+  if (grids.footprints) grids.footprints[index] &= CLEARED_FOOTPRINT_BITS;
+  state.buildingsWithoutIdCleared = (state.buildingsWithoutIdCleared ?? 0) + 1;
+}
+
+/**
  * Refreshes the citizen routing cost of a rectangle of the map (native MapRoutingUpdateCitizenRect). With updateLinks
  * 1, a water tile with a road flag and no bridge piece (grids.tileDirection 0, native tileDirection) loses its road
  * flag before its cost is taken, and the registered ferry step updates the landing crossings afterwards (ferry.js updateFerryLinks). The rectangle is clipped to the map; the grid is created on first use.
@@ -178,14 +219,16 @@ export function updateCitizenRect(state, x1, y1, x2, y2, updateLinks = 0) {
   const top = Math.max(0, y1);
   const right = Math.min(width - 1, x2);
   const bottom = Math.min(height - 1, y2);
+  const floodObjects = inactiveFloodTiles(state);
   for (let y = top; y <= bottom; y += 1) {
     for (let x = left; x <= right; x += 1) {
       const index = origin + y * MAP_SIDE + x;
       if (updateLinks !== 0 && waterRoadWithoutBridge(grids, index)) {
         grids.terrain[index] &= ~FLAG_ROAD;
       }
-      const cost = citizenCostAt(state, index);
+      const cost = citizenCostAt(state, index, floodObjects);
       if (cost !== null) grids.citizenRouting[index] = signedByte(cost);
+      else clearBuildingWithoutRecord(state, index);
     }
   }
   if (updateLinks !== 0 && ferryLinkUpdate) ferryLinkUpdate(state, grids);

@@ -63,17 +63,15 @@ function advanceFrame(walker) {
 }
 
 /**
- * Moves a walker along its route for one tick at its type speed when it has a destination and the city has grids
- * (native WalkerSpeedScheduleLive): the destination tile is the one of its destination grid offset.
- * @param {Object} state city state with grids, figureSpeeds and the map origin
+ * Moves a walker along its route for one tick at its type speed when the city has grids (native
+ * WalkerSpeedScheduleLive): the walker heads for its destinationX and destinationY, as the native record keeps them
+ * (a saved game of the original holds no other destination for a migrant).
+ * @param {Object} state city state with grids and figureSpeeds
  * @param {Object} walker walker record
  * @returns {void}
  */
 function moveAlongRoute(state, walker) {
-  if (!state.grids || !walker.destinationGridOffset) return;
-  const tile = walker.destinationGridOffset - (state.mapOrigin ?? state.gridStart ?? 0);
-  walker.destinationX = tile % GRID_ROW;
-  walker.destinationY = Math.floor(tile / GRID_ROW);
+  if (!state.grids) return;
   moveWalker(state, walker, 1, true);
 }
 
@@ -91,12 +89,17 @@ function fightOrDie(state, walker) {
 }
 
 /**
- * Sets a new route: the walker walks to the grid offset, and its first facing is chosen on the next route tick.
+ * Sets a new route: the walker walks to the tile of the grid offset (native destinationX and destinationY), and its
+ * first facing is chosen on the next route tick.
+ * @param {Object} state city state with the map origin
  * @param {Object} walker walker record (destination, direction, progress and roam length are set)
  * @param {number} gridOffset destination grid offset
  * @returns {void}
  */
-function setRoute(walker, gridOffset) {
+function setRoute(state, walker, gridOffset) {
+  const tile = gridOffset - (state.mapOrigin ?? state.gridStart ?? 0);
+  walker.destinationX = tile % GRID_ROW;
+  walker.destinationY = Math.floor(tile / GRID_ROW);
   walker.destinationGridOffset = gridOffset;
   walker.direction = WalkerDirection.top;
   walker.progressOnTile = PROGRESS_PER_TILE;
@@ -154,7 +157,7 @@ function goToHouse(state, walker, houseId) {
   house.immigrantWalkerId = walker.id;
   walker.targetBuildingId = houseId;
   walker.actionState = MigrantAction.walking;
-  setRoute(walker, road);
+  setRoute(state, walker, road);
   return true;
 }
 
@@ -207,7 +210,7 @@ export function updateImmigrant(state, walker) {
       return;
     }
     walker.actionState = MigrantAction.walking;
-    setRoute(walker, road);
+    setRoute(state, walker, road);
     walker.roamLength = 0;
     return;
   }
@@ -289,7 +292,7 @@ export function updateEmigrant(state, walker) {
     if (advanceCrossCountry(state, walker) === 1) {
       const city = state.cities[state.currentCity];
       walker.actionState = MigrantAction.entering;
-      setRoute(walker, gridOffsetOf(num(city.kingdomEntryX), num(city.kingdomEntryY), state.gridStart));
+      setRoute(state, walker, gridOffsetOf(num(city.kingdomEntryX), num(city.kingdomEntryY), state.gridStart));
       walker.progressOnTile = PROGRESS_PER_TILE;
     }
     walker.isGhost = num(walker.crossCountryTerrainTimer) !== 0 ? 1 : 0;
@@ -328,7 +331,7 @@ export function updateHomeless(state, walker) {
     if (houseId === 0) {
       const city = state.cities[state.currentCity];
       walker.actionState = MigrantAction.leaving;
-      setRoute(walker, gridOffsetOf(num(city.kingdomExitX), num(city.kingdomExitY), state.gridStart));
+      setRoute(state, walker, gridOffsetOf(num(city.kingdomExitX), num(city.kingdomExitY), state.gridStart));
       walker.waitTicks = 0;
     } else if (!goToHouse(state, walker, houseId)) {
       walker.state = WalkerState.Dead;

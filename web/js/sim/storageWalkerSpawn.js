@@ -7,14 +7,16 @@
  * (r equal to 0), the fetch leg sends a warehouseman to the nearest source in the second slot or the first free one.
  *
  * The dispatch writes the gathered kind to state.gatherResource as the native one does; nothing in the native C reads
- * that global back, so it only mirrors the write. Not ported: the work camp floodplain walker of the native pass, the
- * problem flag copy to the yard parts, and the granary road check (the road access flag stands in for it).
+ * that global back, so it only mirrors the write. Before the dispatch a storage without houses covered is flagged
+ * (problemFlag 2), a storage yard copies its problem flag to its parts, and the road access is searched (a granary
+ * with the 4x4 ring, MapHasRoadAccessGranary; a yard with its own size, then the 3x3 ring); the labor seeker of the
+ * work camp pass then starts on the road tile found.
  *
  * Original owner: game/building/WalkerGenerationLive.c (StorageDispatch, StorageCart, SlotValid),
  * game/commerce/IndustryDelivery.c (StorageYardDispatch), game/commerce/StorageQueries.c (GranaryResourceToSend),
  * game/population/HouseEconomy.c (GranaryRemoveResource).
  *
- * Read from the city state: buildings (state, buildingType, numWorkers, walkerId, shipwrightBoatId, hasRoadAccess, roadAccessX,
+ * Read from the city state: grids (terrain, buildingIds, roadNetwork), buildings (state, buildingType, numWorkers, walkerId, shipwrightBoatId, x, y, size, housesCovered, roadAccessX,
  * roadAccessY, roadNetworkId, player, storageId, storedAmount, resourceId of an industry, nextPartBuildingId, subtype of a storage bay),
  * walkers, storages (resourceState, getAmount), city.resourceStockpiled, city.workshopSpace, city.granaryFoodTotals
  * and laborConfig.
@@ -31,6 +33,7 @@ import {
 import { buildingOf, storageRecordOf, storageyardResourceAmount, STORAGE_POLICY_GET } from "./storage.js";
 import { workshopInputModel } from "./workshopInput.js";
 import { recruiterCounts, legionCount } from "./warehousemanDeliveries.js";
+import { recruiterRoadAccess } from "./military/recruiterSpawn.js";
 
 /** Labor share in percent below which a storage building sends no warehouseman (native ScaleValueToPercent under 50). */
 const MIN_LABOR_SHARE = 50;
@@ -378,6 +381,14 @@ function fetchLeg(state, building, rank, first, second) {
   return walkerId;
 }
 
+/** Problem flag of a storage without houses covered (native Warning of WalkerGenerationLive). */
+const NO_HOUSES_PROBLEM = 2;
+/** Road ring of the granary road search (native MapHasRoadAccessGranary, a 4x4 ring). */
+const GRANARY_ROAD_RING = 4;
+/** Road ring a storage yard falls back to (native MapHasRoadAccess with size 3). */
+const YARD_ROAD_RING = 3;
+/** Part links a storage yard follows to copy its problem flag (native loop of eight). */
+const YARD_PART_LINKS = 8;
 /** Houses-covered limit under which a storage keeps its labor seeker (native StorageDispatch 100). */
 const FLOODPLAIN_WALKER_LIMIT = 100;
 
@@ -390,12 +401,23 @@ const FLOODPLAIN_WALKER_LIMIT = 100;
  */
 export function spawnStorageWarehouseman(state, building) {
   if (!state.walkers || !state.storages || building.state !== BuildingState.InUse) return 0;
-  if (!building.hasRoadAccess) return 0;
-  if ((building.housesCovered ?? 0) <= FLOODPLAIN_WALKER_LIMIT) {
-    spawnFloodplainWalker(state, building, { x: building.roadAccessX, y: building.roadAccessY });
-  }
   const first = liveSlot(state, building, FIRST_SLOT);
   const second = liveSlot(state, building, SECOND_SLOT);
+  if ((building.housesCovered ?? 0) <= 0) building.problemFlag = NO_HOUSES_PROBLEM;
+  let road;
+  if (isGranary(building)) {
+    road = recruiterRoadAccess(state, building.x, building.y, GRANARY_ROAD_RING);
+  } else {
+    let link = building.id;
+    for (let part = 0; part < YARD_PART_LINKS; part += 1) {
+      link = state.buildings[link]?.nextPartBuildingId ?? 0;
+      if (link) state.buildings[link].problemFlag = building.problemFlag;
+    }
+    road = recruiterRoadAccess(state, building.x, building.y, building.size)
+      ?? recruiterRoadAccess(state, building.x, building.y, YARD_ROAD_RING);
+  }
+  if (!road) return 0;
+  if ((building.housesCovered ?? 0) <= FLOODPLAIN_WALKER_LIMIT) spawnFloodplainWalker(state, building, road);
   if (first && second) return 0;
   const rank = rankYardGathering(state, building.id);
   const sent = isGranary(building)

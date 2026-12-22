@@ -32,6 +32,8 @@ const BAZAAR_GOODS_BASE = 1;
 const BAZAAR_SLOT = Object.freeze([0, 1, 2, 3, 4, 5, 6, 7]);
 /** Slots of the house goods that come from the house model (beer, pottery, linen and jewelry). */
 const SLOT_BEER = 8;
+/** House record fields that alias the goods slots 8 to 11 (beer, pottery, linen, jewelry). */
+const HOUSE_GOOD_FIELDS = Object.freeze(["houseBeer", "housePottery", "houseLinen", "houseJewelry"]);
 const SLOT_POTTERY = 9;
 const SLOT_LINEN = 10;
 
@@ -87,6 +89,8 @@ function blessHouse(state, b) {
     }
     const factor = b.size > 1 ? LARGE_HOUSE_FACTOR : SMALL_HOUSE_FACTOR;
     inventory[slot] = int16(houseGoodRequirement(model, slot) * factor);
+    // The named goods (houseBeer ...) alias inventory slots 8 to 11 of the native record.
+    b[HOUSE_GOOD_FIELDS[slot - FOOD_SLOTS]] = inventory[slot];
   }
   b.houseInventory = inventory;
 }
@@ -98,18 +102,23 @@ function blessHouse(state, b) {
  * @returns {void}
  */
 function blessBazaar(b) {
+  // The native goods pointer (inventory from slot 1) is the bazaar's resourceStock array, which the bazaar code reads.
   const inventory = b.houseInventory ?? [];
+  const stock = b.resourceStock ?? [];
   for (let resource = GRAIN; resource <= FOOD_RESOURCE_LAST; resource += 1) {
     const slot = BAZAAR_SLOT[resource - GRAIN];
     const index = BAZAAR_GOODS_BASE + slot;
-    if (!inventory[index]) continue;
+    const have = stock[slot] ?? inventory[index] ?? 0;
+    if (!have) continue;
     let amount = resource === GRAIN ? BAZAAR_GRAIN_STOCK : BAZAAR_FOOD_STOCK;
-    const doubled = inventory[index] * 2;
+    const doubled = have * 2;
     if (doubled > amount) amount = doubled;
     if (amount >= BAZAAR_CAP) amount = BAZAAR_CAP;
-    inventory[index] = int16(amount);
+    stock[slot] = int16(amount);
+    inventory[index] = stock[slot];
   }
   b.houseInventory = inventory;
+  b.resourceStock = stock;
 }
 
 /**

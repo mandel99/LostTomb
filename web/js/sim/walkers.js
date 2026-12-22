@@ -470,7 +470,6 @@ export function roamTick(walker, grids, countTiles = true, state = null) {
   if (walker.progressOnTile === PROGRESS_MOVE_TILE) {
     moveToNextTile(walker, grids);
     if (countTiles) walker.roamLength += 1;
-    walker.animationFrame = (walker.animationFrame + 1) & 255;
     walker.roamTicksUntilTurn = (walker.roamTicksUntilTurn - 1) & 255;
     if (countTiles && walker.roamLength >= walker.maxRoamLength) walker.state = WalkerState.Dead;
   }
@@ -818,7 +817,6 @@ export function routeTick(walker, grids, kind = RouteKind.citizen, state = null)
   const heading = walker.direction;
   if (walker.progressOnTile === PROGRESS_MOVE_TILE) {
     moveToNextTile(walker, grids);
-    walker.animationFrame = (walker.animationFrame + 1) & 255;
     if (walker.gridOffset === walker.destinationGridOffset) walker.direction = WalkerDirection.arrived;
   }
   advanceMovementPixels(walker, heading);
@@ -968,6 +966,20 @@ export function registerWalkerUpdate(type, update) {
   walkerUpdates.set(type, update);
 }
 
+/** Walk frames of a walker animation (native AnimationFrames 12). */
+const WALK_FRAMES = 12;
+
+/**
+ * Advances the walk frame of a walker by one tick, wrapping at WALK_FRAMES (native per-tick frame step of the walker
+ * actions; the native movement does not touch the frame).
+ * @param {Object} walker walker record (animationFrame is updated)
+ * @returns {void}
+ */
+function advanceWalkFrame(walker) {
+  walker.animationFrame = (walker.animationFrame + 1) & 255;
+  if (walker.animationFrame >= WALK_FRAMES) walker.animationFrame = 0;
+}
+
 export function updateWalkers(state) {
   const grids = state.grids;
   const walkers = state.walkers;
@@ -985,8 +997,11 @@ export function updateWalkers(state) {
     } else if (combatHook && (walker.actionState === COMBAT_FIGHTING || walker.actionState === COMBAT_DYING)) {
       combatHook(state, walker);
     } else if (ROAMING_TYPES.includes(walker.type)) {
+      // Native RoamerWithHomeWalker: the walk frame advances every tick (the movement itself keeps the frame).
+      advanceWalkFrame(walker);
       serviceRoamTick(state, walker);
     } else if (walker.destinationGridOffset !== 0) {
+      advanceWalkFrame(walker);
       const holds = routeArrivalHook ? routeArrivalHook(state, id) : false;
       if (!holds) routeTick(walker, grids);
     }

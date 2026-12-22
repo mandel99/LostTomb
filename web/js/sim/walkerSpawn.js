@@ -193,21 +193,30 @@ export function spawnFloodplainWalker(state, building, road) {
 }
 
 /**
- * One tick of a labor seeker (native WalkerLaborSeekerActionLive): it dies when its home is not in use or no longer
- * lists it in the second walker slot, otherwise it roams like a service walker (long roam).
+ * One tick of a labor seeker (native WalkerLaborSeekerActionLive, RoamerWithHomeWalker): it dies when its home is not
+ * in use or no longer lists it in the second walker slot, otherwise it advances its walk frame every tick and roams
+ * like a service walker (long roam). (The native keeps running the dead walker's roam for that tick; the removal of a
+ * dead walker follows at once either way.)
  * @param {Object} state city state with buildings
  * @param {Object} walker labor seeker record
  * @returns {void}
  */
 function updateLaborSeeker(state, walker) {
+  walker.useCrossCountry = 0;
+  walker.maxRoamLength = LONG_ROAM;
   const home = state.buildings[walker.buildingId];
   if (!home || home.state !== BuildingState.InUse || home.walkerId2 !== walker.id) {
     walker.state = WalkerState.Dead;
     return;
   }
-  walker.maxRoamLength = LONG_ROAM;
+  // Native RoamerWithHomeWalker: the walk frame advances every tick, wrapping at 12.
+  walker.animationFrame = (walker.animationFrame + 1) & 255;
+  if (walker.animationFrame >= LABOR_SEEKER_FRAMES) walker.animationFrame = 0;
   serviceRoamTick(state, walker);
 }
+
+/** Walk frames of the labor seeker (native AnimationFrames 12). */
+const LABOR_SEEKER_FRAMES = 12;
 registerWalkerUpdate(LABOR_SEEKER_TYPE, updateLaborSeeker);
 
 /**

@@ -57,3 +57,31 @@ test("the built grid holds 0 on road tiles and 4 on clear tiles", () => {
   assert.equal(grid[8], 4);
   assert.equal(state.grids.citizenRouting, grid);
 });
+
+test("a non-floodplain flood tile takes its cost from its floodplain edge image", () => {
+  const EDGE_BASE = 1000;
+  const state = fixture({ 20: TREE, 21: TREE, 22: TREE });
+  state.grids.images = new Uint32Array(MAP_SIDE * MAP_SIDE);
+  state.grids.images[20] = EDGE_BASE + 3;
+  state.grids.images[21] = EDGE_BASE + 52;
+  state.grids.images[22] = EDGE_BASE + 49;
+  state.grids.imageBases = { floodplainEdge: EDGE_BASE };
+  state.flood = { lists: [{ tiles: [20, 21, 22].map((gridOffset) => ({ gridOffset, isFloodplain: 0 })) }] };
+  assert.equal(citizenCostAt(state, 20), 4, "an edge image below 48 is open ground");
+  assert.equal(citizenCostAt(state, 21), -5, "a crossing piece (native 251)");
+  assert.equal(citizenCostAt(state, 22), -1, "any other edge image blocks");
+});
+
+test("a building tile without a record is cleared and keeps its citizen cost", () => {
+  const BUILDING = 8;
+  const state = fixture({ 30: BUILDING });
+  state.grids.images = new Uint32Array(MAP_SIDE * MAP_SIDE);
+  state.grids.edges = new Uint8Array(MAP_SIDE * MAP_SIDE);
+  state.grids.footprints = new Uint8Array(MAP_SIDE * MAP_SIDE).fill(255);
+  const grid = buildCitizenRouting(state);
+  assert.equal(grid[30], -1, "the cell keeps the blocked start value");
+  assert.equal(state.grids.terrain[30] & BUILDING, 0);
+  assert.equal(state.grids.edges[30], 64);
+  assert.equal(state.grids.footprints[30], 240);
+  assert.equal(state.buildingsWithoutIdCleared, 1);
+});

@@ -1200,13 +1200,15 @@ export function consumeHouseGoods(state, id, day, houseModels) {
     if (remainder === -2) return jewelry;
     return 0;
   };
-  const consume = (name, amount) => {
+  // The named goods alias the house inventory slots 8 to 11 of the native record; both views are kept equal.
+  const consume = (name, slot, amount) => {
     if (amount <= 0) return;
     const stock = field(b, name);
     b[name] = stock < amount ? 0 : stock - amount;
+    if (b.houseInventory) b.houseInventory[slot] = b[name];
   };
-  consume("houseBeer", use(beer));
-  consume("housePottery", use(pottery));
-  consume("houseLinen", use(linen));
-  consume("houseJewelry", use(jewelry));
+  consume("houseBeer", 8, use(beer));
+  consume("housePottery", 9, use(pottery));
+  consume("houseLinen", 10, use(linen));
+  consume("houseJewelry", 11, use(jewelry));
 }

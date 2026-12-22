@@ -9,6 +9,8 @@ import { addNativeYard } from "./storageFixture.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 import { BuildingType, ResourceId } from "../js/sim/buildMenu.js";
 import { WalkerTypeNumber } from "../js/sim/walkerImages.js";
+import { TERRAIN_ROAD } from "../js/sim/constructionRequirements.js";
+import { MAP_SIDE } from "../js/render/cityGeometry.js";
 
 /** Storage policy values (storage.js): accept, and get (keep goods for pick-up). */
 const ACCEPT = 0;
@@ -17,6 +19,14 @@ const GET = 2;
 const FULL = 400;
 /** Id of the first bay of the yard that has id 2. */
 const FIRST_BAY = 6;
+
+/**
+ * Grids whose every tile is a road, so each storage finds its road access in the first ring slot.
+ * @returns {{terrain: Uint32Array, buildingIds: Uint16Array}} grids
+ */
+function roadEverywhere() {
+  return { terrain: new Uint32Array(MAP_SIDE * MAP_SIDE).fill(TERRAIN_ROAD), buildingIds: new Uint16Array(MAP_SIDE * MAP_SIDE) };
+}
 
 /**
  * Builds a city with a storage yard that wants grain, a yard with grain in a storage room, a granary that wants
@@ -57,7 +67,8 @@ function makeCity({ yardHasGrain = true, granaryHasGrain = true } = {}) {
   buildings[4].granaryResourceStored = new Array(37).fill(0);
   const walkers = [null, ...Array.from({ length: 12 }, () => ({ state: WalkerState.Unused }))];
   const state = {
-    buildings, storages, walkers, city: { resourceStockpiled: [], resourceKnown: new Array(36).fill(1), foodKnown: new Array(36).fill(1) }, grids: {},
+    buildings, storages, walkers, city: { resourceStockpiled: [], resourceKnown: new Array(36).fill(1), foodKnown: new Array(36).fill(1) },
+    grids: roadEverywhere(),
     laborConfig: { laborersOf: () => 10 },
   };
   addNativeYard(state, 2, {
