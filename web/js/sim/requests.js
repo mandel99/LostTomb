@@ -9,8 +9,9 @@
  *
  * Inputs: state.scenarioEvents (decodeScenarioEvents records), state.year, state.month, state.scenario.startYear,
  * state.city (treasury, personalSavings, carriedIncomeCurrentYear, kingdomRating, ignoredRequestPenalty, giftCount,
- * giftSent, resourcesStored). Optional host hooks: state.eventHooks.chain(state, event, target, outcome) and
- * state.eventHooks.isSeaRoute(state, route); state.onEvent("request", {...}) receives the announcements.
+ * giftSent, resourcesStored). Optional host hooks: state.eventHooks.chain(state, event, target, outcome),
+ * state.eventHooks.isSeaRoute(state, route), state.eventHooks.announcementText and state.eventHooks.buildPayload; the
+ * announcements are posted to the city message table (state.cityMessages) like the native postMessage.
  * Troop requests (item 37 with a route) run their state machine and legion state in legionRequests.js.
  */
 import { EventFlag, EventType, isEventDue } from "./events.js";
@@ -18,6 +19,30 @@ import { clampRating } from "./ratings.js";
 import { refreshFinanceTotals } from "./advisorFinance.js";
 import { scaleValueToPercent, PERCENTAGE_SCALE_OK } from "./percentage.js";
 import { processTroopsRequest, dispatchTroopsRequest, troopsRequestStatus } from "./legionRequests.js";
+import { publish } from "./cityMessages.js";
+import { setTutorialFlag } from "./tutorialFlags.js";
+import { ResourceId } from "./buildMenu.js";
+
+/** Request subtypes (RequestSubtype in game/events/EventActions.h) and the subtype count of the phrase blocks. */
+export const RequestSubtype = Object.freeze({
+  generic: 0, troops: 1, festival: 3, construction: 4, famine: 5, cityInTrouble: 6,
+});
+const REQUEST_SUBTYPE_COUNT = 7;
+/** Phrase block of each subtype (RequestPhrase blocks; -1 has no block) and the phrases per block (RequestBlock). */
+const REQUEST_PHRASE_BLOCKS = Object.freeze([0, -1, -1, 1, 2, 3, 4]);
+export const REQUEST_PHRASE_BLOCK = 18;
+/** Message ids of the requests (game/ui/MessageIds.h). */
+export const RequestMessage = Object.freeze({
+  request: 130, festival: 275, construction: 276, famine: 330, complianceDebens: 309, complianceStorageYards: 314,
+});
+/** Phrase bases of the request announcements (EventProcessRequest 37, RequestStart 39, reminder 41, overdue 43). */
+const PHRASE_BASE = Object.freeze({ first: 37, start: 39, reminder: 41, overdue: 43 });
+/** Phrase slots of the sixteen announcement parameters (EventActions.c PNone, PFirst, PSecond, PMonths, PText). */
+export const RequestPhraseSlot = Object.freeze({ none: 0, first: 1, second: 2, months: 6, text: 8 });
+const PHRASE_LIST_LENGTH = 16;
+/** Tutorial flag of the first pottery request, its campaign mission and the event type of a request. */
+const TUTORIAL_POTTERY_REQUEST = 8;
+const POTTERY_TUTORIAL_MISSION = 2;
 
 /** Request states (RequestState in game/events/EventActions.h). */
 export const RequestState = Object.freeze({
@@ -73,20 +98,64 @@ export function canComply(state, event) {
  * @param {Object} event request record
  * @returns {boolean} true when the request starts now
  */
-function startsNow(state, event) {
+export function startsNow(state, event) {
   return (event.flags & (EventFlag.chainOnly | EventFlag.byFavour)) === 0 && isEventDue(state, event, true);
 }
 
 /**
- * Announces a request state change to the UI (state.onEvent("request")).
- * @param {Object} state city state
+ * Message of a request by its subtype (EventActions.c RequestMessage).
  * @param {Object} event request record
- * @param {string} kind announcement kind: start, reminder, overdue, comply
+ * @returns {number} the message id
+ */
+function requestMessage(event) {
+  if (event.subtype === RequestSubtype.festival) return RequestMessage.festival;
+  if (event.subtype === RequestSubtype.construction) return RequestMessage.construction;
+  if (event.subtype === RequestSubtype.famine) return RequestMessage.famine;
+  return RequestMessage.request;
+}
+
+/**
+ * Writes the request phrase of a subtype block into a phrase slot (EventActions.c RequestPhrase): the base, one less
+ * when the sender is a faction, plus the block of the subtype. A subtype without a block leaves the slot.
+ * @param {Object} event request record
+ * @param {number} base phrase base
+ * @param {number[]} phrases sixteen phrase slots
+ * @param {number} slot slot to write
+ * @returns {boolean} true when the phrase was written
+ */
+function requestPhrase(event, base, phrases, slot) {
+  const block = event.subtype < REQUEST_SUBTYPE_COUNT ? (REQUEST_PHRASE_BLOCKS[event.subtype] ?? -1) : -1;
+  if (block < 0) return false;
+  phrases[slot] = ((base - (event.senderFaction !== 0 ? 1 : 0) + REQUEST_PHRASE_BLOCK * block) << 16) >> 16;
+  return true;
+}
+
+/**
+ * Sixteen announcement phrase slots of a request event: the event's text and its payload (the native announcementText
+ * and buildPayload hooks), the other slots zero like the native stack list before its writes.
+ * @param {Object} state city state with optional eventHooks
+ * @param {Object} event request record
+ * @param {number[]} [phrases] slots already written by the caller
+ * @returns {number[]} the phrase slots
+ */
+export function requestPhrases(state, event, phrases = new Array(PHRASE_LIST_LENGTH).fill(0)) {
+  phrases[RequestPhraseSlot.text] = state.eventHooks?.announcementText?.(state, event) ?? 0;
+  state.eventHooks?.buildPayload?.(state, event, phrases);
+  return phrases;
+}
+
+/**
+ * Posts a request message to the city message table (the native postMessage hook of the event actions).
+ * @param {Object} state city state with the optional cityMessages table
+ * @param {number} type message id
+ * @param {number} argument first message parameter (the event id)
+ * @param {number} second second message parameter
+ * @param {number[] | null} phrases phrase slots
+ * @param {boolean} [forcePopup=false] whether the message always pops up
  * @returns {void}
  */
-function announce(state, event, kind) {
-  state.eventPopup = 1;
-  state.onEvent?.("request", { event, kind, amount: event.amountRuntimeValue, item: event.itemRuntimeValue });
+export function postRequestMessage(state, type, argument, second, phrases, forcePopup = false) {
+  if (state.cityMessages) publish(state, type, { argument0: argument, argument1: second, phrases, forcePopup });
 }
 
 /**
@@ -108,26 +177,52 @@ function chain(state, event, target, outcome) {
  * @param {Object} event request record
  * @returns {void}
  */
-function advanceActive(state, event) {
-  const months = --event.monthsLeft;
+function advanceActive(state, event, phrases, type) {
+  const months = event.monthsLeft = ((event.monthsLeft - 1) << 16) >> 16;
   if (event.state === RequestState.normal) {
     if (months === REQUEST_REMINDER_MONTHS) {
-      announce(state, event, "reminder");
+      state.eventPopup = 1;
+      phrases[RequestPhraseSlot.months] = months;
+      requestPhrase(event, PHRASE_BASE.reminder, phrases, RequestPhraseSlot.none);
+      postRequestMessage(state, type, event.id, 0, phrases);
     } else if (months <= 0) {
+      state.eventPopup = 1;
+      requestPhrase(event, PHRASE_BASE.overdue, phrases, RequestPhraseSlot.none);
       event.monthsLeft = REQUEST_OVERDUE_MONTHS;
+      phrases[RequestPhraseSlot.months] = REQUEST_OVERDUE_MONTHS;
       event.state = RequestState.overdue;
+      postRequestMessage(state, RequestMessage.request, event.id, 0, phrases);
       state.city.kingdomRating = clampRating(state.city.kingdomRating - REQUEST_IGNORED_PENALTY);
       state.city.ignoredRequestPenalty = REQUEST_IGNORED_PENALTY;
-      announce(state, event, "overdue");
     }
   } else if (event.state === RequestState.overdue && months <= 0) {
     chain(state, event, event.onRefusal, 1);
     event.state = RequestState.ignored;
     event.isActive = 0;
   }
-  if (event.canComplyShown === 0 && canComply(state, event)) {
-    event.canComplyShown = 1;
-    announce(state, event, "comply");
+  checkCompliance(state, event, phrases);
+}
+
+/**
+ * Posts the compliance notice once the city can meet an active request (EventActions.c CheckCompliance): the debens
+ * notice, or the storage yards notice that also makes the request the current one; a city in trouble forces the popup.
+ * @param {Object} state city state
+ * @param {Object} event request record
+ * @param {number[]} phrases phrase slots of the request
+ * @returns {void}
+ */
+function checkCompliance(state, event, phrases) {
+  if (event.canComplyShown !== 0 || !canComply(state, event)) return;
+  const trouble = event.subtype === RequestSubtype.cityInTrouble;
+  event.canComplyShown = 1;
+  state.eventPopup = 1;
+  phrases[RequestPhraseSlot.months] = event.monthsLeft;
+  phrases[RequestPhraseSlot.none] = phrases[RequestPhraseSlot.second] = phrases[RequestPhraseSlot.first] = -1;
+  if (event.itemRuntimeValue === RequestItem.treasury) {
+    postRequestMessage(state, RequestMessage.complianceDebens, event.id, 0, phrases, trouble);
+  } else {
+    state.currentRequest = event.id;
+    postRequestMessage(state, RequestMessage.complianceStorageYards, event.id, 0, phrases, trouble);
   }
 }
 
@@ -160,15 +255,38 @@ export function processRequest(state, event) {
     return;
   }
   if (event.state === RequestState.finished || event.state === RequestState.ignored) return;
+  const type = requestMessage(event);
+  const phrases = new Array(PHRASE_LIST_LENGTH).fill(0);
+  requestPhrase(event, PHRASE_BASE.first, phrases, RequestPhraseSlot.first);
+  requestPhrases(state, event, phrases);
   if (event.state === RequestState.dispatched || event.state === RequestState.dispatchedLate) {
     finishDispatched(state, event);
   } else if (event.isActive !== 0) {
-    advanceActive(state, event);
+    advanceActive(state, event, phrases, type);
   } else if (startsNow(state, event)) {
-    event.isActive = 1;
-    if (canComply(state, event)) event.canComplyShown = 1;
-    event.monthsLeft = event.monthsInitial;
-    announce(state, event, "start");
+    startRequest(state, event, phrases, type);
+  }
+}
+
+/**
+ * Starts a due request (EventActions.c RequestStart): it becomes active with its initial months and is announced; the
+ * first pottery request of the pottery tutorial mission sets the tutorial flag.
+ * @param {Object} state city state
+ * @param {Object} event request record
+ * @param {number[]} phrases phrase slots of the request
+ * @param {number} type message id
+ * @returns {void}
+ */
+function startRequest(state, event, phrases, type) {
+  event.isActive = 1;
+  if (canComply(state, event)) event.canComplyShown = 1;
+  event.monthsLeft = event.monthsInitial;
+  state.eventPopup = 1;
+  requestPhrase(event, PHRASE_BASE.start, phrases, RequestPhraseSlot.none);
+  postRequestMessage(state, type, event.id, 0, phrases);
+  if (!state.tutorialFlags?.[TUTORIAL_POTTERY_REQUEST] && (state.missionId ?? 0) === POTTERY_TUTORIAL_MISSION
+    && event.type === EventType.request && event.itemRuntimeValue === ResourceId.Pottery && !state.scenarioMode) {
+    setTutorialFlag(state, TUTORIAL_POTTERY_REQUEST);
   }
 }
 

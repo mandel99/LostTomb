@@ -18,15 +18,16 @@
  * (kingdomService on the walker record, set by warshipOrders.js). A legion is aboard a ship when one of its first sixteen
  * members is in the on-ship action (FormationLegionIsOnShip). The strength of a request counts the dispatched legions
  * and the warships on it (a warship counts its hit points divided by 10); the losses sink the transport of a beaten
- * legion and take the hit points of the warships. Not ported: the slot links of the native walker lists
- * (state.soldierHooks.detachSlot is called when supplied), and the message popups of the request (state.onEvent
- * receives "troops" announcements).
+ * legion and take the hit points of the warships. The slot links of the native walker lists are released through
+ * state.soldierHooks.detachSlot, and the announcements are posted to the city message table (requests.js).
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { SOLDIER_TYPES, SoldierAction } from "./military/soldiers.js";
 import { WalkerAction } from "./military/combat.js";
-import { RequestState, RequestItem, troopsRequestDispatched } from "./requests.js";
-import { isEventDue } from "./events.js";
+import {
+  RequestState, RequestItem, RequestSubtype, REQUEST_PHRASE_BLOCK, RequestPhraseSlot, troopsRequestDispatched,
+  requestPhrases, postRequestMessage, startsNow,
+} from "./requests.js";
 import { EmpireRouteKind } from "./empire.js";
 import { TRANSPORT_SHIP_TYPE, WARSHIP_TYPE, WarshipAction, TransportShipAction } from "./warships.js";
 import { waterFarthestOnLine } from "./shipWaterLine.js";
@@ -431,16 +432,75 @@ export function troopsRequestStatus(state, event) {
   return TroopsStatus.ready;
 }
 
+/** Messages of the troop requests (game/ui/MessageIds.h). */
+export const TroopsMessage = Object.freeze({
+  cityUnderSiege: 266, militaryRequest: 272, companyReturns: 287, heroesReturn: 288, request: 130,
+});
+/** Months a troop request is announced before it is due, beyond the margin (RequestMonthsUntilDue + 6). */
+const DUE_NOTICE_MONTHS = 6;
+
 /**
- * Announces a troop request event to the UI (state.onEvent("troops")).
+ * Months until a troop request should be met (native RequestMonthsUntilDue): the months remaining less the margin and
+ * the travel months (12 without a route) plus six, at least 1.
  * @param {Object} state city state
  * @param {Object} event troop request record
- * @param {string} kind announcement kind
+ * @returns {number} the months, at least 1
+ */
+export function troopMonthsUntilDue(state, event) {
+  let travel = troopTravelMonths(state, event);
+  if (travel < 1) travel = DEFAULT_TRAVEL_MONTHS;
+  const months = eventMonthsRemaining(state, event) - (event.monthsMargin ?? 0) - travel + DUE_NOTICE_MONTHS;
+  return months < 1 ? 1 : months;
+}
+
+/**
+ * Announces or reminds a troop request that is not yet answered (EventActions.c TroopsWaiting): a due request starts
+ * with its message; an active one reminds the player when the months ahead of the travel reach the margin or the coin.
+ * @param {Object} state city state
+ * @param {Object} event troop request record
+ * @param {number[]} phrases phrase slots of the request
+ * @param {number} type message id of the request
+ * @param {number} months months remaining
  * @returns {void}
  */
-function announceTroops(state, event, kind) {
+function troopsWaiting(state, event, phrases, type, months) {
+  const block = event.subtype !== RequestSubtype.troops ? REQUEST_PHRASE_BLOCK : 0;
+  const pharaoh = event.senderFaction !== 0;
+  phrases[RequestPhraseSlot.months] = (troopMonthsUntilDue(state, event) << 16) >> 16;
+  if (event.isActive === 0) {
+    if (!startsNow(state, event)) return;
+    event.isActive = 1;
+    event.monthsLeft = event.monthsInitial;
+    state.eventPopup = 1;
+    phrases[RequestPhraseSlot.none] = block + (pharaoh ? 2 : 3);
+    postRequestMessage(state, type, event.id, 0, phrases);
+    return;
+  }
+  let travel = troopTravelMonths(state, event);
+  if (travel <= 0) travel = DEFAULT_TRAVEL_MONTHS;
+  const ahead = months - travel;
+  if (ahead === event.monthsMargin) phrases[RequestPhraseSlot.none] = block + (pharaoh ? 4 : 5);
+  else if (ahead === event.coin) phrases[RequestPhraseSlot.none] = block + (pharaoh ? 6 : 7);
+  else return;
+  postRequestMessage(state, TroopsMessage.request, event.id, 0, phrases);
+}
+
+/**
+ * Counts down a returning troop request and brings the legions home (EventActions.c TroopsReturning): the heroes or
+ * the company return message at the land exit, then the recall.
+ * @param {Object} state city state
+ * @param {Object} event troop request record
+ * @returns {void}
+ */
+function troopsReturning(state, event) {
+  event.monthsLeft = ((event.monthsLeft - 1) << 16) >> 16;
+  if (event.monthsLeft >= 1) return;
+  const type = event.state === RequestState.troopsReturn ? TroopsMessage.heroesReturn : TroopsMessage.companyReturns;
   state.eventPopup = 1;
-  state.onEvent?.("troops", { event, kind });
+  postRequestMessage(state, type, 0, state.city?.landExitGridOffset ?? 0, null);
+  recallLegions(state, event.id);
+  event.state = RequestState.finished;
+  event.isActive = 0;
 }
 
 /**
@@ -505,26 +565,24 @@ export function eventMonthsRemaining(state, event) {
  */
 export function processTroopsRequest(state, event) {
   if (event.state === RequestState.finished) return;
-  if (event.state === RequestState.troopsReturn || event.state === RequestState.troopsReturnTooLate) {
-    if (--event.monthsLeft >= 1) return;
-    announceTroops(state, event, "return");
-    recallLegions(state, event.id);
-    event.state = RequestState.finished;
-    event.isActive = 0;
-    return;
-  }
-  if (event.state === RequestState.normal && event.isActive === 0) {
-    if (!isEventDue(state, event, true)) return;
-    event.isActive = 1;
-    event.monthsLeft = event.monthsInitial;
-    announceTroops(state, event, "start");
-    return;
-  }
-  if (event.isActive === 1 && eventMonthsRemaining(state, event) <= 0) {
+  const cityAsks = event.subtype === RequestSubtype.troops;
+  const phrases = new Array(16).fill(0);
+  phrases[RequestPhraseSlot.first] = event.senderFaction !== 0
+    ? (cityAsks ? 0 : REQUEST_PHRASE_BLOCK) : (cityAsks ? 1 : REQUEST_PHRASE_BLOCK + 1);
+  requestPhrases(state, event, phrases);
+  const type = cityAsks ? TroopsMessage.cityUnderSiege : TroopsMessage.militaryRequest;
+  const months = eventMonthsRemaining(state, event);
+  if (months === 0) {
     troopsMonthsUp(state, event);
     return;
   }
-  if (event.state === RequestState.received && --event.monthsLeft < 1) event.monthsLeft = 1;
+  if (event.state === RequestState.normal) troopsWaiting(state, event, phrases, type, months);
+  else if (event.state === RequestState.received) {
+    event.monthsLeft = ((event.monthsLeft - 1) << 16) >> 16;
+    if (event.monthsLeft < 1) event.monthsLeft = 1;
+  } else if (event.state === RequestState.troopsReturn || event.state === RequestState.troopsReturnTooLate) {
+    troopsReturning(state, event);
+  }
 }
 
 /**

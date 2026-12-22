@@ -7,6 +7,7 @@ import {
   advanceGiftNames, isPendingRequest, REQUEST_REMINDER_MONTHS,
 } from "../js/sim/requests.js";
 import { createEventHooks } from "../js/sim/scenarioHooks.js";
+import { createMessageQueue } from "../js/sim/cityMessages.js";
 
 /**
  * Builds a request event record with default fields.
@@ -18,7 +19,7 @@ function makeRequest(overrides = {}) {
     id: 1, type: EventType.request, month: 3, flags: 0, subtype: 0, parentId: -1,
     itemRuntimeValue: RequestItem.treasury, amountRuntimeValue: 100, yearRuntimeValue: 0, routeRuntimeValue: 0,
     onCompleted: -1, onRefusal: -1, onTooLate: -1, onDefeat: -1, state: RequestState.normal, isActive: 0,
-    monthsInitial: 12, monthsLeft: 0, canComplyShown: 0, monthsMargin: 0, coin: 0,
+    monthsInitial: 12, monthsLeft: 0, canComplyShown: 0, monthsMargin: 0, coin: 0, senderFaction: 0,
     ...overrides,
   };
 }
@@ -41,7 +42,17 @@ function makeState(city = {}, events = [makeRequest()]) {
     },
     onEvent: (name, data) => log.push([name, data.kind]),
     eventHooks: createEventHooks(),
+    cityMessages: createMessageQueue(),
   };
+}
+
+/**
+ * Messages posted to the city message table, oldest first, as [type, first phrase].
+ * @param {Object} state test state
+ * @returns {Array<Array<number>>} the posted messages
+ */
+function posted(state) {
+  return state.cityMessages.records.filter((r) => r.type !== 0).sort((a, b) => a.sequence - b.sequence).map((r) => [r.type, r.phrases[0]]);
 }
 
 test("gift costs follow the savings (PoliticalUpdateGiftCosts)", () => {
@@ -78,19 +89,21 @@ test("a due request starts and is announced once", () => {
   processRequest(state, state.scenarioEvents[0]);
   assert.equal(state.scenarioEvents[0].isActive, 1);
   assert.equal(state.scenarioEvents[0].monthsLeft, 12);
-  assert.deepEqual(state.log, [["request", "start"]]);
+  // RequestStart posts the request message with the start phrase (39 for the generic block).
+  assert.deepEqual(posted(state), [[130, 39]]);
 });
 
 test("a request is reminded six months before it is overdue, then penalises the kingdom", () => {
   const event = makeRequest({ isActive: 1, monthsLeft: REQUEST_REMINDER_MONTHS + 1, canComplyShown: 1 });
   const state = makeState({ treasury: 0 }, [event]);
   processRequest(state, event);
-  assert.deepEqual(state.log.at(-1), ["request", "reminder"]);
+  assert.deepEqual(posted(state), [[130, 41]]);
   event.monthsLeft = 1;
   processRequest(state, event);
   assert.equal(event.state, RequestState.overdue);
   assert.equal(state.city.kingdomRating, 47);
   assert.equal(state.city.ignoredRequestPenalty, 3);
+  assert.deepEqual(posted(state), [[130, 41], [130, 43]]);
 });
 
 test("an overdue request that runs out is refused and linked to its refusal", () => {

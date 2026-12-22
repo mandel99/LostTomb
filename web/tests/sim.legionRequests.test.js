@@ -1,4 +1,5 @@
 // Tests for the legion state of the kingdom troop requests (js/sim/legionRequests.js).
+import { createMessageQueue } from "../js/sim/cityMessages.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
@@ -99,6 +100,7 @@ test("resolveTroopsRequest fails below the required strength and succeeds with a
 
 test("troop requests dispatch, travel, are met and return, then the legions are recalled", () => {
   const state = makeState(4);
+  state.cityMessages = createMessageQueue();
   const event = state.scenarioEvents[0];
   assert.equal(troopTravelMonths(state, event), 2);
   assert.equal(troopsRequestStatus(state, event), TroopsStatus.ready);
@@ -115,10 +117,15 @@ test("troop requests dispatch, travel, are met and return, then the legions are 
   processRequest(state, event);
   assert.equal(event.state, RequestState.troopsReturn);
   assert.equal(event.monthsLeft, 2);
+  // The months run on: the due month is behind, so the return counts down (native months != 0).
+  state.month += 1;
   processRequest(state, event);
+  state.month += 1;
   processRequest(state, event);
   assert.equal(event.state, RequestState.finished);
   assert.equal(state.formations[1].requestEventId, -1);
+  // TroopsReturning posts "Heroes return!" (message 288) when the legions come home.
+  assert.ok(state.cityMessages.records.some((r) => r.type === 288));
 });
 
 test("a troop request without any legion reports no legions and is still received", () => {
