@@ -146,12 +146,25 @@ const TEMPLE_SPEED_SECOND = new Set([
 ]);
 
 /**
- * Runs the production progress of every in-use building for one tick (IndustryProductionUpdate). Floodplain farms
+ * Harvest months of the farm crops, four per crop row and -1 for none (native farmHarvestMonths, the table after the
+ * first four words of farmHarvestBacking in MissionSceneProgram.c).
+ */
+export const FARM_HARVEST_MONTHS = Object.freeze([
+  [1, 7, -1, -1], [11, -1, -1, -1], [4, 0, -1, -1], [3, -1, -1, -1], [5, 10, -1, -1],
+  [3, -1, -1, -1], [-1, -1, -1, -1], [8, -1, -1, -1], [2, 6, -1, -1], [11, -1, -1, -1],
+]);
+
+/**
+ * Runs the production progress of every in-use building for one tick (IndustryProductionUpdate). It first updates the
+ * harvest schedule of the farms (native ProductionPrepareFarms: the month schedule with the day as its alternate mode,
+ * so only day 0 changes it) into state.cropHarvestEnabled. Floodplain farms
  * take their laborers from the assigned walkers; a farm's paused progress comes from its farm growth.
  * @param {Object} state city state with buildings, buildingModels, city and optional highestBuildingId
  * @returns {void}
  */
 export function updateIndustry(state) {
+  state.cropHarvestEnabled ??= new Array(FARM_HARVEST_MONTHS.length).fill(0);
+  updateMonthSchedule(state.cropHarvestEnabled, FARM_HARVEST_MONTHS, state.month ?? 0, state.day ?? 0);
   const hooks = state.industryHooks || {};
   const models = state.buildingModels || [];
   const last = Math.min(state.highestBuildingId ?? state.buildings.length - 1, BUILDING_LIMIT - 1);

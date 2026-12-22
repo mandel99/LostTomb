@@ -14,6 +14,7 @@ import { irrigateCanalsFrom } from "./canalIrrigation.js";
 import { canalImageBases } from "./canalRouting.js";
 import { groupRuntimeId } from "./buildingImages.js";
 import { MAP_SIDE } from "../render/cityGeometry.js";
+import { sweepHasPassed, sweepOfState } from "./mapSweep.js";
 
 /** Terrain bit of a water tile (native TerrainFlagWater). */
 const TERRAIN_WATER = 4;
@@ -227,20 +228,6 @@ function squareIsFlooded(state, origin) {
 }
 
 /**
- * Tests whether a sweep has passed a column (native MapSweepHasPassed): the sweep countdown must be running and
- * the column must be behind the sweep front.
- * @param {Object} state city state with sweepCountdown and sweepStart (0 when absent)
- * @param {number} column map x of the lift
- * @returns {boolean} true when the alternate lift images apply
- */
-function sweepHasPassed(state, column) {
-  const countdown = state.sweepCountdown ?? 0;
-  if (countdown <= 0) return false;
-  const start = state.sweepStart ?? 0;
-  return MAP_SIDE - column < Math.trunc((start - countdown) / 2);
-}
-
-/**
  * Redraws the image of a water lift over its 2x2 footprint (native MapUpdateWaterLiftImage). The image is the full or
  * empty variant of the facing toward the view; a flooded lift takes the flood variant, and a lift with water access
  * the high-access variant. The image is written to the four tiles of the footprint.
@@ -258,7 +245,7 @@ export function updateWaterLiftImage(grids, state, id) {
     variant = lift.farmWaterAccess ? LIFT_VARIANT_HIGH_ACCESS : LIFT_VARIANT_WATER;
   }
   const direction = ((lift.orientation ?? 0) - Math.floor((grids.orientation ?? 0) / 2)) & DIRECTION_MASK;
-  const alternate = sweepHasPassed(state, lift.x);
+  const alternate = sweepHasPassed(sweepOfState(state), lift.x);
   const base = (alternate ? bases.alternate : bases.primary)[direction];
   const image = base + variant;
   for (const delta of SIZE2_OFFSETS) grids.images[lift.gridOffset + delta] = image;

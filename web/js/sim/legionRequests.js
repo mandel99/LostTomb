@@ -11,7 +11,7 @@
  *
  * Inputs: state.formations (decoded legion records, index 0 unused), state.walkers (soldier records), state.city
  * (kingdomExitX, kingdomExitY), state.empire.routes (step, pathLength), state.scenarioEvents, state.eventHooks.isSeaRoute
- * and state.troopRequests[id].requiredStrength (the scenario troop definitions; 1 when absent).
+ * and the amount of the request event as the required strength (state.scenarioEvents[id].amountRuntimeValue).
  *
  * The soldiers' walk to the kingdom exit, their absence and their return are run by soldiers.js (the kingdom actions
  * of SoldierAction). A sea request sends the legions aboard a transport and the player warships on kingdom service
@@ -214,6 +214,18 @@ export function applyRequestLosses(state, percentage, eventId) {
     warshipStrength -= strength;
     walker.requestEventId = -1;
   }
+}
+
+/**
+ * Strength a troop request needs (native ScenarioTroopsRequestDispatched): the amount of the request event (the 16-bit
+ * word at the amount runtime value of the event record), 1 for an id outside the event table.
+ * @param {Object} state city state with scenarioEvents
+ * @param {number} eventId request event id
+ * @returns {number} the required strength
+ */
+function requiredStrengthOf(state, eventId) {
+  const events = state.scenarioEvents ?? [];
+  return eventId >= 0 && eventId < events.length ? (events[eventId].amountRuntimeValue << 16 >> 16) : 1;
 }
 
 /**
@@ -457,7 +469,7 @@ function troopsMonthsUp(state, event) {
     state.eventHooks?.chain?.(state, event, event.onTooLate, 2);
     event.state = RequestState.troopsReturnTooLate;
     left = travel - event.monthsLeft;
-  } else if (resolveTroopsRequest(state, event.id, state.troopRequests?.[event.id]?.requiredStrength ?? 1)) {
+  } else if (resolveTroopsRequest(state, event.id, requiredStrengthOf(state, event.id))) {
     state.eventHooks?.chain?.(state, event, event.onCompleted, 0);
     event.state = RequestState.troopsReturn;
     left = travel;

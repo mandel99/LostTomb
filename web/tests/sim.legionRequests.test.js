@@ -230,3 +230,18 @@ test("a recall sends a warship back to its dock and the transport of a legion at
   assert.equal(walkers[10].actionState, WarshipAction.returning);
   assert.equal(walkers[10].requestEventId, -1);
 });
+
+test("a troop request needs the amount of its event as strength", () => {
+  const state = makeState(4);
+  const event = state.scenarioEvents[0];
+  event.amountRuntimeValue = 500;
+  assert.equal(dispatchRequest(state, 0), true);
+  event.isActive = 1;
+  event.monthsInitial = 2;
+  event.yearRuntimeValue = 10;
+  state.month += 1;
+  processRequest(state, event);
+  state.month += 1;
+  processRequest(state, event);
+  assert.notEqual(event.state, RequestState.troopsReturn);
+});

@@ -55,6 +55,16 @@ export function stopChargingChariots(state, formationId, button) {
 }
 
 /**
+ * Whether the legion commands are locked (native commandLocked, the gamePaused cell of the city keys): a paused game
+ * takes no orders. state.commandLocked, when set, stands in for it.
+ * @param {{commandLocked?: number, gamePaused?: boolean}} state city state
+ * @returns {boolean} true while the game is paused
+ */
+function commandsLocked(state) {
+  return (state.commandLocked ?? (state.gamePaused ? 1 : 0)) !== 0;
+}
+
+/**
  * Runs one order button of a legion (native LegionOrderButtonBorrowed). Does nothing for a legion with a pending request or
  * while commands are locked.
  * @param {{formations: Object[], walkers: Object[], currentWalkerId?: number, commandLocked?: number}} state city state
@@ -64,7 +74,7 @@ export function stopChargingChariots(state, formationId, button) {
  */
 export function legionOrderButton(state, formationId, button) {
   const formation = state.formations[formationId];
-  if (!formation || formation.requestEventId >= 0 || (state.commandLocked ?? 0) !== 0) return null;
+  if (!formation || formation.requestEventId >= 0 || commandsLocked(state)) return null;
   const mode = button;
   if (mode === LegionOrderButton.mopUp && formation.layout !== FormationLayout.MopUp) {
     formation.previousLayout = formation.layout;
@@ -105,7 +115,7 @@ export function legionOrderButton(state, formationId, button) {
  */
 export function legionReturnButton(state, formationId) {
   const formation = state.formations[formationId];
-  if (!formation || formation.requestEventId >= 0 || formation.isAtFort === 1 || (state.commandLocked ?? 0) !== 0) return false;
+  if (!formation || formation.requestEventId >= 0 || formation.isAtFort === 1 || commandsLocked(state)) return false;
   stopChargingChariots(state, formationId, LegionOrderButton.tightLine);
   legionToStandard(state, formationId);
   return true;

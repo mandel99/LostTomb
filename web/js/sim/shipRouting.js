@@ -132,7 +132,7 @@ function onGrid(grids, x, y) {
  * land (252) is passed through, a water tile outside the map or with a land neighbour (255) is blocked, a water tile on
  * the outer ring of the map (254) is deferred, a bridge-direction tile of the tile direction grid is blocked (13) or
  * closed (5 and 2, value 253), and other water tiles are open (0).
- * @param {{terrain: ArrayLike<number>, buildingDamage?: ArrayLike<number>, width?: number, height?: number}|undefined} grids city grids
+ * @param {{terrain: ArrayLike<number>, tileDirection?: ArrayLike<number>, width?: number, height?: number}|undefined} grids city grids
  * @param {number} x tile column
  * @param {number} y tile row
  * @returns {number} the routing class: ROUTE_LAND, ROUTE_BLOCKED, ROUTE_CLOSED, ROUTE_DEFERRED or ROUTE_OPEN
@@ -147,7 +147,7 @@ function routingClass(grids, x, y) {
   const width = grids?.width ?? MAP_SIDE;
   const height = grids?.height ?? MAP_SIDE;
   if (x < 1 || y < 1 || y > height - 2 || x > width - 2) return ROUTE_DEFERRED;
-  const direction = grids.buildingDamage?.[cell] ?? 0;
+  const direction = grids.tileDirection?.[cell] ?? 0;
   if (direction === TILE_DIRECTION_BLOCKED) return ROUTE_BLOCKED;
   if (direction === TILE_DIRECTION_CLOSED_A || direction === TILE_DIRECTION_CLOSED_B) return ROUTE_CLOSED;
   return ROUTE_OPEN;
@@ -156,7 +156,7 @@ function routingClass(grids, x, y) {
 /**
  * Signed water routing value of a grid cell as the native boat terrain check reads it (int8 of the routing tile value):
  * 0 for open water, negative for every other class.
- * @param {{terrain: ArrayLike<number>, buildingDamage?: ArrayLike<number>}} grids city grids
+ * @param {{terrain: ArrayLike<number>, tileDirection?: ArrayLike<number>}} grids city grids
  * @param {number} cell grid index of the cell
  * @returns {number} the int8 routing value
  */

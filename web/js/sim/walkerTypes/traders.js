@@ -91,15 +91,14 @@ function goToFoundYard(walker, yardId, action, tile) {
 }
 
 /**
- * Sends a caravan out of the kingdom by its exit tile (native LeaveCity).
- * @param {Object} state city state with the player kingdom exit (state.kingdomExit {x, y}, optional)
+ * Sends a caravan out of the kingdom by its exit tile (native LeaveCity: the player's kingdomExitX and kingdomExitY).
+ * @param {Object} state city state with city.kingdomExitX and city.kingdomExitY
  * @param {Object} walker walker record
  * @returns {void}
  */
 function leaveCity(state, walker) {
-  const exit = state.kingdomExit ?? { x: walker.x, y: walker.y };
-  walker.destinationX = exit.x;
-  walker.destinationY = exit.y;
+  walker.destinationX = state.city?.kingdomExitX ?? 0;
+  walker.destinationY = state.city?.kingdomExitY ?? 0;
   walker.actionState = TradeCaravanAction.leaving;
   walker.waitTicks = 0;
 }

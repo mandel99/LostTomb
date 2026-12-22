@@ -150,8 +150,8 @@ test("a water route to the start tile itself is empty", () => {
 
 test("a bridge-direction tile of the closed kind blocks the water route like land", () => {
   const grids = makeChannelGrids();
-  grids.buildingDamage = new Uint8Array(MAP_SIDE * MAP_SIDE);
-  for (let y = 4; y <= 6; y += 1) grids.buildingDamage[gridIndex(7, y)] = 5;
+  grids.tileDirection = new Uint8Array(MAP_SIDE * MAP_SIDE);
+  for (let y = 4; y <= 6; y += 1) grids.tileDirection[gridIndex(7, y)] = 5;
   assert.equal(findWaterRoute(grids, 4, CHANNEL_Y, 9, CHANNEL_Y), null);
 });
 

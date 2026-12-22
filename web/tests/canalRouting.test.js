@@ -94,7 +94,12 @@ test("canPlaceCanalOnRoad accepts a paved road whose axis runs along the canal a
   const index = gridIndex(6, 6);
   grids.terrain[index] = ROAD;
   grids.images[index] = PAVED_NORTH_SOUTH;
+  // A paved road lies on buildable ground: a tile height above 4 (native MapTileIsBuildableForEditorAt).
+  grids.desirability = new Int8Array(grids.terrain.length).fill(5);
   assert.equal(canPlaceCanalOnRoad(grids, emptyState(), index), true);
+  grids.desirability.fill(0);
+  assert.equal(canPlaceCanalOnRoad(grids, emptyState(), index), false);
+  grids.desirability.fill(5);
   grids.terrain[gridIndex(6, 5)] = CANAL;
   assert.equal(canPlaceCanalOnRoad(grids, emptyState(), index), false);
 });

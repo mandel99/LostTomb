@@ -281,7 +281,7 @@ export function findFreeRecord(records) {
  * The popup decision of a message (CityMessageShouldPopup). The warning replaces the popup when the
  * option that silences the message is set; `dispatchCompliance` asks the caller to send the goods of a
  * request that became possible.
- * @param {number} options message option bits (state.messageOptions)
+ * @param {number} options message option bits (the messageFilter setting, state.hostSettings.messageFilter)
  * @param {number} message message id
  * @param {number[] | null} parameters phrase values of the message, or null
  * @returns {{popup: boolean, warning: number | null, dispatchCompliance: boolean}} decision
@@ -379,7 +379,7 @@ function shouldPopupOther(options, message, parameters, shown) {
 export function publish(state, messageType, params = {}) {
   const queue = state.cityMessages;
   const parameters = params.phrases ?? null;
-  const decision = shouldPopup(params.options ?? state.messageOptions ?? 0, messageType, parameters);
+  const decision = shouldPopup(params.options ?? state.messageOptions ?? state.hostSettings?.messageFilter ?? 0, messageType, parameters);
   queue.popup = params.forcePopup ? true : decision.popup;
   const cityWindow = params.cityWindow !== false;
   if (decision.warning !== null) (state.warnings ??= []).push(decision.warning);

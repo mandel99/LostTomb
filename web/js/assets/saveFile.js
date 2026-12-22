@@ -537,6 +537,8 @@ export function scenarioInfo(parsed) {
     climate: u8(META.climate),
     // 1 marks an open-play map; maps from the editor store 255 when it is off (ScenarioSettingsWindow).
     openPlay: u8(META.openPlay) === 1,
+    // The raw byte, which the soldier image passes test for nonzero (native alternateImages and openPlay cells).
+    openPlayByte: u8(META.openPlay),
     mapWidth: i32(META.mapWidth),
     mapHeight: i32(META.mapHeight),
     // Grid offset of the map's first tile; map coordinates are relative to it.

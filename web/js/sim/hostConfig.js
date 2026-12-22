@@ -31,7 +31,7 @@ import { createEventHooks, createEventTrade, createVictoryHooks } from "./scenar
 import { readEmpire } from "./empire.js";
 import { createGodEffects } from "./godEffects.js";
 import { updateHouseHealth, spreadPlague, spreadMalaria, decreasePlagueDistance, postDiseaseMessages } from "./disease.js";
-import { cityStartPlague } from "./godCurses.js";
+import { cityStartPlague, housePlagueClear } from "./godCurses.js";
 import { ringTerrainSearch } from "./animalSearch.js";
 import { publish } from "./cityMessages.js";
 import { mapGridGeometry } from "./mapGeometry.js";
@@ -733,6 +733,9 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   };
   // The scenario flag that the kingdom supplies the grain (native kingdomSuppliesGrain); the bazaars then skip granaries.
   state.kingdomSuppliesGrain = info.kingdomSuppliesGrain ?? 0;
+  // The open-play byte of the scenario: nonzero selects the alternate soldier images (native alternateImages, openPlay).
+  state.openPlay = (info.openPlayByte ?? 0) !== 0;
+  state.alternateImages = state.openPlay;
   // The ferry queue test and the slot release that the walker actions call (native HunterFerry and WalkerDetachSlotLink).
   for (const name of ["walkerHooks", "laborerHooks", "cargoHooks"]) {
     state[name] ??= {};
@@ -748,6 +751,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   });
   state.healthConfig = healthConfigOf();
   state.diseaseHooks = {
+    // Native DiseaseInfect: a house the plague or malaria reaches is emptied and marked sick (HousePlagueClear).
+    infectHouse: (st, id) => housePlagueClear(st, id),
     nearestTerrain: (st, x, y, flag, radius) => ringTerrainSearch(st, x, y, flag, radius),
     publishMessage: (st, message, type, grid) => publish(st, message, { argument0: type, argument1: grid }),
   };

@@ -394,7 +394,7 @@ function stepHouseCulture(state) { calculateHouseCulture(state, state.venueCover
 function stepDesirability(state) { updateDesirabilityGrid(state); }
 /** Desirability of every building from the grid and the elevation (TickStepBuildingDesirability, phase 38). */
 function stepBuildingDesirability(state) {
-  updateBuildingDesirability(state, { desirability: state.desirabilityGrid ?? [], elevation: state.elevationGrid ?? [] });
+  updateBuildingDesirability(state, { desirability: state.desirabilityGrid ?? [], elevation: state.grids?.elevation ?? [] });
 }
 /** House evolution (TickStepHouseEvolve, phase 39; houseEvolve.js). */
 function stepHouseEvolve(state) { if (state.grids) evolveHouses(state, state.evolveContext ?? {}); }

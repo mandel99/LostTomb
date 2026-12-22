@@ -89,3 +89,17 @@ test("an industry curse blocks the progress and counts down", () => {
   assert.equal(state.buildings[1].farmProgress, 10);
   assert.equal(state.buildings[1].industryCurseDays, 1);
 });
+
+test("the farm harvest schedule switches a crop on in its month on day 0 only", async () => {
+  const { updateIndustry } = await import("../js/sim/industry.js");
+  const state = { buildings: [null], month: 1, day: 3 };
+  updateIndustry(state);
+  assert.equal(state.cropHarvestEnabled[0], 0);
+  state.day = 0;
+  updateIndustry(state);
+  assert.equal(state.cropHarvestEnabled[0], 1);
+  state.month = 2;
+  updateIndustry(state);
+  assert.equal(state.cropHarvestEnabled[0], 0);
+  assert.equal(state.cropHarvestEnabled[8], 1);
+});

@@ -501,6 +501,12 @@ export class CityRenderer {
     // Per-tile meadow value and fertility the meadow surface pass reads (rotation redraw).
     this.meadow = readGrid(s.meadow, BYTES_PER_U8, false);
     this.fertility = readGrid(s.fertility, BYTES_PER_U8, false);
+    // Packed service visit counts per tile, ten 3-bit channels, that thin out crowded crossings (native serviceVisits chunk).
+    this.serviceVisits = readGrid(s.serviceVisits, BYTES_PER_U32, false);
+    // Signed damage value of the wall tiles that architects lower (native heat chunk, the wallValues grid).
+    this.heat = readGrid(s.heat, BYTES_PER_U16, true);
+    // Terrain elevation level per tile, which raises the desirability of the buildings on it (native elevation chunk).
+    this.elevation = s.elevation ? readGrid(s.elevation, BYTES_PER_U8, false) : new Uint8Array(CELL_COUNT);
     // Signed desirability per tile that the desirability overlay shades (native desirability chunk).
     this.desirability = new Int8Array(readGrid(s.desirability, BYTES_PER_U8, false).buffer);
     // Per-tile variation tag the tree pass reads (255 when the tile has no tag).

@@ -329,8 +329,13 @@ export const cityScreen = {
     };
     /** Writes the live game into a saved-game file of the game folder (save dialog callback, month-end autosave). */
     const save = async (path) => gameFolder.writeBytes(path, serializeLiveSaveGame({ parsed, state, grids: this.map, cameraCell }));
-    // Month-end autosave of the day tick (native "last.sav" of the game folder; the monthly autosave setting is read live).
-    state.hostSettings = { get monthlyAutosave() { return context.settings?.monthlyAutosave; } };
+    // Month-end autosave of the day tick (native "last.sav" of the game folder).
+    // The host settings the simulation reads live: the autosave, the warnings and the message filter (native settings cells).
+    state.hostSettings = {
+      get monthlyAutosave() { return context.settings?.monthlyAutosave; },
+      get warnings() { return context.settings?.warnings; },
+      get messageFilter() { return context.settings?.messageFilter; },
+    };
     state.autosave = (file) => void save(file).catch((error) => console.error("Autosave failed", error));
 
     /** Runs a menu row or sidebar button of the original city window. */
@@ -639,6 +644,9 @@ export const cityScreen = {
     state.grids = this.map;
     // Grid index of map tile (0, 0): the water routes convert map positions with it (shipRouting.js cellOf).
     Object.defineProperty(this.map, "mapOrigin", { get: () => state.mapOrigin ?? 0, configurable: true });
+    // Map size in tiles: the water routing defers the outer ring of the map (native SavedGameGeometry width and height).
+    Object.defineProperty(this.map, "width", { get: () => info.mapWidth, configurable: true });
+    Object.defineProperty(this.map, "height", { get: () => info.mapHeight, configurable: true });
     // The god statuses of the save pick the god picture of a new gatehouse (native GatehouseUpdateMap).
     state.godStatus ??= info.godStatus ?? null;
     // A campaign mission takes over the monuments of the last one (MissionRecordsApply).

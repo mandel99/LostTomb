@@ -376,6 +376,16 @@ function updateFireRisk(state, b, model, factor) {
 }
 
 /**
+ * Host time of the message spacing (native gameTick of the fire context: the input clock mouse.currentTime in
+ * milliseconds); without a host clock the state's gameTick stands in (tests and headless runs).
+ * @param {Object} state city state with the optional hostClock
+ * @returns {number} the time in milliseconds as a signed 32-bit value
+ */
+function gameTime(state) {
+  return state.hostClock ? state.hostClock.milliseconds() | 0 : state.gameTick ?? 0;
+}
+
+/**
  * Starts a fire: the building becomes a ruin, the message and tutorial are handled, and the building burns.
  * A venue or temple complex burns as a whole; other buildings also lose their linked parts.
  * @param {Object} state city state
@@ -384,7 +394,7 @@ function updateFireRisk(state, b, model, factor) {
  * @returns {void}
  */
 function igniteBuilding(state, id, b) {
-  const tick = state.gameTick ?? 0;
+  const tick = gameTime(state);
   b.ruinTimer = 1;
   const disaster = state.disaster;
   let last = spaceMessage(disaster, "lastFire", tick);
@@ -416,7 +426,7 @@ function igniteBuilding(state, id, b) {
  * @returns {void}
  */
 function collapseBuilding(state, id, b) {
-  const tick = state.gameTick ?? 0;
+  const tick = gameTime(state);
   const hooks = state.fireHooks || {};
   spaceMessage(state.disaster, "lastCollapse", tick);
   if (tutorialUnset(state, TUTORIAL_COLLAPSE)) {

@@ -195,7 +195,7 @@ export function canPlaceRoadOnCanalObject(grids, index, objects = new Set(), dis
  * Tells whether a canal may cross a road tile (native MapCanPlaceCanalOnRoad): a roadblock always allows it; otherwise
  * the road image must run along the canal axis (the floodplain road group on floodplain, the paved group on buildable
  * ground, the dirt group elsewhere) and no canal may border the road on that axis.
- * @param {Object} grids grid object with terrain, images, buildingIds, imageBases, orientation and the optional buildableAt(index)
+ * @param {Object} grids grid object with terrain, images, buildingIds, imageBases, orientation and the desirability (height) grid
  * @param {Object | null} state city state with the building records
  * @param {number} index grid index of the road tile
  * @returns {boolean} true when a canal may be laid over the road
@@ -210,7 +210,7 @@ export function canPlaceCanalOnRoad(grids, state, index) {
   }
   let base;
   if ((flags & TERRAIN_FLOODPLAIN) !== 0) base = bases.floodplainRoad;
-  else base = grids.buildableAt?.(index) === false ? bases.dirtRoad : bases.pavedRoad;
+  else base = isBuildableTile(null, grids, index) ? bases.pavedRoad : bases.dirtRoad;
   if (!Number.isFinite(base)) return false;
   let offset = grids.images[index] - base;
   let side;
