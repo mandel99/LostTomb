@@ -5,13 +5,14 @@
  *
  * A record in the undo state (a house the city displaced, or one the undo tool took back) is removed like a player-deleted
  * one (native RemoveBuilding), and the citizen and noncitizen routing is refreshed around each removed building.
- * Not ported yet: the monument tile removal of the library, Abu Simbel, Caesareum, lighthouse and royal tombs, the flood and canal
- * refreshes and the undo tool's finish-build callback.
+ * Not ported yet: the monument tile removal of the library, Abu Simbel, Caesareum, lighthouse and royal tombs, the water
+ * revalidation after a pyramid part and the undo tool's finish-build callback.
  */
 import { BuildingState } from "./cityState.js";
 import { MAP_SIDE, gridTileOfMap, mapTileGridIndex } from "../render/cityGeometry.js";
 import { groundImage } from "./groundImages.js";
-import { refreshCitizenRouting } from "./routingGrids.js";
+import { buildCitizenRouting, buildNoncitizenRouting } from "./routingGrids.js";
+import { refreshIrrigationDitches } from "./irrigationDitchImages.js";
 import { releaseBuildingLinks } from "./buildingLinks.js";
 import { BuildingType } from "./buildMenu.js";
 import { GATE_PARTS } from "./gatehousePlacement.js";
@@ -34,6 +35,11 @@ const EDGE_KEPT_BITS = 192;
 const DRAW_TILE_FLAG = 64;
 /** Farm types whose clear covers 3x3 (native BuildingTypeIsFarm). */
 const FARM_TYPES = new Set([100, 101, 102, 103, 104, 105, 196, 224]);
+/** Towers and wall gatehouses whose removal refreshes the ditch images (native MudTower to BrickGatehouseUp). */
+const WALL_PIECE_TYPES = new Set([
+  BuildingType.MudTower, BuildingType.BrickTower, BuildingType.Tower, BuildingType.MudGatehouse,
+  BuildingType.BrickGatehouse, BuildingType.MudGatehouseUp, BuildingType.BrickGatehouseUp,
+]);
 /** Venue types (native FestivalSquare, Bandstand, Booth, Pavilion). */
 const VENUE_TYPES = new Set([BuildingType.FestivalSquare, BuildingType.Bandstand, BuildingType.Booth, BuildingType.Pavilion]);
 
@@ -172,15 +178,19 @@ export function stepLifecycle(state, context = null) {
   const grids = state.grids;
   const ground = context?.groundImage ?? ((g, x, y) => groundImage(g, x, y, context));
   let freed = 0;
+  let canals = false;
+  let routing = false;
   for (let id = 1; id < state.buildings.length; id++) {
     const record = state.buildings[id];
     if (!record) continue;
     if (record.state === BuildingState.Created) record.state = BuildingState.InUse;
     if (record.state === BuildingState.InUse && record.houseSize !== 0) continue;
     if (record.state === BuildingState.DeletedByPlayer || record.state === BuildingState.Undo) {
+      const type = record.buildingType;
+      if (WALL_PIECE_TYPES.has(type) || type === BuildingType.Gatehouse || type === BuildingType.GatehouseUp) canals = true;
+      // Native RemoveBuilding: a venue part other than the first one leaves the routing alone.
+      if (!VENUE_TYPES.has(type) || followLink(state.buildings, id) === id) routing = true;
       removeBuildingTiles(state, id, ground);
-      const size = Math.max(1, record.size ?? 1);
-      refreshCitizenRouting(state, record.x - 1, record.y - 1, record.x + size, record.y + size);
       freeRecord(state, id);
       freed++;
     } else if (record.state === BuildingState.Rubble) {
@@ -194,6 +204,13 @@ export function stepLifecycle(state, context = null) {
       freeRecord(state, id);
       freed++;
     }
+  }
+  // Native BuildingUpdateLifecycle tail: the ditch images after a wall piece and the full routing after a removal. The
+  // water revalidation after a pyramid part (MapRevalidateWaterImages) is not ported.
+  if (canals && grids.terrain) refreshIrrigationDitches(grids, context);
+  if (routing && grids.citizenRouting) {
+    buildCitizenRouting(state);
+    buildNoncitizenRouting(state);
   }
   return freed;
 }
