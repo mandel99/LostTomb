@@ -7,6 +7,8 @@ import {
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { roadImage } from "../js/sim/buildingImages.js";
 import { BuildingState } from "../js/sim/cityState.js";
+import { stepLifecycle } from "../js/sim/lifecycle.js";
+import { createRandomGenerator } from "../js/sim/random.js";
 import { drawGhost, GHOST_VALID_COLOUR, GHOST_INVALID_COLOUR } from "../js/render/constructionGhost.js";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
 
@@ -201,6 +203,10 @@ test("clearLand demolishes a whole building, marks its record and charges one un
   const cost = clearLand(grids, state, first.x, first.y, first.x, first.y, MODELS);
   assert.equal(cost, 3);
   assert.equal(state.buildings[placed.id].state, BuildingState.DeletedByPlayer);
+  // The tiles stay until the lifecycle tick frees the record (native ConstructionDemolish only marks it).
+  assert.equal(grids.buildingIds[gridIndex(first.x, first.y)], placed.id);
+  state.grids = grids;
+  stepLifecycle(state, { groundImage: () => 0 });
   for (const tile of tiles) {
     assert.equal(grids.buildingIds[gridIndex(tile.x, tile.y)], 0);
     assert.equal(grids.terrain[gridIndex(tile.x, tile.y)] & 8, 0);
@@ -218,8 +224,26 @@ test("clearLandArea demolishes a placed house and restores the ground image of t
     groundImage: () => GROUND_IMAGE,
   });
   assert.equal(cost, MODELS[BuildingType.ClearLand].cost);
-  assert.equal(grids.buildingIds[gridIndex(30, 30)], 0);
   assert.equal(state.buildings[placed.id].state, BuildingState.DeletedByPlayer);
+  state.grids = grids;
+  stepLifecycle(state, { groundImage: () => GROUND_IMAGE });
+  assert.equal(grids.buildingIds[gridIndex(30, 30)], 0);
   assert.equal(grids.images[gridIndex(30, 30)], GROUND_IMAGE);
+});
+
+test("clearLandArea sends the people of a demolished house away as a displaced group", () => {
+  const grids = emptyGrids();
+  const state = emptyState(1000);
+  state.walkers = Array.from({ length: 8 }, (_, id) => ({ id, state: 0 }));
+  state.cities = [{ peopleAtAge: new Array(100).fill(1), displacedPopulation: 0 }];
+  state.rng = createRandomGenerator(1, 2);
+  const placed = placeBuilding(grids, state, BuildingType.HouseCrudeHut, 30, 30, MODELS);
+  const house = state.buildings[placed.id];
+  house.houseSize = 1;
+  house.housePopulation = 5;
+  clearLandArea(grids, state, 30, 30, 30, 30, { models: MODELS });
+  assert.equal(house.housePopulation, 0);
+  const homeless = state.walkers.filter((walker) => walker && walker.displacedPeople === 5);
+  assert.equal(homeless.length, 1);
 });
 

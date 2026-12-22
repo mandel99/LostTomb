@@ -12,7 +12,8 @@
 import { BuildingState } from "./cityState.js";
 import { allocateBuildingRecord } from "./buildingAllocator.js";
 import { captureUndoBuilding, finishConstruction } from "./undoArming.js";
-import { refreshCitizenRoutingOfGrid } from "./routingGrids.js";
+import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting, refreshCitizenRoutingOfGrid } from "./routingGrids.js";
+import { buildFloodDepth } from "./floodDepth.js";
 import { refreshMarshImages, refreshWaterShoreImages } from "./surfaceImages.js";
 import { BuildingType } from "./buildMenu.js";
 import { inactiveFloodTiles } from "./farmTypes.js";
@@ -38,6 +39,7 @@ import { sweepOfState } from "./mapSweep.js";
 import { postCityWarning } from "./cityWarnings.js";
 import { constructionWarnings } from "./constructionWarnings.js";
 import { enemyNearBuildingSite } from "./enemyNearSite.js";
+import { spawnDisplacedWalker } from "./migration.js";
 import { PERCENTAGE_SCALE_OK } from "./percentage.js";
 import { buildVenue, isVenueType, venueEntryGuardSize, postVenueSchoolWarnings } from "./venues.js";
 import { refreshChannelRegion, refreshWallRegion } from "./imageRefresh.js";
@@ -903,6 +905,10 @@ const MONUMENT_TYPES = new Set([
   BuildingType.Sphinx,
 ]);
 
+/** Gatherer types whose walker count a demolition clears (native WoodCutter, ReedGatherer, HuntingLodge). */
+const GATHERER_TYPES = new Set([BuildingType.WoodCutter, BuildingType.ReedGatherer, BuildingType.HuntingLodge]);
+/** Sound effect asked for by a demolition (native SoundEffectRequestPlay 2). */
+const DEMOLITION_SOUND = 2;
 /** Native bound on the part chain walk (MarkChain runs at most 525 links). */
 const MAX_PART_CHAIN = 525;
 
@@ -913,7 +919,7 @@ const MAX_PART_CHAIN = 525;
  * monuments and protected buildings are left alone. Each cleared tile or demolished building counts once, and
  * the cost is that count times the ClearLand model cost, charged to the treasury.
  * Cleared tiles take the ground image from context.groundImage(grids, x, y) when given, else 0; the road images
- * around the rectangle are recomputed. Not ported: canal bank bytes, population displacement,
+ * around the rectangle are recomputed. Not ported: the bridge removal and the confirmations,
  * storage, ship and ferry queues, pyramid and monument side effects, and the terrain-derived refresh passes.
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
  * @param {Object} state city state from createCityState (buildings, city, onEvent)
@@ -939,11 +945,20 @@ export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
       const masked = (flags & ~TERRAIN_NOT_CLEAR_BITS) >>> 0;
       if ((masked & (TERRAIN_ROCK | TERRAIN_ELEVATION | TERRAIN_MARSHLAND | TERRAIN_DUNE)) !== 0) continue;
       if ((masked & (TERRAIN_BUILDING | TERRAIN_MONUMENT_FLOOR)) !== 0) {
-        if (demolishBuildingAt(grids, state, grids.buildingIds[index], groundImage)) count++;
+        if (demolishBuildingAt(state, grids.buildingIds[index])) count++;
         continue;
       }
       if (masked === 0 || (masked & TERRAIN_WATER) !== 0) continue;
       grids.terrain[index] = (flags & TERRAIN_KEPT_ON_CLEAR) >>> 0;
+      if ((masked & TERRAIN_CANAL) !== 0 && grids.canalWater) {
+        // Native canal branch: the water byte is cleared and the neighbours that ran into this tile turn back.
+        const water = grids.canalWater;
+        water[index] = 0;
+        if (water[index - MAP_SIDE] === 5) water[index - MAP_SIDE] = 1;
+        if (water[index + 1] === 6) water[index + 1] = 2;
+        if (water[index + MAP_SIDE] === 5) water[index + MAP_SIDE] = 3;
+        if (water[index - 1] === 6) water[index - 1] = 4;
+      }
       if ((masked & TERRAIN_CANAL) === 0) {
         grids.footprints[index] &= FOOTPRINT_KEPT_ON_CLEAR;
         grids.edges[index] |= DRAW_TILE_FLAG;
@@ -965,7 +980,12 @@ export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
   refreshRoadRegion(grids, surface, left - 1, top - 1, right + 1, bottom + 1, state);
   refreshWallRegion(state, topLeft.x, topLeft.y, Math.max(bottomRight.x - topLeft.x + 1, bottomRight.y - topLeft.y + 1) + 2, grids);
   refreshWaterShoreImages(grids, surface, orientation, state.flood?.lists, rect, sweep);
-  refreshCitizenRoutingOfGrid(state, left - 1, top - 1, right + 1, bottom + 1);
+  // Native ConstructionDemolish tail: the water, citizen, noncitizen and wall routing are built again over the map.
+  if (grids.floodDepth) buildFloodDepth(state);
+  if (grids.citizenRouting) buildCitizenRouting(state);
+  else refreshCitizenRoutingOfGrid(state, left - 1, top - 1, right + 1, bottom + 1);
+  if (grids.noncitizenRouting) buildNoncitizenRouting(state);
+  if (grids.wallRouting) buildWallRouting(state);
   const unit = context?.models?.[BuildingType.ClearLand]?.cost ?? 0;
   const cost = count * unit;
   state.city.treasury -= cost;
@@ -1011,40 +1031,35 @@ function markPartChain(state, id, link) {
 }
 
 /**
- * Demolishes the building of one grid id for clear land: empties its whole footprint, marks its part chain and its
- * record deleted by the player. Protected and monument types, records already deleted and ids without a record are
- * skipped.
- * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
- * @param {Object} state city state with the buildings records
+ * Demolishes the building of one grid id for clear land (the building branch of native ConstructionDemolish): its storage
+ * record and its shipyard repair slot are released, the people of a house leave as a displaced group, a gatherer's walker
+ * count is cleared, the record and its part chain are marked deleted by the player and the demolition sound is asked
+ * for. The tiles stay until the lifecycle tick frees the record (stepLifecycle). Protected types, monuments, forts and
+ * temple complexes (whose confirmations the web does not ask) and records already deleted are skipped.
+ * @param {Object} state city state with the buildings, storages, repairQueue, cities, currentCity and soundEffect (optional)
  * @param {number} id building record index from the buildingIds grid (0 for none)
- * @param {((grids: Object, x: number, y: number) => number) | null} groundImage ground image restore, or null for 0
  * @returns {boolean} true when the building was demolished now
  */
-function demolishBuildingAt(grids, state, id, groundImage) {
+function demolishBuildingAt(state, id) {
   if (!id) return false;
   const record = state.buildings[id];
   if (!record || record.state === BuildingState.DeletedByPlayer) return false;
   if (PROTECTED_DEMOLITION_TYPES.has(record.buildingType) || MONUMENT_TYPES.has(record.buildingType)) return false;
-  const size = Math.max(1, record.size ?? 1);
-  for (let row = 0; row < size; row++) {
-    for (let col = 0; col < size; col++) {
-      const tx = record.x + col;
-      const ty = record.y + row;
-      if (tx < 0 || ty < 0 || tx >= MAP_SIDE || ty >= MAP_SIDE) continue;
-      const index = gridIndex(tx, ty);
-      if (grids.buildingIds[index] !== id) continue;
-      grids.buildingIds[index] = 0;
-      grids.terrain[index] = (grids.terrain[index] & ~TERRAIN_BUILDING) >>> 0;
-      grids.footprints[index] &= FOOTPRINT_KEPT_ON_DEMOLISH;
-      grids.edges[index] = 0;
-      grids.images[index] = groundImage ? groundImage(grids, tx, ty) : 0;
-    }
+  const storage = record.storageId ?? 0;
+  if (storage && state.storages?.[storage]) state.storages[storage].inUse = 0;
+  const repair = record.repairQueueId ?? 0;
+  if (repair && state.repairQueue?.[repair - 1]) state.repairQueue[repair - 1].active = 0;
+  if (record.buildingType === BuildingType.FerryLanding) unlinkFerryLanding(state, id);
+  if ((record.houseSize ?? 0) !== 0 && (record.housePopulation ?? 0) !== 0) {
+    spawnDisplacedWalker(state, state.currentCity ?? 0, record.x, record.y, record.housePopulation);
+    record.housePopulation = 0;
   }
+  if (GATHERER_TYPES.has(record.buildingType)) record.assignedWalkerCount = 0;
   captureUndoBuilding(state, id);
   record.state = BuildingState.DeletedByPlayer;
+  state.soundEffect?.(state, DEMOLITION_SOUND);
   record.demolitionMarked = true;
   markPartChain(state, id, "prevPartBuildingId");
   markPartChain(state, id, "nextPartBuildingId");
-  if (record.buildingType === BuildingType.FerryLanding) unlinkFerryLanding(state, id);
   return true;
 }
