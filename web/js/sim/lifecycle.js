@@ -5,8 +5,7 @@
  *
  * A record in the undo state (a house the city displaced, or one the undo tool took back) is removed like a player-deleted
  * one (native RemoveBuilding), and the citizen and noncitizen routing is refreshed around each removed building.
- * Not ported yet: the water
- * revalidation after a pyramid part and the undo tool's finish-build callback.
+ * A removed pyramid part runs the water revalidation (waterRevalidation.js).
  */
 import { BuildingState } from "./cityState.js";
 import { MAP_SIDE, mapTileGridIndex } from "../render/cityGeometry.js";
@@ -18,6 +17,7 @@ import { BuildingType } from "./buildMenu.js";
 import { GATE_PARTS } from "./gatehousePlacement.js";
 import { undoVenueRemove } from "./venues.js";
 import { finishConstruction } from "./undoArming.js";
+import { revalidateWaterImages } from "./waterRevalidation.js";
 import { followLink } from "./fire.js";
 import { LIBRARY_PARTS, LIGHTHOUSE_PARTS, SUN_TEMPLE_PARTS } from "./monumentPlacement.js";
 import { ROYAL_TOMB_SPECIAL_PART, monumentPartTable, royalTombPartTable } from "./projectionRecords.js";
@@ -331,6 +331,7 @@ export function stepLifecycle(state, context = null) {
   let freed = 0;
   let canals = false;
   let routing = false;
+  let floods = false;
   for (let id = 1; id < state.buildings.length; id++) {
     const record = state.buildings[id];
     if (!record) continue;
@@ -339,6 +340,7 @@ export function stepLifecycle(state, context = null) {
     if (record.state === BuildingState.DeletedByPlayer || record.state === BuildingState.Undo) {
       const type = record.buildingType;
       if (WALL_PIECE_TYPES.has(type) || type === BuildingType.Gatehouse || type === BuildingType.GatehouseUp) canals = true;
+      if (type === BuildingType.Pyramid) floods = true;
       // Native RemoveBuilding: a venue part other than the first one leaves the routing alone.
       if (!VENUE_TYPES.has(type) || followLink(state.buildings, id) === id) routing = true;
       removeBuildingTiles(state, id, ground);
@@ -360,8 +362,9 @@ export function stepLifecycle(state, context = null) {
       freed++;
     }
   }
-  // Native BuildingUpdateLifecycle tail: the ditch images after a wall piece and the full routing after a removal. The
-  // water revalidation after a pyramid part (MapRevalidateWaterImages) is not ported.
+  // Native BuildingUpdateLifecycle tail: the water revalidation after a pyramid part, the ditch images after a wall piece
+  // and the full routing after a removal.
+  if (floods) revalidateWaterImages(state);
   if (canals && grids.terrain) refreshIrrigationDitches(grids, context);
   if (routing && grids.citizenRouting) {
     buildCitizenRouting(state);
