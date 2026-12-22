@@ -15,8 +15,9 @@
  * The constable looks for enemies and dangerous animals near it while the city has a law breach or an enemy army
  * (ConstableTryEngageEnemy) and chases the one it finds until the target is lost.
  *
- * Not ported yet: the fighting sound of the constable (playSound 10, 2) and the text selection of the robber target
- * search (TextSelect of text 307, which has no other effect).
+ * A fighting constable asks for the police attack sound (walker sound 10, slot 2) in its action step and again when its
+ * image is set, as the native code does. Not ported: the text selection of the robber target search (TextSelect of text
+ * 307, which has no other effect).
  */
 import { BuildingState, WalkerState } from "../cityState.js";
 import { BuildingType } from "../buildMenu.js";
@@ -41,6 +42,7 @@ import { advanceCrossCountry } from "../pyramidLevelling.js";
 import { patrolSetTarget } from "../walkerSpawn.js";
 import { citizenRouteEnterable } from "../routingGrids.js";
 import { countRouteSearch } from "../routeStatistics.js";
+import { requestWalkerSound } from "../walkerSoundRequests.js";
 
 /** Walker type ids of the thieves and the law walkers (game/walker/WalkerTypeIds.h). */
 export const CrimeType = Object.freeze({ criminal: 23, tombRobber: 24, constable: 88, magistrate: 89 });
@@ -59,6 +61,9 @@ export const LawWalkerAction = Object.freeze({
 /** Motion states (WalkerMotionIds.h dying 4, fighting 5). */
 const DYING = 4;
 const FIGHTING = 5;
+/** Walker sound and slot of a fighting constable (native playSound 10, 2: police_atk). */
+const CONSTABLE_FIGHT_SOUND = 10;
+const CONSTABLE_FIGHT_SLOT = 2;
 
 /** Frames of the thief walk (ThiefFrames) and the lurk and theft ticks (LurkTicks, UnseenTheftTicks). */
 const THIEF_FRAMES = 12;
@@ -699,6 +704,7 @@ function lawWalkerAction(state, walker, constable) {
   }
   switch (walker.actionState) {
     case FIGHTING:
+      if (constable) requestWalkerSound(state, walker, CONSTABLE_FIGHT_SOUND, CONSTABLE_FIGHT_SLOT);
       meleeTick(state, walker);
       break;
     case DYING:
@@ -769,7 +775,7 @@ function lawWalkerAction(state, walker, constable) {
       walker.actionState = LawWalkerAction.created;
       break;
   }
-  setLawImage(state, walker, images);
+  setLawImage(state, walker, images, constable);
 }
 
 /**
@@ -778,12 +784,14 @@ function lawWalkerAction(state, walker, constable) {
  * @param {Object} state city state with orientation
  * @param {Object} walker law walker record
  * @param {{walk: number, corpse: number, attack?: number}} images image groups of the type
+ * @param {boolean} constable true for a constable, which asks for its attack sound while it fights
  * @returns {void}
  */
-function setLawImage(state, walker, images) {
+function setLawImage(state, walker, images, constable) {
   const facing = walker.actionState === FIGHTING
     ? walkerImageFacing(walker.attackDirection ?? 0, state.orientation ?? 0) : imageFacing(walker, state);
   if (walker.actionState === FIGHTING) {
+    if (constable) requestWalkerSound(state, walker, CONSTABLE_FIGHT_SOUND, CONSTABLE_FIGHT_SLOT);
     const attack = images.attack ?? images.walk;
     const frame = walker.combatDelay ?? 0;
     setImage(walker, attack, frame < 12 ? facing : Math.floor((frame - 12) / 2) * 8 + facing);

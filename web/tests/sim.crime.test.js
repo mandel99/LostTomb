@@ -74,3 +74,17 @@ test("a constable chases an enemy soldier nearby while the city has a law breach
   assert.equal(enemy.targetedByWalkerId, 1);
   assert.equal(constable.targetWalkerCreatedSequence, 7);
 });
+
+test("a fighting constable asks for the police attack sound in its step and its image (LawWalkersLive playSound 10, 2)", () => {
+  const cells = 228 * 228;
+  const state = city({ buildingType: BuildingType.PoliceStation, x: 5, y: 5, size: 1, walkerId: 1 });
+  state.grids = { terrain: new Uint32Array(cells), citizenRouting: new Int8Array(cells), buildingIds: new Uint16Array(cells) };
+  const constable = { id: 1, state: WalkerState.Alive, type: 88, buildingId: 1, actionState: 5, animationFrame: 0,
+    x: 10, y: 10, gridOffset: 10 * 228 + 10, direction: 0, previousDirection: 0, attackDirection: 0, combatDelay: 0 };
+  state.walkers = [null, constable];
+  updateConstable(state, constable);
+  const sounds = (state.walkerSoundRequests ?? []).filter((r) => r.sound === 10 && r.variant === 2);
+  // Still fighting after the melee step: one request from the action step and one from the image.
+  assert.equal(constable.actionState, 5);
+  assert.equal(sounds.length, 2);
+});

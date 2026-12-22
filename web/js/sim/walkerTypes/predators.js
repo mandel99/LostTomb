@@ -8,9 +8,9 @@
  * game/walker/TargetExtensions.c (WalkerChooseRandomAction), game/walker/RandomDestinationLive.c,
  * game/walker/WaterDestinationLive.c, game/walker/AnimalChoices.c (AnimalChooseAction).
  *
- * The hyena, asp, lion and scorpion of the same C file are walkerTypes/stalkers.js. Not ported: the fight and die sounds as
- * played audio (the hooks state.walkerHooks.sound and state.walkerHooks.dieSound run when supplied; sim/walkerSoundRequests.js
- * queues them for the host), the clock seed of the C random generator that the hunt takes from
+ * The hyena, asp, lion and scorpion of the same C file are walkerTypes/stalkers.js. The fight and die sounds are requests of
+ * sim/walkerSoundRequests.js, which the city screen plays (ui/walkerSound.js); the hooks state.walkerHooks.sound and
+ * state.walkerHooks.dieSound replace them when supplied. Not ported: the clock seed of the C random generator that the hunt takes from
  * the host, and the side-show cheat view of the hippo.
  */
 import { WalkerState } from "../cityState.js";
