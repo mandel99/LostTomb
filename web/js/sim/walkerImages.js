@@ -496,7 +496,7 @@ const FERRY_DYING_ACTION = 4;
  * @param {{direction: number, previousDirection: number, actionState: number, animationFrame: number, waitTicks: number}} walker boat record fields
  * @param {number} orientation view orientation, a WalkerDirection value 0 to 7
  * @param {boolean} swept true when a map sweep has passed the boat, which selects the swept groups
- * @returns {number} the image id of the boat
+ * @returns {{group: number, offset: number}} the image group and the image offset in it
  */
 export function ferryBoatImage(walker, orientation, swept) {
   const facing = walker.direction >= 8 ? walker.previousDirection : walker.direction;
@@ -505,15 +505,12 @@ export function ferryBoatImage(walker, orientation, swept) {
   const groups = FERRY_IMAGE_GROUPS;
   if (walker.actionState === FERRY_DYING_ACTION) {
     if (walker.waitTicks < FERRY_IMAGE_FRAMES.sink) {
-      const base = swept ? groups.sinkSwept : groups.sink;
-      return base + Math.trunc(walker.waitTicks / 3) + Math.trunc(imageDirection / 8);
+      return { group: swept ? groups.sinkSwept : groups.sink, offset: Math.trunc(walker.waitTicks / 3) + Math.trunc(imageDirection / 8) };
     }
-    const frame = Math.min(walker.waitTicks - FERRY_IMAGE_FRAMES.sink, FERRY_IMAGE_FRAMES.wreck);
-    return groups.wreck + frame;
+    return { group: groups.wreck, offset: Math.min(walker.waitTicks - FERRY_IMAGE_FRAMES.sink, FERRY_IMAGE_FRAMES.wreck) };
   }
   if (walker.actionState >= FERRY_SAILING_ACTIONS.first && walker.actionState <= FERRY_SAILING_ACTIONS.last) {
-    const base = swept ? groups.sailSwept : groups.sail;
-    return base + Math.trunc(walker.animationFrame / 3) * 8 + imageDirection;
+    return { group: swept ? groups.sailSwept : groups.sail, offset: Math.trunc(walker.animationFrame / 3) * 8 + imageDirection };
   }
-  return (swept ? groups.idleSwept : groups.idle) + imageDirection;
+  return { group: swept ? groups.idleSwept : groups.idle, offset: imageDirection };
 }

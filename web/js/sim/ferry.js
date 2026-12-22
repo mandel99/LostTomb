@@ -13,7 +13,7 @@
  * The route test of the preview is ferryRouteIsValid; the link step of the preview on an existing landing is
  * ferryLandingPreview. The commit takes the route result of the drawn preview (state.ferryLandingOk, native
  * ferryLandingOk of FerryGhostDraw in render/ferryGhost.js) and the link-accepted flag (state.ferryLinkAccepted).
- * Not ported: the sweep of a map flood past a boat (images use the unswept groups). The removal of a crossing when a
+ * The boat image takes the swept groups once a map sweep has passed it (FerryImage). The removal of a crossing when a
  * landing is demolished does not exist natively either (the crossing road stays).
  */
 import { MAP_SIDE, gridIndex, gridTileOfMap, mapTileGridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
@@ -27,6 +27,7 @@ import { postCityWarning } from "./cityWarnings.js";
 import { registerFerryLinkUpdate } from "./routingGrids.js";
 import { shorePattern, NO_SHORE_PATTERN, waterTileNextTo, roadAccessTile } from "./ferryLanding.js";
 import { ferryBoatImage } from "./walkerImages.js";
+import { sweepHasPassed, sweepOfState } from "./mapSweep.js";
 import { laborShare, createWalkerRecord, hasValidSlot, spawnFloodplainWalker } from "./walkerSpawn.js";
 import { detachRouteSlot } from "./walkerRouteSlots.js";
 import { removeHeldRoute } from "./walkers.js";
@@ -350,7 +351,10 @@ function updateFerryBoat(state, walker, hooks) {
     default:
       break;
   }
-  walker.imageId = ferryBoatImage(walker, 0, false);
+  // Native FerryImage: the facing turned by the view, the swept groups once a map sweep has passed the boat's column.
+  const image = ferryBoatImage(walker, state.orientation ?? 0, sweepHasPassed(sweepOfState(state), walker.x));
+  const base = state.imageGroupBases?.[image.group];
+  if (base !== undefined) walker.imageId = base + image.offset;
 }
 
 /** Landing record for a missing linked landing: the zeroed entry of the native building table. */

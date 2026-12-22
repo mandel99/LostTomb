@@ -22,7 +22,7 @@ import { TOWER_SENTRY_IMAGE_GROUPS, BALLISTA_GROUP, BALLISTA_FIRING_GROUP } from
 import { createPlayerSoldierHooks } from "./military/playerSoldierCombat.js";
 import { enemySoldierTick } from "./military/soldierTick.js";
 import {
-  SoldierImageGroup, StandardBearerImageGroup, ENEMY_SOLDIER_IMAGE_GROUPS, SPEAR_IMAGE_GROUPS, SHIP_IMAGE_GROUPS,
+  SoldierImageGroup, StandardBearerImageGroup, ENEMY_SOLDIER_IMAGE_GROUPS, SPEAR_IMAGE_GROUPS, SHIP_IMAGE_GROUPS, FERRY_IMAGE_GROUPS,
 } from "./walkerImages.js";
 import "./warships.js";
 import { scaleValueToPercent } from "./percentage.js";
@@ -634,7 +634,7 @@ export function imageGroupBasesOf(groupBase) {
   const groups = new Set([
     ...Object.values(SoldierImageGroup.walk), ...Object.values(SoldierImageGroup.alternateWalk),
     StandardBearerImageGroup.flag, StandardBearerImageGroup.pole, ...ENEMY_SOLDIER_IMAGE_GROUPS, ...SPEAR_IMAGE_GROUPS,
-    ...PROJECTILE_IMAGE_GROUPS, ...SHIP_IMAGE_GROUPS, HUNTER_ARROW_GROUP, ...Object.values(TOWER_SENTRY_IMAGE_GROUPS), BALLISTA_GROUP, BALLISTA_FIRING_GROUP,
+    ...PROJECTILE_IMAGE_GROUPS, ...SHIP_IMAGE_GROUPS, ...Object.values(FERRY_IMAGE_GROUPS), HUNTER_ARROW_GROUP, ...Object.values(TOWER_SENTRY_IMAGE_GROUPS), BALLISTA_GROUP, BALLISTA_FIRING_GROUP,
     ...Object.values(FlagGroup),
   ]);
   const bases = {};

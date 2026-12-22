@@ -170,13 +170,13 @@ test("passengers board the boat from the queue and step off at the far landing",
 
 test("boat images follow the native sail, idle, sinking and wreck groups", () => {
   const idle = { direction: 0, previousDirection: 0, actionState: FerryAction.idle, animationFrame: 0, waitTicks: 0 };
-  assert.equal(ferryBoatImage(idle, 0, false), FERRY_IMAGE_GROUPS.idle);
+  assert.deepEqual(ferryBoatImage(idle, 0, false), { group: FERRY_IMAGE_GROUPS.idle, offset: 0 });
   const sailing = { direction: 2, previousDirection: 0, actionState: FerryAction.toFarDock, animationFrame: 3, waitTicks: 0 };
-  assert.equal(ferryBoatImage(sailing, 0, false), FERRY_IMAGE_GROUPS.sail + 8 + 2);
+  assert.deepEqual(ferryBoatImage(sailing, 0, false), { group: FERRY_IMAGE_GROUPS.sail, offset: 8 + 2 });
   const sinking = { direction: 0, previousDirection: 0, actionState: 4, animationFrame: 0, waitTicks: 0 };
-  assert.equal(ferryBoatImage(sinking, 0, false), FERRY_IMAGE_GROUPS.sink);
+  assert.deepEqual(ferryBoatImage(sinking, 0, false), { group: FERRY_IMAGE_GROUPS.sink, offset: 0 });
   const wreck = { direction: 0, previousDirection: 0, actionState: 4, animationFrame: 0, waitTicks: 40 };
-  assert.equal(ferryBoatImage(wreck, 0, false), FERRY_IMAGE_GROUPS.wreck + 7);
+  assert.deepEqual(ferryBoatImage(wreck, 0, false), { group: FERRY_IMAGE_GROUPS.wreck, offset: 7 });
 });
 
 test("a walker whose road route reaches the staffed linked landing joins the queue with the wait action", () => {
