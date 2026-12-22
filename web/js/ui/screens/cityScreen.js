@@ -38,6 +38,8 @@ import {
 import { drawTempleComplexGhost } from "../../render/templeComplexGhost.js";
 import { drawTempleUpgradeGhost } from "../../render/templeUpgradeGhost.js";
 import { drawVenueGhost } from "../../render/venueGhost.js";
+import { drawStatueGhost, isStatueType, statueRotation } from "../../render/statueGhost.js";
+import { drawFortGhost, isFortType } from "../../render/fortGhost.js";
 import { isVenueType } from "../../sim/venues.js";
 import { groundImage } from "../../sim/groundImages.js";
 import { WARNING_ORIENTATION, postCityWarning } from "../../sim/cityWarnings.js";
@@ -473,6 +475,24 @@ export const cityScreen = {
           this.redraw();
           return;
         }
+        if (isFortType(construction.type)) {
+          // Native PairedBuildingGhostDraw: the fort, its flag and the parade ground, or the masks of both parts.
+          construction.ghost = {
+            tiles: [], valid: canPlace(grids, construction.type, tile.x, tile.y, state, buildMenu.models).ok,
+            anchor: tile, fort: construction.type,
+          };
+          this.redraw();
+          return;
+        }
+        if (isStatueType(construction.type)) {
+          // Native RotatingBuildingGhostDraw: the statue picture of the build rotation, or the tile masks.
+          construction.ghost = {
+            tiles: [], valid: canPlace(grids, construction.type, tile.x, tile.y, state, buildMenu.models).ok,
+            anchor: tile, statue: construction.type,
+          };
+          this.redraw();
+          return;
+        }
         if (isVenueType(construction.type)) {
           // Native VenueGhostDraw: the venue's parts in their slots and its plaza pictures, or a red mask per tile.
           construction.ghost = {
@@ -637,6 +657,9 @@ export const cityScreen = {
         state.buildRotation = templeComplexRotation(state.cityOrientation ?? 0, state.buildRotation ?? 0, true);
       } else if (isGatehouseStripType(construction.type)) {
         state.buildRotation = state.buildRotation === 1 ? 0 : 1;
+      } else if (isStatueType(construction.type)) {
+        // Native RotatingBuildingGhostDraw: R steps the statue's variant and facing through sixteen values.
+        state.buildRotation = statueRotation(state.buildRotation ?? 0);
       } else return;
       if (construction.ghost?.anchor) construction.hover(construction.ghost.anchor);
     };
@@ -868,6 +891,8 @@ export const cityScreen = {
       drawnWalkers.clear();
       walkerBases.clear();
       if (construction.ghost?.sphinx) drawSphinxGhost(ctx, renderer, renderer, construction.ghost.anchor, state.city);
+      else if (construction.ghost?.fort) drawFortGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.fort);
+      else if (construction.ghost?.statue) drawStatueGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.statue);
       else if (construction.ghost?.venue) drawVenueGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.venue);
       else if (construction.ghost?.templeUpgrade) {
         drawTempleUpgradeGhost(ctx, renderer, state, renderer, construction.ghost.anchor, construction.ghost.templeUpgrade);
