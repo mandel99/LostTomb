@@ -16,7 +16,7 @@ import { ferryQueuesRelease } from "./ferry.js";
 import { followLink } from "./fire.js";
 import { templeComplexAreaClear } from "./templeComplexClear.js";
 import { refreshRoadRegion } from "./construction.js";
-import { refreshCanalImage } from "./canalRouting.js";
+import { CanalRefresh, refreshCanalImage } from "./canalRouting.js";
 import { MAP_SIDE } from "../render/cityGeometry.js";
 
 /** Palace kinds (native VillagePalace to CityPalace). */
@@ -217,7 +217,7 @@ function refreshRoadblockTile(state, b) {
   const flags = grids.terrain[index];
   if ((flags & TERRAIN_CANAL) === 0 || (flags & (TERRAIN_WATER | TERRAIN_BUILDING)) !== 0) return;
   if ((grids.footprints?.[index] ?? 0) & PROPERTY_FIXED_IMAGE) return;
-  refreshCanalImage(grids, state, context, index);
+  refreshCanalImage(grids, state, context, index, CanalRefresh.set);
 }
 
 /**

@@ -1,7 +1,7 @@
 /** Tests of the canal water byte, the canal full or empty image choice and the water lift image update. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { refreshCanalImage } from "../js/sim/canalRouting.js";
+import { refreshCanalImage, CanalRefresh } from "../js/sim/canalRouting.js";
 import { irrigateCanalsFrom } from "../js/sim/canalIrrigation.js";
 import { resetWaterTiles, updateWaterLiftImage } from "../js/sim/waterLifts.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
@@ -36,7 +36,7 @@ function state() {
   return { buildings, city: { treasury: 1000 }, currentCity: 0, onEvent: null };
 }
 
-test("a canal fill sets the canal water byte on every tile it walks", () => {
+test("a canal fill wets the canal images and leaves the canal water byte alone (CanalFloodFill)", () => {
   const g = grids();
   const row = gridIndex(100, 100);
   for (let dx = -1; dx <= 1; dx++) {
@@ -44,25 +44,28 @@ test("a canal fill sets the canal water byte on every tile it walks", () => {
     g.images[row + dx] = CANAL_BASE + DRY;
   }
   irrigateCanalsFrom(g, state(), row, new Uint8Array(CELLS));
-  assert.equal(g.canalWater[row - 1], 1);
-  assert.equal(g.canalWater[row], 1);
-  assert.equal(g.canalWater[row + 1], 1);
-  assert.equal(g.canalWater[gridIndex(104, 100)], 0);
+  for (let dx = -1; dx <= 1; dx++) {
+    assert.equal(g.images[row + dx], CANAL_BASE);
+    assert.equal(g.canalWater[row + dx], 0);
+  }
 });
 
-test("a wet canal byte gives the full canal image and a zero byte the empty one", () => {
+test("the channel pass keeps the variant of the image and stores the channel row value (MapRefreshChannelRegion)", () => {
   const g = grids();
   const index = gridIndex(100, 100);
   g.terrain[index] = CANAL;
   g.terrain[index - MAP_SIDE] = CANAL;
   g.terrain[index + MAP_SIDE] = CANAL;
   g.images[index] = CANAL_BASE;
-  g.canalWater[index] = 1;
   assert.equal(refreshCanalImage(g, state(), null, index), true);
   const full = g.images[index];
-  g.canalWater[index] = 0;
+  assert.ok(full - CANAL_BASE < DRY, "a wet canal stays wet");
+  assert.notEqual(g.canalWater[index], 0, "the byte holds the channel row value");
+  g.images[index] = full + DRY;
   assert.equal(refreshCanalImage(g, state(), null, index), true);
-  assert.equal(g.images[index] - full, DRY);
+  assert.equal(g.images[index] - full, DRY, "a dry canal stays dry");
+  assert.equal(refreshCanalImage(g, state(), null, index, CanalRefresh.set), true);
+  assert.equal(g.images[index], full, "MapSetChannelImage always gives the wet variant");
 });
 
 test("a canal reset clears the water byte of dry canals and dries its image", () => {

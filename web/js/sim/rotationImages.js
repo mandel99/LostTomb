@@ -23,6 +23,7 @@ import { floodListsOf } from "./floodBuild.js";
 import { attachSurfaceBounds, forEachDiamondTile, forEachRectTile, surfaceBoundsOf } from "./surfaceBounds.js";
 import { placeEntryExitFlags, refreshPavedImages, refreshRubbleImages } from "./surfaceLoadPasses.js";
 import { refreshIrrigationDitches } from "./irrigationDitchImages.js";
+import { refreshChannelRegion } from "./imageRefresh.js";
 import { refreshRotatedBuildingImages } from "./rotatedBuildings.js";
 
 /** Terrain bits of a road and of a submerged road (the native road flags; see construction.js). */
@@ -68,6 +69,8 @@ export function refreshSurfaceImages(context, state, grids, orientation, options
   refreshRoadImages(context, grids, orientation);
   refreshPavedImages(grids, context, orientation, state.buildings, BuildingType.Roadblock);
   refreshIrrigationDitches(grids, context);
+  // MapRefreshAllTiles ends with the channel pass over the whole map (MapRefreshChannelRegion).
+  refreshChannelRegion(state, 0, 0, (state.mapWidth ?? MAP_SIDE) - 1, (state.mapHeight ?? MAP_SIDE) - 1, grids);
 }
 
 /**

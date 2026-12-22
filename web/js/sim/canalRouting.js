@@ -385,34 +385,45 @@ export function canalImageAt(grids, state, context, index, alternate) {
   return image;
 }
 
+/** How a canal re-image picks the wet or dry variant: region keeps the variant of the current image (native
+ * MapRefreshChannelRegion), set always gives the wet variant (native MapSetChannelImage, whose dry test can never hold). */
+export const CanalRefresh = Object.freeze({ region: 0, set: 1 });
+/** Property bits kept by a channel re-image, and the plaza bit a bridge clears first (native 240 and 127 masks). */
+const FOOTPRINT_KEPT_ON_CHANNEL = 240;
+const FOOTPRINT_WITHOUT_PLAZA = 127;
+
 /**
- * Re-images a canal tile by its neighbours (native MapRefreshChannelRegion): a canal tile without water or a building
- * takes the image of canalImageAt. The wet or dry variant follows the canal water byte (grids.canalWater): a non-zero byte
- * gives the full image, zero the empty image. Without the byte, the variant is kept from the current image: an image at
- * or above the dry shift of the group, or outside the group, is dry.
- * @param {Object} grids grid object with terrain, images, edges, buildingIds, imageBases and orientation
+ * Re-images a canal tile by its neighbours (native MapRefreshChannelRegion, or MapSetChannelImage with mode set): a canal
+ * tile without water or a building takes the image of canalImageAt. In the region mode the variant is kept from the
+ * current image: an image below the canal group or at or above its dry shift is dry. A bridge loses the plaza bit, the
+ * low property bits are cleared, and the canal water byte takes the value of the matching channel row, as the native
+ * passes store the match record value there.
+ * @param {Object} grids grid object with terrain, images, edges, footprints, buildingIds, imageBases and orientation
  * @param {Object | null} state city state with the building records
  * @param {{heights?: Uint8Array | number[]} | null} context image context with the tile heights
  * @param {number} index grid index of the tile
+ * @param {number} [mode] CanalRefresh value, default region
  * @returns {boolean} true when the tile was re-imaged
  */
-export function refreshCanalImage(grids, state, context, index) {
+export function refreshCanalImage(grids, state, context, index, mode = CanalRefresh.region) {
   const flags = terrainAt(grids, index);
   if ((flags & TERRAIN_CANAL) === 0 || (flags & (TERRAIN_WATER | TERRAIN_BUILDING)) !== 0) return false;
   const base = grids.imageBases?.canal;
   if (!Number.isFinite(base)) return false;
-  let alternate;
-  if (grids.canalWater) {
-    // The canal water byte says whether the canal holds water: full images when set, empty images otherwise.
-    alternate = grids.canalWater[index] !== 0 ? 0 : CANAL_DRY_SHIFT;
-  } else {
+  let alternate = 0;
+  if (mode === CanalRefresh.region) {
     const difference = grids.images[index] - base;
     alternate = difference < 0 || difference >= CANAL_DRY_SHIFT ? CANAL_DRY_SHIFT : 0;
   }
   const image = canalImageAt(grids, state, context, index, alternate);
   if (image === null) return false;
+  if (grids.footprints) {
+    if ((flags & TERRAIN_ROAD) !== 0) grids.footprints[index] &= FOOTPRINT_WITHOUT_PLAZA;
+    grids.footprints[index] &= FOOTPRINT_KEPT_ON_CHANNEL;
+  }
   grids.images[index] = image;
   grids.edges[index] |= DRAW_TILE_FLAG;
+  if (grids.canalWater) grids.canalWater[index] = matchChannelRow(canalNeighbourFlags(grids, state, index)).value;
   return true;
 }
 

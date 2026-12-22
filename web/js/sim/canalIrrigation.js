@@ -2,7 +2,7 @@
  * Canal irrigation fill of the web port, ported from CanalFloodFill (game/simulation/FloodCanals.c). A breadth-first walk
  * over the canal tiles connected to a start tile: every visited canal tile marks the 5x5 area around it as irrigated
  * (TerrainFlagIrrigated, the bit that farms read through cityPhasesB), and a dry canal image becomes its wet variant.
- * Each visited tile also takes the wet canal water byte (grids.canalWater). A water lift beside the walk is reported
+ * The canal water byte is left alone, as the native fill does. A water lift beside the walk is reported
  * through a callback; the lift image is redrawn by the caller (waterLifts.js). The flood lists that call the fill
  * (FloodsFillCanals) are in waterLifts.js.
  */
@@ -86,7 +86,6 @@ export function irrigateCanalsFrom(grids, state, start, visited, onWaterLift = n
       images[tile] -= CANAL_DRY_SHIFT;
     }
     visited[tile] = 1;
-    if (grids.canalWater) grids.canalWater[tile] = 1;
     visitedCount++;
     let next = -1;
     for (const delta of SIDE_DELTA) {

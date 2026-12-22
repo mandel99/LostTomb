@@ -3,9 +3,8 @@
  * MapRefreshWallRegion (game/map/ConstructionRegionImages.c) and MapRefreshChannelRegion (game/map/ChannelImages.c).
  * Regions are given in map tiles (the building record coordinates); the grid index is state.mapOrigin plus the row stride.
  *
- * Not ported: the channel pass writes the canal water byte from the match record value of the selection (the canalWater
- * store of the C pass) and takes a refresh flag that forces the dry variant; refreshCanalImage keeps the byte it reads and
- * no caller of the web passes the flag.
+ * The channel pass keeps the wet or dry variant of each canal image and writes the canal water byte from the matching
+ * channel row (refreshCanalImage). Not ported: the refresh flag that forces the dry variant, which no native caller sets.
  */
 import { createWallWork, refreshWallDitchTile, IRRIGATION_DITCH_GROUP } from "./irrigationDitchImages.js";
 import { groupRuntimeId } from "./buildingImages.js";
