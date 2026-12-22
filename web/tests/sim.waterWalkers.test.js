@@ -32,3 +32,19 @@ test("the cross water search needs open water two tiles around", () => {
   assert.equal(findUnoccupiedCrossWater(state, walker, result), 1);
   assert.deepEqual(result, { x: 9, y: 9 });
 });
+
+test("a walker stepping onto a bridge piece climbs to its height as a ghost", async () => {
+  const { moveToNextTile, advanceMovementPixels } = await import("../js/sim/walkers.js");
+  const terrain = new Uint32Array(228 * 228);
+  const tileDirection = new Uint8Array(228 * 228);
+  terrain[10 * 228 + 11] = 4 | 64;
+  tileDirection[10 * 228 + 11] = 2;
+  const walker = { x: 10, y: 10, gridOffset: 10 * 228 + 10, direction: 2, currentHeight: 0, crossCountryX: 150, crossCountryY: 150 };
+  moveToNextTile(walker, { terrain, tileDirection });
+  assert.equal(walker.isOnRoad, 1);
+  assert.equal(walker.heightAdjustedTicks, 18);
+  assert.equal(walker.targetHeight, 27);
+  advanceMovementPixels(walker, 2);
+  assert.equal(walker.isGhost, 1);
+  assert.equal(walker.currentHeight, 1);
+});

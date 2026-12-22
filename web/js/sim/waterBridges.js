@@ -5,8 +5,8 @@
  * A bridge spans a channel of water of up to four tiles, starting at the tile under the pointer. Each bridged tile
  * takes the road flag, and its piece byte is written to grids.tileDirection. The bridge costs its length times the
  * model cost, and a span shorter than two tiles, or a large bridge shorter than five, is refused.
- * Not ported: the bridge piece images (the drawing of grids.tileDirection) and the whole-map routing refresh, which
- * is replaced by a refresh of the rectangle around the span.
+ * The bridge pieces are drawn by the city renderer from grids.tileDirection (cityRenderer.js drawBridgePiece, native
+ * DrawDetail). Not ported: the whole-map routing refresh, which is replaced by a refresh of the rectangle around the span.
  */
 import { BuildingType } from "./buildMenu.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";

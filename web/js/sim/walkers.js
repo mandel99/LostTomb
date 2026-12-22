@@ -6,7 +6,7 @@
  * (WalkerMoveToNextTile), game/walker/WalkerMotionIds.h (directions) and game/walker/WalkerStateIds.h (states).
  *
  * Not ported yet: cross-country walkers (useCrossCountry), the service visit counts that thin out crowded crossings, the
- * road-turn chooser, bridge heights, contact with other walkers, combat. The speed and wait schedules are ported
+ * road-turn chooser, contact with other walkers, combat. The speed and wait schedules are ported
  * (speedScheduleStep, waitScheduleStep) but not yet called by the tick: the per-type speed mode is not traced yet.
  * Image groups are read from state.walkerImageGroups when the city screen supplies them; otherwise imageId is kept.
  */
@@ -25,6 +25,28 @@ const GRID_SIZE = 228;
 const GRID_CELLS = GRID_SIZE * GRID_SIZE;
 /** Terrain flag of a road tile (TerrainFlag.road in the renderer). */
 const ROAD_FLAG = 64;
+/** Terrain flags of the on-road test and the bridge test (TerrainFlags.h): water and the monument floor. */
+const WATER_FLAG = 4;
+const MONUMENT_FLOOR_FLAG = 1073741824;
+/** Ticks a walker climbs or descends a bridge (native heightAdjustedTicks of WalkerMoveToNextTile). */
+const BRIDGE_CLIMB_TICKS = 18;
+
+/**
+ * Height of a walker on a bridge piece (native BridgeHeight, Motion.c): 0 off the bridge, 15 on the ramps 1 and 4, 27 on
+ * piece 2, 14 on the pieces 3 and 6 to 10, 30 on the pieces 5 and 13, else 36.
+ * @param {number} piece bridge piece byte of the tile (grids.tileDirection)
+ * @returns {number} the target height in pixels
+ */
+function bridgeHeight(piece) {
+  switch (piece) {
+    case 0: return 0;
+    case 1: case 4: return 15;
+    case 2: return 27;
+    case 3: case 6: case 7: case 8: case 9: case 10: return 14;
+    case 5: case 13: return 30;
+    default: return 36;
+  }
+}
 /** Progress steps of one tile; the walker chooses its next tile when the progress reaches this value. */
 export const PROGRESS_PER_TILE = 15;
 /** Progress at which the walker steps onto the next tile (half-way through the tile). */
@@ -131,7 +153,8 @@ export function walkerFacing(walker) {
 
 /**
  * Moves a walker one tile in its current direction (WalkerMoveToNextTile): updates x, y, the grid offset,
- * the previous position and the on-road flag.
+ * the previous position and the on-road flag (road or monument floor); a road tile on water with a bridge piece starts
+ * the climb to the piece's height.
  * @param {Object} walker walker record fields
  * @param {{terrain: ArrayLike<number>}} grids city grids holding the terrain flags
  * @returns {void}
@@ -147,7 +170,17 @@ export function moveToNextTile(walker, grids) {
   walker.y += DIRECTION_DY[direction];
   walker.gridOffset += DIRECTION_DELTA[direction];
   if (chain) attachToTile(chain, walker);
-  walker.isOnRoad = isRoadTile(grids, walker.gridOffset) ? 1 : 0;
+  const terrain = walker.gridOffset >= 0 && walker.gridOffset < GRID_CELLS ? grids.terrain[walker.gridOffset] : 0;
+  if ((terrain & (ROAD_FLAG | MONUMENT_FLOOR_FLAG)) === 0) {
+    walker.isOnRoad = 0;
+  } else {
+    walker.isOnRoad = 1;
+    const piece = (terrain & WATER_FLAG) !== 0 ? grids.tileDirection?.[walker.gridOffset] ?? 0 : 0;
+    if (piece !== 0) {
+      walker.heightAdjustedTicks = BRIDGE_CLIMB_TICKS;
+      walker.targetHeight = bridgeHeight(piece);
+    }
+  }
   if (moveContactHook && chain) {
     const owner = stateOfGrids.get(grids);
     if (owner) moveContactHook(owner, walker);
@@ -555,16 +588,31 @@ export function routeCellsTo(grids, start, destination, kind = RouteKind.citizen
 /**
  * Moves the walker's pixel position one pixel along a facing (native WalkerMovementAdvanceTick): the pixel position
  * (crossCountryX, crossCountryY) follows every road step, so a walker that leaves the road starts from where it stands.
+ * The height then steps: while a bridge climb lasts the walker is a ghost moving one pixel toward its target height and
+ * shows again when the climb ends; otherwise a raised walker sinks one pixel.
  * @param {{crossCountryX?: number, crossCountryY?: number, x: number, y: number}} walker walker record fields
  * @param {number} heading facing of the step; values outside 0 to 7 leave the position unchanged
  * @returns {void}
  */
 export function advanceMovementPixels(walker, heading) {
-  if (heading < 0 || heading >= DIRECTION_COUNT) return;
-  const x = walker.crossCountryX ?? walker.x * PROGRESS_PER_TILE;
-  const y = walker.crossCountryY ?? walker.y * PROGRESS_PER_TILE;
-  walker.crossCountryX = x + DIRECTION_DX[heading];
-  walker.crossCountryY = y + DIRECTION_DY[heading];
+  if (heading >= 0 && heading < DIRECTION_COUNT) {
+    const x = walker.crossCountryX ?? walker.x * PROGRESS_PER_TILE;
+    const y = walker.crossCountryY ?? walker.y * PROGRESS_PER_TILE;
+    walker.crossCountryX = x + DIRECTION_DX[heading];
+    walker.crossCountryY = y + DIRECTION_DY[heading];
+  }
+  if (walker.heightAdjustedTicks) {
+    walker.heightAdjustedTicks -= 1;
+    if (walker.heightAdjustedTicks === 0) {
+      walker.isGhost = 0;
+      return;
+    }
+    walker.isGhost = 1;
+    if (walker.currentHeight < walker.targetHeight) walker.currentHeight += 1;
+    if (walker.currentHeight > walker.targetHeight) walker.currentHeight -= 1;
+  } else if (walker.currentHeight) {
+    walker.currentHeight -= 1;
+  }
 }
 
 /** Native routes the walkers hold (the web counterpart of the route slot): {path, index, cell, destination}. */
