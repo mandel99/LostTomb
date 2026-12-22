@@ -12,10 +12,9 @@
  * (FishingTradeSelectDestination, the import destination), game/walker/FishingLive.c (FishingSelectDestination, the
  * export destination), game/building/WalkerGenerationLive.c (DockSlots) and game/walker/WalkerActionIds.h (DockerAction).
  *
- * Not ported: the cart image of a loaded pusher (the renderer draws it), the ferry states of the pusher
- * (WaitingForFerry, OnFerry), the fighting and dying states (other systems drive them; a pusher in them is left alone),
- * the route end that detaches a walker from a ferry slot, and the native use of walker slot 0 when a pusher unloads or
- * loads after its ship has gone (the web does nothing then).
+ * The pusher is drawn only with its cart (native CartImageLive, the Docker branch); the fighting, dying and ferry
+ * states run the shared melee, corpse wait and ferry queue steps. Not ported: the native use of walker slot 0 when a
+ * pusher unloads or loads after its ship has gone (the web does nothing then).
  */
 import { WalkerState, BuildingState } from "../cityState.js";
 import { BuildingType } from "../buildMenu.js";
@@ -25,6 +24,8 @@ import { mapTileGridIndex } from "../../render/cityGeometry.js";
 import { routeStep, setDead } from "./common.js";
 import { TradeShipAction, TRADE_SHIP_TYPE } from "./tradeShips.js";
 import { traderRecordOf } from "../traderRecords.js";
+import { cartSpriteGroup, STONE_RESOURCES, MIGRANT_CORPSE_OFFSETS, walkerImageFacing } from "../walkerImages.js";
+import { corpseWaitTick, meleeTick } from "../military/combat.js";
 import {
   SHIP_LOAD_LIMIT, exportYardSearch, importYardSearch, shipBuyIntoYard, shipSellFromYard,
 } from "../tradeYards.js";
@@ -45,9 +46,23 @@ export const DockerAction = Object.freeze({
   loadingAtYard: 16,
 });
 
-/** Walker motion states that other systems drive (WalkerMotionIds.h dying and fighting). */
+/** Shared walker motion states (WalkerMotionIds.h dying, fighting, on a ferry and waiting for a ferry). */
 const DYING = 4;
 const FIGHTING = 5;
+const ON_FERRY = 6;
+const WAITING_FOR_FERRY = 7;
+/** Corpse image group of the dock worker (TraderLive.c DockCorpseGroup). */
+const DOCK_PUSHER_CORPSE_GROUP = 166;
+/** Ticks between two ferry queue checks of a waiting pusher. */
+const FERRY_WAIT_TICKS = 100;
+/** Image groups of the empty cart and of the empty stone cart (CartImageLive default and special images). */
+const EMPTY_CART_GROUP = 116;
+const EMPTY_STONE_CART_GROUP = 145;
+/** Loads up to which the cart shows the first, then the medium image (CartImageLive). */
+const CART_LIGHT_LOAD = 200;
+const CART_MEDIUM_LOAD = 400;
+/** Cart offset of each image facing (native warehouseCartOffsets: x and y). */
+const CART_OFFSETS = Object.freeze([[13, -7], [18, -1], [12, 7], [0, 11], [-13, 6], [-18, -1], [-13, -7], [0, -12]]);
 
 /** Image group of the dock worker (TraderLive.c DockGroup 165, ported in walkerImages.js). */
 export const DOCK_PUSHER_IMAGE_GROUP = 165;
@@ -170,6 +185,29 @@ function returnToSource(state, walker) {
 }
 
 /**
+ * Sets the cart picture of a pusher (native WalkerCartImageLive, Docker branch): a pusher on its way to an export yard or
+ * loading there (also while it waits for a ferry in those states) pushes the empty cart; any other pusher pushes the
+ * first picture of its resource's cart.
+ * @param {Object} walker pusher walker record (cartImage and cartImageId are set)
+ * @returns {void}
+ */
+function setCartImage(walker) {
+  const resource = walker.resourceId ?? 0;
+  const state = walker.actionState;
+  const before = walker.actionStateBeforeWait;
+  const empty = state === DockerAction.loadingAtYard || state === DockerAction.toExportYard
+    || (state === WAITING_FOR_FERRY && (before === DockerAction.loadingAtYard || before === DockerAction.toExportYard));
+  if (empty) {
+    const stone = STONE_RESOURCES.includes(resource)
+      || (resource === 0 && STONE_RESOURCES.includes(walker.carrierStockIndex ?? 0));
+    walker.cartImage = { group: stone ? EMPTY_STONE_CART_GROUP : EMPTY_CART_GROUP, offset: 0 };
+  } else {
+    walker.cartImage = { group: cartSpriteGroup(resource), offset: 0 };
+  }
+  walker.cartImageId = 1;
+}
+
+/**
  * Walks the pusher one tick and handles the route end (native PusherMoved and the route end of each walking state): an
  * arrival sets the arrival action, a lost route kills the pusher.
  * @param {Object} state city state
@@ -178,8 +216,10 @@ function returnToSource(state, walker) {
  * @returns {void}
  */
 function walkTo(state, walker, arrivedAction) {
+  setCartImage(walker);
   const direction = routeStep(state, walker);
   if (direction === WalkerDirection.arrived) walker.actionState = arrivedAction;
+  else if (direction === WalkerDirection.reroute) state.cargoHooks?.detachSlot?.(state, walker);
   else if (direction === WalkerDirection.lost) setDead(walker);
 }
 
@@ -216,6 +256,7 @@ function waitUnload(state, walker, dock) {
     if (walker.waitTicks < UNLOAD_WAIT_TICKS) return;
     walker.actionState = DockerAction.toImportYard;
     walker.waitTicks = 0;
+    setCartImage(walker);
     dock.farmProgress = 0;
     return;
   }
@@ -239,6 +280,7 @@ function waitUnload(state, walker, dock) {
  * @returns {void}
  */
 function waitLoad(walker, dock) {
+  setCartImage(walker);
   if ((dock.farmProgress | 0) <= 0) {
     dock.farmProgress = walker.id;
     walker.waitTicks = 0;
@@ -249,6 +291,8 @@ function waitLoad(walker, dock) {
     if (walker.waitTicks >= LOAD_SLOT_TICKS) {
       walker.actionState = DockerAction.idle;
       walker.waitTicks = 0;
+      walker.imageId = 0;
+      walker.cartImageId = 0;
       dock.farmProgress = 0;
     }
   }
@@ -269,6 +313,7 @@ function waitLoad(walker, dock) {
  * @returns {void}
  */
 function unloadAtYard(state, walker, dock) {
+  setCartImage(walker);
   walker.waitTicks += 1;
   if (walker.waitTicks > YARD_WORK_TICKS) {
     const ship = dock.boatWalkerId ? state.walkers[dock.boatWalkerId] : null;
@@ -295,6 +340,7 @@ function unloadAtYard(state, walker, dock) {
  * @returns {void}
  */
 function loadAtYard(state, walker, dock) {
+  setCartImage(walker);
   const ship = dock.boatWalkerId ? state.walkers[dock.boatWalkerId] : null;
   walker.waitTicks += 1;
   if (walker.waitTicks > YARD_WORK_TICKS) {
@@ -316,16 +362,14 @@ function loadAtYard(state, walker, dock) {
  * @returns {void}
  */
 export function updateDockPusher(state, walker) {
-  if (walker.actionState === DYING || walker.actionState === FIGHTING) return;
   walker.animationFrame = ((walker.animationFrame ?? 0) + 1) % PUSHER_FRAMES;
   walker.waitTicks ??= 0;
   walker.isGhost = 0;
   walker.cartImageId = 0;
   const dock = state.buildings?.[walker.buildingId];
-  if (!dock || dock.state !== BuildingState.InUse || !isDock(dock)) {
-    setDead(walker);
-    return;
-  }
+  // The native marks the pusher dead and still runs the tick.
+  if (!dock || dock.state !== BuildingState.InUse || !isDock(dock)) setDead(walker);
+  if (!dock) return;
   if (dock.dockBusyTicks) dock.dockBusyTicks -= 1;
   if (dock.boatWalkerId) {
     const ship = state.walkers[dock.boatWalkerId];
@@ -333,6 +377,12 @@ export function updateDockPusher(state, walker) {
       || ship.actionState === TradeShipAction.leaving) dock.boatWalkerId = 0;
   }
   switch (walker.actionState) {
+    case FIGHTING:
+      (state.walkerHooks?.melee ?? meleeTick)(state, walker);
+      break;
+    case DYING:
+      (state.walkerHooks?.corpseTick ?? corpseWaitTick)(state, walker);
+      break;
     case DockerAction.idle:
       walker.resourceId = 0;
       if (!importDestination(state, walker, dock)) exportDestination(state, walker, dock);
@@ -367,10 +417,57 @@ export function updateDockPusher(state, walker) {
     case DockerAction.returning:
       walkTo(state, walker, DockerAction.idle);
       break;
+    case WAITING_FOR_FERRY:
+      walker.animationFrame = 0;
+      setCartImage(walker);
+      walker.waitTicks += 1;
+      if (walker.waitTicks > FERRY_WAIT_TICKS) {
+        walker.waitTicks = 0;
+        if (!state.cargoHooks?.queuedForFerry?.(state, walker)) walker.actionState = DockerAction.idle;
+      }
+      break;
+    case ON_FERRY:
+      walker.cartImageId = 0;
+      break;
     default:
       walker.actionState = DockerAction.idle;
       break;
   }
+  setPusherImage(state, walker);
+}
+
+/**
+ * Sets the pusher's picture after the tick (the image tail of WalkerDockPusherActionLive): a dying pusher shows its
+ * corpse, a waiting one the second picture of its facing, any other one its walk frame; the pusher is drawn only with
+ * its cart, whose picture takes the facing and whose stone load sits on the far side.
+ * @param {Object} state city state with the orientation
+ * @param {Object} walker pusher walker record
+ * @returns {void}
+ */
+function setPusherImage(state, walker) {
+  const direction = walker.direction ?? 0;
+  const facing = direction < 8 ? direction : (walker.previousDirection ?? 0);
+  const dir = walkerImageFacing(facing, state.orientation ?? 0);
+  if (walker.actionState === DYING) {
+    walker.imageGroup = DOCK_PUSHER_CORPSE_GROUP;
+    walker.imageOffset = MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2) & 63];
+    walker.cartImageId = 0;
+  } else if (walker.actionState === WAITING_FOR_FERRY) {
+    walker.imageGroup = DOCK_PUSHER_IMAGE_GROUP;
+    walker.imageOffset = dir + 1;
+  } else if (walker.actionState !== ON_FERRY) {
+    walker.imageGroup = DOCK_PUSHER_IMAGE_GROUP;
+    walker.imageOffset = walker.animationFrame * 8 + dir;
+  }
+  if (!walker.cartImageId) {
+    walker.imageId = 0;
+    return;
+  }
+  walker.imageId = 1;
+  walker.cartImage = { group: walker.cartImage.group, offset: walker.cartImage.offset + dir };
+  let index = dir;
+  if (STONE_RESOURCES.includes(walker.resourceId ?? 0)) index = (index + 4) % 8;
+  [walker.cartOffsetX, walker.cartOffsetY] = CART_OFFSETS[index];
 }
 
 /**
