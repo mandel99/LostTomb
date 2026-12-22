@@ -173,11 +173,14 @@ function refreshCart(state, walker) {
   // Native WalkerCartImageLive: an empty cart draws the default cart picture, the stone carts their special one.
   const stone = STONE_RESOURCES.includes(walker.resourceId ?? 0);
   const emptyStone = (walker.resourceId ?? 0) === 0 && STONE_RESOURCES.includes(walker.carrierStockIndex ?? 0);
-  walker.cartImage = cartImageFor(walker) ?? { group: stone || emptyStone ? EMPTY_STONE_CART_GROUP : EMPTY_CART_GROUP, offset: 0 };
+  const cart = cartImageFor(walker) ?? { group: stone || emptyStone ? EMPTY_STONE_CART_GROUP : EMPTY_CART_GROUP, offset: 0 };
   walker.cartImageId = 1;
   const facing = walker.direction < DIRECTION_COUNT ? walker.direction : walker.previousDirection;
   let turned = walkerImageFacing(facing, state.orientation ?? 0);
-  if (STONE_RESOURCES.includes(walker.resourceId ?? 0)) {
+  // Native: the cart picture takes the image facing (cartImageId += direction); a stone cart, loaded or empty, takes
+  // the offset of the opposite facing.
+  walker.cartImage = { group: cart.group, offset: cart.offset + turned };
+  if (stone || emptyStone) {
     turned = (turned + CART_REVERSE_FACINGS) % DIRECTION_COUNT;
   }
   [walker.cartOffsetX, walker.cartOffsetY] = CART_OFFSETS[turned];

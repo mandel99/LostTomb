@@ -389,7 +389,8 @@ export function drawFigure(ctx, renderer, state, walker, baseCache, centreOverri
     case CartType.deliveryMan:
     case CartType.docker:
     case CartType.warehouseman: {
-      let facing = (walker.direction | 0) + renderer.viewTurn;
+      // The native adds the city orientation (0, 2, 4 or 6), not the quarter turn.
+      let facing = (walker.direction | 0) + renderer.orientation;
       if (facing >= DIRECTION_COUNT) facing -= DIRECTION_COUNT;
       if (facing === FACING_BOTTOM_RIGHT) {
         figure();
