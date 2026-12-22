@@ -18,7 +18,7 @@ import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { WalkerDirection, WalkerType, routeTick, registerWalkerUpdate, serviceRoamTick, speedScheduleStep } from "./walkers.js";
 import { gridOffsetOf } from "./migration.js";
-import { hasValidSlot, spawnAtRoad } from "./walkerSpawn.js";
+import { hasValidSlot, registerBuildingSpawn, spawnAtRoad } from "./walkerSpawn.js";
 import { setDead, advanceAnimation } from "./walkerTypes/common.js";
 import { NATIVE_SENTRY_IMAGE_GROUP, dyingSoldierImage } from "./walkerImages.js";
 import { RING_SLOTS, roadRingOffset, roadRingStep } from "./ringTables.js";
@@ -362,17 +362,34 @@ function stepMeetingPlaceSpawn(state, meeting) {
 export function stepNativeSpawns(state) {
   for (let id = 1; id < state.buildings.length; id += 1) {
     const hut = state.buildings[id];
-    if (hut && hut.state === BuildingState.InUse && hut.buildingType === BuildingType.NativeMeeting) {
-      stepMeetingPlaceSpawn(state, hut);
-      continue;
-    }
-    if (!hut || hut.state !== BuildingState.InUse || hut.buildingType !== BuildingType.NativeHut) continue;
-    if (!(hut.subtype > 0) || hasValidSlot(state, hut, INDIGENOUS_NATIVE_TYPE)) continue;
-    if (!permittedNeighbourTile(state, hut.x, hut.y, hut.size)) continue;
-    hut.walkerSpawnDelay = (hut.walkerSpawnDelay ?? 0) + 1;
-    if (hut.walkerSpawnDelay > NATIVE_HUT_SPAWN_DELAY) spawnIndigenousNative(state, hut);
+    if (hut && hut.state === BuildingState.InUse) spawnNativeSettlement(state, hut);
   }
 }
+
+/**
+ * Walker generation step of a native hut or meeting place (native WaterService, run once a day in building order by
+ * the walker generation pass): a meeting place sends its trader (stepMeetingPlaceSpawn); a hut linked to a meeting
+ * place counts its spawn delay while it has no live guard and a permitted tile on its ring, and sends the guard out
+ * when the delay passes. The native step also rewrites the ground image of the hut and the meeting place with the
+ * values their placement already wrote (buildingImages.js).
+ * @param {Object} state city state with buildings and walkers
+ * @param {Object} hut native hut or meeting place record
+ * @returns {void}
+ */
+export function spawnNativeSettlement(state, hut) {
+  if (hut.buildingType === BuildingType.NativeMeeting) {
+    stepMeetingPlaceSpawn(state, hut);
+    return;
+  }
+  if (hut.buildingType !== BuildingType.NativeHut) return;
+  if (!(hut.subtype > 0) || hasValidSlot(state, hut, INDIGENOUS_NATIVE_TYPE)) return;
+  if (!permittedNeighbourTile(state, hut.x, hut.y, hut.size)) return;
+  hut.walkerSpawnDelay = (hut.walkerSpawnDelay ?? 0) + 1;
+  if (hut.walkerSpawnDelay > NATIVE_HUT_SPAWN_DELAY) spawnIndigenousNative(state, hut);
+}
+
+registerBuildingSpawn(BuildingType.NativeHut, spawnNativeSettlement);
+registerBuildingSpawn(BuildingType.NativeMeeting, spawnNativeSettlement);
 
 /**
  * Links each native hut to the nearest native meeting place (native NativeSettlementsBuild). The distance is the larger

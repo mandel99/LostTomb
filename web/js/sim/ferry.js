@@ -28,7 +28,7 @@ import { registerFerryLinkUpdate } from "./routingGrids.js";
 import { shorePattern, NO_SHORE_PATTERN, waterTileNextTo, roadAccessTile } from "./ferryLanding.js";
 import { ferryBoatImage } from "./walkerImages.js";
 import { sweepHasPassed, sweepOfState } from "./mapSweep.js";
-import { laborShare, createWalkerRecord, hasValidSlot, spawnFloodplainWalker } from "./walkerSpawn.js";
+import { laborShare, createWalkerRecord, hasValidSlot, registerBuildingSpawn, spawnFloodplainWalker } from "./walkerSpawn.js";
 import { detachRouteSlot } from "./walkerRouteSlots.js";
 import { removeHeldRoute } from "./walkers.js";
 import {
@@ -1200,8 +1200,12 @@ export function spawnFerryBoat(state, landingId) {
   return walkerId;
 }
 
+/* The walker generation pass runs the boat spawn of each landing once a day in building order (native Pass case
+ * FerryLanding). */
+registerBuildingSpawn(BuildingType.FerryLanding, (state, landing) => spawnFerryBoat(state, landing.id));
+
 /**
- * Runs the boat spawn of every linked landing for one tick (the walker generation of native ferry landings).
+ * Runs the boat spawn of every landing in use, as one walker generation pass would (tests and tools).
  * @param {Object} state city state
  * @returns {void}
  */

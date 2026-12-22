@@ -25,7 +25,7 @@ import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { WalkerTypeNumber } from "./walkerImages.js";
 import { WalkerDirection } from "./walkers.js";
-import { createWalkerRecord, laborShare, spawnFloodplainWalker } from "./walkerSpawn.js";
+import { createWalkerRecord, laborShare, registerBuildingSpawn, spawnFloodplainWalker } from "./walkerSpawn.js";
 import { WarehousemanAction } from "./cargoWalkers.js";
 import {
   rankYardGathering, chooseStorageWanted, granaryRemoveResource, withdrawFromYardChain,
@@ -446,3 +446,7 @@ export function spawnStorageWarehousemen(state) {
   }
   return created;
 }
+
+/* The walker generation pass runs the warehouseman step of each storage building once a day in building order (native
+ * Pass cases StorageYard and Granary: StorageDispatch). */
+for (const type of STORAGE_DISPATCH_TYPES) registerBuildingSpawn(type, spawnStorageWarehouseman);

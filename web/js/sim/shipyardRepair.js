@@ -13,7 +13,7 @@
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
-import { laborShare, roadAccessChecked, createWalkerRecord } from "./walkerSpawn.js";
+import { laborShare, roadAccessChecked, createWalkerRecord, registerBuildingSpawn } from "./walkerSpawn.js";
 import { waterTileNextTo } from "./ferryLanding.js";
 import {
   BoatType, shipwrightBoatNeeded, shipwrightBoatDestination, boatInitTransport, boatInitCombat,
@@ -185,3 +185,7 @@ export function serveShipQueues(state) {
     serveShipQueue(state, building);
   }
 }
+
+/* The walker generation pass runs the shipwright step once a day in building order (native Pass case Shipwright:
+ * SpawnFromShipwright). */
+registerBuildingSpawn(BuildingType.Shipwright, serveShipQueue);

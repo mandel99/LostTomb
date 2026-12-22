@@ -46,9 +46,9 @@ import { WALKER_UPDATES as FISHING_BOAT_UPDATES } from "./walkerTypes/fishingBoa
 import { WALKER_UPDATES as TRADER_UPDATES } from "./walkerTypes/traders.js";
 import { WALKER_UPDATES as TRADE_SHIP_UPDATES } from "./walkerTypes/tradeShips.js";
 import { DOCK_PUSHER_UPDATES } from "./walkerTypes/dockPushers.js";
-import { beginNativeCycle, stepNativeSpawns } from "./natives.js";
+import { beginNativeCycle } from "./natives.js";
 import "./military/towerSentry.js";
-import { FERRY_BOAT_TYPE, createFerryBoatUpdate, createFerryHooks, ferryRouteArrival, stepFerryBoats } from "./ferry.js";
+import { FERRY_BOAT_TYPE, createFerryBoatUpdate, createFerryHooks, ferryRouteArrival } from "./ferry.js";
 import { stepTraders as runTradersStep, yearlyTrade } from "./trade.js";
 import { stepMonuments as runMonumentsStep, advancePyramidSpeedupCountdown } from "./monuments.js";
 import { stepPyramidConstruction } from "./pyramidConstructionTick.js";
@@ -64,8 +64,8 @@ import { WALKER_UPDATES as CRIME_UPDATES } from "./walkerTypes/crime.js";
 import { WALKER_UPDATES as MUMMY_UPDATES } from "./walkerTypes/mummy.js";
 import { updateImmigrant, updateEmigrant, updateHomeless } from "./migrantWalkers.js";
 import { spawnWalkers } from "./walkerSpawn.js";
-import { spawnStorageWarehousemen } from "./storageWalkerSpawn.js";
-import { serveShipQueues } from "./shipyardRepair.js";
+import "./storageWalkerSpawn.js"; /* registers the storage warehouseman spawn of the walker generation */
+import "./shipyardRepair.js"; /* registers the shipwright step of the walker generation */
 import { evolveHouses, decayHouseCulture, calculateHouseCulture, updateBuildingDesirability } from "./houseEvolve.js";
 import { updateDesirabilityGrid } from "./desirability.js";
 import { countActiveBuildings } from "./cultureCoverage.js";
@@ -360,8 +360,6 @@ function stepWaterAccess(state) { cityPhasesB.stepWaterAccess(state); }
 /** Walker generation and farm harvest deliveries (TickStepWalkerGeneration, phase 31). */
 function stepWalkerGeneration(state) {
   if (state.grids) spawnWalkers(state);
-  spawnStorageWarehousemen(state);
-  serveShipQueues(state);
 }
 /** Trade tick (TickStepTraders, phase 32; trade.js): the trade hooks and the land caravan spawn (tradeSpawn.js). */
 function stepTraders(state) { runTradersStep(state); }
@@ -730,9 +728,7 @@ export function advanceTick(state) {
     advancePlayerOneCountdown(state);
     updateFloods(state);
   }
-  stepFerryBoats(state);
   beginNativeCycle(state);
-  stepNativeSpawns(state);
   updateWalkers(state);
   animateMonuments(state);
   processEarthquakes(state);
