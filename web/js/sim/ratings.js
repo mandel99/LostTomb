@@ -263,9 +263,10 @@ export function smoothSenateUnemployment(city, priorUnfilled = city.laborUnfille
 /**
  * Runs the rating updates of one day step (CityRatingsUpdate). Culture and the prosperity cap are computed by other
  * ports and come in through hooks; a missing monument hook keeps the monument rating unchanged.
- * Order: culture, kingdom, monument, then prosperity in the months 0, 3, 6 and 9.
+ * Order: culture, kingdom, monument, the prosperity cap, then prosperity in the months 0, 3, 6 and 9.
  * @param {Object} state city state with the month, the year and the city record
  * @param {{yearly?:boolean, hooks?:{updateCulture?:function(Object):void, monumentValue?:number,
+ *   updateProsperityCap?:function(Object):void,
  *   templeWageBonus?:number, hasCompletedMonument?:boolean}}} options yearly flag and the external hooks
  */
 export function updateRatings(state, { yearly = false, hooks = {} } = {}) {
@@ -274,6 +275,7 @@ export function updateRatings(state, { yearly = false, hooks = {} } = {}) {
   if (hooks.updateCulture) hooks.updateCulture(state);
   if (scenario) updateKingdomRating(city, { yearly, year: state.year, scenario });
   if (hooks.monumentValue !== undefined) updateMonumentRating(city, hooks.monumentValue);
+  if (hooks.updateProsperityCap) hooks.updateProsperityCap(state);
   if (PROSPERITY_MONTHS.includes(state.month)) {
     updateProsperityRating(city, {
       templeWageBonus: hooks.templeWageBonus ?? 0,

@@ -1,14 +1,13 @@
 /**
  * Building counts and the venue coverage that feed the house culture step. Original owners:
  * game/scenario/SceneCounts.c (CityRebuildBuildingCounts, the house and venue branches) and game/scenario/SceneUi.c
- * (CityUpdateServiceCoverage, the five venue percentages). The count covers every branch of the native rebuild: houses,
+ * (CityUpdateServiceCoverage is in cultureRatings.js). The count covers every branch of the native rebuild: houses,
  * water buildings, the service slots, fishing wharves, docks, temple complexes, shrines, the venues and the generic
  * types, with the immigrant link cleanup and the show-day countdown of the venues and floodplain farms.
  * The floodplain test of the native count (RegionHasActiveOccupant over the 3 x 3 footprint) is isFloodplainFarm of
  * farmTypes.js, which tests the terrain flag and the flood-list tiles of the whole footprint.
  */
 import { BuildingState, WalkerState } from "./cityState.js";
-import { scaleValueToPercent } from "./percentage.js";
 import { roadAccessNearby } from "./military/recruiterSpawn.js";
 import { BuildingType } from "./buildMenu.js";
 import { followLink } from "./fire.js";
@@ -27,11 +26,6 @@ const BuildingKind = Object.freeze({
   ShrineOsiris: 140,
   ShrineGod9: 149,
 });
-
-/** The five venue types of the entertainment coverage, in native order, with their population capacity. */
-const VENUE_TYPES = Object.freeze([BuildingKind.Booth, BuildingKind.Bandstand, BuildingKind.Pavilion,
-  BuildingKind.SenetHouse, BuildingKind.Zoo]);
-const VENUE_CAPACITY = Object.freeze([400, 700, 1200, 5000, 7500]);
 
 /** Count slot of the walker-bearing services in the 36-entry service arrays (SceneCounts.c ServiceSlot, with its holes). */
 const SERVICE_SLOTS = new Map([
@@ -187,19 +181,4 @@ export function countActiveBuildings(state) {
   state.activeBuildings = active;
   state.serviceTotals = serviceTotal;
   state.serviceActives = serviceActive;
-}
-
-/**
- * Computes the five venue coverage percentages (native CityUpdateServiceCoverage, entertainment part): each venue
- * type's active count times its capacity, as a percent of the city population, stored in state.venueCoverage.
- * @param {Object} state city state with activeBuildings and city.population
- * @returns {void}
- */
-export function updateVenueCoverage(state) {
-  const active = state.activeBuildings ?? [];
-  const population = state.city?.population ?? 0;
-  state.venueCoverage = VENUE_TYPES.map((type, i) => {
-    const product = (active[type] ?? 0) * VENUE_CAPACITY[i];
-    return scaleValueToPercent(product, population).value;
-  });
 }

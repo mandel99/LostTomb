@@ -68,7 +68,8 @@ import { spawnStorageWarehousemen } from "./storageWalkerSpawn.js";
 import { serveShipQueues } from "./shipyardRepair.js";
 import { evolveHouses, decayHouseCulture, calculateHouseCulture, updateBuildingDesirability } from "./houseEvolve.js";
 import { updateDesirabilityGrid } from "./desirability.js";
-import { countActiveBuildings, updateVenueCoverage } from "./cultureCoverage.js";
+import { countActiveBuildings } from "./cultureCoverage.js";
+import { updateServiceCoverage } from "./cultureRatings.js";
 import { updateFlood, floodPredictionNotification, FloodState } from "./flood.js";
 import { updateFarms } from "./farms.js";
 import { flushFloodSurface } from "./floodWorld.js";
@@ -370,8 +371,8 @@ function stepTraders(state) { runTradersStep(state); }
 function stepMonuments(state) { runMonumentsStep(state); checkMonumentCompletion(state); }
 /** Active building counts of the venues and houses (TickStepBuildingCounts, phase 33; partial, see cultureCoverage.js). */
 function stepBuildingCounts(state) { countActiveBuildings(state); }
-/** Venue coverage percentages (TickStepServiceCoverage, phase 33; entertainment part, see cultureCoverage.js). */
-function stepServiceCoverage(state) { updateVenueCoverage(state); }
+/** Service coverage percentages (TickStepServiceCoverage, phase 33; CityUpdateServiceCoverage, see cultureRatings.js). */
+function stepServiceCoverage(state) { updateServiceCoverage(state); }
 /** TickStepMoneyValues (phase 34); cityPhases.js. */
 function stepMoneyValues(state) { cityPhases.stepMoneyValues(state); }
 /** House culture decay (TickStepCultureDecay, phase 35; HouseDecayCulture lowers every access cell by one). */

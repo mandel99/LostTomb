@@ -33,6 +33,8 @@ import { createGodEffects } from "./godEffects.js";
 import { updateHouseHealth, spreadPlague, spreadMalaria, decreasePlagueDistance, postDiseaseMessages } from "./disease.js";
 import { cityStartPlague, housePlagueClear } from "./godCurses.js";
 import { changeHouseToVacantLots, changeHouseType } from "./houseEvolve.js";
+import { updateCultureRating, updateProsperityCap } from "./cultureRatings.js";
+import { monumentGoalScore } from "./monumentScore.js";
 import { ringTerrainSearch } from "./animalSearch.js";
 import { publish } from "./cityMessages.js";
 import { mapGridGeometry } from "./mapGeometry.js";
@@ -776,6 +778,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   state.mausoleumSize = mausoleumSizeOfGoals(info?.requirements);
   /* Goal definition ids of the scenario: the monument slots obelisks and the sphinx register in (obeliskWork.js). */
   state.goalDefinitionIds = info?.requirements ?? [0, 0, 0];
+  /* Status of the five gods (scenario info godStatus: 0 unknown, 1 local, 2 patron), read by the service coverage. */
+  state.godStatus = info?.godStatus ?? [0, 0, 0, 0, 0];
   state.monumentAnimation = createMonumentRegistry(state);
   loadSavedWorkSpots(state.monumentAnimation, sections);
   state.rng = createRandomGenerator(state.random?.first ?? 0, state.random?.second ?? 0);
@@ -787,7 +791,14 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   /* Formation (company) records of the save, named fields in native order (military/formations.js). */
   state.formations = decodeFormations(sections.formations);
   /* The temple wage bonus is read from the temple complex when asked; the monument completion check is hasCompletedMonumentOf. */
-  state.ratingHooks = { get templeWageBonus() { return templeWageBonusOf(state); }, get hasCompletedMonument() { return hasCompletedMonumentOf(state); } };
+  state.ratingHooks = {
+    get templeWageBonus() { return templeWageBonusOf(state); },
+    get hasCompletedMonument() { return hasCompletedMonumentOf(state); },
+    /* RatingsCulture, RatingsProsperityCap and RatingsMonumentValue of the native rating context. */
+    updateCulture: updateCultureRating,
+    updateProsperityCap,
+    get monumentValue() { return monumentGoalScore(state); },
+  };
   state.industryHooks = { ...state.industryHooks, templeUpgradePresent: templeUpgradeAt };
   /* Kingdom route repair (BuildingUpdateKingdomAccess repair loop, always active natively), the monument position
      finders (sun temple, library, Abu Simbel, Caesareum, lighthouse, mausoleum, royal tombs) and the removal of the
