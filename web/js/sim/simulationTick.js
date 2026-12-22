@@ -71,7 +71,7 @@ import { updateDesirabilityGrid } from "./desirability.js";
 import { countActiveBuildings } from "./cultureCoverage.js";
 import { updateServiceCoverage } from "./cultureRatings.js";
 import { updateFlood, floodPredictionNotification, FloodState } from "./flood.js";
-import { updateFarms } from "./farms.js";
+import "./industrySpawn.js"; /* registers the producer spawns of the walker generation */
 import { flushFloodSurface } from "./floodWorld.js";
 import { updateIndustry } from "./industry.js";
 import { stepVegetationGrowth } from "./vegetationGrowth.js";
@@ -362,7 +362,6 @@ function stepWalkerGeneration(state) {
   if (state.grids) spawnWalkers(state);
   spawnStorageWarehousemen(state);
   serveShipQueues(state);
-  updateFarms(state);
 }
 /** Trade tick (TickStepTraders, phase 32; trade.js): the trade hooks and the land caravan spawn (tradeSpawn.js). */
 function stepTraders(state) { runTradersStep(state); }

@@ -4,14 +4,12 @@
  * Original owners: game/building/FarmGrowth.c (FarmGrow), game/building/FarmHarvest.c (FarmHarvestLoads and
  * FarmWarnFoodStorage), game/simulation/FarmInitialization.c (the maximum farm progress of 2000).
  * Ticks: farm growth runs inside the production step (phase 20, through updateIndustry); the harvest loads are read
- * by the delivery walker generation (phase 31) through updateFarms. Map, food and walker operations come from
+ * by the producer step of the walker generation (phase 31, industrySpawn.js). Map, food and walker operations come from
  * `state.farmHooks`; without a hook the operation is skipped and the value defaults to zero.
  */
-import { BuildingType, ResourceId } from "./buildMenu.js";
+import { BuildingType } from "./buildMenu.js";
 import { BuildingState, WalkerState } from "./cityState.js";
-import { startNewProduction, hasLiveDelivery } from "./industry.js";
-import { spawnCartPusher } from "./cargoWalkers.js";
-import { roadAccessChecked } from "./walkerSpawn.js";
+import { startNewProduction } from "./industry.js";
 import { CROP_ROW, isFarmType, isFarmBuilding, onFloodplain, isFloodplainFarm } from "./farmTypes.js";
 
 export { CROP_ROW, isFarmType, isFloodplainFarm };
@@ -40,11 +38,6 @@ const WARNING_BUILD_GRANARIES = 205;
 const GAP_BUILD_GRANARIES = 3200;
 const GAP_BUILD_GRANARY = 50;
 const EXPECTED_FLOOR = 800;
-/** Ticks a new delivery cart waits at the farm, and the load of the straw cart of a grain farm (WalkerGenerationLive.c). */
-const DELIVERY_WAIT_TICKS = 30;
-const STRAW_LOAD = 100;
-/** Houses covered up to which a building keeps its labor seeker (WalkerGenerationLive.c Industry: HasRoadAccess limit 50). */
-const SEEKER_COVERED_LIMIT = 50;
 /** Building record count (BuildingRecordCount). */
 const BUILDING_LIMIT = 4000;
 
@@ -121,44 +114,6 @@ export function farmHarvestLoads(state, id) {
     }
   }
   return loads;
-}
-
-/**
- * Harvest pass of the delivery walker generation (phase 31, the farm part of Industry in WalkerGenerationLive.c): a farm
- * with road access and no delivery walker out is asked for its harvest loads; with loads it starts a new production and
- * sends a cart pusher with them. A grain farm also sends a straw cart of 100 (kept in its farmLaborerId word, the
- * native boat order union) unless the city has stopped straw; the straw check follows a farm seen in this pass.
- * @param {Object} state city state with buildings, walkers and city.resourcePermissions
- * @returns {Array<{buildingId: number, loads: number}>} farms that deliver this tick, in building order
- */
-export function updateFarms(state) {
-  const out = [];
-  const last = Math.min(state.highestBuildingId ?? state.buildings.length - 1, BUILDING_LIMIT - 1);
-  let farmSeen = false;
-  for (let id = 1; id <= last; id += 1) {
-    const b = state.buildings[id];
-    if (!b || b.state !== BuildingState.InUse || !isFarmBuilding(state, id)) continue;
-    const road = roadAccessChecked(state, b, SEEKER_COVERED_LIMIT);
-    if (!road || hasLiveDelivery(state, b)) continue;
-    const loads = farmHarvestLoads(state, id);
-    if (!loads) continue;
-    farmSeen = true;
-    startNewProduction(state, id);
-    const walkerId = spawnCartPusher(state, b, b.resourceId, loads, road);
-    if (walkerId) {
-      b.walkerId = walkerId;
-      state.walkers[walkerId].waitTicks = DELIVERY_WAIT_TICKS;
-    }
-    if (farmSeen && b.buildingType === BuildingType.GrainFarm && (state.city?.resourcePermissions?.[ResourceId.Straw] ?? 0) === 0) {
-      const strawId = spawnCartPusher(state, b, ResourceId.Straw, STRAW_LOAD, road);
-      if (strawId) {
-        b.farmLaborerId = strawId;
-        state.walkers[strawId].waitTicks = DELIVERY_WAIT_TICKS;
-      }
-    }
-    out.push({ buildingId: id, loads });
-  }
-  return out;
 }
 
 /**

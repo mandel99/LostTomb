@@ -6,7 +6,7 @@ import { FloodState } from "../js/sim/flood.js";
 import { onFloodplain } from "../js/sim/farmTypes.js";
 import { reduceFarmFertility, buildingRegionHasWater, createFarmHooks } from "../js/sim/farmOperations.js";
 import { findFarmWork, clearFarmMarks, laborerArriveAtFarm, reachableLandRoad } from "../js/sim/farmLabor.js";
-import { updateFarms } from "../js/sim/farms.js";
+import { updateFarms } from "../js/sim/industrySpawn.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 

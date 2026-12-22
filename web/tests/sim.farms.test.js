@@ -1,7 +1,8 @@
 // Tests for the farm port (js/sim/farms.js) on synthetic states.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { farmGrow, farmHarvestLoads, updateFarms, warnFoodStorage, isFloodplainFarm, FARM_MAX_PROGRESS } from "../js/sim/farms.js";
+import { updateFarms } from "../js/sim/industrySpawn.js";
+import { farmGrow, farmHarvestLoads, warnFoodStorage, isFloodplainFarm, FARM_MAX_PROGRESS } from "../js/sim/farms.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 
 /**
@@ -86,8 +87,8 @@ test("updateFarms sends a cart with the loads of a floodplain farm with road acc
   const farm = state.buildings[1];
   assert.equal(state.walkers[farm.walkerId].carriedAmount, 16);
   assert.equal(state.walkers[farm.walkerId].waitTicks, 30);
-  assert.equal(state.walkers[farm.farmLaborerId].carriedAmount, 100, "a grain farm also sends a straw cart");
-  assert.equal(state.walkers[farm.farmLaborerId].resourceId, 9);
+  assert.equal(state.walkers[farm.shipwrightBoatId].carriedAmount, 100, "a grain farm also sends a straw cart");
+  assert.equal(state.walkers[farm.shipwrightBoatId].resourceId, 9);
 });
 
 test("updateFarms asks no farm without road access or with a delivery cart out", () => {

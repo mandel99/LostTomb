@@ -9,10 +9,8 @@
  */
 export { nativeCropsAdvance } from "./nativeCrops.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
-import { BuildingState, WalkerState } from "./cityState.js";
+import { BuildingState } from "./cityState.js";
 import { farmGrow, isFarmType, isFloodplainFarm } from "./farms.js";
-import { spawnCartPusher } from "./cargoWalkers.js";
-import { WalkerTypeNumber } from "./walkerImages.js";
 
 /** Progress needed for one input (IndustryProgressPerInput). */
 export const PROGRESS_PER_INPUT = 200;
@@ -29,8 +27,6 @@ const BRICKWORKS_INPUT_NEEDED = 25;
 const BUILDING_LIMIT = 4000;
 /** Temple complex god group that speeds up industry (group 2). */
 const TEMPLE_SPEED_GROUP = 2;
-/** Load a producer sends with its cart pusher (payload 100 in WalkerGenerationLive.c Industry). */
-const INDUSTRY_LOAD = 100;
 
 /**
  * Wraps a value to a signed 16-bit integer (native int16 store).
@@ -195,38 +191,5 @@ export function updateIndustry(state) {
       if (b.farmProgress > limit) b.farmProgress = limit;
     }
   }
-  spawnIndustryDeliveries(state);
 }
 
-/**
- * Whether a building already has a cart pusher out for it (the walker slot of the building is alive).
- * @param {Object} state city state with walkers
- * @param {Object} b producer record
- * @returns {boolean} true when the slot holds a live cart pusher
- */
-export function hasLiveDelivery(state, b) {
-  const walker = state.walkers?.[b.walkerId];
-  return !!walker && walker.type === WalkerTypeNumber.cartPusher && walker.state !== WalkerState.Dead &&
-    walker.state !== WalkerState.Unused;
-}
-
-/**
- * Starts the delivery of every producer that has finished a cycle (native Industry walker generation): the cycle
- * restarts and a cart pusher carrying one full load leaves the producer for a workshop or a storage yard. Farms
- * are harvested elsewhere and are skipped. Runs at the end of updateIndustry.
- * @param {Object} state city state with buildings, walkers and highestBuildingId
- * @returns {void}
- */
-export function spawnIndustryDeliveries(state) {
-  if (!state.walkers) return;
-  const last = Math.min(state.highestBuildingId ?? state.buildings.length - 1, BUILDING_LIMIT - 1);
-  for (let id = 1; id <= last; id += 1) {
-    const b = state.buildings[id];
-    if (!b || b.state !== BuildingState.InUse || b.resourceId === ResourceId.ResourceNone) continue;
-    if (isFarmType(b.buildingType) || !b.hasRoadAccess || hasLiveDelivery(state, b)) continue;
-    if (!industryHasProducedResource(state.buildings, id)) continue;
-    startNewProduction(state, id);
-    const walkerId = spawnCartPusher(state, b, b.resourceId, INDUSTRY_LOAD);
-    if (walkerId) b.walkerId = walkerId;
-  }
-}

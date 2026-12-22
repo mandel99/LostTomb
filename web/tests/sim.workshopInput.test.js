@@ -1,12 +1,12 @@
-// Tests for the workshop raw-material input (js/sim/workshopInput.js), the producer's cart pusher (industry.js
-// spawnIndustryDeliveries) and the workshop branch of the cart pusher's destination (cargoWalkers.js) on a small
+// Tests for the workshop raw-material input (js/sim/workshopInput.js), the producer's cart pusher (industrySpawn.js
+// spawnIndustry) and the workshop branch of the cart pusher's destination (cargoWalkers.js) on a small
 // synthetic city: a road row with a clay pit, a potter and a storage room.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   workshopInputModel, workshopTypeAcceptsInput, workshopHasInput, addWorkshopInput, findWorkshopDestination,
 } from "../js/sim/workshopInput.js";
-import { spawnIndustryDeliveries } from "../js/sim/industry.js";
+import { spawnIndustry } from "../js/sim/industrySpawn.js";
 import { updateCartPusher, CartPusherAction } from "../js/sim/cargoWalkers.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 import { BuildingType, ResourceId } from "../js/sim/buildMenu.js";
@@ -78,21 +78,21 @@ test("findWorkshopDestination picks a workshop with room and ignores full ones",
 test("a producer that finished a cycle sends one load to a workshop", () => {
   const state = makeCity();
   state.buildings[1].farmProgress = 200;
-  spawnIndustryDeliveries(state);
+  spawnIndustry(state, state.buildings[1]);
   const walkerId = state.buildings[1].walkerId;
   assert.notEqual(walkerId, 0);
   const walker = state.walkers[walkerId];
   assert.equal(walker.type, WalkerTypeNumber.cartPusher);
   assert.equal(walker.carriedAmount, 100);
   assert.equal(state.buildings[1].farmProgress, 0);
-  spawnIndustryDeliveries(state);
+  spawnIndustry(state, state.buildings[1]);
   assert.equal(state.buildings[1].walkerId, walkerId);
 });
 
 test("a cart pusher at its producer chooses the workshop and unloads the load into it", () => {
   const state = makeCity();
   state.buildings[1].farmProgress = 200;
-  spawnIndustryDeliveries(state);
+  spawnIndustry(state, state.buildings[1]);
   const walker = state.walkers[state.buildings[1].walkerId];
   walker.waitTicks = 31;
   updateCartPusher(state, walker);
