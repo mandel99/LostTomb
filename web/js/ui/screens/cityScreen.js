@@ -35,7 +35,9 @@ import { buildWallRouting } from "../../sim/routingGrids.js";
 import { repairSentries } from "../../sim/military/towerSentry.js";
 import { LegionCommandMode, legionMapInput } from "../../sim/military/legionTarget.js";
 import { rebuildMapImages } from "../../sim/savedGameImages.js";
-import { attachHostConfig, landMarkersOf } from "../../sim/hostConfig.js";
+import { attachHostConfig, landMarkersOf, loadEnemyLibrary, refreshDifficultyModels } from "../../sim/hostConfig.js";
+import { loadSpriteLibrarySlot } from "../../sim/spriteSlots.js";
+import { reloadDifficultyModels } from "../../core/startup.js";
 import { sectionDword } from "../../assets/saveFile.js";
 import { groupRuntimeId } from "../../sim/buildingImages.js";
 import { handleOutcome } from "../outcomeFlow.js";
@@ -271,6 +273,7 @@ export const cityScreen = {
 
   /** Loads the game file and shows the map with the city interface. */
   async mount(root, context, params = {}) {
+    this.context = context;
     const { gameFolder } = context;
     let parsed = await loadGameFile(gameFolder, params);
     // A custom map starts the native new game (ScenarioNewGameSetup), which fills every chunk the map does not hold.
@@ -582,7 +585,7 @@ export const cityScreen = {
         // Help menu: MenuHelp shows message 10 and MenuAbout message 0 (MenuSystemActions.c).
         // The ankh (SmallButtonStartTimer): the mission review, except in a custom scenario.
         case "timer": return void (context.missionRun.isCustom || openMissionReview(context, {
-          run: context.missionRun, info,
+          run: context.missionRun, info, modelsLoaded: () => this.applyDifficultyModels(),
           hint: cityHintEntry(state, info, buildMenu.missionId, parsed.sections.tutorialFlags?.data),
         }));
         case "help": return void openMessageType(context, state, HELP_MESSAGE);
@@ -597,7 +600,14 @@ export const cityScreen = {
         case "sound": return openSoundOptions(context);
         case "speed": return openSpeedOptions(context);
         case "gameOptions": return openGameOptions(context);
-        case "difficulty": return openDifficultyOptions(context);
+        // Each step reloads the models of the new difficulty into the running city (WindowsAdjustDifficulty); closing caps
+        // the player's difficulty at the selected one.
+        case "difficulty": return openDifficultyOptions(context, {
+          adjusted: () => void this.reloadDifficulty(),
+          closed: () => {
+            if (state.city && state.city.difficulty > context.settings.difficulty) state.city.difficulty = context.settings.difficulty;
+          },
+        });
         default:
           if (SETTING_TOGGLES[action] && context.settings) {
             context.settings[action] = SETTING_TOGGLES[action](context.settings[action]);
@@ -645,6 +655,8 @@ export const cityScreen = {
     // The monument era byte (native animationSet) also picks the mausoleum floor group.
     state.monumentEra = info.monumentEra ?? 0;
     await loadSceneMonumentLibraries(context, { monumentEra: info.monumentEra ?? 0, missionId: params.missionIndex ?? buildMenu.missionId, pyramidStyle: state.pyramidStyle });
+    // The enemy nation's sprite library (SceneInitializeEnemyProperties; its rows went to the walker types in attachHostConfig).
+    await loadEnemyLibrary(context, state.enemyKind ?? 0, loadSpriteLibrarySlot);
     // Native SavedGameInitialize: clear the images, rebuild them with no flood lists, then build the flood lists.
     // The scenario's land entry and exit, where every surface refresh puts the entry and exit flags (MapUpdateEntryExitFlags).
     state.landMarkers = landMarkersOf(parsed.sections.scenario);
@@ -781,6 +793,30 @@ export const cityScreen = {
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
+  },
+
+  /**
+   * Points the running city at the reloaded models of the selected difficulty and copies the enemy rows again (native
+   * WindowsAdjustDifficulty after its model loads: SceneInitializeEnemyProperties).
+   * @returns {Promise<void>}
+   */
+  async applyDifficultyModels() {
+    const { context } = this;
+    if (!context?.state) return;
+    refreshDifficultyModels(context.state, context.models);
+    await loadEnemyLibrary(context, context.state.enemyKind ?? 0, loadSpriteLibrarySlot);
+  },
+
+  /**
+   * Reloads the models of the selected difficulty, then applies them to the city; the steps run in order.
+   * @returns {Promise<void>}
+   */
+  reloadDifficulty() {
+    this.difficultyReload = (this.difficultyReload ?? Promise.resolve())
+      .then(() => reloadDifficultyModels(this.context))
+      .then(() => this.applyDifficultyModels())
+      .catch((error) => console.error("Difficulty models unavailable", error));
+    return this.difficultyReload;
   },
 
   /** Stops watching the canvas size and the page events of the interface. */

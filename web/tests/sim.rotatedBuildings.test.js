@@ -162,3 +162,17 @@ test("a region tree pass redraws only the trees its centres reach", async () => 
   assert.equal(grids.images[at(11, 10)], 0);
   assert.equal(grids.images[at(20, 10)], 99);
 });
+
+test("the enemy rows of the scenario's nation go to the five enemy walker types", async () => {
+  const { applyEnemyProperties, enemyNationOf } = await import("../js/sim/hostConfig.js");
+  const enemies = Array.from({ length: 60 }, (_, row) => ({ fields: Array.from({ length: 14 }, (__, f) => row * 100 + f) }));
+  const types = applyEnemyProperties({ 1: { speed: 5 } }, { enemies }, 2);
+  assert.equal(types[44].category, 1000);
+  assert.equal(types[43].maximumDamage, 1101);
+  assert.equal(types[45].speed, 1208);
+  assert.equal(types[93].category, 1300);
+  assert.equal(types[92].category, 1400);
+  assert.equal(types[1].speed, 5);
+  assert.equal(enemyNationOf(15), 11);
+  assert.equal(applyEnemyProperties({}, { enemies }, 20)[92].category, 5900);
+});

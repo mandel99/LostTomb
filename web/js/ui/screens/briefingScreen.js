@@ -121,11 +121,12 @@ function goalLabel(text, [x, y], blocks) {
  * (window 59) are drawn alike.
  * @param {HTMLElement} root the screen root, with the wide backdrop class
  * @param {Object} context game context
- * @param {{run: {link: number, missionId: number}, info: Object, hint: number | null, accept: Function}} briefing the
- *   campaign run, the scenario info with its goals, the hint text entry of group 62 (or null) and the accept action
+ * @param {{run: {link: number, missionId: number}, info: Object, hint: number | null, accept: Function, modelsLoaded?: Function}} briefing
+ *   the campaign run, the scenario info with its goals, the hint text entry of group 62 (or null), the accept action and
+ *   the step after each difficulty model reload
  * @returns {Promise<void>}
  */
-export async function drawBriefing(root, context, { run, info, hint, accept }) {
+export async function drawBriefing(root, context, { run, info, hint, accept, modelsLoaded }) {
   const { texts, messages } = context;
   const settings = (context.settings ??= {});
   const messageId = campaignBriefingMessageId(context.campaign, {
@@ -170,7 +171,7 @@ export async function drawBriefing(root, context, { run, info, hint, accept }) {
   const adjustDifficulty = (step) => {
     settings.difficulty = Math.min(DIFFICULTY_COUNT - 1, Math.max(0, (settings.difficulty ?? 2) + step));
     showDifficulty();
-    modelsReady = modelsReady.then(() => reloadDifficultyModels(context))
+    modelsReady = modelsReady.then(() => reloadDifficultyModels(context)).then(() => modelsLoaded?.())
       .catch((error) => console.error("Difficulty models unavailable", error));
   };
   /** Runs the accept action once the models of the chosen difficulty are loaded. */
@@ -204,15 +205,14 @@ export async function drawBriefing(root, context, { run, info, hint, accept }) {
  * Opens the mission review of the ankh button over the running city (SmallButtonStartTimer: the timed transition to
  * window 59, WindowMissionBriefingAlt). The transition shows the briefing backdrop and starts the mission speech for a
  * second; the review is then the briefing without the back button. Accept (CampaignContinue for this window) returns
- * to the city and stops the speech. Resolves when the review closes. Not ported: a difficulty changed here reloads the
- * models, but the running city keeps the tables it built from them at load (hostConfig.js), and the enemy properties
- * of SceneInitializeEnemyProperties are not refreshed.
+ * to the city and stops the speech. Resolves when the review closes. A difficulty changed here reloads the models, and
+ * modelsLoaded then points the running city at them (WindowsAdjustDifficulty).
  * @param {Object} context game context
- * @param {{run: {link: number, missionId: number}, info: Object, hint: number | null}} review campaign run, scenario
- *   info and the live hint entry (cityHint.js)
+ * @param {{run: {link: number, missionId: number}, info: Object, hint: number | null, modelsLoaded?: () => void}} review
+ *   campaign run, scenario info, the live hint entry (cityHint.js) and the city's step after a model reload
  * @returns {Promise<void>}
  */
-export function openMissionReview(context, { run, info, hint }) {
+export function openMissionReview(context, { run, info, hint, modelsLoaded }) {
   return new Promise((resolve) => {
     const root = el("div", { class: "menu-screen wide-backdrop" });
     const dialog = el("dialog", { class: "native-modal city-window mission-review" }, root);
@@ -229,7 +229,7 @@ export function openMissionReview(context, { run, info, hint }) {
     void (async () => {
       await setMenuBackground(root, context, MenuImage.BriefingBackdrop);
       await missionLoadTransition(root, context, run.missionId);
-      await drawBriefing(root, context, { run, info, hint, accept: () => dialog.close() });
+      await drawBriefing(root, context, { run, info, hint, modelsLoaded, accept: () => dialog.close() });
     })();
   });
 }

@@ -186,8 +186,14 @@ export function openDisplayOptions(context) {
   ]);
 }
 
-/** Difficulty options (DifficultyOptionsDraw): the level between two arrows and the hint below. */
-export async function openDifficultyOptions(context) {
+/**
+ * Difficulty options (DifficultyOptionsDraw): the level between two arrows and the hint below.
+ * @param {Object} context game context
+ * @param {{adjusted?: () => void, closed?: () => void}} [hooks] the city's model reload after each step (native
+ *   WindowsAdjustDifficulty on the city scene) and its close step (the player's difficulty capped at the selected one)
+ * @returns {Promise<void>}
+ */
+export async function openDifficultyOptions(context, hooks = {}) {
   const { texts, settings } = context;
   const text = (entry) => texts.get(DIFFICULTY_GROUP, entry);
   const arrows = await arrowPictures(context);
@@ -195,6 +201,12 @@ export async function openDifficultyOptions(context) {
   const adjust = (direction) => {
     const step = direction === Adjust.Up ? 1 : -1;
     settings.difficulty = Math.min(DIFFICULTY_LEVELS - 1, Math.max(0, (settings.difficulty ?? 2) + step));
+    hooks.adjusted?.();
+  };
+  /** Closes the window: the city caps the player's difficulty, then the settings are saved. */
+  const closed = () => {
+    hooks.closed?.();
+    save(context);
   };
   return nativeWindow(
     (redraw, close) => [
@@ -205,9 +217,9 @@ export async function openDifficultyOptions(context) {
       arrowButton(arrows, ArrowImage.Down, text(DifficultyText.Title), 312, 166, () => (adjust(Adjust.Down), redraw())),
       // "Right-click to continue"; a tap on it does the same on phones.
       centredAt(text(DifficultyText.Hint), 48, 246, 384),
-      place(el("button", { type: "button", class: "plain", "aria-label": text(DifficultyText.Hint), onclick: () => (close(), save(context)) }), 48, 240, 384, 20),
+      place(el("button", { type: "button", class: "plain", "aria-label": text(DifficultyText.Hint), onclick: () => (close(), closed()) }), 48, 240, 384, 20),
     ],
-    () => save(context),
+    closed,
   );
 }
 

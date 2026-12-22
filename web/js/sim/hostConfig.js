@@ -497,6 +497,62 @@ export function walkerTypesOf(figureModel) {
   return types;
 }
 
+/** Enemy nations of the figure model's enemy section and the five enemy rows of each (native EnemyModelTable). */
+const ENEMY_NATION_COUNT = 12;
+const ENEMY_KINDS_PER_NATION = 5;
+/** Walker types that take the enemy rows of the scenario's nation, by enemy row (native SceneInitializeEnemyProperties). */
+const ENEMY_WALKER_TYPES = Object.freeze([44, 43, 45, 93, 92]);
+/** Sprite libraries of the enemy nations and their slot (native SpriteLibraryLoadFile(names[selected], 2)). */
+export const ENEMY_LIBRARIES = Object.freeze(["HYKSOS", "SEAPEOPLE", "HITTITE", "MITANI", "KUSHITE", "LIBIAN", "NUBIAN",
+  "CANAANITE", "ASSYRIAN", "ROMAN", "PHOENICIAN", "PERSIAN"]);
+export const ENEMY_LIBRARY_SLOT = 2;
+
+/**
+ * Nation the scenario's enemies come from (native SceneInitializeEnemyProperties: an enemy kind of 12 or more becomes 11).
+ * @param {number} enemyKind enemy kind of the scenario metadata
+ * @returns {number} the nation index
+ */
+export function enemyNationOf(enemyKind) {
+  return enemyKind >= ENEMY_NATION_COUNT ? ENEMY_NATION_COUNT - 1 : enemyKind;
+}
+
+/**
+ * Copies the five enemy rows of the nation into the walker types 44, 43, 45, 93 and 92, all 14 columns (native
+ * SceneInitializeEnemyProperties). A nation without rows in the model (a negative kind) leaves the types unchanged.
+ * @param {Object} walkerTypes walker type columns keyed by type id (walkerTypesOf)
+ * @param {{enemies?: Array<{fields: number[]}>}} figureModel parsed figure model
+ * @param {number} enemyKind enemy kind of the scenario metadata
+ * @returns {Object} the walker types with the enemy rows
+ */
+export function applyEnemyProperties(walkerTypes, figureModel, enemyKind) {
+  const nation = enemyNationOf(enemyKind);
+  const types = { ...walkerTypes };
+  ENEMY_WALKER_TYPES.forEach((type, column) => {
+    const row = figureModel?.enemies?.[nation * ENEMY_KINDS_PER_NATION + column];
+    if (!row) return;
+    const columns = {};
+    WALKER_TYPE_COLUMNS.forEach((name, index) => { columns[name] = row.fields[index] ?? 0; });
+    types[type] = Object.freeze(columns);
+  });
+  return types;
+}
+
+/**
+ * Loads the sprite library of the scenario's enemy nation into its slot (the library part of native
+ * SceneInitializeEnemyProperties), so the enemy pictures follow that nation.
+ * @param {Object} context game context with runtimeImages, imageTags, gameFolder and the sprite cache
+ * @param {number} enemyKind enemy kind of the scenario metadata
+ * @param {(context: Object, slot: number, name: string, sg3: Object | null) => void} loadSlot the slot loader (spriteSlots.js)
+ * @returns {Promise<void>}
+ */
+export async function loadEnemyLibrary(context, enemyKind, loadSlot) {
+  const name = ENEMY_LIBRARIES[enemyNationOf(enemyKind)];
+  const entry = context.runtimeImages?.[ENEMY_LIBRARY_SLOT];
+  if (!name || !entry || entry.name.toLowerCase() === name.toLowerCase()) return;
+  const present = await context.gameFolder.has(`Data/${name}.sg3`);
+  loadSlot(context, ENEMY_LIBRARY_SLOT, name, present ? await context.sprites.library(name) : null);
+}
+
 /** Invasion inputs of the scenario metadata (ScenarioMetadata field byte positions, little endian). */
 const InvasionMetadata = Object.freeze({
   enemyKind: 36, landEntryX: 908, landEntryY: 910, landExitX: 912, landExitY: 914,
@@ -577,6 +633,47 @@ export function imageGroupBasesOf(groupBase) {
 }
 
 /**
+ * Tables of a building model: the laborers by building type, the building models read by industry.js,
+ * buildingProblems.js and serviceProvision.js (the laborers and service reduction columns; the other columns are not
+ * read yet) and the house models.
+ * @param {{buildings: Array, houses: Array}} buildingModel parsed building model
+ * @returns {{laborersByType: Map<number, number>, buildingModels: Object, houseModels: Array}} the tables
+ */
+function buildingTablesOf(buildingModel) {
+  const modelRows = buildingModel.buildings.filter((row) => row.typeId !== null);
+  const laborersByType = new Map(modelRows.map((row) => [row.typeId, row.fields[BUILDING_MODEL_LABORERS] ?? 0]));
+  const buildingModels = Object.fromEntries(modelRows.map((row) => [row.typeId,
+    { laborers: laborersByType.get(row.typeId), serviceReduction: row.fields[BUILDING_MODEL_SERVICE_REDUCTION] ?? 0 }]));
+  return { laborersByType, buildingModels, houseModels: houseModelsOf(buildingModel.houses) };
+}
+
+/**
+ * Points the running city at the models of a new difficulty (native WindowsAdjustDifficulty: BuildingModelLoad,
+ * FigureModelLoad and TaxSentimentModelLoad rewrite the tables the city reads, then SceneInitializeEnemyProperties copies
+ * the enemy rows again): the building, house, labour, food and sentiment tables and the walker types.
+ * @param {Object} state city state built by attachHostConfig
+ * @param {{building?: Object, figure?: Object, taxSentiment?: number[][]}} models the reloaded models
+ * @returns {void}
+ */
+export function refreshDifficultyModels(state, models) {
+  const buildingModel = models?.building ?? { buildings: [], houses: [] };
+  const { laborersByType, buildingModels, houseModels } = buildingTablesOf(buildingModel);
+  state.buildingModels = buildingModels;
+  state.houseModels = houseModels;
+  state.houseTaxMultipliers = buildingModel.houses.map((row) => row.fields[HOUSE_MODEL_TAX_MULTIPLIER] ?? 0);
+  state.desirabilityModels = desirabilityModelsOf(buildingModel.buildings);
+  state.laborConfig = laborConfigOf(state, laborersByType);
+  if (state.foodConfig) Object.assign(state.foodConfig, { laborersOf: (type) => laborersByType.get(type) ?? 0, houseModels });
+  state.sentimentConfig = sentimentConfigOf(state, {
+    difficulty: state.sentimentConfig?.difficulty ?? state.difficulty,
+    taxRows: models?.taxSentiment ?? [],
+    houseModels,
+  });
+  state.walkerTypes = applyEnemyProperties(walkerTypesOf(models?.figure), models?.figure, state.enemyKind ?? 0);
+  state.figureSpeeds = Object.fromEntries(Object.entries(state.walkerTypes).map(([type, row]) => [type, row.speed]));
+}
+
+/**
  * Attaches the host configuration to a city state so that the daily steps run on the loaded save.
  * Takes the labour, sentiment, health and food tables from the models and the saved game sections, the scenario
  * scalars from the scenario info, and the storage records from the storages section. The ratings hooks read the temple wage
@@ -594,12 +691,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   state.tradeRecommendations = tradeRecommendations ?? [];
   state.scenarioMetadata = sections.scenario;
   const buildingModel = models?.building ?? { buildings: [], houses: [] };
-  const modelRows = buildingModel.buildings.filter((row) => row.typeId !== null);
-  const laborersByType = new Map(modelRows.map((row) => [row.typeId, row.fields[BUILDING_MODEL_LABORERS] ?? 0]));
-  /* The building models read by industry.js, buildingProblems.js and serviceProvision.js (the laborers and service reduction columns; the other columns are not read yet). */
-  state.buildingModels = Object.fromEntries(modelRows.map((row) => [row.typeId,
-    { laborers: laborersByType.get(row.typeId), serviceReduction: row.fields[BUILDING_MODEL_SERVICE_REDUCTION] ?? 0 }]));
-  const houseModels = houseModelsOf(buildingModel.houses);
+  const { laborersByType, buildingModels, houseModels } = buildingTablesOf(buildingModel);
+  state.buildingModels = buildingModels;
   const difficulty = sectionInt32(sections.difficulty);
   const missionId = sectionByte(sections.missionId);
   const isCustomScenario = sectionInt32(sections.isCustomScenario);
@@ -710,13 +803,16 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   };
   /* Enemy soldier movement and combat tick (military/soldierTick.js, native SoldierTickLive). */
   state.enemySoldierTick = enemySoldierTick;
-  state.walkerTypes = walkerTypesOf(models?.figure);
+  state.walkerTypes = applyEnemyProperties(walkerTypesOf(models?.figure), models?.figure,
+    invasionInputsOf(sections.scenario)?.enemyKind ?? 0);
   state.figureSpeeds = Object.fromEntries(Object.entries(state.walkerTypes).map(([type, row]) => [type, row.speed]));
   state.imageGroupBases = imageGroupBasesOf(groupBase);
   /* Scenario events of the save (records with named fields), the price table and the event and victory hooks. */
   state.scenarioEvents = sections.events ? decodeScenarioEvents(sections.events) : [];
   /* Invasion launch inputs (entry, exit, point slots, sea landings, enemy kind and the difficulty percentages). */
   Object.assign(state, invasionInputsOf(sections.scenario) ?? {}, { difficultyPercent: INVASION_DIFFICULTY_PERCENT });
+  // Native SceneInitializeEnemyProperties writes the capped nation back to the scenario's enemy kind.
+  if (state.enemyKind !== undefined) state.enemyKind = enemyNationOf(state.enemyKind);
   /* Scenario building permissions by AllowedBuilding slot (the native allowedBuildings table of the scenario). */
   state.allowedBuildings = info?.allowedBuildingSlots ?? [];
   state.trade = createEventTrade(sections.resourcePrices, state);
