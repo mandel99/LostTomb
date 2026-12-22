@@ -2,7 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { constructionWarnings, beginConstructionCommit } from "../js/sim/constructionWarnings.js";
-import { buildHousingRectangle, commitHousing, enemyNearBuildingSite } from "../js/sim/housingConstruction.js";
+import { buildHousingRectangle, commitHousing } from "../js/sim/housingConstruction.js";
+import { enemyNearBuildingSite } from "../js/sim/enemyNearSite.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 

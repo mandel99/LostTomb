@@ -37,6 +37,7 @@ import { checkPlacement } from "./constructionRequirements.js";
 import { sweepOfState } from "./mapSweep.js";
 import { postCityWarning } from "./cityWarnings.js";
 import { constructionWarnings } from "./constructionWarnings.js";
+import { enemyNearBuildingSite } from "./enemyNearSite.js";
 import { PERCENTAGE_SCALE_OK } from "./percentage.js";
 import { buildVenue, isVenueType, venueEntryGuardSize, postVenueSchoolWarnings } from "./venues.js";
 import { refreshChannelRegion, refreshWallRegion } from "./imageRefresh.js";
@@ -212,6 +213,9 @@ export const BUILDING_ON_FLOODPLAIN = new Set([
 /** Terrain bits that block a road tile: trees, rocks, water, buildings, walls and canals. */
 export const ROAD_BLOCKING_TERRAIN = 1 | 2 | 4 | 8 | 256 | 16384 | 4194304 | 8388608;
 
+/** Warning ids of the commit opening (WarningIds.h): out of credit and too close to enemy troops. */
+const WARNING_OUT_OF_CREDIT = 3;
+const WARNING_TOO_CLOSE_ENEMY = 50;
 /** Treasury at or below which the city refuses construction (native WarningOutCredit, -5000). */
 export const CREDIT_LIMIT = -5000;
 
@@ -529,10 +533,19 @@ export function placeBuilding(grids, state, type, x, y, models) {
   if (type === BuildingType.FerryLanding && grids.buildingIds[gridIndex(x, y)] !== 0) {
     return { ok: false, reason: PlacementReason.occupied, id: 0, cost: 0 };
   }
+  // Native ConstructionCommit opening: out of credit, then an enemy near the site, before the site checks.
+  const city = state.city;
+  if (city.treasury <= CREDIT_LIMIT) {
+    postCityWarning(state, WARNING_OUT_OF_CREDIT);
+    return { ok: false, reason: PlacementReason.outOfCredit, id: 0, cost: 0 };
+  }
+  const site = mapTileOfGrid(x, y, state.gridStart);
+  if (enemyNearBuildingSite(state, site.x, site.y, site.x, site.y)) {
+    postCityWarning(state, WARNING_TOO_CLOSE_ENEMY);
+    return { ok: false, reason: PlacementReason.requirement, id: 0, cost: 0 };
+  }
   const check = canPlace(grids, type, x, y, state, models);
   if (!check.ok) return { ok: false, reason: check.reason, id: 0, cost: 0 };
-  const city = state.city;
-  if (city.treasury <= CREDIT_LIMIT) return { ok: false, reason: PlacementReason.outOfCredit, id: 0, cost: 0 };
   if (!isVenueType(type)) {
     // Native ConstructionCommit allocate label: the commit warnings run before the record is allocated, at the
     // building's map tile with its footprint; a food supply fault ends the commit.

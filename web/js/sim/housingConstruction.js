@@ -25,7 +25,8 @@ import { inactiveFloodTiles } from "./farmTypes.js";
 import { TERRAIN_NOT_CLEAR_BITS, CREDIT_LIMIT } from "./construction.js";
 import { areaHasEntryPoint } from "./entryPoints.js";
 import { updateCitizenRect, updateNoncitizenRect } from "./routingGrids.js";
-import { BuildingState, WalkerState } from "./cityState.js";
+import { BuildingState } from "./cityState.js";
+import { enemyNearBuildingSite } from "./enemyNearSite.js";
 
 /** Map side of the grid (native 228). */
 const MAP_SIDE = 228;
@@ -43,12 +44,6 @@ const WARNING_FOOD_LEVELS_LOW = 93;
 const WARNING_OUT_OF_CREDIT = 3;
 const WARNING_TOO_CLOSE_ENEMY = 50;
 const WARNING_BREEDING_GROUNDS = 61;
-/** Walker types counted as enemies near a site: enemy archer to kingdom soldier, and the bedouin infantry. */
-const FIRST_ENEMY_WALKER = 43;
-const LAST_ENEMY_WALKER = 57;
-const BEDOUIN_INFANTRY = 99;
-/** Distance in tiles on each axis within which an enemy stops a construction (native 12). */
-const ENEMY_SITE_DISTANCE = 12;
 /** Population above which the housing warnings speak (native 299). */
 const HOUSING_WARNING_POPULATION = 299;
 /** Unemployment percentage above which the jobs warning speaks (native 10). */
@@ -220,28 +215,6 @@ export function buildHousingRectangle(grids, state, context, x1, y1, x2, y2, pre
   updateNoncitizenRect(state, m1.x, m1.y, m2.x, m2.y);
   state.mapChanged = 1;
   return { status: PERCENTAGE_SCALE_OK, placed };
-}
-
-/**
- * Whether an enemy soldier is within 12 tiles on both axes of either corner of a site (native
- * WalkerEnemyNearBuildingSite): live walkers from the enemy archer to the kingdom soldier, and the bedouin infantry.
- * @param {Object} state city state with walkers
- * @param {number} firstX first corner column in map tiles
- * @param {number} firstY first corner row in map tiles
- * @param {number} secondX second corner column in map tiles
- * @param {number} secondY second corner row in map tiles
- * @returns {boolean} true when an enemy is near
- */
-export function enemyNearBuildingSite(state, firstX, firstY, secondX, secondY) {
-  const walkers = state.walkers ?? [];
-  for (let id = 1; id < walkers.length; id++) {
-    const w = walkers[id];
-    if (!w || w.state !== WalkerState.Alive) continue;
-    if (!((w.type >= FIRST_ENEMY_WALKER && w.type <= LAST_ENEMY_WALKER) || w.type === BEDOUIN_INFANTRY)) continue;
-    if (Math.abs(w.x - firstX) <= ENEMY_SITE_DISTANCE && Math.abs(w.y - firstY) <= ENEMY_SITE_DISTANCE) return true;
-    if (Math.abs(w.x - secondX) <= ENEMY_SITE_DISTANCE && Math.abs(w.y - secondY) <= ENEMY_SITE_DISTANCE) return true;
-  }
-  return false;
 }
 
 /**

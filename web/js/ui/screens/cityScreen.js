@@ -34,7 +34,7 @@ import { gatehousePreview, isGatehouseStripType } from "../../sim/gatehousePlace
 import { groundImage } from "../../sim/groundImages.js";
 import { WARNING_ORIENTATION, postCityWarning } from "../../sim/cityWarnings.js";
 import { refreshRotatedImages, refreshSurfaceImages, refreshSweepImages } from "../../sim/rotationImages.js";
-import { buildWallRouting } from "../../sim/routingGrids.js";
+import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting } from "../../sim/routingGrids.js";
 import { repairSentries } from "../../sim/military/towerSentry.js";
 import { LegionCommandMode, legionMapInput } from "../../sim/military/legionTarget.js";
 import { rebuildMapImages } from "../../sim/savedGameImages.js";
@@ -532,7 +532,13 @@ export const cityScreen = {
             placeBuilding(this.map, state, type, anchor.x, anchor.y, { ...models, [type]: { ...models[type], image } });
           }
         }
-        // Native ConstructionCommit finish label: the monument slots follow the monuments on the map.
+        // Native ConstructionCommit finish label: the citizen, noncitizen and wall routing are built again over the whole
+        // map, then the monument slots follow the monuments on the map.
+        if (state.grids?.citizenRouting) {
+          buildCitizenRouting(state);
+          buildNoncitizenRouting(state);
+          buildWallRouting(state);
+        }
         rebuildMonumentSlots(state);
         refreshSurfaceImages(context, state, this.map, this.map.orientation);
         this.chrome.update();
