@@ -52,9 +52,20 @@ import {
 } from "./sphinxPlacement.js";
 import { loadSphinxStageLibraries, sphinxResetWorkSpots } from "./sphinxWork.js";
 import { SEEDED_MONUMENT_PART_COUNT, seededMonumentRecordIds, writeSeededMonumentRecords } from "./seededMonumentRecords.js";
+import { abuSimbelUpdateMap, caesareumUpdateMap, libraryUpdateMap, lighthouseUpdateMap, mausoleumUpdateMap, sunTempleUpdateMap } from "./monumentImages.js";
 import {
   pyramidSpecOf, pyramidPreviewIsAllowed, registerPyramidSite, pyramidPartPlan, pyramidBlockTotal,
 } from "./pyramidPlacement.js";
+
+/** Part map updates of the monument constructors by building type (native *UpdateMap and MonumentUpdateImageParts). */
+const MONUMENT_PART_UPDATES = Object.freeze({
+  [BuildingType.SunTemple]: sunTempleUpdateMap,
+  [BuildingType.Mausoleum]: mausoleumUpdateMap,
+  [BuildingType.AlexandriaLibrary]: libraryUpdateMap,
+  [BuildingType.Caesareum]: caesareumUpdateMap,
+  [BuildingType.Lighthouse]: lighthouseUpdateMap,
+  [BuildingType.AbuSimbel]: abuSimbelUpdateMap,
+});
 export { buildingSize };
 
 /** Tiles kept clear at each map edge; native MapEmptyRectangleFits and MapGridSizeReachesOutside use 3. */
@@ -661,6 +672,13 @@ export function placeBuilding(grids, state, type, x, y, models) {
   if (ids && isRoyalTombType(type)) {
     for (const partId of ids.partIds) royalTombUpdateMap(state, partId, { grids });
     state?.surfaceRefresh?.(state);
+  }
+  // The monument constructors draw each part after its record (native SunTempleConstructLive, MausoleumPlace,
+  // LibraryPlace, CaesareumPlace, LighthouseConstructLive and AbuSimbelPlace call the part's map update).
+  const updatePart = MONUMENT_PART_UPDATES[type];
+  if (ids && updatePart && state) {
+    const context = state.spriteSlotContext ?? state.lifecycleContext ?? null;
+    for (const partId of ids.partIds) updatePart(state, grids, context, partId, state.cityOrientation ?? 0);
   }
   if (gateStrip) gatehouseUpdateMap(state.spriteSlotContext ?? state.lifecycleContext ?? null, state, grids, id, state.godConfig?.godStatus ?? state.godStatus ?? null);
   if (state) {
