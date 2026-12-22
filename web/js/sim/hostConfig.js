@@ -827,6 +827,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   /* Building destruction of fires and curses: rubble tiles, cleared building tiles and the house population (destruction.js). */
   state.fireHooks = createFireHooks();
   state.city.festivalGod ??= state.city.festivalGodChoice ?? 0;
+  /* Fishing points of the fishing boats (scenario metadata, eight raw slots). */
+  if (info?.fishingPoints) state.fishingPoints = info.fishingPoints;
   /* River entry and exit of the ships (scenario metadata; -1 means none) and the trade and ship services of the sea. */
   if (info?.riverEntry) {
     Object.assign(state.city, {

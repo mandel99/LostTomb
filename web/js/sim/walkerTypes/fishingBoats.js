@@ -7,17 +7,22 @@
  * Unload, Image), game/walker/FishingLive.c (FishingWaitAtBuilding; FishingSelectDestination is dockPushers.js, the docker
  * walkers), game/walker/WalkerMotionIds.h (FishingBoatAction values).
  *
- * Water is not modelled in the city state yet. The hooks are: state.walkerHooks.findWharf(state, walker) (a wharf
- * building id with a free berth, 0 for none), findFishingPoint(state, walker) (a sea tile to sail to, 0 for none),
- * waterTileNextTo(state, building) (a sea tile {x, y} beside a building, or null), spaceBlocked(state, walker)
- * (whether the water ahead is blocked), and sweepCountdown (state.sweepCountdown, 0 when absent). The route steps
- * use the land route search, one step per tick, and the catch of a wharf is wharfCatches. Without the water hooks
- * a boat waits at its wharf.
+ * The native hooks of the boat (WindowsSimulation fishingBoat binding) are ported here: findWharf is
+ * WaterFindAvailableBuilding, findFishingPoint is WaterFindNearestWaypoint over the scenario fishing points
+ * (state.fishingPoints), spaceBlocked is WaterSpaceBlocked (game/map/WaterTargets.c), waterTileNextTo is the ferry
+ * water tile of ferryLanding.js, move is GathererMove (the walker speed schedule; a boat routes on water through the
+ * boat route of shipRouting.js), detachSlot drops the held route and corpseTick is WalkerWaitTick. The native
+ * PublishPoint side effect of WaterFindAvailableBuilding writes only the shared result cells and is not kept.
  */
 import { BuildingState } from "../cityState.js";
 import { WalkerDirection } from "../walkers.js";
 import { buildingOf } from "../storage.js";
-import { setImage, routeStep, imageFacing, advanceAnimation } from "./common.js";
+import { setImage, imageFacing, advanceAnimation, moveWalker } from "./common.js";
+import { removeHeldRoute } from "../walkers.js";
+import { BuildingType } from "../buildMenu.js";
+import { waterTileNextTo } from "../ferryLanding.js";
+import { scaleValueToPercent } from "../percentage.js";
+import { corpseWaitTick } from "../military/combat.js";
 
 /** Walker type id of the fishing boat (game/walker/WalkerTypeIds.h FishingBoat). */
 export const FISHING_BOAT_TYPE = 25;
@@ -55,6 +60,120 @@ const SINK_FRAMES = 33;
 /** Wreck frames before the last one (Image). */
 const WRECK_FRAMES = 23;
 
+/** Highest building id the wharf search reads (native loop bound 4000, exclusive). */
+const BUILDING_SEARCH_END = 4000;
+/** Distance above every fishing point distance (native start value of WaterFindNearestWaypoint). */
+const NO_POINT_DISTANCE = 10000;
+/** Largest ring radius of the water search (WaterSearch). */
+const SEARCH_RADIUS = 5;
+/** Grid row stride and terrain water bit (native 228 and the low terrain bit 4). */
+const GRID_STRIDE = 228;
+const TERRAIN_WATER = 4;
+
+/**
+ * Finds a wharf for a boat: the first wharf in use (fishing, transport or warship wharf) whose boat is none or this
+ * boat (native WaterFindAvailableBuilding).
+ * @param {Object} state city state with buildings
+ * @param {Object} walker boat walker record
+ * @returns {number} the building id, or 0 when none is free
+ */
+function findWharf(state, walker) {
+  const buildings = state.buildings;
+  const end = Math.min(BUILDING_SEARCH_END, buildings.length);
+  for (let id = 1; id < end; id += 1) {
+    const b = buildings[id];
+    if (!b || b.state !== BuildingState.InUse) continue;
+    const type = b.buildingType;
+    if (type !== BuildingType.FishingWharf && type !== BuildingType.TransportWharf && type !== BuildingType.WarshipWharf) continue;
+    const owner = b.boatWalkerId ?? 0;
+    if (owner !== 0 && owner !== walker.id) continue;
+    return id;
+  }
+  return 0;
+}
+
+/**
+ * Finds the fishing point nearest to a boat (native WaterFindNearestWaypoint): the used slots (x > 0) of the scenario
+ * fishing points, by the larger of the column and row distances; the first slot wins a tie. The result keeps the low
+ * byte of each coordinate, as the native byte loads do.
+ * @param {Object} state city state with fishingPoints (eight {x, y} slots)
+ * @param {Object} walker boat walker record
+ * @returns {{x: number, y: number}|null} the point, or null when no slot is used
+ */
+function findFishingPoint(state, walker) {
+  const points = state.fishingPoints ?? [];
+  let best = NO_POINT_DISTANCE;
+  let chosen = -1;
+  for (let i = 0; i < points.length; i += 1) {
+    const point = points[i];
+    if (point.x <= 0) continue;
+    const distance = Math.max(Math.abs(walker.x - point.x), Math.abs(walker.y - point.y));
+    if (distance < best) {
+      best = distance;
+      chosen = i;
+    }
+  }
+  if (chosen < 0) return null;
+  return { x: points[chosen].x & 255, y: points[chosen].y & 255 };
+}
+
+/**
+ * Reads the low terrain byte of a grid tile (native TerrainLow).
+ * @param {Object} grids city grids with the terrain flags
+ * @param {number} tile grid index
+ * @returns {number} the low byte, 0 off the grid
+ */
+function terrainLow(grids, tile) {
+  return (grids.terrain[tile] ?? 0) & 255;
+}
+
+/**
+ * Tells whether a fishing boat fishes where it stands (native WaterSpaceBlocked, the non-cross WaterSearch): it does
+ * when it heads the walker chain of its tile; otherwise the rings of radius 1 to 5 around it are read row by row, and
+ * the first water tile without a walker gives a new destination in result and the answer 0. A boat with no such tile
+ * fishes.
+ * @param {Object} state city state with grids (terrain, walkerIds), mapWidth, mapHeight and mapOrigin
+ * @param {Object} walker boat walker record
+ * @param {{x: number, y: number}} result the free water tile found (map coordinates), written on 0
+ * @returns {number} 1 when the boat fishes, 0 when a free water tile was found
+ */
+function spaceBlocked(state, walker, result) {
+  const grids = state.grids;
+  const heads = grids.walkerIds;
+  if (heads[walker.gridOffset] === walker.id) return 1;
+  const origin = state.mapOrigin ?? 0;
+  const width = state.mapWidth ?? GRID_STRIDE;
+  const height = state.mapHeight ?? GRID_STRIDE;
+  for (let radius = 1; radius <= SEARCH_RADIUS; radius += 1) {
+    const left = Math.max(0, walker.x - radius);
+    const top = Math.max(0, walker.y - radius);
+    const right = Math.min(width - 1, walker.x + radius);
+    const bottom = Math.min(height - 1, walker.y + radius);
+    for (let row = top; row <= bottom; row += 1) {
+      for (let column = left; column <= right; column += 1) {
+        const tile = origin + row * GRID_STRIDE + column;
+        if ((terrainLow(grids, tile) & TERRAIN_WATER) !== 0 && (heads[tile] ?? 0) === 0) {
+          result.x = column;
+          result.y = row;
+          return 0;
+        }
+      }
+    }
+  }
+  return 1;
+}
+
+/**
+ * Moves a boat one tick at its type speed (native GathererMove: WalkerSpeedScheduleLive into the route step, which
+ * routes a boat on water).
+ * @param {Object} state city state
+ * @param {Object} walker boat walker record
+ * @returns {void}
+ */
+function move(state, walker) {
+  moveWalker(state, walker, 1, true);
+}
+
 /**
  * Marks a boat as sinking (native Sink): the wait counter starts at -1 unless it already sinks.
  * @param {Object} walker boat walker record
@@ -73,13 +192,14 @@ function sink(walker) {
  * @returns {void}
  */
 function headToWharf(state, walker, wharf) {
-  const tile = state.walkerHooks?.waterTileNextTo ? state.walkerHooks.waterTileNextTo(state, wharf) : null;
-  if (!tile) return;
-  walker.destinationX = tile.x;
-  walker.destinationY = tile.y;
-  walker.sourceX = tile.x;
-  walker.sourceY = tile.y;
-  walker.destinationGridOffset = 0;
+  const tile = waterTileNextTo(state.grids, wharf.x, wharf.y, wharf.size);
+  if (tile) {
+    walker.destinationX = tile.x;
+    walker.destinationY = tile.y;
+    walker.sourceX = tile.x;
+    walker.sourceY = tile.y;
+  }
+  removeHeldRoute(walker);
 }
 
 /**
@@ -88,7 +208,7 @@ function headToWharf(state, walker, wharf) {
  * @returns {void}
  */
 function routeEnd(walker) {
-  if (walker.direction === ROUTE_FINISHED) walker.destinationGridOffset = 0;
+  if (walker.direction === ROUTE_FINISHED) removeHeldRoute(walker);
   else if (walker.direction === ROUTE_LOST) sink(walker);
 }
 
@@ -99,17 +219,14 @@ function routeEnd(walker) {
  * @returns {void}
  */
 function sail(state, walker) {
-  routeStep(state, walker);
+  move(state, walker);
   walker.heightAdjustedTicks = 0;
   if (walker.direction === ROUTE_REACHED) {
-    const blocked = state.walkerHooks?.spaceBlocked ? state.walkerHooks.spaceBlocked(state, walker) : false;
-    if (!blocked) {
-      walker.destinationGridOffset = 0;
-      const point = state.walkerHooks?.findFishingPoint ? state.walkerHooks.findFishingPoint(state, walker) : null;
-      if (point) {
-        walker.destinationX = point.x;
-        walker.destinationY = point.y;
-      }
+    const free = { x: walker.destinationX, y: walker.destinationY };
+    if (spaceBlocked(state, walker, free) === 0) {
+      removeHeldRoute(walker);
+      walker.destinationX = free.x;
+      walker.destinationY = free.y;
       walker.direction = walker.previousDirection;
     } else {
       walker.actionState = FishingBoatAction.fishing;
@@ -133,7 +250,7 @@ function sail(state, walker) {
  */
 function unload(state, walker, wharf) {
   const laborers = state.buildingModels?.[wharf.buildingType]?.laborers ?? 0;
-  const percent = laborers > 0 ? Math.min(100, Math.floor(((wharf.numWorkers ?? 0) * 100) / laborers)) : 0;
+  const percent = scaleValueToPercent(wharf.numWorkers ?? 0, laborers);
   const limit = (102 - percent) * 5;
   const catches = wharf.wharfCatches ?? 0;
   const effective = catches > 0 ? 0 : percent;
@@ -141,12 +258,12 @@ function unload(state, walker, wharf) {
   walker.waitTicks += 1;
   if (walker.waitTicks < limit) return;
   walker.waitTicks = 0;
-  const point = state.walkerHooks?.findFishingPoint ? state.walkerHooks.findFishingPoint(state, walker) : null;
+  const point = findFishingPoint(state, walker);
   if (!point) return;
   walker.actionState = FishingBoatAction.sailing;
   walker.destinationX = point.x;
   walker.destinationY = point.y;
-  walker.destinationGridOffset = 0;
+  removeHeldRoute(walker);
 }
 
 /**
@@ -192,7 +309,7 @@ export function updateFishingBoat(state, walker) {
   if (!wharf || wharf.state !== BuildingState.InUse) sink(walker);
   if (walker.hitPoints <= 0) sink(walker);
   if (walker.actionState !== FishingBoatAction.waiting && walker.actionState !== DYING && wharf && wharf.boatWalkerId !== walker.id) {
-    const found = state.walkerHooks?.findWharf ? state.walkerHooks.findWharf(state, walker) : 0;
+    const found = findWharf(state, walker);
     if (found) {
       state.buildings[found].boatWalkerId = walker.id;
       walker.buildingId = found;
@@ -227,10 +344,10 @@ export function updateFishingBoat(state, walker) {
       walker.actionState = FishingBoatAction.returning;
       walker.destinationX = walker.sourceX;
       walker.destinationY = walker.sourceY;
-      walker.destinationGridOffset = 0;
+      removeHeldRoute(walker);
       break;
     case FishingBoatAction.toWharf:
-      routeStep(state, walker);
+      move(state, walker);
       walker.heightAdjustedTicks = 0;
       if (walker.direction === ROUTE_REACHED) {
         walker.actionState = FishingBoatAction.unloading;
@@ -241,7 +358,7 @@ export function updateFishingBoat(state, walker) {
       if (current) unload(state, walker, current);
       break;
     case FishingBoatAction.returning:
-      routeStep(state, walker);
+      move(state, walker);
       walker.heightAdjustedTicks = 0;
       if (walker.direction === ROUTE_REACHED) {
         walker.actionState = FishingBoatAction.unloading;
@@ -258,7 +375,7 @@ export function updateFishingBoat(state, walker) {
       walker.actionState = FishingBoatAction.waiting;
       break;
   }
-  if (walker.actionState === DYING) state.walkerHooks?.corpseTick?.(state, walker);
+  if (walker.actionState === DYING) corpseWaitTick(state, walker);
   setBoatImage(state, walker);
 }
 

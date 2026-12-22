@@ -108,17 +108,22 @@ function isLandingWaterTile(grids, x, y) {
 /**
  * Finds the water tile beside a footprint by walking its ring in order (native MapWaterTileNextTo). The ring ends at
  * the first zero offset.
- * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags
- * @param {number} x footprint origin column
- * @param {number} y footprint origin row
+ * The footprint and the result are map positions of the building records; the grid cells add the map origin
+ * (grids.mapOrigin).
+ * @param {{terrain: ArrayLike<number>, mapOrigin?: number}} grids city grids with the terrain flags
+ * @param {number} x footprint origin map column
+ * @param {number} y footprint origin map row
  * @param {number} size footprint size, 0 to 6
  * @returns {{x: number, y: number} | null} the water tile, or null when the ring holds none
  */
 export function waterTileNextTo(grids, x, y, size) {
+  const origin = grids?.mapOrigin ?? 0;
+  const ox = origin % MAP_SIDE;
+  const oy = Math.trunc(origin / MAP_SIDE);
   for (let slot = 0; slot < RING_SLOTS; slot += 1) {
     if (roadRingOffset(size, slot) === 0) return null;
     const [dx, dy] = roadRingStep(size, slot);
-    if (isLandingWaterTile(grids, x + dx, y + dy)) return { x: x + dx, y: y + dy };
+    if (isLandingWaterTile(grids, x + ox + dx, y + oy + dy)) return { x: x + dx, y: y + dy };
   }
   return null;
 }

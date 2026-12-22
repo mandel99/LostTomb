@@ -252,6 +252,10 @@ const META = Object.freeze({
   briefImage: 646,
   kingdomFixed: 648,
   kingdomSuppliesGrain: 740,
+  /* Signed 16-bit fishing points of the fishing boats (the native fishingPointX/fishingPointY arrays, 8 slots). */
+  fishingPointX: 668,
+  fishingPointY: 684,
+  fishingSlots: 8,
   invasionX: 744,
   invasionY: 776,
   /* Signed 16-bit point slots: land 0..7, sea 8..15 (the native InvasionLaunchContext pointX/pointY arrays). */
@@ -508,6 +512,11 @@ export function scenarioInfo(parsed) {
     enabled: u8(META.ratingGoalEnabled + slot) !== 0,
     value: i32(META.ratingGoals + slot * 4),
   });
+  /* All eight fishing slots, raw: a slot with x <= 0 is unused (WaterFindNearestWaypoint). */
+  const fishingPoints = [];
+  for (let i = 0; i < META.fishingSlots; i += 1) {
+    fishingPoints.push({ x: i16(META.fishingPointX + i * 2), y: i16(META.fishingPointY + i * 2) });
+  }
   const invasionPoints = [];
   for (let i = 0; i < META.invasionSlots; i += 1) {
     const x = i16(META.invasionX + i * 2);
@@ -576,6 +585,7 @@ export function scenarioInfo(parsed) {
     allowedBuildingSlots,
     invasionPoints,
     invasionCount,
+    fishingPoints,
   };
 }
 

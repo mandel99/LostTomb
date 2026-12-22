@@ -15,7 +15,7 @@
  * visit to a dock per trip, then sails back to the river exit; the dock has no waiting point, so a ship without a free
  * dock leaves. canLeaveDock uses the native can-leave rule only.
  */
-import { WalkerDirection, generalDirection } from "./walkers.js";
+import { WalkerDirection, generalDirection, setBoatRouteHook } from "./walkers.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
@@ -435,6 +435,37 @@ function remainingRoute(state, walker) {
   routes.set(walker, { destX: walker.destinationX, destY: walker.destinationY, cells });
   return cells;
 }
+
+/**
+ * Facings of the water route of a boat walker that moves with the walker route tick (native
+ * WalkerRouteToDestinationLive boat branch, read by the fishing boats through GathererMove): the route of
+ * findWaterRoute with the options of the boat, turned into one facing per step. The flood fill from the flood point
+ * (native suppressFlood) is not ported.
+ * @param {Object} state city state with grids and rng
+ * @param {Object} walker boat walker record (x, y, destinationX, destinationY, isBoat, type)
+ * @returns {number[]|null} the facings, or null when the destination cannot be reached by water
+ */
+export function boatRouteDirections(state, walker) {
+  const grids = state.grids;
+  const cells = findWaterRoute(grids, walker.x, walker.y, walker.destinationX, walker.destinationY, {
+    random: state.rng?.values?.random1_7Bit ?? 0,
+    ...(walker.isBoat === RIVER_BOAT_KIND ? { eightFrom: { x: walker.x, y: walker.y }, mode: 1 } : {}),
+    directionalBias: walker.type === WARSHIP_TYPE_ID
+      && (walker.actionState === WARSHIP_MOVING_TO_ATTACK || walker.shipOrder === WARSHIP_ATTACK_ORDER)
+      ? (walker.fastRunTileLimit ?? 0) : undefined,
+  });
+  if (!cells || cells.length === 0) return null;
+  const facings = [];
+  let from = { x: walker.x, y: walker.y };
+  for (const cell of cells) {
+    const to = pointOf(grids, cell);
+    facings.push(generalDirection(from.x, from.y, to.x, to.y));
+    from = to;
+  }
+  return facings;
+}
+
+setBoatRouteHook(boatRouteDirections);
 
 /**
  * Tells whether a walker stands next to a grid tile (eight neighbours).

@@ -594,6 +594,19 @@ export function setTerrainCheckHook(hook) {
   terrainCheckHook = hook;
 }
 
+/** Water route of a boat walker, installed by shipRouting.js (a registration keeps this module free of its imports). */
+let boatRouteHook = null;
+
+/**
+ * Installs the water route of the boats (native WalkerRouteToDestinationLive boat branch): a walker with isBoat set
+ * routes on the water distance field instead of a land route.
+ * @param {((state: Object, walker: Object) => number[] | null) | null} hook returns the facings of the route, or null
+ * @returns {void}
+ */
+export function setBoatRouteHook(hook) {
+  boatRouteHook = hook;
+}
+
 /**
  * The route link of a held route, as the ferry branch of the terrain check reads and moves it.
  * @param {Object} walker walker record
@@ -637,7 +650,9 @@ function nextRouteFacing(walker, grids, kind, state) {
   let held = heldRoutes.get(walker);
   const usable = held && held.destination === destination && held.cell === walker.gridOffset && held.index < held.path.length;
   if (!usable) {
-    const path = nativePath(grids, walker.gridOffset, destination, kind, usage, state);
+    const path = walker.isBoat && boatRouteHook
+      ? boatRouteHook(state ?? { grids }, walker)
+      : nativePath(grids, walker.gridOffset, destination, kind, usage, state);
     if (path === undefined) return { facing: routeFirstDirection(grids, walker.gridOffset, destination, kind, usage), held: null };
     if (path === null) {
       heldRoutes.delete(walker);
