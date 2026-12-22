@@ -636,6 +636,34 @@ export function spawnStockedPatrol(state, building) {
   building.walkerId = spawnAtRoad(state, building, type, STOCKED_PATROL_ACTION, true);
 }
 
+/** Walker type and starting action of the tax collector (TaxCollectorWalker, Home action 8). */
+const TAX_COLLECTOR_TYPE = 7;
+const TAX_COLLECTOR_ACTION = 8;
+
+/**
+ * Runs the tax collector case of a palace or a tax collector building (native WalkerGenerationLive palace case): the
+ * slot, road access and the immediate delay of the building's labor share are checked; when the delay passes, a tax
+ * office (not a palace) sends a tax collector, provided the palace of the city has workers.
+ * @param {Object} state city state with city.palaceBuildingId, buildings and laborConfig
+ * @param {Object} building palace or tax collector record
+ * @returns {void}
+ */
+export function spawnTaxCollector(state, building) {
+  if ((building.housesCovered ?? 0) <= 0) building.problemFlag = 2;
+  if (hasValidSlot(state, building, TAX_COLLECTOR_TYPE)) return;
+  if (!hasRoadAccessNear(state, building, 50)) return;
+  const delay = spawnInterval(laborShare(state, building), IMMEDIATE_TICKS);
+  if (delay < 0) return;
+  const palace = state.buildings[state.city?.palaceBuildingId ?? 0];
+  const palaceShare = palace ? laborShare(state, palace) : 0;
+  building.walkerSpawnDelay = ((building.walkerSpawnDelay ?? 0) + 1) % BYTE_RANGE;
+  if (building.walkerSpawnDelay <= delay) return;
+  building.walkerSpawnDelay = 0;
+  const office = building.buildingType === BuildingType.TaxCollector || building.buildingType === BuildingType.TaxCollectorUp;
+  if (!office || palaceShare <= 0) return;
+  building.walkerId = spawnAtRoad(state, building, TAX_COLLECTOR_TYPE, TAX_COLLECTOR_ACTION, false);
+}
+
 /**
  * Whether a walker id names a live walker of a type (native ValidSlot test for the entertainer slots).
  * @param {Object} state city state with walkers
@@ -770,6 +798,13 @@ export const SPECIAL_SPAWNS = Object.freeze({
   [BuildingType.WaterSupply]: (state, building) => spawnWaterCarrier(state, building),
   [BuildingType.MissionPost]: (state, building) => spawnMissionary(state, building),
   [BuildingType.ScribalSchool]: (state, building) => spawnStockedPatrol(state, building),
+  [BuildingType.VillagePalace]: (state, building) => spawnTaxCollector(state, building),
+  [BuildingType.TownPalace]: (state, building) => spawnTaxCollector(state, building),
+  [BuildingType.VillagePalaceUp]: (state, building) => spawnTaxCollector(state, building),
+  [BuildingType.TownPalaceUp]: (state, building) => spawnTaxCollector(state, building),
+  [BuildingType.CityPalace]: (state, building) => spawnTaxCollector(state, building),
+  [BuildingType.TaxCollector]: (state, building) => spawnTaxCollector(state, building),
+  [BuildingType.TaxCollectorUp]: (state, building) => spawnTaxCollector(state, building),
   [BuildingType.Library]: (state, building) => spawnStockedPatrol(state, building),
   [BuildingType.Mortuary]: (state, building) => spawnStockedPatrol(state, building),
   [BuildingType.Recruiter]: (state, building) => spawnFromRecruiter(state, building.id),
