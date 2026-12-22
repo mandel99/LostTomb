@@ -9,8 +9,12 @@
  */
 import { templeDecorationCell } from "../sim/templeComplexImages.js";
 
-/** Tile pixel sizes (viewport tileWidth, tileHeight and their halves). */
-const TILE_WIDTH = 60;
+/**
+ * Tile pixel sizes: the viewport tileWidth (58, the map columns are tileWidth + 2 apart) and tileHalfWidth (29) that
+ * the part offsets multiply, the tile height, and the halves that convert a tile centre to the projected tile corner.
+ */
+const TILE_WIDTH = 58;
+const VIEWPORT_HALF_WIDTH = 29;
 const TILE_HEIGHT = 30;
 const TILE_HALF_WIDTH = 30;
 const TILE_HALF_HEIGHT = 15;
@@ -116,7 +120,7 @@ function drawCenter(renderer, orientation, px, bottom) {
   const atEnd = (moved) => (moved ? [endX, endY] : [px, bottom - TILE_HALF_HEIGHT]);
   renderer.drawFootprintImage(first + variant, ...atEnd(orientation !== 0 && orientation !== 3));
   const centre = MIDDLE_OFFSETS[orientation];
-  renderer.drawFootprintImage(middle + variant, centre[0] * TILE_WIDTH + MIDDLE_ADJUST[orientation] + TILE_HALF_WIDTH + px,
+  renderer.drawFootprintImage(middle + variant, centre[0] * TILE_WIDTH + MIDDLE_ADJUST[orientation] + VIEWPORT_HALF_WIDTH + px,
     centre[1] * TILE_HEIGHT + bottom);
   renderer.drawFootprintImage(last + variant, ...atEnd(orientation === 0 || orientation === 3));
 }

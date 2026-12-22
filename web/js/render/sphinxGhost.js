@@ -19,8 +19,11 @@ const PART_SIDE = 6;
 /** Grid columns from the first part's origin to the second and to the third part's origin. */
 const SECOND_COLUMNS = 6;
 const THIRD_COLUMNS = 12;
-/** Tile pixel sizes (viewport tileWidth, tileHeight, tileHalfWidth, tileHalfHeight). */
-const TILE_WIDTH = 60;
+/**
+ * Tile pixel sizes. TILE_WIDTH is the viewport tileWidth (58: the map columns are tileWidth + 2 apart, which the native
+ * pixel extras of the step tables make up for); the halves convert a tile centre to the projected tile corner.
+ */
+const TILE_WIDTH = 58;
 const TILE_HEIGHT = 30;
 const TILE_HALF_WIDTH = 30;
 const TILE_HALF_HEIGHT = 15;
