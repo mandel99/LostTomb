@@ -33,11 +33,11 @@ const Cursor = Object.freeze({
   boatHorizontal: 16, boatRight: 17, boatBrush: 18,
 });
 /**
- * Selectors whose cursors the transport input compares with the embark and land cursor handles (native cursors[13]
- * and cursors[12] of the application cursor list: the cursor kinds ParticlesD and ParticlesA).
+ * Selectors whose cursors the transport input compares with the embark and land cursor handles (WindowsCityKeysUnitTarget:
+ * embark is the BoatFigureB cursor of selector 5, land the BoatFigureA cursor of selector 4).
  */
-const EMBARK_CURSOR = 14;
-const LAND_CURSOR = 11;
+const EMBARK_CURSOR = Cursor.boatFigureB;
+const LAND_CURSOR = Cursor.boatFigureA;
 
 /**
  * Grid index of a map tile, as the tile chain and the terrain grid hold it.
