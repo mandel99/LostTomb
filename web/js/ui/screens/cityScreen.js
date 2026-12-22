@@ -706,7 +706,15 @@ export const cityScreen = {
     controller.signal.addEventListener("abort", () => context.tooltips.detachCity(tooltipSource));
     // "Go to site of event" in a message dialog centres the view on the event tile.
     context.goToTile = (tile) => { this.map.setCamera(tile.x, tile.y); this.redraw(); };
-    // Ctrl+F1..F4 store the tile at the middle of the view, F1..F4 centre the view on it (cityBookmarks.js).
+    // Page Down turns the view right, Page Up left and Home faces it north (WindowProcedureKeys PageKey and VK_HOME on
+    // the city window: button parameter 1, 2 or 0 for the compass command).
+    addEventListener("keydown", (event) => {
+      const part = { PageDown: 1, PageUp: 2, Home: 0 }[event.key];
+      if (part === undefined || document.querySelector("dialog[open]") || event.target?.closest?.("input, textarea")) return;
+      event.preventDefault();
+      run("rotate", part);
+    }, { signal: controller.signal });
+        // Ctrl+F1..F4 store the tile at the middle of the view, F1..F4 centre the view on it (cityBookmarks.js).
     addEventListener("keydown", (event) => {
       const slot = bookmarkSlotOfKey(event.key);
       if (slot < 0 || event.altKey || event.shiftKey || document.querySelector("dialog[open]")) return;
