@@ -13,7 +13,9 @@
  * The orientation-radius test of a route is ferryRadiusCovers, used by ferryRouteValid with the landing's stored
  * industry orientation; the existing-first preview is ferryPreviewLink. Not ported: the
  * sweep of a map flood past a boat (images use the unswept groups) and the "no valid spot" warning of the landing placement (native ConstructionCommit.c
- * WarningNoValidSpotFerryLanding, which needs the link-accepted state of the preview). The removal of a crossing when a
+ * WarningNoValidSpotFerryLanding, which needs the link-accepted state of the preview), and the crossing scan of the
+ * first landing's preview (FerryGhostScan of game/rendering/FerryGhost.c), whose route result the native commit also
+ * requires; the web takes the first landing on its 2x2 water search alone (construction.js). The removal of a crossing when a
  * landing is demolished does not exist natively either (the crossing road stays).
  */
 import { MAP_SIDE, gridIndex, gridTileOfMap, mapTileGridIndex } from "../render/cityGeometry.js";

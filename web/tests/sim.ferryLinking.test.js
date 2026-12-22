@@ -84,11 +84,10 @@ function lakeGrids() {
   return makeGrids([...rect(6, 6, 24, 12, TERRAIN_WATER), [9, 10, TERRAIN_ROAD], [19, 10, TERRAIN_ROAD]]);
 }
 
-test("the landing shore rule accepts a shore and refuses dry land", () => {
-  const shore = makeGrids([[5, 10, TERRAIN_WATER], [6, 10, TERRAIN_WATER]]);
-  assert.equal(checkPlacement(shore, null, BuildingType.FerryLanding, 5, 10).ok, true);
-  const dry = makeGrids([]);
-  assert.equal(checkPlacement(dry, null, BuildingType.FerryLanding, 5, 10).ok, false);
+test("the landing rule takes a water search that costs nothing", () => {
+  const grids = makeGrids([]);
+  assert.equal(checkPlacement(grids, null, BuildingType.FerryLanding, 5, 10, null, 0, 0).ok, true);
+  assert.equal(checkPlacement(grids, null, BuildingType.FerryLanding, 5, 10, null, 0, 999).ok, false);
 });
 
 test("the water tile of a landing is the first ring tile with eight water neighbours", () => {

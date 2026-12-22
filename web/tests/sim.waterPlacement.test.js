@@ -66,3 +66,10 @@ test("a placed dock keeps the map orientation of its shore and covers its 3x3 fo
   }
   assert.equal(state.city.treasury, 4900);
 });
+
+test("a ferry landing stands on its 2x2 water search", () => {
+  const grids = riverGrids();
+  const state = cityState();
+  assert.equal(canPlace(grids, BuildingType.FerryLanding, 50, SHORE - 1, state).ok, true);
+  assert.equal(canPlace(grids, BuildingType.FerryLanding, 50, SHORE, state).warning, SiteWarning.scoutAlongRiver);
+});

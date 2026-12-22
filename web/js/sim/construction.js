@@ -273,6 +273,8 @@ const WATER_SIZE3_TYPES = new Set([BuildingType.Shipwright, BuildingType.Dock, B
 /** Waterside buildings whose placement is the water search (the 3x3 kinds, the wharves and the water lift). */
 const WATER_SEARCH_TYPES = new Set([...WATER_SIZE3_TYPES, BuildingType.FishingWharf, BuildingType.TransportWharf,
   BuildingType.WaterLift]);
+/** Buildings whose record and footprint follow their water search (the waterside kinds and the ferry landing). */
+const WATER_RECORD_TYPES = new Set([...WATER_SEARCH_TYPES, BuildingType.FerryLanding]);
 
 /**
  * Runs the water search of a waterside building with its footprint's top-left tile at (x, y): the 3x3 search for the
@@ -413,9 +415,13 @@ export function canPlace(grids, type, x, y, state = null, models = null) {
       ferryPreviewLink(state, grids.buildingIds[gridIndex(x, y)]).accepted) {
     return { ok: true, reason: null, warning: null };
   }
-  const footprint = checkFootprint(grids, size, x, y, { allowFloodplain: BUILDING_ON_FLOODPLAIN.has(type), state, mask: isTowerType(type) ? TOWER_BLOCKING_TERRAIN : BUILDING_BLOCKING_TERRAIN });
-  if (!footprint.ok) return { ok: false, reason: footprint.reason, warning: null };
-  const requirement = checkPlacement(grids, state, type, x, y, models);
+  // Native ConstructionPreview and ConstructionCommit test a landing by its 2x2 water search, not the land footprint.
+  const ferry = type === BuildingType.FerryLanding;
+  if (!ferry) {
+    const footprint = checkFootprint(grids, size, x, y, { allowFloodplain: BUILDING_ON_FLOODPLAIN.has(type), state, mask: isTowerType(type) ? TOWER_BLOCKING_TERRAIN : BUILDING_BLOCKING_TERRAIN });
+    if (!footprint.ok) return { ok: false, reason: footprint.reason, warning: null };
+  }
+  const requirement = checkPlacement(grids, state, type, x, y, models, 0, ferry ? waterPlacementSearch(grids, state, type, x, y).cost : 0);
   if (!requirement.ok) return { ok: false, reason: PlacementReason.requirement, warning: requirement.warning };
   if (type === BuildingType.FerryLanding && state?.ferryLink?.ferryState === FerryLink.firstPlaced &&
       !ferryRouteValid(state, grids, state.ferryLink.firstFerry, { x, y, size })) {
@@ -748,7 +754,7 @@ export function placeBuilding(grids, state, type, x, y, models) {
   // The record run of the commit (native ConstructionCommit switch) and the allocator write of the starting fields
   // (BuildingAllocate). The monument kinds skip the undo capture of the first record.
   const contiguous = CONTIGUOUS_RUN[type] ?? 0;
-  const waterSide = WATER_SEARCH_TYPES.has(type) && type !== BuildingType.WaterLift;
+  const waterSide = WATER_RECORD_TYPES.has(type) && type !== BuildingType.WaterLift;
   const tile = mapTileOfGrid(x, y, state.gridStart);
   const allocated = allocateBuildingRecord(state, state.currentCity, type, tile.x, tile.y, contiguous, 0, null, grids);
   const record = allocated > 0 ? state.buildings[allocated] : undefined;

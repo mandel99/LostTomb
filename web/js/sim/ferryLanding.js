@@ -75,19 +75,6 @@ export function shorePattern(grids, orientation, x, y) {
 }
 
 /**
- * Placement rule of a ferry landing on its shore (native FerryLanding case of the preview): the tile must match one
- * of the shore patterns for the view orientation.
- * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags
- * @param {number} orientation view orientation, a WalkerDirection value
- * @param {number} x landing column
- * @param {number} y landing row
- * @returns {boolean} true when the landing sits on a shore
- */
-export function landingShoreOk(grids, orientation, x, y) {
-  return shorePattern(grids, orientation, x, y) !== NO_SHORE_PATTERN;
-}
-
-/**
  * Tells whether a ring tile of the water search may hold the landing's water tile: water without a building, and
  * eight water neighbours (native MapWaterTileNextTo).
  * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags

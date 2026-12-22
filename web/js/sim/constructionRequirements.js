@@ -13,7 +13,6 @@ import { buildingSize } from "./buildingSizes.js";
 import { BuildingState } from "./cityState.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { isMonumentPlacementType, checkMonumentSite } from "./monumentPlacement.js";
-import { landingShoreOk } from "./ferryLanding.js";
 
 /** Terrain flag bits of the native TerrainFlags.h, as decimal values. */
 export const TERRAIN_TREE = 1;
@@ -58,8 +57,9 @@ export const SiteWarning = Object.freeze({
 /** Maximum number of warship wharves the native commit allows (WarningCityFullComplementWarshipWharves). */
 export const MAX_WARSHIP_WHARVES = 6;
 
-/** Wharves on a 2x2 shore footprint whose water search must cost nothing (native FishingWharf and TransportWharf case). */
-const WHARF_TYPES = new Set([BuildingType.FishingWharf, BuildingType.TransportWharf, BuildingType.WaterLift]);
+/** Buildings on a 2x2 shore footprint whose water search must cost nothing (native wharf, lift and landing cases). */
+const WHARF_TYPES = new Set([BuildingType.FishingWharf, BuildingType.TransportWharf, BuildingType.WaterLift,
+  BuildingType.FerryLanding]);
 
 /** Dock tools that need open water next to them (native dock case in ConstructionCommit.c). */
 const DOCK_TYPES = new Set([BuildingType.WarshipWharf, BuildingType.Shipwright, BuildingType.Dock, BuildingType.DockUp]);
@@ -266,7 +266,7 @@ const WARSHIP_WHARF_TYPES = new Set([BuildingType.WarshipWharf]);
  * @param {number} x placement column
  * @param {number} y placement row
  * @param {{[type: number]: {size?: number}}} [models] building models by BuildingType; a size there overrides the table
- * @param {number} [orientation] view orientation, a WalkerDirection value; the ferry landing shore rule uses it
+ * @param {number} [orientation] city orientation for the monument site test when the state holds none
  * @param {number} [waterCost] cost of the water search of a waterside building (waterLifts.js); only 0 is accepted
  * @returns {{ok: boolean, warning: string | null}} ok when the site qualifies; warning names the failed requirement
  */
@@ -316,10 +316,6 @@ export function checkPlacement(map, state, type, x, y, models = null, orientatio
   }
   if (type === BuildingType.Roadblock) {
     if (!areaAll(map, x, y, 1, 0, TERRAIN_ROAD)) return { ok: false, warning: SiteWarning.roadblocksOnRoads };
-    return { ok: true, warning: null };
-  }
-  if (type === BuildingType.FerryLanding) {
-    if (!landingShoreOk(map, orientation, x, y)) return { ok: false, warning: null };
     return { ok: true, warning: null };
   }
   if (GROUNDWATER_TYPES.has(type)) {
