@@ -8,9 +8,8 @@
 import { BuildingState } from "./cityState.js";
 import { floodSettingsOf } from "./floodSettings.js";
 import { BuildingType } from "./buildMenu.js";
-import { startLocusts } from "./locusts.js";
 import {
-  adjustHouseSentiment, cityStartPlague, destroyBestHouses, frogPlague, hailstorm, ptahMajorCurse, ptahMinorCurse,
+  adjustHouseSentiment, cityLocustsStart, cityStartPlague, destroyBestHouses, frogPlague, hailstorm, ptahMajorCurse, ptahMinorCurse,
   sethDestroyStrongestFort, sethStorageCurse, sinkAllShips,
 } from "./godCurses.js";
 import { bastMajorBlessing, ptahMinorBlessing } from "./godBlessings.js";
@@ -80,7 +79,7 @@ export function createGodEffects() {
     raNoTradeMonths: (state, months) => setCityField(state, "raNoTradeMonths", months),
     enemiesToLeave: (state, count) => setCityField(state, "enemiesToLeave", count),
     forceRequestResolution: (state, count) => setCityField(state, "forceRequestResolution", count),
-    startLocusts,
+    cityLocustsStart,
     adjustHouseSentiment,
     sethDestroyStrongestFort,
     sethStorageCurse,

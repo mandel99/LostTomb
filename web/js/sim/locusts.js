@@ -11,8 +11,8 @@
  * The swarm sound is a request in `state.locustSound` (track, stream and loop, null when silent) with the ambient flag
  * `state.ambientPlaying`; the host opens the track. The countdown that reaches zero closes it (CityTickPhase).
  * The locusts move with the walker speed schedule (GathererMove) and the corpse counts its wait (GathererWait).
- * Not ported: the house sentiment of CityLocustsStart, and the slot chain of the native route (a locust that gets a
- * route starts travelling at once).
+ * The god curse and the scenario event arm the countdown with cityLocustsStart (godCurses.js). Not ported: the slot
+ * chain of the native route (a locust that gets a route starts travelling at once).
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { WalkerDirection, registerWalkerUpdate, removeHeldRoute } from "./walkers.js";

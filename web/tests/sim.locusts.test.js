@@ -114,3 +114,11 @@ test("the frogs and hailstorm sound countdowns close the ambient sound at zero; 
   assert.equal(state.ambientPlaying, 0);
   assert.equal(state.locustSound, null);
 });
+
+test("a locust plague announcement arms the countdown and lowers house sentiment (CityLocustsStart)", async () => {
+  const { cityLocustsStart } = await import("../js/sim/godCurses.js");
+  const state = { locustCountdown: 0, buildings: [null, { state: 1, houseSize: 1, houseSentiment: 10 }, { state: 1, houseSize: 1, houseSentiment: 60 }, { state: 1, houseSize: 0, houseSentiment: 60 }] };
+  cityLocustsStart(state);
+  assert.equal(state.locustCountdown, COUNTDOWN_ARMED);
+  assert.deepEqual(state.buildings.slice(1).map((b) => b.houseSentiment), [0, 45, 60]);
+});

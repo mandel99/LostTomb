@@ -20,7 +20,7 @@ import { Orientation } from "./cityGeometry.js";
 import { SG3_LAYER } from "../assets/sg3.js";
 import { walkerImage, walkerImageGroups, cartSpriteGroup, WALKER_ANIMATION_FRAMES, WALKER_DIRECTION_COUNT } from "../sim/walkerImages.js";
 import { groupRuntimeId } from "../sim/buildingImages.js";
-import { ensureTileChain } from "../sim/tileChain.js";
+import { ensureTileChain, isOnTile } from "../sim/tileChain.js";
 import { drawFlagNumber } from "./flagNumber.js";
 
 
@@ -471,6 +471,9 @@ export function drawHighTileWalkers(ctx, renderer, state, tile) {
   }
 }
 
+/** Walker type of the fish shoals (WalkerTypeIds.h FishWalker). */
+const FISH_WALKER_TYPE = 95;
+
 /**
  * Draws every alive walker after the buildings. Figures whose image is not decoded yet are skipped; the
  * renderer's onImageReady redraws them once the sprite arrives. Walkers that the row passes already drew
@@ -483,12 +486,15 @@ export function drawHighTileWalkers(ctx, renderer, state, tile) {
  */
 export function drawWalkers(ctx, renderer, state, drawn = new Set()) {
   const baseCache = new Map();
+  const chain = state?.walkers ? ensureTileChain(state) : null;
   for (const walker of state?.walkers ?? []) {
     if (walker.state !== WalkerState.Alive || drawn.has(walker)) continue;
     // A walker with a monument walk mode is drawn by the pyramid part it works on (render/pyramidDraw.js), never here.
     if ((walker.monumentWalkMode ?? 0) !== 0) continue;
     /* A ghost is drawn only by the high layer, when its height timer runs (drawHighTileWalkers). */
     if (walker.isGhost) continue;
+    /* A fish shoal off its tile list (the river of blood took it off) is not drawn, as the native tile walk skips it. */
+    if (walker.type === FISH_WALKER_TYPE && chain && !isOnTile(chain, walker)) continue;
     drawFigure(ctx, renderer, state, walker, baseCache);
   }
 }

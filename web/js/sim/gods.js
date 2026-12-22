@@ -16,7 +16,7 @@
  * ptahMinorCurse(state, destroy), ptahMinorBlessing(state), sethStorageCurse(state) (returns 1 when a storage
  * yard had room), sethDestroyStrongestFort(state) (returns 1 when a fort was destroyed), storageYardCount(state),
  * frogPlague(state, strength), hailstorm(state), sinkAllShips(state), destroyBestHouses(state),
- * startLocusts(state), cityStartPlague(state, force), bastMajorBlessing(state), pyramidProgressBand(state),
+ * cityLocustsStart(state), cityStartPlague(state, force), bastMajorBlessing(state), pyramidProgressBand(state),
  * monumentHurryWork(state, months), adjustHouseSentiment(state, amount), spawnCelebrants(state, total).
  */
 import { publish } from "./cityMessages.js";
@@ -315,7 +315,7 @@ function majorWrath(state, god) {
     case God.osiris:
       if (!coin(state)) {
         post(state, GodMessage.wrathOfOsirisLocusts);
-        effect(state, "startLocusts");
+        effect(state, "cityLocustsStart");
         return;
       }
       post(state, GodMessage.wrathOfOsirisNoFlood);

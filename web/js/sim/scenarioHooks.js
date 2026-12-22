@@ -7,7 +7,7 @@
  * Requests run their state machine in requests.js (dispatch, gifts and donations are called from the advisor page).
  * Gifts from the Pharaoh run in giftEvents.js; the trade routes (open, city, limits, status) read the empire data
  * (state.empire, empire.js) and the status rules of empireTrade.js.
- * The locust, frog and hailstorm events run the native effects (startLocusts, frogPlague, hailstorm). Not ported yet,
+ * The locust, frog and hailstorm events run the native effects (cityLocustsStart, frogPlague, hailstorm). Not ported yet,
  * and so left undefined (events.js then does nothing):
  * the callbacks of the mummy walker that are native hooks of walkerHooks (corpse, melee, roam start of a raised mummy).
  * The destruction of the first building of a kind, the river of blood, the crime wave and the city status change are
@@ -19,8 +19,7 @@ import { EmpireRouteKind, routeCity, routeIsOpen } from "./empire.js";
 import { processGift } from "./giftEvents.js";
 import { chainFollowup, isChainTarget, scheduleFollowup } from "./eventFollowup.js";
 import { processRequest } from "./requests.js";
-import { startLocusts } from "./locusts.js";
-import { frogPlague, hailstorm } from "./godCurses.js";
+import { cityLocustsStart, frogPlague, hailstorm } from "./godCurses.js";
 import { bloodRiver, crimeWave, destroyFirstBuilding } from "./scenarioEffects.js";
 import { spawnMummyEffect } from "./walkerTypes/mummy.js";
 
@@ -150,7 +149,7 @@ export function createEventHooks() {
     },
     /** Locust plague event (CheatLocusts, CityLocustsStart). */
     locusts(st) {
-      startLocusts(st);
+      cityLocustsStart(st);
     },
     /** First gold mine or clay pit in use turns to rubble (EventsDestroyFirst, CityDestroyFirstOfType). */
     destroyFirstBuilding(st, kind) {

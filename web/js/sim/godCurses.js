@@ -118,6 +118,22 @@ export function adjustHouseSentiment(state, delta) {
   }
 }
 
+/** Locust countdown value of an announced plague (native -1; locusts.js COUNTDOWN_ARMED). */
+const LOCUSTS_ARMED = -1;
+/** Sentiment change of every house when a locust plague is announced (native CityLocustsStart). */
+const LOCUST_SENTIMENT = -15;
+
+/**
+ * Announces a locust plague (native CityLocustsStart): the locust countdown is armed, so the daily locust step starts
+ * the swarm in a matching flood month, and every house loses sentiment.
+ * @param {Object} state city state with buildings
+ * @returns {void}
+ */
+export function cityLocustsStart(state) {
+  state.locustCountdown = LOCUSTS_ARMED;
+  adjustHouseSentiment(state, LOCUST_SENTIMENT);
+}
+
 /**
  * Destroys a building the way the curses do (native DestroyWithRouting): the building and its linked parts are
  * destroyed, then the routing is refreshed around it.

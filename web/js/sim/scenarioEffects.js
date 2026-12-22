@@ -3,8 +3,7 @@
  * crime wave and the city status change. Original owners: game/city/CellCollapse.c (CityDestroyFirstOfType),
  * game/walker/TargetExtensions.c (CityHealthSweep), game/population/Criminals.c (CriminalsSpawnWorst) and
  * game/events/EventActions.c (NewCityType, SetCityType, EventProcessCityStatusChange).
- * Not ported: the fish walker detach of the river of blood (the walker tile chain does not exist here), the boat
- * slot detach (boats keep no slot list here), the pyramid-less mummy walker, and the city image of a changed city
+ * Not ported: the pyramid-less mummy walker, and the city image of a changed city
  * (it needs the runtime image of an image group, which only the empire window resolves; a host may supply
  * state.eventHooks.cityImage(state, object) to set it).
  */
@@ -16,6 +15,7 @@ import { isInhabitedHouse, robbersHaveTarget, spawnCriminal } from "./cityPhases
 import { FISHING_BOAT_TYPE, FishingBoatAction } from "./walkerTypes/fishingBoats.js";
 import { EmpireCityType, EmpireObjectKind, RESOURCE_COUNT, routeCity } from "./empire.js";
 import { clearUnavailableTradeStatus } from "./empireTrade.js";
+import { detachFromTile, ensureTileChain } from "./tileChain.js";
 
 /** Sound id of a collapse (native CityDestroyFirstOfType plays 17). */
 const COLLAPSE_SOUND = 17;
@@ -30,6 +30,8 @@ const SWEEP_SENTIMENT = -15;
 /** Walker types of a thief and a robber (WalkerTypeIds.h). */
 const WALKER_THIEF = 23;
 const WALKER_ROBBER = 24;
+/** Walker type of the fish shoals, which the river of blood takes off their tiles (WalkerTypeIds.h FishWalker). */
+const WALKER_FISH = 95;
 /** Event status subtypes of a city status change (EventActions.c). */
 export const CityStatus = Object.freeze({ fell: 0, conquered: 1, newRoute: 2, lostRoute: 3, underSiege: 4 });
 /** Messages of the status change: the fall of an Egyptian city, a conquered foreign city, else the text template. */
@@ -70,7 +72,8 @@ export function destroyFirstBuilding(state, kind) {
 
 /**
  * The river of blood (CityHealthSweep): every house gains malaria and plague risk by the water distance, its water
- * service is capped, fishing boats at sea sail home, the sweep countdown is set and the house sentiment drops.
+ * service is capped, the fish shoals leave their tile lists (the sweep end puts them back), fishing boats at sea sail
+ * home and release their route slot, the sweep countdown is set and the house sentiment drops.
  * @param {Object} state city state with buildings and walkers
  * @param {number} rate event amount, clamped to 3..9
  * @returns {void}
@@ -87,14 +90,21 @@ export function bloodRiver(state, rate) {
     const cap = ((b.waterDistance >>> 0) * 3) >>> 0;
     if (cap < (b.houseWaterService ?? 0)) b.houseWaterService = cap & 255;
   }
+  const chain = ensureTileChain(state);
   for (let id = 1; id < WALKER_SLOTS && id < state.walkers.length; id += 1) {
     const w = state.walkers[id];
-    if (!w || w.state === WalkerState.Unused || w.type !== FISHING_BOAT_TYPE) continue;
-    if (w.actionState !== FishingBoatAction.sailing && w.actionState !== FishingBoatAction.fishing) continue;
-    w.waitTicks = 0;
-    w.actionState = FishingBoatAction.returning;
-    w.destinationX = w.sourceX;
-    w.destinationY = w.sourceY;
+    if (!w || w.state === WalkerState.Unused) continue;
+    if (w.type === WALKER_FISH) {
+      if (chain) detachFromTile(chain, w);
+    } else if (w.type === FISHING_BOAT_TYPE
+      && (w.actionState === FishingBoatAction.sailing || w.actionState === FishingBoatAction.fishing)) {
+      w.waitTicks = 0;
+      w.actionState = FishingBoatAction.returning;
+      w.destinationX = w.sourceX;
+      w.destinationY = w.sourceY;
+      // The slot release of the walker route (walkerRouteSlots.js detachRouteSlot, set by hostConfig.js).
+      state.cargoHooks?.detachSlot?.(state, w);
+    }
   }
   state.sweepCountdown = clamped * SWEEP_TICKS_PER_RATE;
   state.sweepTotal = clamped * SWEEP_TICKS_PER_RATE;

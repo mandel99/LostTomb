@@ -89,6 +89,22 @@ export function detachFromTile(chain, walker) {
 }
 
 /**
+ * Tells whether a walker is in the walker list of its tile (the lists the native map drawing walks).
+ * @param {TileChain} chain tile chain of the city
+ * @param {{id: number, gridOffset: number}} walker walker record
+ * @returns {boolean} true when the walker is linked on its tile
+ */
+export function isOnTile(chain, walker) {
+  if (!onGrid(chain, walker.gridOffset)) return false;
+  let id = chain.gridHeads[walker.gridOffset];
+  for (let guard = 0; id !== 0 && guard <= chain.walkers.length; guard += 1) {
+    if (id === walker.id) return true;
+    id = chain.walkers[id]?.nextWalkerIdOnSameTile ?? 0;
+  }
+  return false;
+}
+
+/**
  * Recounts the place of a walker in its tile list (native WalkerRefreshTileOrdinal): the number of walkers before it,
  * capped at 20 when the walker is not in the list.
  * @param {TileChain} chain tile chain of the city

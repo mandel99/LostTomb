@@ -94,3 +94,20 @@ test("attach and detach ignore a walker that stands off the grid", () => {
   detachFromTile(chain, walker);
   assert.ok(chain.gridHeads.every((id) => id === 0));
 });
+
+test("the river of blood takes the fish shoals off their tiles and frees the route slot of a fishing boat", async () => {
+  const { bloodRiver } = await import("../js/sim/scenarioEffects.js");
+  const { isOnTile } = await import("../js/sim/tileChain.js");
+  const walkers = [
+    { id: 0, state: 0 },
+    { id: 1, state: 1, type: 95, gridOffset: 500 },
+    { id: 2, state: 1, type: 3, actionState: 0, gridOffset: 600, slotLinkId: 0 },
+  ];
+  const state = { buildings: [null], walkers, grids: { terrain: new Uint16Array(228 * 228) }, routeOwners: new Int16Array(10) };
+  // Building the chain links every live walker on its tile.
+  const chain = ensureTileChain(state);
+  assert.equal(isOnTile(chain, walkers[1]), true);
+  bloodRiver(state, 5);
+  assert.equal(isOnTile(chain, walkers[1]), false);
+  assert.equal(state.sweepCountdown, 5 * 816);
+});
