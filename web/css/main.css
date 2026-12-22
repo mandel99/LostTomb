@@ -229,8 +229,11 @@ html, body {
 /* Logo screen. */
 /* Text drawn with the colour 65535 over a dark font shows white. */
 .white-tint { filter: brightness(0) invert(1); }
+/* The game cursor from Pharaoh.exe (gameCursor.js) is the only cursor of the page, as in the native window. */
+:root.game-cursor, :root.game-cursor * { cursor: var(--game-cursor) !important; }
 /* Movies (binkPlayer.js) play over a cleared black screen with the cursor hidden. */
 .screen:has(.movie-screen) { background: #000 !important; cursor: none; }
+:root.game-cursor .screen:has(.movie-screen), :root.game-cursor .screen:has(.movie-screen) * { cursor: none !important; }
 .movie-screen canvas { image-rendering: pixelated; }
 
 /* Loading screen (StartupAssetSetup, DrawLoadingStatusText): black window, 641152 stage picture in the

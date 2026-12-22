@@ -1,7 +1,7 @@
 /**
  * Loading screen shown while start-up reads the game files, drawn like the original:
  * - StartupAssetSetup clears the window to black at the first stage, then after each sprite stage draws
- *   the stage picture (Load1 to Load4, 640x480, centred) and its status line of text group 11.
+ *   the stage picture (Load1 to Load4, 641152, centred) and its status line of text group 11.
  * - DrawLoadingStatusText writes the status line in the system font, black on a white box with a
  *   one-pixel black border, 26 pixels of padding left and right and 11 above and below, centred
  *   horizontally with its top at three quarters of the free height.
@@ -12,6 +12,7 @@
 import { el, render } from "../dom.js";
 import { applyUiTextures, trackUiScale } from "../uiTextures.js";
 import { installClickSound } from "../clickSound.js";
+import { installGameCursors } from "../gameCursor.js";
 import {
   runStartup,
   locateRuntimeImage,
@@ -74,6 +75,8 @@ export const loadingScreen = {
     };
 
     try {
+      // The window loads its cursors when it is created, before the start-up assets (ApplicationWindowCreate).
+      await installGameCursors(context.gameFolder);
       await runStartup(context, { onProgress });
       await drawing;
       await applyUiTextures(context);

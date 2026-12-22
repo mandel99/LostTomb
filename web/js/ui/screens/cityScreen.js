@@ -56,7 +56,8 @@ import { WARNING_ORIENTATION, postCityWarning } from "../../sim/cityWarnings.js"
 import { refreshRotatedImages, refreshSurfaceImages, refreshSweepImages } from "../../sim/rotationImages.js";
 import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting } from "../../sim/routingGrids.js";
 import { repairSentries } from "../../sim/military/towerSentry.js";
-import { LegionCommandMode, legionMapInput } from "../../sim/military/legionTarget.js";
+import { LegionCommandMode, fighterAtTile, legionMapInput } from "../../sim/military/legionTarget.js";
+import { CursorSelector, CursorWindow, frameCursorSelector, selectCursor } from "../gameCursor.js";
 import { rebuildMapImages, republishVenueTiles } from "../../sim/savedGameImages.js";
 import { attachHostConfig, landMarkersOf, loadEnemyLibrary, refreshDifficultyModels } from "../../sim/hostConfig.js";
 import { loadSpriteLibrarySlot } from "../../sim/spriteSlots.js";
@@ -577,6 +578,7 @@ export const cityScreen = {
       },
       /** Moves the preview to `tile`. */
       hover: (tile) => {
+        construction.pointerTile = tile ?? null;
         if (construction.type === null || !tile) return;
         const grids = this.map;
         const spec = pyramidSpecOf(state);
@@ -1152,6 +1154,17 @@ export const cityScreen = {
       }
       // Sound effects of the ticks and of the player's actions (a demolition plays at once, also while paused).
       playEffectSounds(state, context.effects, context.settings);
+      // The cursor block of the game frame (GameFrameUpdateCursor): an open dialog stands for another window.
+      const legion = construction.legion;
+      const pointer = construction.pointerTile;
+      selectCursor(frameCursorSelector({
+        window: document.querySelector("dialog[open]") ? CursorWindow.other
+          : legion ? (legion.mode === LegionCommandMode.fort ? CursorWindow.fortLegionCommand : CursorWindow.legionCommand)
+            : CursorWindow.city,
+        formation: legion ? state.formations?.[legion.formationId] : null,
+        fighterId: legion && pointer ? fighterAtTile(state, pointer.x, pointer.y) : 0,
+        tool: construction.type,
+      }));
       // Building animations run on the millisecond clock of every frame, whatever the game speed (GameFrameLive).
       if (!document.querySelector("dialog[open]") && this.map.advanceFrame(now)) this.map.draw();
       requestAnimationFrame(step);
@@ -1186,6 +1199,7 @@ export const cityScreen = {
   /** Stops watching the canvas size and the page events of the interface. */
   unmount() {
     this.controller?.abort();
+    selectCursor(CursorSelector.normal);
     this.minimap?.dispose();
     this.map?.dispose();
   },
