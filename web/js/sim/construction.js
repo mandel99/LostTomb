@@ -544,6 +544,15 @@ export function placeBuilding(grids, state, type, x, y, models) {
     postCityWarning(state, WARNING_TOO_CLOSE_ENEMY);
     return { ok: false, reason: PlacementReason.requirement, id: 0, cost: 0 };
   }
+  // Native commit default path: no scenario entry point under the footprint from the pressed tile (the storage yard
+  // tests three tiles); the venues guard their own plaza below.
+  if (!isVenueType(type)) {
+    const side = type === BuildingType.StorageYard ? 3 : buildingSize(type);
+    if (areaHasEntryPoint(state.scenarioEntries, site.x, site.y, site.x + side - 1, site.y + side - 1)) {
+      postCityWarning(state, WARNING_BREEDING_GROUNDS_PROTECTED);
+      return { ok: false, reason: PlacementReason.protectedArea, id: 0, cost: 0 };
+    }
+  }
   const check = canPlace(grids, type, x, y, state, models);
   if (!check.ok) return { ok: false, reason: check.reason, id: 0, cost: 0 };
   if (!isVenueType(type)) {

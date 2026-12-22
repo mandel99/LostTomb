@@ -516,7 +516,8 @@ export const cityScreen = {
         // Native ConstructionCommit clears the posted-warning flag first.
         beginConstructionCommit(state);
         if (type === BuildingType.HouseCrudeHut) {
-          commitHousing(this.map, state, context, from.x, from.y, to.x, to.y, models);
+          // Native ConstructionFinish passes the end cell first and the pressed cell second.
+          commitHousing(this.map, state, context, to.x, to.y, from.x, from.y, models);
         } else if (type === BuildingType.ClearLand) {
           clearLandArea(this.map, state, from.x, from.y, to.x, to.y, { models, roadContext: context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) });
         } else if (type === BuildingType.Road) {
