@@ -8,7 +8,7 @@
  * records) and game/population/PlayerCensusLive.c (housing mood).
  */
 import { FlagGroup } from "./walkerTypes/mapFlags.js";
-import { findRoadAccess } from "./walkerSpawn.js";
+import { findRoadAccess, patrolSetTarget } from "./walkerSpawn.js";
 import { bindRouteStatistics } from "./routeStatistics.js";
 import { createCriminalConfig } from "./criminalConfig.js";
 import { createRandomGenerator } from "./random.js";
@@ -791,6 +791,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
     state[name].queuedForFerry ??= isQueuedForFerry;
   }
   state.cargoHooks.detachSlot ??= detachRouteSlot;
+  // A mummy raised by an attack takes a patrol target around its home (native MiscPatrol, WalkerPatrolSetTarget).
+  state.walkerHooks.initRoaming ??= patrolSetTarget;
   state.criminalConfig = { ...createCriminalConfig(scenarioText?.(ROBBER_TEXT_GROUP, missionId) ?? ""), robberWarning: missionId };
   state.laborConfig = laborConfigOf(state, laborersByType);
   state.sentimentConfig = sentimentConfigOf(state, {

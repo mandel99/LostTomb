@@ -14,6 +14,7 @@ import { generalDirection } from "./walkers.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { bridgePreview } from "./waterBridges.js";
 import { isWallType, wallPreview } from "./wallPlacement.js";
+import { housingPlotAllowed } from "./housingConstruction.js";
 
 /** Types laid tile by tile along a route from the first to the last pressed tile. */
 export const LINEAR_TYPES = Object.freeze(new Set([BuildingType.Road, BuildingType.Wall, BuildingType.IrrigationDitch]));
@@ -414,6 +415,12 @@ export function dragPreview(grids, state, type, x0, y0, x1, y1, models) {
     const unit = models?.[type]?.cost ?? 0;
     const valid = anchors.filter((anchor) => anchor.valid).length;
     return { anchors, cells: anchors, cost: valid * unit, routed };
+  }
+  if (type === BuildingType.HouseCrudeHut) {
+    // Native ConstructionBuildHousingRectangle in preview: every allowed tile of the rectangle takes a plot.
+    const cells = rectangleTiles(x0, y0, x1, y1).map(({ x, y }) => ({ x, y, valid: housingPlotAllowed(grids, state, x, y) }));
+    const unit = models?.[type]?.cost ?? 0;
+    return { anchors: cells, cells, cost: cells.filter((cell) => cell.valid).length * unit, routed: true };
   }
   if (AREA_TYPES.has(type)) {
     const anchors = areaAnchors(type, x0, y0, x1, y1).map(({ x, y }) => ({ x, y, valid: canPlace(grids, type, x, y, state, models).ok }));

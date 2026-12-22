@@ -115,6 +115,23 @@ function housingCellAllowed(grids, state, inactive, index) {
 }
 
 /**
+ * Whether a grid tile may take a housing plot in the drag preview (native HousingCellAllowed of the preview pass, over
+ * the rectangle clipped to the map).
+ * @param {Object} grids city grids
+ * @param {Object} state city state with the flood lists
+ * @param {number} x grid column
+ * @param {number} y grid row
+ * @returns {boolean} true when a plot may be laid
+ */
+export function housingPlotAllowed(grids, state, x, y) {
+  const start = state?.gridStart ?? state?.mapOrigin ?? 0;
+  const mx = x - (start % MAP_SIDE);
+  const my = y - Math.floor(start / MAP_SIDE);
+  if (mx < 0 || my < 0 || mx >= (state?.mapWidth ?? MAP_SIDE) || my >= (state?.mapHeight ?? MAP_SIDE)) return false;
+  return housingCellAllowed(grids, state, inactiveFloodTiles(state ?? {}), y * MAP_SIDE + x);
+}
+
+/**
  * Releases the buildings the last commit marked for removal (native MapUndoReleaseReservations): every captured id that
  * is deleted by the player is in use again and loses its demolition mark, and the undo list is emptied.
  * @param {Object} state city state with buildings and undoTimer
