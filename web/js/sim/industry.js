@@ -1,12 +1,13 @@
 /**
  * Industry production: the progress of workshops and raw-material buildings, the start of a new production cycle,
- * the crop image cycle of native crops and the month schedule of the farm and quarry seasons.
+ * the crop image cycle of native crops (nativeCrops.js, re-exported) and the month schedule of the farm and quarry seasons.
  * Original owners: game/simulation/IndustryProduction.c (IndustryHasProducedResource, IndustryStartNewProduction,
  * NativeCropsAdvance, IndustryUpdateMonthSchedule), game/building/IndustryProduction.c (IndustryProductionUpdate).
  * Tick: IndustryProductionUpdate runs in the production phase (20, TickStepProduction), before vegetation.
  * The farm growth of a farm is run from the same loop (farmGrow), as the native productionPaused gate does.
  * Building models (laborers) and temple upgrades come from `state.buildingModels` and `state.industryHooks`.
  */
+export { nativeCropsAdvance } from "./nativeCrops.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { BuildingState, WalkerState } from "./cityState.js";
 import { farmGrow, isFarmType, isFloodplainFarm } from "./farms.js";
@@ -24,8 +25,6 @@ const PROGRESS_CAP_WORKSHOP = 400;
 /** Stock needed before the workshop runs (building/IndustryProduction.c: 100, brickworks 25). */
 const INPUT_NEEDED = 100;
 const BRICKWORKS_INPUT_NEEDED = 25;
-/** Native crops cycle through five images (NativeCropsAdvance). */
-const NATIVE_CROPS_STAGES = 5;
 /** Number of building records scanned (BuildingRecordCount). */
 const BUILDING_LIMIT = 4000;
 /** Temple complex god group that speeds up industry (group 2). */
@@ -68,22 +67,6 @@ export function startNewProduction(state, id) {
   if (b.secondaryResourceModel !== 0 && b.secondaryInputStock !== 0) {
     const load = b.buildingType === BuildingType.Brickworks ? STRAW_LOAD : INPUT_LOAD;
     b.secondaryInputStock = int16(b.secondaryInputStock - load);
-  }
-}
-
-/**
- * Advances the image of a native crops building one stage and writes it to the image grid (NativeCropsAdvance).
- * @param {Object} state city state; grids.images receives the image id
- * @param {number} id building id
- * @param {number} cropImageBase image id of stage 0
- * @returns {void}
- */
-export function nativeCropsAdvance(state, id, cropImageBase) {
-  const b = state.buildings[id];
-  b.farmProgress = int16(b.farmProgress + 1);
-  if (b.farmProgress >= NATIVE_CROPS_STAGES) b.farmProgress = 0;
-  if (state.grids && state.grids.images) {
-    state.grids.images[b.gridOffset] = cropImageBase + b.farmProgress;
   }
 }
 

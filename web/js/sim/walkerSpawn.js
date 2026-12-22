@@ -24,6 +24,9 @@ import { BuildingType, ResourceId, buildingGroupIndex } from "./buildMenu.js";
 import { scaleValueToPercent, adjustByPercentage } from "./percentage.js";
 import { isRoadTile, registerWalkerUpdate, serviceRoamTick } from "./walkers.js";
 import { spawnFromRecruiter, recruiterRoadAccess } from "./military/recruiterSpawn.js";
+import { updateRecruitType } from "./military/recruitment.js";
+import { nativeCropsAdvance } from "./nativeCrops.js";
+import { groupRuntimeId } from "./buildingImages.js";
 import { isFloodplainFarm } from "./farmTypes.js";
 import { spawnMarket } from "./bazaar.js";
 import { attachToTile } from "./tileChain.js";
@@ -933,6 +936,32 @@ function spawnFishCart(state, building) {
   cart.waitTicks = FISH_CART_WAIT;
 }
 
+/** Image group of the native crops stages (the native genGroups[325], GenNativeCrops). */
+const NATIVE_CROPS_GROUP = 325;
+
+/**
+ * Generation step of native crops (native GenNativeCrops through NativeCropsAdvance): the crops move on one stage.
+ * @param {Object} state city state with grids and evolveContext.imageContext
+ * @param {Object} building native crops building record
+ * @returns {void}
+ */
+function advanceNativeCrops(state, building) {
+  nativeCropsAdvance(state, building.id, groupRuntimeId(state.evolveContext?.imageContext, NATIVE_CROPS_GROUP));
+}
+
+/**
+ * Generation step of a fort (native GenRecruitType, FormationUpdateRecruitType): the legion of the fort sets the recruit
+ * type it asks for, in building order with the recruiters of the same pass.
+ * @param {Object} state city state with formations and walkers
+ * @param {Object} building fort building record
+ * @returns {void}
+ */
+function updateFortRecruit(state, building) {
+  if (!state.formations?.length || !(building.formationIndex > 0)) return;
+  const legion = state.formations[building.formationIndex];
+  if (legion) updateRecruitType(legion, building, state.walkers);
+}
+
 /** Building types with an entertainer, gatherer or hunter spawn (native Pass cases not in GENERIC_SERVICE_SPAWNS). */
 export const SPECIAL_SPAWNS = Object.freeze({
   [BuildingType.Booth]: (state, building) => spawnEntertainers(state, building, 1),
@@ -965,6 +994,8 @@ export const SPECIAL_SPAWNS = Object.freeze({
   [BuildingType.Dock]: (state, building) => spawnDockPushers(state, building),
   [BuildingType.DockUp]: (state, building) => spawnDockPushers(state, building),
   [BuildingType.FishingWharf]: spawnFishCart,
+  [BuildingType.NativeCrops]: advanceNativeCrops,
+  [BuildingType.Fort]: updateFortRecruit,
   [BuildingType.TransportWharf]: spawnWharf,
   [BuildingType.WarshipWharf]: spawnWharf,
   [BuildingType.WaterLift]: spawnSeekerOnly,

@@ -211,3 +211,11 @@ test("the academies, the water lift and the military wharves keep their labor se
     assert.equal(state.buildings[1].problemFlag, 2);
   }
 });
+
+test("native crops move on one of their five stages each generation pass", () => {
+  const state = makeCity([{ buildingType: BuildingType.NativeCrops, x: 5, y: ROAD_ROW + 1, farmProgress: 4 }]);
+  SPECIAL_SPAWNS[BuildingType.NativeCrops](state, state.buildings[1]);
+  assert.equal(state.buildings[1].farmProgress, 0);
+  SPECIAL_SPAWNS[BuildingType.NativeCrops](state, state.buildings[1]);
+  assert.equal(state.buildings[1].farmProgress, 1);
+});

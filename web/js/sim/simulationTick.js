@@ -259,8 +259,8 @@ export function stepArmies(state, second) {
   updateHerds(state);
 }
 /**
- * Recruit type of each legion at a fort (GenRecruitType, WalkerGenerationLive case Fort; recruitment.js). The soldier
- * creation is createRecruitSoldier (recruitment.js); its fort trigger (SpawnFromRecruiter) is not wired yet.
+ * Recruit type of each legion at a fort (GenRecruitType; recruitment.js), for all forts at once. The walker generation
+ * runs the same step per fort in building order (walkerSpawn.js SPECIAL_SPAWNS); this helper serves tests and tools.
  * @param {Object} state city state
  */
 export function updateFortRecruitTypes(state) {
@@ -359,7 +359,6 @@ function stepWaterLifts(state) { runWaterLiftsStep(state); }
 function stepWaterAccess(state) { cityPhasesB.stepWaterAccess(state); }
 /** Walker generation and farm harvest deliveries (TickStepWalkerGeneration, phase 31). */
 function stepWalkerGeneration(state) {
-  updateFortRecruitTypes(state);
   if (state.grids) spawnWalkers(state);
   spawnStorageWarehousemen(state);
   serveShipQueues(state);
