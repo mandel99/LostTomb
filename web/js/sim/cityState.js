@@ -248,6 +248,8 @@ export const CityField = Object.freeze({
   refusedImmigrantsToday: { offset: 10024, type: ValueType.I32 },
   migrationReason: { offset: 17424, type: ValueType.I32 },
   kingdomSoldiersPresent: { offset: 17988, type: ValueType.I32 },
+  /* Cargo flag that puts the flagship sail on the next river boat (CityRecord riverBoatPendingCargo). */
+  riverBoatPendingCargo: { offset: 18176, type: ValueType.U32 },
   enemiesInCity: { offset: 17972, type: ValueType.I32 },
   rioters: { offset: 17452, type: ValueType.I32 },
   attackingNatives: { offset: 18216, type: ValueType.I32 },
