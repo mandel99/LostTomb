@@ -39,6 +39,7 @@ import { drawTempleComplexGhost } from "../../render/templeComplexGhost.js";
 import { drawTempleUpgradeGhost } from "../../render/templeUpgradeGhost.js";
 import { drawVenueGhost } from "../../render/venueGhost.js";
 import { drawStatueGhost, isStatueType, statueRotation } from "../../render/statueGhost.js";
+import { drawWaterGhost, isWaterGhostType } from "../../render/waterGhost.js";
 import { drawFortGhost, isFortType } from "../../render/fortGhost.js";
 import { isVenueType } from "../../sim/venues.js";
 import { groundImage } from "../../sim/groundImages.js";
@@ -484,6 +485,15 @@ export const cityScreen = {
           this.redraw();
           return;
         }
+        if (isWaterGhostType(construction.type)) {
+          // Native WaterLiftGhostDraw and WaterBuildingGhost3Draw: the picture turned to the shore, or red masks.
+          construction.ghost = {
+            tiles: [], valid: canPlace(grids, construction.type, tile.x, tile.y, state, buildMenu.models).ok,
+            anchor: tile, water: construction.type,
+          };
+          this.redraw();
+          return;
+        }
         if (isStatueType(construction.type)) {
           // Native RotatingBuildingGhostDraw: the statue picture of the build rotation, or the tile masks.
           construction.ghost = {
@@ -892,6 +902,7 @@ export const cityScreen = {
       walkerBases.clear();
       if (construction.ghost?.sphinx) drawSphinxGhost(ctx, renderer, renderer, construction.ghost.anchor, state.city);
       else if (construction.ghost?.fort) drawFortGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.fort);
+      else if (construction.ghost?.water) drawWaterGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.water);
       else if (construction.ghost?.statue) drawStatueGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.statue);
       else if (construction.ghost?.venue) drawVenueGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.venue);
       else if (construction.ghost?.templeUpgrade) {
