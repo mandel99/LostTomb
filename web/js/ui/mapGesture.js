@@ -1,6 +1,7 @@
 /**
  * Pointer gesture state machine of the city map: one pointer (mouse button or finger) scrolls the view or, in
- * the construction mode, drags a build; a second finger turns the gesture into a two-finger pan. Pure logic,
+ * the construction mode, drags a build; a second finger turns the gesture into a two-finger pan, and two fingers
+ * lifted without moving are a two-finger tap (the touch stand-in for the R key of the original). Pure logic,
  * no DOM: the caller feeds pointer events in game pixels and carries out the returned actions.
  */
 
@@ -19,6 +20,8 @@ export function createMapGesture({ drawing, tapDistance = TAP_DISTANCE }) {
   let drag = null;
   /** Centre of the last two-finger move, or null with fewer than two fingers. */
   let pan = null;
+  /** A two-finger press that may end as a two-finger tap: the most fingers down and how far the centre moved. */
+  let multi = null;
 
   /**
    * Mean position of the active touches.
@@ -45,6 +48,18 @@ export function createMapGesture({ drawing, tapDistance = TAP_DISTANCE }) {
     return true;
   };
 
+  /**
+   * Ends a two-finger press when the last finger is lifted.
+   * @param {boolean} cancelled true when the system cancelled the pointer
+   * @returns {Array<object>} a two-finger tap action when the fingers stayed put
+   */
+  const endMulti = (cancelled) => {
+    if (!multi || touches.size > 0) return [];
+    const done = multi;
+    multi = null;
+    return !cancelled && done.fingers === 2 && done.moved < tapDistance ? [{ kind: "twoFingerTap" }] : [];
+  };
+
   return {
     /**
      * A pointer went down.
@@ -58,6 +73,8 @@ export function createMapGesture({ drawing, tapDistance = TAP_DISTANCE }) {
         if (touches.size > 1) {
           // A second finger turns the gesture into a pan: the first finger's tap or build is dropped.
           if (drag?.building) actions.push({ kind: "dragCancel" });
+          // The first finger's movement before the second one came counts against a two-finger tap.
+          multi = { fingers: Math.max(multi?.fingers ?? 0, touches.size), moved: multi?.moved ?? drag?.moved ?? 0 };
           drag = null;
           pan = centre();
           actions.push({ kind: "capture", id: e.id });
@@ -77,6 +94,8 @@ export function createMapGesture({ drawing, tapDistance = TAP_DISTANCE }) {
      */
     move(e) {
       if (touches.has(e.id)) {
+        const last = touches.get(e.id);
+        if (multi) multi.moved += Math.abs(last.x - e.x) + Math.abs(last.y - e.y);
         touches.set(e.id, { x: e.x, y: e.y });
         if (touches.size > 1) {
           // Two fingers pan by the movement of their centre, every move event, pixel by pixel.
@@ -115,7 +134,7 @@ export function createMapGesture({ drawing, tapDistance = TAP_DISTANCE }) {
      */
     up(e) {
       release(e.id);
-      if (drag?.id !== e.id) return [];
+      if (drag?.id !== e.id) return endMulti(false);
       const done = drag;
       drag = null;
       if (done.building) return [{ kind: "dragEnd", tile: e.tile }];
@@ -129,7 +148,7 @@ export function createMapGesture({ drawing, tapDistance = TAP_DISTANCE }) {
      */
     cancel(e) {
       release(e.id);
-      if (drag?.id !== e.id) return [];
+      if (drag?.id !== e.id) return endMulti(true);
       const done = drag;
       drag = null;
       return done.building ? [{ kind: "dragCancel" }] : [];

@@ -615,10 +615,12 @@ export const cityScreen = {
         this.redraw?.();
       },
     };
-    // Native GhostDrawGatehouse and TempleComplexPreviewLive: the R key turns the gate strip or the temple complex.
-    addEventListener("keydown", (event) => {
-      if ((event.key !== "r" && event.key !== "R") || event.repeat) return;
-      // Native TempleComplexPreviewLive: R turns the complex between the two rotations of the view.
+    /**
+     * The R key of the original: turns the gate strip (GhostDrawGatehouse) or the temple complex between the two
+     * rotations of the view (TempleComplexPreviewLive). A two-finger tap on a touch screen does the same.
+     * @returns {void}
+     */
+    const pressRotate = () => {
       if (isTempleComplexType(construction.type)) {
         if (state.city?.templeComplexPlaced) return;
         state.buildRotation = templeComplexRotation(state.cityOrientation ?? 0, state.buildRotation ?? 0, true);
@@ -626,6 +628,11 @@ export const cityScreen = {
         state.buildRotation = state.buildRotation === 1 ? 0 : 1;
       } else return;
       if (construction.ghost?.anchor) construction.hover(construction.ghost.anchor);
+    };
+    construction.twoFingerTap = pressRotate;
+    addEventListener("keydown", (event) => {
+      if ((event.key !== "r" && event.key !== "R") || event.repeat) return;
+      pressRotate();
     }, { signal: controller.signal });
     addEventListener("keydown", (event) => {
       if (event.key !== "Escape" || (construction.type === null && !construction.legion)) return;

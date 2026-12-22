@@ -96,3 +96,21 @@ test("the mouse hovers without a press and its right button starts nothing", () 
   assert.deepEqual(g.down({ ...ev(1, "mouse", 10, 10), button: 2 }), []);
   assert.deepEqual(g.up(ev(1, "mouse", 10, 10)), []);
 });
+
+test("a two-finger tap without movement is reported once both fingers are lifted", () => {
+  const g = createMapGesture({ drawing: () => true });
+  g.down({ id: 1, type: "touch", x: 10, y: 10, tile: null });
+  g.down({ id: 2, type: "touch", x: 40, y: 10, tile: null });
+  g.move({ id: 2, type: "touch", x: 41, y: 10, tile: null });
+  assert.deepEqual(g.up({ id: 1, tile: null }), []);
+  assert.deepEqual(g.up({ id: 2, tile: null }), [{ kind: "twoFingerTap" }]);
+});
+
+test("a two-finger pan is not a two-finger tap", () => {
+  const g = createMapGesture({ drawing: () => false });
+  g.down({ id: 1, type: "touch", x: 10, y: 10, tile: null });
+  g.down({ id: 2, type: "touch", x: 40, y: 10, tile: null });
+  g.move({ id: 1, type: "touch", x: 60, y: 10, tile: null });
+  g.up({ id: 1, tile: null });
+  assert.deepEqual(g.up({ id: 2, tile: null }), []);
+});
