@@ -322,8 +322,19 @@ dialog:not(.native-modal) button { font: inherit; padding: 0.4em 1em; background
   width: calc(var(--w) * var(--px, 1) * 1px);
   height: calc(var(--h) * var(--px, 1) * 1px);
   margin-right: calc(var(--space) * var(--px, 1) * 1px);
-  image-rendering: pixelated;
   vertical-align: middle;
+  display: inline-block;
+  position: relative;
+}
+/* Each glyph of a word is cut from its font's glyph sheet, like the characters of an ordinary font. */
+.glyph-word > i {
+  position: absolute;
+  left: calc(var(--x) * var(--px, 1) * 1px);
+  top: calc(var(--y) * var(--px, 1) * 1px);
+  width: calc(var(--gw) * var(--px, 1) * 1px);
+  height: calc(var(--gh) * var(--px, 1) * 1px);
+  background: var(--sheet) no-repeat calc(var(--sx) * var(--px, 1) * -1px) 0 / calc(var(--sheet-w) * var(--px, 1) * 1px) calc(var(--sheet-h) * var(--px, 1) * 1px);
+  image-rendering: pixelated;
 }
 /* Front menu: the original draws its buttons straight over the picture, without a panel. */
 .game-textures .panel.bare { background: none; border: 0; border-image: none; width: calc(256px * var(--px, 1)); }

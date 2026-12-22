@@ -139,6 +139,8 @@ export function splitWords(text) {
 }
 
 /** Renders words with the game's bitmap fonts and caches the pictures. */
+/** Pixels between two glyphs of a glyph sheet. */
+const ATLAS_GAP = 2;
 /** Width of a space when the original measures words for line breaking. */
 const WRAP_SPACE_WIDTH = 4;
 
@@ -146,6 +148,8 @@ export class GameFonts {
   #context;
   #fonts = new Map();
   #words = new Map();
+  /** Glyph sheets by font and colour. */
+  #atlases = new Map();
   /** Decoded word pictures, kept so the browser shows a word at once when it is used again. */
   #decoded = [];
 
@@ -211,50 +215,85 @@ export class GameFonts {
   }
 
   /**
-   * Draws one word in a text colour and returns { url, width, height } in game pixels, or null when the
-   * font is missing. Accented capitals rise above the line by their height over the baseline.
-   * @param {string} text word to draw
+   * Draws every glyph of a font in a text colour side by side into one picture, the font's glyph sheet, so words are
+   * laid out from it at once like the characters of an ordinary font. Glyphs are kept ATLAS_GAP pixels apart so a
+   * scaled glyph never shows the edge of its neighbour.
    * @param {number} tag font image tag
    * @param {number|undefined} colour text colour in RGB565; undefined keeps the glyphs' own pixels
-   * @returns {Promise<object|null>} the word picture
+   * @returns {Promise<{url: string, width: number, height: number, places: Map<number, number>}|null>} the sheet and the
+   *   left edge of each glyph in it, or null when the font is missing
    */
-  async word(text, tag, colour) {
-    const key = `${tag}:${colour}:${text}`;
-    if (!this.#words.has(key)) {
-      this.#words.set(key, (async () => {
+  #atlas(tag, colour) {
+    const key = `${tag}:${colour}`;
+    if (!this.#atlases.has(key)) {
+      this.#atlases.set(key, (async () => {
         const font = await this.#font(tag);
         if (!font) return null;
-        const placed = [];
-        let x = 0;
-        for (const character of text) {
-          const byte = CP1252.get(character) ?? 0;
-          const glyph = glyphOf(character);
-          const source = font.glyphs.get(glyph);
-          const image = source && colour !== undefined ? colourGlyph(source, colour, font.solid.has(glyph)) : source;
-          if (!image) {
-            x += font.metrics.space;
-            continue;
-          }
-          const accent = byte >= FIRST_ACCENTED && !UNSHIFTED_ACCENTED.has(byte) ? Math.max(0, image.height - font.metrics.baseline) : 0;
-          placed.push({ image, x, y: font.headroom - accent });
-          x += image.width + font.metrics.gap;
+        const places = new Map();
+        const images = [];
+        let width = 0;
+        let height = 1;
+        for (const [glyph, source] of font.glyphs) {
+          const image = colour !== undefined ? colourGlyph(source, colour, font.solid.has(glyph)) : source;
+          places.set(glyph, width);
+          images.push([image, width]);
+          width += image.width + ATLAS_GAP;
+          height = Math.max(height, image.height);
         }
-        const width = Math.max(1, x);
-        const canvas = new OffscreenCanvas(width, font.height);
+        const canvas = new OffscreenCanvas(Math.max(1, width), height);
         const graphics = canvas.getContext("2d");
-        for (const { image, x: left, y } of placed) {
-          const bitmap = await createImageBitmap(new ImageData(image.data, image.width, image.height));
-          graphics.drawImage(bitmap, left, y);
-        }
+        for (const [image, left] of images) graphics.putImageData(new ImageData(image.data, image.width, image.height), left, 0);
         const url = URL.createObjectURL(await canvas.convertToBlob({ type: "image/png" }));
         const picture = new Image();
         picture.src = url;
         await picture.decode().catch(() => null);
         this.#decoded.push(picture);
-        return { url, width, height: font.height, headroom: font.headroom };
+        return { url, width: canvas.width, height, places };
       })());
     }
-    return this.#words.get(key);
+    return this.#atlases.get(key);
+  }
+
+  /**
+   * Draws the glyph sheets of fonts ahead of time, so text that first uses them later shows in the same frame.
+   * @param {number[]} tags font image tags, in their own glyph colours
+   * @returns {Promise<void>} settles once every sheet is drawn
+   */
+  async prepare(tags) {
+    await Promise.all(tags.map((tag) => this.#atlas(tag, undefined)));
+  }
+
+  /**
+   * Lays out one word in a text colour from the font's glyph sheet: { glyphs, width, height, headroom, atlas } in game
+   * pixels, or null when the font is missing. Accented capitals rise above the line by their height over the baseline.
+   * @param {string} text word to draw
+   * @param {number} tag font image tag
+   * @param {number|undefined} colour text colour in RGB565; undefined keeps the glyphs' own pixels
+   * @returns {Promise<object|null>} the word layout
+   */
+  async word(text, tag, colour) {
+    const key = `${tag}:${colour}:${text}`;
+    const known = this.#words.get(key);
+    if (known) return known;
+    const [font, atlas] = await Promise.all([this.#font(tag), this.#atlas(tag, colour)]);
+    if (!font || !atlas) return null;
+    const glyphs = [];
+    let x = 0;
+    for (const character of text) {
+      const byte = CP1252.get(character) ?? 0;
+      const glyph = glyphOf(character);
+      const image = font.glyphs.get(glyph);
+      if (!image) {
+        x += font.metrics.space;
+        continue;
+      }
+      const accent = byte >= FIRST_ACCENTED && !UNSHIFTED_ACCENTED.has(byte) ? Math.max(0, image.height - font.metrics.baseline) : 0;
+      glyphs.push({ sheetX: atlas.places.get(glyph), x, y: font.headroom - accent, width: image.width, height: image.height });
+      x += image.width + font.metrics.gap;
+    }
+    const word = { glyphs, width: Math.max(1, x), height: font.height, headroom: font.headroom, atlas };
+    this.#words.set(key, word);
+    return word;
   }
 
   /**
@@ -418,11 +457,22 @@ export class GameFonts {
     // Uncentred text keeps its leading spaces.
     const leading = centred ? 0 : (raw.length - raw.trimStart().length) * space;
     element.replaceChildren(
-      ...pictures.flatMap(({ url, width, height, headroom }, index) => {
-        const image = document.createElement("img");
+      ...pictures.flatMap(({ glyphs, width, height, headroom, atlas }, index) => {
+        const image = document.createElement("span");
         image.className = "glyph-word";
-        image.src = url;
-        image.alt = "";
+        image.setAttribute("aria-hidden", "true");
+        image.style.setProperty("--sheet", `url("${atlas.url}")`);
+        image.style.setProperty("--sheet-w", atlas.width);
+        image.style.setProperty("--sheet-h", atlas.height);
+        for (const glyph of glyphs) {
+          const piece = document.createElement("i");
+          piece.style.setProperty("--x", glyph.x);
+          piece.style.setProperty("--y", glyph.y);
+          piece.style.setProperty("--gw", glyph.width);
+          piece.style.setProperty("--gh", glyph.height);
+          piece.style.setProperty("--sx", glyph.sheetX);
+          image.append(piece);
+        }
         image.style.setProperty("--w", width);
         image.style.setProperty("--h", height);
         image.style.setProperty("--headroom", headroom);

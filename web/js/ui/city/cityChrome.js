@@ -330,6 +330,8 @@ export async function buildCityChrome(root, context, map, city) {
     const widths = await Promise.all(texts.group(menu.group).slice(1).map((entry) => context.fonts.centringWidth(entry, GameFont.Black)));
     return Math.trunc(Math.max(1, ...widths) / BLOCK) + 2;
   }));
+  // Dropdown rows show in Black and, under the pointer, in Red: both glyph sheets are drawn before a menu opens.
+  await context.fonts.prepare([GameFont.Black, GameFont.Red]);
   /** Closes the open dropdown. */
   const closeMenu = () => {
     openMenu?.list.remove();
