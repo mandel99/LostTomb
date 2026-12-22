@@ -3,7 +3,7 @@
  * crime wave and the city status change. Original owners: game/city/CellCollapse.c (CityDestroyFirstOfType),
  * game/walker/TargetExtensions.c (CityHealthSweep), game/population/Criminals.c (CriminalsSpawnWorst) and
  * game/events/EventActions.c (NewCityType, SetCityType, EventProcessCityStatusChange).
- * Not ported: the pyramid-less mummy walker, and the city image of a changed city
+ * The mummies event spawns its walker through spawnMummyEffect (walkerTypes/mummy.js). Not ported: the city image of a changed city
  * (it needs the runtime image of an image group, which only the empire window resolves; a host may supply
  * state.eventHooks.cityImage(state, object) to set it).
  */

@@ -6,7 +6,8 @@
  *
  * Movement is the walker speed schedule of the type into the route tick (WalkerSpeedScheduleLive, moveWalker). The
  * walk from the road into the house is the cross-country advance (advanceCrossCountry). A fighting walker runs the
- * melee tick and a dying walker its wait tick (combat.js). Not ported yet: the slot link detaches.
+ * melee tick and a dying walker its wait tick (combat.js). A rerouted or redirected walker gives up its route slot
+ * (WalkerDetachSlotLink, walkerRouteSlots.js).
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
@@ -16,6 +17,7 @@ import { meleeTick, corpseWaitTick } from "./military/combat.js";
 import { TerrainUsage } from "./routeSearch.js";
 import { advanceCrossCountry } from "./pyramidLevelling.js";
 import { setCrossCountry } from "./military/projectiles.js";
+import { detachRouteSlot } from "./walkerRouteSlots.js";
 import {
   MigrantAction, addDisplacedToCensus, changeCityPopulation, gridOffsetOf, houseCapacity, isHouseType,
   isPlagued, joinHouse, limitWalkerGroup, num, roadNear,
@@ -220,6 +222,7 @@ export function updateImmigrant(state, walker) {
     if (walker.direction === WalkerDirection.reroute) {
       walker.actionState = MigrantAction.start;
       walker.waitTicks = 1;
+      detachRouteSlot(state, walker);
     } else if (walker.direction === WalkerDirection.lost) {
       house.immigrantWalkerId = 0;
       house.distanceFromEntry = 0;
@@ -356,12 +359,14 @@ export function updateHomeless(state, walker) {
     moveAlongRoute(state, walker);
     if (walker.direction === WalkerDirection.arrived || walker.direction === WalkerDirection.lost) {
       walker.state = WalkerState.Dead;
+    } else if (walker.direction === WalkerDirection.reroute) {
+      detachRouteSlot(state, walker);
     }
     walker.waitTicks = num(walker.waitTicks) + 1;
     if (walker.waitTicks > HOMELESS_RETRY_TICKS) {
       walker.waitTicks = 0;
       const houseId = closestHouseWithRoom(state, num(walker.x), num(walker.y));
-      if (houseId > 0) goToHouse(state, walker, houseId);
+      if (houseId > 0 && goToHouse(state, walker, houseId)) detachRouteSlot(state, walker);
     }
     return;
   }

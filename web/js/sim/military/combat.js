@@ -7,9 +7,9 @@
  * DirectionIsSameOrAdjacent, WalkerMovementAdvanceTick, WalkerTypeIsHerdAnimal, WalkerWaitTick), game/walker/Contact.c
  * (FormationContactLoss), game/building/TypeQueries.c (WalkerTypeIsDangerousAnimal), game/military/LegionOrders.c
  * (FormationMoraleApply).
- * Not ported: the fight sounds (WalkerKindSound, WalkerCombatSound); the slot link detach runs through
- * state.soldierHooks.detachSlot when supplied, since the port has no slot links yet; the member count is read as saved
- * (FormationCalculateFigures is not re-run).
+ * The fight sounds are WalkerKindSound and WalkerCombatSound (walkerSoundRequests.js); the slot link detach is
+ * state.soldierHooks.detachSlot (hostConfig.js, detachRouteSlot). The melee does not recount the formation figures,
+ * as in the native step.
  */
 import { WalkerState } from "../cityState.js";
 import { SOLDIER_TYPES } from "./soldiers.js";
