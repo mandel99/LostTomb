@@ -33,9 +33,10 @@ import { drawTileWalkers, drawWalkers, preloadWalkerSprites } from "../../render
 import { buildingImage } from "../../sim/buildingImages.js";
 import { gatehousePreview, isGatehouseStripType } from "../../sim/gatehousePlacement.js";
 import {
-  isTempleComplexType, loadTempleComplexLibrary, templeComplexPreview, templeComplexRotation,
+  isTempleComplexType, isTempleUpgradeType, loadTempleComplexLibrary, templeComplexPreview, templeComplexRotation,
 } from "../../sim/templeComplexPlacement.js";
 import { drawTempleComplexGhost } from "../../render/templeComplexGhost.js";
+import { drawTempleUpgradeGhost } from "../../render/templeUpgradeGhost.js";
 import { groundImage } from "../../sim/groundImages.js";
 import { WARNING_ORIENTATION, postCityWarning } from "../../sim/cityWarnings.js";
 import { refreshRotatedImages, refreshSurfaceImages, refreshSweepImages } from "../../sim/rotationImages.js";
@@ -470,6 +471,12 @@ export const cityScreen = {
           this.redraw();
           return;
         }
+        if (isTempleUpgradeType(construction.type)) {
+          // Native TempleUpgradeDrawPreviewLive: the upgrade picture on its complex part, or the red masks.
+          construction.ghost = { tiles: [], valid: true, anchor: tile, templeUpgrade: construction.type };
+          this.redraw();
+          return;
+        }
         if (isTempleComplexType(construction.type)) {
           // Native TempleComplexPreviewLive: the rotation is kept to the two the view allows until a complex stands.
           if (!state.city?.templeComplexPlaced) {
@@ -842,7 +849,9 @@ export const cityScreen = {
       drawnWalkers.clear();
       walkerBases.clear();
       if (construction.ghost?.sphinx) drawSphinxGhost(ctx, renderer, renderer, construction.ghost.anchor, state.city);
-      else if (construction.ghost?.temple) {
+      else if (construction.ghost?.templeUpgrade) {
+        drawTempleUpgradeGhost(ctx, renderer, state, renderer, construction.ghost.anchor, construction.ghost.templeUpgrade);
+      } else if (construction.ghost?.temple) {
         drawTempleComplexGhost(renderer, construction.ghost.anchor, renderer.viewTurn * 2, state.buildRotation ?? 0);
       }
       else drawGhost(ctx, renderer, construction.ghost);

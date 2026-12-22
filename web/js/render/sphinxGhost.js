@@ -34,7 +34,7 @@ const STEP_B = Object.freeze([[6, 6], [6, -6], [-6, -6], [-6, 6]]);
 const EXTRA_A = Object.freeze([6, 6, -6, -5]);
 const EXTRA_B = Object.freeze([12, 12, -12, -10]);
 /** Screen offsets of the 36 tiles of a part square from its first tile (native ghostScreenOffsets). */
-const PIXEL_OFFSETS = Object.freeze([
+export const PIXEL_OFFSETS = Object.freeze([
   [0, 0], [-30, 15], [30, 15], [0, 30], [-60, 30], [60, 30], [-30, 45], [30, 45], [0, 60],
   [-90, 45], [90, 45], [-60, 60], [60, 60], [-30, 75], [30, 75], [0, 90], [-120, 60], [120, 60],
   [-90, 75], [90, 75], [-60, 90], [60, 90], [-30, 105], [30, 105], [0, 120], [-150, 75], [150, 75],
