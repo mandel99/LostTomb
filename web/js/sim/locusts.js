@@ -11,12 +11,12 @@
  * The swarm sound is a request in `state.locustSound` (track, stream and loop, null when silent) with the ambient flag
  * `state.ambientPlaying`; the host opens the track. The countdown that reaches zero closes it (CityTickPhase).
  * The locusts move with the walker speed schedule (GathererMove) and the corpse counts its wait (GathererWait).
- * The god curse and the scenario event arm the countdown with cityLocustsStart (godCurses.js). Not ported: the slot
- * chain of the native route (a locust that gets a route starts travelling at once).
+ * The god curse and the scenario event arm the countdown with cityLocustsStart (godCurses.js). A locust walks a route
+ * slot at its type speed (GathererMove, WalkerRouteStart and WalkerDetachSlot of walkerRouteSlots.js).
  */
 import { BuildingState, WalkerState } from "./cityState.js";
-import { WalkerDirection, registerWalkerUpdate, removeHeldRoute } from "./walkers.js";
-import { moveWalker } from "./walkerTypes/common.js";
+import { WalkerDirection, registerWalkerUpdate, speedScheduleStep } from "./walkers.js";
+import { detachRouteSlot, routeToDestination, slotMoveTick } from "./walkerRouteSlots.js";
 import { corpseWaitTick } from "./military/combat.js";
 import { createWalkerRecord } from "./walkerSpawn.js";
 import { isFarmType } from "./farms.js";
@@ -52,6 +52,8 @@ const START_MONTHS_BEHIND = -10;
 const ROUTE_REACHED = WalkerDirection.arrived;
 const ROUTE_FINISHED = WalkerDirection.reroute;
 const ROUTE_LOST = WalkerDirection.lost;
+/** Facings of a walker; a larger direction is a route result. */
+const DIRECTION_COUNT = 8;
 
 /**
  * Previous flood month (native FloodPreviousMonth): the month before, wrapping from 0 to 11.
@@ -162,6 +164,25 @@ function eat(state, walker, farm) {
 }
 
 /**
+ * Moves a locust at its type speed (native GathererMove through WalkerSpeedScheduleLive): the figure speed gives the
+ * speed mode, and each scheduled tick walks the route slot (WalkerRouteTicksLive) until the route ends.
+ * @param {Object} state city state with grids and figureSpeeds
+ * @param {Object} walker locust walker record
+ * @returns {void}
+ */
+function moveLocust(state, walker) {
+  if (!state.grids?.terrain) return;
+  const mode = (state.figureSpeeds && state.figureSpeeds[walker.type]) || 0;
+  walker.speedPhase = walker.speedPhase ?? 0;
+  speedScheduleStep(walker, mode, (w, ticks) => {
+    for (let tick = 0; tick < ticks; tick += 1) {
+      if (slotMoveTick(state, w) >= DIRECTION_COUNT) break;
+    }
+    return w.direction;
+  });
+}
+
+/**
  * Flies a locust toward its farm; on arrival it starts eating, when lost the farm is released (native Travel).
  * @param {Object} state city state with grids
  * @param {Object} walker locust walker record
@@ -170,11 +191,11 @@ function eat(state, walker, farm) {
  */
 function travel(state, walker, farm) {
   walker.isGhost = 0;
-  moveWalker(state, walker, 1, true);
+  moveLocust(state, walker);
   if (walker.direction === ROUTE_FINISHED) {
     walker.actionState = LocustAction.approach;
     walker.waitTicks = 1;
-    removeHeldRoute(walker);
+    detachRouteSlot(state, walker);
   } else if (walker.direction === ROUTE_LOST) {
     farm.immigrantWalkerId = 0;
     farm.distanceFromEntry = 0;
@@ -212,7 +233,10 @@ export function updateLocust(state, walker) {
       walker.animationFrame = 0;
       walker.waitTicks -= 1;
       if (walker.waitTicks > 0) break;
-      walker.actionState = LocustAction.travel;
+      // Native WalkerRouteStart: a locust that gets no route slot dies.
+      if (state.grids?.terrain) routeToDestination(state, walker);
+      if ((walker.slotLinkId ?? 0) <= 0) walker.state = WalkerState.Dead;
+      else walker.actionState = LocustAction.travel;
       break;
     case LocustAction.travel:
       travel(state, walker, farm);
@@ -222,7 +246,7 @@ export function updateLocust(state, walker) {
       break;
     case LocustAction.leave:
       walker.isGhost = 0;
-      moveWalker(state, walker, 1, true);
+      moveLocust(state, walker);
       if (walker.direction === ROUTE_FINISHED || walker.direction === ROUTE_LOST || walker.direction === ROUTE_REACHED) {
         walker.state = WalkerState.Dead;
       }
