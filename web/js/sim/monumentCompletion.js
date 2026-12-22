@@ -9,12 +9,14 @@
  * sun temple and the mausoleum use their progress reports, Abu Simbel and the Caesareum use seededProgressPercent, the library,
  * the lighthouse and the four royal tombs use the percent rules of game/monuments/BaseProgress.c below.
  *
- * Not ported: the tomb overlay refresh (RoyalTombUpdateMap of every tomb) when a royal tomb completes; the surface refresh is
- * requested through state.surfaceRefresh when the state has it. The percent of the tombs, the library and Abu Simbel is a
+ * A completed royal tomb redraws every tomb record (CityRefreshTombOverlay) and requests the surface refresh through
+ * state.surfaceRefresh when the state has it. The percent of the tombs, the library and Abu Simbel is a
  * double-precision product here; the native x87 control word of the process is not verified, so a rounding edge could differ.
  * The unused message phrase slots (the native array leaves slots after the third uninitialised) stay missing.
  */
 import { BuildingState } from "./cityState.js";
+import { royalTombUpdateMap } from "./royalTombImages.js";
+import { isRoyalTombType } from "./royalTombProgress.js";
 import { BuildingType } from "./buildMenu.js";
 import { MessageId, PHRASE_MISSING, publish } from "./cityMessages.js";
 import { PyramidStyle, pyramidHasComplexTemple } from "./pyramidPlacement.js";
@@ -198,7 +200,14 @@ export function checkMonumentCompletion(state) {
         if (!row) continue;
         const progress = row.progress(buildings, id);
         if (progress >= COMPLETE_PERCENT && (row.tomb !== 0 || b.serialNumber >= SMALL_TOMB_MIN_SERIAL) && !b[row.flag]) {
-          if (row.tomb >= 0) state.surfaceRefresh?.(state);
+          if (row.tomb >= 0) {
+            // Native CityRefreshTombOverlay: every royal tomb redraws its parts, then MapRefreshAllTiles.
+            const top = state.highestBuildingId ?? state.buildings.length - 1;
+            for (let tombId = 1; tombId <= top; tombId++) {
+              if (isRoyalTombType(state.buildings[tombId]?.buildingType)) royalTombUpdateMap(state, tombId);
+            }
+            state.surfaceRefresh?.(state);
+          }
           b[row.flag] = 1;
           postCompletion(state, row.phrase);
           return true;

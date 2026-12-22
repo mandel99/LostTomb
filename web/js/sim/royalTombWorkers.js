@@ -15,8 +15,7 @@
  * (tombCanTakeWorkers), a worker pays the spot cost from the tomb's stock (filled by the laborers' goods), works the spot
  * until the remaining work of the stage is used up, and the stage then advances through the neighbour offsets of the part.
  *
- * Not ported: the image update of the tomb parts after a stage advance (the renderer reads the part stage), the walker route
- * cache removal of the native (WalkerDetachSlot), which the route search of this port does not keep, and the spot work table
+ * A stage advance redraws the parts it changed (royalTombUpdateMap). Not ported: the walker route cache removal of the native (WalkerDetachSlot), which the route search of this port does not keep, and the spot work table
  * ids of the saved tombs (the spots start from the scene table values).
  */
 import { BuildingState, WalkerState } from "./cityState.js";
