@@ -50,3 +50,27 @@ test("a released ferry queue resumes only the first half of its passengers and f
   releaseBuildingLinks(state, 2);
   assert.equal(state.ferryQueues[1].state, 0);
 });
+
+test("the last part of a lighthouse refreshes the whole map and other parts do not (RefreshAfterMonument)", () => {
+  const state = cityWith(BuildingType.Lighthouse);
+  let refreshes = 0;
+  state.surfaceRefresh = () => { refreshes += 1; };
+  state.buildings[2].subtype = 0;
+  releaseBuildingLinks(state, 2);
+  assert.equal(refreshes, 0);
+  state.buildings[2].subtype = 1;
+  releaseBuildingLinks(state, 2);
+  assert.equal(refreshes, 1);
+});
+
+test("a freed roadblock redraws the road of its tile (MapRefreshRoadRegion)", () => {
+  const state = cityWith(BuildingType.Roadblock);
+  const cells = 228 * 228;
+  state.gridStart = 0;
+  state.grids = { terrain: new Uint32Array(cells), images: new Uint32Array(cells), edges: new Uint8Array(cells),
+    buildingIds: new Uint16Array(cells), footprints: new Uint8Array(cells) };
+  const index = 31 * 228 + 30;
+  state.grids.terrain[index] = 64;
+  releaseBuildingLinks(state, 2);
+  assert.equal(state.grids.edges[index] & 64, 64, "the road tile is marked for drawing again");
+});

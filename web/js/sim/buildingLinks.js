@@ -4,8 +4,10 @@
  * record is freed (native BuildingReleaseLinks, game/building/Lifecycle.c). Places are map tiles; the grid offset is the
  * record's own gridOffset.
  * The 13 by 7 area clear of a temple complex (MonumentAreaClear) is templeComplexClear.js.
- * Not ported here: the obelisk library reload of MonumentUnlink, the road and channel refresh around a roadblock or a pyramid entry tile, the dock counts and the
- * full map refresh after a monument; the festival cost step of the festival window is a UI cell the web does not keep.
+ * A roadblock or a pyramid entry tile redraws the road and the canal of its tile (MapRefreshRoadRegion, MapUpdateChannelImages),
+ * and the last part of a lighthouse, royal tomb or Abu Simbel refreshes the whole map (RefreshAfterMonument through
+ * state.surfaceRefresh). Not ported here: the obelisk library reload of MonumentUnlink; the dock count is counted live by the
+ * placement checks, and the festival cost step of the festival window is a UI cell the web does not keep.
  */
 
 import { BuildingType } from "./buildMenu.js";
@@ -13,6 +15,9 @@ import { deleteWalker } from "./walkerDelete.js";
 import { ferryQueuesRelease } from "./ferry.js";
 import { followLink } from "./fire.js";
 import { templeComplexAreaClear } from "./templeComplexClear.js";
+import { refreshRoadRegion } from "./construction.js";
+import { refreshCanalImage } from "./canalRouting.js";
+import { MAP_SIDE } from "../render/cityGeometry.js";
 
 /** Palace kinds (native VillagePalace to CityPalace). */
 const PALACE_TYPES = new Set([
@@ -174,12 +179,45 @@ export function releaseBuildingLinks(state, id) {
     monumentUnlink(state, id);
   } else if (UNLINK_PART.has(type)) {
     monumentUnlink(state, id);
+    // Native RefreshAfterMonument: the part of the expected subtype ends with MapRefreshAllTiles.
+    if ((b.subtype ?? 0) === UNLINK_PART.get(type)) state.surfaceRefresh?.(state);
+  } else if (type === BuildingType.Roadblock || type === BuildingType.PyramidEntryTile) {
+    refreshRoadblockTile(state, b);
   } else if (COMPLEX_RELEASE_TYPES.has(type)) {
     city.templeComplexPlaced = 0;
     city.templeComplexUpgrades = 0;
     templeComplexAreaClear(state, followLink(state.buildings, id));
     city.templeComplexBuildingId = 0;
   }
+}
+
+/** Terrain bits and the fixed-image property bit read by the channel update (native TerrainFlag values). */
+const TERRAIN_BUILDING = 8;
+const TERRAIN_CANAL = 256;
+const TERRAIN_WATER = 65536;
+const PROPERTY_FIXED_IMAGE = 128;
+
+/**
+ * Redraws the road and the canal of a freed roadblock or pyramid entry tile (native MapRefreshRoadRegion and
+ * MapUpdateChannelImages over the record's own tile): a canal tile without water, building or fixed image takes its
+ * channel image again.
+ * @param {Object} state city state with grids, gridStart and evolveContext.imageContext
+ * @param {Object} b building record (map x and y)
+ * @returns {void}
+ */
+function refreshRoadblockTile(state, b) {
+  const grids = state.grids;
+  if (!grids?.terrain) return;
+  const context = state.evolveContext?.imageContext ?? null;
+  const origin = state.gridStart ?? state.mapOrigin ?? 0;
+  const x = b.x + (origin % MAP_SIDE);
+  const y = b.y + Math.floor(origin / MAP_SIDE);
+  refreshRoadRegion(grids, context, x, y, x, y, state);
+  const index = y * MAP_SIDE + x;
+  const flags = grids.terrain[index];
+  if ((flags & TERRAIN_CANAL) === 0 || (flags & (TERRAIN_WATER | TERRAIN_BUILDING)) !== 0) return;
+  if ((grids.footprints?.[index] ?? 0) & PROPERTY_FIXED_IMAGE) return;
+  refreshCanalImage(grids, state, context, index);
 }
 
 /**
