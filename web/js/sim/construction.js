@@ -16,7 +16,9 @@ import { captureUndoBuilding, finishConstruction } from "./undoArming.js";
 import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting, refreshCitizenRoutingOfGrid } from "./routingGrids.js";
 import { buildFloodDepth } from "./floodDepth.js";
 import { recordPlacedBuilding } from "./buildingLinks.js";
-import { refreshMarshImages, refreshWaterShoreImages } from "./surfaceImages.js";
+import { refreshEmptyGround, refreshGardenImages, refreshMarshImages, refreshMeadowImages, refreshWaterShoreImages } from "./surfaceImages.js";
+import { refreshFloodplainImages } from "./floodplainImages.js";
+import { refreshPavedImages, refreshRubbleImages } from "./surfaceLoadPasses.js";
 import { BuildingType, BuildMenuRow } from "./buildMenu.js";
 import { inactiveFloodTiles } from "./farmTypes.js";
 import { MAP_SIDE, gridIndex, mapTileGridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
@@ -1072,6 +1074,8 @@ const WARNING_BRIDGE_WITH_PEOPLE = 55;
 const GATHERER_TYPES = new Set([BuildingType.WoodCutter, BuildingType.ReedGatherer, BuildingType.HuntingLodge]);
 /** Sound effect asked for by a demolition (native SoundEffectRequestPlay 2). */
 const DEMOLITION_SOUND = 2;
+/** Tiles around a demolished rectangle whose groundwater is drawn again (native ConstructionDemolish radius 5). */
+const DEMOLITION_RADIUS = 5;
 /** Native bound on the part chain walk (MarkChain runs at most 525 links). */
 const MAX_PART_CHAIN = 525;
 
@@ -1081,9 +1085,10 @@ const MAX_PART_CHAIN = 525;
  * its footprint emptied and its record marked deleted by the player; rock, elevation, marshland, dunes, water,
  * monuments and protected buildings are left alone. Each cleared tile or demolished building counts once, and
  * the cost is that count times the ClearLand model cost, charged to the treasury.
- * Cleared tiles take the ground image from context.groundImage(grids, x, y) when given, else 0; the road images
- * around the rectangle are recomputed. Not ported:
- * storage, ship and ferry queues, pyramid and monument side effects, and the terrain-derived refresh passes.
+ * Cleared tiles take the ground image from context.groundImage(grids, x, y) when given, else 0; the surface passes of
+ * the native tail then draw the rectangle again (empty ground, meadow, marsh, floodplain, channels, roads, rubble,
+ * gardens, paved squares, venues, walls and the water shore). Not ported: storage, ship and ferry queues, pyramid and
+ * monument side effects.
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
  * @param {Object} state city state from createCityState (buildings, city, onEvent)
  * @param {number} x1 first corner column
@@ -1102,6 +1107,8 @@ export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
   const groundImage = context?.groundImage ?? null;
   const answers = context?.answers ?? {};
   let count = 0;
+  // Native radius: a cleared building, road or canal tile also redraws the groundwater around the rectangle.
+  let radius = 0;
   for (let y = top; y <= bottom; y++) {
     for (let x = left; x <= right; x++) {
       const index = gridIndex(x, y);
@@ -1111,8 +1118,11 @@ export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
       const id = grids.buildingIds[index];
       const siteBuilding = id && (flags & TERRAIN_MONUMENT_SITE) !== 0 &&
         (state.buildings[id]?.buildingType === BuildingType.AlexandriaLibrary || state.buildings[id]?.buildingType === BuildingType.SunTemple);
+      const widens = (masked & (TERRAIN_BUILDING | TERRAIN_ROAD | TERRAIN_CANAL)) !== 0;
       if ((masked & (TERRAIN_BUILDING | TERRAIN_MONUMENT_FLOOR)) !== 0 || siteBuilding) {
-        count += demolishBuildingAt(state, id, answers);
+        const demolished = demolishBuildingAt(state, id, answers);
+        if (widens && (!id || demolished > 0)) radius = DEMOLITION_RADIUS;
+        count += demolished;
         continue;
       }
       if ((masked & TERRAIN_CANAL) === 0 && (masked & TERRAIN_WATER) !== 0) {
@@ -1125,9 +1135,11 @@ export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
           bridgeMarkOrRemove(grids, index, false);
           count++;
         }
+        if (widens) radius = DEMOLITION_RADIUS;
         continue;
       }
       if (masked === 0) continue;
+      if (widens) radius = DEMOLITION_RADIUS;
       grids.terrain[index] = (flags & TERRAIN_KEPT_ON_CLEAR) >>> 0;
       if ((masked & TERRAIN_CANAL) !== 0 && grids.canalWater) {
         // Native canal branch: the water byte is cleared and the neighbours that ran into this tile turn back.
@@ -1146,17 +1158,30 @@ export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
       count++;
     }
   }
-  // Native ConstructionDemolish refresh order: marshland first, the water shore images after the road region.
+  // Native ConstructionDemolish refresh order: the empty ground of the rectangle, the groundwater around it, meadow,
+  // marshland and floodplain, then channels and roads, rubble, gardens and paved squares, venues, walls and the shore.
   const rect = { left, top, right, bottom };
   const surface = context?.roadContext ?? null;
   const orientation = grids.orientation ?? 0;
   const sweep = sweepOfState(state);
+  const lists = state.flood?.lists ?? state.floodLists;
+  refreshEmptyGround(grids, surface, orientation, lists, state, rect);
+  if (radius !== 0) {
+    // MapRefreshEmptyRegion without the exact rectangle widens the region by one tile more.
+    const outer = { left: left - radius - 1, top: top - radius - 1, right: right + radius + 1, bottom: bottom + radius + 1 };
+    refreshEmptyGround(grids, surface, orientation, lists, state, outer, true);
+  }
+  refreshMeadowImages(grids, surface, rect);
   refreshMarshImages(grids, surface, orientation, rect, sweep);
+  refreshFloodplainImages(grids, surface, lists, sweep, rect);
   const origin = state.mapOrigin ?? 0;
   const topLeft = mapTileOfGrid(left, top, state.gridStart ?? origin);
   const bottomRight = mapTileOfGrid(right, bottom, state.gridStart ?? origin);
   refreshChannelRegion(state, topLeft.x, topLeft.y, bottomRight.x, bottomRight.y, grids);
   refreshRoadRegion(grids, surface, left - 1, top - 1, right + 1, bottom + 1, state);
+  refreshRubbleImages(grids, surface, rect);
+  refreshGardenImages(grids, surface, orientation);
+  refreshPavedImages(grids, surface, orientation, state.buildings, BuildingType.Roadblock);
   // Native venue loop between the paved and the wall refresh: the venues lay their stage and plaza tiles again.
   context?.republishVenues?.(state);
   refreshWallRegion(state, topLeft.x, topLeft.y, Math.max(bottomRight.x - topLeft.x + 1, bottomRight.y - topLeft.y + 1) + 2, grids);

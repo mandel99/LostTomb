@@ -301,9 +301,12 @@ function groundwaterImage(grids, index, context, orientation, floods, scratch, f
  *   it every site tile keeps its picture
  * @param {{left: number, top: number, right: number, bottom: number} | null} [rect] exact grid corners of a region pass
  *   (native MapRefreshEmptyRegion with exactRectangle); without it the whole map rectangle
+ * @param {boolean} [preserveClear] native preserveClear: only the groundwater tiles are drawn again and the clear tiles keep
+ *   their images (the outer pass of a demolition)
  * @returns {void}
  */
-export function refreshEmptyGround(grids, context = null, orientation = 0, lists = undefined, state = null, rect = null) {
+export function refreshEmptyGround(grids, context = null, orientation = 0, lists = undefined, state = null, rect = null,
+  preserveClear = false) {
   const total = MAP_SIDE * MAP_SIDE;
   const ids = new Uint32Array(total);
   const eligible = new Uint8Array(total);
@@ -328,7 +331,7 @@ export function refreshEmptyGround(grids, context = null, orientation = 0, lists
       if (retainMonumentTile(view, index, context, queue)) flags = grids.terrain[index];
       else monument[index] = 1;
     }
-    if ((flags & TERRAIN_EXCLUDED) !== 0 || inRect[index] === 0) ids[index] = grids.images[index];
+    if ((flags & TERRAIN_EXCLUDED) !== 0 || inRect[index] === 0 || preserveClear) ids[index] = grids.images[index];
     else eligible[index] = 1;
     if ((flags & TERRAIN_GROUNDWATER) === 0 || inRect[index] === 0) continue;
     const image = groundwaterImage(grids, index, context, orientation, floods, scratch, flags);

@@ -168,7 +168,7 @@ test("clearing land with the ground provider gives cleared tiles the grass image
   const TREE = 1;
   grids.terrain[gridIndex(30, 30)] = TREE;
   clearLandArea(grids, state, 30, 30, 30, 30, {
-    models: {}, groundImage: (g, x, y) => groundImage(g, x, y, context),
+    models: {}, roadContext: context, groundImage: (g, x, y) => groundImage(g, x, y, context),
   });
   assert.equal(grids.images[gridIndex(30, 30)], expectedGroup(EMPTY_GROUND_GROUP) + 5);
 });

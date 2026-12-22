@@ -977,11 +977,13 @@ export const cityScreen = {
     const savedFlag = (x, y, tile) => ({ x: sectionDword(parsed, x), y: sectionDword(parsed, y), index: sectionDword(parsed, tile) });
     state.entryFlag = savedFlag("entryX", "entryY", "entryTile");
     state.exitFlag = savedFlag("exitX", "exitY", "exitTile");
+    // Collapses and flood-list builds refresh the surface images through the simulation (fire.js, floodBuild.js). It is
+    // bound before the load rebuild: the FloodsBuild of SavedGameInitialize ends with MapRefreshAllTiles, which draws the
+    // floodplain again with the new flood lists.
+    state.surfaceRefresh = (s) => refreshSurfaceImages(context, s, this.map, this.map.orientation);
     rebuildMapImages(context, state, this.map, this.map.orientation);
     // Native SavedGameInitialize step InitMonumentSlots: the goal slots follow the monuments on the map.
     rebuildMonumentSlots(state);
-    // Later collapses and flood-list builds refresh the surface images through the simulation (fire.js, floodBuild.js).
-    state.surfaceRefresh = (s) => refreshSurfaceImages(context, s, this.map, this.map.orientation);
     // The map sweep of the river of blood rewrites the water and marsh images at its front (native CityTickPhase).
     state.sweepRefresh = (s, rect) => refreshSweepImages(context, s, this.map, this.map.orientation, rect);
     // Pyramid parts still under construction are drawn raised (monumentStages.js).

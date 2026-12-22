@@ -25,6 +25,8 @@ function emptyGrids() {
     footprints: new Uint8Array(CELLS),
     edges: new Uint8Array(CELLS),
     terrain: new Uint32Array(CELLS),
+    random: new Uint8Array(CELLS),
+    meadow: new Uint8Array(CELLS),
   };
 }
 
