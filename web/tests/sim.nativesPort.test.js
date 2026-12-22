@@ -41,6 +41,7 @@ function makeGridState(extra = {}) {
  */
 function makeGuard(actionState) {
   const state = makeGridState();
+  state.imageGroupBases = { [NATIVE_SENTRY_IMAGE_GROUP]: 9000 };
   const hut = { id: 1, state: BuildingState.InUse, buildingType: BuildingType.NativeHut, x: 10, y: 10, size: 1, subtype: 0, walkerId: 1, walkerSpawnDelay: 0 };
   state.buildings[1] = hut;
   const guard = {
@@ -100,7 +101,7 @@ test("a dying guard runs the corpse wait hook and keeps its dying image", () => 
   guard.waitTicks = 6;
   updateIndigenousNative(state, guard);
   assert.equal(calls, 1);
-  const frame = guard.imageId - NATIVE_SENTRY_IMAGE_GROUP;
+  const frame = guard.imageId - 9000;
   assert.equal(frame, 240 + ENEMY_CORPSE_OFFSETS[3]);
 });
 
@@ -109,7 +110,7 @@ test("a fighting guard image adds the combat frame steps after the combat delay"
   state.soldierHooks = { melee: () => {} };
   guard.combatDelay = 14;
   updateIndigenousNative(state, guard);
-  assert.equal(guard.imageId - NATIVE_SENTRY_IMAGE_GROUP, 192 + 8);
+  assert.equal(guard.imageId - 9000, 192 + 8);
 });
 
 test("a missionary visit calms native buildings within four tiles only", () => {

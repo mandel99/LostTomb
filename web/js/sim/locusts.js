@@ -232,7 +232,9 @@ export function updateLocust(state, walker) {
       break;
   }
   const group = walker.actionState === LocustAction.eat ? LOCUST_IMAGE_GROUPS.eat : LOCUST_IMAGE_GROUPS.swarm;
-  walker.imageId = group + walker.animationFrame;
+  // Native: the runtime first image of the group plus the frame.
+  const base = state.imageGroupBases?.[group];
+  if (base !== undefined) walker.imageId = base + walker.animationFrame;
 }
 
 /**

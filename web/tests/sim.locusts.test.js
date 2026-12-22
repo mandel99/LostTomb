@@ -27,6 +27,7 @@ function locustState(overrides = {}) {
   };
   return {
     grids: { terrain }, mapOrigin: 0, mapWidth: 228, mapHeight: 228, month: 5,
+    imageGroupBases: { [LOCUST_IMAGE_GROUPS.swarm]: 5000, [LOCUST_IMAGE_GROUPS.eat]: 6000 },
     flood: { seasonMonth: 8 }, locustCountdown: COUNTDOWN_ARMED, currentPlayer: 0,
     buildings: [null, farm], highestBuildingId: 1,
     walkers: Array.from({ length: 300 }, () => ({ state: WalkerState.Unused })),
@@ -85,7 +86,7 @@ test("an eating locust sets the swarm image while the countdown is above the eat
   walker.actionState = LocustAction.eat;
   updateLocust(state, walker);
   assert.equal(walker.actionState, LocustAction.eat);
-  assert.equal(walker.imageId, LOCUST_IMAGE_GROUPS.eat + walker.animationFrame);
+  assert.equal(walker.imageId, 6000 + walker.animationFrame);
   assert.ok(state.buildings[1].farmProgress <= 1000);
 });
 
@@ -99,7 +100,7 @@ test("an eating locust leaves once the countdown is at the eat limit", () => {
   updateLocust(state, walker);
   assert.equal(walker.actionState, LocustAction.leave);
   assert.equal(walker.roamLength, 0);
-  assert.equal(walker.imageId, LOCUST_IMAGE_GROUPS.swarm + walker.animationFrame);
+  assert.equal(walker.imageId, 5000 + walker.animationFrame);
 });
 
 test("the frogs and hailstorm sound countdowns close the ambient sound at zero; hailstorm runs only in the city window", () => {

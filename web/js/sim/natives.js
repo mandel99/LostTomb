@@ -220,7 +220,9 @@ function setGuardImage(state, walker) {
   } else {
     image = direction + walker.animationFrame * DIRECTIONS;
   }
-  walker.imageId = image + NATIVE_SENTRY_IMAGE_GROUP;
+  // The native adds the runtime first image of the group (sentryImage), not the group number.
+  const base = state.imageGroupBases?.[NATIVE_SENTRY_IMAGE_GROUP];
+  if (base !== undefined) walker.imageId = image + base;
 }
 
 /**
