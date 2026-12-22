@@ -7,16 +7,24 @@
  * game/walker/ReedGathererLive.c (WalkerReedGathererActionLive), game/platform/WindowsSimulation.c (image groups
  * ImageGroupLumberjack* and ImageGroupReedGatherer*).
  *
- * Not ported yet: the tree and reed search of the map (state.walkerHooks.findTree and findReeds, which return a
- * {x, y} tile or null; without them the walker leaves), the growth grids (state.grids.treeGrowth and
- * state.grids.reedGrowth, read as 0 when absent), the tile-to-walker grid (state.walkerHooks.walkerOnTile), the
- * resting hook (state.walkerHooks.keepResting), the corpse and fight hooks, the image refresh of a cut tile
- * (state.walkerHooks.updateTreeImage and updateReedImage), and the speed schedule (one route step per tick).
+ * The search for a grown tree or reed bed is MapFindTerrainTarget (findTerrainTarget below): the map rows are scanned for
+ * tiles of the kind whose growth byte (state.grids.variation) is full and that no walker of the same type stands on,
+ * and the land fallback walk picks the first one reached. A finished search with no target clears the found flag of
+ * the kind (state.treesFound, state.reedsFound).
+ *
+ * The removal of a dead reed gatherer from its tile chain (WalkerDetachTile) is done by the walker tick for every dead
+ * walker.
  */
 import { BuildingState, WalkerState } from "../cityState.js";
 import { WalkerDirection } from "../walkers.js";
 import { buildingOf } from "../storage.js";
-import { setDead, setImage, imageFacing, routeStep, advanceAnimation } from "./common.js";
+import { setDead, setImage, imageFacing, moveWalker, advanceAnimation } from "./common.js";
+import { meleeTick, corpseWaitTick } from "../military/combat.js";
+import { isQueuedForFerry } from "../military/playerSoldierCombat.js";
+import { createLandRouting, routeFindLandFallbackIndex } from "../vegetationGrowth.js";
+import { mapGridGeometry } from "../mapGeometry.js";
+import { setVegetationImage } from "../surfaceImages.js";
+import { MIGRANT_CORPSE_OFFSETS } from "../walkerImages.js";
 
 /** Walker type ids (game/walker/WalkerTypeIds.h): the lumberjack and the reed gatherer walker. */
 export const LUMBERJACK_TYPE = 75;
@@ -62,9 +70,17 @@ const REED_WORK_FRAMES = 15;
 const SEARCH_DELAY = 10;
 const GATHER_TICKS = 300;
 /** Terrain usage of the gatherers (TerrainUsagePreferRoads). */
-const PREFER_ROADS = 4;
+const PREFER_ROADS = 3;
+/** Terrain flags of a tree, a marsh tile and a tile outside the map (TerrainFlags.h). */
+const TERRAIN_TREE = 1;
+const TERRAIN_MARSHLAND = 262144;
+const TERRAIN_OUTSIDE_MAP = 524288;
+/** Candidate count at which the search runs the walk before it collects more (native 3999). */
+const SEARCH_BATCH = 3999;
 /** Map width in cells used for the grid index of a tile (native MapWidth). */
 const MAP_WIDTH = 228;
+/** Offsets of the eight neighbours of a grid tile. */
+const NEIGHBOURS = Object.freeze([-MAP_WIDTH - 1, -MAP_WIDTH, -MAP_WIDTH + 1, -1, 1, MAP_WIDTH - 1, MAP_WIDTH, MAP_WIDTH + 1]);
 
 /**
  * Image groups of the lumberjack (WindowsSimulation.c walkImage, deathImage, workImage and carryImage).
@@ -78,14 +94,103 @@ export const LUMBERJACK_IMAGES = Object.freeze({ walk: 112, corpse: 113, work: 1
 export const REED_IMAGES = Object.freeze({ walk: 76, corpse: 77, work: 78, carry: 79 });
 
 /**
- * Growth value of a grid tile for a resource (treeGrowth or reedGrowth), 0 when the grid does not hold it.
+ * Growth byte of a grid tile (native variationTag grid, shared by the trees and the reeds), 0 without the grid.
  * @param {Object} state city state
- * @param {string} field grid field name
  * @param {number} tile grid index
  * @returns {number} growth 0 to 255
  */
-function growthAt(state, field, tile) {
-  return state.grids?.[field]?.[tile] ?? 0;
+function growthAt(state, tile) {
+  return state.grids?.variation?.[tile] ?? 0;
+}
+
+/**
+ * Whether the terrain flag of the tile is set on all eight neighbours (native MapTerrainCountNeighboursWith == 8).
+ * @param {ArrayLike<number>} terrain terrain flags
+ * @param {number} tile grid index
+ * @param {number} mask terrain flag
+ * @returns {boolean} true when every neighbour carries the flag
+ */
+function surroundedBy(terrain, tile, mask) {
+  return NEIGHBOURS.every((step) => (terrain[tile + step] & mask) !== 0);
+}
+
+/**
+ * Finds a grown tree or reed bed for a gatherer (native MapFindTerrainTarget over the whole map): the tiles of the kind
+ * whose growth byte is full, a reed tile only inside the marsh, and no tile whose first walker is a gatherer of the
+ * same type; the land fallback walk from the gatherer picks the first candidate it reaches, every 3999 candidates and
+ * at the end. Nothing is searched while the found flag of the kind is clear, and a search without a target clears it.
+ * @param {Object} state city state with grids (terrain, variation, walkerIds, citizenRouting), walkers and map size
+ * @param {number} x gatherer column
+ * @param {number} y gatherer row
+ * @param {number} mask TERRAIN_TREE or TERRAIN_MARSHLAND
+ * @returns {{x: number, y: number} | null} the target tile, or null
+ */
+export function findTerrainTarget(state, x, y, mask) {
+  const reeds = mask === TERRAIN_MARSHLAND;
+  if (!(reeds ? state.reedsFound : state.treesFound)) return null;
+  const grids = state.grids;
+  if (!grids?.terrain || !grids.citizenRouting) return null;
+  const rejected = reeds ? REED_GATHERER_TYPE : LUMBERJACK_TYPE;
+  const origin = state.mapOrigin ?? 0;
+  const width = state.mapWidth ?? MAP_WIDTH;
+  const height = state.mapHeight ?? MAP_WIDTH;
+  const g = mapGridGeometry(width, height);
+  const routing = createLandRouting(state);
+  const candidates = new Int32Array(SEARCH_BATCH + 1);
+  const walkers = state.walkers ?? [];
+  let count = 0;
+  let selection = 0;
+  let topHalfLeftX = g.yCenter - g.yMin + g.xMin;
+  search: for (let row = g.yMin; row <= g.yMax; row += 1, topHalfLeftX -= 1) {
+    const leftX = row > g.yCenter ? g.xMin - g.yCenter + row - 1 : topHalfLeftX;
+    const right = Math.min((g.xCenter - leftX) * 2 + 2 + leftX, g.xMin + width);
+    for (let col = leftX, tile = origin + row * MAP_WIDTH + leftX; col < right; col += 1, tile += 1) {
+      const flags = grids.terrain[tile];
+      if ((flags & TERRAIN_OUTSIDE_MAP) !== 0) continue;
+      if ((mask & flags) !== 0
+        && !(reeds && !surroundedBy(grids.terrain, tile, mask))
+        && (walkers[grids.walkerIds?.[tile] ?? 0]?.type ?? 0) !== rejected
+        && growthAt(state, tile) === FULL_GROWTH) {
+        candidates[count++] = tile;
+      }
+      if (count === SEARCH_BATCH) {
+        selection = routeFindLandFallbackIndex(routing, x, y, candidates, 0, count, origin);
+        if (selection) break search;
+        count = 0;
+      }
+    }
+  }
+  if (!selection && count) selection = routeFindLandFallbackIndex(routing, x, y, candidates, 0, count, origin);
+  if (!selection) {
+    if (reeds) state.reedsFound = false;
+    else state.treesFound = false;
+    return null;
+  }
+  const delta = candidates[selection - 1] - origin;
+  return { x: delta % MAP_WIDTH, y: Math.trunc(delta / MAP_WIDTH) };
+}
+
+/**
+ * Whether the first walker on a tile is working it (the native walkerGrid check of the arrival).
+ * @param {Object} state city state with grids.walkerIds and walkers
+ * @param {number} tile grid index
+ * @param {number} action action state the other walker must hold
+ * @returns {boolean} true when the walker on the tile holds the action
+ */
+function workedByOther(state, tile, action) {
+  const other = state.grids?.walkerIds?.[tile] ?? 0;
+  return other !== 0 && state.walkers?.[other]?.actionState === action;
+}
+
+/**
+ * Redraws the vegetation image of a tile after the gatherer took its load (native MapSetVegetationImage).
+ * @param {Object} state city state with grids and the image context
+ * @param {number} tile grid index
+ * @returns {void}
+ */
+function updateVegetationImage(state, tile) {
+  if (!state.grids?.images) return;
+  setVegetationImage(state.grids, state.evolveContext?.imageContext ?? state.spriteSlotContext ?? null, tile);
 }
 
 /**
@@ -96,18 +201,6 @@ function growthAt(state, field, tile) {
  */
 function tileIndex(state, walker) {
   return (state.mapOrigin ?? 0) + walker.x + walker.y * MAP_WIDTH;
-}
-
-/**
- * Whether a tile is taken by a walker that is already working it (the native walkerGrid check).
- * @param {Object} state city state
- * @param {number} tile grid index
- * @param {number} action action state the other walker must hold
- * @returns {boolean} true when another walker on the tile holds the action
- */
-function workedByOther(state, tile, action) {
-  const other = state.walkerHooks?.walkerOnTile ? state.walkerHooks.walkerOnTile(state, tile) : null;
-  return other !== null && other !== undefined && other.actionState === action;
 }
 
 /**
@@ -130,7 +223,7 @@ function sendTo(walker, tile) {
 function arriveAtTree(state, walker) {
   walker.actionState = LumberjackAction.lookingForTree;
   const tile = tileIndex(state, walker);
-  if (growthAt(state, "treeGrowth", tile) >= FULL_GROWTH && !workedByOther(state, tile, LumberjackAction.cutting)) {
+  if (growthAt(state, tile) >= FULL_GROWTH && !workedByOther(state, tile, LumberjackAction.cutting)) {
     walker.actionState = LumberjackAction.cutting;
   }
   walker.waitTicks = 0;
@@ -139,7 +232,7 @@ function arriveAtTree(state, walker) {
 
 /**
  * Updates one lumberjack for one tick (native WalkerLumberjackActionLive).
- * @param {Object} state city state with buildings, grids, orientation and optional walkerHooks
+ * @param {Object} state city state with buildings, grids, walkers and orientation
  * @param {Object} walker lumberjack walker record
  * @returns {void}
  */
@@ -155,10 +248,10 @@ export function updateLumberjack(state, walker) {
   advanceAnimation(walker, LUMBERJACK_FRAMES);
   switch (walker.actionState) {
     case DYING:
-      state.walkerHooks?.corpseTick?.(state, walker);
+      corpseWaitTick(state, walker);
       break;
     case FIGHTING:
-      state.walkerHooks?.melee?.(state, walker);
+      meleeTick(state, walker);
       break;
     case LumberjackAction.hidden:
       walker.isGhost = 1;
@@ -168,14 +261,14 @@ export function updateLumberjack(state, walker) {
       walker.waitTicks += 1;
       if (walker.waitTicks > REST_TICKS) {
         walker.waitTicks = 0;
-        const keep = state.walkerHooks?.keepResting ? state.walkerHooks.keepResting(state, walker) : false;
+        const keep = isQueuedForFerry(state, walker);
         if (!keep) walker.actionState = LumberjackAction.lookingForTree;
       }
       break;
     case LumberjackAction.lookingForTree: {
       walker.waitTicks -= 1;
       if (walker.waitTicks <= 0) {
-        const tree = state.walkerHooks?.findTree ? state.walkerHooks.findTree(state, walker.x, walker.y) : null;
+        const tree = findTerrainTarget(state, walker.x, walker.y, TERRAIN_TREE);
         if (tree) {
           walker.actionState = LumberjackAction.goingToTree;
           sendTo(walker, tree);
@@ -187,7 +280,7 @@ export function updateLumberjack(state, walker) {
       break;
     }
     case LumberjackAction.goingToTree:
-      routeStep(state, walker);
+      moveWalker(state, walker, 1);
       if (walker.direction === WalkerDirection.arrived) arriveAtTree(state, walker);
       else if (walker.direction === WalkerDirection.lost) {
         walker.actionState = DYING;
@@ -198,14 +291,14 @@ export function updateLumberjack(state, walker) {
       walker.waitTicks += 1;
       if (walker.waitTicks > CUT_TICKS) {
         const tile = tileIndex(state, walker);
-        if (state.grids?.treeGrowth) state.grids.treeGrowth[tile] = 0;
-        state.walkerHooks?.updateTreeImage?.(state, tile);
+        if (state.grids?.variation) state.grids.variation[tile] = 0;
+        updateVegetationImage(state, tile);
         walker.actionState = LumberjackAction.returningHome;
         sendTo(walker, { x: home.roadAccessX ?? home.x, y: home.roadAccessY ?? home.y });
       }
       break;
     case LumberjackAction.returningHome:
-      routeStep(state, walker);
+      moveWalker(state, walker, 1);
       if (walker.direction === WalkerDirection.arrived) {
         setDead(walker);
         walker.direction = walker.previousDirection;
@@ -234,7 +327,7 @@ function setLumberjackImage(state, walker) {
   const facing = imageFacing(walker, state);
   switch (walker.actionState) {
     case DYING:
-      setImage(walker, LUMBERJACK_IMAGES.corpse, Math.min(Math.floor(walker.waitTicks / 2), 63));
+      setImage(walker, LUMBERJACK_IMAGES.corpse, MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2) & 63]);
       break;
     case LumberjackAction.cutting:
       setImage(walker, LUMBERJACK_IMAGES.work, walker.animationFrame * 8 + facing);
@@ -252,7 +345,7 @@ function setLumberjackImage(state, walker) {
 
 /**
  * Updates one reed gatherer for one tick (native WalkerReedGathererActionLive).
- * @param {Object} state city state with buildings, grids, orientation and optional walkerHooks
+ * @param {Object} state city state with buildings, grids, walkers and orientation
  * @param {Object} walker reed gatherer walker record
  * @returns {void}
  */
@@ -267,10 +360,10 @@ export function updateReedGatherer(state, walker) {
   }
   switch (walker.actionState) {
     case DYING:
-      state.walkerHooks?.corpseTick?.(state, walker);
+      corpseWaitTick(state, walker);
       break;
     case FIGHTING:
-      state.walkerHooks?.melee?.(state, walker);
+      meleeTick(state, walker);
       break;
     case ReedGathererAction.hidden:
       walker.isGhost = 1;
@@ -280,17 +373,16 @@ export function updateReedGatherer(state, walker) {
       walker.waitTicks += 1;
       if (walker.waitTicks > REST_TICKS) {
         walker.waitTicks = 0;
-        const keep = state.walkerHooks?.keepResting ? state.walkerHooks.keepResting(state, walker) : false;
+        const keep = isQueuedForFerry(state, walker);
         if (!keep) walker.actionState = ReedGathererAction.lookingForReeds;
       }
       break;
     case ReedGathererAction.lookingForReeds:
       walker.waitTicks += 1;
       if (walker.waitTicks > SEARCH_DELAY) {
-        const bed = state.walkerHooks?.findReeds ? state.walkerHooks.findReeds(state, walker.x, walker.y) : null;
-        if (!bed || state.gatheringBlocked) {
+        const bed = state.sweepCountdown ? null : findTerrainTarget(state, walker.x, walker.y, TERRAIN_MARSHLAND);
+        if (!bed) {
           setDead(walker);
-          state.walkerHooks?.detachTile?.(state, walker);
           return;
         }
         walker.actionState = ReedGathererAction.goingToReeds;
@@ -299,10 +391,10 @@ export function updateReedGatherer(state, walker) {
       walker.animationFrame = 0;
       break;
     case ReedGathererAction.goingToReeds:
-      routeStep(state, walker);
+      moveWalker(state, walker, 1);
       if (walker.direction === WalkerDirection.arrived) {
         const tile = tileIndex(state, walker);
-        if (growthAt(state, "reedGrowth", tile) >= FULL_GROWTH && !workedByOther(state, tile, ReedGathererAction.gathering)) {
+        if (growthAt(state, tile) >= FULL_GROWTH && !workedByOther(state, tile, ReedGathererAction.gathering)) {
           walker.actionState = ReedGathererAction.gathering;
           walker.waitTicks = 0;
           walker.direction = walker.previousDirection;
@@ -321,14 +413,14 @@ export function updateReedGatherer(state, walker) {
       walker.waitTicks += 1;
       if (walker.waitTicks > GATHER_TICKS) {
         const tile = tileIndex(state, walker);
-        if (state.grids?.reedGrowth) state.grids.reedGrowth[tile] = 0;
-        state.walkerHooks?.updateReedImage?.(state, tile);
+        if (state.grids?.variation) state.grids.variation[tile] = 0;
+        updateVegetationImage(state, tile);
         walker.actionState = ReedGathererAction.returningHome;
         if (home) sendTo(walker, { x: home.roadAccessX ?? home.x, y: home.roadAccessY ?? home.y });
       }
       break;
     case ReedGathererAction.returningHome:
-      routeStep(state, walker);
+      moveWalker(state, walker, 1);
       if (walker.direction === WalkerDirection.arrived) {
         setDead(walker);
         if (home) home.storedAmount = (home.storedAmount ?? 0) + REED_LOAD;
