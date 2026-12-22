@@ -72,7 +72,7 @@ function stateWith(records) {
   return { grids: emptyGrids(), buildings, city: { treasury: 1000 }, fireHooks: { removePeople: (s, n) => removed.push(n) }, removed };
 }
 
-test("a player-deleted building loses its tiles to the grass ground image and its record is freed", () => {
+test("a player-deleted building loses its tiles to the land image and its record is freed", () => {
   const state = stateWith([record(1, { state: BuildingState.DeletedByPlayer, buildingType: BuildingType.Granary, size: 2, x: 10, y: 10 })]);
   own(state.grids, 1, 10, 10, 2);
   const freed = stepLifecycle(state, syntheticContext());
@@ -85,8 +85,8 @@ test("a player-deleted building loses its tiles to the grass ground image and it
   assert.equal(state.grids.terrain[index] & TERRAIN_BUILDING, 0);
   // Native MapClearBuildingTiles keeps the top edge bits and marks the tile as drawn from itself.
   assert.equal(state.grids.edges[index], 64);
-  // The building footprint byte has bit 32 set, so the flagged empty-ground group applies.
-  assert.equal(state.grids.images[index], expectedGroup(EMPTY_GROUND_GROUP_FLAGGED) + (5 & 7));
+  // Native MapClearBuildingTiles: the land group's first image plus the random byte's low three bits.
+  assert.equal(state.grids.images[index], expectedGroup(500) + (5 & 7));
 });
 
 test("a record in the undo state (a displaced house) is removed like a player-deleted one", () => {

@@ -283,6 +283,21 @@ export function removeHomelessFromCensus(state, playerId, people) {
 }
 
 /**
+ * Removes the people of a destroyed house from the census (CityPopulationRemovePeople): they count as removed homeless
+ * of the year, leave the age buckets and the population is recounted.
+ * @param {Object} state city state
+ * @param {number} playerId city index
+ * @param {number} people people of the house
+ * @returns {void}
+ */
+export function removePeopleFromCensus(state, playerId, people) {
+  const city = state.cities[playerId];
+  city.homelessRemovedThisYear = (num(city.homelessRemovedThisYear) + people) | 0;
+  removeFromCensus(state, city.peopleAtAge, people);
+  recountPopulation(city);
+}
+
+/**
  * Finds a road tile in the box around a footprint (MapRoadExistsWithinDistance; the first road in scan order).
  * @param {{grids?: Object}} state city state with the grids
  * @param {number} x footprint x

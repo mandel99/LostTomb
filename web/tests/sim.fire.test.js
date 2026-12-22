@@ -103,7 +103,7 @@ test("a destroyed building leaves a burning ruin with rubble tiles", async () =>
     city: { population: 10 },
     tutorialFlags: [0, 0, 0, 0],
   });
-  Object.assign(state.grids, { footprints: new Array(228 * 40).fill(0), images: new Array(228 * 40).fill(0) });
+  Object.assign(state.grids, { footprints: new Array(228 * 40).fill(0), images: new Array(228 * 40).fill(0), edges: new Array(228 * 40).fill(0) });
   state.grids.buildingIds[3 * 228 + 3] = 8;
   state.grids.terrain[3 * 228 + 3] = 8;
   destroyByFire(state, 8, 0);
@@ -116,7 +116,7 @@ test("a destroyed square building clears its tiles and leaves rubble on each", a
   const { createFireHooks } = await import("../js/sim/destruction.js");
   const { destroyByFire } = await import("../js/sim/fire.js");
   const state = makeState(8, { x: 5, y: 5, gridOffset: 5 * 228 + 5, size: 2 }, { fireHooks: createFireHooks() });
-  Object.assign(state.grids, { footprints: new Array(228 * 40).fill(0), images: new Array(228 * 40).fill(0) });
+  Object.assign(state.grids, { footprints: new Array(228 * 40).fill(0), images: new Array(228 * 40).fill(0), edges: new Array(228 * 40).fill(0) });
   for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
     state.grids.buildingIds[(5 + dy) * 228 + 5 + dx] = 8;
   }

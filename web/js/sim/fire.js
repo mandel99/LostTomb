@@ -10,6 +10,8 @@
  * The random generator is `state.rng`. Message ids 111 (fire) and 112 (collapse) are the native literals 111 and
  * 112.
  */
+import { undoRecordOf } from "./undoArming.js";
+import { buildFloodDepth } from "./floodDepth.js";
 import { BuildingType } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
 
@@ -240,7 +242,7 @@ export function destroyByFire(state, id, origin) {
   }
   b.fireRisk = 0;
   b.damageRisk = 0;
-  state.buildingToolPending = 0;
+  undoRecordOf(state).mode = 0;
   if (b.houseSize !== 0 && b.housePopulation !== 0 && hooks.removePeople) {
     hooks.removePeople(state, b.housePopulation);
   }
@@ -250,6 +252,7 @@ export function destroyByFire(state, id, origin) {
   b.distanceFromEntry = 0;
   if (hooks.releaseLinks) hooks.releaseLinks(state, id);
   if (VENUE_TYPES.has(b.buildingType) && hooks.removeVenue) hooks.removeVenue(state, id);
+  const waterNetwork = WATER_NETWORK_TYPES.has(b.buildingType);
   const smallHouse = b.houseSize !== 0 && b.subtype <= 1;
   const area = squareArea(b.size);
   if (hooks.clearBuildingTiles) hooks.clearBuildingTiles(state, id, b.x, b.y);
@@ -278,7 +281,15 @@ export function destroyByFire(state, id, origin) {
       }
     }
   }
+  // Native MapRoutingInitializeWater after a dock, a wharf or a shipwright.
+  if (waterNetwork && state.grids.floodDepth) buildFloodDepth(state);
 }
+
+/** Buildings whose destruction rebuilds the water routing (Dock, FishingWharf, Shipwright, TransportWharf, WarshipWharf, DockUp). */
+const WATER_NETWORK_TYPES = new Set([
+  BuildingType.Dock, BuildingType.FishingWharf, BuildingType.Shipwright, BuildingType.TransportWharf,
+  BuildingType.WarshipWharf, BuildingType.DockUp,
+]);
 
 /**
  * Number of tiles of a square building of the given size (area of BuildingDestroyByFire).
@@ -435,7 +446,7 @@ function collapseBuilding(state, id, b) {
     postDisaster(state, "collapseCooldown", "collapseCount", FireMessage.Collapse, b);
   }
   b.state = BuildingState.Rubble;
-  state.buildingToolPending = 0;
+  undoRecordOf(state).mode = 0;
   if (b.buildingType === BuildingType.GatehouseUp) {
     if (hooks.clearComplexParts) hooks.clearComplexParts(state, id);
   } else {
@@ -471,7 +482,7 @@ export function updateBurningRuins(state) {
     b.ruinTimer = int16(timer);
     if (int16(timer) >= RUIN_TIMER_END) {
       b.state = BuildingState.Rubble;
-      state.buildingToolPending = 0;
+      undoRecordOf(state).mode = 0;
       clearBuildingRect(state, id, b.x, b.y, b.size, b.size);
       routing = true;
       continue;

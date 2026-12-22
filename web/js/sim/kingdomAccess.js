@@ -26,7 +26,7 @@ import { BuildingState } from "./cityState.js";
 import { countRouteSearch } from "./routeStatistics.js";
 import { BuildingType } from "./buildMenu.js";
 import { roadNear, spawnDisplacedWalker } from "./migration.js";
-import { followLink } from "./fire.js";
+import { destroyLinkedParts, followLink } from "./fire.js";
 import { buildingFindAccess, buildingFindWideAccess, mapSphinxAccessTile, positionFinderTile } from "./buildingAccess.js";
 import { publish } from "./cityMessages.js";
 import { citizenRoutingClass } from "./roadNetworks.js";
@@ -34,8 +34,12 @@ import { MAP_SIDE } from "../render/cityGeometry.js";
 import { DRAW_TILE_FLAG, TERRAIN_KEPT_ON_CLEAR } from "./construction.js";
 import { refreshCanalImage } from "./canalRouting.js";
 import { refreshIrrigationDitches } from "./irrigationDitchImages.js";
-import { refreshCitizenRouting } from "./routingGrids.js";
-import { clearBuildingRect } from "./destruction.js";
+import { refreshCitizenRouting, updateCitizenRect, updateNoncitizenRect } from "./routingGrids.js";
+import { clearBuildingRect, complexClearParts } from "./destruction.js";
+import { undoRecordOf } from "./undoArming.js";
+import { postCityWarning } from "./cityWarnings.js";
+import { undoVenueRemove } from "./venues.js";
+import { spawnDust } from "./collapseDust.js";
 import { refreshEmptyGround, refreshGardenImages, refreshMeadowImages } from "./surfaceImages.js";
 
 /** Search distance around a house for a road tile (native MapRoadExistsWithinDistance, 2). */
@@ -353,8 +357,10 @@ export function updateKingdomAccess(state) {
 
   if ((distance[exitTile] ?? 0) !== 0) {
     if (pending.tile !== 0) {
-      post(state, WARNING_CITY_PART_ISOLATED);
-      post(state, WARNING_SECTOR_STAGNATES);
+      postCityWarning(state, WARNING_CITY_PART_ISOLATED);
+      postCityWarning(state, WARNING_SECTOR_STAGNATES);
+      // Native CityViewFocusTile: the view moves to the cut-off house.
+      state.focusView?.(pending.tile);
     }
     return;
   }
@@ -364,7 +370,9 @@ export function updateKingdomAccess(state) {
     repair(state);
     floodKingdomDistance(grids, distance, source);
     if ((distance[exitTile] ?? 0) !== 0) {
+      state.eventPopup = 1;
       post(state, MESSAGE_KINGDOM_ROAD_OBSTRUCTED);
+      undoRecordOf(state).mode = 0;
       return;
     }
   }
@@ -373,9 +381,10 @@ export function updateKingdomAccess(state) {
 
 /**
  * Removes the newest building to free the kingdom road (native BuildingRemoveHighestSerial): the in-use or created
- * building with the highest serial number, followed to its first part, becomes rubble and its footprint is cleared.
- * Not ported yet: the gatehouse removal, the explosion cloud, the farm and part clears, the water refresh, and the
- * native removal-undo flag (no JS owner found).
+ * building with the highest serial number, followed to its first part, becomes rubble and the undo is dropped; a
+ * gatehouse clears its complex parts, any other building its footprint; a venue removes its square, the dust cloud
+ * rises, the linked parts are cleared and the citizen (with the ferry links) and noncitizen routing is refreshed
+ * around it.
  * @param {Object} state city state with buildings, grids and cityMessages
  * @returns {void}
  */
@@ -396,8 +405,19 @@ export function removeHighestBuilding(state) {
   chosen = followLink(buildings, chosen);
   const b = buildings[chosen];
   state.eventPopup = 1;
-  post(state, MESSAGE_KINGDOM_ROAD_BLOCKED);
+  if (state.cityMessages) publish(state, MESSAGE_KINGDOM_ROAD_BLOCKED, { argument0: 0, argument1: b.gridOffset });
   b.state = BuildingState.Rubble;
-  clearBuildingRect(state, chosen, b.x, b.y, b.size, b.size);
-  refreshCitizenRouting(state, b.x - b.size, b.y - b.size, b.x + b.size, b.y + b.size);
+  undoRecordOf(state).mode = 0;
+  if (b.buildingType === BuildingType.GatehouseUp) complexClearParts(state, chosen);
+  else clearBuildingRect(state, chosen, b.x, b.y, b.size, b.size);
+  const kind = b.buildingType;
+  if (kind === BuildingType.Booth || kind === BuildingType.Bandstand || kind === BuildingType.Pavilion
+    || kind === BuildingType.FestivalSquare) undoVenueRemove(state, chosen, kind);
+  spawnDust(state, b.x, b.y, b.size, true);
+  destroyLinkedParts(state, chosen, 0);
+  const x = b.x;
+  const y = b.y;
+  const size = b.size;
+  if (state.grids?.citizenRouting) updateCitizenRect(state, x - size, y - size, x + size, y + size, 1);
+  if (state.grids?.noncitizenRouting) updateNoncitizenRect(state, x - size, y - size, x + size, y + size);
 }

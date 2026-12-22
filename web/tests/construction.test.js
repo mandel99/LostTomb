@@ -213,7 +213,7 @@ test("clearLand demolishes a whole building, marks its record and charges one un
   }
 });
 
-test("clearLandArea demolishes a placed house and restores the ground image of the cleared tile", () => {
+test("clearLandArea demolishes a placed house and the lifecycle gives the cleared tile the land image", () => {
   const grids = emptyGrids();
   const state = emptyState(1000);
   const placed = placeBuilding(grids, state, BuildingType.HouseCrudeHut, 30, 30, MODELS);
@@ -226,9 +226,10 @@ test("clearLandArea demolishes a placed house and restores the ground image of t
   assert.equal(cost, MODELS[BuildingType.ClearLand].cost);
   assert.equal(state.buildings[placed.id].state, BuildingState.DeletedByPlayer);
   state.grids = grids;
-  stepLifecycle(state, { groundImage: () => GROUND_IMAGE });
+  stepLifecycle(state, null);
   assert.equal(grids.buildingIds[gridIndex(30, 30)], 0);
-  assert.equal(grids.images[gridIndex(30, 30)], GROUND_IMAGE);
+  // Without loaded images the land group base is 0; the image is the random byte's low three bits (native MapClearBuildingTiles).
+  assert.equal(grids.images[gridIndex(30, 30)], (grids.random?.[gridIndex(30, 30)] ?? 0) & 7);
 });
 
 test("clearLandArea sends the people of a demolished house away as a displaced group", () => {

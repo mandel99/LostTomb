@@ -181,7 +181,6 @@ export const CityField = Object.freeze({
   tributeDue: { offset: 17636, type: ValueType.U32 },
   debtMonths: { offset: 18476, type: ValueType.I32 },
   debtYears: { offset: 18480, type: ValueType.I32 },
-  wageUnitsPreviousYear: { offset: 17832, type: ValueType.U32 },
   salaryPenalty: { offset: 17792, type: ValueType.I32 },
   milestonePenalty: { offset: 17796, type: ValueType.I32 },
   ignoredRequestPenalty: { offset: 17800, type: ValueType.I32 },
@@ -249,7 +248,6 @@ export const CityField = Object.freeze({
   expensesCurrentYear: { offset: 11440, type: ValueType.U32 },
   netPreviousYear: { offset: 11444, type: ValueType.I32 },
   netCurrentYear: { offset: 11448, type: ValueType.I32 },
-  taxForecast: { offset: 17900, type: ValueType.U32 },
   /* Religion: five gods, indexed 0..4 by the page code (1-based angriestGod is converted there). */
   godMoods: { offset: 17296, type: ValueType.I8, count: 5 },
   godDisplayedMoods: { offset: 17306, type: ValueType.I8, count: 5 },
@@ -483,9 +481,9 @@ export const BuildingField = Object.freeze({
   walkerId4: { offset: 48, type: ValueType.I16 },
   shipwrightBoatId: { offset: 182, type: ValueType.I16 },
   traderWalkerId: { offset: 180, type: ValueType.I16 },
-  /* Dock aliases of the same union members: busy ticks (jugglerShowDays), orientation, the three pushers and the docked boat. */
+  /* Dock aliases of the same union members: busy ticks (jugglerShowDays), the three pushers and the docked boat; the
+   * dock orientation is industryOrientation above. */
   dockBusyTicks: { offset: 167, type: ValueType.U8 },
-  industryOrientation: { offset: 172, type: ValueType.U8 },
   dockWalkerIds: { offset: 174, type: ValueType.I16, count: 3 },
   boatWalkerId: { offset: 180, type: ValueType.I16 },
   /* Granary road access, distance from the entry and the storage record of a granary. */

@@ -18,7 +18,7 @@ import { WalkerDirection } from "../js/sim/walkers.js";
  * @returns {Object} building record
  */
 function record(x, y, extra = {}) {
-  return { x, y, subtype: 0, state: BuildingState.InUse, size: 1, prevPartBuildingId: 0, ...extra };
+  return { x, y, subtype: 0, state: BuildingState.InUse, size: 1, prevPartBuildingId: 0, nextPartBuildingId: 0, ...extra };
 }
 
 test("sun temple access tile follows the size class of the part", () => {
@@ -92,11 +92,13 @@ test("removeHighestBuilding turns the newest live building into rubble and repor
     footprints: new Uint8Array(SIDE * SIDE), random: new Uint8Array(SIDE * SIDE), images: new Uint32Array(SIDE * SIDE),
   };
   grids.buildingIds[9 * SIDE + 9] = 2;
-  const state = { buildings, grids, mapOrigin: 0, mapWidth: 20, mapHeight: 20, city: {}, cityMessages: null };
+  const state = { buildings, grids, mapOrigin: 0, mapWidth: 20, mapHeight: 20, city: {}, cityMessages: null, walkers: [] };
   removeHighestBuilding(state);
   assert.equal(buildings[2].state, BuildingState.Rubble);
   assert.equal(buildings[1].state, BuildingState.InUse);
   assert.equal(grids.buildingIds[9 * SIDE + 9], 0);
   assert.equal(state.eventPopup, 1);
   assert.equal(typeof MESSAGE_KINGDOM_ROAD_BLOCKED, "number");
+  // Native BuildingRemoveHighestSerial: the undo is dropped.
+  assert.equal(state.undoTimer.mode, 0);
 });

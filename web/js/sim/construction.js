@@ -9,6 +9,7 @@
  * Walls are laid by wallPlacement.js (placeWallStrip). Road images on floodplain tiles come from buildingImages.js.
  * The gatehouse strip is gatehousePlacement.js (site test and picture); the venues and their plazas are venues.js.
  */
+import { DRAW_TILE_FLAG, TERRAIN_KEPT_ON_CLEAR } from "./buildingTiles.js";
 import { BuildingState } from "./cityState.js";
 import { allocateBuildingRecord } from "./buildingAllocator.js";
 import { captureUndoBuilding, finishConstruction } from "./undoArming.js";
@@ -119,8 +120,8 @@ const MAX_FOOTPRINT_SIDE = 6;
 /** Footprint byte bits kept when a tile is republished (the native keeps the top three bits). */
 export const FOOTPRINT_KEPT_BITS = 224;
 
-/** Edge flag on the corner tile from which a building's image is drawn (native edge flag 64). */
-export const DRAW_TILE_FLAG = 64;
+/** Edge flag on the corner tile from which a building's image is drawn (native edge flag 64, buildingTiles.js). */
+export { DRAW_TILE_FLAG };
 
 /** Warning ids of the venue commit (game/ui/WarningIds.h): one building of the type, protected ground, venue over a crossing. */
 const WARNING_ONLY_ONE_BUILDING_TYPE = 4;
@@ -166,8 +167,8 @@ const TERRAIN_MONUMENT_FLOOR = 1073741824;
 /** Terrain bits that clear land does not remove: groundwater, meadow, well access, floodplain, irrigation, monument site. */
 export const TERRAIN_NOT_CLEAR_BITS = 128 | 2048 | 8192 | 65536 | 16777216 | 268435456;
 
-/** Terrain bits kept when clear land removes a tile's content (native TerrainMaskKeptOnClear). */
-export const TERRAIN_KEPT_ON_CLEAR = 512 | 1024 | 128 | 2048 | 8192 | 65536 | 262144 | 16777216 | 33554432;
+/** Terrain bits kept when clear land removes a tile's content (native TerrainMaskKeptOnClear, buildingTiles.js). */
+export { TERRAIN_KEPT_ON_CLEAR };
 
 /** Footprint byte bits kept when a cleared tile is republished (native propertyFlags bits 4 to 6). */
 const FOOTPRINT_KEPT_ON_CLEAR = 112;

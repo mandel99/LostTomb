@@ -29,7 +29,6 @@ export const PyramidPartField = Object.freeze({
   remainingBlocks: "monumentRemainingBlocks",
   sizeVariant: "pyramidSizeVariant",
   subtype: "subtype",
-  workColumn: "pyramidWorkColumn",
   workRowIndex: "pyramidWorkRow",
   firstWorkerStaged: "pyramidRamp1Height",
   secondWorkerStaged: "pyramidRamp2Height",

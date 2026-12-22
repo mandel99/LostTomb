@@ -9,43 +9,31 @@
  */
 import { BuildingState } from "./cityState.js";
 import { MAP_SIDE, mapTileGridIndex } from "../render/cityGeometry.js";
-import { groundImage } from "./groundImages.js";
 import { buildCitizenRouting, buildNoncitizenRouting } from "./routingGrids.js";
 import { refreshIrrigationDitches } from "./irrigationDitchImages.js";
 import { releaseBuildingLinks } from "./buildingLinks.js";
 import { BuildingType } from "./buildMenu.js";
-import { GATE_PARTS } from "./gatehousePlacement.js";
 import { undoVenueRemove } from "./venues.js";
 import { finishConstruction } from "./undoArming.js";
 import { revalidateWaterImages } from "./waterRevalidation.js";
 import { followLink } from "./fire.js";
-import { LIBRARY_PARTS, LIGHTHOUSE_PARTS, SUN_TEMPLE_PARTS } from "./monumentPlacement.js";
+import { LIBRARY_PARTS, LIGHTHOUSE_PARTS } from "./monumentPlacement.js";
 import { ROYAL_TOMB_SPECIAL_PART, monumentPartTable, royalTombPartTable } from "./projectionRecords.js";
-import { TERRAIN_KEPT_ON_CLEAR } from "./construction.js";
+import { buildingTilesTopLeft, clearedSurfaceOf, clearOwnedTiles, gatehouseClearParts } from "./buildingTiles.js";
 
 /** Terrain flag bit that marks a tile as holding a building (native TerrainFlagBuilding). */
 const TERRAIN_BUILDING = 8;
 
-/** Terrain bits of rock, water, road, canal and floodplain (native TerrainFlagRock, Water, Road, Canal, Floodplain). */
+/** Terrain bit of rock (native TerrainFlagRock). */
 const TERRAIN_ROCK = 2;
-const TERRAIN_WATER = 4;
-const TERRAIN_ROAD = 64;
-const TERRAIN_CANAL = 256;
-const TERRAIN_FLOODPLAIN = 65536;
 /** Edge byte bits a cleared tile keeps, and the draw flag it takes (native (edge & 192) | 64). */
 const EDGE_KEPT_BITS = 192;
 const DRAW_TILE_FLAG = 64;
-/** Farm types whose clear covers 3x3 (native BuildingTypeIsFarm). */
-const FARM_TYPES = new Set([100, 101, 102, 103, 104, 105, 196, 224]);
 /** Towers and wall gatehouses whose removal refreshes the ditch images (native MudTower to BrickGatehouseUp). */
 const WALL_PIECE_TYPES = new Set([
   BuildingType.MudTower, BuildingType.BrickTower, BuildingType.Tower, BuildingType.MudGatehouse,
   BuildingType.BrickGatehouse, BuildingType.MudGatehouseUp, BuildingType.BrickGatehouseUp,
 ]);
-/** Footprint size bits and the edge column and row bits (native access & 15, edge & 7, edge & 56). */
-const FOOTPRINT_SIZE_BITS = 15;
-const EDGE_COLUMN_BITS = 7;
-const EDGE_ROW_BITS = 56;
 /** Groundwater bit, the rock bits and the surface kind bits (native TerrainFlagGroundwater, TerrainMaskMonumentRock,
  * TerrainMaskAnyRock, TerrainMaskSurfaceKinds). */
 const TERRAIN_GROUNDWATER = 128;
@@ -71,75 +59,6 @@ const VENUE_TYPES = new Set([BuildingType.FestivalSquare, BuildingType.Bandstand
 /** Footprint byte bits kept when a building's tiles are cleared (the top three bits, as in construction.js). */
 const FOOTPRINT_KEPT_BITS = 224;
 
-/**
- * Removes the tiles still owned by a building record from the grids: each owned tile loses its building id and
- * building flag, keeps the top footprint bits, loses its edge flags and takes the ground image.
- * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
- * @param {number} id building record index owning the tiles
- * @param {Object} record building record with x, y and size
- * @param {(grids: Object, x: number, y: number) => number} ground ground image provider for the cleared tiles (grid tile)
- * @param {number} [gridStart] grid index of the scenario's first tile (state.gridStart)
- * @returns {void}
- */
-function clearOwnedTiles(grids, id, record, ground, gridStart = 0, at = null, rubbleTypes = null) {
-  const type = record.buildingType;
-  const x = at ? at.x : record.x;
-  const y = at ? at.y : record.y;
-  if (x < 0 || y < 0 || x >= MAP_SIDE || y >= MAP_SIDE) return;
-  let origin;
-  let size;
-  if (type === BuildingType.Pyramid) {
-    // Native MapClearBuildingTiles: a pyramid part clears the 2x2 square at its grid offset.
-    origin = record.gridOffset;
-    size = 2;
-  } else {
-    ({ origin, size } = buildingTilesTopLeft(grids, mapTileGridIndex(x, y, gridStart)));
-  }
-  if (grids.terrain[origin] === TERRAIN_ROCK) return;
-  if (FARM_TYPES.has(type)) size = 3;
-  else if (type === BuildingType.SunTemple) size = SUN_TEMPLE_PARTS[record.subtype ?? 0]?.size ?? size;
-  let kept = TERRAIN_KEPT_ON_CLEAR | TERRAIN_WATER;
-  if (type === BuildingType.Roadblock) kept |= grids.terrain[origin] & (TERRAIN_ROAD | TERRAIN_CANAL);
-  for (let row = 0; row < size; row++) {
-    for (let col = 0; col < size; col++) {
-      const index = origin + row * MAP_SIDE + col;
-      if (id && grids.buildingIds[index] !== id) continue;
-      if (rubbleTypes && id && type !== BuildingType.BurningRuin) rubbleTypes.set(index, type);
-      grids.buildingIds[index] = 0;
-      grids.footprints[index] &= FOOTPRINT_KEPT_BITS;
-      if (grids.heat) grids.heat[index] = 0;
-      if (grids.canalWater) grids.canalWater[index] = 0;
-      grids.edges[index] = ((grids.edges[index] & EDGE_KEPT_BITS) | DRAW_TILE_FLAG) & 255;
-      if (grids.tileDirection) grids.tileDirection[index] = 0;
-      const terrain = grids.terrain[index];
-      grids.terrain[index] = ((terrain & TERRAIN_WATER) !== 0 && (terrain & TERRAIN_FLOODPLAIN) === 0
-        ? terrain & TERRAIN_WATER : terrain & kept) >>> 0;
-      grids.images[index] = ground(grids, index % MAP_SIDE, Math.trunc(index / MAP_SIDE));
-    }
-  }
-}
-
-/**
- * Finds the top-left tile of the building drawn on a tile (native MapBuildingTilesTopLeft): the footprint byte gives the
- * size, and the edge byte's column and row bits walk back to the first column and row.
- * @param {Object} grids city grids with footprints and edges
- * @param {number} cell grid index of the tile
- * @returns {{origin: number, size: number}} grid index of the top-left tile and the square size
- */
-function buildingTilesTopLeft(grids, cell) {
-  const access = grids.footprints[cell] & FOOTPRINT_SIZE_BITS;
-  const size = access >= 1 && access <= 5 ? access + 1 : 1;
-  let tile = cell;
-  for (let i = 0; i < size; i++) {
-    if ((grids.edges[tile] & EDGE_COLUMN_BITS) === 0) break;
-    tile -= 1;
-  }
-  for (let i = 0; i < size; i++) {
-    if ((grids.edges[tile] & EDGE_ROW_BITS) === 0) break;
-    tile -= MAP_SIDE;
-  }
-  return { origin: tile, size };
-}
 
 /**
  * Sets the rock kind of a tile (native EditorTerrainSetRockKind): the rock bits are replaced and the other surface kinds
@@ -189,7 +108,7 @@ function royalTombClearTiles(state, record, tomb) {
  * @param {Object} state city state
  * @param {number} id record id
  * @param {Object} record building record
- * @param {(grids: Object, x: number, y: number) => number} ground ground image provider
+ * @param {ClearedSurface} ground the cleared-tile surface (clearedSurfaceOf)
  * @param {Map} rubbleTypes rubble type per tile
  * @returns {void}
  */
@@ -226,7 +145,7 @@ function monumentRemoveTiles(state, id, record, ground, rubbleTypes) {
 export function undoRemoveCreatedTiles(state, id) {
   const record = state.buildings[id];
   const type = record?.buildingType;
-  const ground = (g, x, y) => groundImage(g, x, y, null);
+  const ground = clearedSurfaceOf(state, state.evolveContext?.imageContext ?? null);
   if (type === BuildingType.Booth || type === BuildingType.Bandstand || type === BuildingType.Pavilion) {
     undoVenueRemove(state, id, type);
   } else if (type === BuildingType.Gatehouse || type === BuildingType.GatehouseUp
@@ -243,7 +162,7 @@ export function undoRemoveCreatedTiles(state, id) {
  * footprint (MapClearBuildingTiles).
  * @param {Object} state city state with grids, buildings and rubbleTypes
  * @param {number} id record id
- * @param {(grids: Object, x: number, y: number) => number} ground ground image provider
+ * @param {ClearedSurface} ground the cleared-tile surface (clearedSurfaceOf)
  * @returns {void}
  */
 function removeBuildingTiles(state, id, ground) {
@@ -252,12 +171,7 @@ function removeBuildingTiles(state, id, ground) {
   const type = record.buildingType;
   const rubbleTypes = (state.rubbleTypes ??= new Map());
   if (type === BuildingType.Gatehouse || type === BuildingType.GatehouseUp) {
-    for (const part of GATE_PARTS) {
-      const at = record.industryOrientation === 1
-        ? { x: record.x + part.dy, y: record.y + part.dx }
-        : { x: record.x + part.dx, y: record.y + part.dy };
-      clearOwnedTiles(grids, id, record, ground, state.gridStart, at, rubbleTypes);
-    }
+    gatehouseClearParts(state, id, record, ground, rubbleTypes);
     return;
   }
   if (VENUE_TYPES.has(type)) {
@@ -321,13 +235,12 @@ function freeRecord(state, id) {
  * ground image; a rubble house first removes its people through state.fireHooks.removePeople. Game-deleted records
  * are freed without touching the grids. Each freed record is reset to the unused state.
  * @param {Object} state city state with grids, buildings and optional fireHooks
- * @param {{groundImage?: (grids: Object, x: number, y: number) => number, imageTags?: Array, runtimeImages?: Array} | null} [context]
- *   game context for the ground image; a context.groundImage callback overrides the default provider
+ * @param {{imageTags?: Array, runtimeImages?: Array} | null} [context] game context for the land and water images
  * @returns {number} the count of freed records
  */
 export function stepLifecycle(state, context = null) {
   const grids = state.grids;
-  const ground = context?.groundImage ?? ((g, x, y) => groundImage(g, x, y, context));
+  const ground = clearedSurfaceOf(state, context);
   let freed = 0;
   let canals = false;
   let routing = false;

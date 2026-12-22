@@ -56,6 +56,7 @@ import { mapGridGeometry } from "./mapGeometry.js";
 import { segmentMissingTile } from "./pyramidPlacement.js";
 import { PYRAMID_COMPLEX_TEMPLE_OFFSETS } from "./pyramidPlacementData.js";
 import { createFireHooks } from "./destruction.js";
+import { releaseBuildingLinks } from "./buildingLinks.js";
 import { attachShipServices } from "./shipRouting.js";
 import { pyramidStyleOfGoals } from "./pyramidPlacement.js";
 import { mausoleumSizeOfGoals } from "./mausoleumProgress.js";
@@ -930,6 +931,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
     ...createFireHooks(),
     // BuildingSpawnDust of a collapse, and CityUndoVenueRemove of a burnt venue's main part (BuildingDestroyByFire).
     dust: (st, x, y, size, collapse) => spawnDust(st, x, y, size, collapse),
+    // BuildingReleaseLinks of a burnt or collapsed building.
+    releaseLinks: releaseBuildingLinks,
     removeVenue: (st, id) => {
       const main = followLink(st.buildings, id);
       if (main > 0 && main === id) undoVenueRemove(st, main, st.buildings[main].buildingType);

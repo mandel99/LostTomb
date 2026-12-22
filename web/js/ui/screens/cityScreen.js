@@ -821,6 +821,12 @@ export const cityScreen = {
       else drawGhost(ctx, renderer, construction.ghost);
       drawGhostCost(ctx, renderer, construction.ghost);
     };
+    // Native CityViewFocusTile from the simulation (a house cut off from the kingdom road): the view centres on the grid tile.
+    state.focusView = (tile) => {
+      const x = tile % MAP_SIDE;
+      this.map.focusTile(x, (tile - x) / MAP_SIDE);
+      this.redraw();
+    };
     this.minimap.onPick(({ x, y }) => {
       this.map.focusTile(x, y);
       this.redraw();
