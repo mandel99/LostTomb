@@ -4,13 +4,16 @@
  * Original owners: game/walker/MigrantActionsLive.c (WalkerImmigrantAction, WalkerEmigrantAction,
  * WalkerHomelessAction) and game/walker/WalkerMotionIds.h (directions) and WalkerActionIds.h (actions).
  *
- * Movement uses the route tick of walkers.js (routeTick), one progress step per tick. The walk
- * from the road into the house is the cross-country advance (advanceCrossCountry). Not ported yet: the per-type speed
- * schedule (the route tick moves every tick), melee and the dying wait tick, and the slot link detaches.
+ * Movement is the walker speed schedule of the type into the route tick (WalkerSpeedScheduleLive, moveWalker). The
+ * walk from the road into the house is the cross-country advance (advanceCrossCountry). A fighting walker runs the
+ * melee tick and a dying walker its wait tick (combat.js). Not ported yet: the slot link detaches.
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
-import { PROGRESS_PER_TILE, WalkerDirection, routeTick } from "./walkers.js";
+import { PROGRESS_PER_TILE, WalkerDirection } from "./walkers.js";
+import { moveWalker } from "./walkerTypes/common.js";
+import { meleeTick, corpseWaitTick } from "./military/combat.js";
+import { TerrainUsage } from "./routeSearch.js";
 import { advanceCrossCountry } from "./pyramidLevelling.js";
 import { setCrossCountry } from "./military/projectiles.js";
 import {
@@ -60,13 +63,31 @@ function advanceFrame(walker) {
 }
 
 /**
- * Moves a walker along its route for one tick when it has a destination and the city has grids.
- * @param {Object} state city state with grids
+ * Moves a walker along its route for one tick at its type speed when it has a destination and the city has grids
+ * (native WalkerSpeedScheduleLive): the destination tile is the one of its destination grid offset.
+ * @param {Object} state city state with grids, figureSpeeds and the map origin
  * @param {Object} walker walker record
  * @returns {void}
  */
 function moveAlongRoute(state, walker) {
-  if (state.grids && walker.destinationGridOffset) routeTick(walker, state.grids);
+  if (!state.grids || !walker.destinationGridOffset) return;
+  const tile = walker.destinationGridOffset - (state.mapOrigin ?? state.gridStart ?? 0);
+  walker.destinationX = tile % GRID_ROW;
+  walker.destinationY = Math.floor(tile / GRID_ROW);
+  moveWalker(state, walker, 1, true);
+}
+
+/**
+ * Runs the fight or the dying wait of a migrant walker (native WalkerActionFighting and WalkerActionDying cases).
+ * @param {Object} state city state
+ * @param {Object} walker walker record
+ * @returns {boolean} true when the walker fights or dies, so the migrant action does not run
+ */
+function fightOrDie(state, walker) {
+  if (walker.actionState === WalkerAction.fighting) meleeTick(state, walker);
+  else if (walker.actionState === WalkerAction.dying) corpseWaitTick(state, walker);
+  else return false;
+  return true;
 }
 
 /**
@@ -170,9 +191,11 @@ export function updateImmigrant(state, walker) {
     walker.state = WalkerState.Dead;
     return;
   }
+  walker.terrainUsage = TerrainUsage.any;
+  walker.cartImageId = 0;
   advanceFrame(walker);
   const action = walker.actionState;
-  if (action === WalkerAction.fighting || action === WalkerAction.dying) return;
+  if (fightOrDie(state, walker)) return;
   if (action === MigrantAction.start) {
     walker.isGhost = 1;
     walker.animationFrame = 0;
@@ -236,9 +259,11 @@ export function updateImmigrant(state, walker) {
  * @returns {void}
  */
 export function updateEmigrant(state, walker) {
+  walker.terrainUsage = TerrainUsage.any;
+  walker.cartImageId = 0;
   advanceFrame(walker);
   const action = walker.actionState;
-  if (action === WalkerAction.fighting || action === WalkerAction.dying) return;
+  if (fightOrDie(state, walker)) return;
   if (action === MigrantAction.start) {
     walker.isGhost = 1;
     walker.animationFrame = 0;
@@ -292,8 +317,9 @@ export function updateEmigrant(state, walker) {
  */
 export function updateHomeless(state, walker) {
   advanceFrame(walker);
+  walker.terrainUsage = TerrainUsage.preferRoads;
   const action = walker.actionState;
-  if (action === WalkerAction.fighting || action === WalkerAction.dying) return;
+  if (fightOrDie(state, walker)) return;
   if (action === MigrantAction.start) {
     walker.animationFrame = 0;
     walker.waitTicks = num(walker.waitTicks) + 1;
