@@ -15,7 +15,7 @@
  * the offsets 60 to 83 of the edge group. The native pass rewrites a tile once for each floodplain centre of its 3x3
  * block, and the last centre in scan order decides, by the left column of its block.
  */
-import { forEachAroundCentre, forEachRectTile, neighbourhoodMask } from "./surfaceBounds.js";
+import { forEachAroundCentre, forEachClippedRectTile, forEachRectTile, neighbourhoodMask } from "./surfaceBounds.js";
 import { blockLeftColumn, sweepHasPassed } from "./mapSweep.js";
 import { groupRuntimeId } from "./buildingImages.js";
 
@@ -80,20 +80,22 @@ function floodListByTile(lists) {
  * @param {object | null} context game context with imageTags and runtimeImages; without it the images are 0
  * @param {Array<{recedePasses: number, tiles: Array<{gridOffset: number}>}> | undefined} lists the flood lists (state.flood.lists)
  * @param {{countdown: number, start: number} | null} [sweep] map sweep; behind its front the edge blood group is used
+ * @param {{left: number, top: number, right: number, bottom: number} | null} [rect] grid corners of the centres (native
+ *   MapRefreshFloodplain over a rectangle, clamped to the map); the whole map when null
  * @returns {void}
  */
-export function refreshFloodplainImages(grids, context = null, lists = undefined, sweep = null) {
+export function refreshFloodplainImages(grids, context = null, lists = undefined, sweep = null, rect = null) {
   const edgeBase = groupBase(context, FLOODPLAIN_EDGE_GROUP);
   const byTile = floodListByTile(lists);
   // MapRefreshFloodplain starts at each floodplain tile without a building; MapSetFloodplainImage rewrites the 3x3 block
   // of a centre inside the diamond (floodplain tiles without building, road or canal), outside tiles of the block included.
   const isCentre = (index) => (grids.terrain[index] & TERRAIN_FLOODPLAIN) !== 0 && (grids.terrain[index] & TERRAIN_BUILDING) === 0;
-  const reached = neighbourhoodMask(grids, isCentre);
+  const reached = neighbourhoodMask(grids, isCentre, rect);
   // The block left column of the last centre that rewrites each tile (only needed while the sweep runs).
   let blockLeft = null;
   if (sweep && sweep.countdown > 0) {
     blockLeft = new Int16Array(reached.length);
-    forEachRectTile(grids, (index, x, y) => {
+    forEachClippedRectTile(grids, rect, (index, x, y) => {
       if (!isCentre(index)) return;
       const left = blockLeftColumn(grids, x);
       forEachAroundCentre(grids, x, y, (at) => {

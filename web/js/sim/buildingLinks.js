@@ -3,14 +3,16 @@
  * creating branches of native BuildingConstructionAddToMap, game/building/ConstructionLoad.c) and their release when the
  * record is freed (native BuildingReleaseLinks, game/building/Lifecycle.c). Places are map tiles; the grid offset is the
  * record's own gridOffset.
- * Not ported here: the obelisk library reload of MonumentUnlink, the 13 by 7 area clear of a temple complex
- * (MonumentAreaClear), the road and channel refresh around a roadblock or a pyramid entry tile, the dock counts and the
+ * The 13 by 7 area clear of a temple complex (MonumentAreaClear) is templeComplexClear.js.
+ * Not ported here: the obelisk library reload of MonumentUnlink, the road and channel refresh around a roadblock or a pyramid entry tile, the dock counts and the
  * full map refresh after a monument; the festival cost step of the festival window is a UI cell the web does not keep.
  */
 
 import { BuildingType } from "./buildMenu.js";
 import { deleteWalker } from "./walkerDelete.js";
 import { ferryQueuesRelease } from "./ferry.js";
+import { followLink } from "./fire.js";
+import { templeComplexAreaClear } from "./templeComplexClear.js";
 
 /** Palace kinds (native VillagePalace to CityPalace). */
 const PALACE_TYPES = new Set([
@@ -175,6 +177,7 @@ export function releaseBuildingLinks(state, id) {
   } else if (COMPLEX_RELEASE_TYPES.has(type)) {
     city.templeComplexPlaced = 0;
     city.templeComplexUpgrades = 0;
+    templeComplexAreaClear(state, followLink(state.buildings, id));
     city.templeComplexBuildingId = 0;
   }
 }

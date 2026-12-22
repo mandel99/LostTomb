@@ -8,6 +8,7 @@ import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
 import {
   TempleSite, templeComplexCanPlace, templeComplexPreview, templeComplexRotation, templeComplexSiteTiles, templeUpgradeWarning,
 } from "../js/sim/templeComplexPlacement.js";
+import { templeComplexAreaClear } from "../js/sim/templeComplexClear.js";
 
 const CELLS = MAP_SIDE * MAP_SIDE;
 /** Terrain bit of a tree tile. */
@@ -102,4 +103,28 @@ test("an altar needs a complex under the cursor and only once", () => {
   assert.equal(state.buildings[result.id].templeUpgrade, 1);
   assert.equal(templeUpgradeWarning(state, grids, BuildingType.TempleComplexAltar, gridIndex(24, 21)), 74);
   assert.equal(templeUpgradeWarning(state, grids, BuildingType.TempleComplexOracle, gridIndex(24, 21)), 0);
+});
+
+test("the unique buildings and the tax collector follow the commit checks", () => {
+  const state = emptyState();
+  const grids = emptyGrids();
+  assert.equal(placeBuilding(grids, state, BuildingType.TaxCollector, 30, 30, {}).ok, false);
+  state.city.militaryAcademyPlaced = 1;
+  assert.equal(placeBuilding(grids, state, BuildingType.MilitaryAcademy, 40, 40, {}).ok, false);
+  state.city.palacePlaced = 1;
+  assert.equal(placeBuilding(grids, state, BuildingType.TaxCollector, 30, 30, {}).ok, true);
+});
+
+test("clearing a complex frees its decoration tiles but not its part tiles", () => {
+  const state = emptyState();
+  const grids = emptyGrids();
+  grids.random = new Array(CELLS).fill(0);
+  state.grids = grids;
+  const result = placeBuilding(grids, state, BuildingType.TempleComplexOsiris, 20, 20, {});
+  assert.equal(grids.buildingIds[gridIndex(20, 18)], result.id);
+  templeComplexAreaClear(state, result.id);
+  assert.equal(grids.buildingIds[gridIndex(20, 18)], 0);
+  assert.equal(grids.terrain[gridIndex(20, 18)] & 8, 0);
+  assert.equal(state.rubbleTypes.get(gridIndex(20, 18)), BuildingType.TempleComplexOsiris);
+  assert.equal(grids.buildingIds[gridIndex(21, 21)], result.id);
 });

@@ -34,6 +34,16 @@ const DECORATION = [
   [572, 0, 0, 0, 0], [572, 0, 0, 0, 0], [572, 1, 1, 1, 1], [572, 0, 0, 0, 0], [572, 0, 0, 0, 0], [572, 1, 1, 1, 1], [572, 0, 0, 0, 0], [572, 0, 0, 0, 0], [572, 0, 0, 0, 0], [572, 0, 0, 0, 0], [574, 0, 7, 5, 2], [574, 0, 7, 5, 2], [574, 0, 7, 5, 2],
   [573, 2, 1, 0, 3], [573, 2, 1, 0, 3], [572, 1, 1, 1, 1], [573, 2, 1, 0, 3], [573, 2, 1, 0, 3], [572, 1, 1, 1, 1], [573, 2, 1, 0, 3], [573, 2, 1, 0, 3], [572, 0, 0, 0, 0], [572, 2, 2, 2, 2], [572, 3, 3, 3, 3], [572, 2, 2, 2, 2], [572, 3, 3, 3, 3],
 ];
+/**
+ * Whether a cell of the 13 by 7 decoration block holds a tile (native decoration group, read as the used word of the
+ * monument area mask by MonumentAreaClear).
+ * @param {number} cell row * 13 + column
+ * @returns {boolean} true when the cell is part of the complex area
+ */
+export function templeDecorationUsed(cell) {
+  return DECORATION[cell][0] !== 0;
+}
+
 const DECORATION_ROWS = 7;
 const DECORATION_COLUMNS = 13;
 /** Decoration block origin by facing quarter (native origins). */

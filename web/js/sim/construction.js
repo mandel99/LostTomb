@@ -130,6 +130,7 @@ export { DRAW_TILE_FLAG };
 /** Warning ids of the venue commit (game/ui/WarningIds.h): one building of the type, protected ground, venue over a crossing. */
 const WARNING_ONLY_ONE_BUILDING_TYPE = 4;
 const WARNING_MUST_BUILD_ON_CLEARED_LAND = 2;
+const WARNING_TAXES_WITHOUT_PALACE = 89;
 const WARNING_BREEDING_GROUNDS_PROTECTED = 61;
 const WARNING_VENUE_OVER_INTERSECTION = 77;
 const WARNING_FESTIVAL_SQUARE_OVER_INTERSECTION = 215;
@@ -648,6 +649,23 @@ export function placeBuilding(grids, state, type, x, y, models) {
       return { ok: false, reason: PlacementReason.protectedArea, id: 0, cost: 0 };
     }
   }
+  // Native ConstructionCommit unique checks: the palaces of the Up types and the city palace, the mansions and the
+  // academy stand once; a tax collector needs a palace; the first recruiter raises the recruiter total to one.
+  const uniqueTaken = ((type === BuildingType.CityPalace || type === BuildingType.TownPalaceUp
+    || type === BuildingType.VillagePalaceUp) && city.palacePlaced)
+    || ((type === BuildingType.DynastyMansion || type === BuildingType.FamilyMansion
+      || type === BuildingType.PersonalMansion) && city.mansionPlaced)
+    || (type === BuildingType.Recruiter && ((state.totalBuildings?.[BuildingType.Recruiter] ?? 0) | 0) > 0)
+    || (type === BuildingType.MilitaryAcademy && city.militaryAcademyPlaced);
+  if (uniqueTaken) {
+    postCityWarning(state, WARNING_ONLY_ONE_BUILDING_TYPE);
+    return { ok: false, reason: PlacementReason.requirement, id: 0, cost: 0 };
+  }
+  if (type === BuildingType.TaxCollector && !city.palacePlaced) {
+    postCityWarning(state, WARNING_TAXES_WITHOUT_PALACE);
+    return { ok: false, reason: PlacementReason.requirement, id: 0, cost: 0 };
+  }
+  if (type === BuildingType.Recruiter) (state.totalBuildings ??= [])[BuildingType.Recruiter] = 1;
   if (!isVenueType(type)) {
     // Native ConstructionCommit allocate label: the commit warnings run before the record is allocated, at the
     // building's map tile with its footprint; a food supply fault ends the commit.
@@ -874,7 +892,7 @@ export function canClearTile(grids, x, y) {
  * @param {number} bottom last row
  * @returns {void}
  */
-function refreshRoadRegion(grids, context, left, top, right, bottom, state = null) {
+export function refreshRoadRegion(grids, context, left, top, right, bottom, state = null) {
   for (let y = Math.max(0, top); y <= Math.min(MAP_SIDE - 1, bottom); y++) {
     for (let x = Math.max(0, left); x <= Math.min(MAP_SIDE - 1, right); x++) {
       const index = gridIndex(x, y);

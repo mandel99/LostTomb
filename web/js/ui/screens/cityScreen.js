@@ -472,6 +472,8 @@ export const cityScreen = {
           if (!state.city?.templeComplexPlaced) {
             state.buildRotation = templeComplexRotation(state.cityOrientation ?? 0, state.buildRotation ?? 0, false);
           }
+          // Not ported: the part and decoration pictures native draws over a free site (DrawParts and DrawCenter);
+          // the tile masks are shown instead.
           const temple = templeComplexPreview(state, grids, tile.x, tile.y);
           construction.ghost = { tiles: [], valid: temple.fits, cells: temple.cells, anchor: tile };
           this.redraw();

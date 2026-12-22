@@ -15,7 +15,7 @@
  * Abu Simbel and Caesareum use their seeded part tables (monumentPartTable) and no stone cost (native AbuSimbelCanPlace
  * and CaesareumCanPlace withdraw nothing). Caesareum uses the generic part tile test (native MonumentTileIsFree); Abu
  * Simbel uses its own tile test with the special part of kind 9 (native AbuSimbelTileIsFree).
- * Not ported yet: the Alexandria library, the sphinx and the temple complexes.
+ * The sphinx site is sphinxPlacement.js and the temple complex site templeComplexPlacement.js.
  */
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { obeliskFirstUnfinished } from "./obeliskWork.js";

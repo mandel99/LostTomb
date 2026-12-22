@@ -6,7 +6,7 @@
  */
 import { MAP_SIDE } from "../render/cityGeometry.js";
 import { groupRuntimeId } from "./buildingImages.js";
-import { forEachRectTile, inSurfaceDiamond, surfaceBoundsOf } from "./surfaceBounds.js";
+import { forEachClippedRectTile, forEachRectTile, inSurfaceDiamond, surfaceBoundsOf } from "./surfaceBounds.js";
 import { placeSurfaceSquare } from "./surfaceImages.js";
 
 /** Native sprite group of the map rubble images (ImageGroupRubble) and its variant count mask (random & 7). */
@@ -56,11 +56,13 @@ function groupBase(context, group) {
  * footprint nibble and gets the draw flag. The native writes only the tile itself, and only when it lies in the diamond.
  * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, random: Uint8Array, canalWater?: Uint8Array}} grids the city grids
  * @param {object | null} context game context with imageTags and runtimeImages; without it the images are 0
+ * @param {{left: number, top: number, right: number, bottom: number} | null} [rect] grid corners of a region pass (native
+ *   MapRefreshRubble over a rectangle, clamped to the map); the whole map when null
  * @returns {void}
  */
-export function refreshRubbleImages(grids, context = null) {
+export function refreshRubbleImages(grids, context = null, rect = null) {
   const base = groupBase(context, MAP_RUBBLE_GROUP);
-  forEachRectTile(grids, (index, x, y) => {
+  forEachClippedRectTile(grids, rect, (index, x, y) => {
     const flags = grids.terrain[index];
     if ((flags & TERRAIN_RUBBLE) === 0) return;
     if ((flags & (TERRAIN_CANAL | TERRAIN_ELEVATION | TERRAIN_ACCESS_RAMP)) !== 0) return;
