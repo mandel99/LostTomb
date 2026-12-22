@@ -455,6 +455,8 @@ export const BuildingField = Object.freeze({
   houseLinen: { offset: 104, type: ValueType.I16 },
   houseJewelry: { offset: 106, type: ValueType.I16 },
   waterAccessState: { offset: 53, type: ValueType.U8 },
+  /* The same byte read as the water access of wells, water supplies, lifts and docks (native farmWaterAccess). */
+  farmWaterAccess: { offset: 53, type: ValueType.U8 },
   /* Water lifts, shrines and statues: the orientation byte of the record (native orientation union, waterLifts.js). */
   orientation: { offset: 170, type: ValueType.U8 },
   /* Ferry landings, docks and industry: the same byte as the orientation union, read by ferry routes (native
