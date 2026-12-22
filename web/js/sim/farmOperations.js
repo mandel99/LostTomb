@@ -5,7 +5,7 @@
  * places the ground image of a farm), game/building/OccupancyQuery.c (FarmReduceFertility, BuildingRegionHasWater) and
  * game/population/FoodSupplyQuery.c (FoodSupplyFarmCapacity).
  *
- * Not ported: the crop and laborer sprites that MapDrawFarm draws every frame (extra flag set); the renderer owns them.
+ * The crop and laborer sprites that MapDrawFarm draws every frame (extra flag set) are render/farmCrops.js.
  */
 import { farmCapacity } from "./foodSupply.js";
 import { isFarmType, onFloodplain } from "./farmTypes.js";

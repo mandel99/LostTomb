@@ -28,6 +28,9 @@ import { drawSphinxGhost } from "../../render/sphinxGhost.js";
 import { pyramidSpecOf } from "../../sim/pyramidPlacement.js";
 import { monumentLiftAt } from "../../render/monumentStages.js";
 import { drawMonumentStages } from "../../render/monumentDraw.js";
+import { drawFarmCrops } from "../../render/farmCrops.js";
+import { isFarmType } from "../../sim/farmTypes.js";
+import { buildingRegionHasWater } from "../../sim/farmOperations.js";
 import { drawPyramidPart } from "../../render/pyramidDraw.js";
 import { drawHighTileWalkers, drawTileWalkers, drawWalkers, preloadWalkerSprites } from "../../render/walkerLayer.js";
 import { buildingImage } from "../../sim/buildingImages.js";
@@ -990,6 +993,17 @@ export const cityScreen = {
     this.map.monumentDraw = (renderer, index, x, y) => {
       const id = renderer.buildingIds?.[index] ?? 0;
       if (id !== 0) drawMonumentStages(renderer, { registry: state.monumentAnimation, style: state.pyramidStyle, mausoleumSize: state.mausoleumSize ?? 0, buildings: state.buildings, partId: id }, state.buildings?.[id], x, y);
+    };
+    // Farms draw their crops and laborer over the ground every frame (native MapDrawFarm from CityTop DrawBase).
+    this.map.farmDraw = (renderer, index, x, y) => {
+      const id = renderer.buildingIds?.[index] ?? 0;
+      if (id === 0 || !isFarmType(state.buildings?.[id]?.buildingType)) return;
+      drawFarmCrops(renderer, {
+        buildings: state.buildings, origin: state.mapOrigin ?? state.gridStart ?? 0, orientation: state.orientation ?? 0,
+        floodState: state.flood?.state, day: state.day ?? 0, tick: state.tick ?? 0, locustCountdown: state.locustCountdown ?? 0,
+        isFloodplainFarm: (farm) => this.map.animationSource?.isFloodplainFarm?.(farm) ?? false,
+        regionHasWater: (farm) => buildingRegionHasWater(state, farm),
+      }, id, x, y);
     };
     state.evolveContext = { imageContext: context };
     state.viewTurn = this.map.viewTurn;

@@ -156,6 +156,8 @@ const SPRITE_REVERSE_BIT = 128;
 const SPRITE_FRAME_MASK = 127;
 /** Image group of the bandstand gate (CityTop/BuildingAnimations.c); other bandstand images use the stage group. */
 const BANDSTAND_GATE_SOURCE_GROUP = 361;
+/** Footprint code of the tile at which a 3x3 farm draws its crops (CityTop DrawBase: footprint 2). */
+const FARM_FOOTPRINT_CODE = 2;
 
 /**
  * Compares two 32-bit game ticks the way the native frame state does, so the comparison survives the wrap.
@@ -389,6 +391,8 @@ export class CityRenderer {
      * Called once per building, on its drawing tile only. Unset, nothing extra is drawn.
      */
     this.monumentDraw = null;
+    /** Optional farm crop hook (renderer, index, x, y): x and y are the footprint position of a farm (MapDrawFarm). */
+    this.farmDraw = null;
     /**
      * Optional hook `(renderer, index, x, y) => boolean` that draws the pyramid part on a base tile whole (render/pyramidDraw.js,
      * native PyramidDrawPart) and returns true; false leaves the tile to the ordinary draw. The origin is the diamond's top-left corner.
@@ -1056,7 +1060,14 @@ export class CityRenderer {
             // Native DrawBase: ImageDraw then ImageDrawIsometricTop, both 150 rows above the tile, without footprint offset.
             this.#drawTile(index, sx, sy - TOMB_PLATEAU_LIFT, SG3_LAYER.body, this.images[index]);
             this.#drawTile(index, sx, sy - TOMB_PLATEAU_LIFT, SG3_LAYER.top, this.images[index]);
-          } else this.#drawTile(index, sx, sy - lift, SG3_LAYER.top, this.images[index]);
+          } else {
+            this.#drawTile(index, sx, sy - lift, SG3_LAYER.top, this.images[index]);
+            // Native DrawBase: the farm at its footprint tile 2 draws its crops at that footprint position (MapDrawFarm).
+            if (this.farmDraw && (this.footprints[index] & FOOTPRINT_CODE_MASK) === FARM_FOOTPRINT_CODE) {
+              const at = FOOTPRINT_OFFSETS[FARM_FOOTPRINT_CODE];
+              this.farmDraw(this, index, sx - DIAMOND_LEFT + at.dx, sy - DIAMOND_TOP - lift - at.dy);
+            }
+          }
           this.monumentDraw?.(this, index, sx - DIAMOND_LEFT, sy - DIAMOND_TOP - lift);
           this.tint = 0;
         }
