@@ -438,8 +438,8 @@ void WindowsCityKeysUnitTarget(WindowsStartupHost *host, uint8_t window,
     u.units.gridStart = (const volatile int32_t *)(const void *)&geometry->gridStart;
     u.units.cursorEnabled = (const volatile uint32_t *)surface->currentTile;
     u.units.cursorImage = (const volatile uint32_t *)(const void *)&cursors->currentCursor;
-    u.units.embarkImage = (const volatile uint32_t *)(const void *)&cursors->cursors[13];
-    u.units.landImage = (const volatile uint32_t *)(const void *)&cursors->cursors[12];
+    u.units.embarkImage = (const volatile uint32_t *)(const void *)&cursors->cursors[ApplicationCursorBoatFigureB];
+    u.units.landImage = (const volatile uint32_t *)(const void *)&cursors->cursors[ApplicationCursorBoatFigureA];
     if (window == WindowLegionCommand) UnitLegionTargetInput(&u.units); /* 0x0040C440 */
     else if (window == WindowFortLegionCommand) UnitLegionFortInput(&u.units); /* 0x0040C570 */
     else if (window == WindowTransportCommand) /* 0x0040BA40 */
