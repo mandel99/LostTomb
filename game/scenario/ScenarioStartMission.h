@@ -58,7 +58,7 @@ typedef struct ScenarioStartMissionContext {
     uint8_t *tutorialFlagsB;
     uint32_t tutorialFlagsBCount;
     ScenarioStartStep finalSteps[4];
-    uint8_t *scenarioAnimationFlag;
+    uint8_t *openPlay;                 /* 0x00784CBD, normalized to 0/1 */
     ScenarioStartStep initializeWalkerActions;
     void *campaignLoadUserData; /* NULL retains userData. */
     void *stepsUserData; /* NULL retains userData for reset/final/profile. */

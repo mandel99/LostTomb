@@ -213,7 +213,7 @@ void ScenarioStartMission(
         player->personalSavings = settings->personalSavingsLastMission;
     }
     player->difficulty = settings->difficulty;
-    *context->scenarioAnimationFlag =
-        (uint8_t)(*context->scenarioAnimationFlag == 1);
+    *context->openPlay =
+        (uint8_t)(*context->openPlay == 1);
     context->initializeWalkerActions(steps);
 }

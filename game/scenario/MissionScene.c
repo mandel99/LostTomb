@@ -385,7 +385,7 @@ static void BindLive(MissionScene *r)
     r->construction.templeImages=&r->templeImages;
     r->start.players=v->players;r->start.currentPlayer=v->currentPlayer;
     r->start.scenarioInitialRank=&meta->initialRank;
-    r->start.scenarioAnimationFlag=&meta->monumentEra;
+    r->start.openPlay=&meta->openPlay;
     r->start.gameIsReplay=v->gameIsReplay;
     r->startBindings.scene=&r->saved;
 }
