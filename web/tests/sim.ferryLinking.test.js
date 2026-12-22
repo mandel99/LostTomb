@@ -1,11 +1,12 @@
 // Tests for the ferry landing linking (js/sim/ferry.js, js/sim/ferryLanding.js): the shore rule, the water tile of a
 // landing, the linked pair with its crossing road, the boat spawn, the passengers and the boat images.
+import { releaseBuildingLinks } from "../js/sim/buildingLinks.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   linkFerryLanding, ferryRouteIsValid, spawnFerryBoat, boardFerryPassengers, unloadFerryPassengers,
   ferryPassengerCount, enqueueFerryPassenger, FERRY_BOAT_TYPE, FerryAction, PassengerAction, FerryLink,
-  ferryLandingArrival, FerryArrival, findFerryOnRoute, unlinkFerryLanding, ferryQueueSize, FERRY_QUEUE_CAPACITY,
+  ferryLandingArrival, FerryArrival, findFerryOnRoute, ferryQueueSize, FERRY_QUEUE_CAPACITY,
   ferryRadiusCovers, ferryLandingPreview,
 } from "../js/sim/ferry.js";
 import { routeCellsTo } from "../js/sim/walkers.js";
@@ -230,20 +231,23 @@ test("a full passenger queue turns the walker away", () => {
   assert.equal(state.walkers[5].actionState, 3);
 });
 
-test("demolishing a linked landing unlinks its partner and resumes the waiting passengers", () => {
+test("removing a linked landing unlinks its partner and resumes the waiting passengers (BuildingReleaseLinks)", () => {
   const grids = lakeGrids();
   const state = makeState(grids);
   placeLanding(state, 1, 10, 10);
   linkFerryLanding(state, grids, 1);
   placeLanding(state, 2, 20, 10);
   linkFerryLanding(state, grids, 2);
-  grids.buildingIds[gridIndex(20, 10)] = 2;
+  grids.buildingIds[gridIndex(10, 10)] = 1;
   state.walkers[5] = { state: WalkerState.Alive, actionState: 3, actionStateBeforeWait: 0 };
-  ferryLandingArrival(state, 5, 1, [gridIndex(20, 10)]);
-  unlinkFerryLanding(state, 1);
+  // The passenger waits at the partner landing; the removed landing's own queue id is cleared first, as natively.
+  ferryLandingArrival(state, 5, 2, [gridIndex(10, 10)]);
+  state.city ??= {};
+  releaseBuildingLinks(state, 1);
   assert.equal(state.buildings[2].linkedFerryBuildingId, -1);
+  assert.equal(state.buildings[1].ferryQueueId, 0);
   assert.equal(state.walkers[5].actionState, 3);
-  assert.equal(ferryQueueSize(state, state.buildings[1].ferryQueueId), 0);
+  assert.equal(ferryQueueSize(state, state.buildings[2].ferryQueueId), 0);
 });
 
 test("the route cone reaches the tiles ahead of the view orientation within twice the radius", async () => {

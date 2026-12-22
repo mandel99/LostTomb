@@ -668,28 +668,6 @@ export function ferryQueueRelease(state, slot) {
   state.ferryQueues[slot] = { state: state.ferryQueues[slot].state ?? 0, buildingId: 0, passengers: [] };
 }
 
-/**
- * Removes a landing's link when the landing is demolished (native Lifecycle FerryLanding case). The linked landing
- * loses its link (-1), and the queues of both landings are released so their passengers resume. The crossing road
- * stays, as the native lifecycle does not clear it.
- * @param {Object} state city state with buildings, walkers and ferryQueues
- * @param {number} buildingId demolished landing
- * @returns {void}
- */
-export function unlinkFerryLanding(state, buildingId) {
-  const landing = state.buildings[buildingId];
-  if (!landing) return;
-  const linked = landing.linkedFerryBuildingId ?? 0;
-  if (linked <= 0) return;
-  const far = state.buildings[linked];
-  if (far) {
-    far.linkedFerryBuildingId = -1;
-    ferryQueueRelease(state, far.ferryQueueId ?? 0);
-  }
-  ferryQueueRelease(state, landing.ferryQueueId ?? 0);
-  landing.ferryQueueId = 0;
-}
-
 /** Warning of a first landing that waits for its partner (native WarningPlaceOtherFerryLanding, WarningIds.h). */
 const WARNING_PLACE_OTHER_FERRY_LANDING = 67;
 /** Link update markers of SceneRouting: both landings staffed, and every other case. */

@@ -54,7 +54,7 @@ import {
 import { PERCENTAGE_SCALE_OK } from "./percentage.js";
 import { buildVenue, isVenueType, venueEntryGuardSize, postVenueSchoolWarnings } from "./venues.js";
 import { refreshChannelRegion, refreshWallRegion } from "./imageRefresh.js";
-import { linkFerryLanding, unlinkFerryLanding } from "./ferry.js";
+import { linkFerryLanding } from "./ferry.js";
 import { shorePattern } from "./ferryLanding.js";
 import { WalkerDirection } from "./walkers.js";
 import {
@@ -1087,8 +1087,10 @@ const MAX_PART_CHAIN = 525;
  * the cost is that count times the ClearLand model cost, charged to the treasury.
  * Cleared tiles take the ground image from context.groundImage(grids, x, y) when given, else 0; the surface passes of
  * the native tail then draw the rectangle again (empty ground, meadow, marsh, floodplain, channels, roads, rubble,
- * gardens, paved squares, venues, walls and the water shore). Not ported: storage, ship and ferry queues, pyramid and
- * monument side effects.
+ * gardens, paved squares, venues, walls and the water shore). A demolished record releases its storage slot, its repair
+ * slot and its ferry queue, a pyramid its complex temple and entry tile. The drag preview is counted apart
+ * (demolitionPreviewCount) without marking records, so the reservation release and the terrain restore that open the
+ * native call have nothing to undo here.
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
  * @param {Object} state city state from createCityState (buildings, city, onEvent)
  * @param {number} x1 first corner column
@@ -1321,7 +1323,9 @@ function demolishBuildingAt(state, id, answers = {}) {
   if (storage && state.storages?.[storage]) state.storages[storage].inUse = 0;
   const repair = record.repairQueueId ?? 0;
   if (repair && state.repairQueue?.[repair - 1]) state.repairQueue[repair - 1].active = 0;
-  if (record.buildingType === BuildingType.FerryLanding) unlinkFerryLanding(state, id);
+  // Native: the landing's queue stops at once; the partner loses its link when the record is removed (releaseBuildingLinks).
+  const ferryQueue = record.ferryQueueId ?? 0;
+  if (ferryQueue && state.ferryQueues?.[ferryQueue]) state.ferryQueues[ferryQueue].state = 0;
   if ((record.houseSize ?? 0) !== 0 && (record.housePopulation ?? 0) !== 0) {
     spawnDisplacedWalker(state, state.currentCity ?? 0, record.x, record.y, record.housePopulation);
     record.housePopulation = 0;
