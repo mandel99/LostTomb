@@ -19,7 +19,7 @@
  * (game/population/ServiceProvision.c, HouseServiceLaborSeeker). The road access is the native ring search
  * (game/map/RoadAccess.c, MapHasRoadAccess) of recruiterSpawn.js.
  */
-import { BuildingState, WalkerField, WalkerState } from "./cityState.js";
+import { BuildingState, WalkerField, WalkerState, linkRecordAliases } from "./cityState.js";
 import { BuildingType, ResourceId, buildingGroupIndex } from "./buildMenu.js";
 import { scaleValueToPercent, adjustByPercentage } from "./percentage.js";
 import { isRoadTile, registerWalkerUpdate, serviceRoamTick } from "./walkers.js";
@@ -303,7 +303,7 @@ export function createWalkerRecord(state, fields) {
     record.phraseCityCounter = record.phraseCounter;
     state.walkerNames ??= new Array(WALKER_NAME_COUNTER_COUNT).fill(0);
     setWalkerName(record, state.walkerNames, state.formations);
-    state.walkers[id] = record;
+    state.walkers[id] = linkRecordAliases(record, WalkerField);
     if (state.grids?.tileChain) attachToTile(state.grids.tileChain, record);
     return id;
   }

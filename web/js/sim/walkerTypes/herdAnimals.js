@@ -177,7 +177,8 @@ function begin(state, walker) {
     || lodge.state !== BuildingState.InUse || (lodge.numWorkers ?? 0) === 0) walker.hunterBuildingId = 0;
   if (walker.frameTick < walker.framesPerImage) return false;
   walker.frameTick = 0;
-  walker.animationFrame += 1;
+  // The native frame is a byte (WalkerRecord animationFrame), so it wraps after 255.
+  walker.animationFrame = (walker.animationFrame + 1) & 255;
   return true;
 }
 

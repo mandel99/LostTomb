@@ -14,7 +14,7 @@
  */
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { WorkshopInput } from "./workshopInputIds.js";
-import { BuildingState } from "./cityState.js";
+import { BuildingField, BuildingState, linkRecordAliases } from "./cityState.js";
 import { postCityWarning, WARNING_DATA_LIMIT } from "./cityWarnings.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { updateHouseHealth } from "./disease.js";
@@ -259,7 +259,7 @@ export function allocateBuildingRecord(state, owner, kind, x, y, contiguous = 0,
     postCityWarning(state, WARNING_DATA_LIMIT);
     return 0;
   }
-  const record = state.buildings[id] ?? (state.buildings[id] = { id });
+  const record = state.buildings[id] ?? (state.buildings[id] = linkRecordAliases({ id }, BuildingField));
   const allocation = state.allocation ?? null;
   record.state = BuildingState.Created;
   record.player = owner;

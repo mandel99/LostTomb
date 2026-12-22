@@ -9,7 +9,7 @@
  * so a city game never creates flags; they exist in games whose walker chunk already holds them.
  */
 import { attachToTile, detachFromTile } from "../tileChain.js";
-import { WalkerState } from "../cityState.js";
+import { WalkerField, WalkerState, linkRecordAliases } from "../cityState.js";
 import { createWalkerRecord } from "../walkerSpawn.js";
 
 /** Walker type id of the map flag (game/walker/WalkerTypeIds.h MapFlag). */
@@ -117,7 +117,7 @@ const OFF_MAP_TILE = -1;
  * @returns {number[]} ids of the created flags
  */
 export function createReservedFlags(state) {
-  for (let id = 0; id < state.walkers.length; id += 1) state.walkers[id] = { id, state: WalkerState.Unused };
+  for (let id = 0; id < state.walkers.length; id += 1) state.walkers[id] = linkRecordAliases({ id, state: WalkerState.Unused }, WalkerField);
   state.walkerSequence = 0;
   if (state.grids) state.grids.tileChain = null;
   const ids = [];

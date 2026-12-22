@@ -722,6 +722,53 @@ function readValue(view, at, spec) {
   }
 }
 
+/** Alias groups of each layout, cached: [primary, alias] name pairs of fields that share one offset and type. */
+const aliasPairs = new WeakMap();
+
+/**
+ * Returns the alias pairs of a record layout: every later scalar field with the offset and type of an earlier one is
+ * an alias of that first field (the native record has one union member there).
+ * @param {Object} layout named field layout
+ * @returns {Array<[string, string]>} [primary, alias] name pairs
+ */
+function layoutAliases(layout) {
+  let pairs = aliasPairs.get(layout);
+  if (pairs) return pairs;
+  pairs = [];
+  const first = new Map();
+  for (const [name, spec] of Object.entries(layout)) {
+    if (spec.count || spec.fields) continue;
+    const key = `${spec.offset}:${spec.type}`;
+    if (first.has(key)) pairs.push([first.get(key), name]);
+    else first.set(key, name);
+  }
+  aliasPairs.set(layout, pairs);
+  return pairs;
+}
+
+/**
+ * Links the union aliases of a record (native union members share their bytes): each alias name reads and writes the
+ * first field of its offset, so a value set through either name is the one the other name and the save writer see.
+ * A value the alias holds before linking is kept when the primary field has none.
+ * @param {Object} record live record (alias properties become accessors)
+ * @param {Object} layout named field layout of the record
+ * @returns {Object} the same record
+ */
+export function linkRecordAliases(record, layout) {
+  for (const [primary, alias] of layoutAliases(layout)) {
+    const own = Object.getOwnPropertyDescriptor(record, alias);
+    if (own && own.get) continue;
+    if (own && (record[primary] === undefined || record[primary] === 0)) record[primary] = own.value;
+    Object.defineProperty(record, alias, {
+      get() { return this[primary]; },
+      set(value) { this[primary] = value; },
+      enumerable: true,
+      configurable: true,
+    });
+  }
+  return record;
+}
+
 /**
  * Decodes the named fields of one record. A spec with `fields` and `stride` (and `count`) decodes
  * an array of sub-records, each read with `fields` relative to its own start (used for LaborCategory).
@@ -872,7 +919,7 @@ function decodeTable(section, stride, capacity, layout) {
   const view = viewOf(section);
   if (!view) return [];
   const count = Math.min(capacity, Math.floor(view.byteLength / stride));
-  return Array.from({ length: count }, (_, i) => ({ id: i, ...decodeRecord(view, i * stride, layout) }));
+  return Array.from({ length: count }, (_, i) => linkRecordAliases({ id: i, ...decodeRecord(view, i * stride, layout) }, layout));
 }
 
 /** Saved vegetation rates (native ChunkVegetationRates): land base, water base, land extra and water extra. */

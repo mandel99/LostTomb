@@ -16,7 +16,7 @@
  * on a full record table, the water-nearby pattern of a new record (MapPatternHasWater) and the construction undo list.
  */
 import { BuildingType, ResourceId } from "./buildMenu.js";
-import { BuildingState } from "./cityState.js";
+import { BuildingField, BuildingState, linkRecordAliases } from "./cityState.js";
 import { MAP_SIDE, mapTileGridIndex } from "../render/cityGeometry.js";
 import { buildingImage, houseLevelImage, houseMergedImage } from "./buildingImages.js";
 import { DRAW_TILE_FLAG, TERRAIN_NOT_CLEAR_BITS } from "./construction.js";
@@ -761,7 +761,7 @@ function splitHouse(ctx, id, n, newType) {
     for (let col = row === 0 ? 1 : 0; col < n; col++) {
       const type = newType >= 0 ? newType : record.buildingType;
       const child = allocateHouseRecord(ctx.state, owner, type, record.x + col, record.y + row, 0, 0);
-      const k = ctx.state.buildings[child] ?? (ctx.state.buildings[child] = { id: child, state: BuildingState.Unused });
+      const k = ctx.state.buildings[child] ?? (ctx.state.buildings[child] = linkRecordAliases({ id: child, state: BuildingState.Unused }, BuildingField));
       k.housePopulation = Math.trunc(people / parts);
       k.houseInventory = share.slice();
       k.distanceFromEntry = 0;
