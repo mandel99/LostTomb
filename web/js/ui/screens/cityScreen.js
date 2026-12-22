@@ -14,6 +14,7 @@ import { createCityState } from "../../sim/cityState.js";
 import { advanceTick } from "../../sim/simulationTick.js";
 import { canPlace, clearLandArea, constructionTiles, placeBuilding, placeRoadTiles } from "../../sim/construction.js";
 import { commitHousing } from "../../sim/housingConstruction.js";
+import { rebuildMonumentSlots } from "../../sim/monumentSlots.js";
 import { beginConstructionCommit } from "../../sim/constructionWarnings.js";
 import { backupConstruction } from "../../sim/undoArming.js";
 import { canUndo, sidebarUndo } from "../../sim/undoRestore.js";
@@ -354,6 +355,10 @@ export const cityScreen = {
       tutorialFlags: state.tutorialFlags ?? [],
       godStatus: info.godStatus,
       buildings: state.buildings,
+      // The live player record and the scenario goals (native menu.goalTextIds is the goal definition table).
+      get player() { return state.city; },
+      get goalTextIds() { return state.goalDefinitionIds; },
+      get goalDefinitionIds() { return state.goalDefinitionIds; },
       models: buildingCosts(context),
       // The rows follow what the empire can produce or import now (EmpireCanProduceResource and the import gates).
       empire: {
@@ -527,6 +532,8 @@ export const cityScreen = {
             placeBuilding(this.map, state, type, anchor.x, anchor.y, { ...models, [type]: { ...models[type], image } });
           }
         }
+        // Native ConstructionCommit finish label: the monument slots follow the monuments on the map.
+        rebuildMonumentSlots(state);
         refreshSurfaceImages(context, state, this.map, this.map.orientation);
         this.chrome.update();
         this.redraw();
@@ -687,6 +694,8 @@ export const cityScreen = {
     state.entryFlag = savedFlag("entryX", "entryY", "entryTile");
     state.exitFlag = savedFlag("exitX", "exitY", "exitTile");
     rebuildMapImages(context, state, this.map, this.map.orientation);
+    // Native SavedGameInitialize step InitMonumentSlots: the goal slots follow the monuments on the map.
+    rebuildMonumentSlots(state);
     // Later collapses and flood-list builds refresh the surface images through the simulation (fire.js, floodBuild.js).
     state.surfaceRefresh = (s) => refreshSurfaceImages(context, s, this.map, this.map.orientation);
     // The map sweep of the river of blood rewrites the water and marsh images at its front (native CityTickPhase).

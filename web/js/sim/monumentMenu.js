@@ -34,6 +34,24 @@ export function monumentDefinitionRow(definition) {
   return row ? { kind: row[0], subkind: row[1] } : null;
 }
 
+/**
+ * Number of monument definition rows (native MonumentDefinitionCount).
+ * @returns {number} the row count, 38
+ */
+export function monumentDefinitionCount() {
+  return DEFINITIONS.length;
+}
+
+/**
+ * Kind, subkind and size of a monument definition row.
+ * @param {number} definition definition index
+ * @returns {{kind: number, subkind: number, size: number}} the row
+ */
+export function monumentDefinitionOf(definition) {
+  const row = DEFINITIONS[definition];
+  return { kind: row[0], subkind: row[1], size: row[2] };
+}
+
 /** Tool of each monument subkind that has its own building type. */
 const SUBKIND_TOOLS = new Map([
   [Subkind.sunTemple, BuildingType.SunTemple],

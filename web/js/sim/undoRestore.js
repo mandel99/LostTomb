@@ -11,6 +11,7 @@
  * the refund of resources (undo.costs, native CityUndoStoreAnywhere; the three tools put none in it), the storage, ferry
  * and repair link resets and the monument slot rebuild (no building is created or changed by these three tools).
  */
+import { rebuildMonumentSlots } from "./monumentSlots.js";
 import { BuildingType } from "./buildMenu.js";
 import { refreshCitizenRouting } from "./routingGrids.js";
 import { forEachDiamondTile } from "./surfaceBounds.js";
@@ -77,6 +78,8 @@ export function performUndo(state) {
   if (saved.images) restoreFreeTileImages(grids, saved.images);
   refreshCitizenRouting(state, 0, 0, MAP_SIDE - 1, MAP_SIDE - 1);
   undo.count = 0;
+  // Native CityUndoLive: the monument slots are rebuilt before the tiles are refreshed.
+  rebuildMonumentSlots(state);
   state.surfaceRefresh?.(state);
   state.onEvent?.("treasuryChanged", { treasury: city.treasury });
   return true;
