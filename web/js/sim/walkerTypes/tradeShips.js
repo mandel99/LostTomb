@@ -11,13 +11,14 @@
  * beside a dock or null; waitingPoint(state, walker) returns a sea tile {x, y} to wait at or null; dockSlot(state,
  * dock) returns the dock's registry slot (0 to DOCK_SLOTS-1); canLeaveDock(state, walker) tells whether the ship may
  * cast off (default true); step(state, walker) moves the ship one tick on water and returns its route direction;
- * swept(state, x, y) tells whether a sweep passed. Without step a ship does not move: a leaving ship is removed.
+ * swept(state, x, y) replaces the river of blood test (shipSwept). Without step a ship does not move: a leaving ship is removed.
  * Goods are exchanged by the pushers of the dock (walkerTypes/dockPushers.js), which the dock spawns by its workers
  * (WalkerGenerationLive DockSlots, dock.dockWalkerIds) and which work on the ship while it is docked (its
  * shipImportBalance, tradeLoadsHeld and trader record). The ship's sailing follows the boat speed cadence (boatSpeed.js,
  * WalkerUpdateBoatSpeed). The departure follows ShipDocked, TradeShipAssignmentInvalid and TradeShipCanLeaveDock
  * (shipRouting.js hooks). Not ported: the blocked-ship message counter of ShipToDock.
  */
+import { sweepHasPassed, sweepOfState } from "../mapSweep.js";
 import { WalkerDirection, PROGRESS_PER_TILE } from "../walkers.js";
 import { setDead, setImage, imageFacing } from "./common.js";
 import { boatSpeedTick } from "../boatSpeed.js";
@@ -188,6 +189,18 @@ function dockedShip(state, walker) {
 }
 
 /**
+ * Whether the river of blood has passed a ship (native FerrySwept of the host: MapSweepHasPassed on the ship's column).
+ * The swept hook of state.shipHooks replaces the test.
+ * @param {Object} state city state with the sweep counters
+ * @param {Object} walker the ship
+ * @returns {boolean} true when the sweep has passed the ship
+ */
+export function shipSwept(state, walker) {
+  if (state.shipHooks?.swept) return !!state.shipHooks.swept(state, walker.x, walker.y);
+  return sweepHasPassed(sweepOfState(state), walker.x);
+}
+
+/**
  * Sets the ship's image: the sail, the idle hull or the sinking frames, with the swept groups when a sweep passed
  * (native ShipImage; the facing is the walker's direction after the city orientation).
  * @param {Object} state city state with the optional orientation and shipHooks
@@ -199,7 +212,7 @@ function shipImage(state, walker, moving) {
   const facing = imageFacing(walker, state);
   if (walker.actionState === DYING) {
     if (walker.waitTicks < CORPSE_FRAMES) {
-      const swept = state.shipHooks?.swept?.(state, walker.x, walker.y) ? 1 : 0;
+      const swept = shipSwept(state, walker) ? 1 : 0;
       setImage(walker, swept ? TRADE_SHIP_IMAGES.sweptCorpse : TRADE_SHIP_IMAGES.corpse,
         Math.floor(walker.waitTicks / 3) + Math.trunc(facing / 8));
     } else {
@@ -207,7 +220,7 @@ function shipImage(state, walker, moving) {
     }
     return;
   }
-  const swept = state.shipHooks?.swept?.(state, walker.x, walker.y) ? 1 : 0;
+  const swept = shipSwept(state, walker) ? 1 : 0;
   if (moving) {
     setImage(walker, swept ? TRADE_SHIP_IMAGES.sweptMove : TRADE_SHIP_IMAGES.move,
       Math.floor(walker.animationFrame / 3) * 8 + facing);

@@ -25,7 +25,7 @@
 import { BuildingState } from "./cityState.js";
 import { countRouteSearch } from "./routeStatistics.js";
 import { BuildingType } from "./buildMenu.js";
-import { roadNear } from "./migration.js";
+import { roadNear, spawnDisplacedWalker } from "./migration.js";
 import { followLink } from "./fire.js";
 import { buildingFindAccess, buildingFindWideAccess, mapSphinxAccessTile, positionFinderTile } from "./buildingAccess.js";
 import { publish } from "./cityMessages.js";
@@ -105,7 +105,8 @@ function updateHouse(state, house, distance, pending) {
     house.accessFailureTicks = ((house.accessFailureTicks ?? 0) + 1) % 65536;
     if (house.accessFailureTicks > HOUSE_FAILURE_LIMIT) {
       if (house.housePopulation !== 0) {
-        state.kingdomHooks?.displaceHouse?.(state, house.x, house.y, house.housePopulation);
+        // Native displaceHouse of the host: CitySpawnDisplacedPopulation for the current player.
+        spawnDisplacedWalker(state, state.currentPlayer ?? 0, house.x, house.y, house.housePopulation);
         house.housePopulation = 0;
         house.accessFailureTicks = 0;
       }

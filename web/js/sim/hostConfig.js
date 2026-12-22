@@ -37,6 +37,7 @@ import { updateCultureRating, updateProsperityCap } from "./cultureRatings.js";
 import { monumentGoalScore } from "./monumentScore.js";
 import { checkBlessingWrathTrigger, decreaseGodEffectTimers } from "./gods.js";
 import { setTutorialFlag } from "./tutorialFlags.js";
+import { calculateFigures } from "./military/formationFigures.js";
 import { ringTerrainSearch } from "./animalSearch.js";
 import { publish } from "./cityMessages.js";
 import { mapGridGeometry } from "./mapGeometry.js";
@@ -814,6 +815,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   /* Status of the five gods (scenario info godStatus: 0 unknown, 1 local, 2 patron), read by the service coverage. */
   state.godStatus = info?.godStatus ?? [0, 0, 0, 0, 0];
   state.godConfig = godConfigOf(state);
+  /* The formation recount after a new recruit (FormationCalculateFigures in RecruiterCreateSoldierLive). */
+  state.recruitHooks = { recountFigures: () => calculateFigures(state) };
   state.monumentAnimation = createMonumentRegistry(state);
   loadSavedWorkSpots(state.monumentAnimation, sections);
   state.rng = createRandomGenerator(state.random?.first ?? 0, state.random?.second ?? 0);

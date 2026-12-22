@@ -8,6 +8,7 @@
 import { SOLDIER_TYPES, SoldierAction } from "./soldiers.js";
 import { BuildingState } from "../cityState.js";
 import { createWalkerRecord, findRoadAccess } from "../walkerSpawn.js";
+import { BuildingType, buildingGroupIndex } from "../buildMenu.js";
 
 /** Recruit type numbers of a legion (LegionRecruitType in FormationIds.h). */
 export const LegionRecruit = Object.freeze({ None: 0, Archers: 1, Infantry: 2, Charioteers: 3 });
@@ -139,10 +140,65 @@ const DIRECTION_TOP = 0;
 /** Map grid row width in tiles (the native grid stride, 228). */
 const GRID_WIDTH = 228;
 
+/** Distance that no academy reaches (native AcademyNoDistance). */
+const ACADEMY_NO_DISTANCE = 10000;
+/** The three military academy types. */
+const ACADEMY_TYPES = Object.freeze([BuildingType.MilitaryAcademy, BuildingType.MilitaryAcademy2,
+  BuildingType.MilitaryAcademy3]);
+/** God index of Seth (BuildingGroupIndex). */
+const SETH = 3;
+/** Training bonus of a recruit with and without an academy, and with the temple complex of Seth. */
+const ACADEMY_BONUS = 25;
+const SETH_ACADEMY_BONUS = 35;
+const SETH_BONUS = 10;
+
+/**
+ * The closest fully staffed military academy to the fort of a legion (native FindClosestAcademy): the larger of the
+ * two axis distances decides, the first academy wins a tie.
+ * @param {Object} state city state with buildings, buildingModels and formations
+ * @param {number} formationId legion index
+ * @returns {number} the academy building id, or 0
+ */
+export function findClosestAcademy(state, formationId) {
+  const fort = state.buildings[state.formations[formationId].buildingId];
+  let bestId = 0;
+  let bestDistance = ACADEMY_NO_DISTANCE;
+  for (let id = 1; id < state.buildings.length; id += 1) {
+    const b = state.buildings[id];
+    if (!b || b.state !== BuildingState.InUse || !ACADEMY_TYPES.includes(b.buildingType)) continue;
+    if (b.numWorkers < (state.buildingModels?.[b.buildingType]?.laborers ?? 0)) continue;
+    const dx = Math.abs(fort.x - b.x);
+    const dy = Math.abs(fort.y - b.y);
+    const distance = dx >= dy ? dx : dy;
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      bestId = id;
+    }
+  }
+  return bestId;
+}
+
+/**
+ * Strength bonus of a new recruit (native training bonus of the host): 25 with an academy, none without; with a temple
+ * complex of Seth 35 and 10.
+ * @param {Object} state city state with buildings and city (templeComplexPlaced, templeComplexBuildingId)
+ * @param {number} academy academy building id, or 0
+ * @returns {number} the bonus
+ */
+export function recruitTrainingBonus(state, academy) {
+  const city = state.city;
+  if (city?.templeComplexPlaced && buildingGroupIndex(state.buildings[city.templeComplexBuildingId]) === SETH) {
+    return academy ? SETH_ACADEMY_BONUS : SETH_BONUS;
+  }
+  return academy ? ACADEMY_BONUS : 0;
+}
+
 /**
  * Creates the recruit of a fort (native RecruiterCreateSoldierLive): picks the legion, creates the soldier at the fort
- * road, consumes the weapon, sends the recruit to an academy with road access or to the legion, and raises the legion
- * strength with the training bonus. Walker creation uses the road access of the fort (MapHasRoadAccess), and the academy and training bonus are supplied by the caller.
+ * road, consumes the weapon, sends the recruit to the closest academy with road access or to the legion, recounts the
+ * formations and raises the legion strength with the training bonus. Walker creation uses the road access of the fort
+ * (MapHasRoadAccess). The recount (FormationCalculateFigures) is the host's recountFigures hook (state.recruitHooks);
+ * the other hooks replace the academy search and the training bonus in tests.
  * Original owner: game/military/RecruitmentLive.c (RecruiterCreateSoldierLive).
  * @param {Object} state city state with formations, buildings, grids, walkers and mapOrigin
  * @param {number} buildingId fort building id
@@ -166,7 +222,7 @@ export function createRecruitSoldier(state, buildingId, hooks = {}) {
       recruit.formationAtRest = 1;
     }
     consumeRecruitWeapon(building, legion.walkerType);
-    academy = hooks.findAcademy ? hooks.findAcademy(best) : 0;
+    academy = hooks.findAcademy ? hooks.findAcademy(best) : findClosestAcademy(state, best);
     if (recruit && id !== 0) {
       if (!academy) {
         recruit.actionState = SoldierAction.joiningLegion;
@@ -185,7 +241,7 @@ export function createRecruitSoldier(state, buildingId, hooks = {}) {
     }
   }
   if (hooks.recountFigures) hooks.recountFigures();
-  const bonus = hooks.trainingBonus ? hooks.trainingBonus(academy) : 0;
+  const bonus = hooks.trainingBonus ? hooks.trainingBonus(academy) : recruitTrainingBonus(state, academy);
   if (best === 0) return 0;
   updateStrengthAfterRecruit(state.formations[best], bonus);
   return 1;

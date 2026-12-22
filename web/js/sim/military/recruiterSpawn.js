@@ -181,5 +181,5 @@ export function spawnFromRecruiter(state, buildingId) {
   if (!building || recruiterRoadAccess(state, building.x, building.y, building.size) === null) return;
   if (!spawnDelayPassed(state, building, RECRUITER_SPAWN_TICKS)) return;
   building.walkerSpawnDelay = 0;
-  if (!createTowerSentry(state, buildingId)) createRecruitSoldier(state, buildingId);
+  if (!createTowerSentry(state, buildingId)) createRecruitSoldier(state, buildingId, state.recruitHooks ?? {});
 }

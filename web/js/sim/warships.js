@@ -19,6 +19,7 @@
  * the warship evades with its own WarshipEvade, and trade ships and fishing boats call no boat function natively.
  * The shipyard queue is in shipyardQueue.js.
  */
+import { shipSwept } from "./walkerTypes/tradeShips.js";
 import { WalkerDirection, DIRECTION_COUNT, PROGRESS_PER_TILE, PROGRESS_MOVE_TILE, generalDirection,
   registerWalkerUpdate, speedScheduleStep } from "./walkers.js";
 import { WalkerState, BuildingState } from "./cityState.js";
@@ -997,7 +998,7 @@ function shipToExit(state, walker) {
  */
 function transportImage(state, walker, moving) {
   const groups = state.imageGroupBases ?? {};
-  const swept = state.shipHooks?.swept ? state.shipHooks.swept(state, walker.x, walker.y) : false;
+  const swept = shipSwept(state, walker);
   let direction = walker.direction >= DIRECTION_COUNT ? walker.previousDirection : walker.direction;
   direction -= state.orientation ?? 0;
   if (direction < 0) direction += DIRECTION_COUNT;

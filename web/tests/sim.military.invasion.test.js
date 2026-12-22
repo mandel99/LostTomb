@@ -185,7 +185,7 @@ test("a fort creates a recruit in its legion and takes the infantry weapon", () 
     shipWalkerId: 0, buildingId: 1, walkerType: 12, strength: 50, memberCount: 3, morale: 50 }];
   for (let i = 2; i < 50; i += 1) formations.push({ state: BuildingState.Unused, herdKind: 0 });
   const state = { grids: { terrain }, mapOrigin: 0, buildings: [null, fort], formations, walkers };
-  const created = createRecruitSoldier(state, 1, { findAcademy: () => 0, trainingBonus: () => 0 });
+  const created = createRecruitSoldier(state, 1, { findAcademy: () => 0, trainingBonus: () => 0, recountFigures: () => {} });
   assert.equal(created, 1);
   const recruit = walkers.find((w) => w && w.state === WalkerState.Alive);
   assert.equal(recruit.type, 12);

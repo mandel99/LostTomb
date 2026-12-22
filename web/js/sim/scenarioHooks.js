@@ -15,7 +15,7 @@
  */
 import { houseCountAtLevel, monumentResourcesComplete } from "./missionEnd.js";
 import { clearUnavailableTradeStatus } from "./empireTrade.js";
-import { routeCity, routeIsOpen } from "./empire.js";
+import { EmpireRouteKind, routeCity, routeIsOpen } from "./empire.js";
 import { processGift } from "./giftEvents.js";
 import { chainFollowup, isChainTarget, scheduleFollowup } from "./eventFollowup.js";
 import { processRequest } from "./requests.js";
@@ -23,6 +23,9 @@ import { startLocusts } from "./locusts.js";
 import { frogPlague, hailstorm } from "./godCurses.js";
 import { bloodRiver, crimeWave, destroyFirstBuilding } from "./scenarioEffects.js";
 import { spawnMummyEffect } from "./walkerTypes/mummy.js";
+
+/** Number of empire routes (native routes 0 to 49). */
+const EMPIRE_ROUTE_COUNT = 50;
 
 /** Health range of the city rating (percent). */
 const HEALTH_MIN = 0;
@@ -136,6 +139,10 @@ export function createEventHooks() {
     changeHealth(st, delta) {
       const city = st.city;
       city.healthRating = Math.min(HEALTH_MAX, Math.max(HEALTH_MIN, (city.healthRating ?? 0) + delta));
+    },
+    /** Whether the route of a request is a sea route (the route kind test of RequestDispatchStatus, routes 0 to 49). */
+    isSeaRoute(st, route) {
+      return route >= 0 && route < EMPIRE_ROUTE_COUNT && st.empire?.routes?.[route]?.kind === EmpireRouteKind.Sea;
     },
     /** The monthly request check (requests.js): start, reminder, overdue penalty, refusal, and the announcements. */
     request(st, event) {
