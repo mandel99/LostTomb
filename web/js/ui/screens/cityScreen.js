@@ -32,6 +32,7 @@ import { drawPyramidPart } from "../../render/pyramidDraw.js";
 import { drawTileWalkers, drawWalkers, preloadWalkerSprites } from "../../render/walkerLayer.js";
 import { buildingImage } from "../../sim/buildingImages.js";
 import { gatehousePreview, isGatehouseStripType } from "../../sim/gatehousePlacement.js";
+import { isTempleComplexType, templeComplexPreview, templeComplexRotation } from "../../sim/templeComplexPlacement.js";
 import { groundImage } from "../../sim/groundImages.js";
 import { WARNING_ORIENTATION, postCityWarning } from "../../sim/cityWarnings.js";
 import { refreshRotatedImages, refreshSurfaceImages, refreshSweepImages } from "../../sim/rotationImages.js";
@@ -466,6 +467,16 @@ export const cityScreen = {
           this.redraw();
           return;
         }
+        if (isTempleComplexType(construction.type)) {
+          // Native TempleComplexPreviewLive: the rotation is kept to the two the view allows until a complex stands.
+          if (!state.city?.templeComplexPlaced) {
+            state.buildRotation = templeComplexRotation(state.cityOrientation ?? 0, state.buildRotation ?? 0, false);
+          }
+          const temple = templeComplexPreview(state, grids, tile.x, tile.y);
+          construction.ghost = { tiles: [], valid: temple.fits, cells: temple.cells, anchor: tile };
+          this.redraw();
+          return;
+        }
         construction.ghost = {
           tiles: construction.type === BuildingType.Pyramid
             ? (spec ? pyramidFootprintTiles(tile.x, tile.y, spec) : [])
@@ -590,10 +601,16 @@ export const cityScreen = {
         this.redraw?.();
       },
     };
-    // Native GhostDrawGatehouse: the R key turns the gate strip between its two rotations.
+    // Native GhostDrawGatehouse and TempleComplexPreviewLive: the R key turns the gate strip or the temple complex.
     addEventListener("keydown", (event) => {
-      if ((event.key !== "r" && event.key !== "R") || event.repeat || !isGatehouseStripType(construction.type)) return;
-      state.buildRotation = state.buildRotation === 1 ? 0 : 1;
+      if ((event.key !== "r" && event.key !== "R") || event.repeat) return;
+      // Native TempleComplexPreviewLive: R turns the complex between the two rotations of the view.
+      if (isTempleComplexType(construction.type)) {
+        if (state.city?.templeComplexPlaced) return;
+        state.buildRotation = templeComplexRotation(state.cityOrientation ?? 0, state.buildRotation ?? 0, true);
+      } else if (isGatehouseStripType(construction.type)) {
+        state.buildRotation = state.buildRotation === 1 ? 0 : 1;
+      } else return;
       if (construction.ghost?.anchor) construction.hover(construction.ghost.anchor);
     }, { signal: controller.signal });
     addEventListener("keydown", (event) => {

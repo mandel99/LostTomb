@@ -6,6 +6,7 @@ import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { loadSphinxStageLibraries } from "./sphinxWork.js";
 import { obeliskUpdateImage } from "./obeliskWork.js";
+import { isTempleComplexType, loadTempleComplexLibrary } from "./templeComplexPlacement.js";
 import { loadSpriteLibrarySlot } from "./spriteSlots.js";
 import { PyramidStyle } from "./pyramidPlacement.js";
 
@@ -106,7 +107,8 @@ export async function loadSceneMonumentLibraries(context, scene) {
 }
 
 /**
- * Loads the stage libraries of the saved sphinx and obelisks into their picture slots.
+ * Loads the stage libraries of the saved sphinx and obelisks, and the temple library of a saved complex, into their
+ * picture slots.
  * @param {Object} context game context with runtimeImages and imageTags
  * @param {Object} state city state with buildings and city.sphinxStage
  * @returns {void}
@@ -119,6 +121,9 @@ export function loadSavedMonumentLibraries(context, state) {
     else if (record.buildingType === BuildingType.SmallObelisk || record.buildingType === BuildingType.LargeObelisk) {
       state.spriteSlotContext = context;
       obeliskUpdateImage(state, record.id);
+    } else if (isTempleComplexType(record.buildingType)) {
+      // Native BuildingConstructionAddToMap on load: a complex loads its god's temple library.
+      loadTempleComplexLibrary(context, record.buildingType);
     }
   }
   if (sphinx) loadSphinxStageLibraries(context, state.city?.sphinxStage ?? 0);

@@ -58,6 +58,10 @@ import {
 } from "./monumentPlacement.js";
 import { obeliskCreate } from "./obeliskWork.js";
 import {
+  TempleSite, isTempleComplexType, isTempleUpgradeType, loadTempleComplexLibrary, templeComplexCanPlace, templeComplexCreate,
+  templeComplexSiteTiles, templeUpgradeAdd, templeUpgradeWarning,
+} from "./templeComplexPlacement.js";
+import {
   SPHINX_PART_COUNT, SPHINX_PART_SIDE, sphinxFootprint, sphinxGroupLookup, sphinxPartImages, sphinxRegister,
   sphinxSiteCheck, writeSphinxRecords,
 } from "./sphinxPlacement.js";
@@ -125,6 +129,7 @@ export { DRAW_TILE_FLAG };
 
 /** Warning ids of the venue commit (game/ui/WarningIds.h): one building of the type, protected ground, venue over a crossing. */
 const WARNING_ONLY_ONE_BUILDING_TYPE = 4;
+const WARNING_MUST_BUILD_ON_CLEARED_LAND = 2;
 const WARNING_BREEDING_GROUNDS_PROTECTED = 61;
 const WARNING_VENUE_OVER_INTERSECTION = 77;
 const WARNING_FESTIVAL_SQUARE_OVER_INTERSECTION = 215;
@@ -514,6 +519,64 @@ function placeSphinx(grids, state, x, y, models) {
 }
 
 /**
+ * Places a temple complex (native ConstructionCommit allocate label, then BuildingConstructionAddToMap): the root record
+ * is allocated at the pressed tile and captured for undo, the god's temple library is loaded into its slot, and the
+ * complex creator writes the three parts and the decoration; the routing is rebuilt and the city is charged.
+ * @param {Object} grids city grids
+ * @param {Object} state city state
+ * @param {number} type complex building type
+ * @param {number} x placement column
+ * @param {number} y placement row
+ * @param {{[type: number]: {cost?: number}}} models building models by BuildingType
+ * @returns {{ok: boolean, reason: string | null, id: number, cost: number}} result; id is the root record
+ */
+function placeTempleComplex(grids, state, type, x, y, models) {
+  const tile = mapTileOfGrid(x, y, state.gridStart);
+  const id = allocateBuildingRecord(state, state.currentCity, type, tile.x, tile.y, 0, 0, null, grids);
+  if (id <= 0) return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
+  captureUndoBuilding(state, id);
+  const context = state.spriteSlotContext ?? state.lifecycleContext ?? null;
+  if (context) loadTempleComplexLibrary(context, type);
+  templeComplexCreate(state, grids, context, id, tile.x, tile.y, type);
+  const tiles = templeComplexSiteTiles(state.cityOrientation ?? 0, state.buildRotation ?? 0, x, y);
+  refreshCitizenRoutingOfGrid(state, Math.min(...tiles.map((t) => t.x)) - 1, Math.min(...tiles.map((t) => t.y)) - 1,
+    Math.max(...tiles.map((t) => t.x)) + 1, Math.max(...tiles.map((t) => t.y)) + 1);
+  const cost = models?.[type]?.cost ?? 0;
+  state.city.treasury -= cost;
+  state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
+  finishConstruction(state, cost);
+  return { ok: true, reason: null, id, cost };
+}
+
+/**
+ * Places an oracle or altar (native ConstructionCommit allocate label with a zero footprint): the commit warnings run,
+ * a record of the upgrade type is allocated and captured for undo, the complex takes the upgrade and is redrawn, and
+ * the city is charged.
+ * @param {Object} grids city grids
+ * @param {Object} state city state
+ * @param {number} type TempleComplexAltar or TempleComplexOracle
+ * @param {number} x placement column
+ * @param {number} y placement row
+ * @param {{[type: number]: {cost?: number}}} models building models by BuildingType
+ * @returns {{ok: boolean, reason: string | null, id: number, cost: number}} result; id is the upgrade record
+ */
+function placeTempleUpgrade(grids, state, type, x, y, models) {
+  const tile = mapTileOfGrid(x, y, state.gridStart);
+  if (constructionWarnings(state, type, tile.x, tile.y, buildingSize(type)) !== PERCENTAGE_SCALE_OK) {
+    return { ok: false, reason: PlacementReason.requirement, id: 0, cost: 0 };
+  }
+  const id = allocateBuildingRecord(state, state.currentCity, type, tile.x, tile.y, 0, 0, null, grids);
+  if (id <= 0) return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
+  captureUndoBuilding(state, id);
+  templeUpgradeAdd(state, grids, state.spriteSlotContext ?? state.lifecycleContext ?? null, type);
+  const cost = models?.[type]?.cost ?? 0;
+  state.city.treasury -= cost;
+  state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
+  finishConstruction(state, cost);
+  return { ok: true, reason: null, id, cost };
+}
+
+/**
  * Image context of the venue builders (the UI keeps it in state.evolveContext.imageContext).
  * @param {Object} state city state
  * @returns {object | null} the game context with imageTags and runtimeImages
@@ -558,8 +621,33 @@ export function placeBuilding(grids, state, type, x, y, models) {
       return { ok: false, reason: PlacementReason.protectedArea, id: 0, cost: 0 };
     }
   }
+  // Native ConstructionCommit upgrade branch: an oracle or altar has no footprint and is checked against the complex.
+  if (isTempleUpgradeType(type)) {
+    const warning = templeUpgradeWarning(state, grids, type, gridIndex(x, y));
+    if (warning !== 0) {
+      postCityWarning(state, warning);
+      return { ok: false, reason: PlacementReason.requirement, id: 0, cost: 0 };
+    }
+    return placeTempleUpgrade(grids, state, type, x, y, models);
+  }
   const check = canPlace(grids, type, x, y, state, models);
   if (!check.ok) return { ok: false, reason: check.reason, id: 0, cost: 0 };
+  // Native ConstructionCommit complex branch: one complex per city, then the 13 by 7 site at the pressed tile.
+  if (isTempleComplexType(type)) {
+    if (city.templeComplexPlaced) {
+      postCityWarning(state, WARNING_ONLY_ONE_BUILDING_TYPE);
+      return { ok: false, reason: PlacementReason.requirement, id: 0, cost: 0 };
+    }
+    const templeSite = templeComplexCanPlace(state, grids, site.x, site.y);
+    if (templeSite === TempleSite.Blocked) {
+      postCityWarning(state, WARNING_MUST_BUILD_ON_CLEARED_LAND);
+      return { ok: false, reason: PlacementReason.terrain, id: 0, cost: 0 };
+    }
+    if (templeSite === TempleSite.Protected) {
+      postCityWarning(state, WARNING_BREEDING_GROUNDS_PROTECTED);
+      return { ok: false, reason: PlacementReason.protectedArea, id: 0, cost: 0 };
+    }
+  }
   if (!isVenueType(type)) {
     // Native ConstructionCommit allocate label: the commit warnings run before the record is allocated, at the
     // building's map tile with its footprint; a food supply fault ends the commit.
@@ -569,6 +657,7 @@ export function placeBuilding(grids, state, type, x, y, models) {
     }
   }
   if (type === BuildingType.Sphinx) return placeSphinx(grids, state, x, y, models);
+  if (isTempleComplexType(type)) return placeTempleComplex(grids, state, type, x, y, models);
   if (isVenueType(type)) {
     // Native ConstructionCommit venue branch: the builder allocates the parts and lays the plaza.
     const at = mapTileOfGrid(x, y, state.gridStart);
