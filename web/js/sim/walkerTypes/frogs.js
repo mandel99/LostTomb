@@ -6,15 +6,22 @@
  * game/platform/WindowsSimulation.c (walker image groups ImageGroupFrogWalk and ImageGroupFrogCorpse, and the
  * corpse frame table).
  *
- * Not ported yet: the cross-country jump is instant unless state.walkerHooks.moveCrossCountry is supplied (it
- * returns 1 when the walker arrived), the plague countdown of the city (state.walkerHooks.plagueCountdown, 0 when
- * absent), the displaced-people spawn (state.walkerHooks.spawnDisplaced), the corpse hook, and the speed schedule
- * (a hop moves one tile per tick when the 50 percent roll succeeds).
+ * The native hooks (WindowsSimulation frog binding) are the corpse tick of combat.js, the road search, the walker
+ * speed schedule of GathererMove (moveWalker), the cross-country setup and advance (MiscCrossCountry, SpearAdvance),
+ * the displaced people of the house (CitySpawnDisplacedPopulation of migration.js) and the frogs countdown of the
+ * saved chunk (state.frogsCountdown). The debug output is not kept.
  */
 import { BuildingState } from "../cityState.js";
-import { WalkerDirection } from "../walkers.js";
+import { WalkerDirection, removeHeldRoute } from "../walkers.js";
 import { buildingOf } from "../storage.js";
-import { setDead, setImage, imageFacing, routeStep, findRoadWithin } from "./common.js";
+import { setDead, setImage, imageFacing, moveWalker, findRoadWithin } from "./common.js";
+import { corpseWaitTick } from "../military/combat.js";
+import { setCrossCountry } from "../military/projectiles.js";
+import { advanceCrossCountry } from "../pyramidLevelling.js";
+import { spawnDisplacedWalker } from "../migration.js";
+
+/** Pixels per tile of the cross-country position (native destination * 15). */
+const CROSS_COUNTRY_TILE = 15;
 import { CORPSE_FRAMES } from "./herdAnimals.js";
 
 /** Walker type id of the frog (game/walker/WalkerTypeIds.h Frog). */
@@ -61,11 +68,11 @@ function homeRoad(state, home) {
  */
 function hop(state, walker, home) {
   walker.isGhost = 0;
-  if (state.rng.advance().random1_15Bit % 100 < HOP_CHANCE) routeStep(state, walker);
+  if (state.rng.advance().random1_15Bit % 100 < HOP_CHANCE) moveWalker(state, walker, 1, true);
   if (walker.direction === WalkerDirection.reroute) {
     walker.actionState = FrogAction.waiting;
     walker.waitTicks = BLOCKED_WAIT_TICKS;
-    walker.destinationGridOffset = 0;
+    removeHeldRoute(walker);
   } else if (walker.direction === WalkerDirection.lost) {
     home.immigrantWalkerId = 0;
     home.distanceFromEntry = 0;
@@ -74,20 +81,11 @@ function hop(state, walker, home) {
     walker.actionState = FrogAction.jumping;
     walker.destinationX = home.x;
     walker.destinationY = home.y;
+    setCrossCountry(walker, walker.crossCountryX ?? walker.x * CROSS_COUNTRY_TILE,
+      walker.crossCountryY ?? walker.y * CROSS_COUNTRY_TILE, walker.destinationX * CROSS_COUNTRY_TILE,
+      walker.destinationY * CROSS_COUNTRY_TILE, false);
     walker.roamLength = 0;
-    crossCountryToHome(state, walker);
   }
-}
-
-/**
- * Starts the cross-country jump toward the home (native SetCrossCountry); the jump is instant unless a hook moves it.
- * @param {Object} state city state
- * @param {Object} walker frog walker record
- * @returns {void}
- */
-function crossCountryToHome(state, walker) {
-  walker.crossCountryX = walker.destinationX * 15;
-  walker.crossCountryY = walker.destinationY * 15;
 }
 
 /**
@@ -101,28 +99,28 @@ function crossCountryToHome(state, walker) {
 function jump(state, walker, home) {
   walker.useCrossCountry = 1;
   walker.isGhost = 1;
-  const hook = state.walkerHooks?.moveCrossCountry;
-  const arrived = hook ? hook(state, walker, 1) === 1 : true;
-  if (!arrived) return;
-  setDead(walker);
-  state.walkerHooks?.spawnDisplaced?.(state, home.x, home.y, home.housePopulation ?? 0);
-  const countdown = Math.floor(Math.floor((state.walkerHooks?.plagueCountdown?.(state) ?? 0) / PLAGUE_DIVISOR) / PLAGUE_TICK_UNIT);
-  home.housePopulation = 0;
-  home.houseDiseaseState = FROG_STATE_REACHED;
-  home.houseDiseaseCountdown = countdown < 1 ? 1 : countdown;
-  home.immigrantWalkerId = 0;
+  if (advanceCrossCountry(state, walker) === 1) {
+    setDead(walker);
+    spawnDisplacedWalker(state, state.currentCity ?? 0, home.x, home.y, home.housePopulation ?? 0);
+    const countdown = Math.trunc(Math.trunc((state.frogsCountdown ?? 0) / PLAGUE_DIVISOR) / PLAGUE_TICK_UNIT);
+    home.housePopulation = 0;
+    home.houseDiseaseState = FROG_STATE_REACHED;
+    home.houseDiseaseCountdown = countdown < 1 ? 1 : countdown;
+    home.immigrantWalkerId = 0;
+  }
+  walker.isGhost = walker.crossCountryTerrainTimer ? 1 : 0;
 }
 
 /**
  * Updates one frog for one tick (native WalkerFrogActionLive): the home check, the action and the image.
- * @param {Object} state city state with buildings, rng, orientation and optional walkerHooks
+ * @param {Object} state city state with buildings, rng, orientation and frogsCountdown
  * @param {Object} walker frog walker record (targetBuildingId is the immigrant house)
  * @returns {void}
  */
 export function updateFrog(state, walker) {
   const id = walker.id;
   walker.terrainUsage = 6;
-  walker.imageGroup = 0;
+  walker.cartImageId = 0;
   walker.waitTicks ??= 0;
   const home = buildingOf(state, walker.targetBuildingId);
   if (!home || home.state !== BuildingState.InUse || home.immigrantWalkerId !== id || home.houseSize === 0) {
@@ -133,7 +131,7 @@ export function updateFrog(state, walker) {
   if (walker.animationFrame >= FROG_FRAMES) walker.animationFrame = 0;
   switch (walker.actionState) {
     case FrogAction.corpse:
-      walker.waitTicks += 1;
+      corpseWaitTick(state, walker);
       break;
     case FrogAction.waiting:
       walker.isGhost = 1;

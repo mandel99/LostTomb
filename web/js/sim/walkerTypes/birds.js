@@ -5,12 +5,12 @@
  * Original owners: game/walker/BirdLive.c (WalkerBirdActionLive, Graze, Fly, Flee; FlyGroup 153, DeathGroup 154),
  * game/walker/AnimalChoices.c (the spot search, see herdAnimals.js).
  *
- * The die sound is state.walkerHooks.die or
+ * The melee is the WalkerMelee tick of combat.js; the die sound is state.walkerHooks.die or
  * the request of sim/walkerSoundRequests.js. The reaction is sim/animalReact.js; the flight uses the doubled speed mode.
  */
 import { WalkerDirection, removeHeldRoute } from "../walkers.js";
 import { setDead, setImage, moveWalker } from "./common.js";
-import { corpseWaitTick } from "../military/combat.js";
+import { corpseWaitTick, meleeTick } from "../military/combat.js";
 import { walkerKindSound } from "../walkerSoundRequests.js";
 import { reactHerdAnimal } from "../animalReact.js";
 import { buildingOf } from "../storage.js";
@@ -131,7 +131,7 @@ export function updateBird(state, walker) {
       (state.walkerHooks?.corpseTick ?? corpseWaitTick)(state, walker);
       break;
     case FIGHTING:
-      state.walkerHooks?.melee?.(state, walker);
+      (state.walkerHooks?.melee ?? meleeTick)(state, walker);
       break;
     case AnimalAction.idle:
     case AnimalAction.resting:

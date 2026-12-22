@@ -1,4 +1,5 @@
 /** Tests of the per-type walker modules (sim/walkerTypes/*.js), their registration and the spawns they need. */
+import { setCrossCountry } from "../js/sim/military/projectiles.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
@@ -116,8 +117,11 @@ test("a frog that jumps home settles the house with a plague countdown", () => {
     housePopulation: 4, state: BuildingState.InUse }]);
   const home = state.buildings[1];
   const frog = walker({ id: 1, type: FROG, targetBuildingId: 1, actionState: FrogAction.jumping, x: 5, y: 6 });
+  setCrossCountry(frog, 75, 90, 75, 75, false);
+  state.cities = [{ peopleAtAge: new Array(100).fill(1), displacedPopulation: 0 }];
+  state.currentCity = 0;
   state.walkers[1] = frog;
-  FROG_UPDATES[FROG](state, frog);
+  for (let tick = 0; tick < 40 && frog.state !== WalkerState.Dead; tick += 1) FROG_UPDATES[FROG](state, frog);
   assert.equal(frog.state, WalkerState.Dead);
   assert.equal(home.housePopulation, 0);
   assert.equal(home.houseDiseaseState, 2);

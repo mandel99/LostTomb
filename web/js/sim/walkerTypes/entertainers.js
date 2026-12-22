@@ -9,19 +9,32 @@
  *
  * The venue choice is the native one: the first pass takes the closest venue without show days by the road search
  * (routeToClosest), the second pass the venue with the smallest route distance of the routing map plus show days
- * (entertainerDistances). Simplifications, to be replaced when their systems are ported: the cross-country walk to the venue is instant unless
- * state.walkerHooks.crossCountryAdvance is supplied, the ferry queue is absent, the show-day counters live in the
- * building fields jugglerShowDays, musicianShowDays and dancerShowDays when present, and the native updateShowDays
- * runs through state.walkerHooks.updateShowDays when supplied.
+ * (entertainerDistances). The native hooks (WindowsSimulation entertainer binding) are the melee and corpse ticks of
+ * combat.js, the cross-country setup and advance (MiscCrossCountry, SpearAdvance), the walker speed schedule of
+ * GathererMove (moveWalker), the service roam (roamTick), the ferry queue test (CartFerry) and the show days of the
+ * venue (EntertainerUpdateShowDays).
  */
 import { BuildingType } from "../buildMenu.js";
-import { WalkerDirection, roamTick } from "../walkers.js";
+import { WalkerDirection, roamTick, removeHeldRoute } from "../walkers.js";
 import { BuildingState } from "../cityState.js";
 import { buildingOf } from "../storage.js";
 import { WalkerMotion } from "../cargoWalkers.js";
 import { entertainerDistances } from "../bazaar.js";
 import { routeToClosest } from "../warehousemanDeliveries.js";
-import { setDead, advanceAnimation, setImage, imageFacing, findRoadWithin, roadNearBuilding, routeStep } from "./common.js";
+import { setDead, advanceAnimation, setImage, imageFacing, findRoadWithin, moveWalker } from "./common.js";
+import { meleeTick, corpseWaitTick } from "../military/combat.js";
+import { setCrossCountry } from "../military/projectiles.js";
+import { advanceCrossCountry } from "../pyramidLevelling.js";
+import { isQueuedForFerry } from "../military/playerSoldierCombat.js";
+
+/** Pixels per tile of the cross-country position (native destination * 15 of LeaveHome). */
+const CROSS_COUNTRY_TILE = 15;
+/** Show days a venue gets when an entertainer arrives (EntertainerUpdateShowDays 32). */
+const SHOW_DAYS = 32;
+/** Cart image group of the entertainers (EntertainerLive.c CartGroup). */
+const CART_GROUP = 116;
+/** Native terrain usage of the entertainers (TerrainUsageRoads). */
+const TERRAIN_USAGE_ROADS = 1;
 
 /** Walker type ids of the entertainers and the showman (game/walker/WalkerTypeIds.h). */
 export const EntertainerType = Object.freeze({
@@ -214,8 +227,7 @@ function goToVenue(state, walker) {
 }
 
 /**
- * Leaves the home for a road tile near it and crosses the country to the venue (native LeaveHome). The crossing is
- * instant unless state.walkerHooks.crossCountryAdvance is supplied.
+ * Leaves the home for a road tile near it: the cross-country walk to that tile starts (native LeaveHome).
  * @param {Object} state city state
  * @param {Object} walker walker record
  * @param {{x: number, y: number}} road the road tile near the home
@@ -225,11 +237,28 @@ function leaveHome(state, walker, road) {
   walker.actionState = EntertainerAction.crossing;
   walker.destinationX = road.x;
   walker.destinationY = road.y;
+  setCrossCountry(walker, walker.crossCountryX ?? walker.x * CROSS_COUNTRY_TILE,
+    walker.crossCountryY ?? walker.y * CROSS_COUNTRY_TILE, road.x * CROSS_COUNTRY_TILE, road.y * CROSS_COUNTRY_TILE, false);
   walker.roamLength = 0;
 }
 
 /**
- * Crossing step: the cross-country walk, instant when no hook moves the walker (native CrossCountryAdvance).
+ * Counts the show days of the venue an entertainer reached (native EntertainerUpdateShowDays): 32 days for the act of
+ * a juggler, a musician or a dancer.
+ * @param {Object} state city state with buildings
+ * @param {Object} walker walker record (entertainmentBuildingId is its venue)
+ * @returns {void}
+ */
+function updateShowDays(state, walker) {
+  const venue = state.buildings[walker.entertainmentBuildingId];
+  if (!venue) return;
+  if (walker.type === EntertainerType.juggler) venue.jugglerShowDays = SHOW_DAYS;
+  else if (walker.type === EntertainerType.musician) venue.musicianShowDays = SHOW_DAYS;
+  else if (walker.type === EntertainerType.dancer) venue.dancerShowDays = SHOW_DAYS;
+}
+
+/**
+ * Crossing step: one step of the cross-country walk; at its end the walker heads to its venue (native crossing state).
  * @param {Object} state city state
  * @param {Object} walker walker record
  * @returns {void}
@@ -237,9 +266,7 @@ function leaveHome(state, walker, road) {
 function crossCountry(state, walker) {
   walker.useCrossCountry = 1;
   walker.isGhost = 1;
-  const hook = state.walkerHooks?.crossCountryAdvance;
-  const arrived = hook ? hook(state, walker, 1) === 1 : true;
-  if (arrived) goToVenue(state, walker);
+  if (advanceCrossCountry(state, walker) === 1) goToVenue(state, walker);
 }
 
 /**
@@ -252,13 +279,12 @@ function walkToVenue(state, walker) {
   walker.isGhost = 0;
   walker.roamLength += 1;
   if (walker.roamLength >= VENUE_ROAM_LIMIT) setDead(walker);
-  routeStep(state, walker);
+  moveWalker(state, walker, 1, true);
   if (walker.direction === WalkerDirection.arrived) {
-    const hook = state.walkerHooks?.updateShowDays;
-    if (hook) hook(state, walker);
+    updateShowDays(state, walker);
     setDead(walker);
   } else if (walker.direction === WalkerDirection.reroute) {
-    walker.destinationGridOffset = 0;
+    removeHeldRoute(walker);
   } else if (walker.direction === WalkerDirection.lost) {
     setDead(walker);
   }
@@ -282,20 +308,24 @@ function setEntertainerImage(state, walker) {
 
 /**
  * Updates one entertainer walker for one tick (native WalkerEntertainerActionLive).
- * @param {Object} state city state with buildings, grids, orientation and optional walkerHooks
+ * @param {Object} state city state with buildings, grids and orientation
  * @param {Object} walker walker record of an entertainer type
  * @returns {void}
  */
 export function updateEntertainer(state, walker) {
+  walker.cartImageId = CART_GROUP;
+  walker.terrainUsage = TERRAIN_USAGE_ROADS;
   walker.useCrossCountry = 0;
   walker.maxRoamLength = ROAM_LENGTH;
   advanceAnimation(walker, WALK_FRAMES);
   const home = buildingOf(state, walker.buildingId);
   switch (walker.actionState) {
     case WalkerMotion.fighting:
+      meleeTick(state, walker);
       advanceAnimation(walker, FIGHT_FRAMES);
       break;
     case WalkerMotion.dying:
+      corpseWaitTick(state, walker);
       break;
     case EntertainerAction.atHome:
       walker.isGhost = 1;
@@ -303,9 +333,8 @@ export function updateEntertainer(state, walker) {
       walker.attackTimer = 0;
       walker.waitTicks -= 1;
       if (walker.waitTicks > 0) break;
-      if (!home) setDead(walker);
-      else {
-        const road = findRoadWithin(state, home.x, home.y, home.size, ROAD_RADIUS);
+      {
+        const road = home ? findRoadWithin(state, home.roadAccessX, home.roadAccessY, home.size, ROAD_RADIUS) : null;
         if (!road) setDead(walker);
         else leaveHome(state, walker, road);
       }
@@ -321,18 +350,18 @@ export function updateEntertainer(state, walker) {
       walker.isGhost = 0;
       walker.roamLength += 1;
       if (walker.roamLength >= walker.maxRoamLength) {
-        if (!home || !roadNearBuilding(state, home, ROAD_RADIUS)) setDead(walker);
+        const road = home ? findRoadWithin(state, home.x, home.y, home.size, ROAD_RADIUS) : null;
+        if (!road) setDead(walker);
         else {
           walker.actionState = EntertainerAction.returning;
-          const road = findRoadWithin(state, home.x, home.y, home.size, ROAD_RADIUS);
           walker.destinationX = road.x;
           walker.destinationY = road.y;
         }
       }
-      if (state.grids?.terrain) roamTick(walker, state.grids);
+      if (state.grids?.terrain) roamTick(walker, state.grids, false);
       break;
     case EntertainerAction.returning:
-      routeStep(state, walker);
+      moveWalker(state, walker, 1, true);
       if (walker.direction === WalkerDirection.reroute || walker.direction === WalkerDirection.lost
         || walker.direction === WalkerDirection.arrived) setDead(walker);
       break;
@@ -341,8 +370,7 @@ export function updateEntertainer(state, walker) {
       walker.waitTicks += 1;
       if (walker.waitTicks > FERRY_WAIT_TICKS) {
         walker.waitTicks = 0;
-        const queued = state.walkerHooks?.queuedForFerry ? state.walkerHooks.queuedForFerry(state, walker) : false;
-        if (!queued) walker.actionState = EntertainerAction.atHome;
+        if (!isQueuedForFerry(state, walker)) walker.actionState = EntertainerAction.atHome;
       }
       break;
     case EntertainerAction.standing:
