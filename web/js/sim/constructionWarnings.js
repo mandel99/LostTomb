@@ -137,7 +137,7 @@ const ROAD_WARNING_PROBLEM_LIMIT = 3;
 /** Player military count slot of the warships (PlayerCountWarships, game/scenario/PlayerRecord.h). */
 const MILITARY_COUNT_WARSHIPS = 3;
 /** Scenario event type of an invasion (EventInvasion). */
-const INVASION_EVENT_TYPE = 1;
+const INVASION_EVENT_TYPE = 2;
 /** Terrain flags of the commit checks (game/map/TerrainFlags.h): wall and groundwater. */
 const TERRAIN_WALL = 16384;
 const TERRAIN_GROUNDWATER = 268435456;
@@ -310,7 +310,7 @@ const MILITARY_WARNING_TOOLS = new Set([
  * @param {Object | null} previous previous event, or null to start
  * @returns {Object | null} the event, or null
  */
-function invasionNext(state, previous) {
+export function invasionNext(state, previous) {
   const events = state.scenarioEvents ?? [];
   state.invasionSearchFlag = 1;
   for (let index = previous ? previous.id + 1 : 0; index < events.length; index++) {
@@ -326,6 +326,17 @@ function invasionNext(state, previous) {
 }
 
 /**
+ * Whether an invasion event is running (MessageInvasionRunning): walks the invasion events until a running one.
+ * @param {Object} state city state with scenarioEvents and the calendar
+ * @returns {boolean} true when an invasion runs
+ */
+export function invasionRunning(state) {
+  let event = invasionNext(state, null);
+  while (event && !eventIsRunning(state, event)) event = invasionNext(state, event);
+  return Boolean(event);
+}
+
+/**
  * Warns that no troops defend against a running invasion when a civic building is placed (ConstructionWarningMilitary):
  * a running invasion event, no legion and no warship.
  * @param {Object} state city state
@@ -337,9 +348,7 @@ function warnMilitary(state, tool) {
   const temple = (tool >= T.TempleComplexOsiris && tool <= T.TempleComplexBast) || (tool >= T.TempleOsiris && tool <= T.TempleBast)
     || (tool >= T.ShrineOsiris && tool <= T.ShrineGod9);
   if (!temple && !MILITARY_WARNING_TOOLS.has(tool)) return;
-  let event = invasionNext(state, null);
-  while (event && !eventIsRunning(state, event)) event = invasionNext(state, event);
-  if (!event) return;
+  if (!invasionRunning(state)) return;
   // Native legion total cell (FormationCalculateLegionTotals); counted here from the same formations.
   if (legionCount(state) !== 0) return;
   if ((state.city?.militaryCounts?.[MILITARY_COUNT_WARSHIPS] ?? 0) !== 0) return;

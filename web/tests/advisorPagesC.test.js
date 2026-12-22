@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { iconCount, religionMessageEntry, godBuildingCount } from "../js/ui/advisors/pages/religionPage.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { effectiveTaxRate, uncollectedTaxes, debenText } from "../js/ui/advisors/pages/financePage.js";
-import { happinessMessage, rowTop } from "../js/ui/advisors/pages/summaryPage.js";
+import { summaryLines, summaryAdvice, canOpenSummaryAdvice, rowTop } from "../js/ui/advisors/pages/summaryPage.js";
 import { pyramidBase, pyramidMessage } from "../js/ui/advisors/pages/monumentsPage.js";
 
 test("religion icons count one per ten points", () => {
@@ -47,18 +47,30 @@ test("uncollected taxes sum both bands and money text carries Db", () => {
   assert.equal(debenText(250), "250 Db");
 });
 
-test("happiness message bands and detail", () => {
-  assert.deepEqual(happinessMessage(0, 0), { message: 20, font: "Red", cause: -1 });
-  assert.equal(happinessMessage(0, 2).cause, 34);
-  assert.deepEqual(happinessMessage(100), { message: 31, font: "Green", cause: -1 });
-  assert.deepEqual(happinessMessage(35, 0), { message: 24, font: "White", cause: -1 });
-  assert.equal(happinessMessage(40, 3).cause, 34);
-  assert.equal(happinessMessage(75, 3).font, "Green");
+test("summary happiness line keeps the cause on the same pen line", () => {
+  const first = (city) => summaryLines({ city })[0];
+  assert.deepEqual(first({ happiness: 0, sentimentLowMoodCause: 0 }), { row: 1, font: "Red", runs: [{ text: { group: 61, entry: 20 } }] });
+  assert.deepEqual(first({ happiness: 0, sentimentLowMoodCause: 2 }).runs[1], { text: { group: 61, entry: 34 } });
+  assert.equal(first({ happiness: 100 }).runs[0].text.entry, 31);
+  assert.equal(first({ happiness: 35 }).font, "White");
+  assert.equal(first({ happiness: 40, sentimentLowMoodCause: 3 }).runs[1].text.entry, 34);
+  assert.equal(first({ happiness: 75, sentimentLowMoodCause: 3 }).font, "Green");
 });
 
-test("summary rows are 20 pixels apart", () => {
-  assert.equal(rowTop(1), 67);
-  assert.equal(rowTop(12), 287);
+test("summary rows use the native row records", () => {
+  assert.equal(rowTop(1), 66);
+  assert.equal(rowTop(12), 286);
+  assert.equal(rowTop(13), 306);
+});
+
+test("summary advice entries and advisors", () => {
+  assert.deepEqual(summaryAdvice({ city: { happiness: 30, sentimentLowMoodCause: 3 } }, 0), { entry: 40, advisor: 12 });
+  assert.deepEqual(summaryAdvice({ city: { happiness: 80, sentimentLowMoodCause: 3 } }, 0), { entry: 42, advisor: 0 });
+  assert.deepEqual(summaryAdvice({ city: { unemploymentRate: 3, laborUnfilled: 2 } }, 2), { entry: 93, advisor: 1 });
+  assert.deepEqual(summaryAdvice({ city: { godMoods: [50, 50, 50, 50, 50] } }, 6), { entry: 146, advisor: 11 });
+  assert.equal(summaryAdvice({ city: { foodMonths: 2, foodStoredTotal: 10, foodMonthlyNeed: 0 } }, 3), null);
+  assert.equal(canOpenSummaryAdvice({ happiness: 100 }, 0), false);
+  assert.equal(canOpenSummaryAdvice({ migrationState: 0, kingdomSoldiersPresent: 2, enemiesInCity: 2 }, 1), false);
 });
 
 test("pyramid bases and provision messages", () => {

@@ -84,7 +84,7 @@ test("a well needs groundwater and a temple warns of a running invasion without 
 
   const temple = warningState({
     year: 0, month: 1, scenario: { startYear: 0 },
-    scenarioEvents: [{ type: 1, flags: 0, yearRuntimeValue: 0, month: 0, monthsInitial: 5 }],
+    scenarioEvents: [{ type: 2, flags: 0, yearRuntimeValue: 0, month: 0, monthsInitial: 5 }],
   });
   beginConstructionCommit(temple);
   constructionWarnings(temple, BuildingType.TempleOsiris, 50, 50, 2);

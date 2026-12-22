@@ -86,12 +86,12 @@ export function gameText(context, group, entry) {
 /**
  * One line of consecutive drawn runs placed where the native text width carries the pen (the g->textWidth the
  * advisor draws read): a text run draws at the pen, a number run draws the value after a blank prefix glyph and
- * before a space, a percent run draws the value after a blank prefix glyph with the percent sign, and an amount run (InfoTextDrawAmount) restarts the pen with a blank-prefixed number followed by
+ * before its suffix (a space unless the run names another), a percent run draws the value after a blank prefix glyph with the percent sign, and an amount run (InfoTextDrawAmount) restarts the pen with a blank-prefixed number followed by
  * the singular or plural word. Every drawn string adds its glyph widths and one end space to the pen.
  * @param {object} context game context with the fonts
  * @param {number} x left of the line
  * @param {number} y native text y of the line
- * @param {Array<{text?: string, number?: number, percent?: number, year?: {value: number, era: string}, amount?: {value: number, word: (plural: boolean) => string}}>} runs runs in drawing order
+ * @param {Array<{text?: string, number?: number, suffix?: string, percent?: number, year?: {value: number, era: string}, amount?: {value: number, word: (plural: boolean) => string}}>} runs runs in drawing order
  * @param {string} [font] font name of the line
  * @returns {Promise<HTMLElement[]>} the text nodes
  */
@@ -107,8 +107,9 @@ export async function penLine(context, x, y, runs, font = "White") {
       pen += await fonts.penAdvance(run.text, tag);
     } else if (run.number !== undefined) {
       const digits = String(run.number);
-      nodes.push(text(x + pen + space, y, digits, font));
-      pen += await fonts.penAdvance(`@${digits} `, tag);
+      const suffix = run.suffix ?? " ";
+      nodes.push(text(x + pen + space, y, `${digits}${suffix.trimEnd()}`, font));
+      pen += await fonts.penAdvance(`@${digits}${suffix}`, tag);
     } else if (run.percent !== undefined) {
       // BitmapTextDrawNumberNative with the blank prefix glyph and the percent suffix: "@45%".
       const digits = String(run.percent);

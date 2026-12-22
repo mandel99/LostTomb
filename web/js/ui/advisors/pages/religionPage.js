@@ -46,6 +46,8 @@ const ICON_TOP = 62;
 const MODE_COLUMNS = Object.freeze([210, 245, 310, 360]);
 /** The festival button row under the gods (native ROW(102, 348, 402, 368)). */
 const FESTIVAL_ROW = Object.freeze({ x: 102, y: 348, width: 300, height: 20 });
+/** God rows that open the god help (native ReligionGodAction rows: 40..568 by 67 + 40 * god .. 106 + 40 * god). */
+const GOD_ROW = Object.freeze({ x: 40, y: 67, width: 528, height: 39 });
 
 /**
  * Number of icons drawn for a value in tenths (one wrath bolt or happy ankh per ten points).
@@ -242,5 +244,9 @@ export async function religionPage(context, data) {
   /* The festival row opens the festival window (native ReligionFestivalAction, row 102..402 by 348..368). */
   nodes.push(place(el("button", { type: "button", class: "plain", onclick: () => data.festivalWindow?.() }),
     FESTIVAL_ROW.x, FESTIVAL_ROW.y, FESTIVAL_ROW.width, FESTIVAL_ROW.height));
+  for (let god = 0; god < GOD_COUNT; god += 1) {
+    nodes.push(place(el("button", { type: "button", class: "plain", "aria-label": gameText(context, GOD_NAMES, god), onclick: () => data.godHelp?.(god) }),
+      GOD_ROW.x, GOD_ROW.y + ROW_STEP * god, GOD_ROW.width, GOD_ROW.height));
+  }
   return nodes;
 }

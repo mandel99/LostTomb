@@ -28,6 +28,8 @@ import { donatePage, giftPage, salaryPage, updateGiftCosts, DONATION_AMOUNTS } f
 import { setSalaryRank } from "../../sim/ratings.js";
 import { legionReturnToFort } from "../../sim/legionRoute.js";
 import { openFestivalWindow } from "../festivalWindow.js";
+import { godHelpNodes, summaryAdviceNodes } from "./helpPanels.js";
+import { canOpenSummaryAdvice, summaryAdvice } from "./pages/summaryPage.js";
 import { estimateTaxes } from "../../sim/finance.js";
 import { initializeAdvisorFinance } from "../../sim/advisorFinance.js";
 import { openLaborPriority, setLaborPriority, changeWageRate } from "../../sim/laborActions.js";
@@ -41,7 +43,16 @@ export const Advisor = Object.freeze({
 /** Help message by advisor id (native advisorHelpTopics, one entry per advisor id). */
 const ADVISOR_HELP_TOPICS = Object.freeze([0, 20, 21, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 373]);
 /** Image focus ids the hover tooltips read (WindowsAdvisors.c: the tabs from 10, the help button 25). */
-const TipImage = Object.freeze({ FirstTab: 10, Help: 25 });
+const TipImage = Object.freeze({ FirstTab: 10, Help: 25, FirstAdvice: 40 });
+/**
+ * Advisor buttons of the summary advice (the 13 native advice image buttons): at 32, 272 over the page, 27 pixels square
+ * from image group 375 at the advisor's offset; the advisor-less one is the 18 by 27 help button of group 403.
+ */
+const ADVICE_BUTTON = Object.freeze({ tag: 375, x: 32, y: 272, width: 27, height: 27 });
+const ADVICE_HELP_BUTTON = Object.freeze({ tag: 403, offset: 0, width: 18, height: 27 });
+const ADVICE_IMAGE_OFFSETS = Object.freeze([0, 0, 3, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30]);
+/** Message type of the help index (BuildingInfoActionsShowMessageHelp). */
+const HELP_INDEX_MESSAGE = 10;
 /** Help button of the frame: image tag and offset of the question mark, placement (matched to the reference screenshots; the native record says 11) and size in pixels. */
 const HELP_BUTTON = Object.freeze({ tag: 403, offset: 0, x: 9, width: 27, height: 27 });
 /** Pixels between the bottom of the outer panel and the top of the help button (native panelHeight - 2 blocks, less the button record's y of seven). */
@@ -165,6 +176,14 @@ export async function openAdvisors(context, data, advisor) {
   let close = null;
   /** Opens the festival window of the religion page; a held festival redraws the advisor. */
   data.festivalWindow ??= () => openFestivalWindow(context, data.state ?? {}, () => void show());
+  /** Opens the help of a god over the religion page (native ReligionGodAction, AdvisorOpenGodHelp). */
+  data.godHelp ??= (god) => { data.godHelpShown = god; void show(); };
+  /** Opens the advice of a summary row unless the row has none to give (native SummaryRowAction, AdvisorOpenSummaryAdvice). */
+  data.summaryAdvice ??= (row) => {
+    if (!canOpenSummaryAdvice(data.state?.city ?? {}, row)) return;
+    data.summaryAdviceShown = row;
+    void show();
+  };
   data.requestActions ??= {
     /** Dispatches the goods or money of one kingdom request, then redraws the page. */
     dispatch: (id) => { dispatchRequest(data.state ?? {}, id); void show(); },
@@ -280,6 +299,9 @@ export async function openAdvisors(context, data, advisor) {
     const page = burial ?? dialog ?? ADVISOR_PAGES[current];
     const pageNodes = page ? (await Promise.all([await page(context, data)].flat(Infinity))).flat(Infinity) : [];
     const help = dialog || burial ? null : await helpButton(context, data, current, pagePanelHeight(pageNodes));
+    /* The god help is drawn over the religion page and its help button (window WindowGodHelp). */
+    const godHelp = current === Advisor.Religion && data.godHelpShown !== null ? godHelpNodes(context, data.godHelpShown) : [];
+    const advice = current === Advisor.Summary && data.summaryAdviceShown !== null ? await adviceNodes(data.summaryAdviceShown) : [];
     nodes = [
       place(el("img", { alt: "", class: "advisor-sprite", src: background ?? "", "data-tip-advisor": current }),
         -(SCREEN_WIDTH - AREA_WIDTH) / 2, -(SCREEN_HEIGHT - AREA_HEIGHT) / 2),
@@ -287,13 +309,46 @@ export async function openAdvisors(context, data, advisor) {
       ...tabs,
       ...pageNodes,
       ...(help ? [help] : []),
+      ...godHelp,
+      ...advice,
     ];
     redraw?.();
   };
 
+  /**
+   * Nodes of the advice window of a summary row (CitySummaryAdviceLive): the panel, and the advisor button at 32, 272 when
+   * the menu flags enable that advisor. The advisor is kept on the player record (adviceAdvisor); the button shows that
+   * advisor (ActionShowAdvisor), the advisor-less one opens the help index (ActionBuildingHelp, message 10).
+   * @param {number} row summary row 0..11
+   * @returns {Promise<HTMLElement[]>} the nodes
+   */
+  async function adviceNodes(row) {
+    const city = data.state?.city ?? {};
+    const result = summaryAdvice(data.state ?? {}, row);
+    if (!result) return summaryAdviceNodes(context, -1);
+    city.adviceAdvisor = result.advisor;
+    const nodes = summaryAdviceNodes(context, result.entry);
+    const adv = result.advisor;
+    if (result.entry < 0 || !menuFlags || !menuFlags[adv]) return nodes;
+    const record = adv === Advisor.None ? ADVICE_HELP_BUTTON : { ...ADVICE_BUTTON, offset: ADVICE_IMAGE_OFFSETS[adv] };
+    const button = await imageButton(context, record, "", () => {
+      data.summaryAdviceShown = null;
+      if (adv === Advisor.None) {
+        void show();
+        openMessageType(context, data.state ?? {}, HELP_INDEX_MESSAGE);
+        return;
+      }
+      current = adv;
+      void show();
+    });
+    button.dataset.tipImage = String(TipImage.FirstAdvice + adv);
+    nodes.push(place(button, ADVICE_BUTTON.x, ADVICE_BUTTON.y, record.width, record.height));
+    return nodes;
+  }
+
   /** Switches to another advisor, or closes the window for the city button. */
   function pick(next) {
-    if (data.requestDialog || data.burialDialog) return;
+    if (data.requestDialog || data.burialDialog || data.godHelpShown !== null || data.summaryAdviceShown !== null) return;
     if (next === Advisor.None) return close?.();
     if (next === current) return;
     current = next;
@@ -303,7 +358,8 @@ export async function openAdvisors(context, data, advisor) {
 
   /* A right-click inside the donate or gift window returns to the request page instead of closing the advisors. */
   const onContextMenu = (event) => {
-    if ((!data.requestDialog && !data.burialDialog) || !event.target.closest?.(".advisors-window")) return;
+    if ((!data.requestDialog && !data.burialDialog && data.godHelpShown === null && data.summaryAdviceShown === null)
+      || !event.target.closest?.(".advisors-window")) return;
     event.preventDefault();
     event.stopPropagation();
     if (data.burialDialog) {
@@ -311,11 +367,16 @@ export async function openAdvisors(context, data, advisor) {
       data.burialDialog = false;
     }
     data.requestDialog = null;
+    /* A right click in the god help returns to the religion page (native input: right click -> window 7). */
+    data.godHelpShown = null;
+    data.summaryAdviceShown = null;
     void show();
   };
   document.addEventListener("contextmenu", onContextMenu, true);
   data.requestDialog = null;
   data.burialDialog = false;
+  data.godHelpShown = null;
+  data.summaryAdviceShown = null;
   await show();
   return nativeWindow((again, done) => {
     redraw = again;

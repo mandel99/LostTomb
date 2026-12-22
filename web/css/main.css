@@ -579,3 +579,6 @@ dialog.native-modal.mission-end {
 .fallback .drop-zone { margin: 0.6em 0; padding: 1.2em; border: 2px dashed currentColor; text-align: center; }
 .fallback .drop-zone.over { background: rgba(255, 255, 255, 0.15); }
 .fallback progress { width: 100%; }
+/* Grey area of the advisor help panels (UnitPanelGreyRect, js/ui/advisors/helpPanels.js) and the layer that keeps the page from clicks. */
+.advisor-grey { position: absolute; backdrop-filter: url(#advisor-grey-filter); pointer-events: none; }
+.advisor-modal-block { position: absolute; background: transparent; }
