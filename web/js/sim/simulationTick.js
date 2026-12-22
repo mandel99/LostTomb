@@ -683,10 +683,11 @@ const FISH_WALKER_TYPE = 95;
  */
 export function advanceMapSweep(state) {
   if ((state.sweepCountdown ?? 0) <= 0) return;
+  // The chain is built (on first use) while the sweep still runs, so the shoals are not on it yet.
+  const chain = ensureTileChain(state);
   state.sweepCountdown -= 1;
   if (state.sweepCountdown === 0) {
     state.sweepRefresh?.(state, null);
-    const chain = ensureTileChain(state);
     for (const walker of chain ? state.walkers : []) {
       if (walker && walker.id > 0 && walker.state !== WalkerState.Unused && walker.type === FISH_WALKER_TYPE) attachToTile(chain, walker);
     }

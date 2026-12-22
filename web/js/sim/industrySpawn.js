@@ -9,7 +9,7 @@
  */
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
-import { createWalkerRecord, hasValidSlot, registerBuildingSpawn, registerGenerationPrelude, roadAccessChecked } from "./walkerSpawn.js";
+import { hasValidSlot, spawnCart, registerBuildingSpawn, registerGenerationPrelude, roadAccessChecked } from "./walkerSpawn.js";
 import { industryHasProducedResource, startNewProduction } from "./industry.js";
 import { farmHarvestLoads } from "./farms.js";
 import { isFarmType } from "./farmTypes.js";
@@ -28,38 +28,10 @@ export const INDUSTRY_TYPES = Object.freeze([
 const PROBLEM_NO_HOUSES = 2;
 /** Houses covered up to which a producer keeps its labor seeker (native HasRoadAccess limit 50). */
 const SEEKER_COVERED_LIMIT = 50;
-/** Walker type of the cart pusher (native DeliveryMan) and its waiting action (native CartPusherActionWaiting). */
+/** Walker type of the cart pusher (native DeliveryMan). */
 const CART_PUSHER_TYPE = 4;
-const CART_PUSHER_WAITING = 8;
-/** Facing of a new cart pusher (the native spawn passes 4). */
-const CART_DIRECTION = 4;
 /** Load of a producer that is not a farm, and of the straw cart (native 100). */
 const PRODUCER_LOAD = 100;
-/** Ticks a new cart waits before it leaves (native 30). */
-const CART_WAIT_TICKS = 30;
-
-/**
- * Creates a waiting cart pusher of a producer at its road access (native Spawn of DeliveryMan with its fields).
- * @param {Object} state city state with walkers
- * @param {Object} building producer building record
- * @param {number} id producer building id
- * @param {{x: number, y: number}} road road access tile
- * @param {number} resource resource the cart carries
- * @param {number} amount amount the cart carries
- * @returns {number} the walker id, 0 when the walker table is full
- */
-function spawnCart(state, building, id, road, resource, amount) {
-  const walkerId = createWalkerRecord(state, { type: CART_PUSHER_TYPE, x: road.x, y: road.y, direction: CART_DIRECTION,
-    owner: building.player ?? 0, maxRoamLength: 0 });
-  if (walkerId === 0) return 0;
-  const cart = state.walkers[walkerId];
-  cart.actionState = CART_PUSHER_WAITING;
-  cart.carriedAmount = amount & 65535;
-  cart.resourceId = resource;
-  cart.buildingId = id;
-  cart.waitTicks = CART_WAIT_TICKS;
-  return walkerId;
-}
 
 /**
  * Generation step of one producer (native Industry). The farm-seen flag of the pass is state.generationFarmSeen, which
@@ -80,10 +52,10 @@ export function spawnIndustry(state, building, id = building.id) {
     state.generationFarmSeen = true;
   } else if (!industryHasProducedResource(state.buildings, id)) return;
   startNewProduction(state, id);
-  building.walkerId = spawnCart(state, building, id, road, building.resourceId, payload);
+  building.walkerId = spawnCart(state, building, road, building.resourceId, payload, id);
   if (state.generationFarmSeen && building.buildingType === BuildingType.GrainFarm &&
       (state.city?.resourcePermissions?.[ResourceId.Straw] ?? 0) === 0) {
-    building.shipwrightBoatId = spawnCart(state, building, id, road, ResourceId.Straw, PRODUCER_LOAD);
+    building.shipwrightBoatId = spawnCart(state, building, road, ResourceId.Straw, PRODUCER_LOAD, id);
   }
 }
 

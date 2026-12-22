@@ -123,9 +123,14 @@ export function refreshTileOrdinal(chain, walker) {
   if (walker.tileChainOrdinal > MAX_ORDINAL) walker.tileChainOrdinal = MAX_ORDINAL;
 }
 
+/** Walker type of the fish shoals (WalkerTypeIds.h FishWalker). */
+const FISH_SHOAL_TYPE = 95;
+
 /**
  * Returns the tile chain of a city, building it from the live walkers on first use: every walker that is in use is
- * attached to its tile in id order. The chain lives on the grids (grids.tileChain) so the tile step can reach it.
+ * attached to its tile in id order. While the river of blood sweeps the map (sweepCountdown above 0) the fish shoals
+ * stay off their tiles, as the original left them when the sweep began (CityHealthSweep); the sweep end attaches them.
+ * The chain lives on the grids (grids.tileChain) so the tile step can reach it.
  * @param {{walkers?: Array<Object>, grids?: {terrain?: ArrayLike<number>, walkerIds?: Int16Array, tileChain?: TileChain}}} state city state
  * @returns {TileChain|null} the chain, or null when the city has no grids or walkers yet
  */
@@ -147,7 +152,9 @@ export function ensureTileChain(state) {
   grids.tileChain = chain;
   for (let id = 1; id < state.walkers.length; id += 1) {
     const walker = state.walkers[id];
-    if (walker && walker.state !== WalkerState.Unused) attachToTile(chain, walker);
+    if (!walker || walker.state === WalkerState.Unused) continue;
+    if (walker.type === FISH_SHOAL_TYPE && (state.sweepCountdown ?? 0) > 0) continue;
+    attachToTile(chain, walker);
   }
   return chain;
 }

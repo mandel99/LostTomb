@@ -546,6 +546,8 @@ const HUNTER_RESTING = 14;
 const CART_PUSHER_WAITING = 8;
 /** Ticks a cart pusher waits at a gatherer before it moves (WalkerGenerationLive.c Gatherers). */
 const CART_WAIT_TICKS = 30;
+/** Direction a new cart pusher faces (the native SpawnCart passes 4). */
+const CART_DIRECTION = 4;
 /** Wood and reed stock needed for a cart load (Gatherers: 100 wood, more than 50 reeds). */
 const WOOD_CART_STOCK = 100;
 const REED_CART_STOCK = 50;
@@ -590,6 +592,30 @@ export function spawnAtRoad(state, building, type, action, patrol = false) {
   state.walkers[walkerId].actionState = action;
   state.walkers[walkerId].buildingId = building.id;
   if (patrol) patrolSetTarget(state, state.walkers[walkerId]);
+  return walkerId;
+}
+
+/**
+ * Creates a cart pusher waiting at its producer with one load (native SpawnCart): it starts on the road access tile
+ * facing direction 4. The callers keep the road search, the slot, the accumulators and the temple bonus.
+ * @param {Object} state city state with walkers
+ * @param {Object} building producer building record
+ * @param {{x: number, y: number}} road road access tile of the producer
+ * @param {number} resource resource the cart carries
+ * @param {number} amount amount the cart carries
+ * @param {number} [id] producer building id (the record's id by default)
+ * @returns {number} the walker id, 0 when the walker table is full
+ */
+export function spawnCart(state, building, road, resource, amount, id = building.id) {
+  const walkerId = createWalkerRecord(state, { type: CART_PUSHER_TYPE, x: road.x, y: road.y, direction: CART_DIRECTION,
+    owner: building.player ?? 0, maxRoamLength: 0 });
+  if (walkerId === 0) return 0;
+  const cart = state.walkers[walkerId];
+  cart.actionState = CART_PUSHER_WAITING;
+  cart.resourceId = resource;
+  cart.buildingId = id;
+  cart.waitTicks = CART_WAIT_TICKS;
+  cart.carriedAmount = amount & 65535;
   return walkerId;
 }
 
@@ -815,7 +841,8 @@ function recountGatherers(state, building, type) {
  */
 export function spawnGatherers(state, building, wood) {
   if ((building.housesCovered ?? 0) <= 0) building.problemFlag = 2;
-  if (!hasRoadAccessNear(state, building, 50)) return;
+  const road = roadAccessChecked(state, building, 50);
+  if (!road) return;
   if ((state.city?.resourcePermissions?.[building.resourceId] ?? 0) !== 0) return;
   const share = laborShare(state, building);
   if (share < 1) return;
@@ -824,16 +851,9 @@ export function spawnGatherers(state, building, wood) {
   const stock = building.storedAmount ?? 0;
   const cartStock = wood ? stock >= WOOD_CART_STOCK : stock > REED_CART_STOCK;
   if (!hasValidSlot(state, building, CART_PUSHER_TYPE) && cartStock) {
-    const cartId = spawnAtRoad(state, building, CART_PUSHER_TYPE, CART_PUSHER_WAITING);
-    building.walkerId = cartId;
+    building.walkerId = spawnCart(state, building, road, wood ? ResourceId.Wood : ResourceId.Reeds, WOOD_CART_STOCK);
     building.storedAmount = int16(stock - WOOD_CART_STOCK);
     if (wood) building.resourceId = ResourceId.Wood;
-    if (cartId) {
-      const cart = state.walkers[cartId];
-      cart.resourceId = wood ? ResourceId.Wood : ResourceId.Reeds;
-      cart.waitTicks = CART_WAIT_TICKS;
-      cart.carriedAmount = WOOD_CART_STOCK;
-    }
   }
   const cost = wood ? 25 : 50;
   const space = GATHERER_STORE_LIMIT - (building.storedAmount ?? 0);
@@ -864,20 +884,17 @@ export function spawnGatherers(state, building, wood) {
  */
 export function spawnHunters(state, building) {
   if ((building.housesCovered ?? 0) <= 0) building.problemFlag = 2;
-  if (!hasRoadAccessNear(state, building, 100)) return;
+  const road = roadAccessChecked(state, building, 100);
+  if (!road) return;
   const share = laborShare(state, building);
   if (share < 1) return;
   let want = share >= 100 ? 3 : share >= 75 ? 2 : share >= 25 ? 1 : 0;
   if (!hasValidSlot(state, building, CART_PUSHER_TYPE) && (building.storedAmount ?? 0) > 0) {
-    const cartId = spawnAtRoad(state, building, CART_PUSHER_TYPE, CART_PUSHER_WAITING);
+    const cartId = spawnCart(state, building, road, ResourceId.GameMeat, WOOD_CART_STOCK);
     if (state.city) state.city.importsAccumulator = ((state.city.importsAccumulator ?? 0) + WOOD_CART_STOCK) >>> 0;
     building.walkerId = cartId;
-    if (cartId) {
-      const cart = state.walkers[cartId];
-      cart.resourceId = ResourceId.GameMeat;
-      cart.waitTicks = CART_WAIT_TICKS;
-      cart.carriedAmount = WOOD_CART_STOCK;
-      if (templeBonus(state, OSIRIS_GOD, 2)) cart.carriedAmount = (cart.carriedAmount * 2) & 65535;
+    if (cartId && templeBonus(state, OSIRIS_GOD, 2)) {
+      state.walkers[cartId].carriedAmount = (state.walkers[cartId].carriedAmount * 2) & 65535;
     }
     building.storedAmount = int16((building.storedAmount ?? 0) - WOOD_CART_STOCK);
     building.resourceId = ResourceId.GameMeat;
@@ -955,15 +972,9 @@ function spawnWharf(state, building) {
 /** Walker types of the fishing wharf: its boat (native FishingBoat) and its fish cart (native DeliveryMan). */
 const FISHING_BOAT_WALKER = 25;
 const FISH_CART_WALKER = 4;
-/** Facing of a new fish cart (the native spawn passes 4). */
-const FISH_CART_DIRECTION = 4;
-/** Action state of a new fish cart (native CartPusherActionWaiting). */
-const FISH_CART_WAITING = 8;
 /** Fish of one catch, doubled by the Osiris temple complex upgrade 2 (native TempleBonus(0, 2)). */
 const FISH_CATCH = 100;
 const FISH_CATCH_BLESSED = 200;
-/** Ticks the fish cart waits before it leaves (native 30). */
-const FISH_CART_WAIT = 30;
 /** Temple complex upgrade of Osiris that doubles the catch (native TempleBonus(0, 2)). */
 const OSIRIS_CATCH_UPGRADE = 2;
 
@@ -984,19 +995,13 @@ function spawnFishCart(state, building) {
   const road = roadAccessChecked(state, building, 50);
   if (!road || hasValidSlot(state, building, FISH_CART_WALKER) || !building.walkerSpawnDelay) return;
   building.walkerSpawnDelay = 0;
-  building.pyramidWorkerId = 0;
+  building.wharfCatches = 0;
   if (state.city) state.city.exportsAccumulator = ((state.city.exportsAccumulator ?? 0) + FISH_CATCH) >>> 0;
   building.resourceId = ResourceId.Fish;
-  const id = createWalkerRecord(state, { type: FISH_CART_WALKER, x: road.x, y: road.y, direction: FISH_CART_DIRECTION,
-    owner: building.player ?? 0, maxRoamLength: 0 });
+  const id = spawnCart(state, building, road, ResourceId.Fish, FISH_CATCH);
   if (id === 0) return;
-  const cart = state.walkers[id];
-  cart.actionState = FISH_CART_WAITING;
-  cart.carriedAmount = templeBonus(state, OSIRIS_GOD, OSIRIS_CATCH_UPGRADE) ? FISH_CATCH_BLESSED : FISH_CATCH;
-  cart.resourceId = ResourceId.Fish;
+  if (templeBonus(state, OSIRIS_GOD, OSIRIS_CATCH_UPGRADE)) state.walkers[id].carriedAmount = FISH_CATCH_BLESSED;
   building.walkerId = id;
-  cart.buildingId = building.id;
-  cart.waitTicks = FISH_CART_WAIT;
 }
 
 /** Image group of the native crops stages (the native genGroups[325], GenNativeCrops). */
