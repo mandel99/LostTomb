@@ -508,12 +508,13 @@ export function stepEarthquake(state, event) {
     event.earthquakeDuration = 0;
     event.earthquakeTicks = 0;
     hooks.breakTile?.(state, event.earthquakeLocations[0], event.earthquakeLocations[1]);
+    state.eventPopup = 1;
     const phrases = new Array(PHRASE_LIST_LENGTH).fill(0);
     phrases[PHRASE_NONE] = 216;
     phrases[PHRASE_FIRST] = 215;
     phrases[PHRASE_TEXT] = hooks.announcementText?.(state, event) ?? 0;
     hooks.buildPayload?.(state, event, phrases);
-    const tile = event.earthquakeLocations[0] + event.earthquakeLocations[1] * MAP_GRID_STRIDE;
+    const tile = (state.mapOrigin ?? 0) + event.earthquakeLocations[0] + event.earthquakeLocations[1] * MAP_GRID_STRIDE;
     post(state, EventMessage.earthquake, { phrases, argument1: tile });
     return 1;
   }
@@ -527,7 +528,8 @@ export function stepEarthquake(state, event) {
     event.state = EARTHQUAKE_STATE_DONE;
     event.isActive = 0;
   }
-  const r = state.rng.advance().random1_15Bit % 16;
+  // Native reads the current 7-bit value of the game generator without advancing it.
+  const r = state.rng.values.random1_7Bit & 15;
   event.earthquakeStep = r;
   const [front, dx, dy] = EARTHQUAKE_FRONTS[r];
   let x = event.earthquakeLocations[front * 2] + dx;

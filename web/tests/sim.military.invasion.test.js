@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  splitInvasionGroup, entryDirection, launchInvasion, processInvasionEvent, runInvasionEvents, InvaderType,
+  splitInvasionGroup, entryDirection, launchInvasion, launchBySea, processInvasionEvent, runInvasionEvents, InvaderType,
 } from "../js/sim/military/invasionLaunch.js";
 import { createMessageQueue } from "../js/sim/cityMessages.js";
 import { ENEMY_SOLDIER_UPDATES, updateEnemyInfantry, soldierPrepare } from "../js/sim/military/enemySoldiers.js";
@@ -193,4 +193,23 @@ test("a fort creates a recruit in its legion and takes the infantry weapon", () 
   assert.equal(recruit.formationIndex, 1);
   assert.equal(fort.storedAmount, 100);
   assert.equal(formations[1].strength, 42);
+});
+
+test("a sea transport keeps its troops aboard after the transport set-up clears the legion flag", () => {
+  const points = Array.from({ length: 16 }, () => null);
+  points[8] = { x: 5, y: 0 };
+  const cleared = [];
+  const state = launchState({
+    invasionPoints: points,
+    invasionHooks: {
+      initTransport: (st, id) => { st.walkers[id].hasLegionAboard = 0; cleared.push(id); },
+      freeWaterTile: (st, x, y) => ({ x: x + 1, y }),
+    },
+  });
+  launchBySea(state, 1, 20, 9, 0, 140, null);
+  const transports = state.walkers.filter((w) => w && w.state === WalkerState.Alive && w.type === InvaderType.enemyTransport);
+  assert.equal(transports.length, 2);
+  assert.deepEqual(cleared, transports.map((w) => w.id));
+  assert.ok(transports.every((w) => w.hasLegionAboard === 1 && w.x === 6));
+  assert.deepEqual(transports.map((w) => w.invasionSoldiers), [16, 4]);
 });

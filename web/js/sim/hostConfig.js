@@ -41,6 +41,14 @@ import { calculateFigures } from "./military/formationFigures.js";
 import { spawnDust } from "./collapseDust.js";
 import { undoVenueRemove } from "./venues.js";
 import { followLink } from "./fire.js";
+import { announcementText } from "./eventReasonPhrases.js";
+import { buildPayload, callOffInvasion } from "./military/invasionLaunch.js";
+import { scheduleFollowup } from "./eventFollowup.js";
+import { empireCityImage } from "./empireCityImage.js";
+import { waterFindFreeTile } from "./shipWaterLine.js";
+import { boatInitTransport } from "./shipwrightBoats.js";
+import { collapseCell } from "./cellHeat.js";
+import { earthquakeBreakTile, earthquakeTileFree } from "./earthquake.js";
 import { ringTerrainSearch } from "./animalSearch.js";
 import { publish } from "./cityMessages.js";
 import { mapGridGeometry } from "./mapGeometry.js";
@@ -879,7 +887,27 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   /* Scenario building permissions by AllowedBuilding slot (the native allowedBuildings table of the scenario). */
   state.allowedBuildings = info?.allowedBuildingSlots ?? [];
   state.trade = createEventTrade(sections.resourcePrices, state);
-  state.eventHooks = createEventHooks();
+  state.eventHooks = {
+    ...createEventHooks(),
+    // The announcement text and message payload of an event (EventsAnnouncement32 and InvasionPayload of the host).
+    announcementText: (st, event) => announcementText(event),
+    buildPayload: (st, event, phrases) => buildPayload(st, event, phrases),
+    // QuakeBreakTile and QuakeTileFree of the host.
+    breakTile: (st, x, y) => earthquakeBreakTile(st, x, y),
+    tileFree: (st, x, y) => (earthquakeTileFree(st, x, y) ? 1 : 0),
+    // InvasionFollowup and InvasionCalledOff of the debt bailout.
+    scheduleFollowup: (st, event, templateId, reason) => scheduleFollowup(st, event, templateId, reason),
+    calledOff: (st, event) => callOffInvasion(event),
+    // EventsCityImage: the new image of a city whose status changed.
+    cityImage: (st, city) => empireCityImage(st.lifecycleContext ?? null, city, st.city?.initialRank ?? 0),
+  };
+  // InvasionFreeWater, InvasionTransport and InvasionCollapse of the invasion launch and the enemy landing.
+  state.invasionHooks = {
+    ...state.invasionHooks,
+    freeWaterTile: (st, x, y) => waterFindFreeTile(st, x, y),
+    initTransport: (st, id) => boatInitTransport(st, id),
+    collapseCell: (st, x, y, cell) => collapseCell(st, x, y, cell),
+  };
   /* Reason phrase table of the outcomes (auto reason phrases.txt, eventReasonPhrases.js). */
   state.reasonTable = reasonTable ?? null;
   /* Empire objects and routes of the save: the trade and route hooks read state.empire. */

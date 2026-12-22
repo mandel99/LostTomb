@@ -149,7 +149,8 @@ test("a due earthquake starts, breaks its first tile and posts the earthquake me
 test("a running earthquake moves a front inside the map and ends after its duration", () => {
   const event = makeEvent({ type: EventType.earthquake, state: 1, isActive: 1, amountRuntimeValue: 0,
     earthquakeLocations: [0, 0, 9, 9, 0, 0, 0, 0], earthquakeDelay: 1 });
-  const state = makeState({ rng: fixedRng(1), mapWidth: 10, mapHeight: 10, scenarioEvents: [event] });
+  const rng = { values: { random1_7Bit: 17 }, advance: () => { throw new Error("the step reads without advancing"); } };
+  const state = makeState({ rng, mapWidth: 10, mapHeight: 10, scenarioEvents: [event] });
   runEarthquakeSteps(state);
   assert.equal(event.earthquakeStep, 1);
   assert.equal(event.state, 1);

@@ -2,10 +2,11 @@
  * Empire culture table (native empireCultureTable in scenario/MissionSceneProgram.c): for each empire city name
  * (nameId, 66 entries) two values. Column 1 is the luxury goods name the city's culture asks for: the resource
  * id is the text entry of resource names (group 23), the luxury slot of a city is the name less 38 (LuxuryGoods.c,
- * BuildingInfoContentLive.c InfoHouseTradeGoods). Column 0 is reserved in the native table.
+ * BuildingInfoContentLive.c InfoHouseTradeGoods). Column 0 is the image offset of a foreign city in its city group
+ * (EmpireObjectCityImage).
  */
 
-/** Culture rows as [reserved, luxuryName] pairs, indexed by the city name id. */
+/** Culture rows as [imageOffset, luxuryName] pairs, indexed by the city name id. */
 export const EMPIRE_CULTURE_TABLE = Object.freeze([
   [11, 38], [11, 38], [14, 40], [9, 38], [11, 38], [11, 38],
   [9, 38], [15, 42], [11, 38], [14, 44], [11, 38], [14, 46],

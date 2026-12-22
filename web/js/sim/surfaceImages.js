@@ -37,7 +37,8 @@ import { BuildingType } from "./buildMenu.js";
 import { effectiveTileStage } from "./pyramidTileStage.js";
 import { refreshComplexTempleSegment, setConstructionTileImage } from "./pyramidImages.js";
 import {
-  forEachAroundCentre, forEachClippedRectTile, forEachDiamondTile, forEachRectTile, neighbourhoodMask, surfaceBoundsOf,
+  forEachAroundCentre, forEachClippedRectTile, forEachDiamondTile, forEachRectTile, inSurfaceDiamond, neighbourhoodMask,
+  surfaceBoundsOf,
 } from "./surfaceBounds.js";
 
 /** Native sprite group of empty ground whose footprint bit 32 is clear (native image group 507). */
@@ -1159,25 +1160,69 @@ export function setVegetationImage(grids, context, index) {
  * @returns {void}
  */
 export function refreshFaultImages(grids, context = null, orientation = 0) {
+  const redraw = faultRedrawer(grids, context, orientation);
+  forEachRectTile(grids, (centreIndex, x, y) => {
+    if (!isFaultTile(grids, centreIndex)) return;
+    forEachAround(grids, x, y, redraw);
+  });
+}
+
+/**
+ * Whether a tile is a fault tile: rock with the fixed-image bit.
+ * @param {{terrain: Uint32Array, footprints: Uint8Array}} grids the city grids
+ * @param {number} index grid index
+ * @returns {boolean} true for a fault tile
+ */
+function isFaultTile(grids, index) {
+  return (grids.terrain[index] & TERRAIN_ROCK) !== 0 && (grids.footprints[index] & FAULT_PROPERTY_BIT) !== 0;
+}
+
+/**
+ * Builds the fault image rewrite of one tile of a block (the inner loop of the native MapSetFaultImage): a fault tile
+ * takes the fault image its fault neighbours match, loses its low property bits and is marked for drawing.
+ * @param {object} grids the city grids
+ * @param {object | null} context game context with imageTags and runtimeImages
+ * @param {number} orientation the surface orientation
+ * @returns {(index: number) => void} the rewrite of a grid tile
+ */
+function faultRedrawer(grids, context, orientation) {
   const records = grids.faultRecords ?? (grids.faultRecords = createMatchRecords(FAULT_RECORDS));
   const selection = createSelection();
   const adjacent = new Uint8Array(NEIGHBOUR_DELTAS.length);
-  const isFault = (index) => (grids.terrain[index] & TERRAIN_ROCK) !== 0 && (grids.footprints[index] & FAULT_PROPERTY_BIT) !== 0;
-  forEachRectTile(grids, (centreIndex, x, y) => {
-    if (!isFault(centreIndex)) return;
-    forEachAround(grids, x, y, (index) => {
-      if (!isFault(index)) return;
-      for (let i = 0; i < NEIGHBOUR_DELTAS.length; i++) {
-        const at = index + NEIGHBOUR_DELTAS[i];
-        adjacent[i] = (grids.terrain[at] & TERRAIN_ROCK) !== 0 && (grids.footprints[at] & FAULT_PROPERTY_BIT) !== 0 ? 1 : 0;
-      }
-      const matched = matchRecords(adjacent, orientation, records, -1, false, selection);
-      grids.images[index] = matched !== 0 ? groupImage(context, FAULT_GROUP, selection.frame + selection.orientationOffset)
-        : groupImage(context, FAULT_GROUP, 0);
-      grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
-      grids.edges[index] |= DRAW_TILE_FLAG;
-    });
-  });
+  return (index) => {
+    if (!isFaultTile(grids, index)) return;
+    for (let i = 0; i < NEIGHBOUR_DELTAS.length; i++) adjacent[i] = isFaultTile(grids, index + NEIGHBOUR_DELTAS[i]) ? 1 : 0;
+    const matched = matchRecords(adjacent, orientation, records, -1, false, selection);
+    grids.images[index] = matched !== 0 ? groupImage(context, FAULT_GROUP, selection.frame + selection.orientationOffset)
+      : groupImage(context, FAULT_GROUP, 0);
+    grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
+    grids.edges[index] |= DRAW_TILE_FLAG;
+  };
+}
+
+/**
+ * Opens or closes a fault on one tile and redraws the faults of its 3x3 block (native MapSetFaultImage): mode 1 makes
+ * the tile rock with the fixed-image bit, any other mode clears every rock bit and the fixed-image bit. A tile outside
+ * the map diamond is left alone.
+ * @param {object} grids the city grids
+ * @param {object | null} context game context with imageTags and runtimeImages
+ * @param {number} orientation the surface orientation
+ * @param {number} x grid column
+ * @param {number} y grid row
+ * @param {number} mode 1 to open the fault, 0 to close it
+ * @returns {void}
+ */
+export function setFaultImage(grids, context, orientation, x, y, mode) {
+  if (!inSurfaceDiamond(grids, x, y)) return;
+  const index = y * MAP_SIDE + x;
+  if (mode === 1) {
+    grids.terrain[index] = (grids.terrain[index] | TERRAIN_ROCK) >>> 0;
+    grids.footprints[index] |= FAULT_PROPERTY_BIT;
+  } else {
+    grids.terrain[index] = (grids.terrain[index] & ~TERRAIN_ANY_ROCK) >>> 0;
+    grids.footprints[index] &= FAULT_PROPERTY_BIT - 1;
+  }
+  forEachAround(grids, x, y, faultRedrawer(grids, context, orientation));
 }
 
 /**

@@ -212,9 +212,10 @@ export function launchBySea(state, kind, size, point, target, eventId, event) {
     if (w && id !== 0) {
       Object.assign(w, {
         isFriendly: 0, actionState: InvaderAction.warshipWaiting, waitTicks: i * 25 + 10, isGhost: 1, isBoat: 1,
-        cartImageId: 0, waitTicksNextTarget: state.month ?? 0,
+        cartImageId: 0,
       });
       hooks.initCombat?.(state, id);
+      w.waitTicksNextTarget = (state.month ?? 0) & 255;
     }
   }
   const sea = pickSeaPoint(state);
@@ -231,11 +232,14 @@ export function launchBySea(state, kind, size, point, target, eventId, event) {
     if (w && id !== 0) {
       Object.assign(w, {
         shipLandingX: sea ? sea.x : 0, shipLandingY: sea ? sea.y : 0, isFriendly: 0,
-        actionState: InvaderAction.transportWaiting, waitTicks: boat * 40 + 10, isGhost: 1, isBoat: 1,
-        cartImageId: 0, hasLegionAboard: 1, invasionSoldiers: load, invasionSequence: state.invasionCounter,
+        actionState: InvaderAction.transportWaiting, waitTicks: boat * 40 + 10, isGhost: 1, isBoat: 1, cartImageId: 0,
+      });
+      // The transport set-up clears the legion flag, so the flag and the troops aboard are set after it (native order).
+      hooks.initTransport?.(state, id);
+      Object.assign(w, {
+        hasLegionAboard: 1, invasionSoldiers: load, invasionSequence: state.invasionCounter,
         invasionNation: kind, invasionFormationParam: target, invasionEventId: eventId,
       });
-      hooks.initTransport?.(state, id);
     }
   }
   return tile;
@@ -463,7 +467,7 @@ function isDueIgnoringFlags(state, event) {
  * @param {number[]} payload fifteen 16-bit slots
  * @returns {void}
  */
-function buildPayload(state, event, payload) {
+export function buildPayload(state, event, payload) {
   const events = state.scenarioEvents ?? [];
   const slot = cityForTradeRoute(state, event.routeRuntimeValue);
   payload[Payload.citySlot] = slot;
@@ -484,6 +488,16 @@ function buildPayload(state, event, payload) {
   payload[Payload.initialMonths] = int16Slot(event.monthsInitial);
   payload[Payload.remainingMonths] = int16Slot(monthsRemaining(state, event));
   payload[Payload.phraseVariants] = int16Slot(event.phraseVariant | (linkedVariant << 8));
+}
+
+/**
+ * Calls off an invasion (native EventInvasionCalledOff): it stops and counts as fired.
+ * @param {Object} event invasion event record
+ * @returns {void}
+ */
+export function callOffInvasion(event) {
+  event.isActive = 0;
+  event.flags |= FIRED_FLAG;
 }
 
 /**
@@ -553,8 +567,7 @@ export function processInvasionEvent(state, event) {
   if (parentByFavour(state, event) && (state.city?.kingdomRating ?? 0) >= CALLED_OFF_RATING) {
     state.eventPopup = 1;
     postInvasionMessage(state, MESSAGE_ATTACK_CALLED_OFF, 0, 0, null);
-    event.isActive = 0;
-    event.flags |= FIRED_FLAG;
+    callOffInvasion(event);
     return 0;
   }
   const months = monthsRemaining(state, event);
