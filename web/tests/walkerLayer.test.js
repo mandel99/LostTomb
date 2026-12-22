@@ -16,6 +16,7 @@ import {
   progressOffset,
   walkerSprite,
   drawWalkers,
+  drawHighTileWalkers,
 } from "../js/render/walkerLayer.js";
 import { Orientation } from "../js/render/cityGeometry.js";
 import { WalkerState } from "../js/sim/cityState.js";
@@ -166,4 +167,29 @@ test("sprites load once and drawWalkers draws them after they arrive", async () 
   assert.equal(drawn[0][0], bitmap);
   // Facing 0, progress 0: offset (2 + 2, 10 - 1), then minus the sprite offsets (3, 4).
   assert.deepEqual(drawn[0].slice(1), [100 + 4 - 3, 50 + 9 - 4]);
+});
+
+test("the high layer draws the walkers of a tile whose height timer runs, ghosts included", async () => {
+  const drawn = [];
+  const bitmap = { close() {} };
+  const renderer = {
+    disposed: false,
+    viewTurn: Orientation.top,
+    runtimeImages: [{ name: "lib", count: 10, first: 1, last: 10, skip: 0 }],
+    sprites: { library: async () => ({ images: [{ animation: { offsetX: 0, offsetY: 0 } }] }), bitmap: async () => bitmap },
+    onImageReady: () => {},
+    tileCentre: () => ({ sx: 0, sy: 0 }),
+  };
+  const tile = 44 + 2 * 228;
+  const sentry = walker({ isGhost: 1, heightAdjustedTicks: 3, gridOffset: tile, x: 44, y: 2 });
+  const plain = walker({ gridOffset: tile, x: 44, y: 2 });
+  const state = { walkers: [null, sentry, plain], grids: { terrain: new Uint32Array(228 * 228) } };
+  const ctx = { drawImage: (...args) => drawn.push(args) };
+  drawHighTileWalkers(ctx, renderer, state, tile);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  drawHighTileWalkers(ctx, renderer, state, tile);
+  assert.equal(drawn.length, 1, "only the raised walker is drawn again");
+  drawn.length = 0;
+  drawWalkers(ctx, renderer, { walkers: [sentry] });
+  assert.equal(drawn.length, 0, "a raised ghost is left to the high layer");
 });

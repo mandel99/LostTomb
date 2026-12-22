@@ -8,7 +8,8 @@
  *
  * Carts, spear shadows, ship sails, the standard bearer's pole, health bar and legion icon and the map flag with its number
  * are drawn with their figure (native CityDrawWalker switch). Pyramid walkers are placed by pyramidDraw.js (native
- * PyramidWalkerPixelOffset). Not ported yet: the depth order with the high walkers of the native city pass. The layer is drawn after the buildings.
+ * PyramidWalkerPixelOffset). The row passes draw the walkers of each tile (drawTileWalkers); the walkers whose height
+ * timer runs are drawn again over the finished city (drawHighTileWalkers, native CityDrawHighWalkers).
  *
  * Walker fields read here, by their native names: type, state, direction, previousDirection, imageId, x, y,
  * progressOnTile, isOnRoad, currentHeight, useCrossCountry, crossCountryX, crossCountryY, missileDamage.
@@ -449,6 +450,28 @@ export function drawTileWalkers(ctx, renderer, state, tile, baseCache, drawn) {
 }
 
 /**
+ * Draws the walkers of one tile whose height timer runs, over the finished city (native CityDrawHighWalkers: the
+ * tile chain is walked and every walker with heightAdjustedTicks set is drawn, the ghost of a wall sentry included).
+ * @param {CanvasRenderingContext2D} ctx canvas context of the city renderer
+ * @param {Object} renderer the city renderer
+ * @param {{walkers: Array<Object>}} state city state
+ * @param {number} tile grid index of the tile
+ * @returns {void}
+ */
+export function drawHighTileWalkers(ctx, renderer, state, tile) {
+  const chain = ensureTileChain(state);
+  let id = chain?.gridHeads[tile] ?? 0;
+  for (let guard = 0; id > 0 && guard < CHAIN_GUARD; guard++) {
+    const walker = state.walkers[id];
+    if (!walker) return;
+    if (walker.state === WalkerState.Alive && (walker.heightAdjustedTicks ?? 0) !== 0 && walker.gridOffset === tile) {
+      drawFigure(ctx, renderer, state, walker, new Map());
+    }
+    id = walker.nextWalkerIdOnSameTile ?? 0;
+  }
+}
+
+/**
  * Draws every alive walker after the buildings. Figures whose image is not decoded yet are skipped; the
  * renderer's onImageReady redraws them once the sprite arrives. Walkers that the row passes already drew
  * (drawTileWalkers, listed in `drawn`) are skipped.
@@ -464,8 +487,8 @@ export function drawWalkers(ctx, renderer, state, drawn = new Set()) {
     if (walker.state !== WalkerState.Alive || drawn.has(walker)) continue;
     // A walker with a monument walk mode is drawn by the pyramid part it works on (render/pyramidDraw.js), never here.
     if ((walker.monumentWalkMode ?? 0) !== 0) continue;
-    /* Native CityObjectLayers draws a ghost with a height timer (a wall sentry) on the high layer. */
-    if (walker.isGhost && !(walker.heightAdjustedTicks > 0)) continue;
+    /* A ghost is drawn only by the high layer, when its height timer runs (drawHighTileWalkers). */
+    if (walker.isGhost) continue;
     drawFigure(ctx, renderer, state, walker, baseCache);
   }
 }

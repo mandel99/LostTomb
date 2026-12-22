@@ -362,6 +362,8 @@ export class CityRenderer {
     this.walkerPass = null;
     /** Optional hook `(ctx, renderer, gridIndex) => void` that draws the walkers of one tile inside the row passes. */
     this.tileWalkers = null;
+    /** Optional hook `(ctx, renderer, gridIndex) => void` that draws the raised walkers of a tile again over the city. */
+    this.highWalkers = null;
     /**
      * Optional hook `(renderer, gridOffset) => imageId | parts | null` (overlays.js overlayTileImage, bound to the active
      * overlay and city state by the owner). A returned image replaces the ground tile and hides the building top;
@@ -700,6 +702,7 @@ export class CityRenderer {
     this.foodList = null;
     this.#drawPass(width, height, PassKind.ground, advance);
     this.#drawPass(width, height, PassKind.top, false);
+    this.#drawHighWalkers(width, height);
     if (this.walkerPass) this.walkerPass(this.ctx, this);
   }
 
@@ -967,6 +970,7 @@ export class CityRenderer {
     this.onImageReady = null;
     this.walkerPass = null;
     this.tileWalkers = null;
+    this.highWalkers = null;
     this.disposed = true;
   }
 
@@ -1051,6 +1055,29 @@ export class CityRenderer {
         this.#drawRowWalkers(sum, range, baseA, baseB, cam, true);
         this.#drawRowAnimations(sum, range, baseA, baseB, cam);
         this.#drawRowWalkers(sum, range, baseA, baseB, cam, false);
+      }
+    }
+  }
+
+  /**
+   * Draws the raised walkers again over the finished city, row by row (native CityDrawHighWalkers after the top pass:
+   * every walker of a tile chain whose height timer runs, a wall sentry stepping up or down, is drawn on top).
+   * @param {number} width backing-store width
+   * @param {number} height backing-store height
+   * @returns {void}
+   */
+  #drawHighWalkers(width, height) {
+    if (!this.highWalkers) return;
+    const cam = rotateTile(this.camera.x, this.camera.y, this.viewTurn);
+    const baseA = Math.round(cam.a);
+    const baseB = Math.round(cam.b);
+    const range = visibleDiagonalRange(width, height);
+    for (let sum = range.minSum; sum <= range.maxSum; sum++) {
+      for (let diff = range.minDiff; diff <= range.maxDiff; diff++) {
+        if (((sum + diff) & 1) !== 0) continue;
+        const tile = unrotateTile(baseA + (sum + diff) / 2, baseB + (sum - diff) / 2, this.viewTurn);
+        if (!insideMap(tile.x, tile.y)) continue;
+        this.highWalkers(this.ctx, this, gridIndex(tile.x, tile.y));
       }
     }
   }
