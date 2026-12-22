@@ -32,7 +32,10 @@ import { drawPyramidPart } from "../../render/pyramidDraw.js";
 import { drawTileWalkers, drawWalkers, preloadWalkerSprites } from "../../render/walkerLayer.js";
 import { buildingImage } from "../../sim/buildingImages.js";
 import { gatehousePreview, isGatehouseStripType } from "../../sim/gatehousePlacement.js";
-import { isTempleComplexType, templeComplexPreview, templeComplexRotation } from "../../sim/templeComplexPlacement.js";
+import {
+  isTempleComplexType, loadTempleComplexLibrary, templeComplexPreview, templeComplexRotation,
+} from "../../sim/templeComplexPlacement.js";
+import { drawTempleComplexGhost } from "../../render/templeComplexGhost.js";
 import { groundImage } from "../../sim/groundImages.js";
 import { WARNING_ORIENTATION, postCityWarning } from "../../sim/cityWarnings.js";
 import { refreshRotatedImages, refreshSurfaceImages, refreshSweepImages } from "../../sim/rotationImages.js";
@@ -472,10 +475,12 @@ export const cityScreen = {
           if (!state.city?.templeComplexPlaced) {
             state.buildRotation = templeComplexRotation(state.cityOrientation ?? 0, state.buildRotation ?? 0, false);
           }
-          // Not ported: the part and decoration pictures native draws over a free site (DrawParts and DrawCenter);
-          // the tile masks are shown instead.
+          // A free site shows the pictures (templeComplexGhost.js) after the god's library is loaded; else the masks.
           const temple = templeComplexPreview(state, grids, tile.x, tile.y);
-          construction.ghost = { tiles: [], valid: temple.fits, cells: temple.cells, anchor: tile };
+          if (temple.fits) loadTempleComplexLibrary(context, construction.type);
+          construction.ghost = {
+            tiles: [], valid: temple.fits, cells: temple.fits ? undefined : temple.cells, anchor: tile, temple: temple.fits,
+          };
           this.redraw();
           return;
         }
@@ -837,6 +842,9 @@ export const cityScreen = {
       drawnWalkers.clear();
       walkerBases.clear();
       if (construction.ghost?.sphinx) drawSphinxGhost(ctx, renderer, renderer, construction.ghost.anchor, state.city);
+      else if (construction.ghost?.temple) {
+        drawTempleComplexGhost(renderer, construction.ghost.anchor, renderer.viewTurn * 2, state.buildRotation ?? 0);
+      }
       else drawGhost(ctx, renderer, construction.ghost);
       drawGhostCost(ctx, renderer, construction.ghost);
     };

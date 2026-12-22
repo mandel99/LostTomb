@@ -44,6 +44,16 @@ export function templeDecorationUsed(cell) {
   return DECORATION[cell][0] !== 0;
 }
 
+/**
+ * One cell of the 13 by 7 decoration table (native decoration, read as the part table of the complex preview).
+ * @param {number} cell row * 13 + column
+ * @returns {{group: number, offsets: number[]}} the group (0 for no tile) and the image offset by variant
+ */
+export function templeDecorationCell(cell) {
+  const [group, ...offsets] = DECORATION[cell];
+  return { group, offsets };
+}
+
 const DECORATION_ROWS = 7;
 const DECORATION_COLUMNS = 13;
 /** Decoration block origin by facing quarter (native origins). */
