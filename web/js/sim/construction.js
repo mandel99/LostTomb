@@ -211,6 +211,8 @@ export const BUILDING_ON_FLOODPLAIN = new Set([
 ]);
 
 /** Terrain bits that block a road tile: trees, rocks, water, buildings, walls and canals. */
+/** Footprint byte bits a road tile keeps (native propertyFlags &= 239). */
+const ROAD_CLEARED_FOOTPRINT_BITS = 239;
 export const ROAD_BLOCKING_TERRAIN = 1 | 2 | 4 | 8 | 256 | 16384 | 4194304 | 8388608;
 
 /** Warning ids of the commit opening (WarningIds.h): out of credit and too close to enemy troops. */
@@ -819,8 +821,9 @@ export function placeRoadLine(grids, state, x0, y0, x1, y1, models, context = nu
 
 /**
  * Lays a road on the given tiles in order (the route of a drag, or the L route of placeRoadLine). Tiles that
- * cannot take a road are skipped; the cost is charged per laid tile and the road images around the laid tiles
- * are refreshed.
+ * cannot take a road are skipped. Like the native MapSetRoadTile, a tile counts only when it had no road yet, and its
+ * footprint byte loses bit 16; the cost is the native count times the road cost, the road images around the tiles
+ * are refreshed, and the undo is armed even when nothing was laid (native GameUndoFinishBuild after the commit).
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
  * @param {Object} state city state from createCityState (city, onEvent)
  * @param {Array<{x: number, y: number}>} route tiles to lay, in order
@@ -831,6 +834,7 @@ export function placeRoadLine(grids, state, x0, y0, x1, y1, models, context = nu
 export function placeRoadTiles(grids, state, route, models, context = null) {
   const unit = models?.[BuildingType.Road]?.cost ?? 0;
   let laid = 0;
+  let touched = 0;
   let skipped = 0;
   let left = MAP_SIDE;
   let top = MAP_SIDE;
@@ -842,20 +846,53 @@ export function placeRoadTiles(grids, state, route, models, context = null) {
       continue;
     }
     const index = gridIndex(x, y);
+    if ((grids.terrain[index] & TERRAIN_ROAD) === 0) laid++;
     grids.terrain[index] = (grids.terrain[index] | TERRAIN_ROAD) >>> 0;
-    laid++;
+    if (grids.footprints) grids.footprints[index] &= ROAD_CLEARED_FOOTPRINT_BITS;
+    touched++;
     left = Math.min(left, x);
     top = Math.min(top, y);
     right = Math.max(right, x);
     bottom = Math.max(bottom, y);
   }
-  if (laid > 0) refreshRoadRegion(grids, context, left - 1, top - 1, right + 1, bottom + 1, state);
+  if (touched > 0) refreshRoadRegion(grids, context, left - 1, top - 1, right + 1, bottom + 1, state);
   const cost = laid * unit;
   state.city.treasury -= cost;
   state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
   // Native GameUndoFinishBuild after the commit: the road can be undone for 500 ticks.
-  if (laid > 0) finishConstruction(state, cost);
+  finishConstruction(state, cost);
   return { laid, skipped, cost };
+}
+
+/**
+ * Commits a road drag (native ConstructionCommit for the road tool): out of credit and an enemy near the pressed or the
+ * pointer cell stop it with their warnings, a scenario entry point inside the rectangle protects it, else the route
+ * tiles are laid (placeRoadTiles).
+ * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
+ * @param {Object} state city state with city, walkers, scenarioEntries and gridStart
+ * @param {{x: number, y: number}} pressed pressed cell in grid tiles
+ * @param {{x: number, y: number}} pointer cell under the pointer in grid tiles
+ * @param {Array<{x: number, y: number}>} route route tiles to lay
+ * @param {{[type: number]: {cost?: number}}} models building models by BuildingType
+ * @param {object | null} [context] game context for the road images
+ * @returns {{laid: number, skipped: number, cost: number} | null} the placement, or null when the commit was refused
+ */
+export function commitRoad(grids, state, pressed, pointer, route, models, context = null) {
+  if (state.city.treasury <= CREDIT_LIMIT) {
+    postCityWarning(state, WARNING_OUT_OF_CREDIT);
+    return null;
+  }
+  const first = mapTileOfGrid(pressed.x, pressed.y, state.gridStart);
+  const last = mapTileOfGrid(pointer.x, pointer.y, state.gridStart);
+  if (enemyNearBuildingSite(state, first.x, first.y, last.x, last.y)) {
+    postCityWarning(state, WARNING_TOO_CLOSE_ENEMY);
+    return null;
+  }
+  if (areaHasEntryPoint(state.scenarioEntries, first.x, first.y, last.x, last.y)) {
+    postCityWarning(state, WARNING_BREEDING_GROUNDS_PROTECTED);
+    return null;
+  }
+  return placeRoadTiles(grids, state, route, models, context);
 }
 
 /** Monument building types, which clear land skips unless the native sensitive-site confirmation is given. */

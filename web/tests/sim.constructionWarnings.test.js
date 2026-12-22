@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { constructionWarnings, beginConstructionCommit } from "../js/sim/constructionWarnings.js";
 import { buildHousingRectangle, commitHousing } from "../js/sim/housingConstruction.js";
 import { enemyNearBuildingSite } from "../js/sim/enemyNearSite.js";
+import { commitRoad } from "../js/sim/construction.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 
@@ -125,5 +126,27 @@ test("the housing commit charges each plot and refuses near enemies or without c
   const broke = warningState();
   broke.city.treasury = -5000;
   assert.equal(commitHousing(broke.grids, broke, null, 40, 40, 41, 41, models).placed, 0);
+  assert.deepEqual(posted(broke), [3]);
+});
+
+test("a road commit charges only new road tiles and refuses without credit or near enemies", () => {
+  const state = warningState();
+  state.grids.terrain[40 * SIDE + 41] = 64;
+  state.grids.footprints[40 * SIDE + 40] = 16;
+  const models = { [BuildingType.Road]: { cost: 2 } };
+  const route = [{ x: 40, y: 40 }, { x: 41, y: 40 }, { x: 42, y: 40 }];
+  const result = commitRoad(state.grids, state, { x: 40, y: 40 }, { x: 42, y: 40 }, route, models, null);
+  assert.equal(result.laid, 2);
+  assert.equal(result.cost, 4);
+  assert.equal(state.city.treasury, 996);
+  assert.equal(state.grids.footprints[40 * SIDE + 40], 0);
+
+  const enemy = warningState({ walkers: [null, { state: WalkerState.Alive, type: 43, x: 30, y: 30 }] });
+  assert.equal(commitRoad(enemy.grids, enemy, { x: 40, y: 40 }, { x: 42, y: 40 }, route, models, null), null);
+  assert.deepEqual(posted(enemy), [50]);
+
+  const broke = warningState();
+  broke.city.treasury = -5000;
+  assert.equal(commitRoad(broke.grids, broke, { x: 40, y: 40 }, { x: 42, y: 40 }, route, models, null), null);
   assert.deepEqual(posted(broke), [3]);
 });

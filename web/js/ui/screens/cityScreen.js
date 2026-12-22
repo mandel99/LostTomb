@@ -12,7 +12,7 @@ import { ensureTileChain } from "../../sim/tileChain.js";
 import { sidebarProblem } from "../../sim/cityProblem.js";
 import { createCityState } from "../../sim/cityState.js";
 import { advanceTick } from "../../sim/simulationTick.js";
-import { canPlace, clearLandArea, constructionTiles, placeBuilding, placeRoadTiles } from "../../sim/construction.js";
+import { canPlace, clearLandArea, commitRoad, constructionTiles, placeBuilding } from "../../sim/construction.js";
 import { commitHousing } from "../../sim/housingConstruction.js";
 import { rebuildMonumentSlots } from "../../sim/monumentSlots.js";
 import { beginConstructionCommit } from "../../sim/constructionWarnings.js";
@@ -463,7 +463,7 @@ export const cityScreen = {
             return;
           }
           const start = construction.roadStart;
-          if (construction.type === BuildingType.Road) placeRoadTiles(this.map, state, committedAnchors(dragPreview(this.map, state, BuildingType.Road, start.x, start.y, tile.x, tile.y, models)), models, context);
+          if (construction.type === BuildingType.Road) commitRoad(this.map, state, start, tile, committedAnchors(dragPreview(this.map, state, BuildingType.Road, start.x, start.y, tile.x, tile.y, models)), models, context);
           else clearLandArea(this.map, state, start.x, start.y, tile.x, tile.y, { models, roadContext: context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) });
           construction.roadStart = null;
         } else if (isWallType(construction.type)) {
@@ -516,12 +516,13 @@ export const cityScreen = {
         // Native ConstructionCommit clears the posted-warning flag first.
         beginConstructionCommit(state);
         if (type === BuildingType.HouseCrudeHut) {
-          // Native ConstructionFinish passes the end cell first and the pressed cell second.
-          commitHousing(this.map, state, context, to.x, to.y, from.x, from.y, models);
+          // Native ConstructionFinish passes the pressed cell (the drag's endX and endY, which ConstructionBegin sets and
+          // the drag keeps) first and the cell under the pointer (startX and startY) second.
+          commitHousing(this.map, state, context, from.x, from.y, to.x, to.y, models);
         } else if (type === BuildingType.ClearLand) {
           clearLandArea(this.map, state, from.x, from.y, to.x, to.y, { models, roadContext: context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) });
         } else if (type === BuildingType.Road) {
-          placeRoadTiles(this.map, state, committedAnchors(preview), models, context);
+          commitRoad(this.map, state, from, to, committedAnchors(preview), models, context);
         } else if (type === BuildingType.SmallBridge || type === BuildingType.LargeBridge) {
           placeWaterBridge(this.map, state, type, to.x, to.y, models);
         } else if (isWallType(type)) {
