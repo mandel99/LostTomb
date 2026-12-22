@@ -69,6 +69,36 @@ const TUTORIAL_MENU_ITEMS = Object.freeze({
   1: [7, 0], 4: [11], 5: [10], 6: [8], 7: [1], 8: [4], 10: [12, 13], 11: [9], 12: [6], 13: [14], 19: [5], 20: [2, 3],
 });
 
+/** Number of tutorial rules, one flag byte each (the native rule count and tutorialFlagsACount). */
+const TUTORIAL_RULE_COUNT = 26;
+
+/**
+ * Sets the tutorial and menu flags at the start of a campaign mission (native EnableTutorialRules, called by
+ * ScenarioStartMission for the missions up to the last tutorial mission): every rule whose mission threshold is below
+ * the mission is done, so its flag and the menu flags of its items are on; the others are off. Later missions turn
+ * every flag on.
+ * @param {Object} state city state (tutorialFlags and menuFlags are changed in place)
+ * @param {number} missionId the mission being started
+ * @returns {void}
+ */
+export function enableTutorialRules(state, missionId) {
+  const rules = state.tutorialFlags ??= [];
+  const menu = state.menuFlags ??= [];
+  if (missionId > TUTORIAL_LAST_MISSION) {
+    rules.fill(1, 0, TUTORIAL_RULE_COUNT);
+    for (let i = rules.length; i < TUTORIAL_RULE_COUNT; i++) rules[i] = 1;
+    for (let i = 0; i < TUTORIAL_MENU_FLAG_COUNT; i++) menu[i] = 1;
+    return;
+  }
+  for (let i = 0; i < TUTORIAL_RULE_COUNT; i++) rules[i] = 0;
+  for (let i = 0; i < TUTORIAL_MENU_FLAG_COUNT; i++) menu[i] = 0;
+  for (let rule = 0; rule < TUTORIAL_RULE_COUNT; rule++) {
+    const enabled = missionId > TUTORIAL_RULES[rule].missionThreshold ? 1 : 0;
+    rules[rule] = enabled;
+    for (const item of TUTORIAL_MENU_ITEMS[rule] ?? []) menu[item] = enabled;
+  }
+}
+
 /**
  * Updates the menu flags after a tutorial flag changed (TutorialMissionMenuFlags): every flag is on after the tutorial missions or in a
  * custom scenario; otherwise the items of each rule of the current mission follow that rule's flag.

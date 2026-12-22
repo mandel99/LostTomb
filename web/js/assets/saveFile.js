@@ -236,7 +236,7 @@ const FIRST_ERA_VERSION = 157;
 const OLD_FILE_ERA = 1;
 
 /** Byte offsets of scenario metadata fields (the C ScenarioMetadata struct; checked against its static asserts). */
-const META = Object.freeze({
+export const META = Object.freeze({
   startYear: 0,
   empireSlot: 4,
   godStatus: 10,

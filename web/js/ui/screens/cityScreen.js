@@ -62,7 +62,7 @@ import { sectionDword } from "../../assets/saveFile.js";
 import { groupRuntimeId } from "../../sim/buildingImages.js";
 import { handleOutcome } from "../outcomeFlow.js";
 import { RunKind, missionRunOf, replaySavePath } from "../../sim/missionEnd.js";
-import { applyMissionRecords, carriedSavings, startCampaignMission } from "../../sim/missionStart.js";
+import { applyMissionRecords, carriedSavings, normalizeOpenPlay, startCampaignMission } from "../../sim/missionStart.js";
 import { ticksDue } from "../../sim/speed.js";
 import { createAnimationSource } from "../../render/animationSource.js";
 import { parseScenarioFile, parseSaveGame, scenarioInfo } from "../../assets/saveFile.js";
@@ -300,6 +300,8 @@ export const cityScreen = {
     if (params.mapPath) {
       parsed = newGameFromMap(parsed, { difficulty: context.settings?.difficulty ?? 2, playerName: context.settings?.playerName ?? "" });
     }
+    // A mission or map start (not a loaded save) ends with the open-play normalization of ScenarioStartMission.
+    if (params.mapPath || params.campaignLink !== undefined) normalizeOpenPlay(parsed.sections);
     const info = scenarioInfo(parsed);
     context.game = { parsed, info, params };
     const state = createCityState(parsed);

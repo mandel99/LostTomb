@@ -237,3 +237,17 @@ test("kept monuments are completed at once: library, lighthouse and mausoleum", 
   assert.equal(buildings[40].mausoleumCompletionShown, 1);
   assert.equal(buildings[40].serialNumber, -1);
 });
+
+test("a campaign start sets the tutorial rules of the mission like EnableTutorialRules", async () => {
+  const { enableTutorialRules } = await import("../js/sim/tutorialFlags.js");
+  const state = { tutorialFlags: new Array(26).fill(1), menuFlags: new Array(15).fill(1) };
+  enableTutorialRules(state, 2);
+  // Rules with threshold 0 or 1 are done at mission 2; rule 7 (industry, threshold 2) is not.
+  assert.deepEqual(state.tutorialFlags.slice(0, 8), [1, 1, 1, 1, 1, 1, 0, 0]);
+  assert.equal(state.tutorialFlags[16], 1);
+  assert.equal(state.tutorialFlags[17], 0);
+  // Menu items of rule 1 (7 and 0), rule 4 (11) and rule 5 (10) are on; rule 7's item 1 is off.
+  assert.deepEqual([state.menuFlags[7], state.menuFlags[0], state.menuFlags[11], state.menuFlags[10], state.menuFlags[1]], [1, 1, 1, 1, 0]);
+  enableTutorialRules(state, 11);
+  assert.ok(state.tutorialFlags.every((flag) => flag === 1) && state.menuFlags.every((flag) => flag === 1));
+});

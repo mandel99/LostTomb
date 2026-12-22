@@ -7,9 +7,12 @@
  * difficulty, sets the kingdom favor of the difficulty, takes over the savings of the last mission and derives the rank
  * and salary.
  *
- * Not ported: the tutorial rule flags set at the start (EnableTutorialRules) and the walker action initialisation.
+ * The tutorial rule flags of the start are set by enableTutorialRules (tutorialFlags.js). Not ported: the walker action
+ * initialisation.
  */
 import { adjustByPercentage } from "./percentage.js";
+import { META } from "../assets/saveFile.js";
+import { enableTutorialRules } from "./tutorialFlags.js";
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { saveProfile } from "../core/profiles.js";
@@ -55,8 +58,20 @@ const WORD = 65535;
 const OPTION_ON = "1";
 
 /**
+ * The open-play byte at the end of a mission or scenario start (ScenarioStartMission: the byte after the monument era
+ * becomes 1 when it was 1, else 0). The scenario section bytes are changed in place, so the save keeps the new value.
+ * @param {{scenario?: {data: Uint8Array}}} sections parsed sections of the started game
+ * @returns {void}
+ */
+export function normalizeOpenPlay(sections) {
+  const data = sections.scenario?.data;
+  if (!data || data.length <= META.openPlay) return;
+  data[META.openPlay] = data[META.openPlay] === 1 ? 1 : 0;
+}
+
+/**
  * Applies the campaign start to the player of a freshly loaded mission (ScenarioStartMission, not custom).
- * @param {Object} state city state with city and scenarioMetadata
+ * @param {Object} state city state with city, scenarioMetadata, missionId, tutorialFlags and menuFlags
  * @param {{difficulty: number, personalSavingsLastMission: number}} settings the difficulty and the savings carried over
  * @returns {{startingFavor: number}} the favor the start set (the settings field of the same name)
  */
@@ -73,6 +88,8 @@ export function startCampaignMission(state, { difficulty, personalSavingsLastMis
   city.rankClamped = Math.min(rank, MAX_RANK);
   city.salary = SALARY_BY_RANK[city.rankClamped];
   city.difficulty = difficulty;
+  // A campaign mission is never a custom map here: the tutorial rules of the mission set the flags.
+  enableTutorialRules(state, state.missionId ?? 0);
   return { startingFavor };
 }
 
