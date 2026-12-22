@@ -210,6 +210,27 @@ function monumentRemoveTiles(state, id, record, ground, rubbleTypes) {
 }
 
 /**
+ * Removes the tiles of a building the undo takes back (the tile branches of native RemoveCreatedTiles in
+ * game/ui/CityUndoLive.c): a booth, bandstand or pavilion removes its venue square, a gatehouse clears its parts, the
+ * library, Abu Simbel, Caesareum and lighthouse clear their part tile by tile and a royal tomb part leaves its rock.
+ * @param {Object} state city state with grids, buildings and rubbleTypes
+ * @param {number} id building record id
+ * @returns {void}
+ */
+export function undoRemoveCreatedTiles(state, id) {
+  const record = state.buildings[id];
+  const type = record?.buildingType;
+  const ground = (g, x, y) => groundImage(g, x, y, null);
+  if (type === BuildingType.Booth || type === BuildingType.Bandstand || type === BuildingType.Pavilion) {
+    undoVenueRemove(state, id, type);
+  } else if (type === BuildingType.Gatehouse || type === BuildingType.GatehouseUp
+    || ROYAL_TOMBS.has(type) || type === BuildingType.AlexandriaLibrary || type === BuildingType.AbuSimbel
+    || type === BuildingType.Caesareum || type === BuildingType.Lighthouse) {
+    removeBuildingTiles(state, id, ground);
+  }
+}
+
+/**
  * Removes the map tiles of a record the lifecycle frees (native RemoveBuilding of BuildingUpdateLifecycle): a gatehouse
  * clears its four parts (CityUndoGatehouseRemove), the first part of a venue removes the venue square (CityUndoVenueRemove)
  * and its other parts clear nothing, the monuments clear their parts tile by tile, and the other buildings clear their

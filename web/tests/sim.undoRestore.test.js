@@ -1,7 +1,8 @@
 // Tests of the construction undo (js/sim/undoArming.js backup, js/sim/undoRestore.js restore, native CityUndoPerform).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { backupConstruction } from "../js/sim/undoArming.js";
+import { backupConstruction, captureUndoBuilding, finishConstruction } from "../js/sim/undoArming.js";
+import { BuildingState } from "../js/sim/cityState.js";
 import { canUndo, performUndo, sidebarUndo } from "../js/sim/undoRestore.js";
 import { placeRoadTiles } from "../js/sim/construction.js";
 import { placeWallStrip } from "../js/sim/wallPlacement.js";
@@ -83,10 +84,17 @@ test("a tile that holds a building keeps its image, a free tile gets the saved i
   assert.equal(grids.images[built], 55);
 });
 
-test("the undo is not offered for a building the port cannot restore", () => {
+test("clear land is not undone and a building is handed to the lifecycle", () => {
   const grids = emptyGrids();
   const state = makeState(grids);
-  backupConstruction(state, BuildingType.Potter);
+  backupConstruction(state, BuildingType.ClearLand);
   state.undoTimer.ready = 1;
   assert.equal(canUndo(state), false);
+  state.buildings = [{ id: 0, state: 0 }, { id: 1, state: 1, buildingType: BuildingType.Potter, x: 10, y: 10 }];
+  backupConstruction(state, BuildingType.Potter);
+  captureUndoBuilding(state, 1);
+  finishConstruction(state, 30);
+  assert.equal(performUndo(state), true);
+  assert.equal(state.buildings[1].state, BuildingState.Undo);
+  assert.equal(state.city.treasury, 1030);
 });
