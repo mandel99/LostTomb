@@ -82,7 +82,7 @@ function friendlyFightTiles(state) {
   for (let id = 1; id < walkers.length; id += 1) {
     const walker = walkers[id];
     if (walker && walker.isFriendly === 1 && walker.actionState === WalkerAction.fighting) {
-      blocked.add(gridIndex(walker.x, walker.y));
+      blocked.add((state.mapOrigin ?? 0) + gridIndex(walker.x, walker.y));
     }
   }
   return blocked;
@@ -108,8 +108,9 @@ export function legionCitizenRouteNoFerry(state, fromX, fromY, toX, toY) {
   const cells = MAP_SIDE * MAP_SIDE;
   const distance = new Int32Array(cells);
   const queue = new Int32Array(cells);
-  const start = gridIndex(fromX, fromY);
-  const target = gridIndex(toX, toY);
+  const origin = state.mapOrigin ?? 0;
+  const start = origin + gridIndex(fromX, fromY);
+  const target = origin + gridIndex(toX, toY);
   countRouteSearch();
   let head = 0;
   let tail = 0;

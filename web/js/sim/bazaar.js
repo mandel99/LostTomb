@@ -15,6 +15,7 @@
  * Not ported and noted where it matters: the walk image variants other than the table image.
  * The kingdomSuppliesGrain flag is read from state.kingdomSuppliesGrain (scenario metadata, set by hostConfig.js).
  */
+import { gridTileOfMap } from "../render/cityGeometry.js";
 import { BuildingState, WalkerState } from "./cityState.js";
 import { countRouteSearch } from "./routeStatistics.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
@@ -642,7 +643,8 @@ export function updateMarketImage(state, bazaar) {
   const context = state.evolveContext?.imageContext;
   const image = context ? groupRuntimeId(context, fancy ? BAZAAR_FANCY_IMAGE_GROUP : BAZAAR_IMAGE_GROUP) : null;
   if (image !== null && state.grids?.terrain) {
-    placeSurfaceSquare(state.grids, bazaar.x, bazaar.y, bazaar.size, bazaar.size, image, TERRAIN_FLAG_BUILDING,
+    const tile = gridTileOfMap(bazaar.x, bazaar.y, state.mapOrigin ?? 0);
+    placeSurfaceSquare(state.grids, tile.x, tile.y, bazaar.size, bazaar.size, image, TERRAIN_FLAG_BUILDING,
       state.grids.orientation ?? 0, bazaar.id, { context, lists: state.flood?.lists });
   }
   return fancy;

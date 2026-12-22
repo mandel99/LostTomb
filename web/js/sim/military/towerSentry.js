@@ -619,6 +619,8 @@ registerWalkerUpdate(SENTRY_WALKER_TYPE, updateTowerSentry);
 registerWalkerUpdate(BALLISTA_WALKER_TYPE, updateTowerBallista);
 for (const type of [BuildingType.MudTower, BuildingType.BrickTower, BuildingType.Tower]) {
   registerBuildingSpawn(type, (state, building) => {
+    // Native Warning: a tower without covered houses shows the no-houses problem.
+    if ((building.housesCovered ?? 0) <= 0) building.problemFlag = 2;
     const hasRoad = roadAccessChecked(state, building, 50) !== null;
     // Native SpawnTowerSentry: the ballista is created first, only for a tower with road access and workers.
     if (hasRoad && (building.numWorkers ?? 0) > 0) spawnTowerBallista(state, building);

@@ -7,6 +7,7 @@
  *
  * The crop and laborer sprites that MapDrawFarm draws every frame (extra flag set) are render/farmCrops.js.
  */
+import { gridTileOfMap } from "../render/cityGeometry.js";
 import { farmCapacity } from "./foodSupply.js";
 import { isFarmType, onFloodplain } from "./farmTypes.js";
 import { BuildingType } from "./buildMenu.js";
@@ -109,10 +110,11 @@ export function placeFarmGround(state, id) {
   const context = state.evolveContext?.imageContext;
   if (!building || !state.grids?.terrain || !context) return;
   const orientation = state.grids.orientation ?? 0;
+  const tile = gridTileOfMap(building.x, building.y, state.mapOrigin ?? 0);
   const place = (side, group, offset) => {
     const first = groupRuntimeId(context, group);
     if (first !== null) {
-      placeSurfaceSquare(state.grids, building.x, building.y, side, side, first + offset, TERRAIN_BUILDING, orientation, id,
+      placeSurfaceSquare(state.grids, tile.x, tile.y, side, side, first + offset, TERRAIN_BUILDING, orientation, id,
         { context, lists: state.flood?.lists });
     }
   };

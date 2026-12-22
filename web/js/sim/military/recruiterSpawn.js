@@ -11,7 +11,7 @@ import { BuildingState, WalkerState } from "../cityState.js";
 import { BuildingType } from "../buildMenu.js";
 import { createWalkerRecord, spawnDelayPassed, spawnFloodplainWalker } from "../walkerSpawn.js";
 import { createRecruitSoldier } from "./recruitment.js";
-import { mapTileGridIndex } from "../../render/cityGeometry.js";
+import { MAP_SIDE, mapTileGridIndex } from "../../render/cityGeometry.js";
 import { roadRingOffset, roadRingStep, RING_SLOTS } from "../ringTables.js";
 import { TERRAIN_BUILDING, TERRAIN_ROAD, TERRAIN_WATER } from "../constructionRequirements.js";
 
@@ -135,6 +135,48 @@ export function roadAccessNearby(state, x, y) {
   }
   if (bestIndex < 0 || best > RANK_UNLISTED) return null;
   return { x: x + NEARBY_ROAD_TILES[bestIndex][1], y: y + NEARBY_ROAD_TILES[bestIndex][2] };
+}
+
+/** Facings of a temple complex whose road search area is wide (native OrientationTop and OrientationBottom). */
+const COMPLEX_TOP = 0;
+const COMPLEX_BOTTOM = 4;
+
+/**
+ * Finds the road tile of a temple complex (native MapHasRoadAccessTempleComplex): the border of a 15 by 9 area (9 by 15
+ * for the side facings) around the complex is walked column by column; the inner columns visit only their two end rows.
+ * Water roads are refused and the road of the best network rank wins, the first one on a tie.
+ * @param {Object} state city state with grids, buildings, mapOrigin and largestRoadNetworks
+ * @param {number} x complex column in map tiles
+ * @param {number} y complex row in map tiles
+ * @param {number} orientation complex facing (industryOrientation: 0, 2, 4 or 6)
+ * @returns {{x: number, y: number} | null} the access tile in map tiles, or null when no ranked road is near
+ */
+export function roadAccessTempleComplex(state, x, y, orientation) {
+  const grids = state.grids;
+  if (!grids?.terrain) return null;
+  const wide = orientation === COMPLEX_TOP || orientation === COMPLEX_BOTTOM;
+  const rows = wide ? 9 : 15;
+  const columns = wide ? 15 : 9;
+  const startX = wide ? x - 1 : x - 3;
+  const startY = wide ? y - 3 : y - 1;
+  const origin = state.mapOrigin ?? 0;
+  let best = RANK_NONE;
+  let bestIndex = -1;
+  for (let column = 0; column < columns; column += 1) {
+    const step = column === 0 || column === columns - 1 ? 1 : rows - 1;
+    for (let row = 0; row < rows; row += step) {
+      const index = mapTileGridIndex(startX + column, startY + row, origin);
+      if (index < 0 || index >= grids.terrain.length || !isRoadAccessTile(state, grids, index)) continue;
+      const rank = roadRankOf(state, grids.roadNetwork, index);
+      if (rank < best) {
+        best = rank;
+        bestIndex = index;
+      }
+    }
+  }
+  if (bestIndex < 0 || best > RANK_UNLISTED) return null;
+  const offset = bestIndex - origin;
+  return { x: offset % MAP_SIDE, y: Math.trunc(offset / MAP_SIDE) };
 }
 
 /**

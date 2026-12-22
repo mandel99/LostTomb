@@ -126,3 +126,39 @@ test("a full walker table creates no walker", () => {
   for (const walker of city.walkers.slice(1)) walker.state = WalkerState.Alive;
   assert.equal(spawnWalkers(city), 0);
 });
+
+test("a temple priest takes the next name of its god and wraps the counter", async () => {
+  const { spawnPriest } = await import("../js/sim/walkerSpawn.js");
+  const state = makeCity([{ ...building(BuildingType.TempleRa, 10), housesCovered: 100, walkerSpawnDelay: 5 }]);
+  state.walkerNames = new Array(41).fill(0);
+  state.walkerNames[27] = 15;
+  const id = spawnPriest(state, state.buildings[1]);
+  assert.ok(id > 0);
+  assert.equal(state.walkers[id].nameId, 15);
+  assert.equal(state.walkers[id].nameGroup, 267);
+  assert.equal(state.walkerNames[27], 0, "the Ra counter wraps at 16");
+  assert.equal(state.buildings[1].walkerId, id);
+});
+
+test("a temple complex finds its road on the border of its area", async () => {
+  const { roadAccessTempleComplex } = await import("../js/sim/military/recruiterSpawn.js");
+  const terrain = new Uint8Array(GRID_SIZE * GRID_SIZE);
+  // Facing top: the area runs from x - 1 to x + 13 and from y - 3 to y + 5; an inner column only visits its end rows.
+  terrain[(20 + 5) * GRID_SIZE + 30 + 4] = ROAD_FLAG;
+  terrain[(20 + 2) * GRID_SIZE + 30 + 4] = ROAD_FLAG;
+  const state = { grids: { terrain }, buildings: [null] };
+  assert.deepEqual(roadAccessTempleComplex(state, 30, 20, 0), { x: 34, y: 25 });
+  assert.equal(roadAccessTempleComplex({ grids: { terrain: new Uint8Array(GRID_SIZE * GRID_SIZE) }, buildings: [null] }, 30, 20, 0), null);
+});
+
+test("a water supply takes its access from the groundwater around it", async () => {
+  const { updateWaterSupplyImage } = await import("../js/sim/waterSupplyImage.js");
+  const terrain = new Uint32Array(GRID_SIZE * GRID_SIZE);
+  const state = { grids: { terrain }, mapWidth: GRID_SIZE, mapHeight: GRID_SIZE };
+  const supply = { state: BuildingState.InUse, x: 5, y: 8, size: 2, numWorkers: 0 };
+  updateWaterSupplyImage(state, supply);
+  assert.equal(supply.waterAccessState, 0);
+  terrain[9 * GRID_SIZE + 6] = 128;
+  updateWaterSupplyImage(state, supply);
+  assert.equal(supply.waterAccessState, 1);
+});

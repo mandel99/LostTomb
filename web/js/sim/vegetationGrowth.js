@@ -105,7 +105,7 @@ function fightingTiles(state) {
   for (let id = 1; id < walkers.length; id += 1) {
     const walker = walkers[id];
     if (walker && walker.isFriendly === 1 && walker.actionState === WalkerAction.fighting) {
-      blocked.add(gridIndex(walker.x, walker.y));
+      blocked.add((state.mapOrigin ?? 0) + gridIndex(walker.x, walker.y));
     }
   }
   return blocked;

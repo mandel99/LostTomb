@@ -19,11 +19,12 @@
  * (game/population/ServiceProvision.c, HouseServiceLaborSeeker). The road access is the native ring search
  * (game/map/RoadAccess.c, MapHasRoadAccess) of recruiterSpawn.js.
  */
+import { updateWaterSupplyImage } from "./waterSupplyImage.js";
 import { BuildingState, WalkerField, WalkerState, linkRecordAliases } from "./cityState.js";
 import { BuildingType, ResourceId, buildingGroupIndex } from "./buildMenu.js";
 import { scaleValueToPercent, adjustByPercentage } from "./percentage.js";
 import { isRoadTile, registerWalkerUpdate, serviceRoamTick } from "./walkers.js";
-import { spawnFromRecruiter, recruiterRoadAccess } from "./military/recruiterSpawn.js";
+import { spawnFromRecruiter, recruiterRoadAccess, roadAccessTempleComplex } from "./military/recruiterSpawn.js";
 import { updateRecruitType } from "./military/recruitment.js";
 import { nativeCropsAdvance } from "./nativeCrops.js";
 import { groupRuntimeId } from "./buildingImages.js";
@@ -100,10 +101,6 @@ export const GENERIC_SERVICE_SPAWNS = new Map([
   [BuildingType.Dentist, { type: SpawnWalkerType.dentist, ticks: FAST_TICKS, checkSlot: true, action: ACTION_CLINIC, patrol: true }],
   [BuildingType.Apothecary, { type: SpawnWalkerType.herbalist, ticks: FAST_TICKS, checkSlot: true, action: ACTION_CLINIC, patrol: true }],
 ]);
-/* Temples spawn a priest from their head part only (SpawnPriest returns for the parts with a previous part). */
-for (const type of TEMPLE_TYPES) {
-  GENERIC_SERVICE_SPAWNS.set(type, { type: SpawnWalkerType.priest, ticks: PRIEST_TICKS, checkSlot: true, action: ACTION_CLINIC, patrol: true, headOnly: true });
-}
 
 /**
  * Delay band of a laborer share (native Interval): -1 when the share is below 1 percent, else the delay of the band.
@@ -397,6 +394,64 @@ export function spawnServiceWalker(state, building, spec) {
   return walkerId;
 }
 
+/** Delay of a temple whose type needs no laborers (native SpawnPriest). */
+const PRIEST_UNSTAFFED_DELAY = 7;
+/** Name counter slot of the Osiris priests; the other gods count down from it (native PriestNameSlotLast). */
+const PRIEST_NAME_SLOT_FIRST = 28;
+/** Name group of the Osiris priests; the other gods count up from it. */
+const PRIEST_NAME_GROUP_FIRST = 266;
+/** Names of a priest group; the counter wraps to 0 when it reaches this. */
+const PRIEST_NAME_COUNT = 16;
+/** Gods with a priest name counter (Osiris to Bast). */
+const PRIEST_NAME_GODS = 5;
+
+/**
+ * Sends a priest from a temple (native SpawnPriest): only the head part spawns; the temple shows the no-houses problem,
+ * needs a free slot and road access (the border of the complex area for a temple complex), sends a labor seeker while
+ * at most 50 houses are covered and spawns after its staffing delay. The priest takes the next name of its god and a
+ * patrol target.
+ * @param {Object} state city state with grids, walkers, laborConfig and walkerNames
+ * @param {Object} building temple record
+ * @returns {number} the new priest id, or 0
+ */
+export function spawnPriest(state, building) {
+  if (building.prevPartBuildingId) return 0;
+  if ((building.housesCovered ?? 0) <= 0) building.problemFlag = PROBLEM_NO_HOUSES;
+  if (hasValidSlot(state, building, SpawnWalkerType.priest)) return 0;
+  const type = building.buildingType;
+  const complex = type >= BuildingType.TempleComplexOsiris && type <= BuildingType.TempleComplexBast;
+  const road = complex
+    ? roadAccessTempleComplex(state, building.x, building.y, building.industryOrientation ?? 0)
+    : findRoadAccess(state.grids, building, state.mapOrigin ?? 0, state);
+  if (!road) return 0;
+  if ((building.housesCovered ?? 0) <= 50) spawnFloodplainWalker(state, building, road);
+  const laborers = state.laborConfig?.laborersOf?.(type) ?? 0;
+  const delay = laborers <= 0 ? PRIEST_UNSTAFFED_DELAY : spawnInterval(laborShare(state, building), PRIEST_TICKS);
+  if (delay < 0) return 0;
+  building.walkerSpawnDelay = ((building.walkerSpawnDelay ?? 0) + 1) % BYTE_RANGE;
+  if (building.walkerSpawnDelay <= delay) return 0;
+  building.walkerSpawnDelay = 0;
+  const walkerId = createWalkerRecord(state, {
+    type: SpawnWalkerType.priest, x: road.x, y: road.y, direction: 0, owner: building.player ?? 0, maxRoamLength: LONG_ROAM,
+  });
+  if (walkerId === 0) return 0;
+  const priest = state.walkers[walkerId];
+  building.walkerId = walkerId;
+  priest.actionState = ACTION_CLINIC;
+  priest.buildingId = building.id;
+  const god = buildingGroupIndex(building);
+  if (god >= 0 && god < PRIEST_NAME_GODS) {
+    state.walkerNames ??= new Array(WALKER_NAME_COUNTER_COUNT).fill(0);
+    const slot = PRIEST_NAME_SLOT_FIRST - god;
+    priest.nameId = state.walkerNames[slot];
+    state.walkerNames[slot] += 1;
+    priest.nameGroup = PRIEST_NAME_GROUP_FIRST + god;
+    if (state.walkerNames[slot] >= PRIEST_NAME_COUNT) state.walkerNames[slot] = 0;
+  }
+  patrolSetTarget(state, priest);
+  return walkerId;
+}
+
 /**
  * Runs one generic service building of the daily pass (native GenericService): when the slot is free or
  * unchecked, the building has road access and its delay passed, a service walker is created.
@@ -406,7 +461,7 @@ export function spawnServiceWalker(state, building, spec) {
  * @returns {void}
  */
 export function runGenericService(state, building, spec) {
-  if (spec.headOnly && building.prevPartBuildingId) return;
+  if ((building.housesCovered ?? 0) <= 0) building.problemFlag = PROBLEM_NO_HOUSES;
   if (spec.checkSlot && hasValidSlot(state, building, spec.type)) return;
   if (!roadAccessChecked(state, building, spec.limit ?? ROAD_LIMIT)) return;
   if (!spawnDelayPassed(state, building, spec.ticks)) return;
@@ -446,8 +501,9 @@ const WATER_CARRIER_ACTION = 1;
 const WATER_CARRIER_LOW_DESIRABILITY = 30;
 
 /**
- * Spawns a water carrier from a water supply (native SpawnWaterCarrier): the supply needs water access and road
- * access, its slot must be free, and its laborer-share delay must have passed. A carrier patrols like a priest
+ * Spawns a water carrier from a water supply (native SpawnWaterCarrier): the supply first refreshes its groundwater
+ * access and image (waterSupplyImage.js) and shows the no-houses problem; it needs road access and groundwater (a
+ * labor seeker goes out while at most 50 houses are covered), its slot must be free, and its laborer-share delay must have passed. A carrier patrols like a priest
  * (native SpawnSlot patrol flag); the share is halved where the desirability is below 30. The camp floodplain walker
  * is spawnFloodplainWalker.
  * @param {Object} state city state with grids, walkers, laborConfig and desirabilityGrid
@@ -455,9 +511,12 @@ const WATER_CARRIER_LOW_DESIRABILITY = 30;
  * @returns {void}
  */
 export function spawnWaterCarrier(state, building) {
-  if (!building.waterAccessState) return;
+  updateWaterSupplyImage(state, building);
+  if ((building.housesCovered ?? 0) <= 0) building.problemFlag = PROBLEM_NO_HOUSES;
   if (hasValidSlot(state, building, SpawnWalkerType.waterCarrier)) return;
-  if (!findRoadAccess(state.grids, building, state.mapOrigin ?? 0, state)) return;
+  const road = findRoadAccess(state.grids, building, state.mapOrigin ?? 0, state);
+  if (!road || !building.waterAccessState) return;
+  if ((building.housesCovered ?? 0) <= 50) spawnFloodplainWalker(state, building, road);
   const desirability = state.desirabilityGrid?.[(state.mapOrigin ?? 0) + building.y * GRID_SIZE + building.x] ?? 0;
   if (!spawnDelayPassed(state, building, WATER_CARRIER_TICKS, desirability < WATER_CARRIER_LOW_DESIRABILITY)) return;
   spawnServiceWalker(state, building, { type: SpawnWalkerType.waterCarrier, action: WATER_CARRIER_ACTION, patrol: true });
@@ -543,6 +602,7 @@ export function spawnAtRoad(state, building, type, action, patrol = false) {
  * @returns {void}
  */
 export function spawnEntertainers(state, building, count) {
+  if ((building.housesCovered ?? 0) <= 0) building.problemFlag = PROBLEM_NO_HOUSES;
   if (building.prevPartBuildingId) return;
   if (count === 1 && hasValidSlot(state, building, JUGGLER_TYPE)) return;
   if (!hasRoadAccessNear(state, building, 50)) return;
@@ -576,6 +636,7 @@ export function spawnEntertainers(state, building, count) {
  * @returns {void}
  */
 export function spawnStockedEntertainer(state, building, type, second) {
+  if ((building.housesCovered ?? 0) <= 0) building.problemFlag = PROBLEM_NO_HOUSES;
   if (hasValidSlot(state, building, type)) return;
   if (!hasRoadAccessNear(state, building, 50) || !spawnDelayPassed(state, building, SLOW_TICKS)) return;
   const cost = state.buildingModels?.[building.buildingType]?.walkerCost ?? 0;
@@ -853,6 +914,8 @@ export function registerGenerationPrelude(step) { generationPreludes.push(step);
  * @returns {void}
  */
 export function registerBuildingSpawn(buildingType, step) { buildingSpawnHooks.set(buildingType, step); }
+/* Temples run the native SpawnPriest step. */
+for (const type of TEMPLE_TYPES) registerBuildingSpawn(type, spawnPriest);
 
 /** Problem flag of a building that covers no houses (native Warning: problemFlag 2). */
 const PROBLEM_NO_HOUSES = 2;
@@ -1033,7 +1096,7 @@ export function spawnWalkers(state) {
     const spec = GENERIC_SERVICE_SPAWNS.get(building.buildingType);
     if (spec) runGenericService(state, building, spec);
     const special = SPECIAL_SPAWNS[building.buildingType];
-    if (special && !building.prevPartBuildingId) special(state, building);
+    if (special) special(state, building);
     buildingSpawnHooks.get(building.buildingType)?.(state, building);
   }
   // Native end of the pass: a harvest doubled by Osiris uses up the blessing.
