@@ -15,6 +15,7 @@ import { WalkerState } from "./cityState.js";
 import { SoldierAction, gridOffsetOf } from "./military/soldiers.js";
 import { WalkerAction } from "./military/combat.js";
 import { detachShipRoute } from "./shipRouting.js";
+import { attachToTile, detachFromTile, ensureTileChain } from "./tileChain.js";
 
 /** Soldier slots of a legion formation (native FormationMaximumWalkers). */
 export const LEGION_WALKER_SLOTS = 16;
@@ -61,7 +62,7 @@ export function legionReady(state, ship) {
 
 /**
  * Boards a legion: each living soldier keeps its action for the landing and takes the OnShip action (native
- * TransportLegionBoard).
+ * TransportLegionBoard); the soldier leaves its tile chain.
  * @param {Object} state city state with formations and walkers
  * @param {number} formationId legion to board
  * @returns {void}
@@ -69,18 +70,20 @@ export function legionReady(state, ship) {
 export function boardLegion(state, formationId) {
   const formation = state.formations[formationId];
   formation.isAtFort = 0;
+  const chain = ensureTileChain(state);
   for (const soldier of legionSoldiers(state, formation)) {
     if (soldier.actionState === WalkerAction.dying) continue;
     soldier.alternativeLocationIndex = 0;
     soldier.actionStateBeforeWait = soldier.actionState;
     soldier.actionState = SoldierAction.onShip;
     detachShipRoute(soldier);
+    if (chain) detachFromTile(chain, soldier);
   }
 }
 
 /**
  * Lands a legion on a tile: each living soldier stands there and resumes the action it had before boarding (native
- * TransportLegionLand).
+ * TransportLegionLand); the soldier joins the tile chain of the landing tile.
  * @param {Object} state city state with formations, walkers, gridStart
  * @param {number} formationId legion to land
  * @param {number} x landing column
@@ -89,6 +92,7 @@ export function boardLegion(state, formationId) {
  */
 export function landLegion(state, formationId, x, y) {
   const formation = state.formations[formationId];
+  const chain = ensureTileChain(state);
   for (const soldier of legionSoldiers(state, formation)) {
     if (soldier.actionState === WalkerAction.dying) continue;
     soldier.gridOffset = gridOffsetOf(state, x, y);
@@ -99,6 +103,7 @@ export function landLegion(state, formationId, x, y) {
     soldier.actionState = soldier.actionStateBeforeWait;
     soldier.crossCountryX = x * CROSS_COUNTRY_SCALE;
     soldier.crossCountryY = y * CROSS_COUNTRY_SCALE;
+    if (chain) attachToTile(chain, soldier);
   }
 }
 

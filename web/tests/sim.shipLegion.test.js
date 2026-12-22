@@ -6,6 +6,7 @@ import { SoldierAction } from "../js/sim/military/soldiers.js";
 import { WalkerState } from "../js/sim/cityState.js";
 import { WalkerDirection } from "../js/sim/walkers.js";
 import { WalkerAction } from "../js/sim/military/combat.js";
+import { ensureTileChain } from "../js/sim/tileChain.js";
 
 /**
  * Builds a city state with one legion of the given soldier ids and a transport that carries it.
@@ -93,4 +94,18 @@ test("drownLegion does nothing for a ship with no legion aboard", () => {
   state.walkers[40].waitTicks = TRANSPORT_DROWN_TICK;
   drownLegion(state, state.walkers[40]);
   assert.equal(state.walkers[1].state, WalkerState.Alive);
+});
+
+test("boarding takes the soldiers off their tile chain and landing puts them on the landing tile (TransportBoats.c)", () => {
+  const state = makeState([1, 2]);
+  state.grids = { terrain: new Uint32Array(228 * 228) };
+  for (const id of [1, 2]) state.walkers[id].gridOffset = 229;
+  const chain = ensureTileChain(state);
+  assert.equal(chain.gridHeads[229], 1);
+  boardLegion(state, 1);
+  assert.equal(chain.gridHeads[229], 0);
+  landLegion(state, 1, 3, 4);
+  const landing = 4 * 228 + 3;
+  assert.equal(chain.gridHeads[landing], 1);
+  assert.equal(state.walkers[1].nextWalkerIdOnSameTile, 2);
 });
