@@ -35,6 +35,13 @@ const SIDEBAR_TOP = 30;
 /** Height of the sidebar picture and of the extension drawn below it on taller screens. */
 const SIDEBAR_HEIGHT = 450;
 
+/**
+ * Header picture of the top bar (CityHeaderBackgroundDraw): 1000 pixels drawn from x 0 at the 1024 layout, so its
+ * right part (from x 838) joins the sidebar. The native draws nothing for wider screens; here the picture keeps its
+ * place against the sidebar and its bordered part left of the sidebar (the first 838 columns) repeats to the left edge.
+ */
+const HEADER = Object.freeze({ width: 1000, fillWidth: 838 });
+
 /** Text groups of the top bar: labels (6), months (25), "BC"/"AD" (20) and the menu titles 1-4. */
 const TopText = Object.freeze({ Funds: [6, 0], Population: [6, 1], Months: 25, Era: 20 });
 /** Top-bar texts at the 1024-pixel layout, as distances from the right edge (CityDrawTopbar). */
@@ -145,13 +152,14 @@ const MINIMAP = Object.freeze({ x: 13, y: 59, width: 146, height: 111 });
 const CAPTION = Object.freeze({ x: 11, y: 31, width: 117, text: [6, 4], overlayGroup: 14 });
 const CATEGORY_PICTURE = Object.freeze({ x: 11, y: 211 });
 /**
- * Mission hint strip under the top bar (WarningDrawLive): a label 464 pixels wide from x 193, its caps at 194 and
- * 622 (x - 228 and x + 200 with x 422) and the centred text 4 pixels down, 460 pixels wide. Its text group is 62.
+ * Mission hint strip under the top bar (WarningDrawLive): a small label of 29 blocks in style 1 at x - 229, its caps
+ * at x - 228 and x + 200 and the centred text 4 pixels down, 460 pixels wide. Its text group is 62. The warning x is
+ * (screen width - 180) / 2 (CityWarningClearAll), so the strip starts 319 pixels left of the screen centre.
  */
-const HINT = Object.freeze({ x: 193, y: 30, width: 464, height: 20, capGroup: 403, cap: 16, capX: [1, 429], capY: 2, textY: -7, textWidth: 460, group: 62 });
+const HINT = Object.freeze({ centreOffset: 319, y: 30, width: 464, height: 20, labelStyle: 1, capGroup: 403, cap: 16, capX: [1, 429], capY: 2, textY: -7, textWidth: 460, group: 62 });
 /**
  * "Game paused" banner (CityMissionStatus): an outer panel of 28 by 3 blocks, 448 by 48 pixels, centred in the
- * 840-pixel view at y 40, with its text (group 13, entry 2) centred 18 pixels below the panel top (native y 58, less
+ * city view (840 pixels of the 1024 layout, the screen less 184) at y 40, with its text (group 13, entry 2) centred 18 pixels below the panel top (native y 58, less
  * the 3-pixel glyph offset). While the game is paused the hint strip moves 70 pixels down (WarningDrawLive).
  */
 const PAUSED = Object.freeze({ viewWidth: 840, width: 448, height: 48, y: 40, textY: 6, group: 13, entry: 2, hintShift: 70 });
@@ -228,6 +236,22 @@ async function spriteButton(context, group, offset, label, onPress, tipImage) {
   node.setEnabled = (on) => ((node.disabled = !on), show());
   show();
   return node;
+}
+
+/**
+ * Cuts the bordered part of the header picture (its first HEADER.fillWidth columns) that repeats left of the header.
+ * @param {string} url header picture URL
+ * @returns {Promise<string>} PNG data URL of the cut part
+ */
+async function headerFill(url) {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = HEADER.fillWidth;
+  canvas.height = image.height;
+  canvas.getContext("2d").drawImage(image, 0, 0);
+  return canvas.toDataURL();
 }
 
 /** Sets a picture and sizes it in game pixels once it is decoded. */
@@ -368,10 +392,13 @@ export async function buildCityChrome(root, context, map, city) {
     stat(texts.get(...TopText.Funds), funds, TOP_RIGHT.funds, TOP_GAP.funds),
     stat(texts.get(...TopText.Population), population, TOP_RIGHT.population, TOP_GAP.population),
     stat("", date, TOP_RIGHT.date, 0));
-  if (header) topbar.style.backgroundImage = `url("${header}")`;
+  if (header) {
+    topbar.style.backgroundImage = `url("${header}"), url("${await headerFill(header)}")`;
+    topbar.style.setProperty("--header-right", LAYOUT_WIDTH - HEADER.width);
+  }
   const compass = await spriteButton(context, ImageGroup.SidebarButtons, COMPASS.offset, "", (event) => city.run(COMPASS.action, compassPart(compass, event.clientX)));
   compass.classList.add("city-compass");
-  compass.style.left = `calc(${COMPASS.x} * var(--px) * 1px)`;
+  compass.style.left = `calc(100% - ${LAYOUT_WIDTH - COMPASS.x} * var(--px) * 1px)`;
   compass.style.top = `calc(${COMPASS.y} * var(--px) * 1px)`;
   compass.style.width = `calc(${COMPASS.width} * var(--px) * 1px)`;
   compass.style.height = `calc(${COMPASS.height} * var(--px) * 1px)`;
@@ -406,8 +433,8 @@ export async function buildCityChrome(root, context, map, city) {
   ]);
   const caption = place(el("span", { class: "centred", "data-font": "Black" }, texts.get(...CAPTION.text)), CAPTION.x, CAPTION.y, CAPTION.width);
   const minimap = place(el("canvas", { class: "city-minimap", "data-tip-navigation": 1, width: MINIMAP.width, height: MINIMAP.height }), MINIMAP.x, MINIMAP.y, MINIMAP.width, MINIMAP.height);
-  const hintBar = el("div", { class: "city-hint", hidden: true });
-  hintBar.style.left = `calc(${HINT.x} * var(--px) * 1px)`;
+  const hintBar = el("div", { class: "city-hint small-label", "data-label-style": HINT.labelStyle, hidden: true });
+  hintBar.style.left = `calc(50% - ${HINT.centreOffset} * var(--px) * 1px)`;
   hintBar.style.top = `calc(${HINT.y} * var(--px) * 1px)`;
   hintBar.style.width = `calc(${HINT.width} * var(--px) * 1px)`;
   hintBar.style.height = `calc(${HINT.height} * var(--px) * 1px)`;
@@ -424,7 +451,7 @@ export async function buildCityChrome(root, context, map, city) {
   }));
   hintBar.append(...hintCaps, hintText);
   const pausedBanner = el("div", { class: "panel city-paused", hidden: true });
-  pausedBanner.style.left = `calc(${(PAUSED.viewWidth - PAUSED.width) / 2} * var(--px) * 1px)`;
+  pausedBanner.style.left = `calc(50% - ${(LAYOUT_WIDTH - PAUSED.viewWidth + PAUSED.width) / 2} * var(--px) * 1px)`;
   pausedBanner.style.top = `calc(${PAUSED.y} * var(--px) * 1px)`;
   pausedBanner.style.width = `calc(${PAUSED.width} * var(--px) * 1px)`;
   pausedBanner.style.height = `calc(${PAUSED.height} * var(--px) * 1px)`;

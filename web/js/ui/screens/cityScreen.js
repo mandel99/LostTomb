@@ -58,6 +58,7 @@ import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting } from ".
 import { repairSentries } from "../../sim/military/towerSentry.js";
 import { LegionCommandMode, fighterAtTile, legionMapInput } from "../../sim/military/legionTarget.js";
 import { CursorSelector, CursorWindow, frameCursorSelector, selectCursor } from "../gameCursor.js";
+import { Adjust, adjustGameSpeed } from "../../sim/settingsActions.js";
 import { rebuildMapImages, republishVenueTiles } from "../../sim/savedGameImages.js";
 import { attachHostConfig, landMarkersOf, loadEnemyLibrary, refreshDifficultyModels } from "../../sim/hostConfig.js";
 import { loadSpriteLibrarySlot } from "../../sim/spriteSlots.js";
@@ -215,14 +216,22 @@ const NATIVE_LEFT = 6;
  */
 function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpeed = () => DEFAULT_SCROLL_SPEED) {
   let pending = false;
-  /** Draws the map and the minimap once on the next animation frame. */
-  const redraw = () => {
+  let withMinimap = false;
+  /**
+   * Draws the map, and the minimap unless every request of the frame left it out, once on the next animation frame:
+   * the requests of one frame (a tick, an animation step, a scroll) share a single draw.
+   * @param {{minimap?: boolean}} [options] minimap false for a request that only changes the map pictures
+   * @returns {void}
+   */
+  const redraw = (options) => {
+    if (options?.minimap !== false) withMinimap = true;
     if (pending) return;
     pending = true;
     requestAnimationFrame(() => {
       pending = false;
       map.draw();
-      minimap.draw();
+      if (withMinimap) minimap.draw();
+      withMinimap = false;
     });
   };
   /** Sizes the backing store to the canvas in game pixels. */
@@ -1132,6 +1141,12 @@ export const cityScreen = {
       state.gamePaused = !state.gamePaused;
       this.chrome.setPaused(state.gamePaused);
     }, { signal: controller.signal });
+    // The [ key slows the game and ] speeds it up while the city window is in front (WM_CHAR, HotkeyChangeGameSpeed).
+    addEventListener("keydown", (event) => {
+      if ((event.key !== "[" && event.key !== "]") || event.ctrlKey || event.altKey || event.metaKey) return;
+      if (document.querySelector("dialog[open]") || event.target?.closest?.("input, textarea") || construction.legion) return;
+      if (context.settings) adjustGameSpeed(context.settings, event.key === "[" ? Adjust.Down : Adjust.Up);
+    }, { signal: controller.signal });
     const step = (now) => {
       if (controller.signal.aborted) return;
       if (document.querySelector("dialog[open]") || state.gamePaused || outcomeActions.busy) lastTick = now;
@@ -1166,7 +1181,7 @@ export const cityScreen = {
         tool: construction.type,
       }));
       // Building animations run on the millisecond clock of every frame, whatever the game speed (GameFrameLive).
-      if (!document.querySelector("dialog[open]") && this.map.advanceFrame(now)) this.map.draw();
+      if (!document.querySelector("dialog[open]") && this.map.advanceFrame(now)) this.redraw({ minimap: false });
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);

@@ -11,7 +11,7 @@ import { nativeWindow } from "./dialogs.js";
 import { locateRuntimeImage } from "../core/startup.js";
 import {
   Adjust, SoundToggle, GAME_OPTION_COUNT, captureDefaults, toggleSound, adjustVolume,
-  cancelSound, adjustScrollSpeed, cancelSpeed, isGameOptionEnabled, toggleGameOption,
+  cancelSound, adjustScrollSpeed, adjustGameSpeed, cancelSpeed, isGameOptionEnabled, toggleGameOption,
 } from "../sim/settingsActions.js";
 import { saveSettings, applyMusicSettings } from "../core/settings.js";
 
@@ -145,7 +145,7 @@ export async function openSpeedOptions(context) {
   const defaults = captureDefaults(settings);
   const cancel = () => cancelSpeed(settings, defaults);
   const speeds = [
-    [SpeedText.GameSpeed, "gameSpeed", (direction) => context.adjustGameSpeed?.(settings, direction), 146],
+    [SpeedText.GameSpeed, "gameSpeed", (direction) => adjustGameSpeed(settings, direction), 146],
     [SpeedText.ScrollSpeed, "scrollSpeed", (direction) => adjustScrollSpeed(settings, direction), 182],
   ];
   return nativeWindow(

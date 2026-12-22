@@ -83,6 +83,25 @@ export function adjustScrollSpeed(settings, direction) {
   settings.scrollSpeed = adjustValue(settings.scrollSpeed, direction, 10);
 }
 
+/** Lowest and highest game speed and the step of one arrow click (SettingsChangeGameSpeed). */
+const GAME_SPEED_MIN = 10;
+const GAME_SPEED_MAX = 100;
+const GAME_SPEED_STEP = 10;
+
+/**
+ * Raises or lowers the game speed by 10 within 10 to 100 (native SettingsChangeGameSpeed); the map editor keeps it.
+ * @param {{gameSpeed: number}} settings settings record, changed in place
+ * @param {number} direction Adjust value
+ * @param {boolean} [editor] true in the map editor
+ * @returns {void}
+ */
+export function adjustGameSpeed(settings, direction, editor = false) {
+  if (editor) return;
+  if (direction === Adjust.Down) settings.gameSpeed -= GAME_SPEED_STEP;
+  else if (direction === Adjust.Up) settings.gameSpeed += GAME_SPEED_STEP;
+  settings.gameSpeed = Math.min(GAME_SPEED_MAX, Math.max(GAME_SPEED_MIN, settings.gameSpeed));
+}
+
 /** Restores game and scroll speed (SettingsSpeedCancel). */
 export function cancelSpeed(settings, defaults) {
   settings.gameSpeed = defaults.gameSpeed;
