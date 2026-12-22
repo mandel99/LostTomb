@@ -9,8 +9,8 @@
  * file keeps the delivered amounts. The dialog state is on the city record: burialGoodsResource, burialGoodsDelivered,
  * burialGoodsAmount. The functions return what the window layer needs (whether the dialog opened, the popup to show).
  *
- * Not ported: the dialog window itself (its frame, the three buttons and the two arrows, and the texts of its groups) and the
- * rows of the monuments page that call openBurialGoods; both belong to the UI layer.
+ * The dialog window is ui/advisors/burialDialog.js and the rows that open it are on the monuments page
+ * (ui/advisors/pages/monumentsPage.js).
  */
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { METADATA_DELIVERED, METADATA_REQUIRED, metadataValue } from "./exportKeep.js";

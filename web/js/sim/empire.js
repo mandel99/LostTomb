@@ -316,18 +316,35 @@ function sectionInt32(sections, name) {
   return new DataView(section.data.buffer, section.data.byteOffset, section.data.byteLength).getInt32(0, true);
 }
 
+/** Popup messages of the open route button (EditorRequestCityPayment): the refusal, and the land and sea questions. */
+export const RoutePopup = Object.freeze({ refused: 119, land: 2, sea: 4 });
+
 /**
- * Opens the trade route of a trading city: its cost is paid from the city treasury and the city is marked
- * open (EditorConfirmCityPayment). Nothing changes when the city is not a closed trading city or the
- * treasury is at or below the refusal limit (EditorRequestCityPayment).
- * @param {{city: {treasury: number}, onEvent?: Function}} state city state
+ * Popup the open route button shows (EditorRequestCityPayment): at or below the refusal limit the treasury refuses
+ * with an acknowledged message, else the land or sea question of the city's route asks to pay.
+ * @param {{city: {treasury: number}}} state city state
+ * @param {object} city decoded city object
+ * @param {Array<{kind: number}>} routes decoded routes by id
+ * @returns {{popup: number, ask: boolean}} the popup message and whether it asks
+ */
+export function tradeRoutePopup(state, city, routes) {
+  if (state.city.treasury <= TREASURY_REFUSAL) return { popup: RoutePopup.refused, ask: false };
+  return { popup: routes[city.routeId]?.kind === EmpireRouteKind.Land ? RoutePopup.land : RoutePopup.sea, ask: true };
+}
+
+/**
+ * Opens the trade route of a trading city once its question was accepted (EditorConfirmCityPayment): its cost is paid
+ * as construction spending (FinanceProcessConstruction: the treasury and this year's construction) and the city is
+ * marked open. Nothing changes for a city that is not a closed trading city.
+ * @param {{city: {treasury: number, constructionCurrentYear?: number}, onEvent?: Function}} state city state
  * @param {object|undefined} city decoded city object
  * @returns {boolean} true when the route was opened
  */
 export function openTradeRoute(state, city) {
   if (!state?.city || !city || city.kind !== EmpireObjectKind.City || city.isOpen) return false;
-  if (!isTradingCity(city.cityType) || state.city.treasury <= TREASURY_REFUSAL) return false;
-  state.city.treasury -= city.costToOpen;
+  if (!isTradingCity(city.cityType)) return false;
+  state.city.treasury = (state.city.treasury - city.costToOpen) | 0;
+  state.city.constructionCurrentYear = ((state.city.constructionCurrentYear ?? 0) + city.costToOpen) >>> 0;
   city.isOpen = true;
   state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
   return true;

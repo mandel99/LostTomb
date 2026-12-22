@@ -7,14 +7,16 @@ import { el, place } from "../dom.js";
 import { nativeWindow } from "../dialogs.js";
 import { tagImageUrl } from "../uiTextures.js";
 import { locateRuntimeImage } from "../../core/startup.js";
-import { border, centred, gameText, text } from "../advisors/advisorPage.js";
+import { border, centred, gameText, penLine, text } from "../advisors/advisorPage.js";
 import { openAdvisors, Advisor } from "../advisors/advisorWindow.js";
 import { FontColour } from "../gameFont.js";
 import { troopMarkerPlacement } from "../../sim/legionRequests.js";
 import {
   EmpireCityType, EmpireObjectKind, EmpireRouteKind, adjustedLimit, hasTradeLimit, isTradingCity,
-  openTradeRoute, raTradeValues, readEmpire, routeIsOpen,
+  openTradeRoute, raTradeValues, readEmpire, routeIsOpen, tradeRoutePopup,
 } from "../../sim/empire.js";
+import { familyPopup } from "../popups.js";
+import { tradeRouteOpenedWindow } from "./tradeRouteOpened.js";
 
 /** The screen the window fills (EmpireWindowDraw* use the screen size), the 640 x 480 frame centred on it, and the map's content size (the native world content values). */
 const SCREEN_WIDTH = 1024;
@@ -114,6 +116,10 @@ const BUTTON_WIDTH = 400;
 const BUTTON_HEIGHT = 20;
 const COST_LEFT = 60;
 const COST_TOP = 73;
+/** Text group of the cost's money word (InfoTextDrawAmount group 8: entry 0 singular, entry 1 plural). */
+const MONEY_GROUP = 8;
+/** Route ids below this name a route; the native draws the route kind text only for them. */
+const ROUTE_LIMIT = 50;
 const FIRST_ITEM_LEFT = 18;
 /** Map name and label placement. */
 const LABEL_WIDTH = 90;
@@ -346,6 +352,25 @@ function tipBox(x, y, width, height, { resource, bought, nameId }) {
 }
 
 /**
+ * Cost line of a closed trading city (EmpireWindowDrawCityTradeLive): the cost as an amount (InfoTextDrawAmount: the
+ * pen restarts, a blank-prefixed number and the singular or plural money word) at x 60, then the land or sea route text
+ * where the pen stopped, for a city with a route.
+ * @param {object} context the port context with the texts and fonts
+ * @param {object} view window view
+ * @returns {Promise<{index: number, nodes: HTMLElement[]}|null>} the line of the selected city, or null without one
+ */
+async function costLineNodes(context, view) {
+  const city = view.selected >= 0 ? view.objects[view.selected] : null;
+  if (!city || !isTradingCity(city.cityType) || city.isOpen) return null;
+  const runs = [{ amount: { value: city.costToOpen, word: (plural) => gameText(context, MONEY_GROUP, plural ? 1 : 0) } }];
+  if (city.routeId < ROUTE_LIMIT) {
+    const entry = view.routes[city.routeId]?.kind === EmpireRouteKind.Land ? Entry.LandRoute : Entry.SeaRoute;
+    runs.push({ text: view.texts(TRADE_TEXTS, entry) });
+  }
+  return { index: city.index, nodes: await penLine(context, PANEL_LEFT + COST_LEFT, PANEL_TOP + COST_TOP, runs, "Black") };
+}
+
+/**
  * Trade panel of the selected city (EmpireWindowDrawCityTradeLive): the hint when no city is selected or
  * a non-trading city, the closed rows with the open-route button, or the open rows.
  * @param {object} view window view
@@ -366,9 +391,8 @@ function tradePanel(view) {
   if (!city.isOpen) {
     nodes.push(text(x + CLOSED_TEXT_LEFT, y + CLOSED_SELL_TEXT, texts(TRADE_TEXTS, Entry.SellsHeader)));
     nodes.push(text(x + CLOSED_TEXT_LEFT, y + CLOSED_BUY_TEXT, texts(TRADE_TEXTS, Entry.BuysHeader)));
-    let width = 0;
     for (const buying of [false, true]) {
-      width = 0;
+      let width = 0;
       const row = y + (buying ? CLOSED_BUY_ROW : CLOSED_SELL_ROW);
       const iconTop = row + (buying ? 0 : 1);
       for (const r of tradeRowResources(city, limits, buying, ra)) {
@@ -380,6 +404,8 @@ function tradePanel(view) {
       }
     }
     nodes.push(border(x + BUTTON_LEFT, y + BUTTON_TOP, BUTTON_WIDTH, BUTTON_HEIGHT));
+    // The cost amount and the route kind text, prepared with the font pen when the city was selected (costLine).
+    if (view.costLine?.index === city.index) nodes.push(...view.costLine.nodes.map((node) => node.cloneNode(true)));
     const route = el("button", {
       type: "button", class: "empire-open", disabled: !onOpenRoute,
       "aria-label": `${city.costToOpen}`,
@@ -387,10 +413,6 @@ function tradePanel(view) {
     });
     Object.assign(route.style, { background: "transparent", border: "0", padding: "0" });
     nodes.push(place(route, x + BUTTON_LEFT, y + BUTTON_TOP, BUTTON_WIDTH, BUTTON_HEIGHT));
-    nodes.push(text(x + COST_LEFT, y + COST_TOP, `${city.costToOpen}`, "Black"));
-    const routeKind = view.routes[city.routeId]?.kind;
-    const entry = routeKind === EmpireRouteKind.Land ? Entry.LandRoute : Entry.SeaRoute;
-    nodes.push(text(x + COST_LEFT + width, y + COST_TOP, texts(TRADE_TEXTS, entry)));
     return nodes;
   }
   for (const buying of [false, true]) {
@@ -565,10 +587,33 @@ export async function openEmpire(context, { state, info, parsed } = {}) {
   const cache = new Map();
   const pictures = await loadArt(context, empire.objects, cache);
   let redraw = null;
-  /** Opens the route of the city at `index` and redraws the window when the route opened.
-   * @param {number} index object index of the city */
-  const openRoute = (index) => {
-    if (openTradeRoute(state, empire.objects[index])) redraw?.();
+  let close = null;
+  /**
+   * Shows the trade advisor in place of the world map (ActionShowAdvisor with Advisor.Trade).
+   * @returns {void}
+   */
+  const showTradeAdvisor = () => {
+    close?.();
+    void openAdvisors(context, { state, info, parsed }, Advisor.Trade);
+  };
+  /**
+   * The open route button (WorldOpenRouteAction): the refusal or the payment question, and on acceptance the route
+   * opens and the trade route opened window follows (window TradeRouteOpened), whose buttons go back to the map or
+   * show the trade advisor.
+   * @param {number} index object index of the city
+   * @returns {Promise<void>} resolves when the button's windows close
+   */
+  const openRoute = async (index) => {
+    const city = empire.objects[index];
+    const question = tradeRoutePopup(state, city, empire.routes);
+    if (!question.ask) {
+      await familyPopup(context, question.popup);
+      return;
+    }
+    if (!await familyPopup(context, question.popup, { ask: true }) || !openTradeRoute(state, city)) return;
+    redraw?.();
+    const sea = empire.routes[city.routeId]?.kind === EmpireRouteKind.Sea;
+    if (await tradeRouteOpenedWindow(context, sea) === "advisor") showTradeAdvisor();
   };
   const view = {
     texts: (group, entry) => gameText(context, group, entry),
@@ -580,7 +625,7 @@ export async function openEmpire(context, { state, info, parsed } = {}) {
     troopState: { empire: { routes: empire.routes } },
     limits: empire.limits,
     traded: empire.traded,
-    onOpenRoute: state?.city ? openRoute : null,
+    onOpenRoute: state?.city ? (index) => void openRoute(index) : null,
     scroll: {
       x: clampScroll(empire.scroll.x, CONTENT_WIDTH, VIEW_WIDTH),
       y: clampScroll(empire.scroll.y, CONTENT_HEIGHT, VIEW_HEIGHT),
@@ -588,7 +633,9 @@ export async function openEmpire(context, { state, info, parsed } = {}) {
     selected: empire.selected,
     canvas: null,
     labels: null,
+    costLine: null,
   };
+  view.costLine = await costLineNodes(context, view);
 
   /**
    * Selects the city under a pointer position on the canvas and rebuilds the trade panel.
@@ -601,7 +648,10 @@ export async function openEmpire(context, { state, info, parsed } = {}) {
     const world = { x: (clientX - rect.left) / scale + view.scroll.x, y: (clientY - rect.top) / scale + view.scroll.y };
     const city = cityAt(view.objects, world);
     view.selected = city ? city.index : -1;
-    redraw?.();
+    void costLineNodes(context, view).then((line) => {
+      view.costLine = line;
+      redraw?.();
+    });
   };
 
   /**
@@ -651,17 +701,14 @@ export async function openEmpire(context, { state, info, parsed } = {}) {
     place(view.labels, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     paintScene(view);
     const screen = [...borderNodes(pictures.border), viewport, ...cityTitle(view), ...tradePanel(view),
-      ...windowButtons(pictures.buttons, done, () => {
-        // The trade button closes the map and shows the trade advisor (ActionShowAdvisor with Advisor.Trade).
-        done();
-        void openAdvisors(context, { state, info, parsed }, Advisor.Trade);
-      })].filter(Boolean);
+      ...windowButtons(pictures.buttons, done, showTradeAdvisor)].filter(Boolean);
     // The screen-sized content is placed from the frame's centre, so its origin is the frame's negative offset.
     return [place(el("div", { class: "empire-screen" }, screen), -FRAME_LEFT, -FRAME_TOP)];
   };
 
   await nativeWindow((again, done) => {
     redraw = again;
+    close = done;
     return build(done);
   }, null, "city-window empire-window");
 }

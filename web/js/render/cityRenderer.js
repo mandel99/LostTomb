@@ -7,7 +7,7 @@
  * Ground pass (CityDrawGround / DrawNormalTile): water tiles cycle through their animation frames once per game
  * frame (see `advanceAnimation`), footprint bit 16 draws the cleared-land image, royal tomb images in the window
  * from +48 to +72 of the monument image are left to the tomb pass, and cells holding the invalid-tile value draw
- * their own image. Sprite animations of buildings are advanced, but not yet drawn (see `advanceAnimation`).
+ * their own image. Sprite animations of buildings are advanced by `advanceAnimation` and drawn by `#drawAnimation`.
  * The walker layer is left as the `walkerPass` hook.
  */
 import { locateRuntimeImage, locateTagImage } from "../core/startup.js";

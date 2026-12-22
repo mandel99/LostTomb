@@ -7,7 +7,7 @@ import { parseSaveGame } from "../js/assets/saveFile.js";
 import {
   OBJECT_BYTES, ROUTE_BYTES, TRADE_TABLE_BYTES, EmpireCityType, EmpireObjectKind, EmpireRouteKind,
   adjustTradeQuota, adjustedLimit, decodeEmpireObjects, decodeEmpireRoutes, decodeTradeTable,
-  hasTradeLimit, isTradingCity, openTradeRoute, rebuildRoutePath, raTradeValues, readEmpire, routeIsOpen,
+  hasTradeLimit, isTradingCity, openTradeRoute, tradeRoutePopup, rebuildRoutePath, raTradeValues, readEmpire, routeIsOpen,
 } from "../js/sim/empire.js";
 import {
   cityAt, clampScroll, displayedAmount, namePlacement, routeDrawn, tradeRowResources,
@@ -207,15 +207,19 @@ test("openTradeRoute pays the cost once and opens a closed trading city", () => 
   const state = { city: { treasury: 1000 }, onEvent: (name, data) => events.push([name, data.treasury]) };
   assert.equal(openTradeRoute(state, city), true);
   assert.equal(state.city.treasury, 700);
+  assert.equal(state.city.constructionCurrentYear, 300);
   assert.equal(city.isOpen, true);
   assert.deepEqual(events, [["treasuryChanged", 700]]);
   assert.equal(openTradeRoute(state, city), false);
   assert.equal(state.city.treasury, 700);
 });
 
-test("openTradeRoute refuses at the native credit limit and for non-trading cities", () => {
-  const trading = { kind: EmpireObjectKind.City, cityType: EmpireCityType.EgyptianTrade, isOpen: false, costToOpen: 10 };
-  assert.equal(openTradeRoute({ city: { treasury: -5000 } }, trading), false);
+test("the open route button refuses at the native credit limit and asks by route kind", () => {
+  const trading = { kind: EmpireObjectKind.City, cityType: EmpireCityType.EgyptianTrade, isOpen: false, costToOpen: 10, routeId: 1 };
+  const routes = [{ kind: 0 }, { kind: EmpireRouteKind.Land }];
+  assert.deepEqual(tradeRoutePopup({ city: { treasury: -5000 } }, trading, routes), { popup: 119, ask: false });
+  assert.deepEqual(tradeRoutePopup({ city: { treasury: -4999 } }, trading, routes), { popup: 2, ask: true });
+  assert.deepEqual(tradeRoutePopup({ city: { treasury: 0 } }, { ...trading, routeId: 0 }, routes), { popup: 4, ask: true });
   const plain = { ...trading, cityType: EmpireCityType.Pharaoh };
   assert.equal(openTradeRoute({ city: { treasury: 50 } }, plain), false);
 });

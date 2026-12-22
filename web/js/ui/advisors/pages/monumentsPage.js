@@ -23,10 +23,10 @@ const Subkind = Object.freeze({
   sphinx: 1, obelisk: 2, sunTemple: 3, mausoleum: 4, lighthouse: 5, library: 6, caesareum: 7,
   smallTomb: 10, mediumTomb: 11, largeTomb: 12, grandTomb: 13, abuSimbel: 14,
 });
-/** Pyramid style message bases (0052C524): bent 15, mudbrick 5, stepped 10, pyramid 0, other styles 20. */
+/** Pyramid style message bases (LocalMonumentLine): bent 15, mudbrick 5, stepped 10, pyramid 0, other styles 20. */
 const PYRAMID_BASE = Object.freeze({ [PyramidStyle.bent]: 15, [PyramidStyle.mudbrick]: 5, [PyramidStyle.stepped]: 10, [PyramidStyle.pyramid]: 0 });
 const PYRAMID_DEFAULT_BASE = 20;
-/** Message bases of the other monuments (0052C534); the mausoleum and every other subkind use 51. */
+/** Message bases of the other monuments (LocalMonumentLine); the mausoleum and every other subkind use 51. */
 const MONUMENT_BASE = Object.freeze({
   [Subkind.sphinx]: 39, [Subkind.obelisk]: 43, [Subkind.sunTemple]: 47, [Subkind.lighthouse]: 67, [Subkind.library]: 59,
   [Subkind.caesareum]: 63, [Subkind.smallTomb]: 75, [Subkind.mediumTomb]: 79, [Subkind.largeTomb]: 83,
@@ -68,9 +68,10 @@ const RESOURCE_NAMES = 23;
 const PROVISION = Object.freeze({ iconX: 40, amountX: 60, stockX: 300, top: 66, step: 42, buttonTop: 58, buttonLeft: 38, buttonWidth: 560, buttonHeight: 42 });
 /** Image tag of the resource pictures. */
 const RESOURCES_TAG = 713;
-/** Number of provision rows with a button (the native page has five). */
+/** Number of provision row buttons (the native page has five) and of all row rectangles of the page (the monuments page buttons). */
 const PROVISION_BUTTONS = 5;
-/** Last resource listed and the resources whose row is skipped (table 0052C4B4, resources 1 to 30). */
+const PAGE_BUTTONS = 8;
+/** Last resource listed and the resources whose row is skipped (resourceSkip of MonumentProvisionLive.c, resources 1 to 30). */
 const LAST_PROVISION_RESOURCE = 30;
 const SKIPPED = new Set([2, 3, 4, 5, 6, 7, 9, 11, 12, 14, 16, 21, 22, 27, 29]);
 /** First resource of the special units and which of them count by default (table of the 24..35 resources). */
@@ -103,39 +104,48 @@ function isSingleUnit(resource) {
 
 /**
  * Draws the provision rows of the monuments page (the first part of MonumentProvisionDrawLive): the resources the
- * monuments still need, with the missing amount and the stock, and the inner panel of the monument rows. A row is a button
- * that opens the burial goods window. Rows beyond the five native buttons are not drawn (their native rectangles belong to
- * the monument rows, which this page does not draw yet).
+ * monuments still need, with the missing amount and the stock. Each of the first five rows is a button that opens the
+ * burial goods window. As in the native, rows past the fifth still draw: their border uses the rectangle of a monument row
+ * (the sixth to eighth page buttons) and lights with that row's focus; past the eighth the native reads beyond its table,
+ * so no border is drawn.
  * @param {object} context the port context with the texts and images
  * @param {object} data the page data `{ state, burialActions }`
+ * @param {Array<HTMLElement[]>} monumentFrames collects, by monument button, the borders its focus lights
  * @returns {Promise<object[]>} the nodes of the rows
  */
-async function provisionRows(context, data) {
+async function provisionRows(context, data, monumentFrames) {
   const state = data.state;
   const nodes = [];
   if (state?.scenarioMetadata && countProvisionKinds(state, 0) !== 0) {
     let row = 0;
-    for (let resource = 1; resource <= LAST_PROVISION_RESOURCE && row < PROVISION_BUTTONS; resource += 1) {
+    for (let resource = 1; resource <= LAST_PROVISION_RESOURCE; resource += 1) {
       if (SKIPPED.has(resource) || burialRequired(state, resource) <= 0) continue;
       const top = PROVISION.top + PROVISION.step * row;
       let amount = burialRequired(state, resource) - burialDelivered(state, resource);
       if (!isSingleUnit(resource)) amount = Math.imul(amount, 100);
       nodes.push(await sprite(context, RESOURCES_TAG, resource, PROVISION.iconX, top));
-      const box = { x: PROVISION.buttonLeft, y: PROVISION.buttonTop + PROVISION.step * row, width: PROVISION.buttonWidth, height: PROVISION.buttonHeight };
-      const frame = border(box.x, box.y, box.width, box.height);
+      const box = row < PROVISION_BUTTONS
+        ? { x: PROVISION.buttonLeft, y: PROVISION.buttonTop + PROVISION.step * row, width: PROVISION.buttonWidth, height: PROVISION.buttonHeight }
+        : { x: MONUMENT_ROW.x, y: MONUMENT_ROW.y + MONUMENT_ROW.step * (row - PROVISION_BUTTONS), width: MONUMENT_ROW.width, height: MONUMENT_ROW.height };
+      const frame = row < PAGE_BUTTONS ? border(box.x, box.y, box.width, box.height) : null;
       let nameEntry = resource;
       if (isSpecial(resource) || (ONE_BY_ONE.has(resource) && amount > 1)) nameEntry = resource + SINGLE_NAME_OFFSET;
       const runs = amount !== 0 ? [{ number: amount }] : [{ text: gameText(context, TEXTS, Entry.Complete) }];
-      nodes.push(frame, ...await penLine(context, PROVISION.amountX, top, [...runs, { text: gameText(context, RESOURCE_NAMES, nameEntry) }], "White"));
+      if (frame) nodes.push(frame);
+      nodes.push(...await penLine(context, PROVISION.amountX, top, [...runs, { text: gameText(context, RESOURCE_NAMES, nameEntry) }], "White"));
       let stock = state.city.resourcesStored?.[resource] ?? 0;
       if (isSingleUnit(resource)) stock = Math.trunc(stock / 100);
       const unit = isSpecial(resource) ? (stock === 1 ? Entry.OnePiece : Entry.Pieces) : Entry.Units;
       nodes.push(...await penLine(context, PROVISION.stockX, top, [{ number: stock }, { text: gameText(context, TEXTS, unit) }], "White"));
-      const index = row;
-      const area = el("button", { type: "button", class: "plain", "aria-label": gameText(context, RESOURCE_NAMES, resource), onclick: () => data.burialActions?.open?.(index) });
-      area.addEventListener("pointerenter", () => frame.classList.add("focused"));
-      area.addEventListener("pointerleave", () => frame.classList.remove("focused"));
-      nodes.push(place(area, box.x, box.y, box.width, box.height));
+      if (row < PROVISION_BUTTONS) {
+        const index = row;
+        const area = el("button", { type: "button", class: "plain", "aria-label": gameText(context, RESOURCE_NAMES, resource), onclick: () => data.burialActions?.open?.(index) });
+        area.addEventListener("pointerenter", () => frame.classList.add("focused"));
+        area.addEventListener("pointerleave", () => frame.classList.remove("focused"));
+        nodes.push(place(area, box.x, box.y, box.width, box.height));
+      } else if (frame) {
+        (monumentFrames[row - PROVISION_BUTTONS] ??= []).push(frame);
+      }
       row += 1;
     }
   }
@@ -143,7 +153,7 @@ async function provisionRows(context, data) {
 }
 
 /**
- * Message base of a pyramid style (0052C524).
+ * Message base of a pyramid style (LocalMonumentLine).
  * @param {number} style pyramid style subkind (1 bent, 2 mudbrick, 3 stepped, 4 pyramid)
  * @returns {number} the base of the pyramid's message entries
  */
@@ -276,9 +286,9 @@ export async function monumentsPage(context, data) {
   } else {
     nodes.push(text(B.noneX, B.noneY, gameText(context, TEXTS, 12), Font.Heading));
   }
-  nodes.push(...await provisionRows(context, data), innerPanel(INNER.x, INNER.y, INNER.width, INNER.height));
-  const R = MONUMENT_ROW;
   const frames = [];
+  nodes.push(...await provisionRows(context, data, frames), innerPanel(INNER.x, INNER.y, INNER.width, INNER.height));
+  const R = MONUMENT_ROW;
   let row = 0;
   for (let slot = 0; slot < MONUMENT_SLOTS; slot += 1) {
     const definition = state.goalDefinitionIds?.[slot] ?? 0;
@@ -288,7 +298,6 @@ export async function monumentsPage(context, data) {
     const top = R.y + R.step * row;
     const frame = line.highlight ? border(R.x, top, R.width, R.height, true) : null;
     if (frame) {
-      frame.classList.add("monument-focus");
       frame.style.visibility = "hidden";
       nodes.push(frame);
     }
@@ -302,17 +311,17 @@ export async function monumentsPage(context, data) {
       second.push({ number: Math.trunc(line.provided / 100) }, { text: gameText(context, TEXTS, line.provided === 100 ? Entry.OnePiece : Entry.Pieces) });
     }
     if (second.length) nodes.push(...await penLine(context, x, top + R.secondLineY, second, Font.Heading));
-    frames[row] = frame;
+    if (frame) (frames[row] ??= []).push(frame);
     row += 1;
   }
   /* The three row buttons always exist; button i goes to the monument of slot i, whichever row shows it. */
   for (let button = 0; button < MONUMENT_SLOTS; button += 1) {
     const top = R.y + R.step * button;
     const area = el("button", { type: "button", class: "plain", onclick: () => data.monumentGoto?.(button) });
-    const frame = frames[button];
-    if (frame) {
-      area.addEventListener("pointerenter", () => { frame.style.visibility = "visible"; });
-      area.addEventListener("pointerleave", () => { frame.style.visibility = "hidden"; });
+    for (const frame of frames[button] ?? []) {
+      const highlight = frame.classList.contains("focused");
+      area.addEventListener("pointerenter", () => { if (highlight) frame.style.visibility = "visible"; else frame.classList.add("focused"); });
+      area.addEventListener("pointerleave", () => { if (highlight) frame.style.visibility = "hidden"; else frame.classList.remove("focused"); });
     }
     nodes.push(place(area, R.x, top, R.width, R.height));
   }
