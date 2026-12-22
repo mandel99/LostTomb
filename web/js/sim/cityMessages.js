@@ -5,6 +5,7 @@
  * the city screen drains one at a time. The policy decides from the message options whether a message pops
  * up or is replaced by a city warning instead.
  */
+import { requestEffectSound } from "./effectSoundRequests.js";
 
 /** Number of message records in the table (CityMessageRecordCapacity). */
 export const MESSAGE_CAPACITY = 1000;
@@ -143,7 +144,6 @@ export function createMessageQueue(hooks = {}) {
     popup: false,
     postedOnce: true,
     buttonAlert: false,
-    pendingSound: 0,
     subtypeOf: hooks.subtypeOf ?? (() => MessageSubtype.General),
     videoExists: hooks.videoExists ?? (() => false),
     /** Called with { message, templated, index } when a message dialog should open. */
@@ -386,7 +386,7 @@ export function publish(state, messageType, params = {}) {
   if (decision.dispatchCompliance) state.onComplianceDispatch?.(state.currentRequest ?? null);
   let index = findFreeRecord(queue.records);
   if (index === -1) return -1;
-  queue.pendingSound = MESSAGE_SOUND;
+  requestEffectSound(state, MESSAGE_SOUND);
   if (!queue.popup) queue.buttonAlert = true;
   const event = queue.records[index];
   event.type = messageType;

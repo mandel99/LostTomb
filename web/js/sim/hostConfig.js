@@ -74,6 +74,7 @@ import { isFloodplainFarm } from "./farmTypes.js";
 import { isQueuedForFerry } from "./military/playerSoldierCombat.js";
 import { detachRouteSlot } from "./walkerRouteSlots.js";
 import { attachToTile, detachFromTile, ensureTileChain, refreshTileOrdinal } from "./tileChain.js";
+import { requestEffectSound } from "./effectSoundRequests.js";
 
 /** Text group whose record the robber target check selects (TextSelect group 307). */
 const ROBBER_TEXT_GROUP = 307;
@@ -927,8 +928,11 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   /* Building destruction of fires and curses: rubble tiles, cleared building tiles and the house population (destruction.js). */
   // WalkerDelete of the walker update: a dead walker releases its links and its record is cleared.
   state.deleteWalker = deleteWalker;
+  // SoundEffectRequest of a demolition, a collapse and a fire: the host plays the slots after the tick (ui/effectSound.js).
+  state.soundEffect = requestEffectSound;
   state.fireHooks = {
     ...createFireHooks(),
+    sound: requestEffectSound,
     // BuildingSpawnDust of a collapse, and CityUndoVenueRemove of a burnt venue's main part (BuildingDestroyByFire).
     dust: (st, x, y, size, collapse) => spawnDust(st, x, y, size, collapse),
     // BuildingReleaseLinks of a burnt or collapsed building.

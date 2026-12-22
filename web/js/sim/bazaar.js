@@ -12,7 +12,6 @@
  * (HundredsMaxIndex), game/map/EntertainerDistances.c, game/map/RouteTargetsAndPaths.c (MapRouteFindRoad) and
  * game/walker/ChainCallbacks.c (WalkerCarrierTick).
  *
- * Not ported and noted where it matters: the walk image variants other than the table image.
  * The kingdomSuppliesGrain flag is read from state.kingdomSuppliesGrain (scenario metadata, set by hostConfig.js).
  */
 import { gridTileOfMap } from "../render/cityGeometry.js";

@@ -103,6 +103,7 @@ import { loadSphinxStageLibraries } from "../../sim/sphinxWork.js";
 import { canProduceResource, canProducePotentially, supplyFromState } from "../../sim/resourceSupply.js";
 import { monumentGuildRequired } from "../../sim/monumentDemand.js";
 import { playWalkerSounds } from "../walkerSound.js";
+import { playEffectSounds } from "../effectSound.js";
 
 /** Tint word of a building marked for demolition (RGB565; the native tint written in decimal). */
 const DEMOLITION_TINT = 63587;
@@ -1147,6 +1148,8 @@ export const cityScreen = {
         this.map.advanceAnimation();
         this.redraw();
       }
+      // Sound effects of the ticks and of the player's actions (a demolition plays at once, also while paused).
+      playEffectSounds(state, context.effects, context.settings);
       // Building animations run on the millisecond clock of every frame, whatever the game speed (GameFrameLive).
       if (!document.querySelector("dialog[open]") && this.map.advanceFrame(now)) this.map.draw();
       requestAnimationFrame(step);
