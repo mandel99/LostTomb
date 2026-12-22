@@ -20,8 +20,8 @@
  * (game/map/RoadAccess.c, MapHasRoadAccess) of recruiterSpawn.js.
  */
 import { BuildingState, WalkerField, WalkerState } from "./cityState.js";
-import { BuildingType } from "./buildMenu.js";
-import { scaleValueToPercent } from "./percentage.js";
+import { BuildingType, buildingGroupIndex } from "./buildMenu.js";
+import { scaleValueToPercent, adjustByPercentage } from "./percentage.js";
 import { isRoadTile, registerWalkerUpdate, serviceRoamTick } from "./walkers.js";
 import { spawnFromRecruiter, recruiterRoadAccess } from "./military/recruiterSpawn.js";
 import { isFloodplainFarm } from "./farmTypes.js";
@@ -569,6 +569,73 @@ export function spawnStockedEntertainer(state, building, type, second) {
   building.walkerId = spawnAtRoad(state, building, type, ENTERTAINER_ROAMING, true);
 }
 
+/** Spawn delay table of the school and the library (StockedPatrol expensive). */
+const EXPENSIVE_TICKS = Object.freeze([5, 10, 25, 50, 100]);
+/** Walker types of the stocked patrols: teacher, librarian and embalmer (StockedPatrol 29, 30, 34). */
+const STOCKED_PATROL_TYPES = Object.freeze({
+  [BuildingType.ScribalSchool]: 29,
+  [BuildingType.Library]: 30,
+  [BuildingType.Mortuary]: 34,
+});
+/** Temple complex god and upgrade that cut the stock cost (TempleBonus: Seth altar for the mortuary, Ptah oracle else). */
+const SETH_GOD = 3;
+const PTAH_GOD = 2;
+/** Tutorial mission of the school flag and the flags it reads and sets (genTutorialMission 4, flags 11 and 12). */
+const SCHOOL_TUTORIAL_MISSION = 4;
+const TUTORIAL_READY_FLAG = 11;
+const TUTORIAL_SCHOOL_FLAG = 12;
+/** Action state of a stocked patrol walker (native Home action 1, the service roamer roaming). */
+const STOCKED_PATROL_ACTION = 1;
+
+/**
+ * Whether the temple complex of the city has the god and the upgrade that cut a spawn cost (native TempleBonus).
+ * @param {Object} state city state with city.templeComplexPlaced, city.templeComplexBuildingId and buildings
+ * @param {number} god god index (BuildingGroupIndex)
+ * @param {number} upgrade upgrade 1 or 2 (TempleUpgradePresent: 3 means both)
+ * @returns {boolean} true when the bonus applies
+ */
+function templeBonus(state, god, upgrade) {
+  const city = state.city ?? {};
+  if (!city.templeComplexPlaced) return false;
+  const complex = state.buildings[city.templeComplexBuildingId];
+  if (buildingGroupIndex(complex) !== god) return false;
+  const current = complex.templeUpgrade ?? 0;
+  return current === 3 || current === upgrade;
+}
+
+/**
+ * Spawns the teacher of a scribal school, the librarian of a library or the embalmer of a mortuary (native
+ * StockedPatrol): the building's slot must be free, it needs road access and its delay; the walker costs the model's
+ * walker cost from the stock (papyrus or linen), cut by the Ptah or Seth temple complex upgrade. The first school
+ * walker of the tutorial mission sets its tutorial flag.
+ * @param {Object} state city state
+ * @param {Object} building school, library or mortuary record
+ * @returns {void}
+ */
+export function spawnStockedPatrol(state, building) {
+  const mortuary = building.buildingType === BuildingType.Mortuary;
+  const type = STOCKED_PATROL_TYPES[building.buildingType];
+  if ((building.housesCovered ?? 0) <= 0) building.problemFlag = 2;
+  if (hasValidSlot(state, building, type)) return;
+  if (!hasRoadAccessNear(state, building, 50)) return;
+  if (!spawnDelayPassed(state, building, mortuary ? FAST_TICKS : EXPENSIVE_TICKS)) return;
+  let cost = state.buildingModels?.[building.buildingType]?.walkerCost ?? 0;
+  if (templeBonus(state, mortuary ? SETH_GOD : PTAH_GOD, mortuary ? 1 : 2)) {
+    const bonusType = mortuary ? BuildingType.TempleComplexSeth : BuildingType.TempleComplexPtah;
+    cost = adjustByPercentage(cost, state.buildingModels?.[bonusType]?.walkerCost ?? 0);
+  }
+  if ((building.storedAmount ?? 0) < cost) return;
+  building.storedAmount = ((building.storedAmount - cost) << 16) >> 16;
+  building.walkerSpawnDelay = 0;
+  const flags = state.tutorialFlags ?? [];
+  if (building.buildingType === BuildingType.ScribalSchool && !state.scenarioMode
+    && state.missionId === SCHOOL_TUTORIAL_MISSION && !flags[TUTORIAL_SCHOOL_FLAG] && flags[TUTORIAL_READY_FLAG]) {
+    state.tutorialCounter = 0;
+    flags[TUTORIAL_SCHOOL_FLAG] = 1;
+  }
+  building.walkerId = spawnAtRoad(state, building, type, STOCKED_PATROL_ACTION, true);
+}
+
 /**
  * Whether a walker id names a live walker of a type (native ValidSlot test for the entertainer slots).
  * @param {Object} state city state with walkers
@@ -702,6 +769,9 @@ export const SPECIAL_SPAWNS = Object.freeze({
   [BuildingType.HuntingLodge]: (state, building) => spawnHunters(state, building),
   [BuildingType.WaterSupply]: (state, building) => spawnWaterCarrier(state, building),
   [BuildingType.MissionPost]: (state, building) => spawnMissionary(state, building),
+  [BuildingType.ScribalSchool]: (state, building) => spawnStockedPatrol(state, building),
+  [BuildingType.Library]: (state, building) => spawnStockedPatrol(state, building),
+  [BuildingType.Mortuary]: (state, building) => spawnStockedPatrol(state, building),
   [BuildingType.Recruiter]: (state, building) => spawnFromRecruiter(state, building.id),
   [BuildingType.Dock]: (state, building) => spawnDockPushers(state, building),
   [BuildingType.DockUp]: (state, building) => spawnDockPushers(state, building),

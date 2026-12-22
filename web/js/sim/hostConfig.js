@@ -145,7 +145,7 @@ const HUT_SHARE_MINIMUM = 10;
 const SAVED_COUNTER_CHUNKS = Object.freeze([
   "locustCountdown", "hailstormCountdown", "frogsCountdown", "pyramidSpeedupCountdown",
   "sweepTotal", "sweepCountdown", "soldiersAvailable", "mummyLimit", "highestBuildingEver", "repairAttempts", "repairFailures",
-  "routeSearchCount", "weightedRouteCount",
+  "routeSearchCount", "weightedRouteCount", "tutorialCounter",
 ]);
 
 /**
