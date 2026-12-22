@@ -40,6 +40,10 @@ import { postCityWarning } from "./cityWarnings.js";
 import { constructionWarnings } from "./constructionWarnings.js";
 import { enemyNearBuildingSite } from "./enemyNearSite.js";
 import { spawnDisplacedWalker } from "./migration.js";
+import {
+  bridgeCountOccupants, bridgeMarkOrRemove, dropUndo, isMonumentType, needsComplexConfirmation, pyramidClearComplexTemple,
+  pyramidDeleteEntryTile,
+} from "./demolitionParts.js";
 import { PERCENTAGE_SCALE_OK } from "./percentage.js";
 import { buildVenue, isVenueType, venueEntryGuardSize, postVenueSchoolWarnings } from "./venues.js";
 import { refreshChannelRegion, refreshWallRegion } from "./imageRefresh.js";
@@ -170,15 +174,10 @@ const FOOTPRINT_KEPT_ON_CLEAR = 112;
 /** Footprint byte bits kept when a demolished building's tiles are cleared (the top three bits). */
 const FOOTPRINT_KEPT_ON_DEMOLISH = 224;
 
-/** Building types that clear land never demolishes (native PreservedKind plus the protected forts, temples and pyramid). */
-const PROTECTED_DEMOLITION_TYPES = new Set([
+/** Building types that clear land never demolishes (native PreservedKind). */
+const PRESERVED_DEMOLITION_TYPES = new Set([
   BuildingType.BurningRuin, BuildingType.NativeHut, BuildingType.NativeMeeting, BuildingType.NativeCrops,
   BuildingType.MortuaryTemple, BuildingType.Causeway, BuildingType.ValleyTemple, BuildingType.PyramidEntryTile,
-  BuildingType.Fort, BuildingType.FortGround, BuildingType.Pyramid,
-  BuildingType.TempleComplexOsiris, BuildingType.TempleComplexRa, BuildingType.TempleComplexPtah,
-  BuildingType.TempleComplexSeth, BuildingType.TempleComplexBast, BuildingType.SubmenuTempleComplexes,
-  BuildingType.TempleComplexGod5, BuildingType.TempleComplexGod6, BuildingType.TempleComplexGod7,
-  BuildingType.TempleComplexGod8, BuildingType.TempleComplexGod9,
 ]);
 
 /**
@@ -897,14 +896,10 @@ export function commitRoad(grids, state, pressed, pointer, route, models, contex
   return placeRoadTiles(grids, state, route, models, context);
 }
 
-/** Monument building types, which clear land skips unless the native sensitive-site confirmation is given. */
-const MONUMENT_TYPES = new Set([
-  BuildingType.SunTemple, BuildingType.AlexandriaLibrary, BuildingType.AbuSimbel, BuildingType.Caesareum,
-  BuildingType.SmallRoyalTomb, BuildingType.MediumRoyalTomb, BuildingType.LargeRoyalTomb, BuildingType.GrandRoyalTomb,
-  BuildingType.Lighthouse, BuildingType.Mausoleum, BuildingType.SmallObelisk, BuildingType.LargeObelisk,
-  BuildingType.Sphinx,
-]);
-
+/** Terrain bit of a monument site tile (native TerrainFlagMonumentSite). */
+const TERRAIN_MONUMENT_SITE = 268435456;
+/** Warning of a bridge that walkers stand on (native WarningCannotDemolishBridgeWithPeopleOn). */
+const WARNING_BRIDGE_WITH_PEOPLE = 55;
 /** Gatherer types whose walker count a demolition clears (native WoodCutter, ReedGatherer, HuntingLodge). */
 const GATHERER_TYPES = new Set([BuildingType.WoodCutter, BuildingType.ReedGatherer, BuildingType.HuntingLodge]);
 /** Sound effect asked for by a demolition (native SoundEffectRequestPlay 2). */
@@ -919,7 +914,7 @@ const MAX_PART_CHAIN = 525;
  * monuments and protected buildings are left alone. Each cleared tile or demolished building counts once, and
  * the cost is that count times the ClearLand model cost, charged to the treasury.
  * Cleared tiles take the ground image from context.groundImage(grids, x, y) when given, else 0; the road images
- * around the rectangle are recomputed. Not ported: the bridge removal and the confirmations,
+ * around the rectangle are recomputed. Not ported:
  * storage, ship and ferry queues, pyramid and monument side effects, and the terrain-derived refresh passes.
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
  * @param {Object} state city state from createCityState (buildings, city, onEvent)
@@ -937,6 +932,7 @@ export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
   const top = Math.max(0, Math.min(y1, y2));
   const bottom = Math.min(MAP_SIDE - 1, Math.max(y1, y2));
   const groundImage = context?.groundImage ?? null;
+  const answers = context?.answers ?? {};
   let count = 0;
   for (let y = top; y <= bottom; y++) {
     for (let x = left; x <= right; x++) {
@@ -944,11 +940,26 @@ export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
       const flags = grids.terrain[index];
       const masked = (flags & ~TERRAIN_NOT_CLEAR_BITS) >>> 0;
       if ((masked & (TERRAIN_ROCK | TERRAIN_ELEVATION | TERRAIN_MARSHLAND | TERRAIN_DUNE)) !== 0) continue;
-      if ((masked & (TERRAIN_BUILDING | TERRAIN_MONUMENT_FLOOR)) !== 0) {
-        if (demolishBuildingAt(state, grids.buildingIds[index])) count++;
+      const id = grids.buildingIds[index];
+      const siteBuilding = id && (flags & TERRAIN_MONUMENT_SITE) !== 0 &&
+        (state.buildings[id]?.buildingType === BuildingType.AlexandriaLibrary || state.buildings[id]?.buildingType === BuildingType.SunTemple);
+      if ((masked & (TERRAIN_BUILDING | TERRAIN_MONUMENT_FLOOR)) !== 0 || siteBuilding) {
+        count += demolishBuildingAt(state, id, answers);
         continue;
       }
-      if (masked === 0 || (masked & TERRAIN_WATER) !== 0) continue;
+      if ((masked & TERRAIN_CANAL) === 0 && (masked & TERRAIN_WATER) !== 0) {
+        // Native water branch: a bridge with walkers on it stays, and a confirmed bridge is removed whole.
+        if (bridgeCountOccupants(grids, index) >= 1) {
+          postCityWarning(state, WARNING_BRIDGE_WITH_PEOPLE);
+          continue;
+        }
+        if (answers.line === 1) {
+          bridgeMarkOrRemove(grids, index, false);
+          count++;
+        }
+        continue;
+      }
+      if (masked === 0) continue;
       grids.terrain[index] = (flags & TERRAIN_KEPT_ON_CLEAR) >>> 0;
       if ((masked & TERRAIN_CANAL) !== 0 && grids.canalWater) {
         // Native canal branch: the water byte is cleared and the neighbours that ran into this tile turn back.
@@ -986,11 +997,65 @@ export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
   else refreshCitizenRoutingOfGrid(state, left - 1, top - 1, right + 1, bottom + 1);
   if (grids.noncitizenRouting) buildNoncitizenRouting(state);
   if (grids.wallRouting) buildWallRouting(state);
+  // A demolition run after a question is not charged (native DemolitionConfirm* call ConstructionDemolish alone).
+  if (context?.charge === false) return 0;
   const unit = context?.models?.[BuildingType.ClearLand]?.cost ?? 0;
   const cost = count * unit;
   state.city.treasury -= cost;
   state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
   return cost;
+}
+
+/**
+ * Count of a demolition preview (native ConstructionDemolish with preview set): each building that clear land may take
+ * counts once, the monuments, forts and temple complexes included, and each canal or other clearable tile counts; water
+ * does not count. Not ported: the complex temple segment and entry tile that a native pyramid preview adds.
+ * @param {Object} grids grid object { buildingIds, terrain }
+ * @param {Object} state city state with buildings
+ * @param {number} x1 first corner column
+ * @param {number} y1 first corner row
+ * @param {number} x2 second corner column
+ * @param {number} y2 second corner row
+ * @returns {number} the native placed count of the preview
+ */
+export function demolitionPreviewCount(grids, state, x1, y1, x2, y2) {
+  const left = Math.max(0, Math.min(x1, x2));
+  const right = Math.min(MAP_SIDE - 1, Math.max(x1, x2));
+  const top = Math.max(0, Math.min(y1, y2));
+  const bottom = Math.min(MAP_SIDE - 1, Math.max(y1, y2));
+  const seen = new Set();
+  let count = 0;
+  for (let y = top; y <= bottom; y++) {
+    for (let x = left; x <= right; x++) {
+      const index = gridIndex(x, y);
+      const flags = grids.terrain[index];
+      const masked = (flags & ~TERRAIN_NOT_CLEAR_BITS) >>> 0;
+      if ((masked & (TERRAIN_ROCK | TERRAIN_ELEVATION | TERRAIN_MARSHLAND | TERRAIN_DUNE)) !== 0) continue;
+      const id = grids.buildingIds[index];
+      const type = state?.buildings?.[id]?.buildingType;
+      const siteBuilding = id && (flags & TERRAIN_MONUMENT_SITE) !== 0 &&
+        (type === BuildingType.AlexandriaLibrary || type === BuildingType.SunTemple);
+      if ((masked & (TERRAIN_BUILDING | TERRAIN_MONUMENT_FLOOR)) !== 0 || siteBuilding) {
+        const record = state?.buildings?.[id];
+        if (!id || !record || PRESERVED_DEMOLITION_TYPES.has(type) || record.state === BuildingState.DeletedByPlayer || seen.has(id)) continue;
+        seen.add(id);
+        // The native preview marks the part chain deleted too, so its other parts do not count again.
+        for (const link of ["prevPartBuildingId", "nextPartBuildingId"]) {
+          let node = id;
+          for (let step = 0; step < MAX_PART_CHAIN; step++) {
+            node = state.buildings[node]?.[link] ?? 0;
+            if (node <= 0) break;
+            seen.add(node);
+          }
+        }
+        count++;
+        continue;
+      }
+      if ((masked & TERRAIN_CANAL) !== 0) count++;
+      else if ((masked & TERRAIN_WATER) === 0 && masked !== 0) count++;
+    }
+  }
+  return count;
 }
 
 /**
@@ -1035,16 +1100,27 @@ function markPartChain(state, id, link) {
  * record and its shipyard repair slot are released, the people of a house leave as a displaced group, a gatherer's walker
  * count is cleared, the record and its part chain are marked deleted by the player and the demolition sound is asked
  * for. The tiles stay until the lifecycle tick frees the record (stepLifecycle). Protected types, monuments, forts and
- * temple complexes (whose confirmations the web does not ask) and records already deleted are skipped.
+ * temple complexes are demolished only when their question was answered (answers.sensitive, classes and pair); a confirmed
+ * fort takes the undo away and a pyramid also clears its complex temple segment and its entry tile.
  * @param {Object} state city state with the buildings, storages, repairQueue, cities, currentCity and soundEffect (optional)
  * @param {number} id building record index from the buildingIds grid (0 for none)
- * @returns {boolean} true when the building was demolished now
+ * @param {{sensitive?: number, classes?: number, pair?: number}} [answers] answers of the demolition questions (1 for yes)
+ * @returns {number} the native placed count the demolition adds
  */
-function demolishBuildingAt(state, id) {
-  if (!id) return false;
+function demolishBuildingAt(state, id, answers = {}) {
+  if (!id) return 0;
   const record = state.buildings[id];
-  if (!record || record.state === BuildingState.DeletedByPlayer) return false;
-  if (PROTECTED_DEMOLITION_TYPES.has(record.buildingType) || MONUMENT_TYPES.has(record.buildingType)) return false;
+  if (!record || PRESERVED_DEMOLITION_TYPES.has(record.buildingType) || record.state === BuildingState.DeletedByPlayer) return 0;
+  const fort = record.buildingType === BuildingType.Fort || record.buildingType === BuildingType.FortGround;
+  if (fort && answers.pair !== 1) return 0;
+  if (isMonumentType(record.buildingType) && answers.sensitive !== 1) return 0;
+  if (needsComplexConfirmation(record.buildingType) && answers.classes !== 1) return 0;
+  if (fort) dropUndo(state);
+  let count = 0;
+  if (record.buildingType === BuildingType.Pyramid) {
+    count += pyramidClearComplexTemple(state, id);
+    count += pyramidDeleteEntryTile(state, id);
+  }
   const storage = record.storageId ?? 0;
   if (storage && state.storages?.[storage]) state.storages[storage].inUse = 0;
   const repair = record.repairQueueId ?? 0;
@@ -1055,11 +1131,14 @@ function demolishBuildingAt(state, id) {
     record.housePopulation = 0;
   }
   if (GATHERER_TYPES.has(record.buildingType)) record.assignedWalkerCount = 0;
-  captureUndoBuilding(state, id);
+  if (record.state !== BuildingState.DeletedByPlayer) {
+    count++;
+    captureUndoBuilding(state, id);
+  }
   record.state = BuildingState.DeletedByPlayer;
   state.soundEffect?.(state, DEMOLITION_SOUND);
   record.demolitionMarked = true;
   markPartChain(state, id, "prevPartBuildingId");
   markPartChain(state, id, "nextPartBuildingId");
-  return true;
+  return count;
 }

@@ -8,7 +8,7 @@
  */
 import { BuildingType } from "./buildMenu.js";
 import { buildingSize } from "./buildingSizes.js";
-import { canClearTile, canPlace, canPlaceRoadTile, constructionTiles, MAP_MARGIN, ROAD_BLOCKING_TERRAIN } from "./construction.js";
+import { canClearTile, demolitionPreviewCount, canPlace, canPlaceRoadTile, constructionTiles, MAP_MARGIN, ROAD_BLOCKING_TERRAIN } from "./construction.js";
 import { canPlaceCanalOnRoad, canPlaceRoadOnCanalObject, nonFloodplainObjects, roadUnderCanal } from "./canalRouting.js";
 import { generalDirection } from "./walkers.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
@@ -404,8 +404,8 @@ export function dragPreview(grids, state, type, x0, y0, x1, y1, models) {
   if (type === BuildingType.ClearLand) {
     const cells = rectangleTiles(x0, y0, x1, y1).map(({ x, y }) => ({ x, y, valid: canClearTile(grids, x, y) }));
     const unit = models?.[BuildingType.ClearLand]?.cost ?? 0;
-    const valid = cells.filter((cell) => cell.valid).length;
-    return { anchors: cells, cells, cost: valid * unit, routed: true };
+    // Native preview cost: the placed count of ConstructionDemolish in preview times the clear land cost.
+    return { anchors: cells, cells, cost: demolitionPreviewCount(grids, state, x0, y0, x1, y1) * unit, routed: true };
   }
   if (LINEAR_TYPES.has(type)) {
     const route = plannedRoute(grids, state, type, x0, y0, x1, y1);

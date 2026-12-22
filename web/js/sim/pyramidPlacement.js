@@ -273,7 +273,9 @@ export function segmentMissingTile(grids, x, y, g = FULL_GEOMETRY) {
 /** Terrain bit of a monument site tile (native TerrainFlagMonumentSite). */
 const TERRAIN_MONUMENT_SITE = 268435456;
 /** Segment update modes that write the grids (native PyramidMapSegmentUpdate modes 2 and 4). */
-export const SegmentUpdateMode = Object.freeze({ place: 2, refresh: 4 });
+export const SegmentUpdateMode = Object.freeze({ place: 2, refresh: 4, clear: 5 });
+/** Terrain bits a cleared segment block keeps (native TerrainMaskKeptOnClear and TerrainFlagWater). */
+const SEGMENT_CLEAR_KEPT = 512 | 1024 | 128 | 2048 | 8192 | 65536 | 262144 | 16777216 | 33554432 | TERRAIN_WATER;
 
 /**
  * Marks the 2 x 2 block at a cell as monument site ground (native TerrainOr of PyramidMapSegmentUpdate).
@@ -290,17 +292,28 @@ function markSegmentBlock(grids, cell) {
  * picture refresh): from (x, y) the walk moves east in steps of two tiles like segmentTerminalTile; the first block gets
  * the monument floor picture on its four tiles, the blocks walked get the monument site flag, and the terminal block on the
  * water gets the flag and the floor picture on two tiles (the terminal tile is the result either way). Mode 4 leaves a block alone when a building stands on its first
- * tile, and uses the building-search terrain masks.
+ * tile, and uses the building-search terrain masks. Mode 5 (a pyramid demolition) passes the building on the first tile of each
+ * block, the terminal included, to onBuilding, and drops a block without one back to the ground bits it keeps on clear.
  * @param {{terrain: Uint32Array, images: ArrayLike<number>, buildingIds: ArrayLike<number>}} grids grid object
  * @param {number} x start column
  * @param {number} y start row
  * @param {number} mode SegmentUpdateMode value
  * @param {number} floorImage first image of the monument floor group (native ImageGroupMonumentFloor)
  * @param {{xMin: number, yMin: number, xMax: number, yMax: number, xCenter: number, yCenter: number}} [g] diamond bounds
+ * @param {(buildingId: number) => void} [onBuilding] mode 5: called with the building on the first tile of a block
  * @returns {number} the terminal linear tile, or 0 when the walk did not reach a valid terminal
  */
-export function segmentUpdate(grids, x, y, mode, floorImage, g = FULL_GEOMETRY) {
-  const refresh = mode === SegmentUpdateMode.refresh;
+export function segmentUpdate(grids, x, y, mode, floorImage, g = FULL_GEOMETRY, onBuilding = null) {
+  const clear = mode === SegmentUpdateMode.clear;
+  const refresh = mode === SegmentUpdateMode.refresh || clear;
+  const clearBlock = (cell) => {
+    const id = grids.buildingIds[cell];
+    if (id) {
+      onBuilding?.(id);
+      return;
+    }
+    for (const tile of [cell, cell + 1, cell + MAP_SIDE, cell + MAP_SIDE + 1]) grids.terrain[tile] = ((grids.terrain[tile] ?? 0) & SEGMENT_CLEAR_KEPT) >>> 0;
+  };
   const reject = refresh ? SEGMENT_SEARCH_REJECT_MASK : SEGMENT_REJECT_MASK;
   const terminalMask = refresh ? SEGMENT_SEARCH_TERMINAL_MASK : SEGMENT_TERMINAL_MASK;
   const terrain = grids.terrain;
@@ -310,7 +323,8 @@ export function segmentUpdate(grids, x, y, mode, floorImage, g = FULL_GEOMETRY) 
   if (outsideShifted(g, x, y, 0) || outsideShifted(g, x, y, 1)) return 0;
   let cell = y * MAP_SIDE + x;
   if (blocked(cell)) return 0;
-  if (!refresh || !grids.buildingIds[cell]) {
+  if (clear) clearBlock(cell);
+  else if (!refresh || !grids.buildingIds[cell]) {
     markSegmentBlock(grids, cell);
     for (const tile of [cell, cell + 1, cell + MAP_SIDE, cell + MAP_SIDE + 1]) floor(tile);
   }
@@ -321,7 +335,8 @@ export function segmentUpdate(grids, x, y, mode, floorImage, g = FULL_GEOMETRY) 
   for (;;) {
     if (outsideShifted(g, cx, y, 1)) return 0;
     if (blocked(cell)) break;
-    if (!refresh || !grids.buildingIds[cell]) markSegmentBlock(grids, cell);
+    if (clear) clearBlock(cell);
+    else if (!refresh || !grids.buildingIds[cell]) markSegmentBlock(grids, cell);
     span += 1;
     if (span > SEGMENT_MAX_SPAN) return 0;
     if (y >= g.yMax) return 0;
@@ -335,7 +350,8 @@ export function segmentUpdate(grids, x, y, mode, floorImage, g = FULL_GEOMETRY) 
   const record = terrain[cell + MAP_SIDE + 1] ?? 0;
   if ((record & terminalMask) !== 0 || (value & TERRAIN_WATER) === 0 || (record & TERRAIN_WATER) === 0) return 0;
   if (outsideShifted(g, cx, y, 0) || outsideShifted(g, cx, y, 1)) return 0;
-  if (!refresh || !grids.buildingIds[cell]) {
+  if (clear) clearBlock(cell);
+  else if (!refresh || !grids.buildingIds[cell]) {
     markSegmentBlock(grids, cell);
     floor(cell);
     floor(cell + MAP_SIDE);

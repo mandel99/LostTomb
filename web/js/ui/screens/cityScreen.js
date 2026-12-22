@@ -12,7 +12,8 @@ import { ensureTileChain } from "../../sim/tileChain.js";
 import { sidebarProblem } from "../../sim/cityProblem.js";
 import { createCityState } from "../../sim/cityState.js";
 import { advanceTick } from "../../sim/simulationTick.js";
-import { canPlace, clearLandArea, commitRoad, constructionTiles, placeBuilding } from "../../sim/construction.js";
+import { canPlace, clearLandArea, commitRoad, constructionTiles, demolitionPreviewCount, placeBuilding } from "../../sim/construction.js";
+import { demolitionQuestion, DemolitionPopup } from "../../sim/demolitionParts.js";
 import { commitHousing } from "../../sim/housingConstruction.js";
 import { rebuildMonumentSlots } from "../../sim/monumentSlots.js";
 import { beginConstructionCommit } from "../../sim/constructionWarnings.js";
@@ -57,7 +58,7 @@ import { parseMissionPak } from "../../assets/missionPak.js";
 import {
   openDisplayOptions, openSoundOptions, openSpeedOptions, openDifficultyOptions, openGameOptions,
 } from "../optionsDialogs.js";
-import { confirmQuit } from "../popups.js";
+import { confirmQuit, familyPopup } from "../popups.js";
 
 import { drawGatehouseAnnex } from "../../render/gatehouseAnnex.js";
 import { loadSavedMonumentLibraries, loadSceneMonumentLibraries } from "../../sim/monumentLibraries.js";
@@ -369,6 +370,34 @@ export const cityScreen = {
       // The guild rows follow the unfinished monuments (MonumentGuildIsRequired).
       monuments: { guildRequired: (buildingType) => monumentGuildRequired(state, buildingType) },
     };
+    /**
+     * Commits a clear land rectangle (native ConstructionRequestDemolition): without a question the land is cleared and
+     * charged; with one the preview count is charged now, the question is asked, and the answer clears the land free of
+     * charge (native DemolitionConfirm*), demolishing the asked kind only on yes.
+     * @param {{x: number, y: number}} from pressed cell
+     * @param {{x: number, y: number}} to cell under the pointer
+     * @returns {void}
+     */
+    const commitClearLand = (from, to) => {
+      const options = { models: buildMenu.models, roadContext: context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) };
+      const question = demolitionQuestion(this.map, state, from.x, from.y, to.x, to.y);
+      if (!question) {
+        clearLandArea(this.map, state, from.x, from.y, to.x, to.y, options);
+        return;
+      }
+      const unit = buildMenu.models?.[BuildingType.ClearLand]?.cost ?? 0;
+      state.city.treasury -= demolitionPreviewCount(this.map, state, from.x, from.y, to.x, to.y) * unit;
+      state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
+      const key = { [DemolitionPopup.monument]: "sensitive", [DemolitionPopup.templeComplex]: "classes",
+        [DemolitionPopup.fort]: "pair", [DemolitionPopup.bridge]: "line" }[question];
+      familyPopup(context, question, { ask: true }).then((yes) => {
+        clearLandArea(this.map, state, from.x, from.y, to.x, to.y, { ...options, charge: false, answers: { [key]: yes ? 1 : -1 } });
+        rebuildMonumentSlots(state);
+        refreshSurfaceImages(context, state, this.map, this.map.orientation);
+        this.chrome.update();
+        this.redraw();
+      });
+    };
     /** Opens the build popup of a category; a row with a submenu opens that one, others pick the building. */
     const openBuildMenu = (category) => {
       void this.chrome.setCategory(category);
@@ -464,7 +493,7 @@ export const cityScreen = {
           }
           const start = construction.roadStart;
           if (construction.type === BuildingType.Road) commitRoad(this.map, state, start, tile, committedAnchors(dragPreview(this.map, state, BuildingType.Road, start.x, start.y, tile.x, tile.y, models)), models, context);
-          else clearLandArea(this.map, state, start.x, start.y, tile.x, tile.y, { models, roadContext: context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) });
+          else commitClearLand(start, tile);
           construction.roadStart = null;
         } else if (isWallType(construction.type)) {
           // A wall tap lays a one-tile strip (native ConstructionCommit with the first and last tile equal).
@@ -520,7 +549,7 @@ export const cityScreen = {
           // the drag keeps) first and the cell under the pointer (startX and startY) second.
           commitHousing(this.map, state, context, from.x, from.y, to.x, to.y, models);
         } else if (type === BuildingType.ClearLand) {
-          clearLandArea(this.map, state, from.x, from.y, to.x, to.y, { models, roadContext: context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) });
+          commitClearLand(from, to);
         } else if (type === BuildingType.Road) {
           commitRoad(this.map, state, from, to, committedAnchors(preview), models, context);
         } else if (type === BuildingType.SmallBridge || type === BuildingType.LargeBridge) {
