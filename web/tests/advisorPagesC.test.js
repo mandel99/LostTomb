@@ -4,7 +4,7 @@ import { iconCount, religionMessageEntry, godBuildingCount } from "../js/ui/advi
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { effectiveTaxRate, uncollectedTaxes, debenText } from "../js/ui/advisors/pages/financePage.js";
 import { summaryLines, summaryAdvice, canOpenSummaryAdvice, rowTop } from "../js/ui/advisors/pages/summaryPage.js";
-import { pyramidBase, pyramidMessage } from "../js/ui/advisors/pages/monumentsPage.js";
+import { pyramidBase, monumentLine } from "../js/ui/advisors/pages/monumentsPage.js";
 
 test("religion icons count one per ten points", () => {
   assert.equal(iconCount(0), 0);
@@ -74,11 +74,13 @@ test("summary advice entries and advisors", () => {
 });
 
 test("pyramid bases and provision messages", () => {
-  assert.equal(pyramidBase("bent"), 15);
-  assert.equal(pyramidBase("mudbrick"), 5);
-  assert.equal(pyramidBase("other"), 20);
-  assert.deepEqual(pyramidMessage({ base: 10, started: false }), { message: 24, detail: 25, percent: 100, highlight: false });
-  assert.deepEqual(pyramidMessage({ base: 10, started: true, percent: 40 }), { message: 26, detail: 13, percent: 40, highlight: true });
-  assert.equal(pyramidMessage({ base: 0, started: true, percent: 100, completedWait: true }).message, 17);
-  assert.equal(pyramidMessage({ base: 0, started: true, percent: 100, completedWait: false }).message, 18);
+  assert.equal(pyramidBase(1), 15);
+  assert.equal(pyramidBase(2), 5);
+  assert.equal(pyramidBase(5), 20);
+  const unstarted = { city: { monumentDefinitionIds: [0, 0, 0], resourcesStored: [] } };
+  assert.deepEqual(monumentLine(unstarted, 0, { kind: 1, subkind: 3 }), { message: 24, detail: 25, percent: 100, provided: 0, needed: 0, highlight: false });
+  const sunTemple = { city: { monumentDefinitionIds: [0, 0, 0], resourcesStored: Object.assign([], { 30: 500 }) } };
+  assert.deepEqual(monumentLine(sunTemple, 0, { kind: 2, subkind: 3 }), { message: 47, detail: 48, percent: 100, provided: 500, needed: 22000, highlight: false });
+  const sphinx = { city: { monumentDefinitionIds: [21, 0, 0], monumentBuildingIds: [5, 0, 0], sphinxStage: 8 }, buildings: [] };
+  assert.deepEqual(monumentLine(sphinx, 0, { kind: 2, subkind: 1 }), { message: 41, detail: 13, percent: 50, provided: 0, needed: 0, highlight: true });
 });

@@ -179,6 +179,9 @@ export const CityField = Object.freeze({
   goldIncomeCurrentYear: { offset: 18352, type: ValueType.U32 },
   provisionalTribute: { offset: 17632, type: ValueType.U32 },
   tributeDue: { offset: 17636, type: ValueType.U32 },
+  /** Reserved wait flag and months the monuments page reads for the completed wait (CityRecord reservedWait*). */
+  reservedWaitFlag: { offset: 18464, type: ValueType.I32 },
+  reservedWaitMonths: { offset: 18472, type: ValueType.I32 },
   debtMonths: { offset: 18476, type: ValueType.I32 },
   debtYears: { offset: 18480, type: ValueType.I32 },
   salaryPenalty: { offset: 17792, type: ValueType.I32 },

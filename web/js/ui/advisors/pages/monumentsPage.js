@@ -1,24 +1,66 @@
 /**
- * Monuments advisor page (DrawMonuments and the provision panel of MonumentProvisionLive.c): one row per
- * monument the city builds, with its message, its progress and the highlight of the focused row. The rows
- * come from `data.monumentRows`, built by the caller from the city's monument definitions; the port does not
- * decode those definitions yet, so without rows the page draws only its frame.
+ * Monuments advisor page (AdvisorDrawProvisionPanel in game/ui/AdvisorGraphsLive.c and MonumentProvisionDrawLive in
+ * game/ui/MonumentProvisionLive.c): the burial provisions the monuments still need, and one row per monument goal of
+ * the scenario with its message, its progress and the highlight of the focused unfinished row. A click on a monument
+ * row centres the city on an unfinished monument (MonumentAdvisorGoto).
  */
 import { el, place } from "../../dom.js";
 import { panel, innerPanel, border, text, gameText, sprite, penLine } from "../advisorPage.js";
 import { countProvisionKinds, burialRequired, burialDelivered } from "../../../sim/burialGoods.js";
+import { monumentDefinitionOf } from "../../../sim/monumentMenu.js";
+import { pyramidBuildProgressReport } from "../../../sim/pyramidProgress.js";
+import { COMPLEX_ROWS } from "../../../sim/monumentCompletion.js";
+import { BuildingType, ResourceId } from "../../../sim/buildMenu.js";
+import { MAP_SIDE } from "../../../render/cityGeometry.js";
+import { GameFont } from "../../gameFont.js";
 
 /** Text group of the monument messages. */
 const TEXTS = 199;
+/** Monument kinds and subkinds (game/monuments/Definitions.h). */
+const Kind = Object.freeze({ pyramid: 1, monument: 2 });
+const PyramidStyle = Object.freeze({ bent: 1, mudbrick: 2, stepped: 3, pyramid: 4 });
+const Subkind = Object.freeze({
+  sphinx: 1, obelisk: 2, sunTemple: 3, mausoleum: 4, lighthouse: 5, library: 6, caesareum: 7,
+  smallTomb: 10, mediumTomb: 11, largeTomb: 12, grandTomb: 13, abuSimbel: 14,
+});
 /** Pyramid style message bases (0052C524): bent 15, mudbrick 5, stepped 10, pyramid 0, other styles 20. */
-const PYRAMID_BASE = Object.freeze({ bent: 15, mudbrick: 5, stepped: 10, pyramid: 0 });
+const PYRAMID_BASE = Object.freeze({ [PyramidStyle.bent]: 15, [PyramidStyle.mudbrick]: 5, [PyramidStyle.stepped]: 10, [PyramidStyle.pyramid]: 0 });
 const PYRAMID_DEFAULT_BASE = 20;
-/** Row layout: the first row and its step, and the page's detail entry shown under a building row. */
-const ROW_TOP = 66;
-const ROW_STEP = 40;
+/** Message bases of the other monuments (0052C534); the mausoleum and every other subkind use 51. */
+const MONUMENT_BASE = Object.freeze({
+  [Subkind.sphinx]: 39, [Subkind.obelisk]: 43, [Subkind.sunTemple]: 47, [Subkind.lighthouse]: 67, [Subkind.library]: 59,
+  [Subkind.caesareum]: 63, [Subkind.smallTomb]: 75, [Subkind.mediumTomb]: 79, [Subkind.largeTomb]: 83,
+  [Subkind.grandTomb]: 87, [Subkind.abuSimbel]: 71,
+});
+const MAUSOLEUM_BASE = 51;
+/** Building type of each monument subkind whose progress has its own getter; others use the mausoleum's. */
+const SUBKIND_TYPE = Object.freeze({
+  [Subkind.sunTemple]: BuildingType.SunTemple, [Subkind.lighthouse]: BuildingType.Lighthouse,
+  [Subkind.library]: BuildingType.AlexandriaLibrary, [Subkind.caesareum]: BuildingType.Caesareum,
+  [Subkind.smallTomb]: BuildingType.SmallRoyalTomb, [Subkind.mediumTomb]: BuildingType.MediumRoyalTomb,
+  [Subkind.largeTomb]: BuildingType.LargeRoyalTomb, [Subkind.grandTomb]: BuildingType.GrandRoyalTomb,
+  [Subkind.abuSimbel]: BuildingType.AbuSimbel,
+});
+/** Stone an unstarted monument needs, in hundredths (small obelisk, large obelisk, sun temple and mausoleum). */
+const NEEDED = Object.freeze({ smallObelisk: 10000, largeObelisk: 20000, sunTemple: 22000, mausoleum: 24000 });
+/** Obelisk building type of the small obelisk goal (ScenarioMonumentSlotObeliskType 207 + size). */
+const SMALL_OBELISK_TYPE = BuildingType.SmallObelisk;
+/** Detail entry of a monument under construction, the percent word and the completed wait in months. */
 const DETAIL_ENTRY = 13;
-/** Inner panel of the monument rows (blocks). */
+const PERCENT_WORD = 2;
+const COMPLETED_WAIT_MONTHS = 12;
+/** Sphinx stages of a finished sphinx (the stage times 100 over 16 is its percent). */
+const SPHINX_STAGES = 16;
+/** Monument row buttons (pageButtons[14][5 + i]: 38..598 by 278 + 42 * i .. 320 + 42 * i) and the text insets. */
+const MONUMENT_ROW = Object.freeze({ x: 38, y: 278, width: 560, height: 42, step: 42, textX: 8, firstLineY: 8, secondLineY: 24 });
+const MONUMENT_SLOTS = 3;
+/** Inner panel of the monument rows (at 38, 282, 35 by 8 blocks). */
 const INNER = Object.freeze({ x: 38, y: 282, width: 35, height: 8 });
+/** Background of the page (AdvisorDrawProvisionPanel): the inner panel, the portrait and the title lines. */
+const BACKGROUND = Object.freeze({ innerX: 32, innerY: 53, innerWidth: 36, innerHeight: 14, portraitTag: 397, portrait: 12,
+  portraitX: 10, portraitY: 10, titleX: 60, titleY: 12, kindsY: 30, noneX: 84, noneY: 140 });
+/** Fonts of the page: the title, the small note (fonts[0]) and the rows and body (FontHeading). */
+const Font = Object.freeze({ Title: "Title", Small: "Black", Heading: "White" });
 
 /** Text groups of the provision rows: the resource names, and the monument text group (units and "complete"). */
 const RESOURCE_NAMES = 23;
@@ -101,8 +143,8 @@ async function provisionRows(context, data) {
 }
 
 /**
- * Message base of a pyramid style.
- * @param {string} style pyramid style key: bent, mudbrick, stepped or pyramid
+ * Message base of a pyramid style (0052C524).
+ * @param {number} style pyramid style subkind (1 bent, 2 mudbrick, 3 stepped, 4 pyramid)
  * @returns {number} the base of the pyramid's message entries
  */
 export function pyramidBase(style) {
@@ -110,37 +152,169 @@ export function pyramidBase(style) {
 }
 
 /**
- * Message of a pyramid row (the pyramid branch of LocalMonumentLine).
- * @param {object} row `{ base, started, percent, completedWait }`; `percent` is the build progress and
- *   `completedWait` is true once the reserved wait of twelve months has passed
- * @returns {{ message: number, detail: number, percent: number, highlight: boolean }} the entries and state
+ * Whether the completed wait shows (CompletedWait): the reserved flag is clear and twelve months have passed.
+ * @param {object} city the player record
+ * @returns {boolean} true when the completed wait message shows
  */
-export function pyramidMessage(row) {
-  const base = row.base ?? PYRAMID_DEFAULT_BASE;
-  if (!row.started) return { message: base + 14, detail: base + 15, percent: 100, highlight: false };
-  const percent = row.percent ?? 0;
-  if (percent < 100) return { message: base + 16, detail: DETAIL_ENTRY, percent, highlight: true };
-  return { message: base + (row.completedWait ? 17 : 18), detail: -1, percent: 100, highlight: false };
+function completedWait(city) {
+  return (city.reservedWaitFlag ?? 0) === 0 && (city.reservedWaitMonths ?? 0) >= COMPLETED_WAIT_MONTHS;
 }
 
 /**
- * Draws the monuments page. `data.monumentRows` lists the rows of the city's monuments (only `kind: "pyramid"` rows
- * are drawn; other monuments need their message tables) and `data.focus` the row (0-based) under the focus border.
+ * Progress of a started non-pyramid monument by its subkind (the progress switch of LocalMonumentLine).
+ * @param {object} state city state with city and buildings
+ * @param {number} subkind monument subkind
+ * @param {number} building id of the monument's building record
+ * @returns {number} the percent
+ */
+function monumentProgress(state, subkind, building) {
+  if (subkind === Subkind.sphinx) return Math.trunc(Math.imul(state.city?.sphinxStage ?? 0, 100) / SPHINX_STAGES);
+  if (subkind === Subkind.obelisk) return state.buildings?.[building]?.pyramidWorkPhase ?? 0;
+  const row = COMPLEX_ROWS[SUBKIND_TYPE[subkind]] ?? COMPLEX_ROWS[BuildingType.Mausoleum];
+  return row.progress(state.buildings, building, state);
+}
+
+/**
+ * Lines of one monument goal (LocalMonumentLine): the message and detail entries of group 199, the percent (100 when
+ * none shows), the stone needed and provided in hundredths for an unstarted obelisk, sun temple or mausoleum, and
+ * whether the row draws the focus highlight (an unfinished monument other than the mausoleum).
+ * @param {object} state city state with city, buildings and goalDefinitionIds
+ * @param {number} slot monument slot 0..2
+ * @param {{kind: number, subkind: number}} definition the slot's goal definition
+ * @returns {{message: number, detail: number, percent: number, provided: number, needed: number, highlight: boolean}}
+ */
+export function monumentLine(state, slot, definition) {
+  const city = state.city ?? {};
+  const line = { message: 0, detail: 0, percent: 100, provided: 0, needed: 0, highlight: false };
+  const started = city.monumentDefinitionIds?.[slot] ?? 0;
+  const building = city.monumentBuildingIds?.[slot] ?? 0;
+  if (definition.kind === Kind.pyramid) {
+    const base = pyramidBase(definition.subkind);
+    if (!started) return { ...line, message: base + 14, detail: base + 15 };
+    const percent = pyramidBuildProgressReport(state, building).percent;
+    if (percent < 100) return { ...line, percent, message: base + 16, detail: DETAIL_ENTRY, highlight: true };
+    return { ...line, message: base + (completedWait(city) ? 17 : 18) };
+  }
+  const subkind = definition.subkind;
+  const base = MONUMENT_BASE[subkind] ?? MAUSOLEUM_BASE;
+  if (!started) {
+    const stored = city.resourcesStored ?? [];
+    let needed = 0;
+    let provided = 0;
+    if (subkind === Subkind.obelisk) {
+      const goal = monumentDefinitionOf(state.goalDefinitionIds?.[slot] ?? 0);
+      const type = goal.kind === Kind.monument && goal.subkind === Subkind.obelisk ? SMALL_OBELISK_TYPE + (goal.size !== 0 ? 1 : 0) : 0;
+      needed = type === SMALL_OBELISK_TYPE ? NEEDED.smallObelisk : NEEDED.largeObelisk;
+      provided = stored[ResourceId.Granite] ?? 0;
+    } else if (subkind === Subkind.sunTemple) {
+      needed = NEEDED.sunTemple;
+      provided = stored[ResourceId.Sandstone] ?? 0;
+    } else if (base === MAUSOLEUM_BASE) {
+      needed = NEEDED.mausoleum;
+      provided = stored[ResourceId.Sandstone] ?? 0;
+    }
+    return { ...line, message: base, detail: base + 1, needed, provided };
+  }
+  const progress = monumentProgress(state, subkind, building);
+  if (progress < 100) return { ...line, percent: progress, message: base + 2, detail: DETAIL_ENTRY, highlight: base !== MAUSOLEUM_BASE };
+  if (base === MAUSOLEUM_BASE) return { ...line, message: base + (completedWait(city) ? 3 : 4) };
+  return { ...line, message: base + 3 };
+}
+
+/**
+ * Progress of the monument of a slot for the row click (MonumentAdvisorGoto): null for a record that is no monument.
+ * @param {object} state city state with city and buildings
+ * @param {number} building id of the slot's monument building record
+ * @returns {number|null} the percent
+ */
+function gotoProgress(state, building) {
+  const record = state.buildings?.[building];
+  const type = record?.buildingType;
+  if (type === BuildingType.Pyramid) return pyramidBuildProgressReport(state, building).percent;
+  if (type === BuildingType.SmallObelisk || type === BuildingType.LargeObelisk) return record.pyramidWorkPhase ?? 0;
+  if (type === BuildingType.Sphinx) return (state.city?.sphinxStage ?? 0) >= SPHINX_STAGES ? 100 : 0;
+  const row = COMPLEX_ROWS[type];
+  return row ? row.progress(state.buildings, building, state) : null;
+}
+
+/**
+ * Centres the city on the unfinished monument of a slot and closes the advisors (MonumentAdvisorGoto); a finished
+ * monument or an empty slot does nothing.
+ * @param {object} state city state with city and buildings
+ * @param {number} slot monument slot (the row button parameter)
+ * @param {(tile: {x: number, y: number}) => void} goTo focuses the city view on a tile and closes the advisors
+ * @returns {void}
+ */
+export function monumentGoto(state, slot, goTo) {
+  const building = state.city?.monumentBuildingIds?.[slot] ?? 0;
+  const progress = gotoProgress(state, building);
+  if (progress === null || progress >= 100) return;
+  const offset = state.buildings[building].gridOffset ?? 0;
+  goTo({ x: offset % MAP_SIDE, y: Math.floor(offset / MAP_SIDE) });
+}
+
+/**
+ * Draws the monuments page: the background (AdvisorDrawProvisionPanel), the provision rows and the monument rows
+ * (MonumentProvisionDrawLive). `data.monumentGoto` handles a click on a monument row.
  * @param {object} context the port context with the texts
- * @param {object} data the page data `{ state, info, parsed, monumentRows, focus }`
+ * @param {object} data the page data `{ state, burialActions, monumentGoto }`
  * @returns {Promise<object[]>} the page nodes
  */
 export async function monumentsPage(context, data) {
-  const rows = data.monumentRows ?? [];
-  const nodes = [panel(0, 0, 40, 27), ...await provisionRows(context, data), innerPanel(INNER.x, INNER.y, INNER.width, INNER.height)];
-  rows.forEach((row, index) => {
-    const top = ROW_TOP + ROW_STEP * index;
-    if (row.kind !== "pyramid") return;
-    const message = pyramidMessage(row);
-    if (message.highlight && data.focus === index) nodes.push(border(40, top - 4, 560, ROW_STEP - 4, true));
-    nodes.push(text(60, top, gameText(context, TEXTS, message.message), "White"));
-    if (message.detail >= 0) nodes.push(text(60, top + 14, gameText(context, TEXTS, message.detail), "Black"));
-    if (message.percent < 100) nodes.push(text(420, top, [message.percent, "%"], "Red"));
-  });
+  const state = data.state ?? {};
+  const B = BACKGROUND;
+  const title = gameText(context, TEXTS, 0);
+  const nodes = [
+    panel(0, 0, 40, 27),
+    innerPanel(B.innerX, B.innerY, B.innerWidth, B.innerHeight),
+    await sprite(context, B.portraitTag, B.portrait, B.portraitX, B.portraitY),
+    text(B.titleX, B.titleY, title, Font.Title),
+  ];
+  if (state.scenarioMetadata && countProvisionKinds(state, 0) !== 0) {
+    const width = await context.fonts.penAdvance(title, GameFont[Font.Title]);
+    nodes.push(text(B.titleX + width, B.kindsY, gameText(context, TEXTS, 3), Font.Small));
+  } else {
+    nodes.push(text(B.noneX, B.noneY, gameText(context, TEXTS, 12), Font.Heading));
+  }
+  nodes.push(...await provisionRows(context, data), innerPanel(INNER.x, INNER.y, INNER.width, INNER.height));
+  const R = MONUMENT_ROW;
+  const frames = [];
+  let row = 0;
+  for (let slot = 0; slot < MONUMENT_SLOTS; slot += 1) {
+    const definition = state.goalDefinitionIds?.[slot] ?? 0;
+    if (definition <= 0) continue;
+    const line = monumentLine(state, slot, monumentDefinitionOf(definition));
+    const x = R.x + R.textX;
+    const top = R.y + R.step * row;
+    const frame = line.highlight ? border(R.x, top, R.width, R.height, true) : null;
+    if (frame) {
+      frame.classList.add("monument-focus");
+      frame.style.visibility = "hidden";
+      nodes.push(frame);
+    }
+    const first = [{ text: gameText(context, TEXTS, line.message) }];
+    if (line.percent < 100) first.push({ number: line.percent, suffix: "%" }, { text: gameText(context, TEXTS, PERCENT_WORD) });
+    if (line.needed !== 0) first.push({ number: Math.trunc(line.needed / 100) });
+    nodes.push(...await penLine(context, x, top + R.firstLineY, first, Font.Heading));
+    const second = [];
+    if (line.detail !== 0) second.push({ text: gameText(context, TEXTS, line.detail) });
+    if (line.needed !== 0) {
+      second.push({ number: Math.trunc(line.provided / 100) }, { text: gameText(context, TEXTS, line.provided === 100 ? Entry.OnePiece : Entry.Pieces) });
+    }
+    if (second.length) nodes.push(...await penLine(context, x, top + R.secondLineY, second, Font.Heading));
+    frames[row] = frame;
+    row += 1;
+  }
+  /* The three row buttons always exist; button i goes to the monument of slot i, whichever row shows it. */
+  for (let button = 0; button < MONUMENT_SLOTS; button += 1) {
+    const top = R.y + R.step * button;
+    const area = el("button", { type: "button", class: "plain", onclick: () => data.monumentGoto?.(button) });
+    const frame = frames[button];
+    if (frame) {
+      area.addEventListener("pointerenter", () => { frame.style.visibility = "visible"; });
+      area.addEventListener("pointerleave", () => { frame.style.visibility = "hidden"; });
+    }
+    nodes.push(place(area, R.x, top, R.width, R.height));
+  }
   return nodes;
 }

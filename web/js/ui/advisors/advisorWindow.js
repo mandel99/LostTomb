@@ -15,7 +15,7 @@ import { tradePage } from "./pages/tradePage.js";
 import { religionPage } from "./pages/religionPage.js";
 import { financePage } from "./pages/financePage.js";
 import { summaryPage } from "./pages/summaryPage.js";
-import { monumentsPage } from "./pages/monumentsPage.js";
+import { monumentsPage, monumentGoto } from "./pages/monumentsPage.js";
 import { burialPage } from "./burialDialog.js";
 import { openBurialGoods, backBurialGoods, selectAllBurialGoods, increaseBurialGoods, decreaseBurialGoods, consumeBurialGoods } from "../../sim/burialGoods.js";
 import { familyPopup } from "../popups.js";
@@ -267,6 +267,8 @@ export async function openAdvisors(context, data, advisor) {
     /** Sends the chosen amount and returns to the advisor page (BurialSendAction). */
     send: () => { consumeBurialGoods(data.state ?? {}, { mapRefresh: data.mapRefresh }); data.burialDialog = false; void show(); },
   };
+  /** Centres the city on an unfinished monument and closes the advisors (native MonumentGotoAction). */
+  data.monumentGoto ??= (slot) => monumentGoto(data.state ?? {}, slot, (tile) => { context.goToTile?.(tile); close?.(); });
   data.laborActions ??= {
     /** Opens the priority popup of a sector (native LaborAdvisorOpenPriority), then redraws the page. */
     openPriority: (category) => { data.laborPopup = openLaborPriority(data.state ?? {}, category); void show(); },
