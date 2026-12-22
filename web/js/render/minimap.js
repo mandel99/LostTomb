@@ -50,8 +50,8 @@ function rgb(r, g, b) {
 
 /**
  * Colours of the minimap as red-green-blue number. Walkers use the 16-bit pixel pairs of MinimapDraw (background red, the
- * climate-0 highlight for hostiles, black for animals); the terrain colours stand in for the sprite images
- * Minimap.c copies, which the web port does not decode yet.
+ * climate-0 highlight for hostiles, black for animals); the terrain colours are drawn only until the sprite images
+ * Minimap.c copies (the minimap picture groups) have loaded.
  */
 export const MinimapColour = Object.freeze({
   sand: rgb(226, 180, 122),

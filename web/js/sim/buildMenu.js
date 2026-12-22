@@ -20,7 +20,7 @@
  *  - models [[]]: building model rows by building type, each { cost }.
  *  - climate [0]: scenario climate (0, 1 or 2) for the predator popup labels.
  *  - empire {}: callbacks canProduce(resource), canProducePotentially(resource), canImport(resource).
- *    Not ported; each defaults to () => true.
+ *    The city screen supplies them from the empire; without them each defaults to () => true.
  *  - monuments {}: callback guildRequired(buildingType) (MonumentGuildIsRequired; monumentDemand.js monumentGuildRequired). Default () => false.
  */
 

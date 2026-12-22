@@ -119,7 +119,7 @@ const LAYOUT_CURSOR = new Map([
  * Chooses the cursor of the game frame (native GameFrameUpdateCursor): the legion command shows the sword for
  * infantry or the bow for other legions over a fighter, else the cursor of the legion layout; the fort legion command
  * shows the cart; the city shows the clear land cursor while that tool is active; every other window the normal one.
- * The transport and warship command windows are not ported (no web owner).
+ * The transport and warship command windows choose their cursors in shipCursorSelector (sim/military/shipCommands.js).
  * @param {{window: number, formation?: {walkerType?: number, layout?: number} | null, fighterId?: number,
  *   tool?: number | null}} frame the window in front, the selected legion, the fighter under the mouse and the tool
  * @returns {number} CursorSelector value
