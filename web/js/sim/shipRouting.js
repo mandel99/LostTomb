@@ -84,8 +84,47 @@ const routes = new WeakMap();
  * @returns {boolean} true for an on-grid water tile
  */
 export function isWaterTile(grids, x, y) {
-  if (!grids?.terrain || x < 0 || y < 0 || x >= MAP_SIDE || y >= MAP_SIDE) return false;
-  return (grids.terrain[gridIndex(x, y)] & TERRAIN_WATER) !== 0;
+  const origin = grids?.mapOrigin ?? 0;
+  const ax = x + (origin % MAP_SIDE);
+  const ay = y + Math.trunc(origin / MAP_SIDE);
+  if (!grids?.terrain || ax < 0 || ay < 0 || ax >= MAP_SIDE || ay >= MAP_SIDE) return false;
+  return (grids.terrain[gridIndex(ax, ay)] & TERRAIN_WATER) !== 0;
+}
+
+/**
+ * Grid index of a map tile: the map origin of the grids (grids.mapOrigin, the scenario grid start) plus the tile.
+ * @param {{mapOrigin?: number}|undefined} grids city grids
+ * @param {number} x map column
+ * @param {number} y map row
+ * @returns {number} the grid index
+ */
+export function cellOf(grids, x, y) {
+  return (grids?.mapOrigin ?? 0) + gridIndex(x, y);
+}
+
+/**
+ * Map tile of a grid index (the inverse of cellOf).
+ * @param {{mapOrigin?: number}|undefined} grids city grids
+ * @param {number} cell grid index
+ * @returns {{x: number, y: number}} the map column and row
+ */
+export function pointOf(grids, cell) {
+  const origin = grids?.mapOrigin ?? 0;
+  return { x: (cell % MAP_SIDE) - (origin % MAP_SIDE), y: Math.trunc(cell / MAP_SIDE) - Math.trunc(origin / MAP_SIDE) };
+}
+
+/**
+ * Whether a map tile lies on the 228 x 228 grid.
+ * @param {{mapOrigin?: number}|undefined} grids city grids
+ * @param {number} x map column
+ * @param {number} y map row
+ * @returns {boolean} true when the tile has a grid cell
+ */
+function onGrid(grids, x, y) {
+  const origin = grids?.mapOrigin ?? 0;
+  const ax = x + (origin % MAP_SIDE);
+  const ay = y + Math.trunc(origin / MAP_SIDE);
+  return ax >= 0 && ay >= 0 && ax < MAP_SIDE && ay < MAP_SIDE;
 }
 
 /**
@@ -100,7 +139,7 @@ export function isWaterTile(grids, x, y) {
  */
 function routingClass(grids, x, y) {
   if (!isWaterTile(grids, x, y)) return ROUTE_LAND;
-  const cell = gridIndex(x, y);
+  const cell = cellOf(grids, x, y);
   if ((grids.terrain[cell] & TERRAIN_OUTSIDE_MAP) !== 0) return ROUTE_BLOCKED;
   for (const [dx, dy] of NEIGHBOURS_EIGHT) {
     if (!isWaterTile(grids, x + dx, y + dy)) return ROUTE_BLOCKED;
@@ -122,8 +161,8 @@ function routingClass(grids, x, y) {
  * @returns {number} the int8 routing value
  */
 export function waterRoutingValue(grids, cell) {
-  const x = cell % MAP_SIDE;
-  const value = routingClass(grids, x, (cell - x) / MAP_SIDE);
+  const { x, y } = pointOf(grids, cell);
+  const value = routingClass(grids, x, y);
   return value > 127 ? value - 256 : value;
 }
 
@@ -148,8 +187,8 @@ function buildWaterDistance(grids, startCell, destCell) {
   fieldGeneration += 1;
   const generation = fieldGeneration;
   fieldDeferred.fill(0);
-  const destX = destCell % MAP_SIDE;
-  if (routingClass(grids, destX, (destCell - destX) / MAP_SIDE) === ROUTE_LAND) return false;
+  const dest = pointOf(grids, destCell);
+  if (routingClass(grids, dest.x, dest.y) === ROUTE_LAND) return false;
   let head = 0;
   let tail = 0;
   let queued = 0;
@@ -162,8 +201,7 @@ function buildWaterDistance(grids, startCell, destCell) {
   while (queued > 0 && iterations < MAX_ROUTING_ITERATIONS) {
     iterations += 1;
     const cell = fieldQueue[head];
-    const cx = cell % MAP_SIDE;
-    const cy = (cell - cx) / MAP_SIDE;
+    const { x: cx, y: cy } = pointOf(grids, cell);
     if (routingClass(grids, cx, cy) === ROUTE_DEFERRED) {
       const passes = fieldDeferred[cell];
       fieldDeferred[cell] = (passes + 1) & 255;
@@ -179,8 +217,8 @@ function buildWaterDistance(grids, startCell, destCell) {
     for (const [dx, dy] of NEIGHBOURS) {
       const nx = cx + dx;
       const ny = cy + dy;
-      if (nx < 0 || ny < 0 || nx >= MAP_SIDE || ny >= MAP_SIDE) continue;
-      const next = gridIndex(nx, ny);
+      if (!onGrid(grids, nx, ny)) continue;
+      const next = cellOf(grids, nx, ny);
       if (fieldStamp[next] === generation) continue;
       const nextClass = routingClass(grids, nx, ny);
       if (nextClass === ROUTE_BLOCKED || nextClass === ROUTE_CLOSED) continue;
@@ -216,8 +254,8 @@ function buildWaterDistanceEight(grids, startCell) {
   }
   fieldGeneration += 1;
   const generation = fieldGeneration;
-  const startX = startCell % MAP_SIDE;
-  if (routingClass(grids, startX, (startCell - startX) / MAP_SIDE) === ROUTE_BLOCKED) return false;
+  const start = pointOf(grids, startCell);
+  if (routingClass(grids, start.x, start.y) === ROUTE_BLOCKED) return false;
   let head = 0;
   let tail = 1;
   fieldStamp[startCell] = generation;
@@ -225,14 +263,13 @@ function buildWaterDistanceEight(grids, startCell) {
   fieldQueue[0] = startCell;
   for (let iteration = 0; iteration < MAX_ROUTING_ITERATIONS; iteration += 1) {
     const cell = fieldQueue[head];
-    const cx = cell % MAP_SIDE;
-    const cy = (cell - cx) / MAP_SIDE;
+    const { x: cx, y: cy } = pointOf(grids, cell);
     const distance = fieldDistance[cell] + 1;
     for (const [dx, dy] of NEIGHBOURS_FILL_EIGHT) {
       const nx = cx + dx;
       const ny = cy + dy;
-      if (nx < 0 || ny < 0 || nx >= MAP_SIDE || ny >= MAP_SIDE) continue;
-      const next = gridIndex(nx, ny);
+      if (!onGrid(grids, nx, ny)) continue;
+      const next = cellOf(grids, nx, ny);
       if (fieldStamp[next] === generation || routingClass(grids, nx, ny) === ROUTE_BLOCKED) continue;
       fieldStamp[next] = generation;
       fieldDistance[next] = distance;
@@ -261,12 +298,12 @@ function buildWaterDistanceEight(grids, startCell) {
  * @returns {number[]|null} grid indices of the route tiles in order, or null when no water route exists
  */
 export function findWaterRoute(grids, startX, startY, destX, destY, options = {}) {
-  const start = gridIndex(startX, startY);
-  const goal = gridIndex(destX, destY);
+  const start = cellOf(grids, startX, startY);
+  const goal = cellOf(grids, destX, destY);
   if (start === goal) return [];
   const fillFrom = options.eightFrom;
   if (fillFrom) {
-    if (!buildWaterDistanceEight(grids, gridIndex(fillFrom.x, fillFrom.y))) return null;
+    if (!buildWaterDistanceEight(grids, cellOf(grids, fillFrom.x, fillFrom.y))) return null;
   } else if (!buildWaterDistance(grids, start, start)) return null;
   if (options.directionalBias !== undefined) {
     const directional = backtrackDirectional(goal, startX, startY, destX, destY, options.directionalBias);
@@ -382,7 +419,7 @@ function remainingRoute(state, walker) {
   const grids = state.grids;
   const cached = routes.get(walker);
   if (cached && cached.destX === walker.destinationX && cached.destY === walker.destinationY
-    && cached.cells.length > 0 && isAdjacent(walker, cached.cells[0])) {
+    && cached.cells.length > 0 && isAdjacent(grids, walker, cached.cells[0])) {
     return cached.cells;
   }
   const cells = findWaterRoute(grids, walker.x, walker.y, walker.destinationX, walker.destinationY,
@@ -405,9 +442,8 @@ function remainingRoute(state, walker) {
  * @param {number} cell grid index of the tile
  * @returns {boolean} true when the tile is adjacent to the walker
  */
-function isAdjacent(walker, cell) {
-  const cx = cell % MAP_SIDE;
-  const cy = (cell - cx) / MAP_SIDE;
+function isAdjacent(grids, walker, cell) {
+  const { x: cx, y: cy } = pointOf(grids, cell);
   return Math.max(Math.abs(cx - walker.x), Math.abs(cy - walker.y)) === 1;
 }
 
@@ -439,8 +475,7 @@ export function peekShipStep(state, walker) {
   const cells = remainingRoute(state, walker);
   if (!cells || cells.length === 0) return { facing: WalkerDirection.lost, cell: -1 };
   const next = cells[0];
-  const nx = next % MAP_SIDE;
-  const ny = (next - nx) / MAP_SIDE;
+  const { x: nx, y: ny } = pointOf(state.grids, next);
   return { facing: generalDirection(walker.x, walker.y, nx, ny), cell: next };
 }
 
@@ -455,10 +490,10 @@ export function peekShipStep(state, walker) {
 export function enterShipCell(state, walker, cell) {
   const cells = remainingRoute(state, walker);
   if (cells && cells[0] === cell) cells.shift();
-  const nx = cell % MAP_SIDE;
-  walker.x = nx;
-  walker.y = (cell - nx) / MAP_SIDE;
-  walker.gridOffset = (state.gridStart ?? 0) + cell;
+  const { x, y } = pointOf(state.grids, cell);
+  walker.x = x;
+  walker.y = y;
+  walker.gridOffset = cell;
 }
 
 /**
@@ -606,10 +641,10 @@ export function createShipHooks() {
  */
 export function waterFieldFrom(grids, x, y) {
   if (!isWaterTile(grids, x, y)) return () => false;
-  const cell = gridIndex(x, y);
+  const cell = cellOf(grids, x, y);
   if (!buildWaterDistance(grids, cell, cell)) return () => false;
   const generation = fieldGeneration;
-  return (tx, ty) => isWaterTile(grids, tx, ty) && fieldStamp[gridIndex(tx, ty)] === generation
+  return (tx, ty) => isWaterTile(grids, tx, ty) && fieldStamp[cellOf(grids, tx, ty)] === generation
     && routingClass(grids, tx, ty) !== ROUTE_BLOCKED;
 }
 

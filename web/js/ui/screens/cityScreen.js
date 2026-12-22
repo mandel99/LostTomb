@@ -637,6 +637,8 @@ export const cityScreen = {
     Object.defineProperty(state, "cityOrientation", { get: () => this.map.orientation, configurable: true });
     // The walkers move on the map grids that the renderer holds.
     state.grids = this.map;
+    // Grid index of map tile (0, 0): the water routes convert map positions with it (shipRouting.js cellOf).
+    Object.defineProperty(this.map, "mapOrigin", { get: () => state.mapOrigin ?? 0, configurable: true });
     // The god statuses of the save pick the god picture of a new gatehouse (native GatehouseUpdateMap).
     state.godStatus ??= info.godStatus ?? null;
     // A campaign mission takes over the monuments of the last one (MissionRecordsApply).
