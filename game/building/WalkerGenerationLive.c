@@ -71,6 +71,14 @@ static int32_t Spawn(WalkerGenerationLiveState *c,BuildingRecord *b,int type,int
     int32_t x=atBuilding?b->x:*c->road->resultX,y=atBuilding?b->y:*c->road->resultY;
     return WalkerCreate(c->create,b->player,type,x,y,(int8_t)dir);
 }
+/* A cart pusher waiting at its producer with one load; callers keep the
+   road search, the slot, the accumulators and the temple bonus. */
+static int32_t SpawnCart(WalkerGenerationLiveState *c,BuildingRecord *b,int32_t id,uint8_t resource,uint16_t amount){
+    int32_t w=Spawn(c,b,DeliveryMan,4,false);WalkerRecord *v=&c->walkers[w];
+    v->actionState=CartPusherActionWaiting;v->resourceId=resource;v->buildingId=(int16_t)id;
+    v->waitTicks=30;v->carriedAmount=amount;
+    return w;
+}
 static void Home(WalkerGenerationLiveState *c,int32_t w,int32_t id,uint8_t action,bool patrol){
     c->walkers[w].actionState=action;c->walkers[w].buildingId=(int16_t)id;
     if(patrol)WalkerPatrolSetTarget(c->patrol,w);
@@ -122,13 +130,10 @@ static void Industry(WalkerGenerationLiveState *c,int32_t id,bool *farmSeen){
         payload=FarmHarvestLoads(c->farm,id);if(!payload)return;*farmSeen=true;
     }else if(!c->produced(c->user,id))return;
     c->startProduction(c->user,id);
-    int32_t w=Spawn(c,b,DeliveryMan,4,false);uint8_t resource=b->resourceId;
-    b->walkerId=(int16_t)w;c->walkers[w].actionState=CartPusherActionWaiting;c->walkers[w].carriedAmount=(uint16_t)payload;
-    c->walkers[w].resourceId=resource;c->walkers[w].buildingId=(int16_t)id;c->walkers[w].waitTicks=30;
+    b->walkerId=(int16_t)SpawnCart(c,b,id,b->resourceId,(uint16_t)payload);
     /* Native local byte is sticky across buildings in this tick. */
     if(*farmSeen&&b->buildingType==GrainFarm&&Player(c)->resourcePermissions[9]==0){
-        w=Spawn(c,b,DeliveryMan,4,false);b->shipwrightBoatId=(int16_t)w;
-        c->walkers[w].actionState=CartPusherActionWaiting;c->walkers[w].carriedAmount=100;c->walkers[w].resourceId=9;c->walkers[w].buildingId=(int16_t)id;c->walkers[w].waitTicks=30;
+        b->shipwrightBoatId=(int16_t)SpawnCart(c,b,id,Straw,100);
     }
 }
 static void DockSlots(WalkerGenerationLiveState *c,int32_t id){
@@ -173,9 +178,9 @@ static void FishCart(WalkerGenerationLiveState *c,int32_t id){
     if(!HasRoadAccess(c,id,50)||ValidSlot(c,id,DeliveryMan)||!b->walkerSpawnDelay)return;
     b->walkerSpawnDelay=0;b->wharfCatches=0;
     Player(c)->exportsAccumulator+=100u;b->resourceId=Fish;
-    int w=Spawn(c,b,DeliveryMan,4,false);c->walkers[w].actionState=CartPusherActionWaiting;c->walkers[w].carriedAmount=100;
+    int32_t w=SpawnCart(c,b,id,Fish,100);
     if(TempleBonus(c,0,2))c->walkers[w].carriedAmount=200;
-    c->walkers[w].resourceId=Fish;b->walkerId=(int16_t)w;c->walkers[w].buildingId=(int16_t)id;c->walkers[w].waitTicks=30;
+    b->walkerId=(int16_t)w;
 }
 /* The native hut and meeting place (water_image_* hold their image base and
    the random grid) spawn the indigenous native and the native trader. */
@@ -219,11 +224,9 @@ static void Gatherers(WalkerGenerationLiveState *c,int32_t id,int t){
     bool first=t==WoodCutter;
     int32_t want=first?(p>=100?3:p>=50?2:1):(p>=100?5:p>=75?4:p>=50?2:1);
     if(!ValidSlot(c,id,DeliveryMan)&&(first?b->storedAmount>=100:b->storedAmount>50)){
-        int32_t w=Spawn(c,b,DeliveryMan,4,false);b->walkerId=(int16_t)w;
+        int32_t w=SpawnCart(c,b,id,first?Wood:Reeds,100);b->walkerId=(int16_t)w;
         b->storedAmount=(int16_t)((uint16_t)b->storedAmount-100u);
         if(first)b->resourceId=Wood;
-        c->walkers[w].actionState=CartPusherActionWaiting;c->walkers[w].resourceId=first?0x14:0x16;
-        c->walkers[w].buildingId=(int16_t)id;c->walkers[w].waitTicks=30;c->walkers[w].carriedAmount=100;
     }
     int32_t space=500-b->storedAmount,cost=first?25:50;
     if(want*cost>space)want=space/cost;
@@ -300,10 +303,9 @@ static void StockGatherers(WalkerGenerationLiveState *c,int32_t id){
     int32_t p=Percent(c,b);if(p<1)return;
     int32_t want=p>=100?3:p>=75?2:p>=25?1:0;
     if(!ValidSlot(c,id,DeliveryMan)&&b->storedAmount>0){
-        int32_t w=Spawn(c,b,DeliveryMan,4,false);
+        int32_t w=SpawnCart(c,b,id,GameMeat,100);
         Player(c)->importsAccumulator+=100u;
         b->walkerId=(int16_t)w;WalkerRecord *v=&c->walkers[w];
-        v->actionState=CartPusherActionWaiting;v->resourceId=8;v->buildingId=(int16_t)id;v->waitTicks=30;v->carriedAmount=100;
         if(TempleBonus(c,0,2))v->carriedAmount=(uint16_t)(v->carriedAmount*2u);
         b->storedAmount=(int16_t)((uint16_t)b->storedAmount-100u);b->resourceId=GameMeat;
     }
