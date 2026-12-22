@@ -389,7 +389,8 @@ export const cityScreen = {
         return;
       }
       const unit = buildMenu.models?.[BuildingType.ClearLand]?.cost ?? 0;
-      state.city.treasury -= demolitionPreviewCount(this.map, state, from.x, from.y, to.x, to.y) * unit;
+      state.placementCost = demolitionPreviewCount(this.map, state, from.x, from.y, to.x, to.y) * unit;
+      state.city.treasury -= state.placementCost;
       state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
       const key = { [DemolitionPopup.monument]: "sensitive", [DemolitionPopup.templeComplex]: "classes",
         [DemolitionPopup.fort]: "pair", [DemolitionPopup.bridge]: "line" }[question];
@@ -437,6 +438,8 @@ export const cityScreen = {
       /** Starts placing buildings of `type`. */
       start: (type) => {
         construction.type = type;
+        // The simulation reads the selected tool (native buildingTool) for the clear land undo.
+        state.buildingTool = type;
         construction.ghost = null;
         construction.roadStart = null;
       },
@@ -444,6 +447,7 @@ export const cityScreen = {
       cancel: () => {
         construction.legion = null;
         construction.type = null;
+        state.buildingTool = 0;
         construction.ghost = null;
         construction.roadStart = null;
         this.redraw?.();

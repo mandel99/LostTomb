@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { backupConstruction, captureUndoBuilding, finishConstruction } from "../js/sim/undoArming.js";
 import { BuildingState } from "../js/sim/cityState.js";
+import { stepLifecycle } from "../js/sim/lifecycle.js";
 import { canUndo, performUndo, sidebarUndo } from "../js/sim/undoRestore.js";
 import { placeRoadTiles } from "../js/sim/construction.js";
 import { placeWallStrip } from "../js/sim/wallPlacement.js";
@@ -84,12 +85,9 @@ test("a tile that holds a building keeps its image, a free tile gets the saved i
   assert.equal(grids.images[built], 55);
 });
 
-test("clear land is not undone and a building is handed to the lifecycle", () => {
+test("a building construction is undone by handing the building to the lifecycle", () => {
   const grids = emptyGrids();
   const state = makeState(grids);
-  backupConstruction(state, BuildingType.ClearLand);
-  state.undoTimer.ready = 1;
-  assert.equal(canUndo(state), false);
   state.buildings = [{ id: 0, state: 0 }, { id: 1, state: 1, buildingType: BuildingType.Potter, x: 10, y: 10 }];
   backupConstruction(state, BuildingType.Potter);
   captureUndoBuilding(state, 1);
@@ -97,4 +95,33 @@ test("clear land is not undone and a building is handed to the lifecycle", () =>
   assert.equal(performUndo(state), true);
   assert.equal(state.buildings[1].state, BuildingState.Undo);
   assert.equal(state.city.treasury, 1030);
+});
+
+test("a demolition with the clear land tool is undone: the record and its tiles come back", () => {
+  const grids = emptyGrids();
+  const state = makeState(grids);
+  state.buildings = [{ id: 0, state: 0 }, { id: 1, state: 1, buildingType: BuildingType.Potter, size: 2, x: 10, y: 10, gridOffset: gridIndex(10, 10) }];
+  for (let row = 0; row < 2; row++) {
+    for (let col = 0; col < 2; col++) {
+      const index = gridIndex(10 + col, 10 + row);
+      grids.buildingIds[index] = 1;
+      grids.terrain[index] = 8;
+      grids.footprints[index] = 1;
+      grids.edges[index] = row * 8 + col;
+    }
+  }
+  backupConstruction(state, BuildingType.ClearLand);
+  captureUndoBuilding(state, 1);
+  state.buildings[1].state = BuildingState.DeletedByPlayer;
+  state.buildingTool = BuildingType.ClearLand;
+  state.placementCost = 8;
+  state.city.treasury -= 8;
+  stepLifecycle(state, { groundImage: () => 0 });
+  assert.equal(state.buildings[1].state, BuildingState.Unused);
+  assert.equal(canUndo(state), true);
+  assert.equal(performUndo(state), true);
+  assert.equal(state.buildings[1].state, BuildingState.InUse);
+  assert.equal(grids.buildingIds[gridIndex(11, 11)], 1);
+  assert.equal(grids.terrain[gridIndex(11, 11)], 8);
+  assert.equal(state.city.treasury, 1000);
 });

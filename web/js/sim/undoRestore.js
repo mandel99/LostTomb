@@ -7,8 +7,9 @@
  * images are rebuilt.
  * Original owner: game/ui/CityUndoLive.c (CityUndoPerform, RemoveCreatedTiles, CitySidebarUndo),
  * game/building/ConstructionCommitSupport.c (MapRestoreFreeTileImages).
- * Not ported: the clear land branch (restore of the saved building records, CityUndoRestoreBuilding, houses and the
- * mausoleum images), so clear land is not undone; the fort's saved legion (UndoFort: the web keeps no started and
+ * Clear land puts the saved records back (CityUndoRestoreBuilding), restores every saved grid and turns empty houses into
+ * vacant lots.
+ * Not ported: the fort's saved legion (UndoFort: the web keeps no started and
  * finished legion copies); the storage, ferry and repair link resets, which only relink restored records.
  */
 import { rebuildMonumentSlots } from "./monumentSlots.js";
@@ -16,8 +17,16 @@ import { BuildingType, BuildMenuRow } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
 import { undoRemoveCreatedTiles } from "./lifecycle.js";
 import { pyramidClearComplexTemple } from "./demolitionParts.js";
-import { ferryQueuesRelease } from "./ferry.js";
+import { ferryQueueAllocate, ferryQueuesRelease } from "./ferry.js";
 import { storeAnywhere } from "./giftStorage.js";
+import { changeHouseToVacantLots } from "./houseEvolve.js";
+import { mausoleumUpdateMap } from "./monumentImages.js";
+import { placeFarmGround } from "./farmOperations.js";
+import { gatehouseUpdateMap } from "./gatehousePlacement.js";
+import { allocateStorageRecord } from "./storage.js";
+import { enqueueRepair } from "./shipyardQueue.js";
+import { monumentDefinitionForBuilding } from "./monumentSlots.js";
+import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting } from "./routingGrids.js";
 import { forEachDiamondTile } from "./surfaceBounds.js";
 
@@ -29,18 +38,46 @@ const WALL_TOOLS = new Set([
 const BRIDGE_TOOLS = new Set([BuildingType.SmallBridge, BuildingType.LargeBridge]);
 /** Tools whose undo restores the terrain, canal water, footprint and edge bytes (native Plaza, Gardens). */
 const SURFACE_TOOLS = new Set([BuildingType.Plaza, BuildingType.Gardens]);
+/** Footprint bits kept after a clear land undo (native bitfields & 175). */
+const CLEAR_UNDO_FOOTPRINT_BITS = 175;
+/** Parts of a mausoleum redrawn after the undo (native 116). */
+const MAUSOLEUM_PARTS = 116;
+/** Temple complex part offsets by facing (native templePartOffsets, CityUndoLive.c). */
+const TEMPLE_PART_OFFSETS = Object.freeze([[3, 0], [3, 0], [0, -3], [3, 0], [-3, 0], [3, 0], [0, 3], [3, 0]]);
+/** Temple complex part side and the god bonus of the Bast complex (native 3 and 10). */
+const TEMPLE_PART_SIDE = 3;
+const BAST_COMPLEX_BONUS = 10;
+/** Wharf kinds whose boat link is cleared (native FishingWharf, TransportWharf, WarshipWharf). */
+const WHARF_TYPES = new Set([BuildingType.FishingWharf, BuildingType.TransportWharf, BuildingType.WarshipWharf]);
+/** Palace kinds the city record places again (native VillagePalaceUp, TownPalaceUp, CityPalace). */
+const PALACE_TYPES = new Set([BuildingType.VillagePalaceUp, BuildingType.TownPalaceUp, BuildingType.CityPalace]);
+/** Mansion kinds (native PersonalMansion, FamilyMansion, DynastyMansion). */
+const MANSION_TYPES = new Set([BuildingType.PersonalMansion, BuildingType.FamilyMansion, BuildingType.DynastyMansion]);
+/** Monuments registered again in the goal slots (native Pyramid, SunTemple, Mausoleum, SmallObelisk, LargeObelisk). */
+const REGISTER_TYPES = new Set([
+  BuildingType.Pyramid, BuildingType.SunTemple, BuildingType.Mausoleum, BuildingType.SmallObelisk, BuildingType.LargeObelisk,
+]);
+/** Farm kinds drawn by the farm image (native BuildingTypeIsFarm). */
+const FARM_TYPES = new Set([100, 101, 102, 103, 104, 105, 196, 224]);
+
+/** Storage kinds whose slot the restore takes again (native StorageKind of CityUndoLive.c). */
+const STORAGE_OWNERS = new Set([
+  BuildingType.Granary, BuildingType.StorageYard, BuildingType.Bazaar, BuildingType.GranaryUp, BuildingType.StorageYardUp,
+  BuildingType.BazaarUp,
+]);
+
 /** Resources the undo gives back to the storage (native ResourceStorableEnd). */
 const RESOURCE_STORABLE_END = 36;
 
 /**
  * Tells whether the undo button is enabled: an armed undo of a construction this port can restore.
  * @param {Object} state city state with undoTimer
- * @returns {boolean} true when the undo is ready and available for a construction other than clear land
+ * @returns {boolean} true when the undo is ready and available
  */
 export function canUndo(state) {
   const undo = state.undoTimer;
   if (!undo || undo.ready !== 1 || undo.mode !== 1 || !undo.saved) return false;
-  return undo.kind !== BuildingType.ClearLand;
+  return true;
 }
 
 /**
@@ -87,7 +124,30 @@ export function performUndo(state) {
     if (undo.costs?.[resource]) storeAnywhere(state, resource, undo.costs[resource] | 0, false);
   }
   const tool = undo.kind;
-  if (WALL_TOOLS.has(tool) || BRIDGE_TOOLS.has(tool) || SURFACE_TOOLS.has(tool)) {
+  if (tool === BuildingType.ClearLand) {
+    let mausoleum = 0;
+    for (let i = 0; i < undo.count; i++) {
+      const id = undo.ids[i];
+      if (!id || !undo.snapshot[i]) continue;
+      state.buildings[id] = { ...undo.snapshot[i] };
+      restoreBuilding(state, id);
+      if (state.buildings[id].buildingType === BuildingType.Mausoleum) mausoleum = id;
+    }
+    for (const name of ["terrain", "canalWater", "tileDirection", "images", "footprints", "edges"]) restoreGrid(grids, saved, name);
+    for (let i = 0; i < grids.footprints.length; i++) grids.footprints[i] &= CLEAR_UNDO_FOOTPRINT_BITS;
+    for (let id = 1; id < state.buildings.length; id++) {
+      const b = state.buildings[id];
+      if (b && b.state !== BuildingState.Unused && b.buildingType >= BuildingType.HouseCrudeHut
+        && b.buildingType <= BuildingType.HousePalatialEstate && (b.housePopulation ?? 0) === 0) changeHouseToVacantLots(state, id);
+    }
+    if (mausoleum) {
+      const root = mausoleum - (state.buildings[mausoleum].subtype ?? 0);
+      const context = state.spriteSlotContext ?? state.lifecycleContext ?? null;
+      for (let part = 0; part < MAUSOLEUM_PARTS; part++) {
+        mausoleumUpdateMap(state, grids, context, root + part, state.cityOrientation ?? 0);
+      }
+    }
+  } else if (WALL_TOOLS.has(tool) || BRIDGE_TOOLS.has(tool) || SURFACE_TOOLS.has(tool)) {
     restoreGrid(grids, saved, "terrain");
     if (BRIDGE_TOOLS.has(tool)) restoreGrid(grids, saved, "tileDirection");
     else restoreGrid(grids, saved, "canalWater");
@@ -120,6 +180,125 @@ export function performUndo(state) {
   state.surfaceRefresh?.(state);
   state.onEvent?.("treasuryChanged", { treasury: city.treasury });
   return true;
+}
+
+/**
+ * Writes a building id over a square of tiles (the building id store of native MapPlaceSurfaceSquare; the other grids of
+ * the square are restored from the backup afterwards).
+ * @param {Object} state city state with grids and gridStart
+ * @param {number} id building id
+ * @param {number} x map column
+ * @param {number} y map row
+ * @param {number} side square side
+ * @returns {void}
+ */
+function stampBuildingId(state, id, x, y, side) {
+  for (let row = 0; row < side; row++) {
+    for (let col = 0; col < side; col++) {
+      state.grids.buildingIds[mapTileGridIndex(x + col, y + row, state.gridStart)] = id;
+    }
+  }
+}
+
+/**
+ * Puts a saved record back on the map and in the city (native CityUndoRestoreBuilding): the farm, temple complex,
+ * upgraded gatehouse or plain square, the boat and house resets, the storage, ferry and repair slots, the city-wide
+ * places of palaces, mansions, the recruiter, academy and distribution center, the ferry link, the sphinx stage, the
+ * monument goal slots and the temple complex flags; the record is in use again.
+ * @param {Object} state city state
+ * @param {number} id building record id
+ * @returns {void}
+ */
+function restoreBuilding(state, id) {
+  if (id <= 0) return;
+  const b = state.buildings[id];
+  const type = b.buildingType;
+  const size = Math.max(1, b.size ?? 1);
+  const city = state.cities?.[state.currentCity ?? 0] ?? state.city;
+  const isComplex = type >= BuildingType.TempleComplexOsiris && type <= BuildingType.TempleComplexBast;
+  if (FARM_TYPES.has(type)) {
+    placeFarmGround(state, id);
+  } else if (isComplex) {
+    if ((b.prevPartBuildingId ?? 0) === 0) {
+      const direction = b.industryOrientation ?? 0;
+      // Native CityUndoTempleComplexCreate without initializing keeps the first part's id on all three squares.
+      for (let part = 0; part < 3; part++) {
+        stampBuildingId(state, id, b.x + TEMPLE_PART_OFFSETS[direction][0] * part,
+          b.y + TEMPLE_PART_OFFSETS[direction][1] * part, TEMPLE_PART_SIDE);
+      }
+      city.templeGodBonus = type === BuildingType.TempleComplexBast ? BAST_COMPLEX_BONUS : 0;
+    }
+  } else if (type === BuildingType.GatehouseUp) {
+    gatehouseUpdateMap(state.evolveContext?.imageContext ?? null, state, state.grids, id);
+  } else {
+    stampBuildingId(state, id, b.x, b.y, size);
+  }
+  if (WHARF_TYPES.has(type)) b.boatWalkerId = 0;
+  if (b.houseSize) b.housePopulation = 0;
+  if (STORAGE_OWNERS.has(type)) {
+    const slot = b.storageId ?? 0;
+    if (slot === 0 || state.storages?.[slot]?.inUse) b.storageId = allocateStorageRecord(state, id);
+    else state.storages[slot].inUse = 1;
+  }
+  if (type === BuildingType.FerryLanding && state.ferryQueues) {
+    const slot = b.ferryQueueId ?? 0;
+    if (slot === 0 || state.ferryQueues[slot]?.buildingId) b.ferryQueueId = ferryQueueAllocate(state, id);
+    else state.ferryQueues[slot].buildingId = id;
+  }
+  if (type === BuildingType.Shipwright) {
+    const slot = b.repairQueueId ?? 0;
+    if (slot === 0 || state.repairQueue?.[slot - 1]?.active) enqueueRepair(state, id);
+    else state.repairQueue[slot - 1].active = 1;
+  }
+  b.state = BuildingState.InUse;
+  if (type === BuildingType.FestivalSquare) {
+    Object.assign(city, { festivalSquareX: b.x, festivalSquareY: b.y, festivalSquarePlaced: 1 });
+  } else if (PALACE_TYPES.has(type)) {
+    Object.assign(city, { palaceGridOffset: b.gridOffset, palaceX: b.x, palaceY: b.y, palacePlaced: 1 });
+  } else if (MANSION_TYPES.has(type)) {
+    city.mansionPlaced = 1;
+  } else if (type === BuildingType.Recruiter) {
+    Object.assign(city, { recruiterGridOffset: b.gridOffset, recruiterX: b.x, recruiterY: b.y, recruiterPlaced: 1 });
+  } else if (type === BuildingType.MilitaryAcademy) {
+    city.militaryAcademyPlaced = 1;
+  } else if (type === BuildingType.DistributionCenter) {
+    Object.assign(city, { distributionCenterGridOffset: b.gridOffset, distributionCenterX: b.x, distributionCenterY: b.y, distributionCenterPlaced: 1 });
+  } else if (type === BuildingType.FerryLanding) {
+    if ((b.linkedFerryBuildingId ?? 0) > 0 && state.buildings[b.linkedFerryBuildingId]) {
+      state.buildings[b.linkedFerryBuildingId].linkedFerryBuildingId = id;
+    }
+  } else if (type === BuildingType.Sphinx) {
+    city.sphinxStage = city.sphinxStageBeforeDelete ?? 0;
+    monumentRegister(state, id);
+  } else if (REGISTER_TYPES.has(type)) {
+    monumentRegister(state, id);
+  } else if (isComplex) {
+    city.templeComplexPlaced = 1;
+    city.templeComplexUpgrades = 2;
+    city.templeComplexBuildingId = id;
+  }
+}
+
+/**
+ * Puts a monument back into the first free goal slot of its definition (native ConstructionMonumentRegister): only the
+ * first part counts.
+ * @param {Object} state city state with goalDefinitionIds and the city records
+ * @param {number} id building record id
+ * @returns {void}
+ */
+function monumentRegister(state, id) {
+  if ((state.buildings[id].prevPartBuildingId ?? 0) !== 0) return;
+  const definition = monumentDefinitionForBuilding(state, id);
+  if (definition < 0) return;
+  // Native: the definition is read and written in player record 1, the building in the current player's record.
+  const first = state.cities?.[1] ?? state.city;
+  const current = state.cities?.[state.currentCity ?? 0] ?? state.city;
+  for (let slot = 0; slot < 3; slot++) {
+    if ((state.goalDefinitionIds?.[slot] ?? -1) !== definition || (first.monumentDefinitionIds?.[slot] ?? 0) !== 0) continue;
+    first.monumentDefinitionIds[slot] = definition;
+    current.monumentBuildingIds[slot] = id;
+    return;
+  }
 }
 
 /**

@@ -1006,6 +1006,7 @@ export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
   if (context?.charge === false) return 0;
   const unit = context?.models?.[BuildingType.ClearLand]?.cost ?? 0;
   const cost = count * unit;
+  state.placementCost = cost;
   state.city.treasury -= cost;
   state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
   return cost;

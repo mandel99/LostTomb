@@ -17,6 +17,7 @@ import { releaseBuildingLinks } from "./buildingLinks.js";
 import { BuildingType } from "./buildMenu.js";
 import { GATE_PARTS } from "./gatehousePlacement.js";
 import { undoVenueRemove } from "./venues.js";
+import { finishConstruction } from "./undoArming.js";
 import { followLink } from "./fire.js";
 import { LIBRARY_PARTS, LIGHTHOUSE_PARTS, SUN_TEMPLE_PARTS } from "./monumentPlacement.js";
 import { ROYAL_TOMB_SPECIAL_PART, monumentPartTable, royalTombPartTable } from "./projectionRecords.js";
@@ -58,6 +59,11 @@ const LIGHTHOUSE_TOWER = 0;
 const ROYAL_TOMBS = new Map([
   [BuildingType.SmallRoyalTomb, "small"], [BuildingType.MediumRoyalTomb, "medium"],
   [BuildingType.LargeRoyalTomb, "large"], [BuildingType.GrandRoyalTomb, "grand"],
+]);
+/** Monuments with their own tile removal (native IsMonumentRemoval). */
+const MONUMENT_REMOVAL_TYPES = new Set([
+  BuildingType.AlexandriaLibrary, BuildingType.AbuSimbel, BuildingType.Caesareum, BuildingType.Lighthouse,
+  BuildingType.SmallRoyalTomb, BuildingType.MediumRoyalTomb, BuildingType.LargeRoyalTomb, BuildingType.GrandRoyalTomb,
 ]);
 /** Venue types (native FestivalSquare, Bandstand, Booth, Pavilion). */
 const VENUE_TYPES = new Set([BuildingType.FestivalSquare, BuildingType.Bandstand, BuildingType.Booth, BuildingType.Pavilion]);
@@ -305,6 +311,8 @@ function freeRecord(state, id) {
     else if (typeof record[key] === "boolean") record[key] = false;
   }
   record.state = BuildingState.Unused;
+  // Native BuildingDelete: with the clear land tool selected the undo of the demolition becomes ready.
+  if (state.buildingTool === BuildingType.ClearLand) finishConstruction(state, state.placementCost ?? 0);
 }
 
 /**
@@ -334,6 +342,10 @@ export function stepLifecycle(state, context = null) {
       // Native RemoveBuilding: a venue part other than the first one leaves the routing alone.
       if (!VENUE_TYPES.has(type) || followLink(state.buildings, id) === id) routing = true;
       removeBuildingTiles(state, id, ground);
+      // Native RemoveBuilding: a removed library, Caesareum, lighthouse or royal tomb (Abu Simbel only with the clear land
+      // tool) makes the undo unavailable.
+      if (state.undoTimer && ((state.buildingTool === BuildingType.ClearLand && type === BuildingType.AbuSimbel)
+        || (type !== BuildingType.AbuSimbel && MONUMENT_REMOVAL_TYPES.has(type)))) state.undoTimer.mode = 0;
       freeRecord(state, id);
       freed++;
     } else if (record.state === BuildingState.Rubble) {
