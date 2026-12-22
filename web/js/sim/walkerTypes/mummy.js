@@ -7,16 +7,17 @@
  * (EffectSpawnLive), game/building/SpecialAccess.c (BuildingSpecialRoadNearby), game/platform/WindowsSimulation.c
  * (CheatSpawnEffect, image groups).
  *
- * Not ported: the callbacks that other files own natively and the port does not have yet, which stay hooks of
- * state.walkerHooks (corpseTick, melee, initRoaming for the mummy raised by an attack), and the speed schedule of the
- * walker (one route step per two animation frames here, as in the native roam tick call).
+ * The corpse wait and the melee are the shared combat steps (GathererWait, WalkerMelee) unless state.walkerHooks
+ * supplies others; a roaming mummy takes a service roam step on every second animation frame (RoamUpdate), and the
+ * mummy raised by an attack starts at a patrol target (MiscPatrol).
  */
 import { WalkerState } from "../cityState.js";
 import { BuildingType } from "../buildMenu.js";
-import { routeTick } from "../walkers.js";
+import { roamTick } from "../walkers.js";
+import { corpseWaitTick, meleeTick } from "../military/combat.js";
 import { createWalkerRecord, findRoadWithin as findRoadRings, patrolSetTarget } from "../walkerSpawn.js";
 import { MAP_SIDE } from "../../render/cityGeometry.js";
-import { setDead, setImage, advanceAnimation, imageFacing, findRoadWithin } from "./common.js";
+import { setDead, setImage, advanceAnimation, findRoadWithin } from "./common.js";
 
 /** Walker type id of the mummy (game/walker/WalkerTypeIds.h). */
 export const MUMMY_TYPE = 109;
@@ -99,7 +100,7 @@ function mummyAttack(state, walker) {
   raised.actionState = MummyAction.roaming;
   const values = state.rng.advance();
   raised.waitTicks = (values.random1_15Bit % RAISE_WAIT_SPAN) + RAISE_WAIT_BASE;
-  state.walkerHooks?.initRoaming?.(state, raised);
+  (state.walkerHooks?.initRoaming ?? patrolSetTarget)(state, raised);
   raised.roamLength = 0;
 }
 
@@ -114,26 +115,28 @@ export function updateMummy(state, walker) {
   walker.cartImageId = 0;
   advanceAnimation(walker, MUMMY_FRAMES);
   if (walker.actionState === DYING) {
-    state.walkerHooks?.corpseTick?.(state, walker);
+    (state.walkerHooks?.corpseTick ?? corpseWaitTick)(state, walker);
   } else if (walker.actionState === FIGHTING) {
     mummyAttack(state, walker);
-    state.walkerHooks?.melee?.(state, walker);
+    (state.walkerHooks?.melee ?? meleeTick)(state, walker);
   } else if (walker.actionState === MummyAction.roaming) {
     walker.isGhost = 0;
     walker.roamLength += 1;
     if (walker.roamLength >= walker.maxRoamLength && !findRoadWithin(state, walker.x, walker.y, 1, ROAD_RADIUS)) {
       setDead(walker);
     }
-    if (walker.animationFrame % 2 === 0 && walker.state === WalkerState.Alive && state.grids?.terrain) {
-      routeTick(walker, state.grids);
-    }
+    // The native roam step runs on every second frame, also on the tick the walker died.
+    if (walker.animationFrame % 2 === 0 && state.grids?.terrain) roamTick(walker, state.grids, false);
   }
-  const facing = imageFacing(walker, state);
+  // Native image direction: the raw facing minus the orientation, wrapped once (an arrival facing is not replaced).
+  let facing = ((walker.direction << 24) >> 24) - (state.orientation ?? 0);
+  if (facing < 0) facing += FACINGS;
   if (walker.actionState === DYING) {
     const frame = walker.waitTicks >= DEATH_TICKS_CAP ? DEATH_FRAME_CAP : Math.floor(walker.waitTicks / 2);
     setImage(walker, MUMMY_IMAGES.corpse, frame * FACINGS + facing);
   } else if (walker.actionState === FIGHTING) {
-    const attackFacing = (((walker.attackDirection - (state.orientation ?? 0)) % FACINGS) + FACINGS) % FACINGS;
+    // The native attack facing is not wrapped after the orientation is taken off.
+    const attackFacing = ((walker.attackDirection << 24) >> 24) - (state.orientation ?? 0);
     setImage(walker, MUMMY_IMAGES.attack, (walker.animationFrame >> 1) * FACINGS + attackFacing);
   } else if (walker.actionState === MummyAction.roaming) {
     setImage(walker, MUMMY_IMAGES.walk, (walker.animationFrame >> 1) * FACINGS + facing);
