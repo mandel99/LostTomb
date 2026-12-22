@@ -6,7 +6,7 @@
  *
  * Tile overlays (OverlayTiles.c, CityGround.c DrawOverlayTile): overlayTileImage returns the flat ground image of a
  * tile while an overlay is active, or null to keep the normal image. Columns are drawn with the native column
- * sprites (OverlayColumnDraw.c). Not ported yet: the irrigation tiles and the storage amounts. A column rule (columnFor) returns null, so the overlay
+ * sprites (OverlayColumnDraw.c). Not ported yet: the irrigation ground of the cliff overlay (OverlayDrawIrrigationGround). A column rule (columnFor) returns null, so the overlay
  * shows no column, when the decoded building lacks the field it reads.
  */
 import { scaleValueToPercent } from "../sim/percentage.js";
@@ -14,6 +14,7 @@ import { buildingParts } from "./overlayEdges.js";
 import { DIAMOND_LEFT, DIAMOND_TOP, gridTileOfMap, gridXY, isoOffset, rotateTile } from "./cityGeometry.js";
 import { BuildingType, BuildMenuRow } from "../sim/buildMenu.js";
 import { followLink } from "../sim/fire.js";
+import { storageyardResourceAmount } from "../sim/storage.js";
 
 /** Overlay picture of a tile: a runtime image id, parts {image, dx, dy} drawn from the tile origin, or null for the normal tile. @typedef {number | Array<{image: number, dx: number, dy: number}> | null} OverlayTileImage */
 
@@ -484,17 +485,23 @@ export function goodsShadeLevel(amount) {
 /**
  * Shade level a building shows under a goods overlay (OverlayDrawGoodsGround): bazaars count the house resource,
  * granaries the resource, houses four times their stock of the house resource, and other non-house buildings
- * show level 0. Storage yards and rooms show no stock yet, so they read as an empty stock.
+ * show level 0. Storage yards count their stored loads of the resource, and a storage room those of its yard
+ * (StorageyardResourceAmount over BuildingFollowLink).
+ * @param {Object} state city state with buildings
+ * @param {number} buildingId id of the building
  * @param {Object} building building record
  * @param {number} resource goods resource
  * @param {number} houseResource house inventory index
  * @returns {number} shade level 0 to 9
  */
-export function goodsBuildingLevel(building, resource, houseResource) {
+export function goodsBuildingLevel(state, buildingId, building, resource, houseResource) {
   const type = building.buildingType;
   if (GoodsBuilding.bazaars.includes(type)) return goodsShadeLevel(building.resourceStock?.[houseResource] ?? 0);
   if (GoodsBuilding.granaries.includes(type)) return goodsShadeLevel(building.resourceStock?.[resource] ?? 0);
-  if (GoodsBuilding.storageYards.includes(type) || type === GoodsBuilding.storageRoom) return goodsShadeLevel(0);
+  if (GoodsBuilding.storageYards.includes(type)) return goodsShadeLevel(storageyardResourceAmount(state, buildingId, resource));
+  if (type === GoodsBuilding.storageRoom) {
+    return goodsShadeLevel(storageyardResourceAmount(state, followLink(state.buildings, buildingId), resource));
+  }
   if (building.houseSize === 0) return 0;
   return goodsShadeLevel((building.houseInventory?.[houseResource] ?? 0) * HOUSE_GOODS_FACTOR);
 }
@@ -502,13 +509,15 @@ export function goodsBuildingLevel(building, resource, houseResource) {
 /**
  * Ground picture of a tile under a goods overlay: building tiles show their stock shade.
  * @param {Object} renderer city renderer
+ * @param {Object} state city state with buildings
  * @param {number[]} pair resource and house resource of the overlay
  * @param {number} terrain terrain flags of the tile
+ * @param {number} buildingId building id of the tile, 0 without one
  * @param {Object | undefined} building building record of the tile, when it has one
  * @param {number} gridOffset grid index of the tile
  * @returns {OverlayTileImage} runtime image id, parts, or null
  */
-function goodsTile(renderer, pair, terrain, building, gridOffset) {
+function goodsTile(renderer, state, pair, terrain, buildingId, building, gridOffset) {
   // OverlayDrawGoodsGround: road and obstacle ground keeps the normal draw (nothing without the draw bit), canal and
   // wall tiles show the meadow, open ground its own picture at the tile origin, and building tiles their stock shade.
   if ((terrain & (OBSTACLE_MASK | TILE_FLAG.road | TILE_FLAG.accessRamp)) !== 0 && (terrain & TILE_FLAG.building) === 0) {
@@ -520,7 +529,7 @@ function goodsTile(renderer, pair, terrain, building, gridOffset) {
   }
   if ((terrain & TILE_FLAG.building) === 0) return [{ image: renderer.images?.[gridOffset] ?? 0, dx: 0, dy: 0 }];
   if (building === undefined) return null;
-  return shadeImage(renderer, goodsBuildingLevel(building, pair[0], pair[1]));
+  return shadeImage(renderer, goodsBuildingLevel(state, buildingId, building, pair[0], pair[1]));
 }
 
 /**
@@ -569,7 +578,7 @@ function overlayTileImageOf(renderer, state, overlayId, gridOffset) {
   const building = buildingId > 0 ? state?.buildings?.[buildingId] : undefined;
   if (building !== undefined && SPECIAL_BUILDINGS.has(building.buildingType)) return ((renderer.edges?.[gridOffset] ?? 0) & TOP_DRAW_BIT) !== 0 ? null : [];
   const pair = GOODS_RESOURCES.get(overlayId);
-  if (pair) return goodsTile(renderer, pair, terrain, building, gridOffset);
+  if (pair) return goodsTile(renderer, state, pair, terrain, buildingId, building, gridOffset);
   if (overlayId === OVERLAYS.Fertility) {
     // OverlayDrawFertility: a fertile tile takes its shade; a tile without fertility keeps its own picture at the
     // tile origin, except road and obstacle ground, which keeps the normal footprint draw (or nothing without the draw bit).

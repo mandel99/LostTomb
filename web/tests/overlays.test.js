@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   OVERLAYS, OverlayStyle, OverlayBuildingType, COLUMN_GROUP, TileGroup, columnFor, columnPieces, columnSpriteOffset,
   crimeHeight, desirabilityHeight, drawOverlay, fertilityHeight, foodStockHeight, goodsShadeLevel, malariaHeight,
-  overlayTileImage,
+  overlayTileImage, goodsBuildingLevel,
 } from "../js/render/overlays.js";
 import { pickedRowOverlay, submenuItems } from "../js/ui/city/overlayMenu.js";
 
@@ -141,4 +141,14 @@ test("the overlay menu picks overlays as the native rows do", () => {
   assert.equal(pickedRowOverlay(OVERLAYS.RisksMenu), null, "menu rows only open their submenu");
   assert.equal(submenuItems(1).length, 5);
   assert.deepEqual(submenuItems(0), []);
+});
+
+test("a storage yard and its storage room shade by the stored loads of the resource", () => {
+  const buildings = [null, { buildingType: 72, nextPartBuildingId: 2 }];
+  for (let id = 2; id <= 9; id += 1) {
+    buildings[id] = { buildingType: 73, nextPartBuildingId: id + 1, prevPartBuildingId: id - 1, subtype: id === 3 ? 1 : 0, storedAmount: id === 3 ? 1600 : 0 };
+  }
+  const state = { buildings };
+  assert.equal(goodsBuildingLevel(state, 1, buildings[1], 1, 0), goodsShadeLevel(1600));
+  assert.equal(goodsBuildingLevel(state, 1, buildings[1], 2, 0), goodsShadeLevel(0));
 });

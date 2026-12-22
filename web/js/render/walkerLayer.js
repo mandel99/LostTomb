@@ -7,8 +7,8 @@
  * sprite offset, then draws it at the tile's diamond.
  *
  * Carts, spear shadows, ship sails, the standard bearer's pole, health bar and legion icon and the map flag with its number
- * are drawn with their figure (native CityDrawWalker switch). Not ported yet: pyramid walkers, and the depth order with the
- * high walkers of the native city pass. The layer is drawn after the buildings.
+ * are drawn with their figure (native CityDrawWalker switch). Pyramid walkers are placed by pyramidDraw.js (native
+ * PyramidWalkerPixelOffset). Not ported yet: the depth order with the high walkers of the native city pass. The layer is drawn after the buildings.
  *
  * Walker fields read here, by their native names: type, state, direction, previousDirection, imageId, x, y,
  * progressOnTile, isOnRoad, currentHeight, useCrossCountry, crossCountryX, crossCountryY, missileDamage.
