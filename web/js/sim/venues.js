@@ -10,8 +10,8 @@
  * state.mapOrigin plus the row stride. A venue keeps its plaza anchor in venueGridOffset.
  * The native site check reads the shared cursor anchor (set by CityViewMouseSelect to the tile under the cursor unless the
  * selection is locked) while the commit passes the drag end; the web has no locked selection, so both are the placed tile.
- * Not ported: the preview ghost drawing (VenueGhostDraw) and the preview backup restore (RestorePreview), which the web
- * does not need because it draws the ghost without writing the grids.
+ * The preview ghost (VenueGhostDraw) is render/venueGhost.js. The preview backup restore (RestorePreview) has no web
+ * counterpart: the web draws the ghost without writing the grids.
  */
 import { BuildingType } from "./buildMenu.js";
 import { groupRuntimeId, roadImage } from "./buildingImages.js";

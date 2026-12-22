@@ -29,7 +29,7 @@ import { pyramidFootprintTiles, pyramidSpecOf } from "../../sim/pyramidPlacement
 import { monumentLiftAt } from "../../render/monumentStages.js";
 import { drawMonumentStages } from "../../render/monumentDraw.js";
 import { drawPyramidPart } from "../../render/pyramidDraw.js";
-import { drawTileWalkers, drawWalkers, preloadWalkerSprites } from "../../render/walkerLayer.js";
+import { drawHighTileWalkers, drawTileWalkers, drawWalkers, preloadWalkerSprites } from "../../render/walkerLayer.js";
 import { buildingImage } from "../../sim/buildingImages.js";
 import { gatehousePreview, isGatehouseStripType } from "../../sim/gatehousePlacement.js";
 import {
@@ -37,6 +37,8 @@ import {
 } from "../../sim/templeComplexPlacement.js";
 import { drawTempleComplexGhost } from "../../render/templeComplexGhost.js";
 import { drawTempleUpgradeGhost } from "../../render/templeUpgradeGhost.js";
+import { drawVenueGhost } from "../../render/venueGhost.js";
+import { isVenueType } from "../../sim/venues.js";
 import { groundImage } from "../../sim/groundImages.js";
 import { WARNING_ORIENTATION, postCityWarning } from "../../sim/cityWarnings.js";
 import { refreshRotatedImages, refreshSurfaceImages, refreshSweepImages } from "../../sim/rotationImages.js";
@@ -471,6 +473,15 @@ export const cityScreen = {
           this.redraw();
           return;
         }
+        if (isVenueType(construction.type)) {
+          // Native VenueGhostDraw: the venue's parts in their slots and its plaza pictures, or a red mask per tile.
+          construction.ghost = {
+            tiles: [], valid: canPlace(grids, construction.type, tile.x, tile.y, state, buildMenu.models).ok,
+            anchor: tile, venue: construction.type,
+          };
+          this.redraw();
+          return;
+        }
         if (isTempleUpgradeType(construction.type)) {
           // Native TempleUpgradeDrawPreviewLive: the upgrade picture on its complex part, or the red masks.
           construction.ghost = { tiles: [], valid: true, anchor: tile, templeUpgrade: construction.type };
@@ -851,11 +862,13 @@ export const cityScreen = {
     this.map.tileWalkers = (ctx, renderer, tile) => {
       drawTileWalkers(ctx, renderer, state, tile, walkerBases, drawnWalkers);
     };
+    this.map.highWalkers = (ctx, renderer, tile) => drawHighTileWalkers(ctx, renderer, state, tile);
     this.map.walkerPass = (ctx, renderer) => {
       drawWalkers(ctx, renderer, state, drawnWalkers);
       drawnWalkers.clear();
       walkerBases.clear();
       if (construction.ghost?.sphinx) drawSphinxGhost(ctx, renderer, renderer, construction.ghost.anchor, state.city);
+      else if (construction.ghost?.venue) drawVenueGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.venue);
       else if (construction.ghost?.templeUpgrade) {
         drawTempleUpgradeGhost(ctx, renderer, state, renderer, construction.ghost.anchor, construction.ghost.templeUpgrade);
       } else if (construction.ghost?.temple) {
