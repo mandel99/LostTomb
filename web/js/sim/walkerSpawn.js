@@ -1012,14 +1012,19 @@ export const SPECIAL_SPAWNS = Object.freeze({
  */
 export function spawnWalkers(state) {
   if (!state?.buildings || !state.walkers || !state.grids?.terrain) return 0;
-  /* The prelude clears the flag of the one noble a pass may send (native Prelude specialSpawned). */
+  /* The prelude clears the flag of the one noble a pass may send (native Prelude specialSpawned), the Osiris harvest
+   * flag (resetPlayerFlag, set by a doubled harvest) and counts down the soldiers the recruiter may still take. */
   state.specialSpawned = 0;
+  state.osirisDoubleYieldUsed = false;
+  if ((state.soldiersAvailable ?? 0) > 0) state.soldiersAvailable -= 1;
   for (const prelude of generationPreludes) prelude(state);
   const before = state.walkers.filter((walker) => walker && walker.state !== WalkerState.Unused).length;
   let marketSerial = 0;
   for (let id = 1; id < state.buildings.length; id += 1) {
     const building = state.buildings[id];
     if (!building || building.state !== BuildingState.InUse) continue;
+    // Native Pass: every building but a storage room starts the pass with no problem shown.
+    if (building.buildingType !== BuildingType.StorageRoom) building.problemFlag = 0;
     if (building.buildingType === BuildingType.Bazaar || building.buildingType === BuildingType.BazaarUp) {
       marketSerial += 1;
       spawnMarket(state, building, marketSerial);
@@ -1031,6 +1036,8 @@ export function spawnWalkers(state) {
     if (special && !building.prevPartBuildingId) special(state, building);
     buildingSpawnHooks.get(building.buildingType)?.(state, building);
   }
+  // Native end of the pass: a harvest doubled by Osiris uses up the blessing.
+  if (state.osirisDoubleYieldUsed) state.osirisDoubleFarmYield = 0;
   const after = state.walkers.filter((walker) => walker && walker.state !== WalkerState.Unused).length;
   return after - before;
 }

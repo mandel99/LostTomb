@@ -219,3 +219,17 @@ test("native crops move on one of their five stages each generation pass", () =>
   SPECIAL_SPAWNS[BuildingType.NativeCrops](state, state.buildings[1]);
   assert.equal(state.buildings[1].farmProgress, 1);
 });
+
+test("the generation pass clears the problems, counts down the soldiers and uses up a doubled harvest", async () => {
+  const { spawnWalkers } = await import("../js/sim/walkerSpawn.js");
+  const state = makeCity([{ buildingType: BuildingType.Conservatory, x: 5, y: ROAD_ROW + 1, problemFlag: 7, housesCovered: 5 }]);
+  state.soldiersAvailable = 2;
+  state.osirisDoubleFarmYield = 1;
+  spawnWalkers(state);
+  assert.equal(state.buildings[1].problemFlag, 0);
+  assert.equal(state.soldiersAvailable, 1);
+  assert.equal(state.osirisDoubleFarmYield, 1, "kept without a doubled harvest");
+  state.osirisDoubleYieldUsed = true;
+  spawnWalkers(state);
+  assert.equal(state.osirisDoubleFarmYield, 1, "the prelude clears the used flag first");
+});
