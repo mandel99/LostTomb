@@ -152,3 +152,18 @@ test("a storage yard and its storage room shade by the stored loads of the resou
   assert.equal(goodsBuildingLevel(state, 1, buildings[1], 1, 0), goodsShadeLevel(1600));
   assert.equal(goodsBuildingLevel(state, 1, buildings[1], 2, 0), goodsShadeLevel(0));
 });
+
+test("the cliff overlay draws the first water tile picture on cliff tiles and keeps the other tiles", () => {
+  const cliff = 2 | 536870912;
+  const renderer = {
+    terrain: [cliff, 2, cliff, 0], footprints: [0, 0, 1, 0], buildingIds: [0, 0, 0, 0], edges: [64, 64, 64, 64],
+    groupRuntimeId: (group) => (group === TileGroup.waterTile ? 9000 : null),
+  };
+  const state = { buildings: [{}] };
+  assert.equal(overlayTileImage(renderer, state, OVERLAYS.HideCliffs, 0), 9000);
+  assert.equal(overlayTileImage(renderer, state, OVERLAYS.HideCliffs, 1), null, "plain rock keeps its picture");
+  const parts = overlayTileImage(renderer, state, OVERLAYS.HideCliffs, 2);
+  assert.equal(parts.length, 4, "a 2x2 footprint draws four tiles");
+  assert.ok(parts.every((part) => part.image === 9000));
+  assert.equal(overlayTileImage(renderer, state, OVERLAYS.HideCliffs, 3), null);
+});

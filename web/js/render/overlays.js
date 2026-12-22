@@ -6,7 +6,8 @@
  *
  * Tile overlays (OverlayTiles.c, CityGround.c DrawOverlayTile): overlayTileImage returns the flat ground image of a
  * tile while an overlay is active, or null to keep the normal image. Columns are drawn with the native column
- * sprites (OverlayColumnDraw.c). Not ported yet: the irrigation ground of the cliff overlay (OverlayDrawIrrigationGround). A column rule (columnFor) returns null, so the overlay
+ * sprites (OverlayColumnDraw.c). The cliff overlay draws the irrigation ground (OverlayDrawIrrigationGround); its editor
+ * twin, the alternate overlay of the H key, exists only in the map editor. A column rule (columnFor) returns null, so the overlay
  * shows no column, when the decoded building lacks the field it reads.
  */
 import { scaleValueToPercent } from "../sim/percentage.js";
@@ -571,12 +572,13 @@ export function overlayDrawsAllTiles(overlayId) {
  * @returns {OverlayTileImage} runtime image id, parts, or null
  */
 function overlayTileImageOf(renderer, state, overlayId, gridOffset) {
-  if (overlayId === OVERLAYS.None || overlayId === OVERLAYS.HideCliffs) return null;
+  if (overlayId === OVERLAYS.None) return null;
   if (overlayId === OVERLAYS.Water) return waterTileImage(renderer, state, gridOffset);
   const terrain = renderer.terrain?.[gridOffset] ?? 0;
   const buildingId = renderer.buildingIds?.[gridOffset] ?? 0;
   const building = buildingId > 0 ? state?.buildings?.[buildingId] : undefined;
   if (building !== undefined && SPECIAL_BUILDINGS.has(building.buildingType)) return ((renderer.edges?.[gridOffset] ?? 0) & TOP_DRAW_BIT) !== 0 ? null : [];
+  if (overlayId === OVERLAYS.HideCliffs) return irrigationGroundImage(renderer, terrain, gridOffset);
   const pair = GOODS_RESOURCES.get(overlayId);
   if (pair) return goodsTile(renderer, state, pair, terrain, buildingId, building, gridOffset);
   if (overlayId === OVERLAYS.Fertility) {
@@ -615,6 +617,24 @@ function overlayTileImageOf(renderer, state, overlayId, gridOffset) {
   const first = buildingId > 0 ? state?.buildings?.[followLink(state.buildings, buildingId)] : undefined;
   if (first !== undefined && overlayShowsBuilding(overlayId, first)) return null;
   return buildingProblemImage(renderer, building, gridOffset, state);
+}
+
+/**
+ * Cliff overlay picture of a tile (OverlayDrawIrrigationGround): a cliff tile (rock with the monument rock bit) takes
+ * the first water tile picture, on each tile of a 2x2 or 3x3 footprint; any other tile keeps its own picture.
+ * @param {Object} renderer city renderer (groupRuntimeId, footprints)
+ * @param {number} terrain terrain flags of the tile
+ * @param {number} gridOffset grid index of the tile
+ * @returns {OverlayTileImage} runtime image id, parts, or null to keep the normal tile
+ */
+function irrigationGroundImage(renderer, terrain, gridOffset) {
+  const cliff = TILE_FLAG.rock | TILE_FLAG.monumentRock;
+  if ((terrain & cliff) !== cliff) return null;
+  const image = renderer.groupRuntimeId?.(TileGroup.waterTile) ?? null;
+  if (image === null) return null;
+  const footprint = (renderer.footprints?.[gridOffset] ?? 0) & FOOTPRINT_MASK;
+  if (footprint !== 1 && footprint !== 2) return image;
+  return buildingParts(footprint).map((part) => ({ image, dx: part.dx, dy: part.dy }));
 }
 
 /**
