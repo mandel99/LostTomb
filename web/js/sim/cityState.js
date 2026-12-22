@@ -166,6 +166,13 @@ export const CityField = Object.freeze({
   kingdomRatingLast: { offset: 17804, type: ValueType.I32 },
   kingdomChange: { offset: 17808, type: ValueType.I32 },
   prosperityCap: { offset: 18088, type: ValueType.I32 },
+  /* Months left of the trade and export effects of Ra (CityRecord raExportsBonusMonths, raNoTradeMonths,
+   * raTradeBonusMonths, raTradePenaltyMonths, raTradeMinorPenaltyMonths); -1 when the effect is off. */
+  raExportsBonusMonths: { offset: 17868, type: ValueType.I32 },
+  raNoTradeMonths: { offset: 18356, type: ValueType.I32 },
+  raTradeBonusMonths: { offset: 18820, type: ValueType.I16 },
+  raTradePenaltyMonths: { offset: 18822, type: ValueType.I16 },
+  raTradeMinorPenaltyMonths: { offset: 18824, type: ValueType.I16 },
   taxForecast: { offset: 17900, type: ValueType.U32 },
   goldIncomePreviousYear: { offset: 18348, type: ValueType.U32 },
   templeComplexBuildingId: { offset: 18220, type: ValueType.U32 },

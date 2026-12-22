@@ -35,6 +35,8 @@ import { cityStartPlague, housePlagueClear } from "./godCurses.js";
 import { changeHouseToVacantLots, changeHouseType } from "./houseEvolve.js";
 import { updateCultureRating, updateProsperityCap } from "./cultureRatings.js";
 import { monumentGoalScore } from "./monumentScore.js";
+import { checkBlessingWrathTrigger, decreaseGodEffectTimers } from "./gods.js";
+import { setTutorialFlag } from "./tutorialFlags.js";
 import { ringTerrainSearch } from "./animalSearch.js";
 import { publish } from "./cityMessages.js";
 import { mapGridGeometry } from "./mapGeometry.js";
@@ -676,6 +678,37 @@ export function refreshDifficultyModels(state, models) {
   state.figureSpeeds = Object.fromEntries(Object.entries(state.walkerTypes).map(([type, row]) => [type, row.speed]));
 }
 
+/** Temple complex type of each god (native ReligionBuildingTypeForGod with GodBuildingTempleComplex). */
+const GOD_TEMPLE_COMPLEXES = Object.freeze([BuildingType.TempleComplexOsiris, BuildingType.TempleComplexRa,
+  BuildingType.TempleComplexPtah, BuildingType.TempleComplexSeth, BuildingType.TempleComplexBast]);
+/** First byte of the tutorial flags chunk that the gods mood step reads (native flags + 4, the gods rule). */
+const GODS_TUTORIAL_FLAG = 4;
+
+/**
+ * Inputs of the gods mood step (GodsMoodStep of the native host): the host settings cells (custom scenario flag,
+ * mission id, campaign byte, difficulty, gods enabled), the tutorial flags from the gods rule on, the god status and
+ * coverage, the Ra timers, the tutorial completion and the god effect dispatcher, which the step calls with no forced
+ * effect. Without host settings the saved difficulty, mission and scenario flag are used and the god effects stay off.
+ * @param {Object} state city state with hostSettings (optional), tutorialFlags, godStatus and godCoverage
+ * @returns {Object} the configuration of cityPhases.js stepGodsMood
+ */
+function godConfigOf(state) {
+  return {
+    get scenarioMode() { return state.hostSettings?.isCustomScenario ?? state.scenarioMode; },
+    get tutorialFlags() { return (state.tutorialFlags ?? []).slice(GODS_TUTORIAL_FLAG); },
+    get warningText() { return state.hostSettings?.missionId ?? state.missionId; },
+    get warningMode() { return state.hostSettings?.campaign ?? 0; },
+    get godStatus() { return state.godStatus; },
+    get godCoverage() { return state.godCoverage ?? [0, 0, 0, 0, 0]; },
+    get difficulty() { return state.hostSettings?.difficulty ?? state.difficulty; },
+    get effectsEnabled() { return state.hostSettings?.godsEnabled ?? 0; },
+    templeComplexTypeForGod: (god) => GOD_TEMPLE_COMPLEXES[god],
+    decreaseEffectTimers: (st) => decreaseGodEffectTimers(st.city),
+    tutorialComplete: (st, flag) => setTutorialFlag(st, flag),
+    applyEffect: (st, god) => checkBlessingWrathTrigger(st, god, -1),
+  };
+}
+
 /**
  * Attaches the host configuration to a city state so that the daily steps run on the loaded save.
  * Takes the labour, sentiment, health and food tables from the models and the saved game sections, the scenario
@@ -780,6 +813,7 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   state.goalDefinitionIds = info?.requirements ?? [0, 0, 0];
   /* Status of the five gods (scenario info godStatus: 0 unknown, 1 local, 2 patron), read by the service coverage. */
   state.godStatus = info?.godStatus ?? [0, 0, 0, 0, 0];
+  state.godConfig = godConfigOf(state);
   state.monumentAnimation = createMonumentRegistry(state);
   loadSavedWorkSpots(state.monumentAnimation, sections);
   state.rng = createRandomGenerator(state.random?.first ?? 0, state.random?.second ?? 0);

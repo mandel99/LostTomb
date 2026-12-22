@@ -91,6 +91,19 @@ export function crtRandom(state) {
 }
 
 /**
+ * Counts down the months of the Ra effects (native CityGodsDecreaseEffectTimers): each timer at zero or above loses one
+ * month, so an ended effect rests at -1.
+ * @param {Object} city the active city record
+ * @returns {void}
+ */
+export function decreaseGodEffectTimers(city) {
+  for (const name of ["raTradeBonusMonths", "raTradePenaltyMonths", "raTradeMinorPenaltyMonths", "raExportsBonusMonths",
+    "raNoTradeMonths"]) {
+    if (city[name] >= 0) city[name] -= 1;
+  }
+}
+
+/**
  * Coin flip of the god effects (Coin): an even CRT roll.
  * @param {Object} state city state with rng
  * @returns {boolean} true on heads

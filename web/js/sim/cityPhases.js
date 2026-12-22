@@ -10,6 +10,7 @@
  */
 import { BuildingState, WalkerState, BUILDING_CAPACITY } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
+import { crtRandom } from "./gods.js";
 
 /** Walker type ids (game/walker/WalkerTypeIds.h): none, thief and robber. */
 const WALKER_TYPE_NONE = 0;
@@ -105,9 +106,10 @@ function percentOf(value, percent) { return Math.trunc((value * percent + 50) / 
  * The monthly temple effect runs on day 0. The low-mood delay (godLowMoodDelay) is advanced after the effect.
  * @param {Object} state city state with state.godConfig (scenarioMode, tutorialFlags, warningText, warningMode,
  *   godStatus, godCoverage, difficulty, effectsEnabled, templeComplexTypeForGod, applyEffect, decreaseEffectTimers,
- *   tutorialComplete)
+ *   tutorialComplete); the random rolls use the CRT generator of gods.js
+ * @param {number} [advance] 0 only recomputes the moods (the advisor pages), 1 runs the whole step (the tick)
  */
-export function stepGodsMood(state) {
+export function stepGodsMood(state, advance = 1) {
   const cfg = state.godConfig;
   if (!cfg) return;
   const city = state.city;
@@ -141,6 +143,7 @@ export function stepGodsMood(state) {
     if (mood > maximum) mood = maximum;
     city.godMoods[i] = mood;
   }
+  if (!advance) return;
   const mode = cfg.warningMode;
   for (let i = 0; i < GOD_COUNT; i += 1) {
     if (!status[i]) continue;
@@ -151,7 +154,7 @@ export function stepGodsMood(state) {
     if (!cfg.warningText && !scenario && !mode && shown < GOD_COUNTER_MAX) shown = GOD_COUNTER_MAX;
     city.godDisplayedMoods[i] = shown;
   }
-  const god = state.rng.advance().random1_15Bit % GOD_COUNT;
+  const god = crtRandom(state) % GOD_COUNT;
   if (status[god]) {
     const mood = i8(city.godDisplayedMoods[god]);
     let happy = i8(city.godHappyAnkhs[god]);
@@ -208,8 +211,8 @@ export function stepGodsMood(state) {
     if (status[i]) city.godMonthsSinceFestival[i] += 1;
   }
   if (!cfg.effectsEnabled) return;
-  const effect = state.rng.advance().random1_15Bit % 3;
-  cfg.applyEffect(state, god, effect);
+  const roll = crtRandom(state) % 3;
+  cfg.applyEffect(state, god, roll);
   let lowest = GOD_MOOD_MAX;
   for (let i = 0; i < GOD_COUNT; i += 1) {
     if (status[i] && i8(city.godDisplayedMoods[i]) < lowest) lowest = i8(city.godDisplayedMoods[i]);

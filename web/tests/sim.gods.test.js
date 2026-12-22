@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createMessageQueue } from "../js/sim/cityMessages.js";
 import {
-  God, GOD_COUNT, Festival, checkBlessingWrathTrigger, festivalMonthlyUpdate, updateDeityMood,
+  God, GOD_COUNT, Festival, checkBlessingWrathTrigger, decreaseGodEffectTimers, festivalMonthlyUpdate, updateDeityMood,
 } from "../js/sim/gods.js";
 
 /**
@@ -169,4 +169,12 @@ test("updateDeityMood wraps the displayed mood as a signed byte", () => {
   city.godDisplayedMoods[God.ptah] = 120;
   updateDeityMood(city, God.ptah, 30);
   assert.equal(city.godDisplayedMoods[God.ptah], -106);
+});
+
+test("the Ra effect timers count down to -1 and stay there", () => {
+  const city = { raTradeBonusMonths: 2, raTradePenaltyMonths: 0, raTradeMinorPenaltyMonths: -1, raExportsBonusMonths: 1,
+    raNoTradeMonths: -1 };
+  decreaseGodEffectTimers(city);
+  assert.deepEqual(city, { raTradeBonusMonths: 1, raTradePenaltyMonths: -1, raTradeMinorPenaltyMonths: -1,
+    raExportsBonusMonths: 0, raNoTradeMonths: -1 });
 });

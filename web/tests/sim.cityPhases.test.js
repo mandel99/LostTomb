@@ -88,6 +88,19 @@ test("gods mood without scenario or tutorial sets every mood to the default", ()
   assert.deepEqual(state.city.godDisplayedMoods, [30, 30, 30, 30, 30]);
 });
 
+test("gods mood without advance only sets the moods from the coverage", () => {
+  const state = makeState();
+  state.city.population = 1000;
+  state.godConfig = {
+    scenarioMode: true, tutorialFlags: [0, 0], warningText: 0, warningMode: 0,
+    godStatus: [1, 0, 0, 0, 0], godCoverage: [40, 0, 0, 0, 0], difficulty: 0, effectsEnabled: false,
+    templeComplexTypeForGod: () => 0, applyEffect: () => {},
+  };
+  phases.stepGodsMood(state, 0);
+  assert.deepEqual(state.city.godMoods, [52, 0, 0, 0, 0]);
+  assert.deepEqual(state.city.godDisplayedMoods, [0, 0, 0, 0, 0]);
+});
+
 test("gods mood does nothing without host hooks", () => {
   const state = makeState();
   phases.stepGodsMood(state);

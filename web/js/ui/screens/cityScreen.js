@@ -330,11 +330,17 @@ export const cityScreen = {
     /** Writes the live game into a saved-game file of the game folder (save dialog callback, month-end autosave). */
     const save = async (path) => gameFolder.writeBytes(path, serializeLiveSaveGame({ parsed, state, grids: this.map, cameraCell }));
     // Month-end autosave of the day tick (native "last.sav" of the game folder).
-    // The host settings the simulation reads live: the autosave, the warnings and the message filter (native settings cells).
+    // The host settings the simulation reads live (native settings cells): the autosave, the warnings, the message filter and
+    // the cells of the gods mood step.
     state.hostSettings = {
       get monthlyAutosave() { return context.settings?.monthlyAutosave; },
       get warnings() { return context.settings?.warnings; },
       get messageFilter() { return context.settings?.messageFilter; },
+      get missionId() { return context.settings?.missionId; },
+      get campaign() { return context.settings?.campaign; },
+      get isCustomScenario() { return context.settings?.isCustomScenario; },
+      get difficulty() { return context.settings?.difficulty; },
+      get godsEnabled() { return context.settings?.godsEnabled; },
     };
     state.autosave = (file) => void save(file).catch((error) => console.error("Autosave failed", error));
 
