@@ -3,10 +3,12 @@
  * stone parts and the stone still to be delivered. The building of the monument counts parts by their kind in the sun
  * temple part table (SUN_TEMPLE_PARTS of monumentPlacement.js).
  * Original owner: game/monuments/ComplexProgress.c (SunTempleProgress).
- * Not ported: the worker counts of the native report (outputs 7 to 10, which only feed the information window) and the
- * claim cleanup of an inactive worker (monumentWorkerId cleared).
+ * With the city state the pass also releases each part whose worker no longer works (SunTempleMonumentWorkerActive), as
+ * every native call does. Not ported: the worker counts of the native report (outputs 7 to 10, which only feed the
+ * information window).
  */
 import { SUN_TEMPLE_PARTS } from "./monumentPlacement.js";
+import { sunTempleWorkerActive } from "./complexWorkers.js";
 
 /** Parts of the sun temple monument and the cost of one stone part (SunTemplePartCount, the stone part cost). */
 const SUN_TEMPLE_PART_COUNT = 100;
@@ -34,10 +36,11 @@ const PROGRESS_TOTAL = 213;
  * Progress of a sun temple. The record of the root part holds the complex flag (second bit of complexProgressFlags).
  * @param {Array<{subtype?: number, monumentStage?: number, complexProgressFlags?: number}>} buildings building records
  * @param {number} buildingId id of any part record of the sun temple
+ * @param {Object | null} [state] city state with buildings and walkers; with it inactive worker claims are released
  * @returns {{phase: number, missing: number, stages: number, cornerstones: number, wallParts: number,
  *   columnParts: number, special: number, cost: number, percent: number}} the report; cost is the stone still needed
  */
-export function sunTempleProgress(buildings, buildingId) {
+export function sunTempleProgress(buildings, buildingId, state = null) {
   const root = buildingId - (buildings[buildingId]?.subtype ?? 0);
   const flag = ((buildings[root]?.complexProgressFlags ?? 0) >>> 1) & 1;
   let phase = 1;
@@ -50,6 +53,7 @@ export function sunTempleProgress(buildings, buildingId) {
   let cost = 0;
   for (let part = 0; part < SUN_TEMPLE_PART_COUNT; part += 1) {
     const record = buildings[root + part];
+    if (state) sunTempleWorkerActive(state, root + part);
     const stage = record?.monumentStage ?? 0;
     const kind = SUN_TEMPLE_PARTS[record?.subtype ?? 0]?.kind;
     if (kind === KIND_MAIN) {

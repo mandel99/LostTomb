@@ -165,7 +165,7 @@ function resourceUnavailable(state, resource, amount) {
  */
 export function mausoleumInfoReport(state, root) {
   const counts = mausoleumWorkerCounts(state, root);
-  const progress = mausoleumProgress(state.buildings, root);
+  const progress = mausoleumProgress(state.buildings, root, state);
   return {
     status: progress.phase, unfinishedParts: progress.empty, stonemasons: counts.stonemasons,
     stonemasonsWaiting: counts.stonemasonsWaiting, laborers: counts.laborers, material: progress.cost,
@@ -307,7 +307,7 @@ const SUN_TEMPLE_MATERIAL_TOTAL = 38000;
  */
 export function sunTempleInfoReport(state, buildingId) {
   const counts = sunTempleWorkerCounts(state, buildingId);
-  return { ...sunTempleProgress(state.buildings, buildingId), ...counts };
+  return { ...sunTempleProgress(state.buildings, buildingId, state), ...counts };
 }
 
 /**

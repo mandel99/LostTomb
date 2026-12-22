@@ -4,8 +4,8 @@
  * walkers of their camps and guilds (laborerWalkers.js, monumentBuilders.js) and call these functions where the native
  * walkers call their mausoleum hooks.
  * Original owners: game/monuments/MonumentLaborerChecks.c (MausoleumCheckWorkForWalker, MausoleumFindWorkForWalker),
- * game/monuments/ComplexProgress.c (MausoleumMonumentWorkerActive) and game/monuments/MausoleumImages.c
- * (MausoleumWalkerWorkTick, MausoleumSend).
+ * game/monuments/MausoleumImages.c (MausoleumWalkerWorkTick, MausoleumSend). The worker-active test
+ * (MausoleumMonumentWorkerActive) is in complexWorkers.js and re-exported here.
  *
  * Flow: a walker's finder asks each in-use mausoleum part in building order. A stonemason or carpenter is sent to the part
  * (action GoingToSite); a laborer either fetches a sandstone load for a waiting stonemason (the load is hauled to the
@@ -23,6 +23,9 @@ import { findStoneSource } from "./pyramidStoneSleds.js";
 import { mausoleumWorkTile } from "./buildingAccess.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { mausoleumUpdateMap } from "./monumentImages.js";
+import { mausoleumWorkerActive } from "./complexWorkers.js";
+
+export { mausoleumWorkerActive };
 
 /** Walker type ids (walker/WalkerTypeIds.h: Laborer, Carpenter, StoneMason). */
 const LABORER_TYPE = SledWalkerType.laborer;
@@ -82,32 +85,6 @@ const ALL_CARPENTER_FLAGS = MausoleumFlag.carpenterFirst | MausoleumFlag.carpent
   | MausoleumFlag.carpenterThird | MausoleumFlag.carpenterFourth;
 /** Block parts at the start of the mausoleum that are set done together when the root is fully done. */
 const BLOCK_PART_COUNT = 4;
-
-/**
- * Tells whether the walker that holds a mausoleum part still does the work (native MausoleumMonumentWorkerActive): a
- * carpenter or stonemason on its way, waiting or working, a laborer fetching, hauling or working. A held part whose walker is
- * gone or does something else is released.
- * @param {Object} state city state with buildings and walkers
- * @param {number} buildingId mausoleum part id
- * @returns {boolean} true while an active walker holds the part
- */
-export function mausoleumWorkerActive(state, buildingId) {
-  const part = state.buildings[buildingId];
-  if (part.buildingType !== BuildingType.Mausoleum || !part.monumentWorkerId) return false;
-  const walker = state.walkers[part.monumentWorkerId];
-  if (walker && walker.state !== WalkerState.Unused) {
-    let action = walker.actionState;
-    if (action === Action.onFerry || action === Action.waitingForFerry) action = walker.actionStateBeforeWait;
-    if (walker.type === CARPENTER_TYPE && (action === Action.goingToSite || action === Action.carpenterWorking)) return true;
-    if (walker.type === STONEMASON_TYPE
-      && (action === Action.goingToSite || action === Action.stonemasonWaiting || action === Action.stonemasonWorking)) return true;
-    if (walker.type === LABORER_TYPE
-      && (action === Action.laborerGoingToStorage || action === Action.laborerAtStorage
-        || (action >= Action.laborerHaulingToMausoleum && action <= Action.laborerWorkingMausoleum))) return true;
-  }
-  part.monumentWorkerId = 0;
-  return false;
-}
 
 /**
  * Counts the walkers that work on the parts of a mausoleum (native MausoleumProgress worker pass with CountWorker): each

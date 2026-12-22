@@ -193,9 +193,9 @@ export function monumentResourcesNeeded(state, resource) {
     if (id && building && building.state === BuildingState.InUse) {
       if (building.buildingType === MONUMENT_TYPES.mausoleum) {
         const root = id - (building.subtype ?? 0);
-        if (resource === ResourceId.Sandstone) total += mausoleumProgress(state.buildings, root).cost;
+        if (resource === ResourceId.Sandstone) total += mausoleumProgress(state.buildings, root, state).cost;
       } else if (building.buildingType === MONUMENT_TYPES.sunTemple) {
-        if (resource === ResourceId.Sandstone) total += sunTempleProgress(state.buildings, id).cost;
+        if (resource === ResourceId.Sandstone) total += sunTempleProgress(state.buildings, id, state).cost;
       } else if (building.buildingType === MONUMENT_TYPES.pyramid) {
         total += pyramidNeed(state, id, resource);
       }

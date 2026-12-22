@@ -119,7 +119,7 @@ function monumentIncomplete(state, id) {
     case BuildingType.Sphinx: return state.city.sphinxStage < SPHINX_FINISHED_STAGE;
     default: {
       const row = COMPLEX_ROWS[record.buildingType] ?? COMPLEX_ROWS[BuildingType.Mausoleum];
-      return row.progress(state.buildings, id) < FINISHED_PERCENT;
+      return row.progress(state.buildings, id, state) < FINISHED_PERCENT;
     }
   }
 }

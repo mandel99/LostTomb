@@ -12,6 +12,7 @@
  * sprite-library images of the block parts (kinds 0 to 3, from the maus sprite libraries).
  */
 import { MAUSOLEUM_PART_ROWS, MAUSOLEUM_PART_COUNT } from "./mausoleumParts.js";
+import { mausoleumWorkerActive } from "./complexWorkers.js";
 
 /** Stage of a single part before work starts, while the ground is cleared, and once the foundation is built. */
 export const MausoleumStage = Object.freeze({ missing: 0, ground: 1, foundation: 2 });
@@ -91,10 +92,12 @@ function subtileCount(mask) {
  * run that starts at the root, and the phase (1 nothing built, 2 building, 3 finishing) and the percent.
  * @param {Array<{monumentStage?: number, complexProgressFlags?: number}>} buildings building records
  * @param {number} rootId record id of part 0
+ * @param {Object | null} [state] city state with buildings and walkers; with it each part whose worker no longer works is
+ *   released (MausoleumMonumentWorkerActive), as every native call does
  * @returns {{percent: number, phase: number, missing: number, tiles: number, empty: number, cost: number, remaining: number}}
  *   the progress report; remaining is the number of carpenter and stone steps still to do
  */
-export function mausoleumProgress(buildings, rootId) {
+export function mausoleumProgress(buildings, rootId, state = null) {
   const flags = buildings[rootId]?.complexProgressFlags ?? 0;
   let remaining = 0;
   if (flags & MausoleumFlag.lowDone) {
@@ -110,6 +113,7 @@ export function mausoleumProgress(buildings, rootId) {
   let cost = 0;
   for (let part = 0; part < MAUSOLEUM_PART_COUNT; part++) {
     const record = buildings[rootId + part];
+    if (state && record) mausoleumWorkerActive(state, rootId + part);
     const stage = record?.monumentStage ?? 0;
     const kind = mausoleumPartKind(part);
     if (kind <= 3) {

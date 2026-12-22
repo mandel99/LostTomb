@@ -114,7 +114,7 @@ export function monumentProgressOf(state, id) {
     case BuildingType.SmallObelisk:
     case BuildingType.LargeObelisk: return b.pyramidWorkPhase;
     case BuildingType.Sphinx: return Math.trunc((state.city.sphinxStage * 100) / SPHINX_STAGES);
-    default: return COMPLEX_ROWS[b?.buildingType]?.progress(state.buildings, id) ?? null;
+    default: return COMPLEX_ROWS[b?.buildingType]?.progress(state.buildings, id, state) ?? null;
   }
 }
 

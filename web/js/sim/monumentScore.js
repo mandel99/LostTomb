@@ -77,7 +77,7 @@ function slotProgress(state, id) {
   }
   const row = COMPLEX_ROWS[type];
   if (!row) return null;
-  const percent = row.progress(state.buildings, id);
+  const percent = row.progress(state.buildings, id, state);
   return { percent, incomplete: percent < FINISHED_PERCENT };
 }
 

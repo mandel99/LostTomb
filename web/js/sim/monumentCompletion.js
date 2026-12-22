@@ -111,8 +111,8 @@ export function lighthousePercent(buildings, id) {
  * index (-1 when the monument is no royal tomb).
  */
 export const COMPLEX_ROWS = Object.freeze({
-  [BuildingType.SunTemple]: { progress: (b, id) => sunTempleProgress(b, id).percent, flag: "complexCompletionShown", skip: 99, phrase: MonumentCompletionPhrase.sunTemple, tomb: -1 },
-  [BuildingType.Mausoleum]: { progress: (b, id) => mausoleumProgress(b, id).percent, flag: "mausoleumCompletionShown", skip: 115, phrase: MonumentCompletionPhrase.mausoleum, tomb: -1 },
+  [BuildingType.SunTemple]: { progress: (b, id, state) => sunTempleProgress(b, id, state).percent, flag: "complexCompletionShown", skip: 99, phrase: MonumentCompletionPhrase.sunTemple, tomb: -1 },
+  [BuildingType.Mausoleum]: { progress: (b, id, state) => mausoleumProgress(b, id, state).percent, flag: "mausoleumCompletionShown", skip: 115, phrase: MonumentCompletionPhrase.mausoleum, tomb: -1 },
   [BuildingType.AlexandriaLibrary]: { progress: libraryPercent, flag: "complexCompletionShown", skip: 24, phrase: MonumentCompletionPhrase.library, tomb: -1 },
   [BuildingType.Caesareum]: { progress: (b, id) => seededProgressPercent(b[id - (b[id].subtype ?? 0)]), flag: "complexCompletionShown", skip: 8, phrase: MonumentCompletionPhrase.caesareum, tomb: -1 },
   [BuildingType.Lighthouse]: { progress: lighthousePercent, flag: "complexCompletionShown", skip: 1, phrase: MonumentCompletionPhrase.lighthouse, tomb: -1 },
@@ -198,7 +198,7 @@ export function checkMonumentCompletion(state) {
       default: {
         const row = COMPLEX_ROWS[b.buildingType];
         if (!row) continue;
-        const progress = row.progress(buildings, id);
+        const progress = row.progress(buildings, id, state);
         if (progress >= COMPLETE_PERCENT && (row.tomb !== 0 || b.serialNumber >= SMALL_TOMB_MIN_SERIAL) && !b[row.flag]) {
           if (row.tomb >= 0) {
             // Native CityRefreshTombOverlay: every royal tomb redraws its parts, then MapRefreshAllTiles.
