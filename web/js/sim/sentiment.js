@@ -112,10 +112,7 @@ export function updateSentiment(state) {
   const difficulty = config.difficulty ?? state.difficulty ?? 0;
   const wage = config.wageBonus(state);
   const population = config.housePopulation ? config.housePopulation(state) : housePopulationOf(state);
-  if (population < city.population) {
-    if (config.removeCensus) config.removeCensus(state, city.population - population);
-    else city.population = population;
-  }
+  if (population < city.population) config.removeCensus?.(state, city.population - population);
   let tax = city.taxCoverage?.[2] ?? 0;
   tax = tax !== 0 ? Math.trunc((tax + 10) / 10) : 0;
   if (tax > TAX_INDEX_CLAMP) tax = TAX_INDEX_CLAMP;

@@ -20,6 +20,7 @@ import { BuildingType } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
 import { WalkerAction } from "./military/combat.js";
 import { setVegetationImage } from "./surfaceImages.js";
+import { sweepOfState } from "./mapSweep.js";
 
 /** Terrain flag of a tree tile (native TerrainFlagTree); the native "water" branch is the tree branch. */
 const TERRAIN_TREE = 1;
@@ -276,7 +277,7 @@ export function stepVegetationGrowth(state) {
           const value = roll + (water ? waterBase : landBase) + (water ? waterExtra : landExtra);
           const delta = adjustByPercentage(value, percent);
           growth[tile] = (growth[tile] + delta) & 255;
-          setVegetationImage(grids, context, tile);
+          setVegetationImage(grids, context, tile, sweepOfState(state));
         }
         if (water) vegetation.waterPresent = true;
         else vegetation.landPresent = true;

@@ -8,7 +8,7 @@ import { BuildingType, ResourceId } from "../../sim/buildMenu.js";
 import { isPendingRequest } from "../../sim/requests.js";
 import { burialRequired } from "../../sim/burialGoods.js";
 import { monumentResourceRequired, workCampRequired } from "../../sim/monumentDemand.js";
-import { isFloodplainFarmBuilding } from "../../render/animationSource.js";
+import { FARM_TYPES } from "./buildingKinds.js";
 import { imageButton } from "../uiTextures.js";
 import { place } from "../dom.js";
 
@@ -102,7 +102,8 @@ export function relatedAdvisors(view) {
     slots.forEach((slot) => { out[slot] = true; });
     if (withWorkers) workers();
   }
-  if (SUPPLY_TYPES.has(type) && MATERIALS.has(building.resourceId) && burialRequired(view.state, building.resourceId) !== 0) out[Slot.Monuments] = true;
+  const house = type >= B.HouseCrudeHut && type <= B.HousePalatialEstate;
+  if ((SUPPLY_TYPES.has(type) || house) && MATERIALS.has(building.resourceId) && burialRequired(view.state, building.resourceId) !== 0) out[Slot.Monuments] = true;
   if (QUARRY_RESOURCE.has(type) && monumentResourceRequired(view.state, QUARRY_RESOURCE.get(type))) out[Slot.Monuments] = true;
   if (type === B.Brickworks && monumentResourceRequired(view.state, R.Bricks)) out[Slot.Monuments] = true;
   if (type === B.WorkCamp && workCampRequired(view.state)) out[Slot.Monuments] = true;
@@ -121,14 +122,14 @@ export function relatedAdvisors(view) {
       seen++;
     }
   }
-  if (type >= B.HouseCrudeHut && type <= B.HousePalatialEstate) {
+  if (house) {
     let kind = building.houseEvolveText ?? 0;
     if (kind < HOUSE_KIND_OFFSET) kind += HOUSE_KIND_OFFSET;
     const slot = kind >= HOUSE_KIND_FIRST_OTHER ? HOUSE_OTHER_SLOT : OPTION_CATEGORY.get(kind) ?? 0;
     if (slot !== 0) out[slot] = true;
     out[Slot.Population] = true;
   }
-  if (isFloodplainFarmBuilding(view.state, view.buildingId)) {
+  if (FARM_TYPES.has(type)) {
     out[Slot.Population] = true;
     workers();
   }
@@ -157,11 +158,40 @@ export async function advisorButtonNodes(context, view, rowTop, onPick) {
   let left = FIRST_LEFT;
   for (let slot = 0; slot < ADVISOR_SLOTS; slot++) {
     if (!related[slot] || (flags && flags[slot] === 0)) continue;
-    const button = await imageButton(context, { tag: BUTTON_GROUP, offset: BUTTON_OFFSETS[slot] }, `Advisor ${slot}`, () => onPick(slot));
-    button.dataset.tipImage = String(TIP_IMAGE_FIRST + slot);
-    button.style.justifyContent = "flex-start";
-    nodes.push(place(button, left, rowTop, SIZE, SIZE));
+    nodes.push(await advisorButton(context, slot, left, rowTop, onPick));
     left += STEP;
   }
   return nodes;
+}
+
+/**
+ * One advisor button at a place of the window.
+ * @param {object} context render context
+ * @param {number} slot advisor slot
+ * @param {number} left left in window pixels
+ * @param {number} top top in window pixels
+ * @param {(advisor: number) => void} onPick runs with the advisor slot when the button is clicked
+ * @returns {Promise<HTMLElement>} the placed button
+ */
+async function advisorButton(context, slot, left, top, onPick) {
+  const button = await imageButton(context, { tag: BUTTON_GROUP, offset: BUTTON_OFFSETS[slot] }, `Advisor ${slot}`, () => onPick(slot));
+  button.dataset.tipImage = String(TIP_IMAGE_FIRST + slot);
+  button.style.justifyContent = "flex-start";
+  return place(button, left, top, SIZE, SIZE);
+}
+
+/**
+ * The advisor button of the walker shown (InfoDrawWalker and WalkerListInput): the advisor its phrase points to, when the
+ * scenario has it.
+ * @param {object} context render context
+ * @param {object} view window view (state, openAdvisor)
+ * @param {{phraseGroup?: number}} walker the walker shown
+ * @param {number} rowTop top of the button row in window pixels
+ * @returns {Promise<HTMLElement[]>} the placed button, or none
+ */
+export async function walkerAdvisorNodes(context, view, walker, rowTop) {
+  const slot = walker.phraseGroup ?? 0;
+  const flags = view.state?.menuFlags;
+  if (slot === 0 || slot >= ADVISOR_SLOTS || (flags && flags[slot] === 0)) return [];
+  return [await advisorButton(context, slot, FIRST_LEFT, rowTop, (advisor) => view.openAdvisor?.(advisor))];
 }

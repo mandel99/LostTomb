@@ -45,7 +45,8 @@ export function ratingLabel(rating) {
 }
 
 /**
- * Builds the panel lines: `{ text: [group, index], value?, highlight? }`.
+ * Builds the panel lines: `{ text: [group, index], value?, highlight?, row? }`. Every goal and requirement keeps its own
+ * row, so a goal the scenario lacks leaves a gap; the deadline and the survival share a row (DrawScenarioFacts).
  * `info` comes from scenarioInfo(); `difficulty` is the settings difficulty (0..4).
  */
 export function scenarioFactLines(info, { invasionCount = 0, rating = 0, difficulty = 2, editorActive = false } = {}) {
@@ -59,19 +60,19 @@ export function scenarioFactLines(info, { invasionCount = 0, rating = 0, difficu
     lines.push({ text: [OPEN_PLAY_GROUP, 0], wrapped: true });
   } else {
     const goals = info.goals ?? {};
-    const goal = (enabled, value, text) => enabled && lines.push({ text, value });
+    const goal = (row, enabled, value, text) => enabled && lines.push({ text, value, row });
     lines.push({ text: [SCENARIO_GROUP, GoalLabel.Header], highlight: true });
-    goal(goals.culture?.enabled, goals.culture?.value, [SCENARIO_GROUP, GoalLabel.Culture]);
-    goal(goals.prosperity?.enabled, goals.prosperity?.value, [SCENARIO_GROUP, GoalLabel.Prosperity]);
-    goal(goals.kingdom?.enabled, goals.kingdom?.value, [SCENARIO_GROUP, GoalLabel.Kingdom]);
-    goal(info.population?.enabled, info.population?.value, [SCENARIO_GROUP, GoalLabel.Population]);
+    goal(0, goals.culture?.enabled, goals.culture?.value, [SCENARIO_GROUP, GoalLabel.Culture]);
+    goal(1, goals.prosperity?.enabled, goals.prosperity?.value, [SCENARIO_GROUP, GoalLabel.Prosperity]);
+    goal(2, goals.kingdom?.enabled, goals.kingdom?.value, [SCENARIO_GROUP, GoalLabel.Kingdom]);
+    goal(3, info.population?.enabled, info.population?.value, [SCENARIO_GROUP, GoalLabel.Population]);
     const houses = info.houses ?? { count: 0, level: 0 };
-    goal(houses.count > 0, houses.count, [HOUSE_GROUP, houses.level + (houses.count > 1 ? PLURAL_HOUSE_OFFSET : 0)]);
-    goal(info.deadline?.enabled, info.deadline?.years, [SCENARIO_GROUP, GoalLabel.Deadline]);
-    goal(info.survival?.enabled, info.survival?.years, [SCENARIO_GROUP, GoalLabel.Survival]);
-    for (const requirement of info.requirements ?? []) {
-      if (requirement) lines.push({ text: [REQUIREMENT_GROUP, requirement] });
-    }
+    goal(4, houses.count > 0, houses.count, [HOUSE_GROUP, houses.level + (houses.count > 1 ? PLURAL_HOUSE_OFFSET : 0)]);
+    goal(5, info.deadline?.enabled, info.deadline?.years, [SCENARIO_GROUP, GoalLabel.Deadline]);
+    goal(5, info.survival?.enabled, info.survival?.years, [SCENARIO_GROUP, GoalLabel.Survival]);
+    (info.requirements ?? []).forEach((requirement, row) => {
+      if (requirement) lines.push({ text: [REQUIREMENT_GROUP, requirement], row });
+    });
   }
   if (!editorActive) {
     lines.push({ text: [SCENARIO_GROUP, GoalLabel.Difficulty], suffix: [DIFFICULTY_GROUP, difficulty + 1] });

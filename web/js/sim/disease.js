@@ -4,8 +4,8 @@
  * Original owners: game/simulation/Disease.c (CityHealthFindPlagueHouse, CityHealthChange, CityHealthPlagueSpread,
  * CityHealthSpreadPlague, CityHealthDecreasePlagueDistance, CityHealthPostDiseaseMessages, HouseSpreadMalaria),
  * game/building/HouseHealth.c (HouseUpdateHealth, the risk of one house).
- * Ticks: updateDisease runs in the monthly block right after the health step (runHealthStep, the non-shortcut
- * branch of the health rating). updateHouseHealth is the per-house step of the health rating (health.js updateHouse).
+ * Ticks: the health rating (health.js updateHealthRating) runs the countdown and the messages on its non-shortcut
+ * branch. updateHouseHealth is the per-house step of the health rating (health.js updateHouse).
  * Infection, message posting and the nearest-terrain search come from `state.diseaseHooks`. The random generator
  * is `state.rng`. Map rows have a stride of 228 tiles.
  */
@@ -150,7 +150,7 @@ export function spreadMalaria(state, id) {
 
 /**
  * Spreads the plague from a plague house (CityHealthSpreadPlague): infects the house, flags the disease message,
- * and sets the countdown of every populated house within a radius of it. The radius falls with the city health,
+ * and sets the plague distance of every populated house within a radius of it. The radius falls with the city health,
  * grows by one in autumn and is at most four.
  * @param {Object} state city state with city.healthRating, month and buildings
  * @param {number} id plague house id
@@ -177,7 +177,8 @@ export function spreadPlague(state, id) {
       if (target !== 0 && b && b.state !== BuildingState.Unused && b.houseSize !== 0 && b.housePopulation !== 0) {
         const dx = Math.abs(column - source.x);
         const dy = Math.abs(row - source.y);
-        b.houseDiseaseCountdown = dx > dy ? dx : dy;
+        // The original program stores the plague distance here (the C reconstruction names the next field, the disease countdown).
+        b.housePlagueDistance = dx > dy ? dx : dy;
       }
     }
   }
@@ -204,8 +205,8 @@ export function decreasePlagueDistance(state) {
 }
 
 /**
- * Posts the pending disease messages (CityHealthPostDiseaseMessages) in the order plague, malaria, disease strikes.
- * Each posted flag is cleared. The message poster is `state.diseaseHooks.publishMessage(state, message, type, grid)`.
+ * Posts the pending disease messages (CityHealthPostDiseaseMessages) in the order plague, disease
+ * strikes (the house of the plague risk) and malaria (the house of the malaria risk). Each posted flag is cleared. The message poster is `state.diseaseHooks.publishMessage(state, message, type, grid)`.
  * @param {Object} state city state with the pending flags and house ids
  * @returns {void}
  */
@@ -213,8 +214,8 @@ export function postDiseaseMessages(state) {
   const hooks = state.diseaseHooks || {};
   const events = [
     { flag: "plaguePending", house: "plagueHouse", message: DiseaseMessage.Plague },
-    { flag: "malariaPending", house: "malariaHouse", message: DiseaseMessage.Malaria },
-    { flag: "diseasePending", house: "diseaseHouse", message: DiseaseMessage.DiseaseStrikes },
+    { flag: "malariaPending", house: "malariaHouse", message: DiseaseMessage.DiseaseStrikes },
+    { flag: "diseasePending", house: "diseaseHouse", message: DiseaseMessage.Malaria },
   ];
   for (const event of events) {
     if (!state[event.flag]) continue;
@@ -223,17 +224,6 @@ export function postDiseaseMessages(state) {
     if (hooks.publishMessage && b) hooks.publishMessage(state, event.message, b.buildingType, b.gridOffset);
     state[event.flag] = false;
   }
-}
-
-/**
- * Runs the disease step of the monthly health block: counts down the plague distances and posts the disease
- * messages. Run only when the health rating is not on its shortcut, as HealthRatingLive.c does.
- * @param {Object} state city state
- * @returns {void}
- */
-export function updateDisease(state) {
-  decreasePlagueDistance(state);
-  postDiseaseMessages(state);
 }
 
 /**

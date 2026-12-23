@@ -12,15 +12,17 @@
  * fishingBoats.js for the water side), and the trade route tables (the route counters of TraderLive.c CountTraded).
  * The trade system is state.tradeHooks: yardSearch(state, walker, resourceCity, region) returns a storage yard id or
  * 0, storageCanExport, storageCanImport, tradeExport and tradeImport(state, walker, yardId, city) return a resource id
- * (0 for none), recordBought and recordSold count the goods, and follow(state, walker, leaderId) moves a donkey to
- * its leader. Without the hooks a caravan leaves the city and a native trader leaves when it finds no yard.
+ * (0 for none), and recordBought and recordSold count the goods. Without the hooks a caravan leaves the city and a native trader leaves when it finds no yard.
  * The cart of the native trader uses the cart offsets of cargoWalkers.js (CART_OFFSETS).
  */
 import { BuildingState, WalkerState } from "../cityState.js";
-import { WalkerDirection } from "../walkers.js";
+import { WalkerDirection, followChainStep, removeHeldRoute } from "../walkers.js";
 import { buildingOf } from "../storage.js";
 import { setDead, setImage, routeStep, imageFacing, advanceAnimation } from "./common.js";
 import { CORPSE_FRAMES } from "./herdAnimals.js";
+import { TerrainUsage } from "../routeSearch.js";
+import { donkeyLeader } from "../warships.js";
+import { meleeTick, corpseWaitTick } from "../military/combat.js";
 
 /** Walker type ids of the caravan leader, the native trader and the caravan donkey (game/walker/WalkerTypeIds.h). */
 export const TraderType = Object.freeze({ tradeCaravan: 19, caravanDonkey: 21, nativeTrader: 58 });
@@ -137,7 +139,7 @@ function caravanToYard(state, walker) {
   if (walker.direction === WalkerDirection.arrived) {
     walker.actionState = TradeCaravanAction.trading;
   } else if (walker.direction === WalkerDirection.reroute) {
-    walker.destinationGridOffset = 0;
+    removeHeldRoute(walker);
   } else if (walker.direction === WalkerDirection.lost) {
     walker.retryCount = (walker.retryCount ?? 0) + 1;
     if (walker.retryCount >= RETRY_LIMIT) {
@@ -149,7 +151,7 @@ function caravanToYard(state, walker) {
   }
   const yard = buildingOf(state, walker.entertainmentBuildingId);
   if (!yard || yard.state !== BuildingState.InUse || (yard.numWorkers ?? 0) === 0) {
-    walker.destinationGridOffset = 0;
+    removeHeldRoute(walker);
     walker.actionState = TradeCaravanAction.waiting;
     walker.waitTicks = BORDER_WAIT_TICKS;
   }
@@ -216,15 +218,15 @@ function imageDir(state, walker) {
  */
 export function updateTradeCaravan(state, walker) {
   walker.isGhost = 0;
-  walker.terrainUsage = 0;
+  walker.terrainUsage = TerrainUsage.preferRoads;
   advanceAnimation(walker, WALK_FRAMES);
   walker.cartImageId = 0;
   switch (walker.actionState) {
     case FIGHTING:
-      state.walkerHooks?.melee?.(state, walker);
+      meleeTick(state, walker);
       break;
     case DYING:
-      state.walkerHooks?.corpseTick?.(state, walker);
+      corpseWaitTick(state, walker);
       break;
     case TradeCaravanAction.waiting:
       caravanWait(state, walker);
@@ -241,22 +243,20 @@ export function updateTradeCaravan(state, walker) {
         walker.actionState = TradeCaravanAction.waiting;
         setDead(walker);
       } else if (walker.direction === WalkerDirection.reroute) {
-        walker.destinationGridOffset = 0;
+        removeHeldRoute(walker);
       } else if (walker.direction === WalkerDirection.lost) {
         setDead(walker);
       }
       break;
     case WAITING_FOR_FERRY:
       walker.animationFrame = 0;
-      walker.imageGroup = TRADER_IMAGES.caravan;
-      walker.imageOffset = imageDir(state, walker) + 1;
       walker.waitTicks += 1;
       if (walker.waitTicks > FERRY_WAIT_TICKS) {
         walker.waitTicks = 0;
         const queued = state.walkerHooks?.queuedForFerry ? state.walkerHooks.queuedForFerry(state, walker) : false;
         if (!queued) walker.actionState = TradeCaravanAction.waiting;
       }
-      return;
+      break;
     case ON_FERRY:
       walker.imageGroup = 0;
       return;
@@ -331,15 +331,15 @@ function nativeTrade(state, walker) {
  */
 export function updateNativeTrader(state, walker) {
   walker.isGhost = 0;
-  walker.terrainUsage = 0;
+  walker.terrainUsage = TerrainUsage.any;
   advanceAnimation(walker, WALK_FRAMES);
   walker.cartImageId = 0;
   switch (walker.actionState) {
     case FIGHTING:
-      state.walkerHooks?.melee?.(state, walker);
+      meleeTick(state, walker);
       break;
     case DYING:
-      state.walkerHooks?.corpseTick?.(state, walker);
+      corpseWaitTick(state, walker);
       break;
     case NativeTraderAction.searching:
       nativeSearch(state, walker);
@@ -347,7 +347,7 @@ export function updateNativeTrader(state, walker) {
     case NativeTraderAction.toYard: {
       routeStep(state, walker);
       if (walker.direction === WalkerDirection.arrived) walker.actionState = NativeTraderAction.trading;
-      else if (walker.direction === WalkerDirection.reroute) walker.destinationGridOffset = 0;
+      else if (walker.direction === WalkerDirection.reroute) removeHeldRoute(walker);
       else if (walker.direction === WalkerDirection.lost) {
         setDead(walker);
         walker.isGhost = 1;
@@ -362,7 +362,7 @@ export function updateNativeTrader(state, walker) {
     case NativeTraderAction.returning:
       routeStep(state, walker);
       if (walker.direction === WalkerDirection.arrived) setDead(walker);
-      else if (walker.direction === WalkerDirection.reroute) walker.destinationGridOffset = 0;
+      else if (walker.direction === WalkerDirection.reroute) removeHeldRoute(walker);
       else if (walker.direction === WalkerDirection.lost) setDead(walker);
       break;
     default:
@@ -375,7 +375,8 @@ export function updateNativeTrader(state, walker) {
   } else {
     setImage(walker, TRADER_IMAGES.native, walker.animationFrame * 8 + dir);
   }
-  walker.cartGroup = TRADER_IMAGES.nativeCart;
+  walker.cartImageId = 1;
+  walker.cartImage = { group: TRADER_IMAGES.nativeCart, offset: ((walker.resourceId ?? 0) + 1) * 8 + dir };
   walker.cartOffsetX = CART_OFFSETS[dir][0];
   walker.cartOffsetY = CART_OFFSETS[dir][1];
 }
@@ -388,33 +389,25 @@ export function updateNativeTrader(state, walker) {
  */
 export function updateCaravanDonkey(state, walker) {
   walker.isGhost = 0;
-  walker.terrainUsage = 0;
+  walker.terrainUsage = TerrainUsage.preferRoads;
   advanceAnimation(walker, WALK_FRAMES);
   walker.cartImageId = 0;
   const leaderId = walker.leadingWalkerId ?? 0;
   const leader = leaderId > 0 ? state.walkers[leaderId] : null;
+  const caravanAction = state.walkers[donkeyLeader(state, walker.id)]?.actionState ?? 0;
   if (!leader || leader.actionState === DYING || leader.state !== WalkerState.Alive
     || (leader.type !== TraderType.tradeCaravan && leader.type !== TraderType.caravanDonkey)) {
     setDead(walker);
   } else {
-    const leaderAction = leader.actionState;
-    if (leaderAction !== ON_FERRY && leaderAction !== WAITING_FOR_FERRY) {
-      if (state.walkerHooks?.follow) state.walkerHooks.follow(state, walker, leaderId);
-      else {
-        walker.destinationX = leader.x;
-        walker.destinationY = leader.y;
-        routeStep(state, walker);
-      }
-    }
+    if (caravanAction !== ON_FERRY && caravanAction !== WAITING_FOR_FERRY) followChainStep(state, walker, leader);
   }
   if (leader && leader.isGhost) walker.isGhost = 1;
   const dir = imageDir(state, walker);
-  const leaderAction = leader ? leader.actionState : 0;
-  if (leaderAction === ON_FERRY) {
+  if (caravanAction === ON_FERRY) {
     walker.imageGroup = 0;
     return;
   }
-  if (leaderAction === WAITING_FOR_FERRY) walker.animationFrame = 0;
+  if (caravanAction === WAITING_FOR_FERRY) walker.animationFrame = 0;
   if (walker.state === WalkerState.Dead) {
     setImage(walker, TRADER_IMAGES.donkeyCorpse, CORPSE_FRAMES[Math.min(Math.floor(walker.waitTicks / 2), CORPSE_FRAMES.length - 1)]);
   } else {

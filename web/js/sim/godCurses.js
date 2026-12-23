@@ -18,6 +18,7 @@ import { createWalkerRecord, patrolSetTarget } from "./walkerSpawn.js";
 import { setTutorialFlag, tutorialIsDue, TUTORIAL_PLAGUE } from "./tutorialFlags.js";
 import { changeCityPopulation } from "./migration.js";
 import { crtRandom } from "./gods.js";
+import { crtQsort } from "./crtQsort.js";
 import { storageyardResourceAmount, storageDeliver, storageRemoveLoads } from "./storage.js";
 import { isDangerousAnimal } from "./military/combat.js";
 import { TERRAIN_WATER, TERRAIN_MARSHLAND } from "./constructionRequirements.js";
@@ -39,6 +40,11 @@ const FROG_MIN_LEVEL = 9;
 const FROG_SPAWN_PERCENT = 50;
 const FROG_WAIT_RANGE = 150;
 const FROG_TERRAIN_USAGE = 6;
+/** Effect slot of a collapse (native SoundCollapse). */
+const COLLAPSE_SOUND = 17;
+/** Ambient tracks of the hail and the frogs, played looped on stream 2 (native PlayAmbient). */
+const HAIL_SOUND = Object.freeze({ track: "AUDIO/ambient/hailstorm.mp3", stream: 2, loop: true });
+const FROG_SOUND = Object.freeze({ track: "AUDIO/ambient/frogs.mp3", stream: 2, loop: true });
 /** Hail countdown in ticks (native Hailstorm). */
 const HAIL_TICKS = 408;
 /** Sentiment lost by the houses when a curse plays its ambient sound (native PlayAmbient). */
@@ -142,10 +148,34 @@ export function cityLocustsStart(state) {
  * @returns {void}
  */
 export function destroyWithRouting(state, id) {
+  if (state.disaster) state.disaster.messageFlag = false;
   destroyByFire(state, id, 0);
   destroyLinkedParts(state, id, 1);
-  const hooks = state.fireHooks || {};
-  if (hooks.refreshRouting) hooks.refreshRouting(state);
+  finishCollapse(state);
+}
+
+/**
+ * Plays the collapse sound and refreshes the routing after buildings were destroyed.
+ * @param {Object} state city state with fireHooks (sound, refreshRouting)
+ * @returns {void}
+ */
+function finishCollapse(state) {
+  const hooks = state.fireHooks ?? {};
+  hooks.sound?.(state, COLLAPSE_SOUND);
+  hooks.refreshRouting?.(state);
+}
+
+/**
+ * Replaces the ambient sound by the track of a curse and lowers the sentiment of the houses (native PlayAmbient). The
+ * countdown of the curse ends the track.
+ * @param {Object} state city state with buildings
+ * @param {{track: string, stream: number, loop: boolean}} sound the ambient request
+ * @returns {void}
+ */
+function playAmbient(state, sound) {
+  state.ambientPlaying = 1;
+  state.locustSound = { ...sound };
+  adjustHouseSentiment(state, CURSE_SENTIMENT);
 }
 
 /**
@@ -164,7 +194,7 @@ export function cityStartPlague(state, force) {
       const b = state.buildings[id];
       if (!b || b.state === BuildingState.Unused || b.housePopulation === 0 || b.houseSize === 0) continue;
       seen += 1;
-      if (crtRandom(state) % seen === 0) house = id;
+      if (state.rng.advance().random1_15Bit % seen === 0) house = id;
     }
   }
   if (!housePlagueSpawn(state, house)) return 0;
@@ -237,9 +267,10 @@ export function sethDestroyStrongestFort(state) {
     }
   }
   if (target === 0) return 0;
-  const formation = formations[target];
+  // The native code reads the record at the building id; past the end of the table there is nothing to read here.
+  const members = formations[target]?.memberIds ?? [];
   for (let i = 0; i < 16; i += 1) {
-    const walker = formation.memberIds[i];
+    const walker = members[i] ?? 0;
     if (walker === 0) break;
     state.walkers[walker].state = WalkerState.Dead;
   }
@@ -261,7 +292,7 @@ export function destroyBestHouses(state) {
     if (b && isHouse(b) && b.state === BuildingState.InUse) list.push(id);
   }
   if (list.length >= HOUSE_LIST) {
-    list.sort((a, b) => buildings[a].subtype - buildings[b].subtype);
+    crtQsort(list, (a, b) => buildings[a].subtype - buildings[b].subtype);
     for (let id = HOUSE_LIST + 1; id < RECORD_COUNT; id += 1) {
       const b = buildings[id];
       if (!b || !isHouse(b) || b.state !== BuildingState.InUse ||
@@ -291,7 +322,7 @@ export function hailstorm(state) {
   for (let id = 1; id < limit; id += 1) {
     const w = state.walkers[id];
     if (!w || w.state === WalkerState.Unused) continue;
-    const roll = crtRandom(state) % 100;
+    const roll = state.rng.advance().random1_15Bit % 100;
     const type = w.type;
     let chance;
     if (w.actionState === ANIMAL_ACTION_IDLE) {
@@ -307,7 +338,7 @@ export function hailstorm(state) {
     }
     if (roll <= chance) w.actionState = WALKER_ACTION_DYING;
   }
-  adjustHouseSentiment(state, CURSE_SENTIMENT);
+  playAmbient(state, HAIL_SOUND);
   state.hailstormCountdown = HAIL_TICKS;
 }
 
@@ -353,7 +384,7 @@ function frogWater(state, b) {
  * @returns {void}
  */
 function frogTrySpawn(state, houseId) {
-  if (crtRandom(state) % 100 >= FROG_SPAWN_PERCENT) return;
+  if (state.rng.advance().random1_15Bit % 100 >= FROG_SPAWN_PERCENT) return;
   const house = state.buildings[houseId];
   const spot = frogWater(state, house);
   if (!spot) return;
@@ -366,7 +397,7 @@ function frogTrySpawn(state, houseId) {
   walker.actionState = ACTION_CREATED;
   walker.targetBuildingId = houseId;
   house.immigrantWalkerId = walkerId;
-  walker.waitTicks = crtRandom(state) % FROG_WAIT_RANGE;
+  walker.waitTicks = state.rng.advance().random1_15Bit % FROG_WAIT_RANGE;
   walker.displacedPeople = 0;
   walker.terrainUsage = FROG_TERRAIN_USAGE;
 }
@@ -379,14 +410,14 @@ function frogTrySpawn(state, houseId) {
  * @returns {void}
  */
 export function frogPlague(state, strength) {
-  state.frogPlagueScratch = strength * FROG_SCRATCH_PER_STRENGTH;
+  state.frogsCountdown = strength * FROG_SCRATCH_PER_STRENGTH;
   const highest = state.highestBuildingId ?? state.buildings.length - 1;
   const houses = [];
   let level = 0;
   let total = 0;
   for (let id = 1; id <= highest; id += 1) {
     const b = state.buildings[id];
-    if (!b || b.state !== BuildingState.InUse || b.houseSize === 0 || b.housePopulation === 0) continue;
+    if (!b || b.state !== BuildingState.InUse || b.houseSize === 0) continue;
     houses.push(id);
     if (level < b.buildingType) level = b.buildingType;
     total += b.housePopulation;
@@ -405,7 +436,7 @@ export function frogPlague(state, strength) {
       level -= 1;
     } while (level > FROG_MIN_LEVEL);
   }
-  adjustHouseSentiment(state, CURSE_SENTIMENT);
+  playAmbient(state, FROG_SOUND);
 }
 
 /**
@@ -448,28 +479,42 @@ export function ptahMinorCurse(state, destroy) {
   storageRemoveLoads(state, yard, MINOR_CURSE_LOADS);
 }
 
+/** Industries the major Ptah curse picks from, with the resource their staffed buildings are counted under. */
+const PTAH_INDUSTRIES = Object.freeze([
+  { type: BuildingType.GoldMine, resource: ResourceId.Gold }, { type: BuildingType.GemstoneMine, resource: ResourceId.Gems },
+  { type: BuildingType.ClayPit, resource: ResourceId.Clay }, { type: BuildingType.Shipwright, resource: 0 },
+  { type: BuildingType.Weaver, resource: ResourceId.Linen }, { type: BuildingType.Jeweler, resource: ResourceId.LuxuryGoods },
+]);
+
 /**
- * Major Ptah curse (native PtahMajorCurse): one random industry that is present loses every building of its kind.
- * Shipwrights count only by their presence.
- * @param {Object} state city state with buildings and rng
+ * Whether the building counts hold an industry: buildings of its type, or staffed ones counted under its resource.
+ * @param {Object} state city state with totalBuildings and serviceActives (countActiveBuildings)
+ * @param {{type: number, resource: number}} industry building type and resource, 0 for none
+ * @returns {boolean} true when present
+ */
+export function industryPresent(state, { type, resource }) {
+  return (state.totalBuildings?.[type] ?? 0) > 0 || (resource > 0 && (state.serviceActives?.[resource] ?? 0) > 0);
+}
+
+/**
+ * Major Ptah curse (native PtahMajorCurse): one random industry that is present loses every building of its kind; the
+ * collapse sounds once and the routing is rebuilt at the end.
+ * @param {Object} state city state with buildings and the building counts
  * @returns {number} 1 when industries were destroyed, 0 otherwise
  */
 export function ptahMajorCurse(state) {
-  const industries = [BuildingType.GoldMine, BuildingType.GemstoneMine, BuildingType.ClayPit,
-    BuildingType.Shipwright, BuildingType.Weaver, BuildingType.Jeweler];
-  const present = industries.filter((type) => {
-    for (let id = 1; id < state.buildings.length; id += 1) {
-      const b = state.buildings[id];
-      if (b && b.state === BuildingState.InUse && b.buildingType === type) return true;
-    }
-    return false;
-  });
+  const present = PTAH_INDUSTRIES.filter((industry) => industryPresent(state, industry));
   if (present.length === 0) return 0;
-  const type = present[crtRandom(state) % present.length];
+  const { type } = present[crtRandom(state) % present.length];
   for (let id = 1; id < RECORD_COUNT && id < state.buildings.length; id += 1) {
     const b = state.buildings[id];
-    if (b && b.state === BuildingState.InUse && b.buildingType === type) destroyWithRouting(state, id);
+    if (b && b.state === BuildingState.InUse && b.buildingType === type) {
+      destroyByFire(state, id, 0);
+      destroyLinkedParts(state, id, 1);
+    }
   }
+  if (state.disaster) state.disaster.messageFlag = false;
+  finishCollapse(state);
   return 1;
 }
 

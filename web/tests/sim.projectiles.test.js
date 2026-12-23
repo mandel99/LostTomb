@@ -33,6 +33,9 @@ function makeState(extra = {}) {
   };
 }
 
+/** Action of a transport that keeps its position (TransportShipAction.holdingPosition). */
+const SHIP_HOLDING = 20;
+
 /** Places a living walker of a type on a tile. */
 function placeWalker(state, type, x, y, fields = {}) {
   const id = state.walkers.findIndex((walker, index) => index > 0 && walker.state === WalkerState.Unused);
@@ -160,17 +163,22 @@ test("a spear takes a transport's hit points by the shooter's attack, and a dead
   const state = makeState({
     walkerTypes: { ...makeState().walkerTypes, 43: { missileAttack: 10, missileDefense: 0, maximumDamage: 100 },
       77: { missileAttack: 0, missileDefense: 0, maximumDamage: 100 } },
+    /* The home of the transport: a transport without a working wharf sinks by itself. */
+    buildings: [null, { state: 1, buildingType: 0, x: 1, y: 1, size: 1 }],
   });
   const shooter = placeWalker(state, 43, 5, 5);
-  const ship = placeWalker(state, 77, 5, 5, { hitPoints: 15, maximumHitPoints: 50, formationIndex: 0 });
+  const ship = placeWalker(state, 77, 5, 5, {
+    hitPoints: 15, maximumHitPoints: 50, formationIndex: 0, buildingId: 1, actionState: SHIP_HOLDING,
+  });
   const id = createProjectile(state, shooter, 5, 5, 5 + 3, 5, ProjectileType.spear);
   state.walkers[id].crossCountryX = 5 * 15 + 7;
   updateWalkers(state);
   assert.equal(state.walkers[ship].hitPoints, 5);
-  assert.equal(state.walkers[ship].actionState, 0);
-  state.walkers[shooter].state = WalkerState.Dead;
+  assert.equal(state.walkers[ship].actionState, SHIP_HOLDING);
+  /* A shooter that died in this cycle after the spear's slot still has its dead record. */
   const second = createProjectile(state, shooter, 5, 5, 5 + 3, 5, ProjectileType.spear);
   state.walkers[second].crossCountryX = 5 * 15 + 7;
+  state.walkers[second].ownerWalkerId = placeWalker(state, 43, 5, 5, { state: WalkerState.Dead });
   updateWalkers(state);
   assert.equal(state.walkers[ship].hitPoints, 5);
 });
@@ -180,9 +188,9 @@ test("a dead shooter's spear does not hit a transport", () => {
     walkerTypes: { ...makeState().walkerTypes, 43: { missileAttack: 10, missileDefense: 0, maximumDamage: 100 },
       77: { missileAttack: 0, missileDefense: 0, maximumDamage: 100 } },
   });
-  const shooter = placeWalker(state, 43, 5, 5, { state: WalkerState.Dead });
   const ship = placeWalker(state, 77, 5, 5, { hitPoints: 15, maximumHitPoints: 50, formationIndex: 0 });
-  const id = createProjectile(state, shooter, 5, 5, 5 + 3, 5, ProjectileType.spear);
+  const id = createProjectile(state, 0, 5, 5, 5 + 3, 5, ProjectileType.spear);
+  state.walkers[id].ownerWalkerId = placeWalker(state, 43, 5, 5, { state: WalkerState.Dead });
   state.walkers[id].crossCountryX = 5 * 15 + 7;
   updateWalkers(state);
   assert.equal(state.walkers[ship].hitPoints, 15);

@@ -25,7 +25,7 @@ import { WalkerDirection, DIRECTION_COUNT, PROGRESS_PER_TILE, PROGRESS_MOVE_TILE
 import { WalkerState, BuildingState } from "./cityState.js";
 import { scaleValueToPercent, PERCENTAGE_SCALE_OK, adjustByPercentage } from "./percentage.js";
 import { attachToTile, ensureTileChain } from "./tileChain.js";
-import { peekShipStep, enterShipCell, detachShipRoute, dockWaterPoint } from "./shipRouting.js";
+import { peekShipStep, enterShipCell, detachShipRoute } from "./shipRouting.js";
 import { waterTileNextTo, roadAccessTile } from "./ferryLanding.js";
 import { dockOrderRank, shipFindBestDock, enqueueShip } from "./shipyardQueue.js";
 import { createProjectile, ProjectileType, unitTargetDirection, projectilePathClear } from "./military/projectiles.js";
@@ -371,10 +371,11 @@ function arriveAtShipyard(state, walker, sailAction, dockedAction) {
  * Claims the wharf of a warship after its wait and sails it to the water tile beside the wharf (native
  * WarshipWaitAtWharfLive). The route is dropped so that the ship routes to the new destination.
  * @param {Object} state city state
- * @param {Object} walker the warship, updated in place
+ * @param {Object} walker the ship, updated in place
+ * @param {number} [action] action state of the ship on its way: the warship's sailing, or the transport ship's moving
  * @returns {boolean} false while the ship keeps waiting
  */
-function waitAtWharf(state, walker) {
+function waitAtWharf(state, walker, action = WarshipAction.sailing) {
   walker.waitTicks = (walker.waitTicks ?? 0) + 1;
   if (walker.waitTicks < WHARF_WAIT_TICKS) return false;
   walker.waitTicks = 0;
@@ -382,7 +383,7 @@ function waitAtWharf(state, walker) {
   if (!walker.buildingId || !wharf) return false;
   wharf.boatWalkerId = walker.id;
   const tile = waterTileNextTo(state.grids, wharf.x, wharf.y, wharf.size);
-  walker.actionState = WarshipAction.sailing;
+  walker.actionState = action;
   walker.sourceX = walker.x;
   walker.sourceY = walker.y;
   if (tile) {
@@ -432,6 +433,17 @@ function fireAtEnemy(state, walker) {
 }
 
 /**
+ * The enemy warship a waiting ship turns to. Without one in range the native code reads the unused walker record zero, so the
+ * ship turns towards the map corner at (0, 0).
+ * @param {Object} state city state with walkers
+ * @param {Object} walker the waiting ship
+ * @returns {{x: number, y: number}} tile to face
+ */
+function facedEnemy(state, walker) {
+  return state.walkers[findNearestEnemyWarship(state, walker, FACE_ENEMY_RANGE)] ?? { x: 0, y: 0 };
+}
+
+/**
  * Turns a warship towards the nearest enemy warship nearer than five tiles every twenty ticks, unless it rests (native
  * WarshipFaceEnemyLive with the nearest enemy warship search and the soldier direction). Without an enemy the facing
  * follows the map's first walker, as the native does.
@@ -444,8 +456,8 @@ function faceEnemy(state, walker) {
   if (walker.waitTicks < FACE_TICKS) return;
   walker.waitTicks = 0;
   if (walker.movementPhase === DOCKED_MOVEMENT_PHASE) return;
-  const target = state.walkers[findNearestEnemyWarship(state, walker, FACE_ENEMY_RANGE)];
-  if (target) walker.previousDirection = unitTargetDirection(walker.x, walker.y, target.x, target.y).direction;
+  const target = facedEnemy(state, walker);
+  walker.previousDirection = unitTargetDirection(walker.x, walker.y, target.x, target.y).direction;
 }
 
 /**
@@ -925,7 +937,6 @@ export function updateWarship(state, walker) {
       break;
     case WarshipAction.left:
       walker.isGhost = 1;
-      moving = false;
       break;
     case WarshipAction.returning:
       walker.isGhost = 0;
@@ -1059,8 +1070,8 @@ function transportDocked(state, walker) {
   walker.waitTicks = (walker.waitTicks ?? 0) + 1;
   if (walker.waitTicks < TRANSPORT_FACE_TICKS) return;
   walker.waitTicks = 0;
-  const target = state.walkers[findNearestEnemyWarship(state, walker, FACE_ENEMY_RANGE)];
-  if (target) walker.previousDirection = unitTargetDirection(walker.x, walker.y, target.x, target.y).direction;
+  const target = facedEnemy(state, walker);
+  walker.previousDirection = unitTargetDirection(walker.x, walker.y, target.x, target.y).direction;
 }
 
 /**
@@ -1093,12 +1104,9 @@ export function updateTransportShip(state, walker) {
       moving = false;
       break;
     case TransportShipAction.waitingAtBuilding:
-      walker.waitTicks = (walker.waitTicks ?? 0) + 1;
-      if (walker.waitTicks >= WHARF_WAIT_TICKS) {
-        walker.waitTicks = 0;
-        waitAtWharf(state, walker);
-      }
-      moving = false;
+      /* The shared boat wait (FishingWaitAtBuilding) keeps the sailing picture and restarts it when the ship leaves. */
+      waitAtWharf(state, walker, TransportShipAction.moving);
+      if (walker.waitTicks === 0) walker.animationFrame = 0;
       break;
     case TransportShipAction.moving:
       moving = boatMoveToDock(state, walker, moving);
@@ -1133,7 +1141,6 @@ export function updateTransportShip(state, walker) {
       break;
     case TransportShipAction.left:
       walker.isGhost = 1;
-      moving = false;
       break;
     default:
       walker.actionState = TransportShipAction.dying;
@@ -1277,7 +1284,7 @@ function boyBuyer(state, walkerId) {
  * @param {number} walkerId the donkey
  * @returns {number} the leader's walker id, or 0
  */
-function donkeyLeader(state, walkerId) {
+export function donkeyLeader(state, walkerId) {
   const leaderId = state.walkers[walkerId].leadingWalkerId ?? 0;
   const leader = state.walkers[leaderId];
   if (leader?.type === FollowerType.tradeCaravan) return leaderId;
@@ -1440,7 +1447,7 @@ export function boatMoveToDock(state, walker, moving) {
   }
   const dock = buildingId ? state.buildings[buildingId] : null;
   if (dock) {
-    const point = dockWaterPoint(state, buildingId);
+    const point = waterTileNextTo(state.grids, dock.x, dock.y, dock.size);
     dock.boatWalkerId = point && point.x === walker.x && point.y === walker.y ? walker.id : 0;
   }
   return stillMoving;
@@ -1467,7 +1474,7 @@ export function boatEvade(state, walker, moving) {
   walker.waitTicks = ((walker.waitTicks ?? 0) + 1) << 16 >> 16;
   if (walker.waitTicks < EVADE_WAIT_TICKS) return false;
   walker.waitTicks = 0;
-  const enemy = findWarshipEnemy(state, walker, EVADE_SEARCH_RANGE);
+  const enemy = findClosestShip(state, walker, EVADE_SEARCH_RANGE);
   if (!enemy) return false;
   let direction = generalDirection(enemy.x, enemy.y, walker.x, walker.y);
   if (direction > WalkerDirection.left) direction = WalkerDirection.topLeft;

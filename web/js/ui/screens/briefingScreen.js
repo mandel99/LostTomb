@@ -12,7 +12,7 @@ import { imageButton } from "../uiTextures.js";
 import { listScrollbar } from "../scrollbar.js";
 import { richTextLines } from "../richText.js";
 import { GameFont } from "../gameFont.js";
-import { campaignBriefingMessageId, loadCampaignMissionInfo } from "../../sim/campaign.js";
+import { campaignBriefingMessageId, campaignHasChoices, loadCampaignMissionInfo } from "../../sim/campaign.js";
 import { missionSpeechPath } from "../../sim/missionSpeech.js";
 import { SpeechPlayer } from "../../assets/media.js";
 import { reloadDifficultyModels } from "../../core/startup.js";
@@ -44,6 +44,9 @@ const CLIP_BOTTOM = PANEL + 405;
 const START_ARROW = Object.freeze({ x: PANEL + 564, y: PANEL + 410, tag: 461, offset: 0 });
 const DIFFICULTY_UP = Object.freeze({ x: PANEL + 110, y: PANEL + 416, tag: 481, offset: 0 });
 const DIFFICULTY_DOWN = Object.freeze({ x: PANEL + 127, y: PANEL + 416, tag: 285, offset: 0 });
+/** Back button (tag 359) with its text (group 13, entry 4), shown when the mission was picked on a choice screen. */
+const BACK_BUTTON = Object.freeze({ x: PANEL + 10, y: PANEL + 412, tag: 359, offset: 8 });
+const BACK_TEXT = [13, 4];
 /** Bitmap text is drawn this many pixels below the position given to the elements here. */
 const TEXT_DROP = 3;
 
@@ -91,17 +94,17 @@ function textAt(text, x, y, font = "Black", drop = TEXT_DROP) {
 }
 
 /**
- * Goal labels in the original order: population, houses, then the four ratings (culture, prosperity,
+ * Goal labels in the original order (a number is drawn after a blank glyph behind the text and its end space): population, houses, then the four ratings (culture, prosperity,
  * monument, kingdom); at most six. Each is the label text and its number.
  */
 function goalTexts(texts, info) {
   const goals = [];
-  if (info.population?.enabled) goals.push(`${texts.get(BRIEFING_GROUP, Text.Population)} ${info.population.value}`);
+  if (info.population?.enabled) goals.push(`${texts.get(BRIEFING_GROUP, Text.Population)}  ${info.population.value}`);
   const houses = info.houses ?? { count: 0, level: 0 };
   if (houses.count) goals.push(` ${houses.count}  ${texts.get(HOUSE_GROUP, houses.level + HOUSE_GOAL_TEXT)}`);
   ["culture", "prosperity", "monument", "kingdom"].forEach((name, index) => {
     const goal = info.goals?.[name];
-    if (goal?.enabled) goals.push(`${texts.get(BRIEFING_GROUP, Text.FirstRating + index)} ${goal.value}`);
+    if (goal?.enabled) goals.push(`${texts.get(BRIEFING_GROUP, Text.FirstRating + index)}  ${goal.value}`);
   });
   return goals.slice(0, GOAL_POSITIONS.length);
 }
@@ -121,12 +124,12 @@ function goalLabel(text, [x, y], blocks) {
  * (window 59) are drawn alike.
  * @param {HTMLElement} root the screen root, with the wide backdrop class
  * @param {Object} context game context
- * @param {{run: {link: number, missionId: number}, info: Object, hint: number | null, accept: Function, modelsLoaded?: Function}} briefing
+ * @param {{run: {link: number, missionId: number}, info: Object, hint: number | null, accept: Function, modelsLoaded?: Function, back?: Function | null}} briefing
  *   the campaign run, the scenario info with its goals, the hint text entry of group 62 (or null), the accept action and
- *   the step after each difficulty model reload
+ *   the step after each difficulty model reload; `back` adds the back button
  * @returns {Promise<void>}
  */
-export async function drawBriefing(root, context, { run, info, hint, accept, modelsLoaded }) {
+export async function drawBriefing(root, context, { run, info, hint, accept, modelsLoaded, back = null }) {
   const { texts, messages } = context;
   const settings = (context.settings ??= {});
   const messageId = campaignBriefingMessageId(context.campaign, {
@@ -192,6 +195,10 @@ export async function drawBriefing(root, context, { run, info, hint, accept, mod
       place(el("div", { class: "inner-panel" }), PANEL + 16, PANEL + 168, 33 * 16, 15 * 16),
       place(body, TEXT_X, CLIP_TOP, TEXT_WIDTH + 16, CLIP_BOTTOM - CLIP_TOP),
       scrollbar,
+      back ? [
+        textAt(texts.get(...BACK_TEXT), PANEL + 50, PANEL + 419),
+        place(await imageButton(context, BACK_BUTTON, texts.get(...BACK_TEXT), back), BACK_BUTTON.x, BACK_BUTTON.y),
+      ] : null,
       difficulty,
       place(await imageButton(context, DIFFICULTY_UP, "+", () => adjustDifficulty(1)), DIFFICULTY_UP.x, DIFFICULTY_UP.y),
       place(await imageButton(context, DIFFICULTY_DOWN, "-", () => adjustDifficulty(-1)), DIFFICULTY_DOWN.x, DIFFICULTY_DOWN.y),
@@ -258,7 +265,8 @@ export const briefingScreen = {
       missionIndex: run.missionId, isReplay: run.isReplay, campaignLink: run.link, campaignPeriod: run.period, previousLink: run.previousLink ?? -1,
     });
     context.screens.setBack(back);
-    await drawBriefing(root, context, { run, info, hint: tutorialHint(run.missionId), accept: begin });
+    await drawBriefing(root, context, { run, info, hint: tutorialHint(run.missionId), accept: begin,
+      back: campaignHasChoices(context.campaign, run.previousLink ?? -1) ? back : null });
   },
 
   /** Stops the mission speech when the briefing is left. */

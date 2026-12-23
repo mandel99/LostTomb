@@ -6,6 +6,7 @@
  * MausoleumUpdateMap of game/monuments/MausoleumImages.c). A query picks the part picture for the stage and the view and
  * loads the stage library of the monument into its sprite slot; the update writes the part tiles.
  */
+import { BuildingType } from "./buildMenu.js";
 import { gridIndex, gridTileOfMap } from "../render/cityGeometry.js";
 import { groupRuntimeId } from "./buildingImages.js";
 import { placeSurfaceSquare, refreshEmptyGround, refreshMeadowImages, refreshTreeImages } from "./surfaceImages.js";
@@ -14,6 +15,9 @@ import { loadSpriteLibrarySlot } from "./spriteSlots.js";
 import { monumentPartTable } from "./projectionRecords.js";
 import { LIBRARY_PARTS, LIGHTHOUSE_PARTS, SUN_TEMPLE_PARTS } from "./monumentPlacement.js";
 import { mausoleumPartDescribe } from "./mausoleumParts.js";
+import { attachToTile, detachFromTile, ensureTileChain } from "./tileChain.js";
+import { detachRouteSlot } from "./walkerRouteSlots.js";
+import { mapTileGridIndex } from "../render/cityGeometry.js";
 
 /** Terrain flags (native TerrainFlagBuilding and TerrainFlagMonumentSite). */
 const TERRAIN_BUILDING = 8;
@@ -608,5 +612,104 @@ export function libraryUpdateMap(state, grids, context, id, orientation) {
       if ((flags & FLAG_CORNERS) !== 0 && image === dug && !(corner ? corner(row, column) : true)) continue;
       if (image !== 0) grids.images[tile] = image === ground ? image + (grids.random[tile] & 7) : image;
     }
+  }
+}
+
+/** Walker types that work on a mausoleum (walker/WalkerTypeIds.h). */
+const LABORER_TYPE = 85;
+const CARPENTER_TYPE = 79;
+const STONEMASON_TYPE = 81;
+/** Actions of those walkers that follow the part when the view turns (walker/WalkerActionIds.h). */
+const GOING_TO_SITE = 9;
+const CARPENTER_WORKING = 10;
+const STONEMASON_WAITING = 10;
+const STONEMASON_WORKING = 11;
+const LABORER_HAULING = 26;
+const LABORER_RETURNING = 27;
+const LABORER_WORKING = 28;
+
+/**
+ * Sends a walker to a part that moved and drops its route (the retarget label of MausoleumRepositionPart).
+ * @param {Object} state city state
+ * @param {Object} walker walker record
+ * @param {Object} building part record
+ * @returns {void}
+ */
+function retargetToPart(state, walker, building) {
+  walker.destinationX = building.roadAccessX;
+  walker.destinationY = building.roadAccessY;
+  walker.destinationGridOffset = building.gridOffset;
+  detachRouteSlot(state, walker);
+  walker.roamLength = 0;
+}
+
+/**
+ * Places a mausoleum part again after a view turn and redraws it (native MausoleumRepositionPart): the part table depends on
+ * the view, so the part takes its tile from the placement anchor. A walker on its way to the part is sent to the new tile, a
+ * walker that works on it moves with it, and so does the way of the laborer that hauls to a waiting stonemason.
+ * @param {Object} state city state with buildings and walkers
+ * @param {Object} grids city grids
+ * @param {object | null} context game context
+ * @param {number} id part record id
+ * @param {number} orientation native city orientation
+ * @returns {void}
+ */
+export function mausoleumRepositionPart(state, grids, context, id, orientation) {
+  const building = state.buildings[id];
+  const part = mausoleumPartDescribe(building.subtype ?? 0, orientation, building.mausoleumOrientation ?? 0);
+  building.x = building.originX + part.dx;
+  building.y = building.originY + part.dy;
+  building.gridOffset = mapTileGridIndex(building.x, building.y, state.gridStart ?? 0);
+  building.roadAccessX = building.x;
+  building.roadAccessY = building.y;
+  const walker = building.monumentWorkerId ? state.walkers?.[building.monumentWorkerId] : null;
+  if (walker) {
+    const { type, actionState: action } = walker;
+    const builder = type === CARPENTER_TYPE || type === STONEMASON_TYPE;
+    if ((builder && action === GOING_TO_SITE) || (type === LABORER_TYPE && action === LABORER_RETURNING)) {
+      retargetToPart(state, walker, building);
+    } else if ((type === CARPENTER_TYPE && action === CARPENTER_WORKING) || (type === LABORER_TYPE && action === LABORER_WORKING)
+      || (type === STONEMASON_TYPE && (action === STONEMASON_WAITING || action === STONEMASON_WORKING))) {
+      const chain = ensureTileChain(state);
+      if (chain) detachFromTile(chain, walker);
+      walker.x = building.x;
+      walker.y = building.y;
+      walker.gridOffset = building.gridOffset;
+      if (type === STONEMASON_TYPE) walker.destinationGridOffset = building.gridOffset;
+      if (chain) attachToTile(chain, walker);
+      if (type === STONEMASON_TYPE && action === STONEMASON_WAITING) {
+        // As in the original, the laborer is read from the current walker, not from the waiting stonemason.
+        const related = state.walkers[state.currentWalkerId ?? 0]?.leadingWalkerId ?? 0;
+        const laborer = related ? state.walkers[related] : null;
+        if (laborer?.type === LABORER_TYPE && laborer.actionState === LABORER_HAULING) retargetToPart(state, laborer, building);
+      }
+    }
+  }
+  mausoleumUpdateMap(state, grids, context, id, orientation);
+}
+
+/** Map update of a monument part by building type (native updateMap entry of the monument objects). */
+const PART_UPDATES = Object.freeze({
+  [BuildingType.SunTemple]: sunTempleUpdateMap,
+  [BuildingType.Mausoleum]: mausoleumUpdateMap,
+  [BuildingType.AlexandriaLibrary]: libraryUpdateMap,
+  [BuildingType.Caesareum]: caesareumUpdateMap,
+  [BuildingType.Lighthouse]: lighthouseUpdateMap,
+  [BuildingType.AbuSimbel]: abuSimbelUpdateMap,
+});
+
+/**
+ * Redraws monument parts after a work step changed their stage (native update of the part image in the stage
+ * advances and work ticks). Without map grids there is nothing to draw.
+ * @param {Object} state city state with buildings, grids, spriteSlotContext and cityOrientation
+ * @param {number} firstId id of the first part
+ * @param {number} [count] number of parts in id order
+ * @returns {void}
+ */
+export function redrawMonumentParts(state, firstId, count = 1) {
+  if (!state.grids?.images) return;
+  const context = state.spriteSlotContext ?? state.lifecycleContext ?? null;
+  for (let id = firstId; id < firstId + count; id++) {
+    PART_UPDATES[state.buildings[id]?.buildingType]?.(state, state.grids, context, id, state.cityOrientation ?? 0);
   }
 }

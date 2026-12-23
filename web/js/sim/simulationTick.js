@@ -76,7 +76,6 @@ import "./industrySpawn.js"; /* registers the producer spawns of the walker gene
 import { flushFloodSurface } from "./floodWorld.js";
 import { updateIndustry } from "./industry.js";
 import { stepVegetationGrowth } from "./vegetationGrowth.js";
-import { updateDisease } from "./disease.js";
 import { updateFire, updateBurningRuins } from "./fire.js";
 import { stepLifecycle as runLifecycle } from "./lifecycle.js";
 import * as cityPhases from "./cityPhases.js";
@@ -89,7 +88,8 @@ import {
 } from "./calendarSteps.js";
 import { runInvasionEvents } from "./military/invasionLaunch.js";
 import { stepDebtBailout as runDebtBailout, stepDebtPenalty, payYearlyTribute } from "./debtSteps.js";
-import { legionUpdate } from "./military/armyUpdate.js";
+import { healRestingSoldiers, legionUpdate, setLegionMaximumWalkers, updateFormationDirections } from "./military/armyUpdate.js";
+import { updateLegionPlaces } from "./fortLegion.js";
 import { updateEnemyArmies } from "./military/enemyArmyPlan.js";
 import { updateHerds } from "./herdUpdate.js";
 import { WALKER_UPDATES as SOLDIER_UPDATES } from "./military/soldiers.js";
@@ -244,15 +244,22 @@ function armyThreats(state) {
   };
 }
 /**
- * TickStepArmies / ArmyUpdateAll (phases 5 and 29). Phase 5 (second 0) runs the monthly deployed morale first, then the
- * player legions (legionUpdate, with the city threats) and the enemy companies in both phases.
+ * TickStepArmies / ArmyUpdateAll (phases 5 and 29): the legion places, the recount, the facings and the healing at rest,
+ * then in phase 5 (second 0) the monthly deployed morale, and in both phases the legion size, the player legions
+ * (legionUpdate, with the city threats), the enemy companies and the herds.
  * @param {Object} state city state
  * @param {number} second 0 for phase 5, 1 for phase 29
  */
 export function stepArmies(state, second) {
   if (state.formations?.length) {
+    if (state.walkers) updateLegionPlaces(state);
     calculateFigures(state);
+    if (state.walkers) {
+      updateFormationDirections(state);
+      healRestingSoldiers(state);
+    }
     if (second === 0) updateMonthlyMoraleDeployed(state.formations);
+    setLegionMaximumWalkers(state.formations);
     if (state.walkers) legionUpdate(state, armyThreats(state));
   }
   stepSoldierStrengthTicks(state);
@@ -267,8 +274,8 @@ export function stepArmies(state, second) {
 export function updateFortRecruitTypes(state) {
   if (!state.formations?.length || !state.buildings || !state.walkers) return;
   for (const building of state.buildings) {
-    if (!building || building.buildingType !== BuildingType.Fort || building.formationIndex <= 0) continue;
-    const legion = state.formations[building.formationIndex];
+    if (!building || building.buildingType !== BuildingType.Fort || !(building.formationId > 0)) continue;
+    const legion = state.formations[building.formationId];
     if (legion) updateRecruitType(legion, building, state.walkers);
   }
 }
@@ -537,13 +544,10 @@ function monthlyCounterReset(state) {
   city.monthsSinceFestival = ((city.monthsSinceFestival ?? 0) + 1) | 0;
 }
 /**
- * Health rating step of the month end (DayStepHealthRating, health.js with the disease roll).
+ * Health rating step of the month end (DayStepHealthRating, health.js with the disease roll, the plague countdown and the disease messages).
  * @param {Object} state city state
  */
-function monthlyHealth(state) {
-  runHealthStep(state);
-  if (state.rng) updateDisease(state);
-}
+function monthlyHealth(state) { runHealthStep(state); }
 /**
  * House food consumption (DayStepHouseFood, food.js) and the formation morale (DayStepMorale, formationMorale.js).
  * @param {Object} state city state

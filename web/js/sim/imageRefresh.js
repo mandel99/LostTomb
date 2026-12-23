@@ -68,7 +68,7 @@ export function refreshWallRegion(state, x, y, size, grids = state.grids) {
     for (let column = left; column < left + columns; column += 1) {
       const index = origin + row * GRID_STRIDE + column;
       if (!refreshWallDitchTile(grids, index, work)) continue;
-      refreshSurroundingEmpty(grids, index % GRID_STRIDE, Math.floor(index / GRID_STRIDE), 1, context, grids.orientation ?? 0, lists);
+      refreshSurroundingEmpty(grids, index % GRID_STRIDE, Math.floor(index / GRID_STRIDE), 1, context, grids.orientation ?? 0, lists, state);
     }
   }
 }

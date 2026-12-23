@@ -1,7 +1,7 @@
 /**
- * Draws the construction preview of the web port: the tiles a building would cover, in green when the site
- * is valid and red when it is not, as the native construction ghost does. A valid single building is drawn as
- * its own sprite in the valid colour (CityBuildingGhost DrawValid); a blocked one shows the red mask per tile.
+ * Shared drawing of the construction previews: the placement mask of one tile in green or red, the cells of a drag, the
+ * part pictures of a gate strip and the cost label. The previews of single buildings are in buildingGhost.js and the other
+ * ghost modules.
  */
 import { TILE_HALF_WIDTH, TILE_HALF_HEIGHT } from "./cityGeometry.js";
 import { locateTagImage } from "../core/startup.js";
@@ -180,7 +180,8 @@ export function drawMaskDiamond(ctx, cx, cy, valid) {
  * Draws the placement preview over the city view.
  * @param {CanvasRenderingContext2D} ctx canvas context to draw on
  * @param {{tileCentre: function(number, number): {sx: number, sy: number}}} renderer city renderer that maps tiles to canvas pixels
- * @param {{tiles: Array<{x: number, y: number}>, valid: boolean}} ghost tiles covered by the preview and its validity
+ * @param {{cells?: Array<{x: number, y: number, valid: boolean}>, parts?: Array<{image: number, anchor: {x: number, y: number}}>}} ghost
+ *   the drag cells with their validity, or the part pictures of a gate strip; other previews have their own modules
  * @returns {void}
  */
 export function drawGhost(ctx, renderer, ghost) {
@@ -196,13 +197,6 @@ export function drawGhost(ctx, renderer, ghost) {
   if (ghost.parts && ghost.parts.length > 0) {
     // A gate strip that fits is drawn as its part pictures in view order.
     for (const part of ghost.parts) drawSprite(ctx, renderer, part);
-    return;
-  }
-  if (!ghost.tiles || ghost.tiles.length === 0) return;
-  if (ghost.valid && ghost.image && ghost.anchor && drawSprite(ctx, renderer, ghost)) return;
-  for (const tile of ghost.tiles) {
-    const { sx, sy } = renderer.tileCentre(tile.x, tile.y);
-    drawMaskDiamond(ctx, sx, sy, ghost.valid);
   }
 }
 

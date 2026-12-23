@@ -51,8 +51,9 @@ test("request status says whether the stock covers the amount", () => {
   assert.equal(requestStatusEntry(5, 5), 47);
 });
 
-test("visible requests skip disabled ones and stop at the row limit", () => {
-  const requests = [{ enabled: false }, ...Array.from({ length: 7 }, () => ({ enabled: true }))];
+test("visible requests skip the events that are not pending and stop at the row limit", () => {
+  const pending = { type: 1, isActive: 1, state: 0 };
+  const requests = [{ ...pending, isActive: 0 }, { ...pending, type: 2 }, ...Array.from({ length: 7 }, () => pending)];
   assert.equal(visibleRequests(requests).length, 5);
   assert.equal(visibleRequests(undefined).length, 0);
 });

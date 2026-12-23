@@ -1,25 +1,28 @@
 /**
  * Fort legion window (native UnitPanelDrawLegion and UnitPanelDrawLegionForeground, game/ui/UnitPanelLive.c): the legion's
  * badge, soldier type, morale and experience pictures, the member count, damage, experience and morale lines, the five order
- * buttons (tight line, loose line or column, charge, mop-up, and the command button) with the selected order's title and
- * description, and the to-standard button at the bottom (native LegionReturnButtonNative). A fort without members shows
- * the recruitment hint; a fort without a company keeps its description.
- * The fifth button closes the window and runs context.legionCommand, which starts the map targeting of the city screen
- * when the host supplies it, and stays inactive otherwise.
+ * buttons (tight line, loose line or column, charge, mop-up, and the return to the fort, LegionReturnButtonNative) with the
+ * selected order's title and description, and the button that turns the company's line at the bottom (LegionOrderToggle).
+ * A fort without members shows the recruitment hint; a fort without a company keeps its description.
+ * The close button gives the current order again (UnitLegionExit). A right click leaves the window for the map targeting of
+ * the company (BuildingInfoLive.c RightClick), run by context.legionCommand of the city screen.
  */
-import { legionOrderButton, legionReturnButton, LegionOrderButton } from "../../../sim/military/legionOrders.js";
+import { legionOrderButton, legionOrderToggle, legionReturnButton, repeatLegionOrder } from "../../../sim/military/legionOrders.js";
+import { legionPanelKey, windowOfLegionOrder } from "../../../sim/military/unitCommandOrders.js";
+import { LegionCommandMode } from "../../../sim/military/legionTarget.js";
 import { FormationLayout } from "../../../sim/military/formationIds.js";
 import { isPlayerCompany } from "../../../sim/military/formations.js";
 import { SOLDIER_TYPES } from "../../../sim/military/soldiers.js";
 import { recruiterCounts } from "../../../sim/warehousemanDeliveries.js";
-import { BLOCK, WIDTH_BLOCKS, frameTitle, multiline, centred, gameText, sprite, text, windowImageButton } from "../buildingInfoPage.js";
-import { border, penLine } from "../../advisors/advisorPage.js";
-import { el, place } from "../../dom.js";
+import { BLOCK, WIDTH_BLOCKS, frameTitle, multiline, centred, gameText, sprite, text } from "../buildingInfoPage.js";
+import { border, hitArea, penLine } from "../../advisors/advisorPage.js";
+import { ORDER_BUTTON_COUNT, orderPanelNodes } from "../orderPanel.js";
+import { place } from "../../dom.js";
 
 /** Text group of the company names and texts (native text 138) and the entries of its lines. */
 const COMPANY_TEXT = 138;
 const Entry = Object.freeze({
-  count: 23, damage: 24, experience: 25, morale: 36, colon: 73, cursed: 59, toStandard: 77,
+  count: 23, damage: 24, experience: 25, morale: 36, colon: 73, cursed: 59, turnLine: 77,
   damageLevels: [26, 27, 28, 29, 30, 31, 32], moraleBase: 37, experienceBase: 60, noMembers: 10, noMembersNoRecruiter: 11,
 });
 const TypeTitle = Object.freeze({ charioteer: 76, infantry: 74, archer: 75 });
@@ -45,16 +48,8 @@ const LABEL_LEFT = 100;
 const VALUE_LEFT = 300;
 const COUNT_LEFT = 294;
 const ICON_LEFT = 275;
-const BUTTON_COUNT = 5;
-const BUTTON_STEP = 85;
-const BUTTON_LEFT = 21;
-const BUTTON_TOP = 141;
-const BUTTON_SIZE = 84;
-const BORDER_LEFT = 19;
-const BORDER_TOP = 139;
-const HEADING_TOP = 236;
-const DESCRIPTION_TOP = 252;
-const TEXT_LEFT = 24;
+/** Button that sends the company to its fort. */
+const RETURN_BUTTON = 4;
 const RETURN_WIDTH = 320;
 const RETURN_HEIGHT = 30;
 const RETURN_BORDER_BOTTOM = 40;
@@ -181,6 +176,19 @@ function buttonPicture(company, index, orientation) {
 }
 
 /**
+ * Shows the window an order of the legion leaves (the city or a command window), or draws the panel again.
+ * @param {object} context game context with legionCommand(formationId, mode) of the city screen
+ * @param {object} view window view (close, redraw)
+ * @param {ReturnType<typeof windowOfLegionOrder>} next window of the order, null to keep the panel
+ * @returns {void}
+ */
+function showLegionWindow(context, view, next) {
+  if (!next) return void view.redraw?.();
+  view.close?.();
+  if (next.legion) context.legionCommand?.(next.legion.formationId, next.legion.mode);
+}
+
+/**
  * Draws the legion window of a fort (UnitPanelDrawLegion and its foreground).
  * @param {object} context game context
  * @param {object} view window view with state, heightBlocks and redraw
@@ -226,29 +234,49 @@ async function companyNodes(context, view, company) {
   }
   const base = company.walkerType === SOLDIER_TYPES.charioteer ? ImageGroup.charioteer
     : company.walkerType === SOLDIER_TYPES.archer ? ImageGroup.archer : ImageGroup.infantry;
-  for (let index = 0; index < BUTTON_COUNT; index += 1) {
-    const x = BUTTON_LEFT + index * BUTTON_STEP;
-    const picture = buttonPicture(company, index, state.cityOrientation ?? 0);
-    nodes.push(border(BORDER_LEFT + index * BUTTON_STEP, BORDER_TOP, BUTTON_SIZE, BUTTON_SIZE, orderSelected(company, index)));
-    const onclick = index < BUTTON_COUNT - 1
-      ? () => { legionOrderButton(state, company.id, index); view.redraw?.(); }
-      : (context.legionCommand ? () => { view.close?.(); context.legionCommand(company.id); } : null);
-    const node = onclick
-      ? await windowImageButton(context, { tag: base, offset: picture.offset, x, y: BUTTON_TOP, width: BUTTON_SIZE, height: BUTTON_SIZE }, "", onclick)
-      : await sprite(context, base, picture.offset, x, BUTTON_TOP);
-    if (picture.mirrored) node.style.transform = "scaleX(-1)";
-    nodes.push(node);
-  }
-  const texts = orderTexts(company, 0);
-  nodes.push(text(TEXT_LEFT, HEADING_TOP, gameText(context, COMPANY_TEXT, texts.title), "White"));
-  nodes.push(multiline(TEXT_LEFT, DESCRIPTION_TOP, (WIDTH_BLOCKS - 4) * BLOCK, [gameText(context, COMPANY_TEXT, texts.help)], "Green"));
+  const indices = Array.from({ length: ORDER_BUTTON_COUNT }, (_, index) => index);
+  nodes.push(...await orderPanelNodes(context, {
+    imageGroup: base, pictures: indices.map((index) => buttonPicture(company, index, state.cityOrientation ?? 0)),
+    textGroup: COMPANY_TEXT,
+    selected: (focus) => indices.map((index) => (focus === 0 ? orderSelected(company, index) : index === focus - 1)),
+    texts: (focus) => orderTexts(company, focus),
+    press: (index) => {
+      if (index === RETURN_BUTTON) {
+        if (legionReturnButton(state, company.id)) view.close?.();
+        return;
+      }
+      view.lastOrder = index;
+      const code = legionOrderButton(state, company.id, index);
+      if (code !== null) showLegionWindow(context, view, windowOfLegionOrder(code, company.id));
+    },
+  }));
   const returnLeft = Math.trunc(((WIDTH_BLOCKS - RETURN_BLOCKS_OFFSET) * BLOCK) / 2);
-  nodes.push(border(returnLeft, view.heightBlocks * BLOCK - RETURN_BORDER_BOTTOM, RETURN_WIDTH, RETURN_HEIGHT, false));
-  const toStandard = el("button", { type: "button", class: "image-button", "aria-label": gameText(context, COMPANY_TEXT, Entry.toStandard) });
-  toStandard.addEventListener("click", () => { legionReturnButton(state, company.id); view.redraw?.(); });
-  place(toStandard, returnLeft, view.heightBlocks * BLOCK - RETURN_BORDER_BOTTOM, RETURN_WIDTH, RETURN_HEIGHT);
-  nodes.push(centred(returnLeft, (view.heightBlocks - 2) * BLOCK, RETURN_WIDTH, [gameText(context, COMPANY_TEXT, Entry.toStandard)]), toStandard);
+  const returnFrame = border(returnLeft, view.heightBlocks * BLOCK - RETURN_BORDER_BOTTOM, RETURN_WIDTH, RETURN_HEIGHT, false);
+  nodes.push(returnFrame);
+  const turnLine = hitArea(returnLeft, view.heightBlocks * BLOCK - RETURN_BORDER_BOTTOM, RETURN_WIDTH, RETURN_HEIGHT,
+    () => { if (legionOrderToggle(state, company.id)) view.redraw?.(); }, returnFrame);
+  turnLine.setAttribute("aria-label", gameText(context, COMPANY_TEXT, Entry.turnLine));
+  nodes.push(centred(returnLeft, (view.heightBlocks - 2) * BLOCK, RETURN_WIDTH, [gameText(context, COMPANY_TEXT, Entry.turnLine)]), turnLine);
   return nodes;
+}
+
+/**
+ * Right click on the legion window (BuildingInfoLive.c RightClick): a company with members goes on to the map targeting;
+ * charioteers in column get the fort variant, the others are first given the order of their layout again, and a company
+ * that mops up only leaves the window.
+ * @param {object} context game context with legionCommand(formationId, mode) of the city screen
+ * @param {object} view window view (state, lastOrder)
+ * @param {number} formationId legion record index
+ */
+function leaveForCommand(context, view, formationId) {
+  const formation = view.state.formations[formationId];
+  if (!formation?.memberCount) return;
+  if (formation.walkerType === SOLDIER_TYPES.charioteer && formation.layout === FormationLayout.Column) {
+    context.legionCommand?.(formationId, LegionCommandMode.fort);
+  } else if (formation.layout !== FormationLayout.MopUp) {
+    repeatLegionOrder(view.state, formationId, view.lastOrder ?? null);
+    context.legionCommand?.(formationId, LegionCommandMode.target);
+  }
 }
 
 /**
@@ -262,6 +290,12 @@ export async function fortPage(context, view) {
   const company = fortCompany(view.state, view.building?.formationId);
   if (company) {
     const legion = { ...company, cursedBySeth: company.cursedBySeth ?? 0 };
+    view.onCloseButton = () => repeatLegionOrder(view.state, company.id, view.lastOrder ?? null);
+    view.onRightClick = () => leaveForCommand(context, view, company.id);
+    view.onKey = (key) => {
+      const { changed, next } = legionPanelKey(view.state, company.id, key);
+      if (changed) showLegionWindow(context, view, next);
+    };
     return [...frameTitle(context, view.heightBlocks, COMPANY_TEXT, company.legionId), ...(await companyNodes(context, view, legion))];
   }
   const nodes = frameTitle(context, view.heightBlocks, FORT_GROUP, 0);

@@ -78,10 +78,10 @@ export function setLaborPriority(state, category, value) {
 }
 
 /**
- * Runs the labor chain after a priority change (native allocate, shares, no-op, no-op, assign).
+ * Runs the labor chain after a priority change and when the advisors open (native allocate, shares, no-op, no-op, assign).
  * @param {Object} state city state with laborConfig
  */
-function runLaborChain(state) {
+export function runLaborChain(state) {
   rebuildLaborDemand(state);
   allocateLaborCategories(state);
   rebuildBuildingShares(state);

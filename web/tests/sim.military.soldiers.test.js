@@ -195,7 +195,7 @@ test("the standard bearer stands at the fort home and draws the flag and the pol
 test("the standard bearer copies the walker the legion follows", () => {
   const leader = { x: 9, y: 8, crossCountryX: 1, crossCountryY: 2, progressOnTile: 3, direction: 4 };
   const bearer = { type: STANDARD_BEARER_TYPE, state: 1, formationIndex: 1, animationFrame: 0, direction: 0 };
-  const state = makeState([bearer, leader], { shipWalkerId: 2, allMembersInPlace: 0, walkerType: SOLDIER_TYPES.archer });
+  const state = makeState([bearer, leader], { shipWalkerId: 2, allMembersInPlace: 0, walkerType: SOLDIER_TYPES.charioteer });
   state.walkers[2] = leader;
   state.imageGroupBases = { 395: 3000 };
   updateStandardBearer(state, bearer);

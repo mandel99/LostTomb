@@ -221,7 +221,7 @@ export function checkMonumentCompletion(state) {
 
 /** Parts of the library, and the stage value of a part that was kept from an earlier mission (native LibraryParts, KeptFromEarlierMission). */
 const LIBRARY_PART_TOTAL = 25;
-const KEPT_SERIAL = 65535;
+const KEPT_SERIAL = -1;
 /** Flag of a finished monument in complexProgressFlags (native WorkComplete) and the root marks of the lighthouse and mausoleum. */
 const WORK_COMPLETE_FLAG = 1;
 const LIGHTHOUSE_ROOT_MARK = 3;

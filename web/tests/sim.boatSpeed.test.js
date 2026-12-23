@@ -2,8 +2,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boatSpeedTick } from "../js/sim/boatSpeed.js";
-import { updateTradeShip, TRADE_SHIP_TYPE, TradeShipAction } from "../js/sim/walkerTypes/tradeShips.js";
-import { WalkerState } from "../js/sim/cityState.js";
 
 /** Type columns of the fixture boat: speed, fast run tile limit and active move call limit. */
 const MODEL = Object.freeze({ speed: 4, fastRunTileLimit: 2, activeMoveCallLimit: 3 });
@@ -40,24 +38,4 @@ test("a boat that has moved its fast run tiles in a straight line sails at its t
   boat.x += 1;
   speeds.push(boatSpeedTick(boat, model, true));
   assert.deepEqual(speeds, [8, 4]);
-});
-
-test("a sailing ship steps on the water only on its move calls, so a resting boat keeps its tile", () => {
-  let steps = 0;
-  const state = {
-    city: {},
-    buildings: [null],
-    walkers: [],
-    walkerTypes: { [TRADE_SHIP_TYPE]: MODEL },
-    shipHooks: { step: (_s, walker) => { steps += 1; walker.x += 1; return 2; } },
-  };
-  const ship = {
-    id: 1, type: TRADE_SHIP_TYPE, state: WalkerState.Alive, actionState: TradeShipAction.toDock, direction: 0,
-    previousDirection: 0, x: 1, y: 1, destinationX: 9, destinationY: 1, waitTicks: 0, animationFrame: 0,
-    progressOnTile: 0, paceTicks: 0, movementPhase: 0, marchTilesMoved: 0,
-  };
-  for (let tick = 0; tick < 4; tick += 1) updateTradeShip(state, ship);
-  assert.equal(steps, 1, "the fast moves add 8 + 8 units: one tile at 15 units, then the rest stops the boat");
-  assert.equal(ship.x, 2);
-  assert.equal(ship.movementPhase, 2, "the boat is resting");
 });

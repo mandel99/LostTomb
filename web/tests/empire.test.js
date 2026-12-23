@@ -6,11 +6,12 @@ import { gameFile } from "./gameFiles.js";
 import { parseSaveGame } from "../js/assets/saveFile.js";
 import {
   OBJECT_BYTES, ROUTE_BYTES, TRADE_TABLE_BYTES, EmpireCityType, EmpireObjectKind, EmpireRouteKind,
-  adjustTradeQuota, adjustedLimit, decodeEmpireObjects, decodeEmpireRoutes, decodeTradeTable,
+  adjustTradeQuota, adjustedLimit, linkCityRecords, decodeEmpireObjects, decodeEmpireRoutes, decodeTradeTable,
   hasTradeLimit, isTradingCity, openTradeRoute, tradeRoutePopup, rebuildRoutePath, raTradeValues, readEmpire, routeIsOpen,
 } from "../js/sim/empire.js";
 import {
-  clampScroll, objectAt, displayedAmount, namePlacement, routeDrawn, tradeRowResources,
+  clampScroll, objectAt, displayedAmount, invasionMarkerPlacement, namePlacement, nearestTarget, nextSpriteFrame, routeDrawn,
+  routeInfoEntry, tradeRowResources,
 } from "../js/ui/empire/empireWindow.js";
 
 const SAVE_PATH = "Save/00000000.sav";
@@ -107,10 +108,10 @@ test("object table stops at the first unused record", () => {
   assert.equal(objects[1].kind, EmpireObjectKind.Label);
 });
 
-test("route rebuild samples every step along each segment", () => {
+test("route rebuild samples every step along each segment, its end included", () => {
   const route = { step: 5, points: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: -10 }] };
   const path = rebuildRoutePath(route);
-  assert.deepEqual(path.map((p) => [p.x, p.y, p.segment]), [[0, 0, 0], [5, 0, 0], [10, 0, 1], [10, -5, 1]]);
+  assert.deepEqual(path.map((p) => [p.x, p.y, p.segment]), [[0, 0, 0], [5, 0, 0], [10, 0, 0], [10, 0, 1], [10, -5, 1], [10, -10, 1]]);
 });
 
 test("route table decodes points, kind and open state", () => {
@@ -125,7 +126,7 @@ test("route table decodes points, kind and open state", () => {
   assert.equal(routes.length, 50);
   assert.equal(routes[0].inUse, true);
   assert.equal(routes[0].kind, EmpireRouteKind.Sea);
-  assert.deepEqual(routes[0].path.map((p) => p.x), [0, 5]);
+  assert.deepEqual(routes[0].path.map((p) => p.x), [0, 5, 10]);
   assert.equal(routes[1].inUse, false);
 });
 
@@ -169,9 +170,55 @@ test("scroll clamps to the map", () => {
 });
 
 test("city names anchor to their picture", () => {
-  const city = { imageWidth: 40, imageHeight: 20, textAlign: 2 };
-  assert.deepEqual(namePlacement(city, 10, 10), { left: 50, top: 20, transform: "translate(0, 0)" });
-  assert.equal(namePlacement({ ...city, textAlign: 0 }, 10, 10).transform, "translate(-100%, 0)");
+  const size = { width: 40, height: 21 };
+  assert.deepEqual(namePlacement(2, size, 10, 10, 25), { left: 50, top: 20 });
+  assert.deepEqual(namePlacement(0, size, 10, 10, 25), { left: -15, top: 20 });
+  assert.deepEqual(namePlacement(1, size, 10, 10, 25), { left: 17, top: 0 });
+  assert.deepEqual(namePlacement(3, size, 10, 10, 25), { left: 17, top: 36 });
+});
+
+test("a banner frame runs from one to its last frame and back when reversible", () => {
+  const forward = { sprites: 3, canReverse: false };
+  assert.equal(nextSpriteFrame(0, forward, false), 1);
+  assert.equal(nextSpriteFrame(2, forward, false), 2);
+  assert.equal(nextSpriteFrame(2, forward, true), 3);
+  assert.equal(nextSpriteFrame(3, forward, true), 1);
+  const both = { sprites: 3, canReverse: true };
+  assert.equal(nextSpriteFrame(3, both, true), 131);
+  assert.equal(nextSpriteFrame(131, both, true), 130);
+  assert.equal(nextSpriteFrame(129, both, true), 1);
+});
+
+test("a running invasion marches along its route and can be picked", () => {
+  const path = Array.from({ length: 100 }, (_, i) => ({ x: i, y: 0 }));
+  const routes = [{ path, pathLength: 100, step: 20, kind: EmpireRouteKind.Sea }];
+  const state = { year: -100, month: 4, scenario: { startYear: -100 } };
+  const event = { type: 2, flags: 0, yearRuntimeValue: 0, month: 2, monthsInitial: 4, invasionValue: 0 };
+  // Two of the five travel months remain: sixty percent of the way, plus the animation offset past its middle.
+  assert.deepEqual(invasionMarkerPlacement(state, routes, event, 0), { x: 60, y: 0, land: false });
+  assert.deepEqual(invasionMarkerPlacement(state, routes, event, 100), { x: 72, y: 0, land: false });
+  assert.equal(invasionMarkerPlacement({ ...state, month: 1 }, routes, event, 0), null);
+  assert.equal(routeInfoEntry(event), 15);
+  assert.equal(routeInfoEntry({ type: 1, state: 5 }), 16);
+  assert.equal(routeInfoEntry({ type: 1, state: 6 }), 17);
+  const marker = { x: 60, y: 0, width: 20, height: 10 };
+  assert.equal(nearestTarget([], [marker], { x: 70, y: 5 }, { x: 0, y: 0 }).marker, marker);
+  assert.equal(nearestTarget([], [marker], { x: 110, y: 5 }, { x: 0, y: 0 }).marker, null);
+});
+
+test("the open flag of a city comes from its city record and an opened route is written there", () => {
+  const objects = decodeEmpireObjects(joinBytes([
+    objectRecord({ kind: EmpireObjectKind.City, cityType: EmpireCityType.EgyptianTrade }),
+  ]));
+  const cities = [{ inUse: 0, isOpen: 0, mapObject: 0 }, { inUse: 1, isOpen: 1, mapObject: 0 }];
+  linkCityRecords(objects, cities);
+  assert.equal(objects[0].isOpen, true);
+  assert.equal(objects[0].scenarioIsOpen, 0);
+  cities[1].isOpen = 0;
+  linkCityRecords(objects, cities);
+  const state = { city: { treasury: 1000 }, empire: { objects, cities } };
+  assert.equal(openTradeRoute(state, objects[0]), true);
+  assert.equal(cities[1].isOpen, 1);
 });
 
 test("a left press picks the nearest object around the pointer", () => {

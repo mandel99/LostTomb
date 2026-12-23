@@ -16,7 +16,7 @@
  */
 import { EventFlag, EventType, isEventDue } from "./events.js";
 import { eventUsesTradeCity } from "./eventFollowup.js";
-import { EmpireCityType, EmpireObjectKind } from "./empire.js";
+import { routeFindForCity, routeTravelMonths } from "./empire.js";
 import { clampRating } from "./ratings.js";
 import { refreshFinanceTotals } from "./advisorFinance.js";
 import { scaleValueToPercent, PERCENTAGE_SCALE_OK } from "./percentage.js";
@@ -24,6 +24,7 @@ import { processTroopsRequest, dispatchTroopsRequest, troopsRequestStatus } from
 import { publish } from "./cityMessages.js";
 import { setTutorialFlag } from "./tutorialFlags.js";
 import { ResourceId } from "./buildMenu.js";
+import { storageWithdrawCity } from "./storage.js";
 
 /** Request subtypes (RequestSubtype in game/events/EventActions.h) and the subtype count of the phrase blocks. */
 export const RequestSubtype = Object.freeze({
@@ -107,8 +108,6 @@ export function startsNow(state, event) {
 /** Route and city table sizes of the empire (EmpireRouteCount, EmpireCityCount). */
 const EMPIRE_ROUTE_COUNT = 50;
 const EMPIRE_CITY_COUNT = 61;
-/** Distance units per travel month of a route (EmpireRouteTravelMonths). */
-const ROUTE_UNITS_PER_MONTH = 400;
 
 /**
  * Index of the first used city record that has a route id, or 0 (EmpireCityForTradeRoute).
@@ -116,47 +115,11 @@ const ROUTE_UNITS_PER_MONTH = 400;
  * @param {number} routeId trade route id
  * @returns {number} the city slot
  */
-function cityForTradeRoute(cities, routeId) {
+export function cityForTradeRoute(cities, routeId) {
   for (let i = 0; i < EMPIRE_CITY_COUNT && i < cities.length; i += 1) {
     if (cities[i].inUse !== 0 && cities[i].routeId === routeId) return i;
   }
   return 0;
-}
-
-/**
- * Route search of a trade city (EmpireRouteFindForCity), run only for its flag updates: it finds the first of our
- * cities, then scans the routes in order, clearing the use of any route with fewer than two points, and stops at the
- * first used route that joins the city to our first city. Its result is discarded by the caller.
- * @param {Object} state city state with empire.objects, empire.routes and empire.cities
- * @param {number} cityId city slot of the trade route
- */
-function routeFindForCity(state, cityId) {
-  const objects = state.empire?.objects ?? [];
-  const routes = state.empire?.routes ?? [];
-  const cities = state.empire?.cities ?? [];
-  const ours = objects.find((o) => o.inUse !== 0 && o.kind === EmpireObjectKind.City && o.cityType === EmpireCityType.Ours);
-  if (ours === undefined) return;
-  const theirs = cities[cityId]?.mapObject ?? 0;
-  for (let i = 0; i < EMPIRE_ROUTE_COUNT && i < routes.length; i += 1) {
-    const route = routes[i];
-    if (route.pointCount < 2) route.inUse = false;
-    if (route.inUse && (route.firstObject === theirs || route.lastObject === theirs) &&
-        (route.firstObject === ours.index || route.lastObject === ours.index)) {
-      return;
-    }
-  }
-}
-
-/**
- * Travel months of a route (EmpireRouteTravelMonths): its path length times its step, divided by the units per month,
- * at least 1.
- * @param {{pathLength: number, step: number}} route empire route
- * @returns {number} travel months, at least 1
- */
-function routeTravelMonths(route) {
-  const distance = (route.pathLength * route.step) | 0;
-  const months = Math.trunc(distance / ROUTE_UNITS_PER_MONTH);
-  return months < 1 ? 1 : months;
 }
 
 /**
@@ -180,7 +143,7 @@ export function requestTravelMonths(state, event) {
   } else {
     if (!eventUsesTradeCity(event)) return 0;
     index = event.routeRuntimeValue;
-    routeFindForCity(state, cityForTradeRoute(state.empire?.cities ?? [], index));
+    routeFindForCity(state.empire, cityForTradeRoute(state.empire?.cities ?? [], index));
   }
   const route = routes[index];
   return route ? routeTravelMonths(route) : 0;
@@ -422,8 +385,7 @@ export function dispatchRequest(state, eventId) {
     city.treasury -= amount;
     city.requestExpenses = (city.requestExpenses ?? 0) + amount;
   } else {
-    const stock = city.resourcesStored;
-    stock[event.itemRuntimeValue] = Math.max(0, (stock[event.itemRuntimeValue] ?? 0) - amount * UNITS_PER_LOAD);
+    storageWithdrawCity(state, event.itemRuntimeValue, amount * UNITS_PER_LOAD);
   }
   return true;
 }

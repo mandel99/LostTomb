@@ -33,7 +33,7 @@ import {
 import { TraderRecordField, TRADER_RECORD_SIZE, TRADER_RECORD_COUNT } from "./traderRecords.js";
 import {
   OBJECT, ROUTE, POINT_BYTES, POINT_CAPACITY, CITY_FIELD, OBJECT_BYTES, OBJECT_CAPACITY, ROUTE_BYTES, ROUTE_CAPACITY,
-  TRADE_TABLE_BYTES, TRADE_TABLE_CAPACITY, RESOURCE_COUNT, CITY_RECORD_BYTES, CITY_RECORD_COUNT,
+  TRADE_TABLE_BYTES, TRADE_TABLE_CAPACITY, RESOURCE_COUNT, CITY_RECORD_BYTES, CITY_RECORD_COUNT, CITY_TRADER_SLOTS,
 } from "./empire.js";
 import { SAVED_SPOT, SAVED_SPOT_GROUPS } from "./monumentRegistry.js";
 import { shrubsToTrees } from "./savedGameImages.js";
@@ -100,6 +100,7 @@ function bytesOf(values, ArrayType) {
  */
 function overlayRecord(view, at, layout, record, base) {
   for (const [name, spec] of Object.entries(layout)) {
+    if (spec.group) continue;
     const live = record[name];
     if (live === undefined || live === null) continue;
     if (spec.fields) {
@@ -127,6 +128,7 @@ function overlayRecord(view, at, layout, record, base) {
 function decodeStored(view, at, layout) {
   const out = {};
   for (const [name, spec] of Object.entries(layout)) {
+    if (spec.group) continue;
     if (spec.fields) {
       out[name] = Array.from({ length: spec.count }, (_, i) => decodeStored(view, at + spec.offset + i * spec.stride, spec.fields));
     } else if (spec.count) {
@@ -229,6 +231,12 @@ const EMPIRE_CITY_LAYOUT = Object.freeze({
   inUse: { offset: CITY_FIELD.inUse, type: "u8" },
   routeId: { offset: CITY_FIELD.routeId, type: "u8" },
   isOpen: { offset: CITY_FIELD.isOpen, type: "u8" },
+  kind: { offset: CITY_FIELD.kind, type: "u8" },
+  buys: { offset: CITY_FIELD.buys, type: "u8", count: RESOURCE_COUNT },
+  sells: { offset: CITY_FIELD.sells, type: "u8", count: RESOURCE_COUNT },
+  traderEntryDelay: { offset: CITY_FIELD.traderEntryDelay, type: "i16" },
+  traderBlocked: { offset: CITY_FIELD.traderBlocked, type: "i16" },
+  traderWalkers: { offset: CITY_FIELD.traderWalkers, type: "i16", count: CITY_TRADER_SLOTS },
 });
 
 /** Path pointer and capacity cells of an empire route record that ClearRouteBuffers empties before the write. */
@@ -324,7 +332,7 @@ function encodeEmpireObjects(ctx) {
   if (!Array.isArray(objects)) return null;
   const bytes = ctx.baseline();
   const live = [];
-  for (const object of objects) live[object.index] = { ...object, isOpen: object.isOpen ? 1 : 0 };
+  for (const object of objects) live[object.index] = { ...object, isOpen: object.scenarioIsOpen ?? (object.isOpen ? 1 : 0) };
   return overlayTable(bytes, live, OBJECT_BYTES, OBJECT_CAPACITY, EMPIRE_OBJECT_LAYOUT);
 }
 
@@ -448,6 +456,8 @@ function encodeEvents(ctx) {
   const events = ctx.state?.scenarioEvents;
   if (!Array.isArray(events)) return null;
   const bytes = ctx.baseline();
+  // Follow-up events that a loss or a request appended raise the count.
+  new DataView(bytes.buffer).setInt32(0, Math.min(events.length, EVENT_CAPACITY), true);
   const records = new Uint8Array(bytes.buffer, EVENT_COUNT_BYTES, EVENT_CAPACITY * EVENT_RECORD_SIZE);
   overlayTable(records, events, EVENT_RECORD_SIZE, EVENT_CAPACITY, EVENT_RECORD);
   return bytes;

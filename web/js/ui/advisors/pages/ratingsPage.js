@@ -3,9 +3,10 @@
  * four rating columns over the advisor background with their goals, and the explanation of the selected
  * rating in the panel below.
  */
-import { el, place } from "../../dom.js";
+import { el, hold, place } from "../../dom.js";
+import { houseCountAtLevel, monumentResourcesComplete } from "../../../sim/missionEnd.js";
 import { tagImageUrl } from "../../uiTextures.js";
-import { panel, innerPanel, border, sprite, text, centred, multiline, gameText } from "../advisorPage.js";
+import { panel, innerPanel, border, sprite, text, centred, multiline, gameText, runText, penLine } from "../advisorPage.js";
 
 /** Text group of the page and the house level names. */
 const TEXTS = 53;
@@ -20,6 +21,10 @@ const BOX_LEFT = 80;
 const BOX_TOP = 294;
 const BOX_WIDTH = 120;
 const BOX_HEIGHT = 66;
+/** The rating button of each column (the page button rows, RatingsChoiceAction). */
+const BUTTON_TOP = 286;
+/** Column of the monument rating, whose goal also needs the monument's provisions. */
+const MONUMENT_COLUMN = 2;
 const COLUMN_LEFT = 110;
 const COLUMN_BOTTOM = 274;
 const COLUMN_MAX = 100;
@@ -69,45 +74,54 @@ function explanation(city) {
 }
 
 /**
- * Draws the ratings page. `data.state.city` is the player's city record and `data.info` the scenario
- * info with its goals; `data.houseCount` is the number of houses at the goal level.
+ * Draws the ratings page. `data.state` holds the player's city record and the buildings, `data.info` the scenario
+ * info with its goals; `data.selectRating(index)` selects the rating of a clicked column (1 to 4).
+ * @param {object} context game context
+ * @param {object} data page data
+ * @returns {Promise<Array>} the page nodes
  */
 export async function ratingsPage(context, data) {
   const city = data.state?.city ?? {};
   const info = data.info ?? {};
   const t = (entry) => gameText(context, TEXTS, entry);
+  const run = (entry) => ({ text: runText(context, TEXTS, entry) });
   const nodes = [
     panel(0, 0, 40, 27),
     sprite(context, ImageTag.Portraits, PORTRAIT, 10, 10),
     text(60, 12, t(0), "Title"),
-    text(280, 17, [t(6), " ", city.population ?? 0]),
+    penLine(context, 280, 17, [run(6), { number: city.population ?? 0 }], "Black"),
   ];
   const kingdomFixed = info.kingdomFixed ?? 0;
-  if (info.population?.enabled && kingdomFixed === 0) nodes.push(text(280, 34, [info.population.value, " ", t(5)]));
+  if (info.population?.enabled && kingdomFixed === 0) nodes.push(penLine(context, 280, 34, [{ number: info.population.value }, run(5)], "Black"));
   if (info.houses?.count && kingdomFixed === 0) {
-    nodes.push(text(430, 17, [gameText(context, HOUSE_NAMES, info.houses.level + HOUSE_NAME_FIRST), " ", data.houseCount ?? 0]));
-    nodes.push(text(430, 34, [info.houses.count, " ", t(5)]));
+    const houses = data.state?.buildings ? houseCountAtLevel(data.state, info.houses.level) : 0;
+    nodes.push(penLine(context, 430, 17, [{ text: runText(context, HOUSE_NAMES, info.houses.level + HOUSE_NAME_FIRST) }, { number: houses }], "Black"));
+    nodes.push(penLine(context, 430, 34, [{ number: info.houses.count }, run(5)], "Black"));
   }
   nodes.push(sprite(context, ImageTag.Background, 0, 60, 48));
-  RATINGS.forEach((key, index) => {
+  for (const [index, key] of RATINGS.entries()) {
     const x = BOX_LEFT + COLUMN_STEP * index;
     const value = city[key] ?? 0;
     const goal = info.goals?.[GOAL_KEYS[index]] ?? { enabled: false, value: 0 };
-    nodes.push(
-      border(x, BOX_TOP - 8, BOX_WIDTH, BOX_HEIGHT, (city.selectedRating ?? 0) === index + 1),
+    // The rating button holds the box, which lights while the pointer is over it.
+    const frame = border(x, BOX_TOP - 8, BOX_WIDTH, BOX_HEIGHT);
+    const button = el("button", { type: "button", class: "plain", onclick: () => data.selectRating?.(index + 1) });
+    button.addEventListener("pointerenter", () => frame.classList.add("focused"));
+    button.addEventListener("pointerleave", () => frame.classList.remove("focused"));
+    nodes.push(hold(place(button, x, BUTTON_TOP, BOX_WIDTH, BOX_HEIGHT), frame,
       centred(x, BOX_TOP, BOX_WIDTH, t(index + 1)),
-      centred(x, BOX_TOP + 15, BOX_WIDTH - 10, String(value), "Title"),
-      text(x + 5, BOX_TOP + 40, [goal.enabled ? goal.value : 0, " ", t(5)]),
-    );
+      centred(x, BOX_TOP + 15, BOX_WIDTH - 10, `@${value}$`, "Title"),
+      ...await penLine(context, x + 5, BOX_TOP + 40, [{ number: goal.enabled ? goal.value : 0, suffix: "" }, run(5)], "Black")));
     // The column is capped once the goal is met (the monument goal also needs its resources).
-    const cap = !goal.enabled || value >= goal.value;
+    const cap = (!goal.enabled || value >= goal.value)
+      && (index !== MONUMENT_COLUMN || !data.state?.scenarioMetadata || monumentResourcesComplete(data.state));
     nodes.push(ratingColumn(context, COLUMN_LEFT + COLUMN_STEP * index, COLUMN_BOTTOM, Math.max(0, Math.min(COLUMN_MAX, value)), cap));
-  });
+  }
   nodes.push(innerPanel(64, 356, 32, 4));
   const [title, detail, message, centre] = explanation(city);
-  if (title >= 0) nodes.push(text(72, 359, [t(title), detail >= 0 ? t(detail) : ""], "White"));
+  if (title >= 0) nodes.push(penLine(context, 72, 359, [run(title), ...(detail >= 0 ? [run(detail)] : [])], "White"));
   if (message >= 0) {
-    nodes.push(centre ? centred(72, 380, 496, t(message)) : multiline(72, 374, 496, t(message)));
+    nodes.push(centre ? centred(72, 380, 496, t(message), "White") : multiline(72, 374, 496, t(message), "White"));
   }
   return nodes;
 }

@@ -16,6 +16,7 @@ import {
   progressOffset,
   walkerSprite,
   drawWalkers,
+  ballistaRaise,
   drawHighTileWalkers,
 } from "../js/render/walkerLayer.js";
 import { Orientation } from "../js/render/cityGeometry.js";
@@ -134,7 +135,7 @@ test("ghost walkers, such as soldiers away in the kingdom, are not drawn", () =>
   assert.equal(isDrawableWalker(ghost), false);
   const drawn = [];
   const ctx = { drawImage: (...args) => drawn.push(args) };
-  const renderer = { viewTurn: Orientation.top, tileCentre: () => ({ sx: 0, sy: 0 }), sprites: {}, runtimeImages: [] };
+  const renderer = { viewTurn: Orientation.top, orientation: 0, tileCentre: () => ({ sx: 0, sy: 0 }), sprites: {}, runtimeImages: [] };
   drawWalkers(ctx, renderer, { walkers: [ghost] });
   assert.equal(drawn.length, 0);
 });
@@ -145,7 +146,7 @@ test("sprites load once and drawWalkers draws them after they arrive", async () 
   let ready = 0;
   const renderer = {
     disposed: false,
-    viewTurn: Orientation.top,
+    viewTurn: Orientation.top, orientation: 0,
     runtimeImages: [{ name: "lib", count: 10, first: 1, last: 10, skip: 0 }],
     sprites: {
       library: async () => ({ images: [{ animation: { offsetX: 3, offsetY: 4 } }] }),
@@ -174,7 +175,7 @@ test("the high layer draws the walkers of a tile whose height timer runs, ghosts
   const bitmap = { close() {} };
   const renderer = {
     disposed: false,
-    viewTurn: Orientation.top,
+    viewTurn: Orientation.top, orientation: 0,
     runtimeImages: [{ name: "lib", count: 10, first: 1, last: 10, skip: 0 }],
     sprites: { library: async () => ({ images: [{ animation: { offsetX: 0, offsetY: 0 } }] }), bitmap: async () => bitmap },
     onImageReady: () => {},
@@ -192,4 +193,28 @@ test("the high layer draws the walkers of a tile whose height timer runs, ghosts
   drawn.length = 0;
   drawWalkers(ctx, renderer, { walkers: [sentry] });
   assert.equal(drawn.length, 0, "a raised ghost is left to the high layer");
+});
+
+test("a turned view subtracts the native orientation from the facing, not the quarter turn", async () => {
+  const drawn = [];
+  const renderer = {
+    disposed: false, viewTurn: 1, orientation: 2,
+    runtimeImages: [{ name: "lib", count: 10, first: 1, last: 10, skip: 0 }],
+    sprites: { library: async () => ({ images: [{ animation: { offsetX: 0, offsetY: 0 } }] }), bitmap: async () => ({ close() {} }) },
+    onImageReady: () => {}, tileCentre: () => ({ sx: 0, sy: 0 }),
+  };
+  const ctx = { drawImage: (...args) => drawn.push(args) };
+  const state = { walkers: [walker({ imageId: 1, direction: 2, progressOnTile: 0 })] };
+  drawWalkers(ctx, renderer, state);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  drawWalkers(ctx, renderer, state);
+  // Direction 2 seen from orientation 2 faces the top: step (2, -1) on the base (2, 10).
+  assert.deepEqual(drawn[0].slice(1), [4, 9]);
+});
+
+test("a javelin of a ballista starts above the machine", () => {
+  const state = { walkers: [null, { type: 62, currentHeight: 7 }, { type: 61, currentHeight: 7 }] };
+  assert.equal(ballistaRaise(state, { type: 60, useCrossCountry: 1, buildingId: 1 }), 25);
+  assert.equal(ballistaRaise(state, { type: 60, useCrossCountry: 1, buildingId: 2 }), 0);
+  assert.equal(ballistaRaise(state, { type: 71, useCrossCountry: 1, buildingId: 1 }), 0);
 });

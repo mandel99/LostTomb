@@ -133,5 +133,40 @@ test("the flood lists refill the canals reached by a flood and mark the lifts be
   state.flood.lists[0].tiles.push({ gridOffset: canal });
   stepWaterLifts(state);
   assert.equal(state.grids.images[canal], WET_CANAL, "a flood list tile on a canal refills it");
-  assert.equal(state.buildings[lift].farmWaterAccess, 2, "the lift beside the flooded canal gets water access");
+  assert.equal(state.buildings[lift].waterAccessState, 2, "the lift beside the flooded canal gets water access");
+});
+
+test("a lift fed by the canal of a later lift starts in the next pass, and the last flood list feeds canals without a flood", () => {
+  const state = makeState();
+  const { terrain, buildingIds } = state.grids;
+  // Lift 1 stands on the canal of lift 2; the lifts are visited in id order.
+  const canal = 12 * MAP_SIDE + 10;
+  terrain[canal] = CANAL;
+  terrain[canal + MAP_SIDE] = CANAL;
+  const first = addLift(state, 10, 14, 0, 2);
+  const second = addLift(state, 10, 10, 0, 2);
+  buildingIds[canal + 2 * MAP_SIDE] = first;
+  terrain[10 * MAP_SIDE + 10 - MAP_SIDE] = WATER;
+  stepWaterLifts(state);
+  assert.equal(state.buildings[second].waterAccessState, 1);
+  assert.equal(state.buildings[first].waterAccessState, 1, "the chained lift runs");
+  assert.notEqual(terrain[17 * MAP_SIDE + 13] & IRRIGATED, 0, "the chained lift irrigates its square");
+  state.sweepCountdown = 5;
+  stepWaterLifts(state);
+  assert.equal(state.buildings[second].waterAccessState, 0, "no lift draws water during the river of blood");
+
+  const bank = 30 * MAP_SIDE + 30;
+  terrain[bank] = CANAL;
+  state.grids.images[bank] = DRY_CANAL;
+  state.flood = { currentList: 30, lists: Array.from({ length: 30 }, () => ({ tiles: [], recedePasses: 0 })) };
+  state.flood.lists[29].tiles.push({ gridOffset: bank });
+  stepWaterLifts(state);
+  assert.equal(state.grids.images[bank], WET_CANAL);
+});
+
+test("wells get their water access in the lift pass", () => {
+  const state = makeState();
+  state.buildings[1] = { state: BuildingState.InUse, buildingType: BuildingType.Well, x: 5, y: 5, waterAccessState: 0 };
+  stepWaterLifts(state);
+  assert.equal(state.buildings[1].waterAccessState, 1);
 });

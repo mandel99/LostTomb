@@ -5,23 +5,26 @@
  */
 import { el, place } from "../dom.js";
 import { nativeWindow } from "../dialogs.js";
-import { panel, innerPanel, multiline, centred, text, gameText } from "../advisors/advisorPage.js";
+import { panel, innerPanel, multiline, centred, text, gameText, runText, border, hitArea, sprite, penLine } from "../advisors/advisorPage.js";
 import { topbarYear } from "../city/cityChrome.js";
 import { windowImageButton, ImageTag, HelpCloseOffset } from "../buildingInfo/buildingInfoPage.js";
 import { GameFont, splitWords } from "../gameFont.js";
 import { listScrollbar } from "../scrollbar.js";
 import { groupRuntimeId } from "../../sim/buildingImages.js";
 import { locateRuntimeImage } from "../../core/startup.js";
-import { richTextLines } from "../richText.js";
-import { messageTokens, formatMessageText, MessageSubtype, NO_MESSAGE } from "../../sim/cityMessages.js";
+import { layOutPictureLines, richTextLines } from "../richText.js";
+import { MessageId, MessageSubtype, NO_MESSAGE } from "../../sim/cityMessages.js";
+import { EventType } from "../../sim/events.js";
+import { GiftDialog, acceptGift, laterGift, refuseGift } from "../../sim/giftEvents.js";
+import { RequestItem, RequestState } from "../../sim/requests.js";
+import { ResourceId } from "../../sim/buildMenu.js";
+import { problemGroupTile } from "../../sim/cityProblem.js";
+import { empireCityName, isTemplated, messageTexts } from "./messageText.js";
 import { MAP_SIDE } from "../../render/cityGeometry.js";
+import { PICTURE_BUTTONS, PICTURE_WINDOW_TOP, isStone, pictureWindowNodes, rememberDialogBody, usesPictureWindow } from "./messagePicture.js";
 
 /** Text group of the month names (TopText.Months). */
 const MONTHS_GROUP = 25;
-/** Text group of the ruler's name lines (player title and name). */
-const PLAYER_GROUP = 63;
-/** Text group of the resource names (ResourceNameTextFirst is applied by the token lookup). */
-const RESOURCE_GROUP = 23;
 /** Pixels per layout block. */
 const BLOCK = 16;
 /** Left inset of the body and the date line inside the box (native text column). */
@@ -33,6 +36,8 @@ const BODY_TEXT_LEFT = 8;
 const BODY_LINE = 16;
 /** Rich text glyphs are drawn at the line's y itself, without the 3-pixel drop of bitmap text (RichTextDrawGlyph). */
 const RICH_TEXT_DROP = 3;
+/** A picture inside the text ("@G<n>"): 8 pixels below its line, centred in the body frame (RichTextDraw). */
+const INLINE_PICTURE = Object.freeze({ drop: 8, widthTrim: 4, left: 4 });
 /** Text group and entry of the "Go to site of event" label (TextGroup 12). */
 const GO_TO_SITE_GROUP = 12;
 const GO_TO_SITE_ENTRY = 1;
@@ -46,6 +51,13 @@ const HELP_BUTTON = Object.freeze({ x: 16, rise: 40, width: 27, height: 27 });
 const DISMISS_BUTTON = Object.freeze({ inset: 38, rise: 36, size: 24 });
 /** Image focus ids of the dialog's buttons (ImageTooltip ids of DialogControlsLive.c: dismiss 11, go-to 15; help is the category 0 button). */
 const TIP_IMAGE = Object.freeze({ Dismiss: 11, Extra: 15 });
+/**
+ * Advisor button that takes the place of the help button for a message shown from the queue, by the queue category 1 to
+ * 7 (the category buttons of DialogControlsLive.c): the image offset in the advisor button group and the advisor.
+ */
+const CATEGORY_BUTTONS = Object.freeze([null, { offset: 0, advisor: 1 }, { offset: 12, advisor: 6 }, { offset: 15, advisor: 7 },
+  { offset: 6, advisor: 4 }, { offset: 3, advisor: 2 }, { offset: 18, advisor: 8 }, { offset: 27, advisor: 11 }]);
+const ADVISOR_BUTTON_TAG = 375;
 /** Help page opened by the help button (CityMessageDialogShow 10). */
 const HELP_PAGE = 10;
 /** Month text group; the date's year starts 12 pixels right of the month's advance (MessageDialogDrawLive.c). */
@@ -93,6 +105,32 @@ const PICTURE_GAP = 8;
 const PICTURE_GROUP = 10;
 const PICTURE_ALT_FIRST = 1000;
 const PICTURE_GROUP_ALT = 749;
+/** The "To" line of a message: text group 63, entry 5, 80 pixels right of the year's end, then the player's name after 80 more. */
+const TO_GROUP = 63;
+const TO_ENTRY = 5;
+const TO_GAP = 80;
+/** The disaster message whose first argument is an amount of debens (MessageDialogDrawLive.c), and the text of the amount. */
+const AMOUNT_MESSAGE = 251;
+const AMOUNT_GROUP = 8;
+/** Second line of an emigration, a demand and a price message: 44 pixels below the body top; the goods icon 40 below it. */
+const DETAIL = Object.freeze({ left: 64, textLeft: 100, drop: 44, iconDrop: 40, causeGroup: 12, causeFirst: 2, causes: 5, moneySuffix: " Db" });
+/** Goods and time line of a request, below the drawn body text (RequestDetail of MessageDialogDrawLive.c). */
+const REQUEST = Object.freeze({ iconLeft: 8, iconDrop: 81, textLeft: 20, textDrop: 86, timeLeft: 220, monthEntry: 4, complyGroup: 12, complyEntry: 2 });
+/** Goods icons, the icon of debens, the text group of the goods and the distance to their plural names. */
+const RESOURCES_TAG = 713;
+const DEBEN_ICON = 21;
+const RESOURCE_GROUP = 23;
+const PLURAL_STEP = 54;
+const LOAD_UNITS = 100;
+/** Phrase slots of a record that the request line and the gift buttons read (CityMessageRecord.h). */
+const PhraseSlot = Object.freeze({ amount: 4, item: 5, months: 6, dialogFlags: 11 });
+/** Answer buttons of a gift (the generic buttons of WindowsAdvisors.c dialogRequest): 130 x 25 pixels at 280 below the box top; labels in text group 44. */
+const GIFT_BUTTONS = Object.freeze([
+  { flag: GiftDialog.accept, x: 306, entry: 207, answer: acceptGift },
+  { flag: GiftDialog.refuse, x: 38, entry: 208, answer: refuseGift },
+  { flag: GiftDialog.later, x: 172, entry: 209, answer: laterGift },
+]);
+const GIFT_BUTTON = Object.freeze({ y: 280, width: 130, height: 25, labelInset: 4, group: 44 });
 /** Vertical offset of the date line below the body top. */
 const DATE_DROP = 6;
 
@@ -107,27 +145,6 @@ export function messageLayout(context, message) {
 }
 
 /**
- * Text lookups that the token values need. The ruler's rank name and the city, god and foreign-army names are
- * taken from the texts where the scenario supplies them; the reason phrase is the record's body text.
- * @param {Object} context game context with the texts
- * @returns {Object} lookup object for messageTokens
- */
-function tokenLookup(context) {
-  const name = (group, entry) => gameText(context, group, entry);
-  return {
-    playerRank: 0,
-    enemyType: 0,
-    rankName: (rank) => name(PLAYER_GROUP, rank),
-    cityName: () => "",
-    pharaohName: () => name(PLAYER_GROUP, 0),
-    foreignArmyName: () => "",
-    godName: () => "",
-    resourceName: (resource) => name(RESOURCE_GROUP, resource),
-    formatPhrase: () => "",
-  };
-}
-
-/**
  * Opens a message dialog by its message type with no record (the help message of the message list). The date
  * line is the city's current date.
  * @param {Object} context game context
@@ -138,7 +155,7 @@ function tokenLookup(context) {
 export async function openMessageType(context, state, messageType, history = [], scrollTop = 0) {
   const layout = messageLayout(context, messageType);
   if (!layout) return;
-  const texts = messageTexts(context, layout, null);
+  const texts = messageTexts(context, state, layout, null);
   let closeWindow = null;
   const date = { year: state.year, month: state.month };
   // A help page reached by links keeps the pages before it (DialogControlsLive.c: up to 199) for the back button.
@@ -151,9 +168,10 @@ export async function openMessageType(context, state, messageType, history = [],
       : null,
   });
   parts.follow = (target, scroll) => {
-    if (!messageLayout(context, target) || history.length >= HISTORY_LIMIT) return;
+    if (!messageLayout(context, target)) return;
     closeWindow?.(true);
-    void openMessageType(context, state, target, [...history, { page: messageType, scroll }]);
+    // A full history opens the page without keeping this one.
+    void openMessageType(context, state, target, history.length < HISTORY_LIMIT ? [...history, { page: messageType, scroll }] : history);
   };
   await nativeWindow((_redraw, close) => {
     closeWindow = close;
@@ -162,20 +180,6 @@ export async function openMessageType(context, state, messageType, history = [],
     if (scrollTop > 0) requestAnimationFrame(() => { parts.clip.scrollTop = scrollTop; });
     return [frame];
   }, null, "city-window messages-window");
-}
-
-/**
- * The texts of a message to draw: the layout's title and subtitle, and the body with its tokens replaced.
- * A token the lookup cannot resolve leaves the body as the record text.
- * @param {Object} context game context
- * @param {{title: string, subtitle: string, content: string}} layout message layout record
- * @param {{phrases: number[]} | null} [record] filed city message, which supplies the token values
- * @returns {{title: string, subtitle: string, body: string}} texts to draw
- */
-export function messageTexts(context, layout, record = null) {
-  const values = messageTokens(record ?? { phrases: [] }, tokenLookup(context));
-  const body = formatMessageText(layout.content, values);
-  return { title: layout.title, subtitle: layout.subtitle, body: body ?? layout.content };
 }
 
 /**
@@ -194,6 +198,115 @@ function bodyTopOf(layout, subtitleHeight, pictures = []) {
 }
 
 /**
+ * The goods and time line of a request message (RequestDetail of MessageDialogDrawLive.c): the goods icon, the amount and
+ * name, and while the request is unanswered the months to comply. A request for troops has none.
+ * @param {Object} context game context
+ * @param {Object} state city state with scenarioEvents
+ * @param {Object} layout message layout record
+ * @param {Object} record filed city message
+ * @param {number} x left of the body frame
+ * @param {number} y top of the body frame plus the height of the drawn body text
+ * @returns {Promise<HTMLElement[]>} placed nodes
+ */
+async function requestDetail(context, state, layout, record, x, y) {
+  const event = state.scenarioEvents?.[record.parameter1];
+  if (layout.subtype !== MessageSubtype.Request || !event) return [];
+  const resource = record.phrases[PhraseSlot.item];
+  if (resource === RequestItem.troops) return [];
+  const counted = resource === ResourceId.Chariots || resource === ResourceId.Weapons;
+  const stone = isStone(resource);
+  const amount = record.phrases[PhraseSlot.amount] * (stone || counted || resource === ResourceId.Deben ? 1 : LOAD_UNITS);
+  const plural = stone || (counted && amount > 1) ? PLURAL_STEP : 0;
+  const nodes = [
+    await sprite(context, RESOURCES_TAG, resource === ResourceId.Deben ? DEBEN_ICON : resource, x + REQUEST.iconLeft, y + REQUEST.iconDrop),
+    ...await penLine(context, x + REQUEST.textLeft, y + REQUEST.textDrop, [{ number: amount }, { text: runText(context, RESOURCE_GROUP, resource + plural) }]),
+  ];
+  if (event.type === EventType.request && event.state < RequestState.dispatched) {
+    nodes.push(...await penLine(context, x + REQUEST.timeLeft, y + REQUEST.textDrop, [
+      { amount: { value: record.phrases[PhraseSlot.months], word: (many) => runText(context, AMOUNT_GROUP, REQUEST.monthEntry + (many ? 1 : 0)) } },
+      { text: runText(context, REQUEST.complyGroup, REQUEST.complyEntry) },
+    ]));
+  }
+  return nodes;
+}
+
+/**
+ * The second line of an emigration, demand or price message (MessageDialogDrawLive.c): the cause of the emigration, or
+ * the goods icon with the city or the price.
+ * @param {Object} context game context
+ * @param {Object} state city state
+ * @param {Object} layout message layout record
+ * @param {Object} record filed city message
+ * @param {number} left left of the box
+ * @param {number} top top of the body frame
+ * @returns {Promise<HTMLElement[]>} placed nodes
+ */
+async function subtypeDetail(context, state, layout, record, left, top) {
+  if (layout.subtype === MessageSubtype.Emigration) {
+    const cause = state.city?.sentimentLowMoodCause ?? 0;
+    return cause >= 1 && cause <= DETAIL.causes
+      ? [text(left + DETAIL.left, top + DETAIL.drop, gameText(context, DETAIL.causeGroup, cause + DETAIL.causeFirst), "White")] : [];
+  }
+  if (layout.subtype !== MessageSubtype.DemandChange && layout.subtype !== MessageSubtype.PriceChange) return [];
+  const icon = await sprite(context, RESOURCES_TAG, record.parameter2, left + DETAIL.left, top + DETAIL.iconDrop);
+  if (layout.subtype === MessageSubtype.DemandChange) {
+    return [icon, text(left + DETAIL.textLeft, top + DETAIL.drop, empireCityName(context, state, record.parameter1), "White")];
+  }
+  return [icon, ...await penLine(context, left + DETAIL.textLeft, top + DETAIL.drop, [{ number: record.parameter1, suffix: DETAIL.moneySuffix }])];
+}
+
+/**
+ * The answer buttons that a gift message shows (UiActionButtonsDraw, GiftButtons.c).
+ * @param {Object} context game context
+ * @param {Object} layout message layout record
+ * @param {number} flags answers offered (GiftDialog bits)
+ * @param {(answer: Function) => void} onAnswer called with the answer function of the pressed button
+ * @returns {HTMLElement[]} placed nodes
+ */
+function giftButtons(context, layout, flags, onAnswer) {
+  return GIFT_BUTTONS.filter((entry) => (flags & entry.flag) !== 0).flatMap((entry) => {
+    const x = layout.boxX + entry.x;
+    const y = layout.boxY + GIFT_BUTTON.y;
+    const frame = border(x, y, GIFT_BUTTON.width, GIFT_BUTTON.height);
+    const label = gameText(context, GIFT_BUTTON.group, entry.entry);
+    const hit = hitArea(x, y, GIFT_BUTTON.width, GIFT_BUTTON.height, () => onAnswer(entry.answer), frame);
+    hit.setAttribute("aria-label", label);
+    return [centred(x + GIFT_BUTTON.labelInset, y + GIFT_BUTTON.labelInset, GIFT_BUTTON.width, label, "Black"), frame, hit];
+  });
+}
+
+/**
+ * One numbered picture of the message pictures: the runtime image of its number, counted from 1.
+ * @param {Object} context game context with the runtime images
+ * @param {number} id picture number; numbers from 1000 on belong to the second picture group
+ * @returns {Promise<{url: string, width: number, height: number} | null>} the picture, or null when there is none
+ */
+async function messagePicture(context, id) {
+  const base = groupRuntimeId(context, id < PICTURE_ALT_FIRST ? PICTURE_GROUP : PICTURE_GROUP_ALT);
+  const location = id > 0 && base !== null ? locateRuntimeImage(context.runtimeImages ?? [], base + (id < PICTURE_ALT_FIRST ? id - 1 : id - PICTURE_ALT_FIRST - 1)) : null;
+  const url = location ? await context.sprites.imageUrl(location.library, location.imageIndex).catch(() => null) : null;
+  if (!url) return null;
+  const size = await new Promise((resolve) => { const probe = new Image(); probe.onload = () => resolve(probe); probe.onerror = () => resolve(null); probe.src = url; });
+  return size ? { url, width: size.naturalWidth, height: size.naturalHeight } : null;
+}
+
+/**
+ * The help button of a message, or the advisor button that takes its place for the category of the queue.
+ * @param {Object} context game context
+ * @param {Object | null} state city state of a filed message
+ * @param {{help: () => void, advisor?: (advisor: number) => void}} actions button handlers
+ * @param {number} x left of the button
+ * @param {number} y top of the button
+ * @returns {Promise<HTMLElement>} the placed button
+ */
+async function helpButton(context, state, actions, x, y) {
+  const category = actions.advisor ? CATEGORY_BUTTONS[state?.cityMessages?.category ?? 0] ?? null : null;
+  return windowImageButton(context, { tag: category ? ADVISOR_BUTTON_TAG : ImageTag.HelpClose, offset: category ? category.offset : HelpCloseOffset.Help,
+    x, y, width: HELP_BUTTON.width, height: HELP_BUTTON.height },
+    category ? "Advisor" : "Help", category ? () => actions.advisor(category.advisor) : actions.help);
+}
+
+/**
  * Builds the pieces of a message dialog that need the fonts and pictures before it can be drawn (the draw runs
  * synchronously): the date's year position and the help, dismiss and go-to buttons (DialogControlsLive.c).
  * @param {Object} context game context
@@ -201,9 +314,11 @@ function bodyTopOf(layout, subtitleHeight, pictures = []) {
  * @param {{month: number}} date date of the message
  * @param {{body: string}} texts texts to draw
  * @param {{help: () => void, close: () => void, goToSite: (() => void) | null}} actions button handlers
+ * @param {Object | null} [state] city state of a filed message
+ * @param {Object | null} [record] filed city message, or null for a help page
  * @returns {Promise<{yearX: number, lines: Array<{text: string, indent: number}>, help: object | null, dismiss: object, extra: object | null}>} the prepared pieces
  */
-async function dialogParts(context, layout, date, texts, actions) {
+async function dialogParts(context, layout, date, texts, actions, state = null, record = null) {
   const left = layout.boxX;
   const top = layout.boxY;
   const bottom = top + layout.boxHeight * BLOCK;
@@ -212,12 +327,12 @@ async function dialogParts(context, layout, date, texts, actions) {
   // The year starts after the month's pen advance (its glyphs and the end space) and the 12-pixel gap.
   const monthAdvance = context.fonts ? await context.fonts.advance(`${monthText} `, GameFont.White) : 0;
   const yearX = left + BODY_FRAME_LEFT + monthAdvance + YEAR_GAP;
-  const help = isMessage
-    ? await windowImageButton(context, { tag: ImageTag.HelpClose, offset: HelpCloseOffset.Help, x: left + HELP_BUTTON.x, y: bottom - HELP_BUTTON.rise, width: HELP_BUTTON.width, height: HELP_BUTTON.height },
-      "Help", actions.help)
+  const giftFlags = actions.answer ? record.phrases[PhraseSlot.dialogFlags] : 0;
+  const help = isMessage && giftFlags === 0
+    ? await helpButton(context, state, actions, left + HELP_BUTTON.x, bottom - HELP_BUTTON.rise)
     : null;
   const dismiss = await windowImageButton(context, { tag: ImageTag.HelpClose, offset: HelpCloseOffset.Close, tipImage: TIP_IMAGE.Dismiss, x: left + layout.boxWidth * BLOCK - DISMISS_BUTTON.inset, y: bottom - DISMISS_BUTTON.rise, width: DISMISS_BUTTON.size, height: DISMISS_BUTTON.size },
-    "Close", actions.close);
+    "Close", giftFlags === 0 ? actions.close : () => {});
   // The wrapped subtitle is 16 pixels a line; it can push the body frame down.
   let subtitleHeight = 0;
   if (layout.subtitleX > 0) {
@@ -227,13 +342,8 @@ async function dialogParts(context, layout, date, texts, actions) {
   // Message pictures: runtime image (group base + number - 1), as MessageDialogDrawLive.c draws image and secondImage.
   const pictures = [];
   for (const [id, x, y] of [[layout.image1Id, layout.image1X, layout.image1Y], [layout.image2Id, layout.image2X, layout.image2Y]]) {
-    // Numbers from 1000 on index the second trade-panel group (MessageDialogDrawLive.c: image - 1001).
-    const base = groupRuntimeId(context, id < PICTURE_ALT_FIRST ? PICTURE_GROUP : PICTURE_GROUP_ALT);
-    const location = id > 0 && base !== null ? locateRuntimeImage(context.runtimeImages ?? [], base + (id < PICTURE_ALT_FIRST ? id - 1 : id - PICTURE_ALT_FIRST - 1)) : null;
-    const url = location ? await context.sprites.imageUrl(location.library, location.imageIndex).catch(() => null) : null;
-    if (!url) continue;
-    const size = await new Promise((resolve) => { const probe = new Image(); probe.onload = () => resolve(probe); probe.onerror = () => resolve(null); probe.src = url; });
-    if (size) pictures.push({ url, x, y, width: size.naturalWidth, height: size.naturalHeight });
+    const picture = await messagePicture(context, id);
+    if (picture) pictures.push({ ...picture, x, y });
   }
   const bodyTop = bodyTopOf(layout, subtitleHeight, pictures);
   // The go-to-site button sits at the top of the body frame.
@@ -244,10 +354,17 @@ async function dialogParts(context, layout, date, texts, actions) {
     : null;
   const padding = layout.type ? PADDING_MESSAGE : PADDING_HELP;
   const available = layout.boxHeight - Math.trunc((bodyTop + padding) / BLOCK);
+  rememberDialogBody(top + bodyTop, padding);
   // The body is broken like RichTextDraw: first counted 4 blocks narrower than the box; more lines than fit make it scroll.
   const measure = await context.fonts.measurer(GameFont.White);
   const textWidth = (blocks) => blocks * BLOCK - BODY_TEXT_TRIM;
-  let lines = richTextLines(texts.body, textWidth(layout.boxWidth - SCROLL.columnWidth), measure);
+  // The pictures inside the text take empty lines of their height.
+  const inlinePictures = new Map();
+  for (const [, number] of texts.body.matchAll(/@G(\d+)/g)) {
+    if (!inlinePictures.has(Number(number))) inlinePictures.set(Number(number), await messagePicture(context, Number(number)));
+  }
+  const breakLines = (blocks) => layOutPictureLines(richTextLines(texts.body, textWidth(blocks), measure), (number) => inlinePictures.get(number)?.height ?? 0);
+  let lines = breakLines(layout.boxWidth - SCROLL.columnWidth);
   const scrolls = lines.length > available - 2;
   let scrollNodes = [];
   let clip = null;
@@ -267,7 +384,7 @@ async function dialogParts(context, layout, date, texts, actions) {
       rows: available - 1,
     });
   } else {
-    lines = richTextLines(texts.body, textWidth(layout.boxWidth - BODY_FRAME_WIDTH_TRIM), measure);
+    lines = breakLines(layout.boxWidth - BODY_FRAME_WIDTH_TRIM);
   }
   // Link words: their pen offsets inside the line (the text before them, drawn in the body font).
   for (const line of lines) {
@@ -282,7 +399,27 @@ async function dialogParts(context, layout, date, texts, actions) {
     ? await windowImageButton(context, { tag: BACK_BUTTON.tag, offset: BACK_BUTTON.offset, tipImage: BACK_BUTTON.tipImage, x: left + BACK_BUTTON.x, y: bottom - BACK_BUTTON.rise, width: BACK_BUTTON.width, height: BACK_BUTTON.height },
       gameText(context, BACK_LABEL_GROUP, 0), actions.back)
     : null;
-  return { yearX, lines, help, dismiss, extra, pictures, bodyTop, available, frameBlocks, clip, scrollNodes, back, subtitleHeight };
+  const details = [];
+  if (isMessage && record) {
+    const textHeight = Math.min(lines.length, available - 2) * BODY_LINE;
+    details.push(...await subtypeDetail(context, state, layout, record, left, top + bodyTop),
+      ...await requestDetail(context, state, layout, record, left + BODY_FRAME_LEFT, top + bodyTop + textHeight));
+    if (layout.subtype === MessageSubtype.Disaster && record.parameter1) {
+      details.push(...record.type === AMOUNT_MESSAGE
+        ? await penLine(context, left + SITE_LEFT, top + bodyTop + DATE_DROP, [{ amount: { value: record.parameter1, word: (many) => runText(context, AMOUNT_GROUP, many ? 1 : 0) } }])
+        : [text(left + SITE_LEFT, top + bodyTop + DATE_DROP, gameText(context, SITE_GROUP, record.parameter1), "White")]);
+    } else if (layout.subtype !== MessageSubtype.Tutorial) {
+      // The pen after the date (its month and year runs) carries the "To" line with the player's name.
+      const yearText = date.year < 0 ? ` ${topbarYear(context.texts, date.year)}` : topbarYear(context.texts, date.year);
+      const pen = monthAdvance + await context.fonts.penAdvance(yearText, GameFont.White);
+      const to = runText(context, TO_GROUP, TO_ENTRY);
+      const toLeft = left + BODY_FRAME_LEFT + pen + TO_GAP;
+      details.push(text(toLeft, top + bodyTop + DATE_DROP, to, "White"),
+        text(toLeft + await context.fonts.penAdvance(to, GameFont.White), top + bodyTop + DATE_DROP, context.playerName ?? "", "White"));
+    }
+    if (giftFlags !== 0) details.push(...giftButtons(context, layout, giftFlags, actions.answer));
+  }
+  return { yearX, details, lines, inlinePictures, help, dismiss, extra, pictures, bodyTop, available, frameBlocks, clip, scrollNodes, back, subtitleHeight };
 }
 
 /**
@@ -322,13 +459,11 @@ function dialogNodes(context, layout, date, texts, parts, record) {
     // Year drawn in mode 0: a BC year starts with a blank and two spaces separate the number and the era word.
     const year = topbarYear(context.texts, date.year);
     nodes.push(text(parts.yearX, top + bodyTop + DATE_DROP, date.year < 0 ? ` ${year}` : year, "White"));
-    if (layout.subtype === MessageSubtype.Disaster && record?.parameter1) {
-      nodes.push(text(left + SITE_LEFT, top + bodyTop + DATE_DROP, gameText(context, SITE_GROUP, record.parameter1), "White"));
-    }
   }
   const event = layout.subtype === MessageSubtype.Disaster || layout.subtype === MessageSubtype.Invasion;
   if (isMessage && event) nodes.push(text(left + GO_TO_SITE_X, top + bodyTop + GO_TO_SITE_DROP, gameText(context, GO_TO_SITE_GROUP, GO_TO_SITE_ENTRY), "White"));
-  const drop = !isMessage ? DATE_DROP : layout.subtype === MessageSubtype.Tutorial ? BODY_DROP_TUTORIAL : event ? BODY_DROP_EVENT : BODY_DROP_DEFAULT;
+  const secondLine = event || layout.subtype === MessageSubtype.Emigration || layout.subtype === MessageSubtype.DemandChange || layout.subtype === MessageSubtype.PriceChange;
+  const drop = !isMessage ? DATE_DROP : layout.subtype === MessageSubtype.Tutorial ? BODY_DROP_TUTORIAL : secondLine ? BODY_DROP_EVENT : BODY_DROP_DEFAULT;
   // The body text is clipped to the frame less 3 pixels all round (MessageDialogDrawLive clipLeft/Top/Right/Bottom); a body of more
   // lines than fit scrolls inside that rectangle, with the scrollbar beside it.
   const clipLeft = left + BODY_FRAME_LEFT + BODY_CLIP_INSET;
@@ -349,6 +484,12 @@ function dialogNodes(context, layout, date, texts, parts, record) {
       row.append(hit);
     }
     clip.append(row);
+    const picture = line.picture === undefined ? null : parts.inlinePictures.get(line.picture);
+    if (picture) {
+      const centring = Math.trunc((frameBlocks * BLOCK - picture.width - INLINE_PICTURE.widthTrim) / 2);
+      clip.append(place(el("img", { class: "advisor-sprite message-picture", alt: "", src: picture.url }),
+        left + BODY_FRAME_LEFT + BODY_TEXT_LEFT + centring - INLINE_PICTURE.left - clipLeft, lineY - RICH_TEXT_DROP + INLINE_PICTURE.drop));
+    }
   });
   // A spacer gives the scroll its range: the last line stays one line from the bottom, as the native scroll maximum (lines less visible lines).
   clip.append(place(el("span", { class: "message-body-end" }), 0, Math.max(0, parts.lines.length - (available - 2)) * BODY_LINE + clipHeight - 1));
@@ -356,7 +497,7 @@ function dialogNodes(context, layout, date, texts, parts, record) {
   if (parts.back) {
     nodes.push(parts.back, text(left + BACK_BUTTON.labelX, top + layout.boxHeight * BLOCK - BACK_BUTTON.labelRise, gameText(context, BACK_LABEL_GROUP, 0), "White"));
   }
-  nodes.push(...[parts.help, parts.dismiss, parts.extra].filter(Boolean));
+  nodes.push(...[parts.help, parts.dismiss, parts.extra].filter(Boolean), ...parts.details);
   return nodes;
 }
 
@@ -370,37 +511,96 @@ export function eventTile(record) {
 }
 
 /**
+ * Centres the city on the place of a message (MessageDialogGoTo): an invasion message asks first for the company of its
+ * invasion, which has moved since; a message without a place leaves the view alone.
+ * @param {Object} context game context with goToTile
+ * @param {Object} state city state
+ * @param {{subtype: number}} layout message layout record
+ * @param {{parameter1: number, parameter2: number}} record city message record
+ * @returns {void}
+ */
+export function goToSite(context, state, layout, record) {
+  const company = layout.subtype === MessageSubtype.Invasion ? problemGroupTile(state, record.parameter1) : 0;
+  const tile = company > 0 ? company : record.parameter2;
+  if (tile > 0 && tile < MAP_SIDE * MAP_SIDE) context.goToTile?.(eventTile({ parameter2: tile }));
+}
+
+/**
+ * The picture window of a message with its buttons (MessageWindowDrawLive with DialogControlsLive.c): the answers of a
+ * gift, or the help or advisor button, and the dismiss button.
+ * @param {Object} context game context
+ * @param {Object} state city state
+ * @param {Object} layout message layout record
+ * @param {Object} record filed city message
+ * @param {{title: string, body: string}} texts texts to draw
+ * @param {Object} actions button handlers (help, close, advisor and answer, which is null without a gift offer)
+ * @returns {Promise<HTMLElement[]>} placed nodes
+ */
+async function pictureWindow(context, state, layout, record, texts, actions) {
+  const nodes = await pictureWindowNodes(context, state, layout, record, texts);
+  if (actions.answer) {
+    nodes.push(...giftButtons(context, { boxX: 0, boxY: PICTURE_WINDOW_TOP }, record.phrases[PhraseSlot.dialogFlags], actions.answer));
+  } else {
+    nodes.push(await helpButton(context, state, actions, PICTURE_BUTTONS.help.x, PICTURE_WINDOW_TOP + PICTURE_BUTTONS.help.y));
+  }
+  nodes.push(await windowImageButton(context, { tag: ImageTag.HelpClose, offset: HelpCloseOffset.Close, x: PICTURE_BUTTONS.dismiss.x,
+    y: PICTURE_WINDOW_TOP + PICTURE_BUTTONS.dismiss.y, width: DISMISS_BUTTON.size, height: DISMISS_BUTTON.size }, "Close",
+    actions.answer ? () => {} : actions.close));
+  return nodes;
+}
+
+/**
  * Opens the dialog of the city message at record `index` (MessageDialogShow). Resolves when it closes;
  * right-click and back close it. The record is marked read. The result tells the caller where the original goes
  * next: "closed" returns to the window it was opened from (MessageDialogCloseLive goes to the previous window),
- * "site" to the city (MenuMessageGoTo) and "help" to the help message that replaced it.
+ * "site" to the city (MenuMessageGoTo), "advisor" to the advisor of the message and "help" to the help message that replaced it.
  * @param {Object} context game context
  * @param {{cityMessages: {records: Array<Object>}}} state city state
  * @param {number} index record index in the message table
- * @returns {Promise<"closed"|"site"|"help"|undefined>} how the dialog closed (undefined when nothing opened)
+ * @param {boolean} [popup] whether the message queue shows it: a message with a picture then has the picture window
+ * @returns {Promise<"closed"|"site"|"advisor"|"help"|undefined>} how the dialog closed (undefined when nothing opened)
  */
-export async function openMessage(context, state, index) {
+export async function openMessage(context, state, index, popup = false) {
   const record = state.cityMessages.records[index];
-  if (!record || record.type === NO_MESSAGE) return;
+  if (!record || record.type === NO_MESSAGE) {
+    state.cityMessages.dialogPending = false;
+    return;
+  }
   const layout = messageLayout(context, record.type);
-  if (!layout) return;
+  if (!layout) {
+    state.cityMessages.dialogPending = false;
+    return;
+  }
+  state.cityMessages.dialogPending = true;
   record.isRead = true;
-  const texts = messageTexts(context, layout, record);
+  const texts = messageTexts(context, state, layout, record);
   const hasSite = layout.subtype === MessageSubtype.Disaster || layout.subtype === MessageSubtype.Invasion;
   let closeWindow = null;
   let outcome = "closed";
+  const answers = record.type === MessageId.Gift && isTemplated(record) ? record.phrases[PhraseSlot.dialogFlags] : 0;
   const date = { year: record.year, month: record.month };
-  const parts = await dialogParts(context, layout, date, texts, {
+  const actions = {
     help: () => { outcome = "help"; closeWindow?.(true); void openMessageType(context, state, HELP_PAGE); },
     close: () => closeWindow?.(true),
-    goToSite: hasSite ? () => { outcome = "site"; context.goToTile?.(eventTile(record)); closeWindow?.(true); } : null,
-  });
+    goToSite: hasSite ? () => { outcome = "site"; goToSite(context, state, layout, record); closeWindow?.(true); } : null,
+    advisor: (advisor) => { outcome = "advisor"; closeWindow?.(true); context.openAdvisor?.(advisor); },
+    // A gift offer (category 8) is left only by an answer: the answer takes effect before the dialog closes.
+    answer: answers !== 0 ? (respond) => { respond(state, record.phrases, answers); closeWindow?.(true); } : null,
+  };
+  const nodes = usesPictureWindow(layout, popup)
+    ? await pictureWindow(context, state, layout, record, texts, actions)
+    : dialogNodes(context, layout, date, texts, await dialogParts(context, layout, date, texts, actions, state, record), record);
   await nativeWindow((_redraw, close) => {
     closeWindow = close;
     const frame = place(el("div", { class: "message-dialog" }), 0, 0);
-    frame.append(...dialogNodes(context, layout, date, texts, parts, record));
+    frame.append(...nodes);
+    if (answers !== 0) {
+      const keepOpen = (event) => { event.preventDefault(); event.stopImmediatePropagation(); };
+      requestAnimationFrame(() => frame.closest("dialog")?.addEventListener("contextmenu", keepOpen, true));
+    }
     return [frame];
   }, null, "city-window messages-window");
+  state.cityMessages.dialogPending = false;
   // MessageDialogCloseLive: the video flag is cleared (the port plays no video) and the queue category resets to 0.
   state.cityMessages.showVideo = false;
   state.cityMessages.category = 0;

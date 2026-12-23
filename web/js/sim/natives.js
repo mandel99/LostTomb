@@ -10,13 +10,12 @@
  * Not in the C reconstruction or not ported here:
  * - The alert destination is the destination of formation record 0 (native cityGuards, set by setEnemyDestination of
  *   enemyArmyPlan.js); state.cityGuards replaces it when the host supplies one.
- * - Leaving the hut frees its walker slot and the guard is then no longer checked against the hut.
  * - A missionary visit clears the shared byte that holds both native anger and house sentiment (a union in the record).
- * - The missionary walker is registered here: it roams on the short roam length and its visit calms the natives.
+ * The missionary walker itself is a service roamer (walkerTypes/serviceRoamers.js).
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
-import { WalkerDirection, WalkerType, routeTick, registerWalkerUpdate, serviceRoamTick, speedScheduleStep } from "./walkers.js";
+import { WalkerDirection, registerWalkerUpdate, moveAtTypeSpeed, removeHeldRoute } from "./walkers.js";
 import { gridOffsetOf } from "./migration.js";
 import { hasValidSlot, registerBuildingSpawn, spawnAtRoad } from "./walkerSpawn.js";
 import { setDead, advanceAnimation } from "./walkerTypes/common.js";
@@ -39,7 +38,6 @@ const TERRAIN_USAGE_ATTACK = 2;
 /** Terrain usage that lets a walker go anywhere (TerrainUsageAny). */
 const TERRAIN_USAGE_ANY = 0;
 /** Terrain usage that keeps a walker on roads (TerrainUsageRoads). */
-const TERRAIN_USAGE_ROADS = 1;
 /** Terrain flags that block a guard: both bits of the native BlockedTerrain mask must be set. */
 const BLOCKED_TERRAIN = 65540;
 /** Route length limit of a guard (native maxRoamLength). */
@@ -68,8 +66,6 @@ const TERRAIN_IRRIGATED = 16777216;
 const TERRAIN_MONUMENT_SITE = 268435456;
 const TERRAIN_NOT_CLEAR = ~(TERRAIN_GROUNDWATER | TERRAIN_MEADOW | TERRAIN_WELL_ACCESS | TERRAIN_FLOODPLAIN
   | TERRAIN_IRRIGATED | TERRAIN_MONUMENT_SITE);
-/** Route length of a missionary (native ShortRoam). */
-const MISSIONARY_ROAM = 192;
 /** Radius in tiles of a missionary visit (native HouseServiceMissionary scans with radius 4). */
 const MISSIONARY_RADIUS = 4;
 /** Spawn delay ticks of a hut before it sends out a guard (native walkerSpawnDelay > 4). */
@@ -103,22 +99,6 @@ function routeTo(state, walker, x, y) {
 }
 
 /**
- * Walks a route for the progress steps of one tick: one route tick per step, stopping when the route is over.
- * @param {Object} state city state with grids
- * @param {Object} walker walker record, updated in place
- * @param {number} steps progress steps this tick (from the speed schedule)
- * @returns {number} the walker direction after the steps
- */
-function advanceGuard(state, walker, steps) {
-  for (let step = 0; step < steps; step += 1) {
-    if (!state.grids?.terrain || !walker.destinationGridOffset) break;
-    routeTick(walker, state.grids);
-    if (lostOrArrived(walker.direction)) break;
-  }
-  return walker.direction;
-}
-
-/**
  * Moves a guard at its type speed (native GathererMove through WalkerSpeedScheduleLive): the figure speed of the type
  * gives the speed mode, and the speed schedule turns the mode into progress steps.
  * @param {Object} state city state with figureSpeeds and grids
@@ -126,10 +106,8 @@ function advanceGuard(state, walker, steps) {
  * @returns {number} the walker direction after the move
  */
 function moveGuard(state, walker) {
-  const mode = (state.figureSpeeds && state.figureSpeeds[INDIGENOUS_NATIVE_TYPE]) || 0;
-  walker.speedPhase = walker.speedPhase ?? 0;
-  speedScheduleStep(walker, mode, (w, steps) => advanceGuard(state, w, steps));
-  return walker.direction;
+  if (!walker.destinationGridOffset) return walker.direction;
+  return moveAtTypeSpeed(state, walker);
 }
 
 /**
@@ -167,17 +145,6 @@ export function permittedNeighbourTile(state, x, y, size) {
     }
   }
   return null;
-}
-
-/**
- * Leaves the hut: the hut's walker slot is freed and the guard is no longer checked against the hut (see the header).
- * @param {Object} hut hut building record
- * @param {Object} walker walker record
- * @returns {void}
- */
-function detachFromHut(hut, walker) {
-  if (hut.walkerId === walker.id) hut.walkerId = 0;
-  walker.detached = true;
 }
 
 /**
@@ -258,7 +225,7 @@ export function updateIndigenousNative(state, walker) {
   walker.useCrossCountry = 0;
   walker.maxRoamLength = ROAM_LENGTH;
   const hut = state.buildings[walker.buildingId];
-  if (!hut || hut.state !== BuildingState.InUse || (!walker.detached && hut.walkerId !== walker.id)) setDead(walker);
+  if (!hut || hut.state !== BuildingState.InUse || hut.walkerId !== walker.id) setDead(walker);
   if (walker.state !== WalkerState.Alive) return;
   advanceAnimation(walker, ANIMATION_FRAMES);
 
@@ -290,7 +257,7 @@ export function updateIndigenousNative(state, walker) {
             routeTo(state, walker, post.x, post.y);
           }
         }
-        detachFromHut(hut, walker);
+        removeHeldRoute(walker);
       }
       break;
     case IndigenousNativeAction.goingToPost: {
@@ -466,36 +433,20 @@ export function missionaryVisit(state, x, y) {
 }
 
 /**
- * Runs one tick of a missionary (native WalkerMissionaryActionLive): the walker dies when its mission post no longer
- * holds it, roams on the short roam length, and calms the natives around it.
- * @param {Object} state city state with buildings, grids and the map size
- * @param {Object} walker missionary walker record, updated in place
- * @returns {void}
- */
-function updateMissionary(state, walker) {
-  walker.terrainUsage = TERRAIN_USAGE_ROADS;
-  walker.useCrossCountry = 0;
-  walker.maxRoamLength = MISSIONARY_ROAM;
-  const post = state.buildings[walker.buildingId];
-  if (!post || post.state !== BuildingState.InUse || post.walkerId !== walker.id) setDead(walker);
-  if (walker.state !== WalkerState.Alive) return;
-  advanceAnimation(walker, ANIMATION_FRAMES);
-  serviceRoamTick(state, walker);
-  if (walker.state === WalkerState.Alive) missionaryVisit(state, walker.x, walker.y);
-}
-
-/**
- * Starts a city tick's walker cycle for natives: resets the attacking native count and counts down the law breach
- * (native WalkerUpdateCycleLive).
+ * Starts a city tick's walker cycle: clears the counts that the walker actions of the cycle count again and counts down
+ * the law breach (start of native WalkerUpdateCycleLive).
  * @param {Object} state city state with the active city record
  * @returns {void}
  */
 export function beginNativeCycle(state) {
   const city = state.city;
+  city.enemiesInCity = 0;
+  city.rioters = 0;
   city.attackingNatives = 0;
   city.animalCount = 0;
+  city.kingdomSoldiersPresent = 0;
+  city.soldiers = 0;
   if ((city.lawBreach ?? 0) > 0) city.lawBreach -= 1;
 }
 
 registerWalkerUpdate(INDIGENOUS_NATIVE_TYPE, updateIndigenousNative);
-registerWalkerUpdate(WalkerType.missionary, updateMissionary);

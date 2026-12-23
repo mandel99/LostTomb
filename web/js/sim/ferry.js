@@ -1134,7 +1134,7 @@ export function updateFerryLinksOfLabor(state, grids) {
 export function linkFerryLanding(state, grids, buildingId) {
   const landing = state.buildings[buildingId];
   const link = state.ferryLink;
-  landing.linkedFerryBuildingId = -1;
+  landing.linkedFerryBuildingId = 0;
   landing.ferryQueueId = ferryQueueAllocate(state, buildingId);
   if (link.ferryState === FerryLink.firstPlaced || link.ferryState === FerryLink.existingFirst) {
     const first = link.firstFerry;

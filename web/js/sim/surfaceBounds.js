@@ -6,7 +6,7 @@
  * Without attached bounds the passes visit the whole grid (the unit tests and the editor-less callers).
  */
 import { MAP_SIDE } from "../render/cityGeometry.js";
-import { gridIsInside, mapGridGeometry } from "./mapGeometry.js";
+import { gridIsInside, gridSizeReachesOutside, mapGridGeometry } from "./mapGeometry.js";
 
 /** Number of tiles of the grid. */
 const CELL_COUNT = MAP_SIDE * MAP_SIDE;
@@ -66,6 +66,21 @@ export function attachSurfaceBounds(grids, state) {
  */
 export function surfaceBoundsOf(grids) {
   return grids?.surfaceBounds ?? FULL_BOUNDS;
+}
+
+/**
+ * Tells whether a tile lies inside the map and keeps a margin to the diamond edge (native MapGridSizeReachesOutside is
+ * false). Grids without attached bounds keep the margin to the edge of the whole grid.
+ * @param {object} grids the city grids
+ * @param {number} x grid column
+ * @param {number} y grid row
+ * @param {number} margin margin in tiles (native 3 for construction)
+ * @returns {boolean} true when the tile may be built on
+ */
+export function keepsEdgeMargin(grids, x, y, margin) {
+  const { whole, geometry } = surfaceBoundsOf(grids);
+  if (whole) return x >= margin && y >= margin && x < MAP_SIDE - margin && y < MAP_SIDE - margin;
+  return gridIsInside(geometry, x, y) && !gridSizeReachesOutside(geometry, x, y, margin);
 }
 
 /**

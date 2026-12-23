@@ -1,19 +1,15 @@
 /**
  * Water routing of the sea ships: the native water distance field (WaterRouting.c) over the water tiles of the city terrain grid, and the
- * ship hooks (state.shipHooks, see walkerTypes/tradeShips.js) that send the trade ships from the river entry to a
- * free dock and back to the river exit.
+ * dock tests of the trade ships (walkerTypes/tradeShips.js).
  *
  * Original owners: game/map/SceneRouting.c (MapRoutingInitializeWater: the water routing grid, water tiles are
- * passable), game/platform/WindowsSimulation.c (ShipClaimDock, ShipDockIndex, ShipCanLeave, the ship water hooks),
- * game/walker/RecordQueries.c (TradeShipCanLeaveDock), game/walker/TraderLive.c (ShipClaimDock, ShipRequeue).
+ * passable), game/walker/RecordQueries.c (TradeShipAssignmentInvalid, TradeShipCanLeaveDock).
  *
  * Routing: the FIFO distance field of WaterRouting.c from the ship tile with the native routing classes (land passable, coastal
  * water and closed bridge-direction tiles blocked, outer-ring water deferred with +4 cost and four passes), then the native
  * backtrack from the destination (MapRouteBuildWater, and MapBacktrackDirectional for a warship moving to attack).
  * The river boats (isBoat 2) fill the field over the eight neighbours (WaterRoutingFillEight, findWaterRoute eightFrom);
- * the editor branch of the native fill has no web owner. A ship takes one
- * visit to a dock per trip, then sails back to the river exit; the dock has no waiting point, so a ship without a free
- * dock leaves. canLeaveDock uses the native can-leave rule only.
+ * the editor branch of the native fill has no web owner.
  */
 import { WalkerDirection, generalDirection, setBoatRouteHook } from "./walkers.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
@@ -543,127 +539,39 @@ export function detachShipRoute(walker) {
 }
 
 /**
- * Lists the docks of the city in building id order; a dock's index in this list is its registry slot (native
- * DockRegistryIndex).
+ * Whether the dock of a ship is gone, is no dock, has no workers or lists another boat (native
+ * TradeShipAssignmentInvalid).
  * @param {Object} state city state with buildings
- * @returns {number[]} building ids of the docks in use
+ * @param {Object} walker ship walker record (entertainmentBuildingId is its dock)
+ * @returns {boolean} true when the ship has no valid dock
  */
-export function dockIds(state) {
-  const ids = [];
-  for (let id = 1; id < state.buildings.length; id += 1) {
-    const b = state.buildings[id];
-    if (!b || b.state !== BuildingState.InUse) continue;
-    if (b.buildingType === BuildingType.Dock || b.buildingType === BuildingType.DockUp) ids.push(id);
-  }
-  return ids;
+export function tradeShipAssignmentInvalid(state, walker) {
+  const dock = state.buildings[walker.entertainmentBuildingId];
+  if (!dock || dock.state !== BuildingState.InUse) return true;
+  if (dock.buildingType !== BuildingType.Dock && dock.buildingType !== BuildingType.DockUp) return true;
+  if ((dock.numWorkers ?? 0) <= 0) return true;
+  return dock.boatWalkerId !== walker.id;
 }
 
 /**
- * Finds the water tile beside a dock: the first water tile around its footprint (native waterNextTo).
- * @param {Object} state city state with buildings and the terrain grid
- * @param {number} dockId dock building id
- * @returns {{x: number, y: number}|null} the sea tile, or null when no water touches the dock
+ * Whether a ship may cast off (native TradeShipCanLeaveDock): at once from a dock that is not in use or has no workers;
+ * else it waits while a pusher of the dock still works, then counts ten ticks (the count stays at eleven).
+ * @param {Object} state city state with buildings and walkers
+ * @param {Object} walker ship walker record (entertainmentBuildingId is its dock)
+ * @returns {boolean} true when the ship may cast off
  */
-export function dockWaterPoint(state, dockId) {
-  const b = state.buildings[dockId];
-  if (!b) return null;
-  const size = b.size || 1;
-  for (let y = b.y - 1; y <= b.y + size; y += 1) {
-    for (let x = b.x - 1; x <= b.x + size; x += 1) {
-      const inside = x >= b.x && x < b.x + size && y >= b.y && y < b.y + size;
-      if (!inside && isWaterTile(state.grids, x, y)) return { x, y };
-    }
+export function tradeShipCanLeaveDock(state, walker) {
+  const dock = state.buildings[walker.entertainmentBuildingId];
+  if (!dock || dock.state !== BuildingState.InUse || (dock.buildingType !== BuildingType.Dock
+    && dock.buildingType !== BuildingType.DockUp) || (dock.numWorkers ?? 0) <= 0) return true;
+  for (const pusherId of dock.dockWalkerIds ?? []) {
+    const pusher = pusherId ? state.walkers[pusherId] : null;
+    if (pusher && pusher.state === WalkerState.Alive && pusher.actionState !== DOCKER_IDLE) return false;
   }
-  return null;
-}
-
-/**
- * Creates the ship hooks of the trade ships (state.shipHooks). The hooks read the city state, the terrain grid and the
- * dock buildings; they hold no state of their own.
- * @returns {Object} hooks: claimDock, dockPoint, waitingPoint, dockSlot, canLeaveDock, step
- */
-export function createShipHooks() {
-  return {
-    /**
-     * Claims a free dock with a water route for a ship that has not visited one on this trip.
-     * @param {Object} state city state
-     * @param {Object} walker ship walker record
-     * @returns {number} the dock building id, or 0 when no dock can be claimed
-     */
-    claimDock(state, walker) {
-      if ((walker.dockVisits ?? 0) >= 1) return 0;
-      for (const id of dockIds(state)) {
-        const dock = state.buildings[id];
-        if (dock.boatWalkerId) continue;
-        const point = dockWaterPoint(state, id);
-        if (!point || !findWaterRoute(state.grids, walker.x, walker.y, point.x, point.y)) continue;
-        dock.boatWalkerId = walker.id ?? 0;
-        walker.dockVisits = (walker.dockVisits ?? 0) + 1;
-        walker.dockWaitTicks = 0;
-        return id;
-      }
-      return 0;
-    },
-    /**
-     * The sea tile beside a dock.
-     * @param {Object} state city state
-     * @param {number} dockId dock building id
-     * @returns {{x: number, y: number}|null} the sea tile, or null
-     */
-    dockPoint: (state, dockId) => dockWaterPoint(state, dockId),
-    /**
-     * No waiting point is modelled: a ship without a dock leaves.
-     * @returns {null} always null
-     */
-    waitingPoint: () => null,
-    /**
-     * The registry slot of a dock: its index among the docks of the city.
-     * @param {Object} state city state
-     * @param {number} dockId dock building id
-     * @returns {number} the slot, 0 when the dock is unknown
-     */
-    dockSlot: (state, dockId) => Math.max(0, dockIds(state).indexOf(dockId)),
-    /**
-     * Native TradeShipAssignmentInvalid: the ship's dock is gone, is not a dock, has no workers or lists another boat.
-     * @param {Object} state city state
-     * @param {Object} walker ship walker record (entertainmentBuildingId is its dock)
-     * @returns {boolean} true when the ship has no valid dock
-     */
-    assignmentInvalid(state, walker) {
-      const dock = state.buildings[walker.entertainmentBuildingId];
-      if (!dock || dock.state !== BuildingState.InUse) return true;
-      if (dock.buildingType !== BuildingType.Dock && dock.buildingType !== BuildingType.DockUp) return true;
-      if ((dock.numWorkers ?? 0) <= 0) return true;
-      return dock.boatWalkerId !== walker.id;
-    },
-    /**
-     * Native TradeShipCanLeaveDock: a ship may cast off at once from a dock that is not in use or has no workers; else it
-     * waits while a pusher of the dock still works, then counts ten ticks (the count stays at eleven).
-     * @param {Object} state city state
-     * @param {Object} walker ship walker record (entertainmentBuildingId is its dock)
-     * @returns {boolean} true when the ship may cast off
-     */
-    canLeaveDock(state, walker) {
-      const dock = state.buildings[walker.entertainmentBuildingId];
-      if (!dock || dock.state !== BuildingState.InUse || (dock.buildingType !== BuildingType.Dock
-        && dock.buildingType !== BuildingType.DockUp) || (dock.numWorkers ?? 0) <= 0) return true;
-      for (const pusherId of dock.dockWalkerIds ?? [dock.dockPusherId ?? 0]) {
-        const pusher = pusherId ? state.walkers[pusherId] : null;
-        if (pusher && pusher.state === WalkerState.Alive && pusher.actionState !== DOCKER_IDLE) return false;
-      }
-      walker.dockWaitTicks = (walker.dockWaitTicks ?? 0) + 1;
-      if (walker.dockWaitTicks < DOCK_LEAVE_TICKS) return false;
-      walker.dockWaitTicks = DOCK_LEAVE_TICKS + 1;
-      return true;
-    },
-    /**
-     * Moves the ship one tile on water (see stepShipOnWater).
-     * @param {Object} state city state
-     * @param {Object} walker ship walker record
-     * @returns {number} the facing, arrived or lost
-     */
-    step: (state, walker) => stepShipOnWater(state, walker),
-  };
+  walker.dockWaitTicks = (walker.dockWaitTicks ?? 0) + 1;
+  if (walker.dockWaitTicks < DOCK_LEAVE_TICKS) return false;
+  walker.dockWaitTicks = DOCK_LEAVE_TICKS + 1;
+  return true;
 }
 
 /**
@@ -685,15 +593,15 @@ export function waterFieldFrom(grids, x, y) {
 }
 
 /**
- * Trade hooks and ship hooks of a city state, set once: the ships sell and buy through the storage yards (TRADE_HOOKS)
- * and sail on the water routes (createShipHooks). The legion march and the shipyard queue rank of the transports and
+ * Trade hooks and ship hooks of a city state, set once: the ships sell and buy through the storage yards (TRADE_HOOKS).
+ * The landing hooks, the legion march and the shipyard queue rank of the transports and
  * the flood hook of the walkers on the water (floodMoveWalkerToDryTile) are supplied when missing. Existing hooks are kept.
  * @param {Object} state city state
  * @returns {Object} the same state
  */
 export function attachShipServices(state) {
   state.tradeHooks ??= TRADE_HOOKS;
-  state.shipHooks ??= createShipHooks();
+  state.shipHooks ??= {};
   state.shipHooks.landFarthestOnLine ??= landFarthestOnLine;
   state.shipHooks.nearestFreeLand ??= nearestFreeLand;
   state.shipHooks.legionMoveTo ??= legionMoveTo;

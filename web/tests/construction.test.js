@@ -87,8 +87,9 @@ test("placeBuilding puts the draw flag on the corner tile of a two-tile footprin
   const grids = emptyGrids();
   const state = emptyState(1000);
   placeBuilding(grids, state, SIZE_TWO_TYPE, 50, 50, { [SIZE_TWO_TYPE]: { cost: 0, image: 9 } });
-  assert.equal(grids.edges[gridIndex(50, 51)], 64);
-  assert.equal(grids.edges[gridIndex(51, 51)], 0);
+  // The low bits hold the column and the row (times eight) of the tile in the footprint.
+  assert.equal(grids.edges[gridIndex(50, 51)], 64 + 8);
+  assert.equal(grids.edges[gridIndex(51, 51)], 9);
   assert.equal(grids.edges[gridIndex(50, 50)], 0);
   assert.equal(grids.footprints[gridIndex(50, 50)] & 15, 1);
   assert.equal(grids.buildingIds[gridIndex(51, 50)], 1);
@@ -125,7 +126,7 @@ test("placeRoadLine lays an L route, skips blocked tiles and charges per laid ti
   assert.equal(grids.terrain[gridIndex(12, 20)] & ROAD, 0);
 });
 
-test("drawGhost fills each tile diamond green when valid and red when not", () => {
+test("drawGhost fills each drag cell green when valid and red when not", () => {
   const calls = [];
   const ctx = {
     fillStyle: "",
@@ -133,12 +134,10 @@ test("drawGhost fills each tile diamond green when valid and red when not", () =
     fill() { calls.push(this.fillStyle); },
   };
   const renderer = { tileCentre: (x, y) => ({ sx: x * 10, sy: y * 10 }) };
-  const tiles = [{ x: 1, y: 1 }, { x: 2, y: 1 }];
-  drawGhost(ctx, renderer, { tiles, valid: true });
-  drawGhost(ctx, renderer, { tiles, valid: false });
-  assert.deepEqual(calls, [GHOST_VALID_COLOUR, GHOST_VALID_COLOUR, GHOST_INVALID_COLOUR, GHOST_INVALID_COLOUR]);
+  drawGhost(ctx, renderer, { cells: [{ x: 1, y: 1, valid: true }, { x: 2, y: 1, valid: false }] });
+  assert.deepEqual(calls, [GHOST_VALID_COLOUR, GHOST_INVALID_COLOUR]);
   drawGhost(ctx, renderer, { tiles: [], valid: true });
-  assert.equal(calls.length, 4);
+  assert.equal(calls.length, 2);
 });
 
 /** @returns {Object} a game context whose road groups resolve to runtime ids 1529 (paved) and 1539 (dirt) */

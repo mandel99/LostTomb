@@ -7,6 +7,7 @@ import { WalkerState } from "./cityState.js";
 import { WarshipAction, assignDock } from "./warships.js";
 import { detachShipRoute } from "./shipRouting.js";
 import { waterTileNextTo } from "./ferryLanding.js";
+import { detachRouteSlot } from "./walkerRouteSlots.js";
 import { RequestItem, isPendingRequest } from "./requests.js";
 
 /** Order buttons of the warship panel: hold, patrol, hunt, repair at the dock (mode 3) and return to dock (mode 4). */
@@ -83,8 +84,21 @@ export function warshipOrderEnabled(state, walker, order) {
 }
 
 /**
- * Sails a ship to the water tile beside its dock building (native UnitWarshipReturnToDock): the ship sails, its route is
- * dropped and its destination is the water tile next to the building.
+ * Drops the route of the walker that currentWalkerId names, as the return orders of the ships do (native
+ * WalkerDetachSlotLink of the current walker, not of the ordered ship). Between two ticks no walker is current.
+ * @param {Object} state city state with walkers and currentWalkerId
+ * @returns {void}
+ */
+export function detachCurrentWalkerRoute(state) {
+  const walker = state.walkers?.[state.currentWalkerId ?? 0];
+  if (!walker) return;
+  detachRouteSlot(state, walker);
+  detachShipRoute(walker);
+}
+
+/**
+ * Sails a ship to the water tile beside its dock building (native UnitWarshipReturnToDock): the ship sails, the route of
+ * the current walker is dropped and the ship's destination is the water tile next to the building.
  * @param {Object} state city state with grids, buildings
  * @param {Object} walker the ship, updated in place
  * @returns {boolean} true when the ship sails to the water tile
@@ -99,7 +113,7 @@ export function sailBesideDock(state, walker) {
   walker.sourceY = walker.y;
   walker.destinationX = water.x;
   walker.destinationY = water.y;
-  detachShipRoute(walker);
+  detachCurrentWalkerRoute(state);
   return true;
 }
 

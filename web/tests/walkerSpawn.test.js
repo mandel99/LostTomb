@@ -116,9 +116,18 @@ test("a new walker record holds every field and starts facing the direction give
   const record = city.walkers[id];
   assert.equal(id, 1);
   assert.equal(record.gridOffset, 4 * GRID_SIZE + 3);
-  assert.equal(record.previousDirection, WalkerDirection.right);
+  assert.equal(record.direction, WalkerDirection.right);
+  assert.equal(record.previousDirection, 0); // the cleared record of WalkerCreate
   assert.equal(record.progressOnTile, 15); // WalkerCreate
   assert.equal(record.cartOffset.length, WalkerField.cartOffset.count);
+});
+
+test("a walker id that a ferry queue or an active ferry path still names is not used", () => {
+  const city = makeCity([]);
+  city.ferryQueues = [{ state: 1, passengers: [1] }];
+  city.ferryPaths = [{ active: 1, children: [2, 0, 0, 0] }, { active: 0, children: [3, 0, 0, 0] }];
+  const fields = { type: SpawnWalkerType.fireman, x: 3, y: 4, direction: 0, owner: 0, maxRoamLength: 0 };
+  assert.equal(createWalkerRecord(city, fields), 3);
 });
 
 test("a full walker table creates no walker", () => {

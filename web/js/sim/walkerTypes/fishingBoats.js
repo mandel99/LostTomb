@@ -1,11 +1,11 @@
 /**
  * Fishing boats: a boat waits at its wharf, sails to a fishing point, fishes, sails back to unload the catch and sinks
- * when it is lost or its wharf is gone. Also the wharf wait of a boat that lies at a building (FishingWaitAtBuilding).
+ * when it is lost or its wharf is gone.
  * WALKER_UPDATES maps the walker type id to its update.
  *
  * Original owners: game/walker/FishingBoatLive.c (WalkerFishingBoatActionLive, Sink, HeadToWharf, RouteEnd, Sail,
- * Unload, Image), game/walker/FishingLive.c (FishingWaitAtBuilding; FishingSelectDestination is dockPushers.js, the docker
- * walkers), game/walker/WalkerMotionIds.h (FishingBoatAction values).
+ * Unload, Image), game/walker/FishingLive.c (FishingWaitAtBuilding is the wharf wait of warships.js,
+ * FishingSelectDestination is dockPushers.js, the docker walkers), game/walker/WalkerMotionIds.h (FishingBoatAction values).
  *
  * The native hooks of the boat (WindowsSimulation fishingBoat binding) are ported here: findWharf is
  * WaterFindAvailableBuilding, findFishingPoint is WaterFindNearestWaypoint over the scenario fishing points
@@ -171,7 +171,7 @@ function spaceBlocked(state, walker, result) {
  * @returns {void}
  */
 function move(state, walker) {
-  moveWalker(state, walker, 1, true);
+  moveWalker(state, walker, 1);
 }
 
 /**
@@ -377,27 +377,6 @@ export function updateFishingBoat(state, walker) {
   }
   if (walker.actionState === DYING) corpseWaitTick(state, walker);
   setBoatImage(state, walker);
-}
-
-/**
- * Waits for a boat at a building for the wharf wait and then sets it sailing toward the building's water tile
- * (native FishingWaitAtBuilding, the transport ship wait of the same building).
- * @param {Object} state city state with optional waterTileNextTo hook
- * @param {Object} walker boat walker record
- * @param {number} buildingId building id the boat waits at (0 for none)
- * @returns {void}
- */
-export function fishingWaitAtBuilding(state, walker, buildingId) {
-  walker.waitTicks = (walker.waitTicks ?? 0) + 1;
-  if (walker.waitTicks < WAIT_TICKS) return;
-  walker.waitTicks = 0;
-  walker.animationFrame = 0;
-  if (!buildingId) return;
-  const building = buildingOf(state, buildingId);
-  if (!building) return;
-  building.boatWalkerId = walker.id;
-  walker.actionState = FishingBoatAction.toWharf;
-  headToWharf(state, walker, building);
 }
 
 /**

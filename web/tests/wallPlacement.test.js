@@ -5,6 +5,7 @@ import { areaHasEntryPoint, placeWallStrip, wallPreview, wallStripBounds, isWall
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { roadImage, groupRuntimeId, roadCrossingOffset } from "../js/sim/buildingImages.js";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
+import { attachSurfaceBounds } from "../js/sim/surfaceBounds.js";
 
 const CELLS = MAP_SIDE * MAP_SIDE;
 const FLOODPLAIN = 65536;
@@ -128,13 +129,25 @@ test("a wall stops at the treasury credit limit", () => {
   assert.equal(state.city.treasury, -5000);
 });
 
-test("a wall is not laid in the map margin", () => {
+test("a wall is laid up to the edge of the map diamond", () => {
   const grids = emptyGrids();
-  const result = placeWallStrip(grids, emptyState(), BuildingType.Wall, 1, 20, 4, 20, MODELS);
+  // A map of 100 by 100 tiles, ten rows above its middle.
+  const bounds = attachSurfaceBounds(grids, { mapWidth: 100, mapHeight: 100, gridStart: 64 * MAP_SIDE + 64 });
+  const row = bounds.rows.find((span) => span.y === bounds.geometry.yCenter - 10);
+  const result = placeWallStrip(grids, emptyState(), BuildingType.Wall, row.xStart - 3, row.y, row.xStart + 1, row.y, MODELS);
   assert.equal(result.laid, 2);
-  assert.equal(grids.terrain[gridIndex(2, 20)], 0);
-  assert.equal(grids.terrain[gridIndex(3, 20)], WALL + STONE);
-  assert.equal(grids.terrain[gridIndex(4, 20)], WALL + STONE);
+  assert.equal(result.finished, true);
+  assert.equal(grids.terrain[gridIndex(row.xStart - 1, row.y)], 0);
+  assert.equal(grids.terrain[gridIndex(row.xStart, row.y)], WALL + STONE);
+});
+
+test("a wall drag that changes nothing still finishes and arms the undo without a charge", () => {
+  const grids = emptyGrids();
+  const state = emptyState();
+  grids.terrain[gridIndex(30, 30)] = TERRAIN_OBSTACLE_TREE;
+  const result = placeWallStrip(grids, state, BuildingType.Wall, 30, 30, 30, 30, MODELS);
+  assert.deepEqual(result, { finished: true, laid: 0, cost: 0, credit: 0, charged: 0 });
+  assert.equal(state.city.treasury, 1000);
 });
 
 test("roadCrossingOffset turns the four edge offsets into their crossings", () => {
@@ -177,7 +190,7 @@ test("wallPreview marks obstacle tiles invalid and charges only the laid tiles",
   assert.equal(preview.cost, 2 * MODELS[BuildingType.MudWall].cost);
 });
 
-test("a drag holding a scenario entry point lays nothing and previews invalid", () => {
+test("a drag holding a scenario entry point lays nothing, the preview leaves out its tile", () => {
   const grids = emptyGrids();
   const state = { ...emptyState(), scenarioEntries: { primaryX: [12, 0, 0, 0], primaryY: [10, 0, 0, 0], secondaryX: [], secondaryY: [] } };
   const laid = placeWallStrip(grids, state, BuildingType.MudWall, 10, 10, 14, 10, MODELS);
@@ -185,8 +198,8 @@ test("a drag holding a scenario entry point lays nothing and previews invalid", 
   assert.equal(state.city.treasury, 1000);
   assert.equal(grids.terrain.every((flags) => flags === 0), true);
   const preview = wallPreview(grids, state, BuildingType.MudWall, 10, 10, 14, 10, MODELS);
-  assert.ok(preview.cells.every((cell) => !cell.valid));
-  assert.equal(preview.cost, 0);
+  assert.deepEqual(preview.cells.map((cell) => cell.valid), [true, true, false, true, true]);
+  assert.equal(preview.cost, 4 * MODELS[BuildingType.MudWall].cost);
 });
 
 test("a walker standing on a strip tile blocks that tile only", () => {

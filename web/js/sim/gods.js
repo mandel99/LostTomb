@@ -27,6 +27,36 @@ import { createCrtRandom, crtRandomNext } from "./random.js";
 export const God = Object.freeze({ osiris: 0, ra: 1, ptah: 2, seth: 3, bast: 4 });
 /** Number of gods. */
 export const GOD_COUNT = 5;
+/** A god is named the angriest without wrath bolts only when its displayed mood is below this. */
+const ANGRY_MOOD_LIMIT = 40;
+
+/**
+ * God the religion advisor names (native CityGodsSelectAngriest): the known god with the most wrath bolts, else the one
+ * with the lowest displayed mood below 40.
+ * @param {ArrayLike<number>} statuses status per god, 0 for an unknown one
+ * @param {ArrayLike<number>} wrath wrath bolts per god
+ * @param {ArrayLike<number>} moods displayed mood per god
+ * @returns {number} god number 1 to 5, 0 for none
+ */
+export function selectAngriestGod(statuses, wrath, moods) {
+  let selected = 0;
+  let best = 0;
+  for (let god = 0; god < GOD_COUNT; god += 1) {
+    if (statuses[god] && (wrath[god] ?? 0) > best) {
+      best = wrath[god];
+      selected = god + 1;
+    }
+  }
+  if (selected !== 0) return selected;
+  best = ANGRY_MOOD_LIMIT;
+  for (let god = 0; god < GOD_COUNT; god += 1) {
+    if (statuses[god] && (moods[god] ?? 0) < best) {
+      best = moods[god] ?? 0;
+      selected = god + 1;
+    }
+  }
+  return selected;
+}
 
 /** Festival sizes (game/religion/GodIds.h). */
 export const Festival = Object.freeze({ none: 0, common: 1, lavish: 2, grand: 3, ofBast: 4 });
@@ -167,6 +197,7 @@ function postMonumentHurry(state, god, kind) {
   phrases[0] = kind;
   phrases[1] = HURRY_TITLE;
   phrases[8] = GOD_NAME_FIRST + god;
+  state.eventPopup = 1;
   post(state, GodMessage.textTemplate, { phrases });
 }
 
@@ -207,6 +238,7 @@ export function festivalMonthlyUpdate(state) {
     }
     if (delta !== 0) effect(state, "adjustHouseSentiment", delta);
   }
+  state.eventPopup = 1;
   city.monthsSinceFestival = 1;
   city.godMonthsSinceFestival[god] = 0;
   let message = 0;
@@ -444,6 +476,7 @@ export function checkBlessingWrathTrigger(state, god, forced = -1) {
   const months = city.godMonthsSinceFestival[god];
   if ((blessing === MAJOR_BLESSING_ANKHS && months < MONTHS_FOR_MAJOR_BLESSING && forced === -1) || forced === 1) {
     city.godHappyAnkhs[god] = 0;
+    state.eventPopup = 1;
     updateDeityMood(city, god, MOOD_MAJOR_BLESSING);
     if (pyramidHurry(state, god, true)) return;
     majorBlessing(state, god);
@@ -451,6 +484,7 @@ export function checkBlessingWrathTrigger(state, god, forced = -1) {
   }
   if ((blessing >= MINOR_BLESSING_ANKHS && months <= MONTHS_FOR_MINOR_BLESSING && forced === -1) || forced === 2) {
     city.godHappyAnkhs[god] = 0;
+    state.eventPopup = 1;
     updateDeityMood(city, god, MOOD_MINOR_BLESSING);
     if (pyramidHurry(state, god, false)) return;
     minorBlessing(state, god);
@@ -458,12 +492,14 @@ export function checkBlessingWrathTrigger(state, god, forced = -1) {
   }
   if ((city.godWrathBolts[god] === MAJOR_WRATH_BOLTS && months > MONTHS_FOR_WRATH && forced === -1) || forced === 3) {
     city.godWrathBolts[god] = 0;
+    state.eventPopup = 1;
     updateDeityMood(city, god, MOOD_MAJOR_WRATH);
     majorWrath(state, god);
     return;
   }
   if ((city.godWrathBolts[god] > MINOR_WRATH_BOLTS && months > MONTHS_FOR_WRATH && forced === -1) || forced === 4) {
     city.godWrathBolts[god] = 0;
+    state.eventPopup = 1;
     updateDeityMood(city, god, MOOD_MINOR_WRATH);
     minorWrath(state, god);
   }

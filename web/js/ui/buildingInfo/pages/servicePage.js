@@ -3,7 +3,8 @@
  * ServiceState): the title, the service state line, the workers block, and the description of the schools.
  */
 import { BuildingType, ResourceId } from "../../../sim/buildMenu.js";
-import { penLine, border } from "../../advisors/advisorPage.js";
+import { border, hitArea, penLine, runText } from "../../advisors/advisorPage.js";
+import { openFestivalWindow } from "../../festivalWindow.js";
 import { runtimeImageUrl } from "../../runtimeImage.js";
 import { changeTaxRate } from "../../../sim/finance.js";
 import { setSalaryRank } from "../../../sim/ratings.js";
@@ -16,7 +17,6 @@ import {
 
 /**
  * Text group, title entry and help id of each service (the Start and Service calls of the native draws).
- * Schools with no help id of their own (performer schools) use 0.
  */
 export const SERVICE_SPECS = Object.freeze(new Map([
   [BuildingType.Bandstand, { help: 72, group: 71 }],
@@ -38,10 +38,10 @@ export const SERVICE_SPECS = Object.freeze(new Map([
   [BuildingType.Booth, { help: 71, group: 72 }],
   [BuildingType.SenetHouse, { help: 74, group: 73 }],
   [BuildingType.Pavilion, { help: 73, group: 74 }],
-  [BuildingType.Conservatory, { help: 0, group: 75 }],
-  [BuildingType.DanceSchool, { help: 0, group: 76 }],
-  [BuildingType.JugglerSchool, { help: 0, group: 77 }],
-  [BuildingType.BullfightSchool, { help: 0, group: 78 }],
+  [BuildingType.Conservatory, { help: 75, group: 75 }],
+  [BuildingType.DanceSchool, { help: 75, group: 76 }],
+  [BuildingType.JugglerSchool, { help: 75, group: 77 }],
+  [BuildingType.BullfightSchool, { help: 75, group: 78 }],
   [BuildingType.Apothecary, { help: 65, group: 81 }],
   [BuildingType.Mortuary, { help: 66, group: 82 }],
   [BuildingType.Physician, { help: 64, group: 83 }],
@@ -147,8 +147,8 @@ async function venueWorkers(context, view, blocks) {
 async function showDays(context, group, noShow, daysText, days, dy) {
   if (!days) return [text(32, dy, [gameText(context, group, noShow)], "Green")];
   return penLine(context, 32, dy, [
-    { text: gameText(context, group, daysText) },
-    { amount: { value: days * 2, word: (plural) => gameText(context, AMOUNT_GROUP, SHOW_DAYS_ENTRY + (plural ? 1 : 0)) } },
+    { text: runText(context, group, daysText) },
+    { amount: { value: days * 2, word: (plural) => runText(context, AMOUNT_GROUP, SHOW_DAYS_ENTRY + (plural ? 1 : 0)) } },
   ], "Green");
 }
 
@@ -167,8 +167,8 @@ async function venueStock(context, resource, iconX, textX, group, entry, amount)
   return [
     await sprite(context, ImageTag.Resources, resource, iconX, 36),
     ...await penLine(context, textX, 40, [
-      { text: gameText(context, group, entry) },
-      { amount: { value: amount < 1 ? 0 : amount, word: (plural) => gameText(context, AMOUNT_GROUP, VENUE_STOCK_ENTRY + (plural ? 1 : 0)) } },
+      { text: runText(context, group, entry) },
+      { amount: { value: amount < 1 ? 0 : amount, word: (plural) => runText(context, AMOUNT_GROUP, VENUE_STOCK_ENTRY + (plural ? 1 : 0)) } },
     ], "Black"),
   ];
 }
@@ -183,7 +183,7 @@ async function venueStock(context, resource, iconX, textX, group, entry, amount)
 async function stockLine(context, view, resource) {
   return [
     await sprite(context, ImageTag.Resources, resource, 20, 30),
-    ...await penLine(context, 40, 35, [{ number: view.building.storedAmount ?? 0 }, { text: gameText(context, GOODS_GROUP, resource) }], "Black"),
+    ...await penLine(context, 40, 35, [{ number: view.building.storedAmount ?? 0 }, { text: runText(context, GOODS_GROUP, resource) }], "Black"),
   ];
 }
 
@@ -199,8 +199,8 @@ async function stockLine(context, view, resource) {
  */
 async function moneyKept(context, view, group, entry, dx, dy) {
   return penLine(context, dx, dy, [
-    { text: gameText(context, group, entry) },
-    { amount: { value: view.building.moneyValue | 0, word: (plural) => gameText(context, AMOUNT_GROUP, plural ? 1 : 0) } },
+    { text: runText(context, group, entry) },
+    { amount: { value: view.building.moneyValue | 0, word: (plural) => runText(context, AMOUNT_GROUP, plural ? 1 : 0) } },
   ], "Black");
 }
 
@@ -220,7 +220,7 @@ function moneyIcon(context) {
 async function moneyAndTax(context, view, group, dx) {
   const nodes = await moneyKept(context, view, group, 2, dx, 43);
   nodes.push(...await penLine(context, 260, 43, [
-    { text: gameText(context, 60, 1) }, { text: `@${view.state.city.taxRate ?? 0}%` },
+    { text: runText(context, 60, 1) }, { text: `@${view.state.city.taxRate ?? 0}%` },
   ], "Black"));
   for (const arrow of TAX_ARROWS) {
     const picture = el("img", { alt: "", src: await runtimeImageUrl(context, arrow.image) });
@@ -334,6 +334,8 @@ const ORACLE_DESCRIPTION_BOTTOM = 143;
 const FESTIVAL_GROUP = 58;
 const FESTIVAL_MESSAGES = 295;
 const MONTH_NAMES = 160;
+/** Click rectangle of the hold-festival line; its border starts one pixel higher. */
+const FESTIVAL_BUTTON = Object.freeze({ x: 82, y: 154, width: 300, height: 20 });
 /** Month entries of the amount words (group 8, entries 4 and 5). */
 const MONTHS_ENTRY = 4;
 
@@ -384,10 +386,10 @@ async function plannedFestival(context, state, size, nodes) {
   const orderedMonths = size === 1 ? 2 : size === 2 ? 3 : 4;
   const oneMonthText = size === 1 ? 10 : size === 2 ? 20 : 31;
   const months = city.festivalMonthsLeft ?? 0;
-  const until = months === 1 ? gameText(context, FESTIVAL_GROUP, 54)
-    : gameText(context, MONTH_NAMES, (((months + (state.month ?? 0)) | 0) % 12));
+  const until = months === 1 ? runText(context, FESTIVAL_GROUP, 54)
+    : runText(context, MONTH_NAMES, (((months + (state.month ?? 0)) | 0) % 12));
   nodes.push(...await penLine(context, 102, 154, [
-    { text: gameText(context, FESTIVAL_GROUP, months > orderedMonths ? 53 : 34) }, { text: until },
+    { text: runText(context, FESTIVAL_GROUP, months > orderedMonths ? 53 : 34) }, { text: until },
   ], "White"));
   return (oneMonthText - 1 + months) | 0;
 }
@@ -404,12 +406,17 @@ async function festivalSquarePage(context, view) {
   const nodes = frameTitle(context, view.heightBlocks, 188, 0);
   nodes.push(line(context, 188, 1, 55), innerPanel(40, 118, WIDTH_BLOCKS - 5, 6));
   nodes.push(...await penLine(context, 112, 130, [
-    { amount: { value: city.monthsSinceFestival ?? 0, word: (plural) => gameText(context, AMOUNT_GROUP, MONTHS_ENTRY + (plural ? 1 : 0)) } },
-    { text: gameText(context, FESTIVAL_GROUP, 15) },
+    { amount: { value: city.monthsSinceFestival ?? 0, word: (plural) => runText(context, AMOUNT_GROUP, MONTHS_ENTRY + (plural ? 1 : 0)) } },
+    { text: runText(context, FESTIVAL_GROUP, 15) },
   ], "White"));
   const size = city.festivalSize ?? 0;
   const entry = size === 0 ? unplannedFestival(context, city, nodes) : await plannedFestival(context, view.state, size, nodes);
   nodes.push(multiline(56, 175, 380, [gameText(context, FESTIVAL_MESSAGES, entry)], "White"));
+  if (size === 0) {
+    const frame = border(FESTIVAL_BUTTON.x, FESTIVAL_BUTTON.y - 1, FESTIVAL_BUTTON.width, FESTIVAL_BUTTON.height, false);
+    nodes.push(frame, hitArea(FESTIVAL_BUTTON.x, FESTIVAL_BUTTON.y, FESTIVAL_BUTTON.width, FESTIVAL_BUTTON.height,
+      () => void openFestivalWindow(context, view.state, () => view.redraw?.(), true), city.festivalSquarePlaced ? frame : null));
+  }
   return nodes;
 }
 
@@ -430,12 +437,15 @@ async function moneyPage(context, view, spec) {
     const nodes = frameTitle(context, heightBlocks, group, type);
     nodes.push(await moneyIcon(context), ...await moneyKept(context, view, 106, 2, 48, 47), description(context, view, 103, 143));
     const salaryLine = await penLine(context, 44, 65, [
-      { text: gameText(context, 103, (city.rankClamped ?? 0) + 3) }, { number: city.salary ?? 0 }, { text: gameText(context, 103, 2) },
+      { text: runText(context, 103, (city.rankClamped ?? 0) + 3) }, { number: city.salary ?? 0 }, { text: runText(context, 103, 2) },
     ], "Black");
     /* The salary row opens the salary window over the page (RequestOpenSalary from the info window, WindowSalaryFromInfo).
        Its button holds the salary line; the border, wider than the button, stays drawn under it. */
     const open = el("button", { type: "button", class: "plain", "aria-label": gameText(context, 103, (city.rankClamped ?? 0) + 3), onclick: () => { view.salaryOpen = true; view.redraw?.(); } });
-    nodes.push(border(40, 61, 400, 25, false), hold(place(open, SALARY_BUTTON.x, SALARY_BUTTON.y, SALARY_BUTTON.width, SALARY_BUTTON.height), ...salaryLine));
+    /* The dynasty mansion keeps the button but draws neither its border nor its line. */
+    const placed = place(open, SALARY_BUTTON.x, SALARY_BUTTON.y, SALARY_BUTTON.width, SALARY_BUTTON.height);
+    if (type === BuildingType.DynastyMansion) nodes.push(placed);
+    else nodes.push(border(40, 61, 400, 25, false), hold(placed, ...salaryLine));
     if (view.salaryOpen) {
       const close = () => { view.salaryOpen = false; view.redraw?.(); };
       nodes.push(...await salaryPage(context, { state: view.state, requestActions: {
@@ -507,8 +517,8 @@ export async function renderService(context, view, spec) {
     nodes.push(...walkerState(context, view, spec.group));
     if (type === BuildingType.PoliceStation) {
       const city = view.state.city;
-      nodes.push(text(32, 104, [`@${city.robberyCount ?? 0}${gameText(context, spec.group, 10)}`]));
-      nodes.push(text(32, 119, [`@${city.stolenAmountTotal ?? 0}${gameText(context, spec.group, 11)}`]));
+      nodes.push(...await penLine(context, 32, 104, [{ number: city.robberyCount ?? 0, suffix: runText(context, spec.group, 10) }], "Black"));
+      nodes.push(...await penLine(context, 32, 119, [{ number: city.stolenAmountTotal ?? 0, suffix: runText(context, spec.group, 11) }], "Black"));
     }
     nodes.push(...await workersNodes(context, view));
     if (type === BuildingType.Firehouse) nodes.push(description(context, view, spec.group, DESCRIPTION_BOTTOM));

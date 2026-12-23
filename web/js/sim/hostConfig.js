@@ -8,6 +8,9 @@
  * records) and game/population/PlayerCensusLive.c (housing mood).
  */
 import { cityFoodConsumptionRate } from "./food.js";
+import { buildingMoneyValue } from "./finance.js";
+import { removeFromCensus } from "./migration.js";
+import { postCityWarning } from "./cityWarnings.js";
 import { FlagGroup } from "./walkerTypes/mapFlags.js";
 import { findRoadAccess, patrolSetTarget } from "./walkerSpawn.js";
 import { bindRouteStatistics } from "./routeStatistics.js";
@@ -404,7 +407,9 @@ function sentimentConfigOf(state, { difficulty, taxRows, houseModels }) {
     housingMood: housingMoodOf,
     templeIsBast: (st) => templeTypeIs(st, BuildingType.TempleComplexBast),
     templeUpgradePresent: cityTempleUpgrade,
-    postWarning: (st, message) => postHostMessage(st, "warning", message),
+    /* Native SentimentRemoveCensus: the people a house lost leave the age buckets. */
+    removeCensus: (st, people) => removeFromCensus(st, st.city.peopleAtAge, people),
+    postWarning: postCityWarning,
   };
 }
 
@@ -421,7 +426,7 @@ function rollDiseaseOf(state, healthRating) {
 
 /**
  * Builds the health configuration: the house health update, the plague and malaria spread and the plague countdown are
- * disease.js, the plague start is godCurses.js; the health rating messages go to state.hostMessages.
+ * disease.js, the plague start is godCurses.js; the health rating messages are city warnings.
  * @returns {Object} the health config
  */
 function healthConfigOf() {
@@ -434,7 +439,7 @@ function healthConfigOf() {
     startPlague: (st) => cityStartPlague(st, 0),
     decreasePlagueDistance,
     postDiseaseMessages,
-    postMessage: (st, message) => postHostMessage(st, "health", message),
+    postMessage: postCityWarning,
     templeIsBast: (st) => templeTypeIs(st, BuildingType.TempleComplexBast),
     templeUpgradePresent: cityTempleUpgrade,
   };
@@ -479,17 +484,6 @@ function foodConfigOf(state, { laborersByType, houseModels, granaryRoadAccess, r
     houseModels,
     foodResources: FOOD_RESOURCES,
   };
-}
-
-/**
- * Records a host message (warnings, health and disease messages) on the state for the city screen.
- * @param {Object} state city state
- * @param {string} kind message group name
- * @param {number} message native message id
- */
-function postHostMessage(state, kind, message) {
-  if (!state.hostMessages) state.hostMessages = [];
-  state.hostMessages.push({ kind, message });
 }
 
 /** Names of the columns of a figure model row, in the native WalkerTypeProperties order. */
@@ -800,6 +794,7 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
     houseModels,
   });
   state.healthConfig = healthConfigOf();
+  state.moneyConfig = { moneyValueForBuilding: buildingMoneyValue };
   // The house changes of the migrants (native MigrantHouseType through EvolveChange, and HouseChangeToVacantLots).
   state.migrationHooks = {
     ...state.migrationHooks,
@@ -957,6 +952,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   if (info && Number.isFinite(info.gridStart)) state.gridStart = info.gridStart;
   /* mapOrigin (read by the sim grid walkers) is the same grid index; the scenario value wins over the value read from the buildings. */
   if (Number.isFinite(state.gridStart)) state.mapOrigin = state.gridStart;
+  /* The water routes and the ship and landing searches only get the grids, so the origin is kept on them too. */
+  if (state.grids) state.grids.mapOrigin = state.mapOrigin;
   /* Native huts link to their nearest meeting place once the buildings are read (NativeSettlementsBuild). */
   linkNativeHuts(state);
   attachShipServices(state);

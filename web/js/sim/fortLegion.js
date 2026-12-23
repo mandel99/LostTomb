@@ -60,15 +60,15 @@ export function fortGroundOffset() {
  * @param {Object} state city state with formations and walkers
  * @returns {void}
  */
-function updateLegionPlaces(state) {
+export function updateLegionPlaces(state) {
   for (let id = 1; id < FORMATION_COUNT; id += 1) {
     const formation = state.formations[id];
-    if (formation.state !== BuildingState.InUse || formation.isLegion === 0 || formation.missileAttackTimeout > 0) continue;
+    if (!formation || formation.state !== BuildingState.InUse || formation.isLegion === 0 || formation.missileAttackTimeout > 0) continue;
     for (let member = 0; member < LEGION_WALKER_COUNT; member += 1) {
       const walkerId = formation.memberIds[member];
       if (walkerId === 0) break;
       const walker = state.walkers[walkerId];
-      if (walker.state === WalkerState.Alive && !NOT_PLACE_ACTIONS.has(walker.actionState)) {
+      if (walker?.state === WalkerState.Alive && !NOT_PLACE_ACTIONS.has(walker.actionState)) {
         formation.x = walker.x;
         formation.y = walker.y;
         break;
@@ -159,6 +159,8 @@ const JOINING_ACTION = 16;
 export function createFortLegion(state, fortId, allocateGround) {
   const fort = state.buildings[fortId];
   const kind = FORT_KINDS[fort.buildingType];
+  // The menu sorts of a fort only pick the soldiers; the record is a plain fort (ConstructionCommit allocates Fort).
+  fort.buildingType = BuildingType.Fort;
   const formationId = createLegionFormation(state, fortId);
   fort.prevPartBuildingId = 0;
   fort.formationId = formationId;

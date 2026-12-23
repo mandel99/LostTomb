@@ -15,8 +15,7 @@ import { WalkerState } from "../cityState.js";
 import { BuildingType } from "../buildMenu.js";
 import { roamTick } from "../walkers.js";
 import { corpseWaitTick, meleeTick } from "../military/combat.js";
-import { createWalkerRecord, findRoadWithin as findRoadRings, patrolSetTarget } from "../walkerSpawn.js";
-import { MAP_SIDE } from "../../render/cityGeometry.js";
+import { createWalkerRecord, patrolSetTarget } from "../walkerSpawn.js";
 import { setDead, setImage, advanceAnimation, findRoadWithin } from "./common.js";
 
 /** Walker type id of the mummy (game/walker/WalkerTypeIds.h). */
@@ -53,9 +52,7 @@ const SPECIAL_FIRST_TYPE = 60;
  * @returns {{x: number, y: number} | null} the road tile, or null
  */
 function roadAround(state, building) {
-  const map = { origin: state.mapOrigin ?? 0, width: state.mapWidth ?? MAP_SIDE, height: state.mapHeight ?? MAP_SIDE };
-  if (!state.grids?.terrain) return null;
-  return findRoadRings(state.grids, { x: building.roadAccessX, y: building.roadAccessY }, map, 1, ROAD_RADIUS);
+  return findRoadWithin(state, building.roadAccessX, building.roadAccessY, 1, ROAD_RADIUS);
 }
 
 /**

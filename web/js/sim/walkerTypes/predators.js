@@ -15,8 +15,7 @@
  */
 import { WalkerState } from "../cityState.js";
 import { WalkerDirection, removeHeldRoute } from "../walkers.js";
-import { gridOffsetOf } from "../migration.js";
-import { ensureTileChain } from "../tileChain.js";
+import { createCrtRandom, crtRandomSeed } from "../random.js";
 import { meleeTick, corpseWaitTick, isDangerousAnimal } from "../military/combat.js";
 import { predatorRule } from "../animalTerrain.js";
 import { ringTerrainSearch, spiralCallbackSearch, tileTarget, TERRAIN_WATER } from "../animalSearch.js";
@@ -107,7 +106,7 @@ function surroundedByWater(state, walker) {
  * @returns {void}
  */
 export function move(state, walker, factor) {
-  moveWalker(state, walker, factor, true);
+  moveWalker(state, walker, factor);
 }
 
 /**
@@ -279,6 +278,7 @@ export function hunt(state, walker) {
   const rule = predatorRule(state);
   if (!rule || walker.attackTimer < rule.huntDelay) return;
   walker.attackTimer = 0;
+  if (state.hostClock) crtRandomSeed(state.crtRandom ??= createCrtRandom(state.crtSeed ?? 0), state.hostClock.milliseconds());
   const target = spiralCallbackSearch(state, walker.x, walker.y, rule.huntRadius, (tile) => tileTarget(state, tile, walker.id));
   if (target === 0) return;
   walker.destinationX = state.walkers[target].x;

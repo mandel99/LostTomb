@@ -1,6 +1,6 @@
 /**
- * Stage drawing of the monuments (native game/rendering/MonumentSpotDraw.c, ObeliskDraw.c, SunTempleDraw.c and
- * PyramidDraw.c). The work spots, stage blocks and obelisk ground use the scene tables of monumentSceneData.js
+ * Stage drawing of the monuments (native game/rendering/MonumentSpotDraw.c, ObeliskDraw.c and SunTempleDraw.c, called from
+ * CityTop.c). The work spots, stage blocks and obelisk ground use the scene tables of monumentSceneData.js
  * through the registry of monumentRegistry.js. Each building is drawn once from its anchor tile by the city renderer's
  * monumentDraw hook, with the origin of the building's top-left diamond corner. Spot images use the native draw
  * position: the spot draw info already carries the sprite offset, and drawRuntimeImage takes the image's offset off
@@ -10,8 +10,6 @@ import { BuildingType } from "../sim/buildMenu.js";
 import { monumentSpotDrawInfo, MONUMENT_ANIM_VIEWS } from "../sim/monumentAnimation.js";
 import { ROYAL_TOMB_SPOT_TABLE } from "../sim/monumentSceneData.js";
 import { setLibraryPositionVariant } from "../sim/monumentRegistry.js";
-import { mausoleumPartImage } from "../sim/mausoleumProgress.js";
-import { MAUSOLEUM_PART_ROWS } from "../sim/mausoleumParts.js";
 
 /** Image groups of ImageGroups.h used by the monument draws. */
 export const MonumentImageGroup = Object.freeze({
@@ -57,8 +55,12 @@ const SUN_TEMPLE_BLOCKS_BY_STAGE = Object.freeze({ 1: 1, 10: 1, 11: 1, 2: 2, 8: 
 const ROYAL_TOMB_BINDINGS = 3;
 /** Number of view directions of the map (MONUMENT_ANIM_VIEWS). */
 const VIEWS = MONUMENT_ANIM_VIEWS;
-/** Pyramid style value of the pyramid with the ramp shapes (native PyramidStyle 3, drawn by render/pyramidDraw.js). */
-const RAMP_SHAPED_STYLE = 3;
+/** Direction of a walker that has arrived (native WalkerDirectionArrived): the artisan of a tomb part is at work. */
+const DIRECTION_ARRIVED = 8;
+/** Sphinx parts that draw the work spots: the head end for the views 2 and 4, the tail end for the views 0 and 6. */
+const SPHINX_SPOT_PARTS = Object.freeze([[2, 5], [0, 3], [0, 3], [2, 5]]);
+/** Library part that draws the work spots, by view (native BaseExtras: subtypes 6, 5, 7 and 8). */
+const LIBRARY_SPOT_PARTS = Object.freeze([6, 5, 7, 8]);
 
 /**
  * Builds the draw context that monumentSpotDrawInfo reads: scripts, group first images and sprite offsets, looked up
@@ -216,92 +218,14 @@ export function drawRoyalTombSpots(renderer, context, royalTombBindings, record,
 }
 
 /**
- * Draws the ramps of a pyramid part (native PyramidDraw.c Ramps, the styles without ramp shapes). The ramp image and
- * the ramp anchors are read from the record; records without them draw nothing.
+ * Draws the stage parts of the building on an anchor tile (native CityTop BaseExtras, and the Abu Simbel branch of
+ * DrawBase): the sun temple blocks, the obelisk ground and the work spots of every monument group, each on the one part
+ * that carries them in the view. Other parts and building types draw nothing: the mausoleum shows through its tile
+ * pictures and the pyramid parts through pyramidDraw.js.
  * @param {Object} renderer city renderer
- * @param {Object} record pyramid part record (rampImageId, pyramidRamp1Height, pyramidRamp2Height, rampX1, rampY1,
- *   rampX2, rampY2)
- * @param {number} originX origin x in pixels
- * @param {number} originY origin y in pixels
- * @param {number} style PyramidStyle value of the city
- * @returns {void}
- */
-export function drawPyramidRamps(renderer, record, originX, originY, style) {
-  if (!record.rampImageId || style === RAMP_SHAPED_STYLE) return;
-  if (record.pyramidRamp1Height) {
-    renderer.drawRuntimeImage(record.rampImageId, originX + (record.rampX1 ?? 0), originY + (record.rampY1 ?? 0));
-  }
-  if (record.pyramidRamp2Height) {
-    renderer.drawRuntimeImage(record.rampImageId, originX + (record.rampX2 ?? 0), originY + (record.rampY2 ?? 0));
-  }
-}
-
-/** Letter of each block part's sprite library name, maus{size}_{stage}{letter} (native MausoleumQueryImage scripts). */
-const MAUSOLEUM_BLOCK_LETTERS = "abcd";
-/** Bit of the root's carpenter flags for block 0 (native MausoleumFlag carpenterFirst; block k uses bit 4 + k). */
-const CARPENTER_FLAG_BASE = 1 << 4;
-/** Monument stage limits of a block part: at least one subtile (255) and the full mask (65535), native MausoleumQueryImage. */
-const BLOCK_STAGE_ONE = 255;
-const BLOCK_STAGE_FULL = 65535;
-
-/**
- * Draws one block part of a mausoleum (native MausoleumQueryImage, kinds 0 to 3): the block's sprite library for its
- * stage, from the maus sprite libraries. The stage is 0 until the block's carpenter flag is set on the root and its
- * subtile mask is started; then 1, and 2 when the mask is full.
- * @param {Object} renderer city renderer (drawLibraryImage)
- * @param {{subtype: number, monumentStage?: number, mausoleumOrientation?: number}} record block part record
- * @param {number} kind low byte of the part kind (0 to 3)
- * @param {number} rootFlags complexProgressFlags of the mausoleum root
- * @param {number} originX origin x of the part's top-left diamond corner, in backing-store pixels
- * @param {number} originY origin y of the part's top-left diamond corner, in backing-store pixels
- * @param {number} mapOrientation native map orientation (renderer quarter turns times two)
- * @param {number} size scenario mausoleum size (native mausoleumSize, 0 to 2), the library name's first digit
- * @returns {void}
- */
-function drawMausoleumBlock(renderer, record, kind, rootFlags, originX, originY, mapOrientation, size) {
-  const mask = record.monumentStage ?? 0;
-  let stage = 0;
-  if (mask >= BLOCK_STAGE_ONE && (rootFlags & (CARPENTER_FLAG_BASE << kind)) !== 0) {
-    stage = mask >= BLOCK_STAGE_FULL ? 2 : 1;
-  }
-  const library = `maus${size}_${stage + 1}${MAUSOLEUM_BLOCK_LETTERS[kind]}`;
-  const variant = Math.trunc(((record.mausoleumOrientation ?? 0) + mapOrientation) / 2) & 1;
-  renderer.drawLibraryImage(library, variant, originX, originY);
-}
-
-/**
- * Draws one mausoleum part on its anchor tile (native MausoleumQueryImage through the surface map): block parts from
- * their sprite libraries, the other parts the image of their stage from the ground or foundation groups.
- * @param {Object} renderer city renderer (groupRuntimeId, drawRuntimeImage, drawLibraryImage, orientation)
- * @param {{subtype: number, monumentStage?: number, mausoleumOrientation?: number}} record part record
- * @param {number} rootFlags complexProgressFlags of the mausoleum root
- * @param {number} originX origin x of the part's top-left diamond corner, in backing-store pixels
- * @param {number} originY origin y of the part's top-left diamond corner, in backing-store pixels
- * @param {number} mapOrientation native map orientation (renderer quarter turns times two)
- * @param {number} size scenario mausoleum size (native mausoleumSize, 0 to 2)
- * @returns {void}
- */
-function drawMausoleumPart(renderer, record, rootFlags, originX, originY, mapOrientation, size) {
-  const kind = MAUSOLEUM_PART_ROWS[record.subtype]?.[3] & 255;
-  if (kind <= 3) {
-    drawMausoleumBlock(renderer, record, kind, rootFlags, originX, originY, mapOrientation, size);
-    return;
-  }
-  const image = mausoleumPartImage(kind, record.monumentStage ?? 0, record.mausoleumOrientation ?? 0, mapOrientation);
-  if (!image) return;
-  const first = renderer.groupRuntimeId(image.group);
-  if (first === null || first === undefined) return;
-  renderer.drawRuntimeImage(first + image.offset, originX, originY);
-}
-
-/**
- * Draws the stage parts of the building on an anchor tile: the sun temple blocks, the obelisk ground, the work spots of
- * every monument group and the pyramid ramps. Other building types draw nothing.
- * @param {Object} renderer city renderer
- * @param {{registry: Object, style: number, mausoleumSize?: number, buildings?: Array<Object>, partId?: number}} monuments
- *   monument registry, city pyramid style, scenario mausoleum size, and for a mausoleum part the building records and
- *   the record id of the part
- * @param {Object | null | undefined} record building record of the tile (a mausoleum part is its own record)
+ * @param {{registry: Object, buildings?: Array<Object>, walkers?: Array<Object>, partId?: number}} monuments monument
+ *   registry, the building and walker records and the record id of the part
+ * @param {Object | null | undefined} record building record of the tile
  * @param {number} originX origin x of the building's top-left diamond corner, in backing-store pixels
  * @param {number} originY origin y of the building's top-left diamond corner, in backing-store pixels
  * @returns {void}
@@ -311,27 +235,26 @@ export function drawMonumentStages(renderer, monuments, record, originX, originY
   const { registry } = monuments;
   const mapOrientation = renderer.orientation;
   const context = monumentDrawContext(renderer, registry, mapOrientation);
-  const variant = Math.trunc(mapOrientation / 2) & 1;
+  const view = Math.trunc(mapOrientation / 2);
+  const part = record.subtype ?? 0;
   switch (record.buildingType) {
-    case BuildingType.Mausoleum: {
-      const rootFlags = monuments.buildings?.[(monuments.partId ?? 0) - record.subtype]?.complexProgressFlags ?? 0;
-      drawMausoleumPart(renderer, record, rootFlags, originX, originY, mapOrientation, monuments.mausoleumSize ?? 0);
-      return;
-    }
     case BuildingType.SmallObelisk:
     case BuildingType.LargeObelisk:
       drawObelisk(renderer, context, registry.obelisks, record, originX, originY);
       return;
     case BuildingType.Sphinx:
-      drawWorkSpots(renderer, context, registry.sphinx, SPOT_COUNTS.sphinx, originX, originY, Math.trunc(mapOrientation / 2));
+      if (!SPHINX_SPOT_PARTS[view]?.includes(part)) return;
+      drawWorkSpots(renderer, context, registry.sphinx, SPOT_COUNTS.sphinx, originX, originY, view);
       return;
     case BuildingType.SunTemple:
+      if (part !== 0) return;
       drawSunTempleBlocks(renderer, record, originX, originY);
-      drawWorkSpots(renderer, context, registry.sunTemple, SPOT_COUNTS.sunTemple, originX, originY, Math.trunc(mapOrientation / 2));
+      drawWorkSpots(renderer, context, registry.sunTemple, SPOT_COUNTS.sunTemple, originX, originY, view);
       return;
-    case BuildingType.Library:
-      setLibraryPositionVariant(registry, variant);
-      drawWorkSpots(renderer, context, registry.library, SPOT_COUNTS.library, originX, originY, Math.trunc(mapOrientation / 2));
+    case BuildingType.AlexandriaLibrary:
+      if (part !== LIBRARY_SPOT_PARTS[view]) return;
+      setLibraryPositionVariant(registry, view & 1);
+      drawWorkSpots(renderer, context, registry.library, SPOT_COUNTS.library, originX, originY, view);
       return;
     case BuildingType.AbuSimbel: {
       // Native CityTop DrawBase draws the built parts, then the work spots, only on part 0 for the views 0 and 4 and on
@@ -339,24 +262,25 @@ export function drawMonumentStages(renderer, monuments, record, originX, originY
       const drawingPart = mapOrientation === 0 || mapOrientation === 4 ? 0 : 1;
       if ((record.subtype ?? 0) !== drawingPart) return;
       const root = monuments.buildings?.[(monuments.partId ?? 0) - (record.subtype ?? 0)];
-      drawAbuSimbelBuiltParts(renderer, root, originX, originY, Math.trunc(mapOrientation / 2));
-      drawWorkSpots(renderer, context, registry.abuSimbel, SPOT_COUNTS.abuSimbel, originX, originY, Math.trunc(mapOrientation / 2));
+      drawAbuSimbelBuiltParts(renderer, root, originX, originY, view);
+      drawWorkSpots(renderer, context, registry.abuSimbel, SPOT_COUNTS.abuSimbel, originX, originY, view);
       return;
     }
     case BuildingType.Caesareum:
-      drawWorkSpots(renderer, context, registry.caesareum, SPOT_COUNTS.caesareum, originX, originY, Math.trunc(mapOrientation / 2));
+      if (part !== 0) return;
+      drawWorkSpots(renderer, context, registry.caesareum, SPOT_COUNTS.caesareum, originX, originY, view);
       return;
     case BuildingType.Lighthouse:
-      drawWorkSpots(renderer, context, registry.lighthouse, SPOT_COUNTS.lighthouse, originX, originY, Math.trunc(mapOrientation / 2));
+      if (part !== 0) return;
+      drawWorkSpots(renderer, context, registry.lighthouse, SPOT_COUNTS.lighthouse, originX, originY, view);
       return;
     case BuildingType.SmallRoyalTomb:
     case BuildingType.MediumRoyalTomb:
     case BuildingType.LargeRoyalTomb:
     case BuildingType.GrandRoyalTomb:
+      // Only an open part with an artisan at work shows its spots.
+      if (!record.tombCanTakeWorkers || monuments.walkers?.[record.monumentWorkerId ?? 0]?.direction !== DIRECTION_ARRIVED) return;
       drawRoyalTombSpots(renderer, context, registry.royalTombBindings, record, originX, originY);
-      return;
-    case BuildingType.Pyramid:
-      drawPyramidRamps(renderer, record, originX, originY, monuments.style ?? 0);
       return;
     default:
       return;

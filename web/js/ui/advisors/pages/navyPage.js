@@ -3,7 +3,7 @@
  * the transports, the threat line, one row per warship with its go-to, return-to-dock and kingdom service buttons, and
  * the footer buttons that switch to the military page and dispatch the kingdom's requests.
  */
-import { panel, innerPanel, sprite, text, centred, multiline, gameText, penLine } from "../advisorPage.js";
+import { panel, innerPanel, sprite, text, centred, multiline, gameText, runText, penLine } from "../advisorPage.js";
 import { commandButton, footerButtons, summaryLine, threatLine, battleLine } from "./militaryPage.js";
 import { crewEntry, hullEntry } from "../../buildingInfo/walkerInfo.js";
 import { militaryRequestScan } from "../../../sim/warshipOrders.js";
@@ -31,6 +31,7 @@ const Entry = Object.freeze({
 const AmountEntry = Object.freeze({ Warships: 50, Transports: 58 });
 /** Font names: the normal text font and the alternate font (FontAlternate; its name is unconfirmed). */
 const NORMAL_FONT = "Black";
+const HEADING_FONT = "White";
 const ALTERNATE_FONT = "Green";
 /** Geometry in pixels (window origin at 0, 0). */
 const PANEL_WIDTH = 40;
@@ -90,7 +91,7 @@ async function shipRow(context, state, ship, row, actions, anySea) {
   const t = (entry) => gameText(context, TEXTS, entry);
   const nodes = [
     await sprite(context, ImageTag.Ships, 0, SHIP_LEFT, top),
-    text(NAME_LEFT, top + 1, t(Entry.Ship)),
+    text(NAME_LEFT, top + 1, t(Entry.Ship), HEADING_FONT),
     centred(CREW_LEFT, top + 9, ROW_TEXT_WIDTH, gameText(context, TYPE_TEXTS, crewEntry(ship.movementPhase)), ALTERNATE_FONT),
     centred(HULL_LEFT, top + 9, ROW_TEXT_WIDTH, gameText(context, TYPE_TEXTS, hullEntry(ship.hitPoints, ship.maximumHitPoints)), ALTERNATE_FONT),
   ];
@@ -135,7 +136,7 @@ export async function navyPage(context, data) {
   const listed = ships.length > 0;
   if (listed) {
     const runs = [amountRun(context, AmountEntry.Warships, ships.length)];
-    if (transports !== 0) runs.push({ text: t(Entry.Transports) }, amountRun(context, AmountEntry.Transports, transports));
+    if (transports !== 0) runs.push({ text: runText(context, TEXTS, Entry.Transports) }, amountRun(context, AmountEntry.Transports, transports));
     nodes.push(...summaryLine(context, SHIP_LINE_TOP, await penLine(context, LINE_LEFT, SHIP_LINE_TOP, runs, NORMAL_FONT)));
   }
   nodes.push(...threatLine(context, state, listed), ...battleLine(context, state));

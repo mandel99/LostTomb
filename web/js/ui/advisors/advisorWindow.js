@@ -4,14 +4,14 @@
  * ./pages/*.js and register in ADVISOR_PAGES; an advisor without a page shows only its frame.
  */
 import { el, place } from "../dom.js";
-import { nativeWindow, messageBox, popupWindow } from "../dialogs.js";
+import { nativeWindow, messageBox } from "../dialogs.js";
 import { tagImageUrl, imageButton } from "../uiTextures.js";
 import { openMessageType } from "../messages/messageDialog.js";
 import { ratingsPage } from "./pages/ratingsPage.js";
 import { laborPage } from "./pages/laborPage.js";
 import { militaryPage, companyRows } from "./pages/militaryPage.js";
 import { navyPage } from "./pages/navyPage.js";
-import { toggleLegionKingdomService, dispatchKingdomRequests, recountNavalTypes, legionRecallShown, toggleShipKingdomService, returnShipToDock, activeWarships, navyRecallShown } from "../../sim/military/kingdomService.js";
+import { toggleLegionKingdomService, dispatchKingdomRequests, legionRecallShown, toggleShipKingdomService, returnShipToDock, activeWarships, navyRecallShown } from "../../sim/military/kingdomService.js";
 import { politicalPage } from "./pages/politicalPage.js";
 import { tradePage, selectTradeRow, toggleTradeFilter, scrollTradeList } from "./pages/tradePage.js";
 import { resourceSettingsPage } from "./pages/resourceSettingsPage.js";
@@ -30,19 +30,31 @@ import { entertainmentPage } from "./pages/entertainmentPage.js";
 import { dispatchRequest, sendGift, donate, advanceGiftNames } from "../../sim/requests.js";
 import { donatePage, giftPage, salaryPage, updateGiftCosts, DONATION_AMOUNTS } from "./requestDialogs.js";
 import { setSalaryRank } from "../../sim/ratings.js";
-import { legionReturnToFort } from "../../sim/legionRoute.js";
+import { legionToStandard } from "../../sim/legionRoute.js";
 import { openFestivalWindow } from "../festivalWindow.js";
 import { godHelpNodes, summaryAdviceNodes } from "./helpPanels.js";
 import { canOpenSummaryAdvice, summaryAdvice } from "./pages/summaryPage.js";
-import { estimateTaxes } from "../../sim/finance.js";
-import { initializeAdvisorFinance } from "../../sim/advisorFinance.js";
-import { updateAdvisorReasons } from "../../sim/advisorReasons.js";
+import { WARNING_NOT_AVAILABLE, postCityWarning } from "../../sim/cityWarnings.js";
+import { initializeAdvisors } from "../../sim/advisorInitialize.js";
 import { openLaborPriority, setLaborPriority, changeWageRate } from "../../sim/laborActions.js";
 
 /** Advisor ids in tab order (AdvisorIds.h). */
 export const Advisor = Object.freeze({
   None: 0, Labor: 1, Military: 2, Navy: 3, Political: 4, Ratings: 5, Trade: 6, Population: 7,
   Health: 8, Education: 9, Entertainment: 10, Religion: 11, Finance: 12, Summary: 13, Monuments: 14,
+});
+
+/** Advisor of each advisor hotkey (WindowProcedureKeys.c GeneralKey advisors). */
+export const HOTKEY_ADVISORS = Object.freeze({
+  "`": Advisor.Labor, 1: Advisor.Military, 2: Advisor.Political, 3: Advisor.Ratings, 4: Advisor.Trade, 5: Advisor.Population,
+  6: Advisor.Health, 7: Advisor.Education, 8: Advisor.Entertainment, 9: Advisor.Religion, 0: Advisor.Finance,
+  "-": Advisor.Summary, "=": Advisor.Monuments,
+});
+/** Rows a page key scrolls the trade page by (WindowProcedureKeys.c PageKey); an arrow key scrolls by one. */
+const TRADE_PAGE_ROWS = 12;
+const TRADE_KEYS = Object.freeze({
+  ArrowUp: { direction: 0, rows: 1 }, ArrowDown: { direction: 1, rows: 1 },
+  PageUp: { direction: 0, rows: TRADE_PAGE_ROWS }, PageDown: { direction: 1, rows: TRADE_PAGE_ROWS },
 });
 
 /** Help message by advisor id (native advisorHelpTopics, one entry per advisor id). */
@@ -188,10 +200,9 @@ async function tabButton(context, [x, y, width, height, offset, advisor], state,
  */
 export async function openAdvisors(context, data, advisor) {
   if (data.state?.city) {
-    estimateTaxes(data.state);
-    initializeAdvisorFinance(data.state);
-    updateAdvisorReasons(data.state.city);
-    recountNavalTypes(data.state);
+    // Opening the advisors turns the price view off (AdvisorOpenClearListFilter).
+    data.state.city.resourceListFilter = 0;
+    initializeAdvisors(data.state);
   }
   // The live advisor flags of the city (tutorial rules set in play change them, TutorialMissionMenuFlags).
   const menuFlags = data.state?.menuFlags ?? data.parsed?.sections?.menuFlags?.data;
@@ -203,6 +214,8 @@ export async function openAdvisors(context, data, advisor) {
   let close = null;
   /** Opens the festival window of the religion page; a held festival redraws the advisor. */
   data.festivalWindow ??= () => openFestivalWindow(context, data.state ?? {}, () => void show());
+  /** Selects the rating the ratings page explains (native RatingsAdvisorSelect). */
+  data.selectRating ??= (rating) => { if (data.state?.city) data.state.city.selectedRating = rating; void show(); };
   /** Opens the help of a god over the religion page (native ReligionGodAction, AdvisorOpenGodHelp). */
   data.godHelp ??= (god) => { data.godHelpShown = god; void show(); };
   /** Opens the advice of a summary row unless the row has none to give (native SummaryRowAction, AdvisorOpenSummaryAdvice). */
@@ -280,7 +293,7 @@ export async function openAdvisors(context, data, advisor) {
         data.burialDialog = true;
         void show();
       } else if (result.popup !== null) {
-        void familyPopup(context, result.popup);
+        void familyPopup(context, result.popup, { buttons: result.popupMode });
       }
     },
     /** Leaves the window without sending (BurialBackAction). */
@@ -367,17 +380,14 @@ export async function openAdvisors(context, data, advisor) {
   };
   /** Popup keys of the military buttons (native popup ids of MilitaryOverseerActions.c) and the sim popup names. */
   const MilitaryPopupKey = Object.freeze({ requestNeedsShip: 36, requestNeedsLand: 38, noRequest: 40, chooseRequest: 102 });
-  /** Native popup texts are the key and the entry after it in the popup group (5). */
-  const POPUP_GROUP = 5;
   /**
    * Opens the popup of a military button when the sim gives one (native MilitaryPopup with PopupNoOperation): the
-   * service popups have one button. The request chooser opens with no button in the original (a click-to-continue
-   * line); popupWindow has no such variant yet, so it shows the accept button.
+   * service popups have one button, the request chooser has none (a "click to continue" line).
    */
   const openMilitaryPopup = (name) => {
     const key = MilitaryPopupKey[name];
     if (key === undefined) return;
-    void popupWindow(context, context.texts.get(POPUP_GROUP, key), context.texts.get(POPUP_GROUP, key + 1), { ask: false });
+    void familyPopup(context, key, { buttons: name === "chooseRequest" ? 0 : 1 });
   };
   /** Dispatches the kingdom's requests (native MilitaryOverseerDispatchKingdomRequests); the chooser opens the political advisor. */
   const dispatchRequests = (shown) => {
@@ -389,7 +399,7 @@ export async function openAdvisors(context, data, advisor) {
     /** Sends a company back to its fort (native MilitaryOverseerReturnCompanyToFort), then redraws the page; a company on a request does nothing (Company). */
     returnToFort: (company) => {
       if (company.requestEventId >= 0) return;
-      legionReturnToFort(data.state ?? {}, company.homeX, company.homeY, company.id); void show();
+      legionToStandard(data.state ?? {}, company.id); void show();
     },
     /** Focuses the city on a company and closes the advisors (native MilitaryOverseerGoToCompany); a company on a request does nothing. */
     goTo: (company) => {
@@ -504,6 +514,45 @@ export async function openAdvisors(context, data, advisor) {
     void show();
   }
 
+  /**
+   * Answers an advisor key (CityHotkeyShowAdvisor): the key of the open advisor returns to the city, another one opens
+   * its advisor or warns that the assignment does not have it (AdvisorsShowChecked).
+   */
+  function pickByKey(next) {
+    if (next === current) {
+      if (data.state?.city) data.state.city.resourceListFilter = 0;
+      close?.();
+      return;
+    }
+    if (!context.settings?.isCustomScenario && !advisorAvailable(menuFlags, next)) {
+      if (data.state) postCityWarning(data.state, WARNING_NOT_AVAILABLE);
+      return;
+    }
+    if (data.state?.city) {
+      data.state.city.resourceListFilter = 0;
+      initializeAdvisors(data.state);
+    }
+    pick(next);
+  }
+
+  /* The advisor keys, and the scroll keys of the trade page, while the advisor page itself is in front. */
+  const onKey = (event) => {
+    if (event.ctrlKey || event.altKey || event.metaKey || event.target?.closest?.("input, textarea")) return;
+    if (data.requestDialog || data.burialDialog || data.settingsResource !== null || data.godHelpShown !== null || data.summaryAdviceShown !== null) return;
+    if (document.querySelectorAll("dialog[open]").length > 1) return;
+    const scroll = current === Advisor.Trade ? TRADE_KEYS[event.key] : undefined;
+    if (scroll) {
+      event.preventDefault();
+      for (let row = 0; row < scroll.rows; row += 1) scrollTradeList(data.state ?? { city: {} }, scroll.direction);
+      void show();
+      return;
+    }
+    const next = HOTKEY_ADVISORS[event.key];
+    if (next === undefined || event.repeat) return;
+    event.preventDefault();
+    pickByKey(next);
+  };
+
   /* A right-click inside the donate or gift window returns to the request page instead of closing the advisors. */
   const onContextMenu = (event) => {
     if (!event.target.closest?.(".advisors-window")) return;
@@ -533,9 +582,13 @@ export async function openAdvisors(context, data, advisor) {
   data.godHelpShown = null;
   data.summaryAdviceShown = null;
   await show();
+  addEventListener("keydown", onKey);
   return nativeWindow((again, done) => {
     redraw = again;
     close = done;
     return nodes;
-  }, null, "city-window advisors-window").finally(() => document.removeEventListener("contextmenu", onContextMenu, true));
+  }, null, "city-window advisors-window").finally(() => {
+    document.removeEventListener("contextmenu", onContextMenu, true);
+    removeEventListener("keydown", onKey);
+  });
 }

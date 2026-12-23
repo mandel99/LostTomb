@@ -63,7 +63,10 @@ test("the RA exports bonus raises the sale by 150 percent", () => {
 
 test("a trader leaving a load charges the buy price to the treasury and the trade expense", () => {
   const state = makeCity();
-  const walker = { x: 0, y: 0, tradeResource: WHEAT };
+  state.city.tradeStatus[WHEAT] = 1;
+  state.city.tradeAmountHundreds[WHEAT] = 10;
+  state.empire = { objects: [null, { routeId: 0, sold: [WHEAT], bought: [] }] };
+  const walker = { x: 0, y: 0, tradeCityId: 1 };
   assert.equal(TRADE_HOOKS.tradeImport(state, walker, YARD), WHEAT);
   assert.equal(state.city.treasury, 500 - BUY_PRICE);
   assert.equal(state.city.tradeExpenseCurrentYear, BUY_PRICE);
@@ -73,6 +76,6 @@ test("a trader leaving a load charges the buy price to the treasury and the trad
 test("a refused trade moves no money", () => {
   const state = makeCity();
   assert.equal(TRADE_HOOKS.tradeExport(state, { x: 0, y: 0 }, YARD), 0);
-  assert.equal(TRADE_HOOKS.tradeImport(state, { x: 0, y: 0, tradeResource: 0 }, YARD), 0);
+  assert.equal(TRADE_HOOKS.tradeImport(state, { x: 0, y: 0 }, YARD), 0);
   assert.equal(state.city.treasury, 500);
 });

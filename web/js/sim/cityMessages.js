@@ -6,6 +6,7 @@
  * up or is replaced by a city warning instead.
  */
 import { requestEffectSound } from "./effectSoundRequests.js";
+import { postCityWarning } from "./cityWarnings.js";
 
 /** Number of message records in the table (CityMessageRecordCapacity). */
 export const MESSAGE_CAPACITY = 1000;
@@ -40,7 +41,7 @@ export const MessageOption = Object.freeze({
 
 /** Message ids (MessageIds.h) that the policy and the categories name. */
 export const MessageId = Object.freeze({
-  NoWorkingDock: 316,
+  NoWorkingDock: 316, BlockedShip: 114,
   FirstPopulationMilestone: 100, Request: 130, TextTemplate: 131, Gift: 132, CityUnemployment: 135,
   MonumentComplete: 146, EmployeesNeeded: 136, CommonFestival: 137, GrandFestival: 139, PharaohRaisesWages: 267,
   PharaohLowersWages: 268, TradeIncreasesWithCity: 273, TradeDecreasesWithCity: 274,
@@ -291,10 +292,9 @@ export function shouldPopup(options, message, parameters) {
   if (message === MessageId.NilometerPredictionPerfect) return silencedBy(options, MessageOption.Nilometer, WarningId.FloodPerfect);
   if (message === MessageId.NilometerPredictionExcellent) return silencedBy(options, MessageOption.Nilometer, WarningId.FloodExcellent);
   if (message === MessageId.NilometerPredictionGood) return silencedBy(options, MessageOption.Nilometer, WarningId.FloodGood);
-  if (message === MessageId.NilometerPredictionMediocre || message === MessageId.NilometerPredictionMediocreOsiris) {
-    return silencedBy(options, MessageOption.Nilometer, WarningId.FloodMediocre);
-  }
-  // Native: a plain poor prediction always posts the poor-flood warning; only the Osiris form is optional.
+  // Native: the plain mediocre and poor predictions always post their warning; only the Osiris forms are optional.
+  if (message === MessageId.NilometerPredictionMediocre) return warnedOnly(WarningId.FloodMediocre);
+  if (message === MessageId.NilometerPredictionMediocreOsiris) return silencedBy(options, MessageOption.Nilometer, WarningId.FloodMediocre);
   if (message === MessageId.NilometerPredictionPoor) return warnedOnly(WarningId.FloodPoor);
   if (message === MessageId.NilometerPredictionPoorOsiris) return silencedBy(options, MessageOption.Nilometer, WarningId.FloodPoor);
   return shouldPopupOther(options, message, parameters, SHOWN);
@@ -368,6 +368,16 @@ function shouldPopupOther(options, message, parameters, shown) {
 }
 
 /**
+ * Tells whether the city window is the open window. A message dialog that is open or about to open is another window (openMessage
+ * sets `dialogPending`), so a message posted meanwhile waits in the queue; the host reports its other windows through `cityWindowOpen`.
+ * @param {{dialogPending?: boolean, cityWindowOpen?: () => boolean}} queue message queue state
+ * @returns {boolean} true for the city window
+ */
+function isCityWindow(queue) {
+  return !queue.dialogPending && (queue.cityWindowOpen?.() ?? true);
+}
+
+/**
  * Files a message (CityMessagePost). It is recorded in the table; if it pops up while the city window is
  * open it shows at once, if it pops up otherwise it waits in the queue, and if it does not pop up the
  * alert button is marked. Warnings and compliance dispatch from the policy are reported on the state.
@@ -381,8 +391,8 @@ export function publish(state, messageType, params = {}) {
   const parameters = params.phrases ?? null;
   const decision = shouldPopup(params.options ?? state.messageOptions ?? state.hostSettings?.messageFilter ?? 0, messageType, parameters);
   queue.popup = params.forcePopup ? true : decision.popup;
-  const cityWindow = params.cityWindow !== false;
-  if (decision.warning !== null) (state.warnings ??= []).push(decision.warning);
+  const cityWindow = params.cityWindow !== false && isCityWindow(queue);
+  if (decision.warning !== null) postCityWarning(state, decision.warning);
   if (decision.dispatchCompliance) state.onComplianceDispatch?.(state.currentRequest ?? null);
   let index = findFreeRecord(queue.records);
   if (index === -1) return -1;
@@ -449,7 +459,8 @@ function showMessage(queue, index, message, templated) {
   queue.second = event.parameter2;
   queue.currentMessage = message;
   queue.showVideo = queue.videoExists(message);
-  queue.onDialog?.({ message, templated, index });
+  // Only messages shown by the queue pass here (native popup flag 1): those with a picture get the picture window.
+  queue.onDialog?.({ message, templated, index, popup: true });
 }
 
 /**
@@ -461,7 +472,7 @@ function showMessage(queue, index, message, templated) {
  */
 export function processQueue(state, { cityWindow = true } = {}) {
   const queue = state.cityMessages;
-  if (!cityWindow) return;
+  if (!cityWindow || !isCityWindow(queue)) return;
   if (queue.delay > 0) {
     queue.delay -= 1;
     return;
@@ -487,9 +498,10 @@ export function processQueue(state, { cityWindow = true } = {}) {
 
 /**
  * Splits a text template into literal text and `[name]` tokens and replaces each token with its value
- * (TokenExpand). Returns null when a token is unknown or unterminated, as the native expansion fails.
+ * (TokenExpand). A token takes the first entry whose name starts with it, without regard to case. Returns null when a
+ * token is unknown or unterminated, as the native expansion fails.
  * @param {string} template text with `[name]` tokens
- * @param {Map<string, string>} tokens token name to replacement text
+ * @param {Map<string, string | (() => string)>} tokens token name to replacement text, or to a function that makes it
  * @returns {string | null} expanded text, or null on failure
  */
 export function formatMessageText(template, tokens) {
@@ -500,9 +512,10 @@ export function formatMessageText(template, tokens) {
     if (open === -1) return out + template.slice(position);
     const close = template.indexOf("]", open + 1);
     if (close === -1) return null;
-    const name = template.slice(open + 1, close);
-    if (!tokens.has(name)) return null;
-    out += template.slice(position, open) + tokens.get(name);
+    const name = template.slice(open + 1, close).toLowerCase();
+    const entry = [...tokens].find(([key]) => key.toLowerCase().startsWith(name));
+    if (!entry) return null;
+    out += template.slice(position, open) + (typeof entry[1] === "function" ? entry[1]() : entry[1]);
     position = close + 1;
   }
 }
@@ -522,37 +535,34 @@ const BITS_PER_BYTE = 8;
 const BYTE_MASK = 255;
 
 /**
- * Values of the message tokens of a record, keyed by token name (MessageTokens.c and the token table of
- * WindowsEventText.c). `lookup` supplies the names the record only refers to by id:
- * `{rankName(rank), cityName(cityIndex), pharaohName(), foreignArmyName(type), godName(god),
- *   resourceName(resource), formatPhrase(phrase, alternate), playerRank, enemyType, classicalCityNames}`.
+ * The message tokens of a record in the order of the native token table (WindowsEventText.c, MessageTokens.c), each as a
+ * function that makes its text. `lookup` supplies the names the record only refers to by id:
+ * `{playerRank, enemyType, rankName(rank), playerName(), cityName(cityIndex), pharaohName(), foreignArmyName(type),
+ *   godName(god), resourceName(resource), formatPhrase(phrase, alternate)}`.
  * @param {{phrases: number[]}} record message record
  * @param {Object} lookup text lookups and scenario values
  * @param {boolean} [alternate] true for the reason fields (the reason phrase of a request or disaster)
- * @returns {Map<string, string>} token values
+ * @returns {Map<string, () => string>} token values
  */
 export function messageTokens(record, lookup, alternate = false) {
   const phrase = (slot) => record.phrases[slot];
   const shownItem = phrase(alternate ? 13 : 5);
-  const shownCity = phrase(alternate ? 9 : 3);
   const amountField = phrase(alternate ? 12 : 4);
-  const requestedAmount = phrase(10) * (UNIT_RESOURCES.has(phrase(5)) ? 1 : LOAD_UNITS);
-  const godByte = alternate ? GOD_RA : 0;
-  let god = (phrase(14) >> (godByte * BITS_PER_BYTE)) & BYTE_MASK;
-  if (god >= GOD_COUNT) god = GOD_OSIRIS;
-  const values = new Map([
-    ["greeting", lookup.rankName(lookup.playerRank)],
-    ["cityName", lookup.cityName(shownCity)],
-    ["amount", String(amountField * (UNIT_RESOURCES.has(shownItem) ? 1 : LOAD_UNITS))],
-    ["item", lookup.resourceName(shownItem)],
-    ["timeAllotted", String(phrase(6))],
-    ["travelTime", String(phrase(6))],
-    ["timeUntilAttack", String(phrase(7))],
-    ["reasonPhrase", lookup.formatPhrase(phrase(8), true)],
-    ["pharaohName", lookup.pharaohName()],
-    ["amountGranted", String(requestedAmount)],
-    ["foreignArmy", lookup.foreignArmyName(lookup.enemyType)],
-    ["god", lookup.godName(god)],
+  const amountOf = (value, resource) => String(value * (UNIT_RESOURCES.has(resource) ? 1 : LOAD_UNITS));
+  const god = (phrase(14) >> ((alternate ? GOD_RA : 0) * BITS_PER_BYTE)) & BYTE_MASK;
+  return new Map([
+    ["greeting", () => lookup.rankName(lookup.playerRank)],
+    ["player_name", () => lookup.playerName()],
+    ["city_name", () => lookup.cityName(phrase(alternate ? 9 : 3))],
+    ["amount", () => amountOf(amountField, shownItem)],
+    ["item", () => lookup.resourceName(shownItem)],
+    ["time_allotted", () => String(phrase(6))],
+    ["travel_time", () => String(phrase(6))],
+    ["time_until_attack", () => String(phrase(7))],
+    ["reason_phrase", () => lookup.formatPhrase(phrase(8), true)],
+    ["pharaoh_name", () => lookup.pharaohName()],
+    ["amount_granted", () => amountOf(phrase(10), phrase(5))],
+    ["a_foreign_army", () => lookup.foreignArmyName(lookup.enemyType)],
+    ["god", () => lookup.godName(god >= GOD_COUNT ? GOD_OSIRIS : god)],
   ]);
-  return values;
 }

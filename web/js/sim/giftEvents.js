@@ -4,11 +4,12 @@
  * game/platform/WindowsSimulation.c (EventsGift). A deben gift is paid into the treasury and counts as carried income
  * of the year; a goods gift is stored in granaries and yards by giftStorage.js (a host may override it with state.giftStorage).
  * Dialog answers (acceptGift, refuseGift, laterGift) are in this file; chained follow-ups are in eventFollowup.js.
- * The message payload is passed as the 16 phrase slots plus the amount and item fields.
+ * The message payload is the list of phrase slots of the message record.
  */
 import { ResourceId } from "./buildMenu.js";
 import { MessageId, publish } from "./cityMessages.js";
 import { EventFlag, EventType, processScenarioEvent } from "./events.js";
+import { EventOutcome } from "./eventReasonPhrases.js";
 import { giftStorage } from "./giftStorage.js";
 
 /** Gift states of the event record (GiftEvent.h). A notice with the alternative phrase is one state lower. */
@@ -27,21 +28,27 @@ const LOAD_UNITS = 100;
 /** Step of a gift amount that is half of the stored room. */
 const HALF_DIVISOR = 2;
 
+/** Slots of the message payload that a gift uses (EventMessagePayload, CityMessageRecord.h). */
+const Payload = Object.freeze({ phrase: 0, title: 1, amount: 4, item: 5, text: 8, delivered: 10, dialogFlags: 11, length: 15 });
+
+/** Tells a gift from the Pharaoh (0) from one of another sender (1): every phrase of the latter is one lower. */
+const senderShift = (event) => (event.senderFaction !== 0 ? 1 : 0);
+
 /**
- * Creates the payload of one gift message: two caller phrases, the amount, item and the alternative flags.
+ * Creates the payload of one gift message: the title of the sender, the announcement text of the event and the common
+ * event payload (city, amount, item, months and reason).
+ * @param {Object} state city state with the event hooks announcementText and buildPayload
  * @param {Object} event gift event record
- * @returns {{callerPhrases: number[], amount: number, item: number, unusedPhraseA: number, unusedPhraseB: number}} payload
+ * @returns {number[]} payload slots
  */
-function giftPayload(event) {
-  const faction = event.senderFaction !== 0 ? 1 : 0;
-  return {
-    callerPhrases: [0, event.senderFaction === 0 ? Phrase.faction : Phrase.factionSender],
-    amount: event.amountRuntimeValue,
-    item: event.itemRuntimeValue,
-    unusedPhraseA: 0,
-    unusedPhraseB: 0,
-    faction,
-  };
+function giftPayload(state, event) {
+  const payload = new Array(Payload.length).fill(0);
+  payload[Payload.title] = event.senderFaction === 0 ? Phrase.faction : Phrase.factionSender;
+  payload[Payload.amount] = event.amountRuntimeValue;
+  payload[Payload.item] = event.itemRuntimeValue;
+  payload[Payload.text] = state.eventHooks?.announcementText?.(state, event) ?? 0;
+  state.eventHooks?.buildPayload?.(state, event, payload);
+  return payload;
 }
 
 /**
@@ -61,7 +68,7 @@ function roomFor(state, event) {
  * gives the none phrase with alternative 0; a short room gives the some phrase with alternative 7; enough room gives
  * the money phrase with alternative 5.
  * @param {Object} event gift event record
- * @param {Object} payload gift payload, its first caller phrase and alternative are set
+ * @param {number[]} payload gift payload slots, its first caller phrase and alternative are set
  * @param {number} room room for the gift
  * @param {number} amount gift amount
  * @param {number} none phrase when there is no room
@@ -71,16 +78,16 @@ function roomFor(state, event) {
 function roomPhrase(event, payload, room, amount, none, some) {
   if (room < amount) {
     if (room < Math.trunc(amount / HALF_DIVISOR)) {
-      payload.unusedPhraseB = 0;
-      payload.callerPhrases[0] = none - payload.faction;
+      payload[Payload.dialogFlags] = 0;
+      payload[Payload.phrase] = none - senderShift(event);
     } else {
-      payload.unusedPhraseB = 7;
-      payload.callerPhrases[0] = some - payload.faction;
+      payload[Payload.dialogFlags] = 7;
+      payload[Payload.phrase] = some - senderShift(event);
     }
   } else {
-    payload.unusedPhraseB = 5;
+    payload[Payload.dialogFlags] = 5;
     const money = event.itemRuntimeValue === ResourceId.Deben ? Phrase.moneyOfferDeben : Phrase.moneyOffer;
-    payload.callerPhrases[0] = money - payload.faction;
+    payload[Payload.phrase] = money - senderShift(event);
   }
 }
 
@@ -88,19 +95,13 @@ function roomPhrase(event, payload, room, amount, none, some) {
  * Posts a gift message and raises the popup (the MessageGift post of GiftEventProcess).
  * @param {Object} state city state with cityMessages
  * @param {Object} event gift event record
- * @param {Object} payload gift payload
+ * @param {number[]} payload gift payload slots
  * @returns {void}
  */
 function postGift(state, event, payload) {
   state.eventPopup = 1;
   if (!state.cityMessages) return;
-  const phrases = new Array(16).fill(0);
-  phrases[0] = payload.callerPhrases[0];
-  phrases[1] = payload.callerPhrases[1];
-  publish(state, MessageId.Gift, {
-    argument0: event.id, phrases,
-    payload: { amount: payload.amount, item: payload.item, unusedPhraseA: payload.unusedPhraseA, unusedPhraseB: payload.unusedPhraseB },
-  });
+  publish(state, MessageId.Gift, { argument0: event.id, phrases: payload });
 }
 
 /**
@@ -117,10 +118,10 @@ function offerDue(state, event) {
   const amount = event.amountRuntimeValue;
   const room = roomFor(state, event);
   if (room < amount && room < Math.trunc(amount / HALF_DIVISOR)) event.monthsLeft = 1;
-  const payload = giftPayload(event);
+  const payload = giftPayload(state, event);
   roomPhrase(event, payload, room, amount, Phrase.offeredNone, Phrase.offeredSome);
   postGift(state, event, payload);
-  event.state = GiftState.offered - (payload.unusedPhraseB !== 0 ? 1 : 0);
+  event.state = GiftState.offered - (payload[Payload.dialogFlags] !== 0 ? 1 : 0);
 }
 
 /**
@@ -134,16 +135,36 @@ function countdown(state, event) {
   event.monthsLeft -= 1;
   if (event.monthsLeft > 0) return;
   const room = roomFor(state, event);
-  const payload = giftPayload(event);
+  const payload = giftPayload(state, event);
   if (event.state === GiftState.offered) {
     roomPhrase(event, payload, room, event.amountRuntimeValue, Phrase.offeredNone, Phrase.offeredSome);
     postGift(state, event, payload);
-    event.state = GiftState.reminded - (payload.unusedPhraseB !== 0 ? 1 : 0);
+    event.state = GiftState.reminded - (payload[Payload.dialogFlags] !== 0 ? 1 : 0);
   } else if (event.state === GiftState.reminded) {
     roomPhrase(event, payload, room, event.amountRuntimeValue, Phrase.reminderNone, Phrase.reminderSome);
     postGift(state, event, payload);
-    event.state = payload.unusedPhraseB !== 0 ? GiftState.lastNoticeAlternative : GiftState.tooLate;
+    event.state = payload[Payload.dialogFlags] !== 0 ? GiftState.lastNoticeAlternative : GiftState.tooLate;
   }
+}
+
+/**
+ * Schedules the follow-up event of an answered gift when its outcome names a chain-only event (the linkDistinct and
+ * scheduleFollowup operations of GiftEventProcess).
+ * @param {Object} state city state with the event hooks isChainTarget and chain
+ * @param {Object} event gift event record with its answered state
+ * @returns {void}
+ */
+function chainOutcome(state, event) {
+  let target = event.onTooLate;
+  let outcome = EventOutcome.tooLate;
+  if (event.state === GiftState.accepted) {
+    target = event.onCompleted;
+    outcome = EventOutcome.completed;
+  } else if (event.state === GiftState.refused) {
+    target = event.onRefusal;
+    outcome = EventOutcome.refused;
+  }
+  if (state.eventHooks?.isChainTarget?.(state, event, target)) state.eventHooks.chain?.(state, event, target, outcome);
 }
 
 /**
@@ -155,25 +176,26 @@ function countdown(state, event) {
  */
 function settle(state, event) {
   state.eventPopup = 1;
-  const payload = giftPayload(event);
-  const faction = payload.faction;
+  const payload = giftPayload(state, event);
+  const faction = senderShift(event);
   if (event.state === GiftState.accepted) {
-    payload.unusedPhraseA = event.amountRuntimeValue;
+    payload[Payload.delivered] = event.amountRuntimeValue;
     if (event.itemRuntimeValue === ResourceId.Deben) {
       state.city.treasury = (state.city.treasury ?? 0) + event.amountRuntimeValue;
       state.city.carriedIncomeCurrentYear = (state.city.carriedIncomeCurrentYear ?? 0) + event.amountRuntimeValue;
-      payload.callerPhrases[0] = Phrase.accepted - faction;
+      payload[Payload.phrase] = Phrase.accepted - faction;
     } else {
       const stored = (state.giftStorage ?? giftStorage).store(state, event.itemRuntimeValue, event.amountRuntimeValue * LOAD_UNITS);
-      payload.callerPhrases[0] = Phrase.acceptedGoods - faction;
-      payload.unusedPhraseA = Math.trunc(stored / LOAD_UNITS);
+      payload[Payload.phrase] = Phrase.acceptedGoods - faction;
+      payload[Payload.delivered] = Math.trunc(stored / LOAD_UNITS);
     }
   } else if (event.state === GiftState.refused) {
-    payload.callerPhrases[0] = Phrase.refused - faction;
+    payload[Payload.phrase] = Phrase.refused - faction;
   } else {
-    payload.callerPhrases[0] = Phrase.tooLate - faction;
+    payload[Payload.phrase] = Phrase.tooLate - faction;
   }
   postGift(state, event, payload);
+  chainOutcome(state, event);
   event.state = GiftState.finished;
   event.isActive = 0;
   event.flags |= EventFlag.fired;
@@ -215,14 +237,15 @@ const DialogGiftState = Object.freeze({
  * Finds the active gift event that a shown message is about (GiftForMessage): the first active gift with the same
  * amount and item. Clears the unused phrase of the payload first, as the native ShownGift does.
  * @param {Object} state city state with scenarioEvents
- * @param {{amount: number, item: number, unusedPhraseB: number}} payload the shown message payload
+ * @param {number[]} payload phrase slots of the shown message
  * @returns {Object|null} the gift event, or null when none matches
  */
 export function shownGift(state, payload) {
-  payload.unusedPhraseB = 0;
-  for (const event of state.scenarioEvents ?? []) {
+  payload[Payload.dialogFlags] = 0;
+  for (const [index, event] of (state.scenarioEvents ?? []).entries()) {
     if (event.type === EventType.giftFromPharaoh && event.isActive !== 0
-        && payload.amount === event.amountRuntimeValue && payload.item === event.itemRuntimeValue) {
+        && payload[Payload.amount] === event.amountRuntimeValue && payload[Payload.item] === event.itemRuntimeValue) {
+      event.id = index;
       return event;
     }
   }
@@ -233,7 +256,7 @@ export function shownGift(state, payload) {
  * The player accepts the shown gift (GiftAccept): the gift is processed as accepted and the city records the item as
  * received. Nothing happens without the accept button in the dialog flags or without a matching gift.
  * @param {Object} state city state with scenarioEvents and city
- * @param {{amount: number, item: number, unusedPhraseB: number}} payload the shown message payload
+ * @param {number[]} payload phrase slots of the shown message
  * @param {number} dialogFlags buttons shown in the gift dialog (GiftDialog bits)
  * @returns {boolean} true when the gift was accepted
  */
@@ -253,7 +276,7 @@ export function acceptGift(state, payload, dialogFlags) {
 /**
  * The player refuses the shown gift (GiftRefuse): the gift is processed as refused.
  * @param {Object} state city state with scenarioEvents
- * @param {{amount: number, item: number, unusedPhraseB: number}} payload the shown message payload
+ * @param {number[]} payload phrase slots of the shown message
  * @param {number} dialogFlags buttons shown in the gift dialog (GiftDialog bits)
  * @returns {boolean} true when the gift was refused
  */
@@ -270,7 +293,7 @@ export function refuseGift(state, payload, dialogFlags) {
  * The player asks for more time (GiftLater): an offer is asked again after one month, a second ask is the last
  * notice, and any other state is too late and processed as such.
  * @param {Object} state city state with scenarioEvents
- * @param {{amount: number, item: number, unusedPhraseB: number}} payload the shown message payload
+ * @param {number[]} payload phrase slots of the shown message
  * @param {number} dialogFlags buttons shown in the gift dialog (GiftDialog bits)
  * @returns {boolean} true when the answer was recorded
  */

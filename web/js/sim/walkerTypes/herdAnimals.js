@@ -20,7 +20,7 @@ import { gridOffsetOf } from "../migration.js";
 import { animalCanTravel, landReachable, ReachRule } from "../routeSearch.js";
 import { ensureTileChain } from "../tileChain.js";
 import { animalTerrainAllowed, predatorRule } from "../animalTerrain.js";
-import { setDead, setImage, imageFacing, moveWalker } from "./common.js";
+import { setDead, setImage, rawImageFacing, moveWalker } from "./common.js";
 import { corpseWaitTick, meleeTick } from "../military/combat.js";
 import { walkerKindSound } from "../walkerSoundRequests.js";
 
@@ -83,7 +83,7 @@ export const TERRAIN_USAGE_ANIMAL = 5;
  * @returns {number} the walker direction after the move
  */
 export function moveAnimal(state, walker, factor) {
-  return moveWalker(state, walker, factor, true);
+  return moveWalker(state, walker, factor);
 }
 
 /**
@@ -371,7 +371,7 @@ function updateHerd(state, walker, ostrich) {
   const due = begin(state, walker);
   const fleeing = walker.actionState === AnimalAction.fleeing || walker.actionState === AnimalAction.fleeingAlt;
   if (fleeing ? flee(state, walker, ostrich) : commonAction(state, walker, due, ostrich)) return;
-  let direction = imageFacing(walker, state);
+  let direction = rawImageFacing(walker, state);
   if (ostrich) {
     while (direction < 0) direction += 8;
     while (direction >= 8) direction -= 8;

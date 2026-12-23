@@ -11,7 +11,6 @@
  * the roam starts at the patrol target of the home (MiscPatrol). The walker draws the cart shadow picture
  * (ImageGroupResourceCart) under itself.
  */
-import { WalkerState } from "../cityState.js";
 import { roamTick } from "../walkers.js";
 import { setCrossCountry, walkerCrossCountryAdvance } from "../military/projectiles.js";
 import { patrolSetTarget } from "../walkerSpawn.js";

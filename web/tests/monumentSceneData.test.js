@@ -27,7 +27,7 @@ function fakeRenderer(orientation = 0) {
 test("scene tables match the native counts", () => {
   assert.equal(MONUMENT_ANIM_SCRIPT_COUNT, 253);
   assert.equal(MONUMENT_ANIM_SCRIPTS.length, 253);
-  assert.equal(MONUMENT_ANIM_SCRIPTS[0].positions.length, 86);
+  assert.equal(MONUMENT_ANIM_SCRIPTS[0].positions.length, 344, "86 positions of four views");
   assert.equal(MONUMENT_ANIM_SCRIPTS[0].images.length, 20);
   assert.equal(MONUMENT_ANIM_SCRIPTS[0].sequences.length, 1);
   assert.equal(MONUMENT_ANIM_SCRIPTS[0].transitions.length, 2);
@@ -75,7 +75,7 @@ test("library variant swaps the library scripts only", () => {
   setLibraryPositionVariant(registry, 1);
   assert.equal(registry.libraryVariant, 1);
   assert.equal(registry.scripts[libraryScript].positions, MONUMENT_LIBRARY_POSITION_VARIANTS[1]);
-  assert.equal(registry.scripts[0].positions.length, 86, "non-library scripts keep their table");
+  assert.equal(registry.scripts[0].positions.length, 344, "non-library scripts keep their table");
   setLibraryPositionVariant(registry, 4);
   assert.equal(registry.scripts[libraryScript].positions, MONUMENT_LIBRARY_POSITION_VARIANTS[0]);
 });
@@ -135,4 +135,25 @@ test("sun temple blocks follow the stage count", () => {
   const blocks = renderer.draws.filter((d) => d.image >= 1000 + 13 && d.image <= 1000 + 14);
   assert.equal(blocks.length, 4);
   assert.deepEqual(blocks.map((d) => d.image), [1013, 1014, 1013, 1014]);
+});
+
+test("the work spots stand on the part that carries them in the view", () => {
+  /** Draw count of one part with every spot of its group at work. */
+  const drawn = (type, subtype, group, orientation, extra = {}, walkers = []) => {
+    const registry = createMonumentRegistry({ buildings: [], currentCity: 0 });
+    for (const binding of registry[group]) Object.assign(binding.spot, { mode: 2, script: 1, sequence: 0, frame: 0, reverse: 0 });
+    const renderer = fakeRenderer(orientation);
+    drawMonumentStages(renderer, { registry, walkers }, { buildingType: type, subtype, ...extra }, 0, 0);
+    return renderer.draws.length;
+  };
+  assert.ok(drawn(BuildingType.Sphinx, 0, "sphinx", 4) > 0);
+  assert.equal(drawn(BuildingType.Sphinx, 0, "sphinx", 0), 0);
+  assert.ok(drawn(BuildingType.Sphinx, 2, "sphinx", 0) > 0);
+  assert.ok(drawn(BuildingType.AlexandriaLibrary, 6, "library", 0) > 0);
+  assert.equal(drawn(BuildingType.AlexandriaLibrary, 5, "library", 0), 0);
+  assert.equal(drawn(BuildingType.Library, 6, "library", 0), 0);
+  assert.ok(drawn(BuildingType.Caesareum, 0, "caesareum", 0) > 0);
+  assert.equal(drawn(BuildingType.Caesareum, 1, "caesareum", 0), 0);
+  assert.equal(drawn(BuildingType.Lighthouse, 1, "lighthouse", 0), 0);
+  assert.equal(drawn(BuildingType.SunTemple, 1, "sunTemple", 0, { monumentStage: 4 }), 0);
 });

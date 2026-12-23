@@ -12,6 +12,8 @@
  * ported yet.
  */
 import { MAP_SIDE } from "../render/cityGeometry.js";
+import { BuildingType } from "./buildMenu.js";
+import { BuildingState } from "./cityState.js";
 import { MONUMENT_BLOCKED_MASK } from "./monumentPlacement.js";
 import { TERRAIN_ROAD } from "./constructionRequirements.js";
 import { createMonumentSite, MonumentKind } from "./monuments.js";
@@ -268,6 +270,32 @@ export function segmentMissingTile(grids, x, y, g = FULL_GEOMETRY) {
   if ((record & SEGMENT_SEARCH_TERMINAL_MASK) !== 0 || (value & TERRAIN_WATER) === 0 || (record & TERRAIN_WATER) === 0) return none;
   if (outsideShifted(g, cx, y, 0) || outsideShifted(g, cx, y, 1)) return none;
   return ids[cell] ? none : { tile: cell, kind: SegmentPieceKind.valleyTemple };
+}
+
+/**
+ * Pyramid that owns a part of its complex (InfoPyramidFromComplex): the first pyramid whose complex-temple segment
+ * crosses the building.
+ * @param {{buildings: Array<Object>, grids: Object, pyramidStyle?: number, mapWidth: number, mapHeight: number}} state city state
+ * @param {number} buildingId mortuary temple, causeway or valley temple
+ * @returns {number} the first part of the pyramid, or the building itself when no segment crosses it
+ */
+export function pyramidOfComplex(state, buildingId) {
+  const style = state.pyramidStyle ?? 0;
+  /* The missing-piece walk stops at the first block without a building; here only the searched building counts as missing. */
+  const others = state.grids.buildingIds.map((id) => (id === buildingId ? 0 : 1));
+  const geometry = mapGridGeometry(state.mapWidth, state.mapHeight);
+  for (let id = 1; id < state.buildings.length; id += 1) {
+    const root = state.buildings[id];
+    if (!root || root.state === BuildingState.Unused || root.buildingType !== BuildingType.Pyramid) continue;
+    const size = root.pyramidSizeVariant ?? 0;
+    if (pyramidHasComplexTemple(style, size)) {
+      const tile = root.gridOffset + PYRAMID_COMPLEX_TEMPLE_OFFSETS[size];
+      const hit = segmentMissingTile({ terrain: state.grids.terrain, buildingIds: others }, tile % MAP_SIDE, Math.trunc(tile / MAP_SIDE), geometry);
+      if (hit.tile !== 0) return id;
+    }
+    id += Math.max(1, pyramidPartCount(style, size)) - 1;
+  }
+  return buildingId;
 }
 
 /** Terrain bit of a monument site tile (native TerrainFlagMonumentSite). */

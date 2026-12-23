@@ -168,6 +168,8 @@ export const CityField = Object.freeze({
   sphinxStageBeforeDelete: { offset: 18900, type: ValueType.I32 },
   /** Donate dialog amount, gift dialog size 0..2, the three gift name variants and costs (CityRecord, PlayerRecord.h). */
   donationAmount: { offset: 17500, type: ValueType.I32 },
+  /* Building ids of the staffed docks by list slot (dockClaim.js). */
+  dockBuildingIds: { offset: 17504, type: ValueType.I16, count: 10 },
   giftChoice: { offset: 17752, type: ValueType.I32 },
   giftNameIndex: { offset: 17768, type: ValueType.I32, count: 3 },
   giftCost: { offset: 17780, type: ValueType.I32, count: 3 },
@@ -292,6 +294,9 @@ export const CityField = Object.freeze({
   luxuryKindsAvailable: { offset: 18084, type: ValueType.I32 },
   /* Resource cursors of the import and export yard searches (CityRecord tradeImportResource, tradeExportResource). */
   tradeImportResource: { offset: 17552, type: ValueType.I32 },
+  /* Resource cursors of the caravan imports (CityRecord caravanImportResource, caravanBackupImportResource). */
+  caravanImportResource: { offset: 17092, type: ValueType.I32 },
+  caravanBackupImportResource: { offset: 17096, type: ValueType.I32 },
   tradeExportResource: { offset: 17556, type: ValueType.I32 },
   /* Gift flags by gift item of the scenario gift events (CityRecord giftReceived). */
   giftReceived: { offset: 18852, type: ValueType.U8, count: 40 },
@@ -388,9 +393,57 @@ export const CityField = Object.freeze({
   /* Collapse and theft counters (PlayerRecord.h unions: kingdomYearCounterG, festivalCostCurrentYear, festivalEventsCurrentYear
      and sundriesCurrentYear; CellCollapse.c). collapseCount is capped at 12, robberyCount is a 16-bit count. */
   collapseCount: { offset: 18008, type: ValueType.I32 },
+  /* Yearly kingdom counters, cleared with collapseCount when the kingdom rating closes the year. */
+  kingdomYearCounterA: { offset: 17148, type: ValueType.I32 },
+  kingdomYearCounterB: { offset: 17152, type: ValueType.I32 },
+  kingdomYearCounterC: { offset: 17736, type: ValueType.I32 },
+  kingdomYearCounterD: { offset: 17740, type: ValueType.I32 },
+  kingdomYearCounterE: { offset: 17744, type: ValueType.I32 },
+  kingdomYearCounterF: { offset: 17748, type: ValueType.I32 },
   robberyCount: { offset: 17548, type: ValueType.I16 },
   savingsLost: { offset: 18308, type: ValueType.I32 },
   stolenAmountTotal: { offset: 11396, type: ValueType.I32 },
+  /* Yearly population, migration batch, trader, fishing and event counters; the legacy workshop tables are read by the save upgrade only. */
+  unusedFoodState: { offset: 32, type: ValueType.I32 },
+  previousPopulation: { offset: 40, type: ValueType.I32 },
+  schoolAgePopulation: { offset: 44, type: ValueType.I32 },
+  academyAgePopulation: { offset: 48, type: ValueType.I32 },
+  totalCapacity: { offset: 52, type: ValueType.I32 },
+  birthsThisYear: { offset: 9948, type: ValueType.I32 },
+  deathsThisYear: { offset: 9952, type: ValueType.I32 },
+  homelessRemovedThisYear: { offset: 9956, type: ValueType.I32 },
+  immigrationAmountPerBatch: { offset: 9960, type: ValueType.I32 },
+  emigrationAmountPerBatch: { offset: 9964, type: ValueType.I32 },
+  displacedPopulation: { offset: 9976, type: ValueType.I32 },
+  populationLastChange: { offset: 9980, type: ValueType.I32 },
+  averagePopulation: { offset: 9984, type: ValueType.I32 },
+  cumulativePopulation: { offset: 9988, type: ValueType.I32 },
+  yearsCounted: { offset: 10000, type: ValueType.I32 },
+  lastUsedHouseAdd: { offset: 10008, type: ValueType.I32 },
+  lastUsedHouseRemove: { offset: 10012, type: ValueType.I16 },
+  immigratedToday: { offset: 10016, type: ValueType.I32 },
+  emigratedToday: { offset: 10020, type: ValueType.I32 },
+  emigrationDuration: { offset: 10036, type: ValueType.I32 },
+  immigrationDuration: { offset: 10040, type: ValueType.I32 },
+  landExitGridOffset: { offset: 10116, type: ValueType.I32 },
+  legacyWorkshopStock: { offset: 10524, type: ValueType.I16, count: 20 },
+  legacyWorkshopSpace: { offset: 10564, type: ValueType.I16, count: 20 },
+  lowerClassPercentage: { offset: 11040, type: ValueType.I32 },
+  workingAgePopulation: { offset: 11044, type: ValueType.I32 },
+  unusedRiskTotal: { offset: 17428, type: ValueType.I32 },
+  walkerContactCounter: { offset: 17432, type: ValueType.U32 },
+  seaTradeCities: { offset: 17532, type: ValueType.I16 },
+  landTradeCities: { offset: 17534, type: ValueType.I16 },
+  seaTraderCooldown: { offset: 17536, type: ValueType.I16 },
+  landTraderCooldown: { offset: 17538, type: ValueType.I16 },
+  staffedFishingWharves: { offset: 17544, type: ValueType.U16 },
+  festivalGod: { offset: 17664, type: ValueType.I32 },
+  enemiesToLeave: { offset: 17872, type: ValueType.I32 },
+  fishingWharvesWithoutBoat: { offset: 17968, type: ValueType.U32 },
+  accessAnchorBuildingId: { offset: 18036, type: ValueType.I32 },
+  resourceSettingsSeen: { offset: 18488, type: ValueType.I32 },
+  forceRequestResolution: { offset: 18828, type: ValueType.I32 },
+  osirisDoubleFarmYield: { offset: 18836, type: ValueType.I32 },
 });
 
 /** BuildingRecord fields used by the port. */
@@ -617,6 +670,8 @@ export const BuildingField = Object.freeze({
   problemOverlayFlags: { offset: 256, type: ValueType.I32 },
   destinationWalkerCount: { offset: 260, type: ValueType.I16 },
   destinationPayloadTotal: { offset: 262, type: ValueType.I16 },
+  /* Water flag of a placed building (BuildingRecord hasWaterNearby). */
+  hasWaterNearby: { offset: 192, type: ValueType.U8 },
 });
 
 /** WalkerRecord fields used by the port. */
@@ -625,6 +680,8 @@ export const WalkerField = Object.freeze({
   /* Resource the walker carries or serves, and its phrase id (WalkerRecord resourceId and phraseId; the window shows the phrase). */
   resourceId: { offset: 11, type: ValueType.U8 },
   phraseId: { offset: 125, type: ValueType.U8 },
+  /* Advisor the phrase points to (WalkerRecord phraseGroup). */
+  phraseGroup: { offset: 305, type: ValueType.U8 },
   /* Creation fields of WalkerCreate: friendly flag, phrase counters, name id and group (WalkerNameSet), request event id. */
   isFriendly: { offset: 13, type: ValueType.U8 },
   phraseCounter: { offset: 124, type: ValueType.U8 },
@@ -743,8 +800,66 @@ export const WalkerField = Object.freeze({
   heightAdjustedTicks: { offset: 119, type: ValueType.U8 },
   targetHeight: { offset: 121, type: ValueType.U8 },
   carriedAmount: { offset: 116, type: ValueType.U16 },
+  /* Trader fields (WalkerRecord tradeCityId, tradeLoadsHeld, shipImportBalance over the carried load, dockWaitTicks). */
+  tradeCityId: { offset: 110, type: ValueType.U8 },
+  tradeLoadsHeld: { offset: 111, type: ValueType.U8 },
+  shipImportBalance: { offset: 116, type: ValueType.I16 },
+  dockWaitTicks: { offset: 123, type: ValueType.U8 },
   slotLinkId: { offset: 58, type: ValueType.I16 },
   laborerCycle: { offset: 107, type: ValueType.U8 },
+  /* Combat, ship, projectile, march and migrant fields of the same record; several share their bytes with a field above, as in the native unions. */
+  alternativeLocationIndex: { offset: 0, type: ValueType.U8 },
+  skipNextMove: { offset: 3, type: ValueType.U8 },
+  formationPositionX: { offset: 48, type: ValueType.I16 },
+  shipLandingX: { offset: 48, type: ValueType.I16 },
+  formationPositionY: { offset: 50, type: ValueType.I16 },
+  shipLandingY: { offset: 50, type: ValueType.I16 },
+  /* Straight-line flight of a projectile or a dust cloud (WalkerRecord crossCountrySetup, over the monument travel bytes). */
+  crossCountryError: { offset: 86, type: ValueType.I16 },
+  crossCountryAxis: { offset: 88, type: ValueType.U8 },
+  crossCountrySpeedMultiplier: { offset: 89, type: ValueType.U8 },
+  /* The setup is a view over the fields above and the monument travel fields it shares its bytes with (the native union). */
+  crossCountrySetup: { group: {
+    targetX: "monumentToBuilding", targetY: "monumentToPosition", deltaX: "monumentTravelProgress",
+    deltaY: "monumentTravelLength", error: "crossCountryError", axis: "crossCountryAxis",
+    speedMultiplier: "crossCountrySpeedMultiplier",
+  } },
+  ownerWalkerId: { offset: 90, type: ValueType.I16 },
+  criminalTargetId: { offset: 94, type: ValueType.I16 },
+  destinationBuildingId: { offset: 94, type: ValueType.I16 },
+  hunterPreyId: { offset: 94, type: ValueType.I16 },
+  displacedPeople: { offset: 100, type: ValueType.U8 },
+  hasSail: { offset: 102, type: ValueType.U8 },
+  waitReason: { offset: 102, type: ValueType.U8 },
+  attackImageOffset: { offset: 106, type: ValueType.U8 },
+  attackTimer: { offset: 107, type: ValueType.U8 },
+  cartOffsetX: { offset: 108, type: ValueType.I8 },
+  cartOffsetY: { offset: 109, type: ValueType.I8 },
+  isBoat: { offset: 118, type: ValueType.U8 },
+  waitTicksNextTarget: { offset: 128, type: ValueType.U8 },
+  fishingRestTicks: { offset: 146, type: ValueType.U8 },
+  shipFormationId: { offset: 146, type: ValueType.U8 },
+  shipRerouteTicks: { offset: 146, type: ValueType.U8 },
+  formationId: { offset: 284, type: ValueType.I32 },
+  unusedCombatCell: { offset: 292, type: ValueType.I32 },
+  hitPoints: { offset: 296, type: ValueType.I32 },
+  maximumHitPoints: { offset: 300, type: ValueType.I32 },
+  hasLegionAboard: { offset: 304, type: ValueType.U8 },
+  marchTilesMoved: { offset: 308, type: ValueType.I32 },
+  /* The four pace bytes, counted as one number (NavigationLive2.c Tick). */
+  paceTicks: { offset: 312, type: ValueType.I32 },
+  marchLastX: { offset: 316, type: ValueType.I32 },
+  movementSpeed: { offset: 316, type: ValueType.I32 },
+  fastRunTileLimit: { offset: 320, type: ValueType.I32 },
+  marchLastY: { offset: 320, type: ValueType.I32 },
+  savedSourceX: { offset: 332, type: ValueType.I16 },
+  savedSourceY: { offset: 334, type: ValueType.I16 },
+  combatAttack: { offset: 336, type: ValueType.I32 },
+  movementPhase: { offset: 340, type: ValueType.U8 },
+  combatAttackBonus: { offset: 344, type: ValueType.I32 },
+  shipOrder: { offset: 348, type: ValueType.I32 },
+  festivalWaitTicks: { offset: 356, type: ValueType.I32 },
+  ramCooldownTicks: { offset: 356, type: ValueType.I32 },
 });
 
 /**
@@ -778,28 +893,117 @@ function readValue(view, at, spec) {
   }
 }
 
-/** Alias groups of each layout, cached: [primary, alias] name pairs of fields that share one offset and type. */
-const aliasPairs = new WeakMap();
+/** Alias links of each layout, cached (layoutAliases). */
+const aliasLinks = new WeakMap();
 
 /**
- * Returns the alias pairs of a record layout: every later scalar field with the offset and type of an earlier one is
- * an alias of that first field (the native record has one union member there).
+ * Scalar fields that are one element of an array field: the luxury goods of a house are inventory slots 8 to 11, and the
+ * four walkers of a venue (named after the bazaar timers) are the four supply words.
+ */
+const ELEMENT_ALIASES = Object.freeze({
+  houseBeer: ["houseInventory", 8], housePottery: ["houseInventory", 9],
+  houseLinen: ["houseInventory", 10], houseJewelry: ["houseInventory", 11],
+  bazaarPotterySupply: ["bazaarSupply", 0], bazaarJewelrySupply: ["bazaarSupply", 1],
+  bazaarLinenSupply: ["bazaarSupply", 2], bazaarBeerSupply: ["bazaarSupply", 3],
+  cartOffsetX: ["cartOffset", 0], cartOffsetY: ["cartOffset", 1],
+});
+
+/**
+ * Stored value of a number under a value type (the signed or unsigned reading of the same bytes).
+ * @param {number|undefined} value any integer, undefined while the field is unset
+ * @param {string} type a ValueType entry
+ * @returns {number|undefined} the value as the type reads it
+ */
+function valueAs(value, type) {
+  if (value === undefined || value === null) return value;
+  switch (type) {
+    case ValueType.U8: return value & 255;
+    case ValueType.I8: return (value << 24) >> 24;
+    case ValueType.I16: return (value << 16) >> 16;
+    case ValueType.U16: return value & 65535;
+    case ValueType.I32: return value | 0;
+    default: return value >>> 0;
+  }
+}
+
+/**
+ * Returns the alias links of a record layout (the native record has one union member there): every later scalar field with
+ * the offset and width of an earlier one, every array that starts at the offset of a longer array of its type, and the
+ * element aliases. The longest array of an offset is the primary one.
  * @param {Object} layout named field layout
- * @returns {Array<[string, string]>} [primary, alias] name pairs
+ * @returns {Array<{alias: string, primary: string, kind: string, count?: number, index?: number, type?: string, length?: number}>}
+ *   the links; kind is scalar, array (the same array), part (its first count elements) or element
  */
 function layoutAliases(layout) {
-  let pairs = aliasPairs.get(layout);
-  if (pairs) return pairs;
-  pairs = [];
+  let links = aliasLinks.get(layout);
+  if (links) return links;
+  links = [];
   const first = new Map();
+  const arrays = new Map();
   for (const [name, spec] of Object.entries(layout)) {
-    if (spec.count || spec.fields) continue;
-    const key = `${spec.offset}:${spec.type}`;
-    if (first.has(key)) pairs.push([first.get(key), name]);
-    else first.set(key, name);
+    if (spec.fields || spec.group) continue;
+    if (spec.count) {
+      const key = `${spec.offset}:${spec.type}`;
+      if (!arrays.has(key)) arrays.set(key, []);
+      arrays.get(key).push(name);
+      continue;
+    }
+    const element = ELEMENT_ALIASES[name];
+    if (element && layout[element[0]]?.count) {
+      links.push({ alias: name, primary: element[0], kind: "element", index: element[1], length: layout[element[0]].count });
+    }
+    const key = `${spec.offset}:${elementSize(spec.type)}`;
+    if (first.has(key)) {
+      const primary = first.get(key);
+      const differs = layout[primary].type !== spec.type;
+      links.push({ alias: name, primary, kind: "scalar", type: differs ? spec.type : undefined, primaryType: layout[primary].type });
+    } else {
+      first.set(key, name);
+    }
   }
-  aliasPairs.set(layout, pairs);
-  return pairs;
+  for (const names of arrays.values()) {
+    const primary = names.reduce((best, name) => (layout[name].count > layout[best].count ? name : best));
+    for (const name of names) {
+      if (name === primary) continue;
+      const count = layout[name].count;
+      links.push({ alias: name, primary, count, length: layout[primary].count, kind: count === layout[primary].count ? "array" : "part" });
+    }
+  }
+  aliasLinks.set(layout, links);
+  return links;
+}
+
+/**
+ * Accessors of one alias link; every accessor reads and writes the primary field of its own record.
+ * @param {Object} link a link of layoutAliases
+ * @returns {{get: function(): *, set: function(*): void}} the property accessors
+ */
+function aliasAccessors({ primary, kind, count, index, type, primaryType, length }) {
+  if (kind === "element") {
+    return {
+      get() { return this[primary]?.[index]; },
+      set(value) { (this[primary] ??= new Array(length).fill(0))[index] = value; },
+    };
+  }
+  if (kind === "part") {
+    return {
+      get() { return this[primary]?.slice(0, count); },
+      set(values) {
+        this[primary] ??= new Array(length).fill(0);
+        for (let i = 0; i < count; i += 1) this[primary][i] = values?.[i] ?? 0;
+      },
+    };
+  }
+  if (type) {
+    return {
+      get() { return valueAs(this[primary], type); },
+      set(value) { this[primary] = valueAs(value, primaryType); },
+    };
+  }
+  return {
+    get() { return this[primary]; },
+    set(value) { this[primary] = value; },
+  };
 }
 
 /**
@@ -811,18 +1015,48 @@ function layoutAliases(layout) {
  * @returns {Object} the same record
  */
 export function linkRecordAliases(record, layout) {
-  for (const [primary, alias] of layoutAliases(layout)) {
-    const own = Object.getOwnPropertyDescriptor(record, alias);
+  for (const [name, spec] of Object.entries(layout)) {
+    if (spec.group) linkGroup(record, name, spec.group);
+  }
+  for (const link of layoutAliases(layout)) {
+    const own = Object.getOwnPropertyDescriptor(record, link.alias);
     if (own && own.get) continue;
-    if (own && (record[primary] === undefined || record[primary] === 0)) record[primary] = own.value;
-    Object.defineProperty(record, alias, {
-      get() { return this[primary]; },
-      set(value) { this[primary] = value; },
-      enumerable: true,
-      configurable: true,
-    });
+    const accessors = aliasAccessors(link);
+    if (own && own.value !== undefined) {
+      const held = link.kind === "element" ? record[link.primary]?.[link.index] : record[link.primary];
+      if (held === undefined || held === 0) accessors.set.call(record, own.value);
+    }
+    Object.defineProperty(record, link.alias, { ...accessors, enumerable: true, configurable: true });
   }
   return record;
+}
+
+/**
+ * Defines a group field of a record: an object whose members read and write other fields of the same record (a native
+ * struct that lies over those fields in a union). Assigning an object to the group copies its members.
+ * @param {Object} record decoded or created record
+ * @param {string} name group field name
+ * @param {Object<string,string>} members record field name by member name
+ * @returns {void}
+ */
+function linkGroup(record, name, members) {
+  const own = Object.getOwnPropertyDescriptor(record, name);
+  if (own && own.get) return;
+  const view = {};
+  for (const [member, field] of Object.entries(members)) {
+    Object.defineProperty(view, member, {
+      get() { return record[field]; },
+      set(value) { record[field] = value; },
+      enumerable: true,
+    });
+  }
+  const held = own?.value;
+  Object.defineProperty(record, name, {
+    get() { return view; },
+    set(value) { if (value) for (const member of Object.keys(members)) if (value[member] !== undefined) view[member] = value[member]; },
+    enumerable: false, configurable: true,
+  });
+  if (held) record[name] = held;
 }
 
 /**
@@ -836,6 +1070,7 @@ export function linkRecordAliases(record, layout) {
 export function decodeRecord(view, at, layout) {
   const out = {};
   for (const [name, spec] of Object.entries(layout)) {
+    if (spec.group) continue;
     if (spec.fields) {
       out[name] = Array.from({ length: spec.count }, (_, i) => decodeRecord(view, at + spec.offset + i * spec.stride, spec.fields));
     } else if (spec.count) {
@@ -939,9 +1174,10 @@ function wordAt(section, index) {
 const BOOKMARK_WORDS = 8;
 const MENU_FLAG_COUNT = 15;
 
-/** Words of ChunkMessageCounts that the port holds: fire count, collapse count and the dock warning timer (Fire.c, TraderSpawn.c). */
+/** Words of ChunkMessageCounts that the port holds: fire count, collapse count, blocked ship messages and the dock warning timer (Fire.c, TraderLive.c, TraderSpawn.c). */
 export const MESSAGE_COUNT_FIRE = 1;
 export const MESSAGE_COUNT_COLLAPSE = 2;
+export const MESSAGE_COUNT_BLOCKED_SHIP = 4;
 export const MESSAGE_COUNT_DOCK_TIMER = 10;
 
 /** Number of message delay counters (ChunkMessageDelays: 20 DWORDs). */
@@ -1019,6 +1255,8 @@ export function createCityState(parsed) {
     totalDays: firstU32(sections.totalDays),
     cities,
     currentCity,
+    /** Owner id of the player's buildings and walkers: the native current player cell, the same cell as currentCity. */
+    currentPlayer: currentCity,
     buildings: decodeTable(sections.buildings, BUILDING_RECORD_SIZE, BUILDING_CAPACITY, BuildingField),
     walkers: decodeTable(sections.walkers, WALKER_RECORD_SIZE, WALKER_CAPACITY, WalkerField),
     /** Walker name counters by slot (SavedSceneNameCounter, walkerNames.js) and the next created-walker sequence (ChunkWalkerSequence). */
@@ -1039,10 +1277,12 @@ export function createCityState(parsed) {
     menuFlags: Array.from({ length: MENU_FLAG_COUNT }, (_, i) => sections.menuFlags?.data?.[i] ?? 0),
     /** Ticks until the next no-dock warning (word 10 of ChunkMessageCounts, tradeSpawn.js). */
     dockWarningTimer: wordAt(sections.messageCounts, MESSAGE_COUNT_DOCK_TIMER),
+    /** Blocked ship messages posted since a ship last docked (word 4 of ChunkMessageCounts, walkerTypes/tradeShips.js). */
+    blockedShipMessages: wordAt(sections.messageCounts, MESSAGE_COUNT_BLOCKED_SHIP),
     /** Message delay counters (ChunkMessageDelays), counted down monthly by decrementMessageDelays. */
     messageDelays: loadMessageDelays(sections.messageDelays),
     random: { first: firstU32(sections.randomFirst), second: firstU32(sections.randomSecond) },
-    /** Scenario inputs the host supplies (debtInterestRate, startYear, kingdomFixed, robberWarning, kingdomPenalty, milestoneYears, ratingGoals, populationGoal). */
+    /** Scenario inputs the host supplies (debtInterestRate, startYear, kingdomFixed, robberWarning, scenarioPenalty, milestoneYears, ratingGoals, populationGoal). */
     scenario: null,
     /** House tax multipliers by tier (HouseModel.taxMultiplier, 20 entries), supplied by the host. */
     houseTaxMultipliers: [],

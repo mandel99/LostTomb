@@ -84,7 +84,7 @@ test("a water lift takes the empty image of its facing, and the flood and access
   const s = state();
   const origin = gridIndex(60, 60);
   g.waterLiftBases = { primary: [100, 200, 300, 400], alternate: [500, 600, 700, 800] };
-  s.buildings[1] = { id: 1, state: 1, buildingType: BuildingType.WaterLift, gridOffset: origin, x: 60, y: 60, orientation: 2, farmWaterAccess: 0 };
+  s.buildings[1] = { id: 1, state: 1, buildingType: BuildingType.WaterLift, gridOffset: origin, x: 60, y: 60, orientation: 2, waterAccessState: 0 };
   assert.equal(updateWaterLiftImage(g, s, 1), true);
   for (const delta of SQUARE) assert.equal(g.images[origin + delta], 300);
 
@@ -92,7 +92,7 @@ test("a water lift takes the empty image of its facing, and the flood and access
   updateWaterLiftImage(g, s, 1);
   assert.equal(g.images[origin], 304);
 
-  s.buildings[1].farmWaterAccess = 2;
+  s.buildings[1].waterAccessState = 2;
   updateWaterLiftImage(g, s, 1);
   assert.equal(g.images[origin + MAP_SIDE], 308);
 });

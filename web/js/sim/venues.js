@@ -549,14 +549,12 @@ function buildFestivalSquare(state, context, x, y, preview) {
  */
 export function undoVenueRemove(state, main, kind, options = {}) {
   const grids = state.grids;
-  const origin = state.mapOrigin ?? 0;
   const record = state.buildings[main];
   const context = state.evolveContext?.imageContext ?? null;
   if (record.buildingType === BuildingType.FestivalSquare) {
     state.city.festivalSquarePlaced = 0;
   }
   const size = kind === VenueKind.bandstand ? 3 : kind === VenueKind.booth ? 2 : kind === VenueKind.pavilion ? 4 : kind === VenueKind.festivalSquare ? 5 : 0;
-  const start = gridTileOf(record.venueGridOffset - origin);
   const orientation = grids.orientation ?? state.orientation ?? 0;
   const rubbleTypes = (state.rubbleTypes ??= new Map());
   for (let row = 0; row < size; row += 1) {
@@ -588,7 +586,7 @@ export function undoVenueRemove(state, main, kind, options = {}) {
       }
     }
   }
-  refreshSurroundingEmpty(grids, start.x, start.y, size, context, orientation, floodListsOf(state));
+  refreshSurroundingEmpty(grids, gridStart.x, gridStart.y, size, context, orientation, floodListsOf(state), state);
   refreshRubbleImages(grids, context);
   state.surfaceRefresh?.(state);
 }

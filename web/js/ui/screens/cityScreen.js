@@ -13,14 +13,20 @@ import { sidebarProblem } from "../../sim/cityProblem.js";
 import { createCityState } from "../../sim/cityState.js";
 import { updateTutorialMissionMessages } from "../../sim/tutorialFlags.js";
 import { advanceTick } from "../../sim/simulationTick.js";
-import { canPlace, clearLandArea, commitRoad, constructionTiles, demolitionPreviewCount, placeBuilding } from "../../sim/construction.js";
+import { canPlace, clearLandArea, commitRoad, demolitionPreviewCount, footprintCornerOf, placeBuilding } from "../../sim/construction.js";
 import { demolitionQuestion, DemolitionPopup } from "../../sim/demolitionParts.js";
 import { commitHousing } from "../../sim/housingConstruction.js";
+import { processConstruction } from "../../sim/finance.js";
 import { rebuildMonumentSlots } from "../../sim/monumentSlots.js";
+import { repairLoadedState } from "../../sim/loadRepairs.js";
+import { upgradeLoadedRecords, upgradeSavedGame } from "../../sim/saveUpgrade.js";
 import { beginConstructionCommit } from "../../sim/constructionWarnings.js";
 import { constructionBegin } from "../../sim/undoArming.js";
 import { canUndo, sidebarUndo } from "../../sim/undoRestore.js";
-import { committedAnchors, dragPreview } from "../../sim/constructionDrag.js";
+import { committedAnchors, dragPreview, isDragType } from "../../sim/constructionDrag.js";
+import { commitCanal } from "../../sim/canalPlacement.js";
+import { commitSurfacePaint, isPaintType } from "../../sim/surfacePaint.js";
+import { planWaterLiftConnection, setConstructionMarks } from "../../sim/waterLiftConnection.js";
 import { canalImageBases } from "../../sim/canalRouting.js";
 import { placeWaterBridge } from "../../sim/waterBridges.js";
 import { isWallType, placeWallStrip } from "../../sim/wallPlacement.js";
@@ -43,17 +49,21 @@ import { drawTempleComplexGhost } from "../../render/templeComplexGhost.js";
 import { drawTempleUpgradeGhost } from "../../render/templeUpgradeGhost.js";
 import { drawVenueGhost } from "../../render/venueGhost.js";
 import { drawStatueGhost, isStatueType, statueRotation } from "../../render/statueGhost.js";
-import { drawWaterGhost, isWaterGhostType, waterGhostCursor } from "../../render/waterGhost.js";
+import { drawBuildingGhost, toolStartRotation } from "../../render/buildingGhost.js";
+import { drawWaterGhost, isWaterGhostType } from "../../render/waterGhost.js";
 import { drawSunTempleGhost } from "../../render/sunTempleGhost.js";
 import { drawPyramidGhost } from "../../render/pyramidGhost.js";
 import { drawBridgeGhost, isBridgeGhostType } from "../../render/bridgeGhost.js";
 import { drawFerryGhost, ferryCrossingLength } from "../../render/ferryGhost.js";
 import { ferryLandingPreview, cancelFerryLink } from "../../sim/ferry.js";
 import { drawMonumentPartsGhost, isMonumentPartsGhostType } from "../../render/monumentPartsGhost.js";
+import { monumentSiteGeometry } from "../../sim/monumentPlacement.js";
 import { drawFortGhost, isFortType } from "../../render/fortGhost.js";
 import { isVenueType } from "../../sim/venues.js";
 import { groundImage } from "../../sim/groundImages.js";
-import { WARNING_ORIENTATION, WARNING_NOT_AVAILABLE, postCityWarning } from "../../sim/cityWarnings.js";
+import { WARNING_ORIENTATION, WARNING_NOT_AVAILABLE, clearCityWarnings, postCityWarning } from "../../sim/cityWarnings.js";
+import { commandsLocked } from "../../sim/military/legionOrders.js";
+import { legionCommandKey, shipKey } from "../../sim/military/unitCommandOrders.js";
 import { refreshRotatedImages, refreshSurfaceImages, refreshSweepImages } from "../../sim/rotationImages.js";
 import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting } from "../../sim/routingGrids.js";
 import { repairSentries } from "../../sim/military/towerSentry.js";
@@ -85,31 +95,35 @@ import { confirmQuit, familyPopup } from "../popups.js";
 
 import { drawGatehouseAnnex } from "../../render/gatehouseAnnex.js";
 import { loadSavedMonumentLibraries, loadSceneMonumentLibraries } from "../../sim/monumentLibraries.js";
-import { openAdvisors, Advisor, advisorAvailable, findAvailableAdvisor } from "../advisors/advisorWindow.js";
-import { openBuildingInfo, openTerrainInfo } from "../buildingInfo/buildingInfoWindow.js";
+import { openAdvisors, Advisor, HOTKEY_ADVISORS, advisorAvailable, findAvailableAdvisor } from "../advisors/advisorWindow.js";
+import { openTileInfo } from "../buildingInfo/buildingInfoWindow.js";
 import { openEmpire, prepareEmpireWindow } from "../empire/empireWindow.js";
 import { openMessageList } from "../messages/messageList.js";
 import { openMessage, openMessageType } from "../messages/messageDialog.js";
 import { loadMessageQueue, processQueue } from "../../sim/cityMessages.js";
 import { milestonesFromSave } from "../../sim/migration.js";
-import { drawOverlayColumnAt, overlayDrawsAllTiles, overlayTileImage, OVERLAYS } from "../../render/overlays.js";
+import { drawOverlayTopTile, overlayDrawsAllTiles, overlayShowsBuilding, overlayTileImage, OVERLAYS } from "../../render/overlays.js";
+import { tileOccludes } from "../../render/occlusion.js";
+import { sweepHasPassed, sweepOfState } from "../../sim/mapSweep.js";
 import { walkerMatchesOverlay } from "../../render/minimapWalkers.js";
 import { openOverlayMenu } from "../city/overlayMenu.js";
 import { newGameFromMap } from "../../sim/newGame.js";
 import { saveSettings } from "../../core/settings.js";
 import { buildCityChrome } from "../city/cityChrome.js";
+import { missionStatus } from "../city/missionStatus.js";
 import { installTooltips } from "../tooltip/tooltips.js";
 import { createCitySource } from "../tooltip/citySource.js";
 import { cityHintEntry } from "../city/cityHint.js";
 import { openMissionReview } from "./briefingScreen.js";
-import { buildMenuRows, countBuildMenuItems, sidebarCategoryEnabled, BuildingType, BuildMenuGroup, SIDEBAR_CATEGORY_ORDER } from "../../sim/buildMenu.js";
+import { BuildMenuRow, buildMenuRows, countBuildMenuItems, sidebarCategoryEnabled, BuildingType, BuildMenuGroup, SIDEBAR_CATEGORY_ORDER } from "../../sim/buildMenu.js";
 import { monumentMenuTool } from "../../sim/monumentMenu.js";
 import { loadSphinxStageLibraries } from "../../sim/sphinxWork.js";
 import { canProduceResource, canProducePotentially, supplyFromState } from "../../sim/resourceSupply.js";
 import { monumentGuildRequired } from "../../sim/monumentDemand.js";
 import { playWalkerSounds } from "../walkerSound.js";
 import { playEffectSounds } from "../effectSound.js";
-import { initializeHerds, spawnFishingPointFish } from "../../sim/mapStartWalkers.js";
+import { initializeHerds, spawnFishingPointFish, spawnRiverEffects } from "../../sim/mapStartWalkers.js";
+import { buildNativeSettlements } from "../../sim/nativeSettlements.js";
 import { alertHerdsNear } from "../../sim/herdUpdate.js";
 
 /** Tint word of a building marked for demolition (RGB565; the native tint written in decimal). */
@@ -117,23 +131,17 @@ const DEMOLITION_TINT = 63587;
 
 /** Loads the parsed game file for the given start parameters. */
 async function loadGameFile(gameFolder, { savePath, saveBytes, mapPath, missionIndex }) {
-  if (saveBytes) return parseSaveGame(saveBytes);
-  if (savePath) return parseSaveGame(await gameFolder.readBytes(savePath));
+  if (saveBytes) return upgradeSavedGame(parseSaveGame(saveBytes));
+  if (savePath) return upgradeSavedGame(parseSaveGame(await gameFolder.readBytes(savePath)));
   if (mapPath) return parseScenarioFile(await gameFolder.readBytes(mapPath));
   const pak = parseMissionPak(await gameFolder.readBytes("mission1.pak"));
-  return parseSaveGame(pak.getScenario(missionIndex));
+  return upgradeSavedGame(parseSaveGame(pak.getScenario(missionIndex)));
 }
 
 /** Overlay of each overlay hotkey letter (WindowProcedureKeys.c GeneralKey overlays). */
 const HOTKEY_OVERLAYS = Object.freeze({
   F: OVERLAYS.Fire, D: OVERLAYS.Damage, C: OVERLAYS.Crime, T: OVERLAYS.Problems, W: OVERLAYS.Water, H: OVERLAYS.HideCliffs,
   X: OVERLAYS.TaxIncome, Y: OVERLAYS.Malaria, Z: OVERLAYS.Disease,
-});
-/** Advisor of each advisor hotkey (WindowProcedureKeys.c GeneralKey advisors). */
-const HOTKEY_ADVISORS = Object.freeze({
-  "`": Advisor.Labor, 1: Advisor.Military, 2: Advisor.Political, 3: Advisor.Ratings, 4: Advisor.Trade, 5: Advisor.Population,
-  6: Advisor.Health, 7: Advisor.Education, 8: Advisor.Entertainment, 9: Advisor.Religion, 0: Advisor.Finance,
-  "-": Advisor.Summary, "=": Advisor.Monuments,
 });
 /** Legion records the L key cycles through (native LegionFocusNext, records 1 to 6). */
 const LEGION_FOCUS_COUNT = 6;
@@ -307,7 +315,7 @@ function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpeed = ()
   // Right-click leaves the construction mode (the original's right button).
   canvas.addEventListener("contextmenu", (event) => {
     event.preventDefault();
-    tools.cancel?.();
+    tools.rightClick?.(tileOf(event));
   }, { signal });
   addEventListener("keydown", (event) => {
     if (document.querySelector("dialog[open]")) return;
@@ -442,20 +450,28 @@ export const cityScreen = {
     context.game = { parsed, info, params };
     const state = createCityState(parsed);
     if (parsed.crtRandom) state.crtRandom = parsed.crtRandom;
-    state.cityMessages = loadMessageQueue(parsed);
+    state.cityMessages = loadMessageQueue(parsed, { subtypeOf: (message) => context.messages.get(message)?.subtype ?? 0 });
     state.populationMilestones = milestonesFromSave(parsed);
-    state.cityMessages.onDialog = (entry) => openMessage(context, state, entry.index);
+    state.cityMessages.onDialog = (entry) => openMessage(context, state, entry.index, entry.popup);
+    // Messages posted while another window is open wait in the queue.
+    state.cityMessages.cityWindowOpen = () => !document.querySelector("dialog[open], .city-build-popup, .city-overlay-menu");
     this.overlay = OVERLAYS.None;
-    // The fifth button of the legion window starts the map targeting (native WindowLegionCommand).
-    context.legionCommand = (formationId) => {
-      construction.legion = { formationId, mode: LegionCommandMode.target };
+    // A right click on the legion window starts the map targeting (native WindowLegionCommand, WindowFortLegionCommand).
+    context.legionCommand = (formationId, mode = LegionCommandMode.target) => {
+      construction.legion = { formationId, mode };
     };
+    // An order of a ship panel or key shows the command window of the ship, or the city for a command without a window.
+    context.shipCommand = (command) => {
+      construction.ship = command.window === null ? null : command;
+    };
+    // The advisor button of a message: an advisor the scenario lacks posts the warning (native AdvisorsShowChecked).
+    context.openAdvisor = (advisor) => run("advisor", advisor);
+    // The sound of an animal selected in the walker window plays at once, not after the next tick.
+    context.playWalkerSounds = () => playWalkerSounds(state, this.map, context.effects, context.settings);
     /** Opens the info window of the building on `tile`, if there is one. */
     const showBuildingInfo = (tile) => {
-      const buildingId = this.map.buildingIds?.[tile.y * MAP_SIDE + tile.x] ?? 0;
       const placement = { mouseY: pointerY, orientation: this.map.viewTurn, renderer: this.map };
-      if (buildingId > 0) openBuildingInfo(context, { state, info, parsed }, buildingId, placement);
-      else openTerrainInfo(context, { state, info, parsed }, tile, placement);
+      void openTileInfo(context, { state, info, parsed }, tile, placement);
     };
     // Scenario, model and building tables that the daily, monthly and yearly city steps read.
     attachHostConfig(state, {
@@ -464,6 +480,9 @@ export const cityScreen = {
       reasonTable: context.reasonTable, tradeRecommendations: context.tradeRecommendations,
       scenarioText: (group, entry) => context.texts.getUntrimmed(group, entry),
     });
+    // The record upgrades of an older file (SavedGameStateRead), then the repairs that end every native load (SavedGameInitialize).
+    upgradeLoadedRecords(state, parsed.version);
+    repairLoadedState(state, parsed.version);
     // The host clock that seeds the C runtime random of the herd reactions (native sampled timeGetTime).
     state.hostClock = { milliseconds: () => Math.trunc(performance.now()) >>> 0 };
     context.state = state;
@@ -510,6 +529,7 @@ export const cityScreen = {
       // The live flags: a tutorial rule set in play unlocks its buildings at once (TutorialSetFlag, BuildMenuUpdate).
       get tutorialFlags() { return state.tutorialFlags ?? []; },
       godStatus: info.godStatus,
+      complexesAllowed: info.complexesAllowed,
       buildings: state.buildings,
       // The live player record and the scenario goals (native menu.goalTextIds is the goal definition table).
       get player() { return state.city; },
@@ -545,14 +565,13 @@ export const cityScreen = {
       }
       const unit = buildMenu.models?.[BuildingType.ClearLand]?.cost ?? 0;
       state.placementCost = demolitionPreviewCount(this.map, state, from.x, from.y, to.x, to.y) * unit;
-      state.city.treasury -= state.placementCost;
-      state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
+      processConstruction(state, state.placementCost);
       const key = { [DemolitionPopup.monument]: "sensitive", [DemolitionPopup.templeComplex]: "classes",
         [DemolitionPopup.fort]: "pair", [DemolitionPopup.bridge]: "line" }[question];
       familyPopup(context, question, { ask: true }).then((yes) => {
         clearLandArea(this.map, state, from.x, from.y, to.x, to.y, { ...options, charge: false, answers: { [key]: yes ? 1 : -1 } });
         rebuildMonumentSlots(state);
-        refreshSurfaceImages(context, state, this.map, this.map.orientation);
+        refreshSurfaceImages(context, state, this.map, this.map.orientation, { keepFlags: true });
         this.chrome.update();
         this.redraw();
       });
@@ -599,6 +618,8 @@ export const cityScreen = {
         construction.type = type;
         // The simulation reads the selected tool (native buildingTool) for the clear land undo.
         state.buildingTool = type;
+        // Native CityIngameDispatch: a picked tool starts with its own rotation.
+        state.buildRotation = toolStartRotation(type, state.cityOrientation ?? 0);
         construction.ghost = null;
         construction.roadStart = null;
       },
@@ -614,12 +635,22 @@ export const cityScreen = {
         construction.roadStart = null;
         this.redraw?.();
       },
+      /** Right click: leaves a tool or a command window; a free city view shows the info of `tile` (ConstructionCancelLive). */
+      rightClick: (tile) => {
+        const busy = construction.type !== null || construction.legion || construction.ship
+          || document.querySelector(".city-build-popup, .city-overlay-menu") || this.chrome.menuOpen();
+        if (construction.legion || construction.ship) clearCityWarnings(state);
+        construction.cancel();
+        if (!busy && tile) void showBuildingInfo(tile);
+      },
       /** Moves the preview to `tile`. */
       hover: (tile) => {
         construction.pointerTile = tile ?? null;
         if (construction.type === null || !tile) return;
         const grids = this.map;
         const spec = pyramidSpecOf(state);
+        // The pointer holds the corner of the footprint that faces the view; the site rules start at its top-left tile.
+        const site = footprintCornerOf(construction.type, tile, this.map.viewTurn);
         if (isGatehouseStripType(construction.type)) {
           // Native GhostDrawGatehouse: the part pictures when the strip fits, else the red and green tile masks.
           const gate = gatehousePreview(grids, state, context, tile.x, tile.y, state.buildRotation ?? 0, this.map.viewTurn, info.godStatus ?? []);
@@ -632,7 +663,7 @@ export const cityScreen = {
         if (isFortType(construction.type)) {
           // Native PairedBuildingGhostDraw: the fort, its flag and the parade ground, or the masks of both parts.
           construction.ghost = {
-            tiles: [], valid: canPlace(grids, construction.type, tile.x, tile.y, state, buildMenu.models).ok,
+            tiles: [], valid: canPlace(grids, construction.type, site.x, site.y, state, buildMenu.models).ok,
             anchor: tile, fort: construction.type,
           };
           this.redraw();
@@ -640,14 +671,13 @@ export const cityScreen = {
         }
         if (construction.type === BuildingType.FerryLanding) {
           // Native ConstructionPreview FerryLanding case: the link step on a waiting landing under the cursor.
-          const cursor = waterGhostCursor(tile.x, tile.y, 2, this.map.viewTurn);
-          const accepted = ferryLandingPreview(state, cursor.x, cursor.y, ferryCrossingLength(),
+          const accepted = ferryLandingPreview(state, tile.x, tile.y, ferryCrossingLength(),
             grids.orientation ?? this.map.viewTurn * 2);
           if (accepted !== null) state.ferryLinkAccepted = accepted;
           // Native FerryGhostDraw: the crossing cone, the free landings and the route test of the cursor.
           construction.ghost = {
-            tiles: [], valid: canPlace(grids, construction.type, tile.x, tile.y, state, buildMenu.models).ok,
-            anchor: tile, ferry: new Map(),
+            tiles: [], valid: canPlace(grids, construction.type, site.x, site.y, state, buildMenu.models).ok,
+            anchor: site, ferry: new Map(),
           };
           this.redraw();
           return;
@@ -672,7 +702,7 @@ export const cityScreen = {
         if (isMonumentPartsGhostType(construction.type)) {
           // Native MonumentPreviewPartsLive: a mask per part tile, green where the part's tile test accepts it.
           construction.ghost = {
-            tiles: [], valid: canPlace(grids, construction.type, tile.x, tile.y, state, buildMenu.models).ok,
+            tiles: [], valid: canPlace(grids, construction.type, site.x, site.y, state, buildMenu.models).ok,
             anchor: tile, monumentParts: construction.type,
           };
           this.redraw();
@@ -681,7 +711,7 @@ export const cityScreen = {
         if (construction.type === BuildingType.SunTemple || construction.type === BuildingType.Mausoleum) {
           // Native GhostDrawSunTemple and MausoleumPreviewDrawLive: the tile masks of every part, green when the site fits.
           construction.ghost = {
-            tiles: [], valid: canPlace(grids, construction.type, tile.x, tile.y, state, buildMenu.models).ok,
+            tiles: [], valid: canPlace(grids, construction.type, site.x, site.y, state, buildMenu.models).ok,
             anchor: tile, sunTemple: construction.type,
           };
           this.redraw();
@@ -690,8 +720,8 @@ export const cityScreen = {
         if (isWaterGhostType(construction.type)) {
           // Native WaterLiftGhostDraw and WaterBuildingGhost3Draw: the picture turned to the shore, or red masks.
           construction.ghost = {
-            tiles: [], valid: canPlace(grids, construction.type, tile.x, tile.y, state, buildMenu.models).ok,
-            anchor: tile, water: construction.type,
+            tiles: [], valid: canPlace(grids, construction.type, site.x, site.y, state, buildMenu.models).ok,
+            anchor: site, water: construction.type,
           };
           this.redraw();
           return;
@@ -699,7 +729,7 @@ export const cityScreen = {
         if (isStatueType(construction.type)) {
           // Native RotatingBuildingGhostDraw: the statue picture of the build rotation, or the tile masks.
           construction.ghost = {
-            tiles: [], valid: canPlace(grids, construction.type, tile.x, tile.y, state, buildMenu.models).ok,
+            tiles: [], valid: canPlace(grids, construction.type, site.x, site.y, state, buildMenu.models).ok,
             anchor: tile, statue: construction.type,
           };
           this.redraw();
@@ -708,7 +738,7 @@ export const cityScreen = {
         if (isVenueType(construction.type)) {
           // Native VenueGhostDraw: the venue's parts in their slots and its plaza pictures, or a red mask per tile.
           construction.ghost = {
-            tiles: [], valid: canPlace(grids, construction.type, tile.x, tile.y, state, buildMenu.models).ok,
+            tiles: [], valid: canPlace(grids, construction.type, site.x, site.y, state, buildMenu.models).ok,
             anchor: tile, venue: construction.type,
           };
           this.redraw();
@@ -734,31 +764,33 @@ export const cityScreen = {
           this.redraw();
           return;
         }
+        // Native CityBuildingGhost: the sphinx has its own preview, every other tool the building, road or ditch one.
+        this.map.imageBases ??= canalImageBases(context);
+        const sphinx = construction.type === BuildingType.Sphinx;
         construction.ghost = {
-          tiles: construction.type === BuildingType.Pyramid ? [] : constructionTiles(construction.type, tile.x, tile.y),
-          valid: canPlace(grids, construction.type, tile.x, tile.y, state, buildMenu.models).ok,
-          // CityBuildingGhost draws a valid ordinary building as its picture, except the house levels (masks per tile).
-          image: construction.type > BuildingType.HouseCrudeHut && construction.type < BuildingType.Bandstand
-            ? 0 : buildingImage(context, construction.type, { orientation: this.map.orientation }),
-          anchor: tile,
-          sphinx: construction.type === BuildingType.Sphinx,
+          tiles: [], valid: canPlace(grids, construction.type, site.x, site.y, state, buildMenu.models).ok,
+          anchor: sphinx ? tile : site, sphinx, building: sphinx || construction.type === BuildingType.Pyramid ? 0 : construction.type,
         };
         this.redraw();
       },
       /** Places the building on `tile`. */
       tap: (tile) => {
-        if (!tile) return;
-        // The legion command window (native WindowLegionCommand): a map click gives the active company its target.
+        // The legion command window (native WindowLegionCommand): a map click gives the active company its target and
+        // returns to the city, as a click off the map does.
         if (construction.legion) {
-          legionMapInput(state, construction.legion.mode, construction.legion.formationId, tile);
+          const { mode, formationId } = construction.legion;
+          if (tile ? legionMapInput(state, mode, formationId, tile) : !commandsLocked(state)) construction.legion = null;
           return void this.redraw?.();
         }
         // The ship command windows (native WindowTransportCommand, WindowWarshipCommand): a map click gives the ship its target.
         if (construction.ship) {
-          if (construction.ship.window === UnitWindow.transport) transportTargetInput(state, construction.ship, tile, construction.cursor);
-          else warshipTargetInput(state, construction.ship, tile);
+          const done = construction.ship.window === UnitWindow.transport
+            ? transportTargetInput(state, construction.ship, tile, construction.cursor)
+            : warshipTargetInput(state, construction.ship, tile);
+          if (done) construction.ship = null;
           return void this.redraw?.();
         }
+        if (!tile) return;
         if (construction.type === null) {
           // A press on a legion or a ship opens its command window before anything else (native CitySelectLegion,
           // CitySelectTransportLive, CitySelectWarshipLive).
@@ -786,17 +818,37 @@ export const cityScreen = {
           // A wall tap lays a one-tile strip (native ConstructionCommit with the first and last tile equal).
           placeWallStrip(this.map, state, construction.type, tile.x, tile.y, tile.x, tile.y, models);
         } else {
-          const type = construction.type;
-          const image = buildingImage(context, type, { orientation: this.map.orientation, random: Math.trunc(Math.random() * 256) });
-          const spec = type === BuildingType.Pyramid ? pyramidSpecOf(state) : null;
-          const at = pyramidMouseAnchor(this.map, tile.x, tile.y, spec);
-          placeBuilding(this.map, state, type, at.x, at.y, { ...models, [type]: { ...models[type], image } });
+          construction.placeAt(tile, tile);
         }
         // Native ConstructionLive: the surface images are refreshed after each construction.
-        refreshSurfaceImages(context, state, this.map, this.map.orientation);
+        refreshSurfaceImages(context, state, this.map, this.map.orientation, { keepFlags: true });
         construction.hover(tile);
         this.chrome.update();
         this.redraw();
+      },
+      /**
+       * Commits a tool that lays a ditch, paints a rectangle or places one building at the released tile.
+       * @param {{x: number, y: number}} from pressed cell
+       * @param {{x: number, y: number}} to cell under the pointer
+       * @returns {{x: number, y: number} | null} the map tile that alerts the herds, null when nothing was committed
+       */
+      placeAt: (from, to) => {
+        const type = construction.type;
+        const models = buildMenu.models;
+        const gridStart = state.gridStart ?? 0;
+        if (type === BuildingType.IrrigationDitch) {
+          this.map.imageBases ??= canalImageBases(context);
+          return commitCanal(this.map, state, context, from, to, models) ? mapTileOfGrid(to.x, to.y, gridStart) : null;
+        }
+        if (isPaintType(type)) {
+          return commitSurfacePaint(this.map, state, context, type, from, to, models) ? mapTileOfGrid(to.x, to.y, gridStart) : null;
+        }
+        const image = buildingImage(context, type, { orientation: this.map.orientation, random: Math.trunc(Math.random() * 256) });
+        const spec = type === BuildingType.Pyramid ? pyramidSpecOf(state) : null;
+        const at = footprintCornerOf(type, pyramidMouseAnchor(this.map, to.x, to.y, spec), this.map.viewTurn);
+        const placed = placeBuilding(this.map, state, type, at.x, at.y, { ...models, [type]: { ...models[type], image } }, from);
+        const building = placed?.ok ? state.buildings[placed.id] : null;
+        return building ? { x: building.x, y: building.y } : null;
       },
       /** Whether a press-and-drag builds: a building type is chosen. */
       drawing: () => construction.type !== null,
@@ -813,6 +865,19 @@ export const cityScreen = {
         construction.dragTo = tile;
         const from = construction.dragFrom;
         this.map.imageBases ??= canalImageBases(context);
+        if (!isDragType(construction.type)) {
+          // Native CityConstructionDrag: the ghost follows the pointer with the cost of the tool beside it.
+          construction.preview = null;
+          construction.hover(tile);
+          if (!construction.ghost) return;
+          if (construction.type === BuildMenuRow.WaterLiftTool) {
+            const plan = planWaterLiftConnection(this.map, state, from.x, from.y, tile.x, tile.y, buildMenu.models);
+            setConstructionMarks(this.map, plan.marks);
+            construction.ghost.cost = plan.cost;
+          } else construction.ghost.cost = buildMenu.models?.[construction.type]?.cost ?? 0;
+          this.redraw();
+          return;
+        }
         const preview = dragPreview(this.map, state, construction.type, from.x, from.y, tile.x, tile.y, buildMenu.models);
         construction.preview = preview;
         construction.ghost = { tiles: [], valid: true, cells: preview.cells, cost: preview.cost };
@@ -830,7 +895,8 @@ export const cityScreen = {
         construction.dragFrom = null;
         construction.preview = null;
         construction.ghost = null;
-        if (type === null || !preview) return void this.redraw();
+        if (type === null || (!preview && isDragType(type))) return void this.redraw();
+        if (type === BuildMenuRow.WaterLiftTool) setConstructionMarks(this.map);
         const models = buildMenu.models;
         // Native ConstructionCommit clears the posted-warning flag first.
         beginConstructionCommit(state);
@@ -852,8 +918,10 @@ export const cityScreen = {
           }
         } else if (type === BuildingType.SmallBridge || type === BuildingType.LargeBridge) {
           if (placeWaterBridge(this.map, state, type, to.x, to.y, models).placed) alertTile = mapTileOfGrid(to.x, to.y, gridStart);
+        } else if (type === BuildingType.IrrigationDitch || isPaintType(type) || !isDragType(type)) {
+          alertTile = construction.placeAt(from, to);
         } else if (isWallType(type)) {
-          if (placeWallStrip(this.map, state, type, from.x, from.y, to.x, to.y, models).laid > 0) {
+          if (placeWallStrip(this.map, state, type, from.x, from.y, to.x, to.y, models).finished) {
             alertTile = mapTileOfGrid(to.x, to.y, gridStart);
           }
         } else {
@@ -874,12 +942,13 @@ export const cityScreen = {
         // Native ConstructionAlertFormations after the routing: herds near the construction are alerted.
         if (alertTile) alertHerdsNear(state, alertTile.x, alertTile.y);
         rebuildMonumentSlots(state);
-        refreshSurfaceImages(context, state, this.map, this.map.orientation);
+        refreshSurfaceImages(context, state, this.map, this.map.orientation, { keepFlags: true });
         this.chrome.update();
         this.redraw();
       },
       /** Drops a drag that the pointer cancelled. */
       dragCancel: () => {
+        if (construction.type === BuildMenuRow.WaterLiftTool) setConstructionMarks(this.map);
         construction.dragFrom = null;
         construction.preview = null;
         construction.ghost = null;
@@ -900,8 +969,12 @@ export const cityScreen = {
       } else if (isStatueType(construction.type)) {
         // Native RotatingBuildingGhostDraw: R steps the statue's variant and facing through sixteen values.
         state.buildRotation = statueRotation(state.buildRotation ?? 0);
+      } else if (construction.ghost?.building && construction.type !== BuildingType.Road
+        && construction.type !== BuildingType.IrrigationDitch && (state.buildRotation ?? 0) > 0) {
+        // Native CityBuildingGhost Building: R changes the rotation of a tool that started with one between 1 and 2.
+        state.buildRotation = state.buildRotation === 1 ? 2 : 1;
       } else return;
-      if (construction.ghost?.anchor) construction.hover(construction.ghost.anchor);
+      if (construction.ghost?.anchor) construction.hover(construction.pointerTile ?? construction.ghost.anchor);
     };
     construction.twoFingerTap = pressRotate;
     addEventListener("keydown", (event) => {
@@ -951,7 +1024,13 @@ export const cityScreen = {
       this.chrome.setOverlayCaption(overlay);
       this.map.overlayAllTiles = overlayDrawsAllTiles(overlay);
       this.map.overlayTile = overlay === OVERLAYS.None ? null : (renderer, index) => overlayTileImage(renderer, state, overlay, index);
-      this.map.overlayColumn = overlay === OVERLAYS.None ? null : (renderer, index) => drawOverlayColumnAt(renderer, state, overlay, { houseModels: state.houseModels }, index);
+      // The cliff overlay keeps the normal top pass (native CityRender); every other overlay has its own.
+      const ownTop = overlay !== OVERLAYS.None && overlay !== OVERLAYS.HideCliffs;
+      this.map.overlayTop = ownTop ? (renderer, index, x, y) => drawOverlayTopTile(renderer, state, overlay, index, x, y) : null;
+      this.map.overlayShown = (index) => {
+        const building = state.buildings?.[this.map.buildingIds[index]];
+        return !!building && overlayShowsBuilding(overlay, building);
+      };
       this.redraw();
     };
     const run = (action, parameter) => {
@@ -1009,6 +1088,8 @@ export const cityScreen = {
           hint: cityHintEntry(state, info, buildMenu.missionId, state.tutorialFlags),
         }));
         case "help": return void openMessageType(context, state, HELP_MESSAGE);
+        // A right click on a sidebar button or a top-bar figure (CityButtonMessageHelp, CityTopMenuHelp).
+        case "messageHelp": return void openMessageType(context, state, parameter);
         case "about": return void openMessageType(context, state, ABOUT_MESSAGE);
         case "restart": return context.screens.show("city", params);
         case "replay": return context.screens.show("briefing", params);
@@ -1047,6 +1128,7 @@ export const cityScreen = {
       messages: () => state.cityMessages.records.filter((record) => record.type).length,
       canUndo: () => canUndo(state),
       hint: () => cityHintEntry(state, info, buildMenu.missionId, state.tutorialFlags),
+      missionStatus: () => missionStatus(state, state.buildingTool ?? 0),
     });
 
     this.chrome.setBuildEnabled(sidebarCategoryEnabled(buildMenu));
@@ -1054,14 +1136,20 @@ export const cityScreen = {
     this.map = new CityRenderer(canvas, context);
     await this.map.load(parsed);
     // The native city orientation (cityOrientation, 0, 2, 4 or 6) that the map updates read follows the view.
-    Object.defineProperty(state, "cityOrientation", { get: () => this.map.orientation, configurable: true });
+    // The walker, routing and work tile code reads the same native value under its shorter names.
+    for (const name of ["cityOrientation", "orientation", "mapOrientation"]) {
+      Object.defineProperty(state, name, { get: () => this.map.orientation, configurable: true });
+    }
     // The walkers move on the map grids that the renderer holds.
     state.grids = this.map;
     // A scenario map start creates the fish of the fishing points and the herds of the animal points (the first final steps
-    // of ScenarioInitCustom: FloodSpawnWalkers, HerdsInitializeLive).
+    // of ScenarioInitCustom: FloodSpawnWalkers, HerdsInitializeLive), then the native buildings (NativeSettlementsBuild).
     if (params.mapPath) {
+      spawnRiverEffects(state, info.riverTraffic);
       spawnFishingPointFish(state);
       initializeHerds(state);
+      state.nativeImages = info.nativeImages;
+      buildNativeSettlements(state, context);
     }
     // Grid index of map tile (0, 0): the water routes convert map positions with it (shipRouting.js cellOf).
     Object.defineProperty(this.map, "mapOrigin", { get: () => state.mapOrigin ?? 0, configurable: true });
@@ -1113,7 +1201,7 @@ export const cityScreen = {
     this.map.monumentLift = (renderer, index) => monumentLiftAt(state, renderer.buildingIds, index);
     this.map.monumentDraw = (renderer, index, x, y) => {
       const id = renderer.buildingIds?.[index] ?? 0;
-      if (id !== 0) drawMonumentStages(renderer, { registry: state.monumentAnimation, style: state.pyramidStyle, mausoleumSize: state.mausoleumSize ?? 0, buildings: state.buildings, partId: id }, state.buildings?.[id], x, y);
+      if (id !== 0) drawMonumentStages(renderer, { registry: state.monumentAnimation, buildings: state.buildings, walkers: state.walkers, partId: id }, state.buildings?.[id], x, y);
     };
     // Farms draw their crops and laborer over the ground every frame (native MapDrawFarm from CityTop DrawBase).
     this.map.farmDraw = (renderer, index, x, y) => {
@@ -1156,23 +1244,29 @@ export const cityScreen = {
     controller.signal.addEventListener("abort", () => context.tooltips.detachCity(tooltipSource));
     // "Go to site of event" in a message dialog centres the view on the event tile.
     context.goToTile = (tile) => { this.map.setCamera(tile.x, tile.y); this.redraw(); };
+    /** Whether the city window itself is in front: no dialog, popup, menu or command window. */
+    const cityInFront = () => !document.querySelector("dialog[open], .city-build-popup, .city-overlay-menu") && !this.chrome.menuOpen()
+      && !construction.legion && !construction.ship;
     // Page Down turns the view right, Page Up left and Home faces it north (WindowProcedureKeys PageKey and VK_HOME on
     // the city window: button parameter 1, 2 or 0 for the compass command).
     addEventListener("keydown", (event) => {
       const part = { PageDown: 1, PageUp: 2, Home: 0 }[event.key];
-      if (part === undefined || document.querySelector("dialog[open]") || event.target?.closest?.("input, textarea")) return;
+      if (part === undefined || !cityInFront() || event.target?.closest?.("input, textarea")) return;
       event.preventDefault();
       run("rotate", part);
     }, { signal: controller.signal });
         // Ctrl+F1..F4 store the tile at the middle of the view, F1..F4 centre the view on it (cityBookmarks.js).
     addEventListener("keydown", (event) => {
       const slot = bookmarkSlotOfKey(event.key);
-      if (slot < 0 || event.altKey || event.shiftKey || document.querySelector("dialog[open]")) return;
+      if (slot < 0 || event.altKey || event.shiftKey || document.querySelector("dialog[open], .city-build-popup, .city-overlay-menu")) return;
       event.preventDefault();
       if (event.ctrlKey) {
         setBookmark(state, slot, this.map.tileAt(canvas.width / 2, canvas.height / 2));
         return;
       }
+      // A legion command gives way to the city, a ship command keeps the key (CityHotkeyGoToBookmark).
+      if (construction.ship || this.chrome.menuOpen()) return;
+      construction.legion = null;
       const tile = bookmarkTile(state, slot);
       if (!tile) return;
       this.map.setCamera(tile.x, tile.y);
@@ -1187,11 +1281,14 @@ export const cityScreen = {
     this.map.pyramidPart = (renderer, index, x, y) => drawPyramidPart(renderer, state, index, x, y, { ctx: renderer.ctx, baseCache: walkerBases, drawn: drawnWalkers });
     /* With an overlay the native top pass draws a walker only when the overlay shows it (CityDrawWalker with the
        overlay selection 9999 asks WalkerMatchesOverlay); without one every walker is drawn. */
-    const overlayShows = (walker) => this.overlay === OVERLAYS.None || walkerMatchesOverlay(this.overlay, walker, state.buildings, state.city);
+    const overlayShows = (walker) => this.overlay === OVERLAYS.None || this.overlay === OVERLAYS.HideCliffs
+      || walkerMatchesOverlay(this.overlay, walker, state.buildings, state.city);
     this.map.tileWalkers = (ctx, renderer, tile) => {
       drawTileWalkers(ctx, renderer, state, tile, walkerBases, drawnWalkers, overlayShows);
     };
-    this.map.highWalkers = (ctx, renderer, tile) => drawHighTileWalkers(ctx, renderer, state, tile);
+    this.map.highWalkers = (ctx, renderer, tile) => drawHighTileWalkers(ctx, renderer, state, tile, overlayShows);
+    this.map.occludes = (tile) => tileOccludes(state, this.map.buildingIds, tile);
+    this.map.sweepPassed = (column) => sweepHasPassed(sweepOfState(state), column);
     this.map.walkerPass = (ctx, renderer) => {
       drawWalkers(ctx, renderer, state, drawnWalkers, overlayShows);
       drawnWalkers.clear();
@@ -1206,7 +1303,7 @@ export const cityScreen = {
       else if (construction.ghost?.pyramid) drawPyramidGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.pyramid);
       else if (construction.ghost?.monumentParts) {
         drawMonumentPartsGhost(ctx, renderer, state.grids, construction.ghost.anchor, construction.ghost.monumentParts);
-      } else if (construction.ghost?.sunTemple) drawSunTempleGhost(ctx, renderer, state.grids, construction.ghost.anchor, construction.ghost.sunTemple);
+      } else if (construction.ghost?.sunTemple) drawSunTempleGhost(ctx, renderer, state.grids, construction.ghost.anchor, construction.ghost.sunTemple, monumentSiteGeometry(state));
       else if (construction.ghost?.water) drawWaterGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.water);
       else if (construction.ghost?.statue) drawStatueGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.statue);
       else if (construction.ghost?.venue) drawVenueGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.venue);
@@ -1215,6 +1312,7 @@ export const cityScreen = {
       } else if (construction.ghost?.temple) {
         drawTempleComplexGhost(renderer, construction.ghost.anchor, renderer.viewTurn * 2, state.buildRotation ?? 0);
       }
+      else if (construction.ghost?.building) drawBuildingGhost(ctx, renderer, state, renderer, construction.ghost.anchor, construction.ghost.building);
       else drawGhost(ctx, renderer, construction.ghost);
       drawGhostCost(ctx, renderer, construction.ghost, { anchor: construction.pointerTile, treasury: state.city?.treasury ?? 0 });
     };
@@ -1250,8 +1348,10 @@ export const cityScreen = {
     state.gamePaused = false;
     addEventListener("keydown", (event) => {
       if ((event.key !== "p" && event.key !== "P") || event.ctrlKey || event.altKey || event.metaKey || event.repeat) return;
-      if (document.querySelector("dialog[open]") || event.target?.closest?.("input, textarea")) return;
+      if (document.querySelector("dialog[open], .city-build-popup, .city-overlay-menu") || this.chrome.menuOpen()) return;
+      if (event.target?.closest?.("input, textarea")) return;
       state.gamePaused = !state.gamePaused;
+      clearCityWarnings(state);
       this.chrome.setPaused(state.gamePaused);
     }, { signal: controller.signal });
     // The [ key slows the game and ] speeds it up while the city window is in front (WM_CHAR, HotkeyChangeGameSpeed).
@@ -1268,6 +1368,16 @@ export const cityScreen = {
       if (document.querySelector("dialog[open], .city-build-popup, .city-overlay-menu")) return;
       if (event.target?.closest?.("input, textarea")) return;
       const key = event.key;
+      // A command window keeps the keys for its legion or ship; an inactive ship window leaves them to the city.
+      if (construction.legion) {
+        construction.legion = legionCommandKey(state, construction.legion.formationId, key);
+        return void this.redraw();
+      }
+      if (construction.ship?.active) {
+        const command = shipKey(state, construction.ship.window, construction.ship.id, key);
+        if (command) context.shipCommand(command);
+        return void this.redraw();
+      }
       const overlay = HOTKEY_OVERLAYS[key.toUpperCase()];
       const advisor = HOTKEY_ADVISORS[key];
       const legionKey = key === "l" || key === "L";
@@ -1320,7 +1430,15 @@ export const cityScreen = {
     let shownItemCounts = buildItemCounts();
     const step = (now) => {
       if (controller.signal.aborted) return;
-      if (document.querySelector("dialog[open]") || state.gamePaused || outcomeActions.busy) lastTick = now;
+      // The marker of the ship under command (native selectedTransport, selectedWarship and their active cells).
+      const command = construction.ship;
+      state.selectedTransport = command?.window === UnitWindow.transport ? command.id : 0;
+      state.selectedTransportActive = Boolean(state.selectedTransport && command.active);
+      state.selectedWarship = command?.window === UnitWindow.warship ? command.id : 0;
+      state.selectedWarshipActive = Boolean(state.selectedWarship && command.active);
+      // The tick gate (GameTickGatePoll) also holds while a top menu is open and while a construction is dragged.
+      if (document.querySelector("dialog[open]") || state.gamePaused || outcomeActions.busy || this.chrome.menuOpen()
+        || construction.dragFrom) lastTick = now;
       else if (ticksDue({ lastTickMs: lastTick, nowMs: now, gameSpeed: context.settings?.gameSpeed ?? 100 }).count > 0) {
         const due = ticksDue({ lastTickMs: lastTick, nowMs: now, gameSpeed: context.settings?.gameSpeed ?? 100 });
         lastTick = due.lastTickMs;
@@ -1356,6 +1474,7 @@ export const cityScreen = {
         this.chrome.flashBuild(SIDEBAR_CATEGORY_ORDER.filter((_, index) => shownItemCounts[index] < counts[index]));
         shownItemCounts = counts;
       }
+      this.chrome.drawWarnings(state, Boolean(construction.legion || construction.ship));
       // Sound effects of the ticks and of the player's actions (a demolition plays at once, also while paused).
       playEffectSounds(state, context.effects, context.settings);
       // The cursor block of the game frame (GameFrameUpdateCursor): an open dialog stands for another window.

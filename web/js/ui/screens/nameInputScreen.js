@@ -7,7 +7,7 @@ import { el, render, button, place } from "../dom.js";
 import { familyPopup, Popup } from "../popups.js";
 import { imageButton } from "../uiTextures.js";
 import { MenuImage, setMenuBackground } from "../menuImages.js";
-import { trimPlayerName, profileExists, createFamily } from "../../core/profiles.js";
+import { trimPlayerName, profileExists, createFamily, listProfiles } from "../../core/profiles.js";
 
 const Text = Object.freeze({
   Title: [31, 0],
@@ -38,6 +38,9 @@ async function acceptName(context, typed) {
   }
   context.profile = await createFamily(gameFolder, name);
   context.playerName = name;
+  // The new family stays selected in the registry (the last matching row of the reloaded list).
+  const row = (await listProfiles(gameFolder)).lastIndexOf(name);
+  if (row >= 0) context.familyRegistryIndex = row;
   context.screens.show("main-menu");
 }
 

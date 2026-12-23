@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { richTextLines } from "../js/ui/richText.js";
+import { layOutPictureLines, richTextLines } from "../js/ui/richText.js";
 
 /** Every character 5 pixels wide, spaces 4 (the original's word measure with uniform glyphs). */
 const measure = (text) => [...text].reduce((width, character) => width + (character === " " ? 4 : 5), 0);
@@ -30,4 +30,18 @@ test("a paragraph code inside a word keeps the rest of the word for the next lin
 test("a word after a link marker is a link segment", () => {
   const [line] = richTextLines("see @12here now", 200, measure);
   assert.deepEqual(line.segments.map(({ text, link }) => [text, link]), [["see", null], [" ", null], ["here", 12], [" ", null], ["now", null]]);
+});
+
+test("a picture starts on the line after its code and keeps its height and two more lines empty", () => {
+  const lines = layOutPictureLines(richTextLines("first @Labove @G7 @Pbelow", 200, measure), () => 40);
+  assert.deepEqual(lines.map(({ text, picture }) => `${text}${picture ?? ""}`), ["first", "above", "7", "", "", "", "", "", "below"]);
+});
+
+test("a picture on the first line of the text starts on that line", () => {
+  const lines = layOutPictureLines(richTextLines("above @G7 @Lbelow", 200, measure), () => 40);
+  assert.deepEqual(lines.map(({ text, picture }) => `${text}${picture ?? ""}`), ["above7", "", "", "", "", "", "below"]);
+});
+
+test("a lower case letter after the marker is text", () => {
+  assert.deepEqual(richTextLines("the @38brick@layers go", 200, measure).map((line) => line.text), ["the bricklayers go"]);
 });

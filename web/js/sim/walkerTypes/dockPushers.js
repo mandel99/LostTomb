@@ -26,6 +26,7 @@ import { TradeShipAction, TRADE_SHIP_TYPE } from "./tradeShips.js";
 import { traderRecordOf } from "../traderRecords.js";
 import { cartSpriteGroup, STONE_RESOURCES, MIGRANT_CORPSE_OFFSETS, walkerImageFacing } from "../walkerImages.js";
 import { corpseWaitTick, meleeTick } from "../military/combat.js";
+import { TerrainUsage } from "../routeSearch.js";
 import {
   SHIP_LOAD_LIMIT, exportYardSearch, importYardSearch, shipBuyIntoYard, shipSellFromYard,
 } from "../tradeYards.js";
@@ -58,9 +59,6 @@ const FERRY_WAIT_TICKS = 100;
 /** Image groups of the empty cart and of the empty stone cart (CartImageLive default and special images). */
 const EMPTY_CART_GROUP = 116;
 const EMPTY_STONE_CART_GROUP = 145;
-/** Loads up to which the cart shows the first, then the medium image (CartImageLive). */
-const CART_LIGHT_LOAD = 200;
-const CART_MEDIUM_LOAD = 400;
 /** Cart offset of each image facing (native warehouseCartOffsets: x and y). */
 const CART_OFFSETS = Object.freeze([[13, -7], [18, -1], [12, 7], [0, 11], [-13, 6], [-18, -1], [-13, -7], [0, -12]]);
 
@@ -376,6 +374,7 @@ export function updateDockPusher(state, walker) {
     if (!ship || ship.state !== WalkerState.Alive || ship.type !== TRADE_SHIP_TYPE
       || ship.actionState === TradeShipAction.leaving) dock.boatWalkerId = 0;
   }
+  walker.terrainUsage = TerrainUsage.roads;
   switch (walker.actionState) {
     case FIGHTING:
       (state.walkerHooks?.melee ?? meleeTick)(state, walker);
@@ -438,7 +437,7 @@ export function updateDockPusher(state, walker) {
 
 /**
  * Sets the pusher's picture after the tick (the image tail of WalkerDockPusherActionLive): a dying pusher shows its
- * corpse, a waiting one the second picture of its facing, any other one its walk frame; the pusher is drawn only with
+ * corpse, any other one its walk frame; the pusher is drawn only with
  * its cart, whose picture takes the facing and whose stone load sits on the far side.
  * @param {Object} state city state with the orientation
  * @param {Object} walker pusher walker record
@@ -452,9 +451,6 @@ function setPusherImage(state, walker) {
     walker.imageGroup = DOCK_PUSHER_CORPSE_GROUP;
     walker.imageOffset = MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2) & 63];
     walker.cartImageId = 0;
-  } else if (walker.actionState === WAITING_FOR_FERRY) {
-    walker.imageGroup = DOCK_PUSHER_IMAGE_GROUP;
-    walker.imageOffset = dir + 1;
   } else if (walker.actionState !== ON_FERRY) {
     walker.imageGroup = DOCK_PUSHER_IMAGE_GROUP;
     walker.imageOffset = walker.animationFrame * 8 + dir;

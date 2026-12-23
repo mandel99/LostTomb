@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  updateWalkers, moveToNextTile, chooseRoamDirection, roamTick, routeFirstDirection, routeTick,
+  updateWalkers, moveToNextTile, chooseRoamDirection, roamTick, routeFirstDirection, routeTick, routeTicks, moveAtTypeSpeed,
   selectWalkerImage, speedScheduleStep, waitScheduleStep, WalkerDirection, WalkerType, ROAMING_TYPES, PROGRESS_PER_TILE, PROGRESS_MOVE_TILE,
 } from "../js/sim/walkers.js";
 import { WalkerState } from "../js/sim/cityState.js";
@@ -131,15 +131,32 @@ test("a routed walker walks to its destination and is marked arrived", () => {
     destinationGridOffset: 10 * SIZE + 12 });
   for (let tick = 0; tick < 100 && walker.gridOffset !== 10 * SIZE + 12; tick += 1) routeTick(walker, grids);
   assert.equal(walker.gridOffset, 10 * SIZE + 12);
+  /* The arrival is recognised at the end of the tile, not when the half tile step reaches it. */
+  assert.equal(walker.direction, WalkerDirection.right);
+  for (let tick = 0; tick < PROGRESS_PER_TILE && walker.direction !== WalkerDirection.arrived; tick += 1) routeTick(walker, grids);
   assert.equal(walker.direction, WalkerDirection.arrived);
 });
 
-test("a routed walker with no route to its destination is lost and removed", () => {
+test("a routed walker with no route to its destination is lost and left to its action", () => {
   const grids = makeGrids([[10, 10]]);
   const walker = makeWalker(10, 10, { type: 85, destinationGridOffset: 40 * SIZE + 40 });
   for (let tick = 0; tick < 2 * PROGRESS_PER_TILE; tick += 1) routeTick(walker, grids);
   assert.equal(walker.direction, WalkerDirection.lost);
-  assert.equal(walker.state, WalkerState.Dead);
+  assert.equal(walker.state, WalkerState.Alive);
+});
+
+test("route ticks clear the move mode, also when the schedule takes no step", () => {
+  const grids = makeGrids([[10, 10], [11, 10], [12, 10]]);
+  const state = { grids, walkerMoveMode: 1 };
+  routeTicks(makeWalker(10, 10, { destinationGridOffset: 10 * SIZE + 12 }), grids, 0, undefined, state);
+  assert.equal(state.walkerMoveMode, 0);
+  const slow = makeWalker(10, 10, { type: 85, destinationGridOffset: 10 * SIZE + 12 });
+  const fast = makeWalker(10, 10, { type: 85, destinationGridOffset: 10 * SIZE + 12 });
+  for (let tick = 0; tick < 5; tick += 1) {
+    moveAtTypeSpeed({ grids }, slow, undefined, 6);
+    moveAtTypeSpeed({ grids }, fast, undefined, 12);
+  }
+  assert.ok(fast.gridOffset > slow.gridOffset || fast.progressOnTile > slow.progressOnTile);
 });
 
 test("the image of a walker is its group base plus facing and animation frame", () => {
@@ -155,7 +172,7 @@ test("updateWalkers moves roamers, walks routed walkers, skips dead ones and set
   const grids = makeGrids(roads);
   const roamer = makeWalker(10, 10, { type: WalkerType.taxCollector, direction: WalkerDirection.right,
     previousDirection: WalkerDirection.right });
-  const routed = makeWalker(10, 10, { type: 85, direction: WalkerDirection.arrived,
+  const routed = makeWalker(10, 10, { type: 85, direction: WalkerDirection.arrived, progressOnTile: PROGRESS_PER_TILE,
     destinationGridOffset: 10 * SIZE + 12 });
   const dead = makeWalker(10, 10, { state: WalkerState.Unused, destinationGridOffset: 10 * SIZE + 12 });
   const state = {

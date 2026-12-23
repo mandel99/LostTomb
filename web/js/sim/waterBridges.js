@@ -8,6 +8,7 @@
  * The bridge pieces are drawn by the city renderer from grids.tileDirection (cityRenderer.js drawBridgePiece, native
  * DrawDetail). Not ported: the whole-map routing refresh, which is replaced by a refresh of the rectangle around the span.
  */
+import { processConstruction } from "./finance.js";
 import { BuildingType } from "./buildMenu.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { refreshCitizenRoutingOfGrid } from "./routingGrids.js";
@@ -235,8 +236,7 @@ export function placeWaterBridge(grids, state, type, x, y, models) {
   const xs = tiles.map((t) => t % MAP_SIDE);
   const ys = tiles.map((t) => Math.floor(t / MAP_SIDE));
   refreshCitizenRoutingOfGrid(state, Math.min(...xs) - 1, Math.min(...ys) - 1, Math.max(...xs) + 1, Math.max(...ys) + 1);
-  state.city.treasury -= cost;
-  state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
+  processConstruction(state, cost);
   // Native GameUndoFinishBuild after the commit: the bridge can be undone for 500 ticks.
   finishConstruction(state, cost);
   return { placed: true, length: count, cost };

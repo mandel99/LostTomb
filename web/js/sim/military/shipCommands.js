@@ -15,6 +15,7 @@ import { unitTargetDirection } from "./projectiles.js";
 import { PERCENTAGE_SCALE_OK } from "../percentage.js";
 import { TERRAIN_WATER } from "../animalSearch.js";
 import { fighterAtTile } from "./legionTarget.js";
+import { commandsLocked } from "./legionOrders.js";
 import { TRANSPORT_SHIP_TYPE, WARSHIP_TYPE, WarshipAction, TransportShipAction } from "../warships.js";
 
 /** Command windows a map click can open (native WindowLegionCommand, WindowTransportCommand, WindowWarshipCommand). */
@@ -181,17 +182,17 @@ export function shipCursorSelector(state, command, tile) {
 /**
  * Gives the selected warship its target from a map press (native UnitWarshipTargetInput): an enemy on the tile is
  * chased, otherwise a sailing, hunting, evading, returning, holding, patrolling or attacking ship sails to the farthest
- * water on the line to the tile. A ship that starts hunting or chasing ends the window's active state.
+ * water on the line to the tile. A ship that starts hunting or chasing ends the window's active state. A chase, a hunt
+ * and a press that names no water for a ready ship give way to the city window.
  * @param {Object} state city state with walkers and grids
  * @param {{window: number, id: number, active: boolean}} command open warship window; `active` may be cleared
  * @param {{x: number, y: number}|null} tile pressed tile, or null off the map
- * @returns {void}
+ * @returns {boolean} true when the city window follows, false while the command window stays
  */
 export function warshipTargetInput(state, command, tile) {
   const id = command.id;
-  if (id <= 0) return;
   const ship = state.walkers[id];
-  if (!ship || ship.requestEventId >= 0 || ship.actionState === WarshipAction.waitingAtWharf || !tile) return;
+  if (id <= 0 || !ship || ship.requestEventId >= 0 || ship.actionState === WarshipAction.waitingAtWharf || !tile) return true;
   const target = fighterAtTile(state, tile.x, tile.y);
   if (target !== 0) {
     ship.actionStateBeforeWait = ship.actionState;
@@ -199,7 +200,7 @@ export function warshipTargetInput(state, command, tile) {
     ship.shipOrder = ShipOrder.seek;
     ship.targetWalkerId = target;
     command.active = false;
-    return;
+    return true;
   }
   const action = ship.actionState;
   switch (action) {
@@ -213,38 +214,34 @@ export function warshipTargetInput(state, command, tile) {
         ship.savedSourceY = ship.destinationY;
       }
       detachRouteSlot(state, ship);
-      if (action === WarshipAction.movingToAttack) return;
-      if (ship.actionState === WarshipAction.patrolling) {
-        ship.shipOrder = ShipOrder.patrol;
-        return;
-      }
-      if (ship.actionState === WarshipAction.hunting) {
-        ship.shipOrder = ShipOrder.seek;
-        command.active = false;
-      }
-      return;
+      if (action === WarshipAction.movingToAttack) return false;
+      if (ship.actionState === WarshipAction.patrolling) ship.shipOrder = ShipOrder.patrol;
+      if (ship.actionState !== WarshipAction.hunting) return false;
+      ship.shipOrder = ShipOrder.seek;
+      command.active = false;
+      return true;
     }
     default:
-      return;
+      return false;
   }
 }
 
 /**
  * Gives the selected transport its target from a map press (native UnitTransportTargetInput): it sails to the farthest
  * water on the line to the tile, flees that way while evading, sails to a legion to take it aboard or to a landing
- * point to put its legion ashore. Embarking, landing and evading orders end the window's active state.
+ * point to put its legion ashore. Embarking, landing and evading orders end the window's active state and give way to the
+ * city window.
  * @param {Object} state city state with walkers, formations and grids
  * @param {{window: number, id: number, active: boolean}} command open transport window; `active` may be cleared
  * @param {{x: number, y: number}|null} tile pressed tile, or null off the map
  * @param {number} cursor cursor selector shown at the press
- * @returns {void}
+ * @returns {boolean} true when the city window follows, false while the command window stays
  */
 export function transportTargetInput(state, command, tile, cursor) {
-  if ((state.commandLocked ?? 0) !== 0) return;
+  if (commandsLocked(state)) return false;
   const id = command.id;
-  if (id <= 0) return;
   const ship = state.walkers[id];
-  if (!ship || ship.actionState === TransportShipAction.waitingAtBuilding || !tile) return;
+  if (id <= 0 || !ship || ship.actionState === TransportShipAction.waitingAtBuilding || !tile) return true;
   if (command.active) {
     if (cursor === EMBARK_CURSOR) ship.actionState = TransportShipAction.sailingToLegion;
     if (cursor === LAND_CURSOR) ship.actionState = TransportShipAction.sailingToLanding;
@@ -256,19 +253,19 @@ export function transportTargetInput(state, command, tile, cursor) {
       ship.destinationX = point.x;
       ship.destinationY = point.y;
       detachRouteSlot(state, ship);
-      return;
+      return false;
     }
     case TransportShipAction.evading: {
       const point = water();
       ship.destinationX = point.x;
       ship.destinationY = point.y;
       const facing = unitTargetDirection(ship.x, ship.y, point.x, point.y);
-      if (facing.status !== PERCENTAGE_SCALE_OK) return;
+      if (facing.status !== PERCENTAGE_SCALE_OK) return false;
       ship.direction = facing.direction;
       ship.shipOrder = ShipOrder.evade;
       detachRouteSlot(state, ship);
       command.active = false;
-      return;
+      return true;
     }
     case TransportShipAction.sailingToLegion: {
       const point = water();
@@ -286,10 +283,10 @@ export function transportTargetInput(state, command, tile, cursor) {
         }
       }
       command.active = false;
-      return;
+      return true;
     }
     case TransportShipAction.sailingToLanding:
-      if (!ship.hasLegionAboard) return;
+      if (!ship.hasLegionAboard) return false;
       if (((state.grids?.terrain?.[tileIndex(tile)] ?? 0) & TERRAIN_WATER) === 0) {
         const point = water();
         ship.destinationX = point.x;
@@ -299,8 +296,8 @@ export function transportTargetInput(state, command, tile, cursor) {
         detachRouteSlot(state, ship);
       }
       command.active = false;
-      return;
+      return true;
     default:
-      return;
+      return false;
   }
 }

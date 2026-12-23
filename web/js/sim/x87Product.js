@@ -55,6 +55,27 @@ function multiply(value, factor) {
   return roundTo64(value.m * f.m, value.e + f.e);
 }
 
+/** Spare quotient bits that keep the division exact enough to round to a 64-bit significand. */
+const QUOTIENT_SPARE_BITS = 130n;
+
+/**
+ * Computes trunc(round64(round64(numerator / denominator) * multiplier)) like the native X87I32RatioMultiply.
+ * @param {number} numerator integer numerator
+ * @param {number} denominator integer denominator, not 0
+ * @param {number} multiplier integer factor
+ * @returns {number} the truncated value
+ */
+export function x87RatioMultiply(numerator, denominator, multiplier) {
+  const negative = (numerator < 0) !== (denominator < 0) !== (multiplier < 0);
+  const top = BigInt(Math.abs(numerator)) << QUOTIENT_SPARE_BITS;
+  const bottom = BigInt(Math.abs(denominator));
+  // A lost remainder is kept as one more low bit, so a rounding tie is told from a value just above it.
+  const quotient = ((top / bottom) << 1n) + (top % bottom === 0n ? 0n : 1n);
+  const product = multiply(roundTo64(quotient, -Number(QUOTIENT_SPARE_BITS) - 1), Math.abs(multiplier));
+  const magnitude = product.e >= 0 ? Number(product.m << BigInt(product.e)) : Number(product.m >> BigInt(-product.e));
+  return negative && magnitude !== 0 ? -magnitude : magnitude;
+}
+
 /**
  * Computes trunc(round64(round64(n * first) * second)) like the native X87I32MultiplyPair, for an integer n and two
  * binary64 scales. The result is truncated toward zero.

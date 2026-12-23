@@ -30,7 +30,7 @@ import { libraryWork, caesareumWork, lighthouseWork } from "./monumentStageWork.
 import { abuSimbelFindWork, abuSimbelWork } from "./abuSimbelWorkers.js";
 import { BuildingType } from "./buildMenu.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
-import { routeTick, roamTick, WalkerDirection } from "./walkers.js";
+import { moveAtTypeSpeed, removeHeldRoute, roamTick, WalkerDirection } from "./walkers.js";
 import { findRoadWithin } from "./walkerTypes/common.js";
 import { PyramidStyle, pyramidPartCount } from "./pyramidPlacement.js";
 import { partHasPendingWork, isHalfLayer } from "./pyramidProgress.js";
@@ -114,7 +114,7 @@ export function resetMonumentTravel(state, walker) {
 }
 
 /**
- * Moves a builder one step along the road toward its destination tile. The destination grid offset names the building tile
+ * Moves a builder one tick at its type speed along the road toward its destination tile. The destination grid offset names the building tile
  * the builder works on; the road tile it walks to is the destination column and row (native GathererMove).
  * @param {Object} state city state with grids and gridStart
  * @param {Object} walker builder record
@@ -124,9 +124,8 @@ export function moveToDestination(state, walker) {
   if (!state.grids?.terrain) return walker.direction;
   const building = walker.destinationGridOffset;
   walker.destinationGridOffset = mapTileGridIndex(walker.destinationX, walker.destinationY, state.gridStart ?? 0);
-  routeTick(walker, state.grids);
+  moveAtTypeSpeed(state, walker);
   walker.destinationGridOffset = building;
-  if (walker.direction === WalkerDirection.lost) walker.state = WalkerState.Alive;
   return walker.direction;
 }
 
@@ -432,6 +431,7 @@ function lookForJob(state, walker, home, kind) {
   if (walker.waitTicks > (state.rng.advance().random1_15Bit % TASK_WAIT_SPREAD) + TASK_WAIT_BASE) {
     if (kind.find(state, walker)) {
       walker.actionState = kind.goingToSite;
+      removeHeldRoute(walker);
       walker.roamLength = 0;
     }
     walker.waitTicks = 0;
@@ -451,6 +451,7 @@ function lookForJob(state, walker, home, kind) {
     walker.actionState = kind.goingHome;
     walker.destinationX = road.x;
     walker.destinationY = road.y;
+    removeHeldRoute(walker);
     walker.roamLength = 0;
   }
   if (state.grids) roamTick(walker, state.grids);
@@ -494,6 +495,7 @@ export function updateStonemasonWalker(state, walker) {
   if (!home) return;
   let started = false;
   walker.isGhost = 0;
+  walker.terrainUsage = 1;
   if (walker.monumentWalkMode > 0) {
     const monument = state.buildings[walker.monumentToBuilding];
     if (!monument || monument.buildingType !== BuildingType.Pyramid || monument.state === 0) {
@@ -610,6 +612,7 @@ function stonemasonGoToSite(state, walker) {
       return;
     }
     /* Native StonemasonGoToSite: a lost mason of the library, Abu Simbel, Caesareum or lighthouse keeps its action. */
+    removeHeldRoute(walker);
     const siteType = state.buildings[walker.entertainmentBuildingId]?.buildingType;
     if (!isWaitingComplexType(siteType) && siteType !== BuildingType.AbuSimbel) walker.actionState = StonemasonAction.roaming;
     walker.waitTicks = 0;
@@ -637,7 +640,8 @@ function stonemasonWait(state, walker) {
     }
     return;
   }
-  if (site && (site.buildingType === BuildingType.Mausoleum || site.buildingType === BuildingType.SunTemple)) {
+  if (site && (site.buildingType === BuildingType.Mausoleum || site.buildingType === BuildingType.SunTemple
+    || isRoyalTombType(site.buildingType))) {
     if (walker.id !== site.monumentWorkerId) walker.actionState = StonemasonAction.goingHome;
     return;
   }
@@ -645,6 +649,7 @@ function stonemasonWait(state, walker) {
     if (walker.id !== state.buildings[tile - site.subtype].monumentWorkerId) walker.actionState = StonemasonAction.goingHome;
     return;
   }
+  removeHeldRoute(walker);
   walker.actionState = StonemasonAction.roaming;
   walker.waitTicks = 0;
 }
@@ -709,6 +714,7 @@ function stonemasonWork(state, walker, home) {
     abuSimbelWork(state, tile, walker, StonemasonAction.goingHome);
     return false;
   }
+  site.monumentRemainingBlocks -= 1;
   walker.actionState = StonemasonAction.goingHome;
   walker.destinationX = home.roadAccessX;
   walker.destinationY = home.roadAccessY;
@@ -726,6 +732,7 @@ function stonemasonGoHome(state, walker, home) {
   if (walker.destinationX !== home.roadAccessX || walker.destinationY !== home.roadAccessY) {
     walker.destinationX = home.roadAccessX;
     walker.destinationY = home.roadAccessY;
+    removeHeldRoute(walker);
   }
   moveToDestination(state, walker);
   const d = walker.direction;
@@ -758,6 +765,7 @@ export function updateBricklayerWalker(state, walker) {
       walker.terrainUsage = 3;
       moveToDestination(state, walker);
       if (walker.direction === WalkerDirection.arrived || walker.direction === WalkerDirection.lost) endBuilder(state, walker);
+      else if (walker.direction === WalkerDirection.reroute) removeHeldRoute(walker);
       break;
     }
     case BricklayerAction.goingToSite: bricklayerGoToSite(state, walker); break;
@@ -807,6 +815,9 @@ function bricklayerGoToSite(state, walker) {
       if (state.buildings[tile].buildingType === BuildingType.Pyramid) {
         walker.actionState = BricklayerAction.onRamp;
         resetMonumentTravel(state, walker);
+      } else if (state.buildings[tile].buildingType === BuildingType.Sphinx) {
+        walker.actionState = BricklayerAction.working;
+        walker.waitTicks = 0;
       } else {
         walker.actionState = BricklayerAction.goingHome;
       }
@@ -822,6 +833,7 @@ function bricklayerGoToSite(state, walker) {
     walker.actionState = BricklayerAction.roaming;
     walker.waitTicks = 0;
   } else if (walker.direction === WalkerDirection.reroute) {
+    removeHeldRoute(walker);
     walker.actionState = BricklayerAction.roaming;
     walker.waitTicks = 0;
   }
@@ -855,6 +867,11 @@ function bricklayerWork(state, walker, home) {
     pyramidBlockWorkTick(state, tile, walker);
     return started;
   }
+  if (site.buildingType === BuildingType.Sphinx) {
+    sphinxWalkerWorkTick(state, walker, BricklayerAction.goingHome);
+    return false;
+  }
+  site.monumentRemainingBlocks -= 1;
   walker.actionState = BricklayerAction.goingHome;
   walker.destinationX = home.roadAccessX;
   walker.destinationY = home.roadAccessY;
@@ -911,6 +928,7 @@ function carpenterLookForJob(state, walker, home) {
   if (walker.waitTicks > (state.rng.advance().random1_15Bit % TASK_WAIT_SPREAD) + TASK_WAIT_BASE) {
     if (findCarpenterJob(state, walker)) {
       walker.actionState = CarpenterAction.goingToSite;
+      removeHeldRoute(walker);
       walker.roamLength = 0;
     }
     walker.waitTicks = 0;
@@ -933,6 +951,7 @@ function carpenterLookForJob(state, walker, home) {
   walker.actionState = CarpenterAction.returningToRoute;
   walker.destinationX = road.x;
   walker.destinationY = road.y;
+  removeHeldRoute(walker);
   walker.roamLength = 0;
   if (state.grids) roamTick(walker, state.grids);
 }
@@ -971,6 +990,8 @@ function carpenterGoToSite(state, walker) {
   } else if (walker.direction === WalkerDirection.lost) {
     walker.actionState = CarpenterAction.roaming;
     walker.waitTicks = 0;
+  } else if (walker.direction === WalkerDirection.reroute) {
+    removeHeldRoute(walker);
   }
 }
 

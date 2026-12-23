@@ -1,0 +1,127 @@
+/**
+ * Record repairs that end the loading of a saved game or of a mission (the steps of SavedGameInitialize that are not image
+ * or routing work): the invasion points outside the map are unset, the day tutorial announcements count as shown, the
+ * granaries get round order amounts and their free space, stale route slots are freed, the delivery counters are counted
+ * again and lost ferry passengers die.
+ * Original owners: game/scenario/SavedGameInitialize.c, game/commerce/GranaryRepair.c (RepairGranaryRecords),
+ * game/scenario/SceneIndustry.c (GameFileUpgradeFarmProgress) and game/scenario/SceneRecordRebuild.c (WalkerRouteClean,
+ * BuildingDestinationCountersRebuild, FerryCheckPassengers).
+ */
+import { BuildingState, WalkerState } from "./cityState.js";
+import { BuildingType } from "./buildMenu.js";
+import { rebuildDestinationCounters } from "./destinationCounters.js";
+import { updateExportKeep } from "./exportKeep.js";
+import { isFarmType } from "./farmTypes.js";
+import { FERRY_BOAT_TYPE } from "./ferry.js";
+import { gridIsInside, mapGridGeometry } from "./mapGeometry.js";
+
+/** First resource id after the storable ones. */
+const STORABLE_END = 36;
+/** Goods a granary holds, and the order amounts a storage may have. */
+const GRANARY_CAPACITY = 3200;
+const ORDER_AMOUNTS = Object.freeze([800, 1600, 2400, 3200]);
+/** Saves older than this version keep the farm progress in units of ten. */
+const FARM_PROGRESS_VERSION = 142;
+const FARM_PROGRESS_SCALE = 10;
+/** Action of a walker on board of a ferry. */
+const ON_FERRY = 6;
+
+/**
+ * Rounds an order amount up to the next amount of the storage window; larger amounts stay (RoundStorageAmount).
+ * @param {number} amount stored amount
+ * @returns {number} the rounded amount
+ */
+function roundOrderAmount(amount) {
+  return ORDER_AMOUNTS.find((step) => amount <= step) ?? amount;
+}
+
+/**
+ * Repairs the granaries (RepairGranaryRecords): the free space of each granary in use is its capacity less its goods, and
+ * the accept and get amounts of its orders are rounded.
+ * @param {{buildings: Array<Object>, storages?: Array<Object>}} state city state
+ * @returns {void}
+ */
+export function repairGranaries(state) {
+  for (const building of state.buildings) {
+    if (!building || building.state !== BuildingState.InUse || building.buildingType !== BuildingType.Granary) continue;
+    const stored = building.granaryResourceStored;
+    if (stored) {
+      let sum = 0;
+      for (let resource = 1; resource < STORABLE_END; resource += 1) sum += stored[resource] ?? 0;
+      stored[0] = Math.max(0, GRANARY_CAPACITY - sum);
+    }
+    const storage = state.storages?.[building.storageId];
+    if (!storage) continue;
+    for (let resource = 1; resource < STORABLE_END; resource += 1) {
+      storage.acceptAmount[resource] = roundOrderAmount(storage.acceptAmount[resource]);
+      storage.getAmount[resource] = roundOrderAmount(storage.getAmount[resource]);
+    }
+  }
+}
+
+/**
+ * Frees the route slots whose owner is not alive or holds another slot (WalkerRouteClean).
+ * @param {{walkers: Array<Object>, routeOwners?: Int16Array}} state city state
+ * @returns {void}
+ */
+export function cleanRouteSlots(state) {
+  const owners = state.routeOwners;
+  if (!owners) return;
+  for (let slot = 1; slot < owners.length; slot += 1) {
+    const walker = owners[slot] > 0 ? state.walkers[owners[slot]] : null;
+    if (walker && (walker.state !== WalkerState.Alive || walker.slotLinkId !== slot)) owners[slot] = 0;
+  }
+}
+
+/**
+ * Kills the walkers on a ferry that no active ferry path carries, or whose path has no boat (FerryCheckPassengers).
+ * @param {{walkers: Array<Object>, ferryPaths?: Array<Object|null>}} state city state
+ * @returns {void}
+ */
+export function checkFerryPassengers(state) {
+  const paths = state.ferryPaths ?? [];
+  for (let id = 1; id < state.walkers.length; id += 1) {
+    const walker = state.walkers[id];
+    if (!walker || walker.state === WalkerState.Unused || walker.actionState !== ON_FERRY) continue;
+    const pathId = paths.findIndex((path) => path?.active && path.children.includes(id));
+    const carried = pathId >= 0
+      && state.walkers.some((owner, at) => at > 0 && owner && owner.state !== WalkerState.Unused && owner.type === FERRY_BOAT_TYPE && owner.formationId === pathId);
+    if (!carried) walker.state = WalkerState.Dead;
+  }
+}
+
+/**
+ * Unsets the invasion points that lie outside the map diamond (SavedGameInitialize).
+ * @param {{invasionPoints?: Array<{x: number, y: number}>, mapWidth?: number, mapHeight?: number}} state city state
+ * @returns {void}
+ */
+export function dropOutsideInvasionPoints(state) {
+  if (!state.invasionPoints || !state.mapWidth || !state.mapHeight) return;
+  const geometry = mapGridGeometry(state.mapWidth, state.mapHeight);
+  for (const point of state.invasionPoints) {
+    if (!gridIsInside(geometry, geometry.xMin + point.x, geometry.yMin + point.y)) Object.assign(point, { x: -1, y: -1 });
+  }
+}
+
+/**
+ * Runs the record repairs of a loaded game in the native order.
+ * @param {Object} state city state after attachHostConfig
+ * @param {number|null|undefined} fileVersion version word of the file (parsed.version)
+ * @returns {void}
+ */
+export function repairLoadedState(state, fileVersion) {
+  dropOutsideInvasionPoints(state);
+  if (fileVersion !== null && fileVersion !== undefined && fileVersion < FARM_PROGRESS_VERSION) {
+    for (const building of state.buildings) {
+      if (building && isFarmType(building.buildingType)) building.farmProgress = ((building.farmProgress * FARM_PROGRESS_SCALE) << 16) >> 16;
+    }
+  }
+  cleanRouteSlots(state);
+  state.city.tutorialActiveA = 1;
+  state.city.tutorialActiveB = 1;
+  rebuildDestinationCounters(state);
+  repairGranaries(state);
+  if (state.scenarioMode) state.tutorialCounter = 0;
+  updateExportKeep(state);
+  checkFerryPassengers(state);
+}

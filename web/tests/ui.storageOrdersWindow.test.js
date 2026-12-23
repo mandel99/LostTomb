@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { storageVisibleResourceCount, storageOrdersVisibleRows } from "../js/sim/storage.js";
 import {
-  orderResources, scrollStorageOrders, drawnFirstRow, toggleFirstRow, thumbPercent, trackFirstRow, nextStorageOrder, StorageOrder,
+  orderResources, scrollStorageOrders, drawnFirstRow, toggleFirstRow, thumbPercent, trackFirstRow, nextStorageOrder, StorageOrder, OrdersKind,
 } from "../js/ui/buildingInfo/storageOrdersWindow.js";
 
 /** Display mode ids of the native DisplayMode values. */
@@ -31,7 +31,7 @@ test("a storage yard shows the visible rows, fewer when it has fewer resources",
 
 test("a granary lists its food count, not a scrolled row count", () => {
   const buildings = [{ buildingType: BuildingType.Granary }];
-  const food = orderResources(BuildingType.Granary, 98);
+  const food = orderResources(OrdersKind.Granary, { resources: [], foods: [1, 2, 3, 4, 5, 6, 7, 8] });
   const rows = storageVisibleResourceCount({
     buildings, selectedBuilding: 0, displayMode: MODE_640, resourceCount: food.length, resources: food, otherCount: food.length,
   });
@@ -39,9 +39,11 @@ test("a granary lists its food count, not a scrolled row count", () => {
   assert.equal(food.length, 8);
 });
 
-test("a storage yard lists all goods but gold in id order", () => {
-  const resources = orderResources(BuildingType.StorageYard, 6);
-  assert.deepEqual(resources, [1, 2, 3, 4, 5]);
+test("the views list the available foods or resources", () => {
+  const lists = { resources: [1, 4, 9, 12], foods: [1, 4] };
+  assert.deepEqual(orderResources(OrdersKind.Yard, lists), [1, 4, 9, 12]);
+  assert.deepEqual(orderResources(OrdersKind.Granary, lists), [1, 4]);
+  assert.deepEqual(orderResources(OrdersKind.Bazaar, lists), [1, 4]);
 });
 
 test("the policy cycle goes Accept, Get, Empty and Don't Accept as the native cycle", () => {
@@ -49,6 +51,7 @@ test("the policy cycle goes Accept, Get, Empty and Don't Accept as the native cy
   assert.equal(nextStorageOrder(StorageOrder.Refuse), StorageOrder.Accept);
   assert.equal(nextStorageOrder(StorageOrder.Get), StorageOrder.Empty);
   assert.equal(nextStorageOrder(StorageOrder.Empty), StorageOrder.Refuse);
+  assert.equal(nextStorageOrder(StorageOrder.Accept, true), StorageOrder.Refuse);
 });
 
 test("the scroll stops at row 1 going up and at the last full page going down", () => {

@@ -120,7 +120,7 @@ test("water shore: a lone shallow tile takes the riverbank or water group and ke
   assert.notEqual(grids.edges[index] & 64, 0);
 });
 
-test("water shore skips building and canal tiles, which other passes own", () => {
+test("water shore skips building tiles and draws a canal on water, which the channel pass leaves alone", () => {
   const context = syntheticContext();
   const grids = emptyGrids();
   const canal = gridIndex(80, 80);
@@ -130,7 +130,7 @@ test("water shore skips building and canal tiles, which other passes own", () =>
   grids.terrain[building] = TERRAIN_WATER | TERRAIN_BUILDING;
   grids.images[building] = 4321;
   refreshWaterShoreImages(grids, context, 0, []);
-  assert.equal(grids.images[canal], 1234);
+  assert.notEqual(grids.images[canal], 1234);
   assert.equal(grids.images[building], 4321);
 });
 

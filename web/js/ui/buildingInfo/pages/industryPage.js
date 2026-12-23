@@ -9,7 +9,7 @@ import { FARM_HARVEST_MONTHS } from "../../../sim/industry.js";
 import { CROP_ROW, onFloodplain } from "../../../sim/farmTypes.js";
 import { farmQuality, CROP_FARMS } from "../../../sim/foodSupply.js";
 import { housesWaterInRadius } from "../../../render/animationSource.js";
-import { penLine } from "../../advisors/advisorPage.js";
+import { penLine, runText } from "../../advisors/advisorPage.js";
 import {
   BLOCK, WIDTH_BLOCKS, WORKERS_PANEL_Y, WORKERS_PANEL_BLOCKS, ImageTag, InfoIcon, AMOUNT_ENTRY, frameTitle, hasRoad,
   noRoadNode, workersNodes, employmentNodes, innerPanel, multiline, centred, resourceImage, sprite, gameText, WIDTH, HINT_GROUP,
@@ -196,9 +196,9 @@ function halted(view, resource) {
  */
 function productionRuns(context, group, percent) {
   return [
-    { text: gameText(context, group, PRODUCTION_BEFORE) },
+    { text: runText(context, group, PRODUCTION_BEFORE) },
     { number: percent, suffix: PERCENT_SUFFIX },
-    { text: gameText(context, group, PRODUCTION_AFTER) },
+    { text: runText(context, group, PRODUCTION_AFTER) },
   ];
 }
 
@@ -272,8 +272,8 @@ async function stock(context, resource, group, entry, at, y, amount) {
   return [
     await resourceImage(context, resource, at.iconX, y - STOCK_ICON_LIFT),
     ...await penLine(context, at.textX, y, [
-      { text: gameText(context, group, entry) },
-      { amount: { value: amount < 1 ? 0 : amount, word: (plural) => gameText(context, 8, AMOUNT_ENTRY + (plural ? 1 : 0)) } },
+      { text: runText(context, group, entry) },
+      { amount: { value: amount < 1 ? 0 : amount, word: (plural) => runText(context, 8, AMOUNT_ENTRY + (plural ? 1 : 0)) } },
     ], "Black"),
   ];
 }
@@ -322,13 +322,13 @@ async function farmCrop(context, view, group) {
   if (month >= 0) {
     const floodplain = onFloodplain(view.state, view.buildingId);
     nodes.push(...await penLine(context, TEXT_X, bottom - HARVEST_BOTTOM, [
-      { text: floodplain ? gameText(context, FARM_TEXT_GROUP, FLOODPLAIN_HARVEST_ENTRY) : gameText(context, group, HARVEST_ENTRY) },
-      { text: gameText(context, MONTH_GROUP, month) },
+      { text: floodplain ? runText(context, FARM_TEXT_GROUP, FLOODPLAIN_HARVEST_ENTRY) : runText(context, group, HARVEST_ENTRY) },
+      { text: runText(context, MONTH_GROUP, month) },
     ], "Black"));
   }
   if (CROP_FARMS.has(view.building.buildingType)) {
     const entry = (view.building.farmWaterAccess ?? 0) !== 0 ? WATER_ACCESS_ENTRY : NO_WATER_ACCESS_ENTRY;
-    nodes.push(...await penLine(context, TEXT_X, bottom - WATER_BOTTOM, [{ text: gameText(context, FARM_TEXT_GROUP, entry) }], "Black"));
+    nodes.push(...await penLine(context, TEXT_X, bottom - WATER_BOTTOM, [{ text: runText(context, FARM_TEXT_GROUP, entry) }], "Black"));
   }
   return nodes;
 }
@@ -365,9 +365,9 @@ async function farmPage(context, view, spec) {
   const fertility = farmQuality(view.state, view.state.buildings[view.buildingId]);
   nodes.push(...await penLine(context, TEXT_X, PRODUCER_LINE_Y, [
     ...productionRuns(context, spec.group, progress(view.building, view.state.farmMaxProgress ?? FARM_PROGRESS_MAX)),
-    { text: gameText(context, FERTILITY_GROUP, FERTILITY_BEFORE) },
+    { text: runText(context, FERTILITY_GROUP, FERTILITY_BEFORE) },
     { number: fertility, suffix: PERCENT_SUFFIX },
-    { text: gameText(context, FERTILITY_GROUP, FERTILITY_AFTER) },
+    { text: runText(context, FERTILITY_GROUP, FERTILITY_AFTER) },
   ], "Black"));
   nodes.push(producerState(context, view, spec.group, spec.resource, true, PRODUCER_STATE_Y));
   nodes.push(...await farmWorkers(context, view));
@@ -387,8 +387,8 @@ async function farmPage(context, view, spec) {
 async function rawPage(context, view, spec) {
   const nodes = await title(context, view, spec);
   const runs = spec.showsStock
-    ? [{ text: gameText(context, spec.group, PRODUCTION_BEFORE) }, { number: view.building.storedAmount ?? 0, suffix: STOCK_SUFFIX },
-      { text: gameText(context, spec.group, PRODUCTION_AFTER) }]
+    ? [{ text: runText(context, spec.group, PRODUCTION_BEFORE) }, { number: view.building.storedAmount ?? 0, suffix: STOCK_SUFFIX },
+      { text: runText(context, spec.group, PRODUCTION_AFTER) }]
     : productionRuns(context, spec.group, progress(view.building, PRODUCER_SCALE));
   nodes.push(...await penLine(context, TEXT_X, PRODUCER_LINE_Y, runs, "Black"));
   nodes.push(producerState(context, view, spec.group, spec.resource, false, PRODUCER_STATE_Y));

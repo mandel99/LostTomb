@@ -57,6 +57,16 @@ const DEFINITIONS = Object.freeze([
   { resources: [20, 30, 0], workCampFlag: 1 },
 ].map((entry) => Object.freeze(entry)));
 
+
+/**
+ * The three resources of a monument definition (native MonumentDefinition.resources).
+ * @param {number} definition definition index
+ * @returns {number[]} the resource ids, 0 for an unused place
+ */
+export function monumentDefinitionResources(definition) {
+  return (DEFINITIONS[definition] ?? DEFINITIONS[0]).resources;
+}
+
 /**
  * Whether a monument definition uses a resource (MonumentDefinitionUsesResource).
  * @param {number} definition definition id

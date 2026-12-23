@@ -17,7 +17,8 @@ import { monumentPartTable } from "./projectionRecords.js";
 import { monumentHasFreeSpot } from "./monumentMaterialChecks.js";
 import { MonumentSpotMode, monumentSpotStart } from "./monumentAnimation.js";
 import { createCrtRandom } from "./random.js";
-import { checkSeededStageDone } from "./seededMonumentWork.js";
+import { ABU_SIMBEL_PARTS, checkSeededStageDone } from "./seededMonumentWork.js";
+import { redrawMonumentParts } from "./monumentImages.js";
 
 const CARPENTER_TYPE = 79;
 const STONEMASON_TYPE = 81;
@@ -150,7 +151,7 @@ export function abuSimbelWork(state, buildingId, walker, doneAction) {
   }
   spot.workRemaining -= 1;
   if (spot.workRemaining < 1) {
-    checkSeededStageDone(buildings, mainId, bindings);
+    if (checkSeededStageDone(buildings, mainId, bindings)) redrawMonumentParts(state, mainId, ABU_SIMBEL_PARTS);
     walker.actionState = doneAction;
     spot.mode = MonumentSpotMode.idle;
   }

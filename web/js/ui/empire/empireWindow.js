@@ -1,22 +1,31 @@
 /**
  * The empire map window (EmpireMapDrawLive, EmpireWindowDrawFrame, EmpireWindowDrawCityTradeLive): the
- * full-screen city window with the empire map on a canvas, scrolled by drag (mouse or touch), the city
- * names, labels and trade routes drawn over it, and the trade panel of the selected city at the bottom.
+ * full-screen city window with the empire map on a canvas, scrolled by drag (mouse or touch), the arrow keys and the
+ * screen edges, the city names, labels, trade routes and army markers drawn over it, and the trade panel of the
+ * selected city or the text of the selected army at the bottom. It shows the live empire of the city (state.empire).
  */
 import { el, place } from "../dom.js";
 import { nativeWindow } from "../dialogs.js";
 import { tagImageUrl } from "../uiTextures.js";
 import { locateRuntimeImage } from "../../core/startup.js";
-import { border, centred, gameText, penLine, text } from "../advisors/advisorPage.js";
+import { border, centred, gameText, hitArea, multiline, penLine, runText, text } from "../advisors/advisorPage.js";
 import { openAdvisors, Advisor } from "../advisors/advisorWindow.js";
-import { FontColour } from "../gameFont.js";
-import { troopMarkerPlacement } from "../../sim/legionRequests.js";
+import { openMessageType } from "../messages/messageDialog.js";
+import { FontColour, GameFont } from "../gameFont.js";
+import { eventMonthsRemaining, troopMarkerPlacement } from "../../sim/legionRequests.js";
+import { eventIsRunning } from "../../sim/military/invasionLaunch.js";
+import { EventType } from "../../sim/events.js";
+import { RequestState } from "../../sim/requests.js";
+import { WARNING_NOT_AVAILABLE, postCityWarning } from "../../sim/cityWarnings.js";
+import { TUTORIAL_WORLD_MAP, setTutorialFlag, tutorialIsDue } from "../../sim/tutorialFlags.js";
+import { SpriteClock } from "./spriteClock.js";
+import { edgeStep, trackEdgeCursor } from "../edgeCursor.js";
 import {
   EmpireCityType, EmpireObjectKind, EmpireRouteKind, adjustedLimit, hasTradeLimit, isTradingCity,
-  openTradeRoute, raTradeValues, readEmpire, routeIsOpen, tradeRoutePopup,
+  openTradeRoute, raTradeValues, readEmpire, routeIsOpen, routeTravelMonths, tradeRoutePopup,
 } from "../../sim/empire.js";
 import { familyPopup } from "../popups.js";
-import { refreshEmpireObjectImages } from "../../sim/empireCityImage.js";
+import { empireCityImage, refreshEmpireCityDimensions, refreshEmpireObjectImages } from "../../sim/empireCityImage.js";
 import { groupRuntimeId } from "../../sim/buildingImages.js";
 import { tradeRouteOpenedWindow } from "./tradeRouteOpened.js";
 
@@ -63,11 +72,10 @@ const NAME_FROM_BOTTOM = 118;
 const TEXT_DROP = 3;
 /** Colour of the map labels in RGB565 (the native pixel-mode colour 43786, about rgb(172, 97, 82)). */
 const LABEL_COLOUR = 43786;
-/** Banner frames of a trading city: the frames read from the banner group (the native frame comes from the sprite animation record, SpriteAnimationNextFrame; the web reads four frames). */
-const BANNER_FRAMES = 4;
-/** Text groups: trade panel, city names and map labels. */
+/** Text groups: trade panel, city names (and the classical ones of the settings) and map labels. */
 const TRADE_TEXTS = 47;
 const CITY_NAMES = 195;
+const CLASSICAL_CITY_NAMES = 21;
 /** Window area used by the native borders and the title (640 x 480). */
 const WINDOW_WIDTH = SCREEN_WIDTH;
 const WINDOW_HEIGHT = SCREEN_HEIGHT;
@@ -75,8 +83,19 @@ const LABEL_TEXTS = 196;
 /** Trade panel text entries (group 47). */
 const Entry = Object.freeze({
   Hint: 9, BuysHeader: 4, SellsHeader: 5, OpenBuys: 10, OpenSells: 11, Separator: 12,
-  LandRoute: 6, SeaRoute: 7,
+  LandRoute: 6, SeaRoute: 7, Invasion: 15, ArmyLeaving: 16, ArmyReturning: 17,
 });
+/** Text of a selected army marker (EmpireWindowDrawRouteInfo): its width and distance from the bottom. */
+const ROUTE_INFO_WIDTH = 240;
+const ROUTE_INFO_FROM_BOTTOM = 68;
+/** Help message of the world map (HostWorldMapHelp). */
+const WORLD_MAP_HELP_MESSAGE = 32;
+/** The map animation counter runs from 0 to this value, one step a frame (EmpireMapDrawLive). */
+const ANIMATION_LAST = 100;
+/** Most army markers kept for picking (worldMarkers). */
+const MARKER_LIMIT = 100;
+/** Pixels the map scrolls per frame (EmpireScrollMap). */
+const SCROLL_STEP = 20;
 /** Resource codes in the trade panel: the native loop runs from 1 to 35. */
 const FIRST_RESOURCE = 1;
 const LAST_RESOURCE = 35;
@@ -90,7 +109,7 @@ const CENTRE_WIDTH = 240;
 const CENTRE_TOP = SCREEN_HEIGHT - 46;
 const DIVIDER_OFFSET = 240;
 const DIVIDER_TOP = 15;
-const DIVIDER_HEIGHT = 75;
+const DIVIDER_HEIGHT = 76;
 const ROW_STEP = 20;
 const COLUMN_STEP = 135;
 const BUY_COLUMN_OFFSET = 280;
@@ -122,7 +141,13 @@ const COST_TOP = 73;
 const MONEY_GROUP = 8;
 /** Route ids below this name a route; the native draws the route kind text only for them. */
 const ROUTE_LIMIT = 50;
-const FIRST_ITEM_LEFT = 18;
+/** The amounts of an open-route slot: the traded amount, then the separator and the limit after the pen (OpenRow). */
+const TRADED_LEFT = 18;
+const SEPARATOR_LEFT = 16;
+const LIMIT_LEFT = 10;
+/** The open route button's hit area is 23 pixels high and starts 37 pixels above the bottom (worldOpenRoute). */
+const ROUTE_HIT_TOP = SCREEN_HEIGHT - 37;
+const ROUTE_HIT_HEIGHT = 23;
 /** Map name and label placement. */
 const LABEL_WIDTH = 90;
 const LABEL_DROP = 10;
@@ -173,6 +198,19 @@ async function runtimeImageUrl(context, id) {
 }
 
 /**
+ * Animation record of the first picture of an image group, or null when no library holds it.
+ * @param {object} context render context
+ * @param {number} group image group
+ * @returns {Promise<{sprites: number, speed: number, canReverse: boolean}|null>} the animation record
+ */
+async function tagAnimation(context, group) {
+  const id = groupRuntimeId(context, group);
+  const location = id ? locateRuntimeImage(context.runtimeImages, id) : null;
+  if (!location) return null;
+  return (await context.sprites.library(location.library)).images[location.imageIndex]?.animation ?? null;
+}
+
+/**
  * Loads every picture of the map and the trade panel before the window opens.
  * @param {object} context render context
  * @param {object[]} objects decoded empire objects
@@ -186,7 +224,9 @@ async function loadArt(context, objects, cache) {
   const [background, dots, land, ship] = await Promise.all([
     tag(ImageTag.EmpireMap, 0), tag(ImageTag.Dots, 1), tag(ImageTag.Land, 0), tag(ImageTag.Ship, 0),
   ]);
-  const banners = await Promise.all(Array.from({ length: BANNER_FRAMES }, (_, i) => tag(ImageTag.Banner, i)));
+  const bannerAnimation = await tagAnimation(context, ImageTag.Banner);
+  // The banner draws its first image plus the frame number, which runs from 1 to the frame count of its record.
+  const banners = await Promise.all(Array.from({ length: Math.max(1, bannerAnimation?.sprites ?? 0) + 1 }, (_, i) => tag(ImageTag.Banner, i)));
   const resources = await Promise.all(Array.from({ length: LAST_RESOURCE + 1 }, (_, r) => tag(ImageTag.Resources, r)));
   const arrows = await Promise.all([0, 1, 2].map((i) => tag(ImageTag.Arrows, i)));
   const borders = await Promise.all([0, 1, 2, 3].map((i) => tag(ImageTag.Border, i)));
@@ -201,6 +241,7 @@ async function loadArt(context, objects, cache) {
     land: await load(land),
     ship: await load(ship),
     banners: await Promise.all(banners.map(load)),
+    bannerAnimation,
     resources: await Promise.all(resources.map(load)),
     arrows: await Promise.all(arrows.map(load)),
     border: await Promise.all(borders.map(load)),
@@ -235,26 +276,107 @@ export function clampScroll(value, content, view) {
 }
 
 /**
- * Top-left position and CSS transform of a city name for its anchor (textAlign: 0 left of the picture,
- * 1 above, 2 right, 3 below). The position is in viewport pixels.
- * @param {object} object city object
+ * Position of a city name for its anchor (textAlign: 0 left of the picture, 1 above, 2 right, 3 below), in viewport
+ * pixels (EmpireMapDrawLive).
+ * @param {number} anchor the object's textAlign
+ * @param {{width: number, height: number}} size size of the city picture
  * @param {number} sx picture left in the viewport
  * @param {number} sy picture top in the viewport
- * @returns {{left: number, top: number, transform: string}} the name placement
+ * @param {number} textWidth measured width of the name
+ * @returns {{left: number, top: number}} the name placement
  */
-export function namePlacement(object, sx, sy) {
-  const w = object.imageWidth;
-  const h = object.imageHeight;
-  if (object.textAlign === 0) return { left: sx, top: sy + h / 2, transform: "translate(-100%, 0)" };
-  if (object.textAlign === 1) return { left: sx + w / 2, top: sy - LABEL_DROP, transform: "translate(-50%, 0)" };
-  if (object.textAlign === 2) return { left: sx + w, top: sy + h / 2, transform: "translate(0, 0)" };
-  return { left: sx + w / 2, top: sy + h + NAME_BELOW, transform: "translate(-50%, 0)" };
+export function namePlacement(anchor, size, sx, sy, textWidth) {
+  const middle = sx + Math.trunc((size.width - textWidth) / 2);
+  if (anchor === 0) return { left: sx - textWidth, top: sy + Math.trunc(size.height / 2) };
+  if (anchor === 1) return { left: middle, top: sy - LABEL_DROP };
+  if (anchor === 2) return { left: sx + size.width, top: sy + Math.trunc(size.height / 2) };
+  return { left: middle, top: sy + size.height + NAME_BELOW };
+}
+
+/**
+ * Next frame of a sprite animation (SpriteAnimationNextFrame): a frame below 1 starts at 1, a speed slot that is not due
+ * keeps the frame, and the reverse bit (128) marks a reversible animation running back.
+ * @param {number} frame stored frame byte
+ * @param {{sprites: number, canReverse: boolean}} animation frame count and reverse flag of the image record
+ * @param {boolean} due whether the animation's speed slot is due
+ * @returns {number} the frame byte to store and draw
+ */
+export function nextSpriteFrame(frame, animation, due) {
+  const current = frame < 1 ? 1 : frame;
+  if (!due) return current;
+  if (!animation.canReverse) return current + 1 <= animation.sprites ? current + 1 : 1;
+  if ((current & 128) === 0) {
+    const next = (current & 127) + 1;
+    return next <= animation.sprites ? next : (animation.sprites | 128) & 255;
+  }
+  const next = (current & 127) - 1;
+  return next > 0 ? next | 128 : 1;
+}
+
+/**
+ * Point of a route path at a progress (PathPosition): the percent of the path length plus an offset, held to the last
+ * point.
+ * @param {Array<{x: number, y: number}>} path path samples of the route
+ * @param {number} percent progress, held to 0 to 100
+ * @param {number} offset samples added to the progress
+ * @returns {{x: number, y: number}|null} the point in map coordinates, or null without a path
+ */
+export function pathPosition(path, percent, offset) {
+  if (path.length < 1) return null;
+  const index = Math.trunc((path.length * Math.min(100, Math.max(0, percent))) / 100) + offset;
+  return path[Math.min(path.length - 1, index)];
+}
+
+/**
+ * Marker of an invading army on its route (the invasion loop of EmpireMapDrawLive): drawn while the invasion runs and
+ * is no more months away than the route takes.
+ * @param {object} state city state with the calendar and the scenario
+ * @param {object[]} routes decoded routes
+ * @param {object} event invasion event
+ * @param {number} animation map animation counter, which moves the marker up to 12 samples ahead
+ * @returns {{x: number, y: number, land: boolean}|null} the map position and picture kind, or null when not drawn
+ */
+export function invasionMarkerPlacement(state, routes, event, animation) {
+  if (event.type !== EventType.invasion || !eventIsRunning(state, event)) return null;
+  const route = routes[event.invasionValue];
+  if (!route) return null;
+  const remaining = eventMonthsRemaining(state, event);
+  const months = routeTravelMonths(route);
+  if (remaining > months) return null;
+  let percent = 100 - Math.trunc((remaining * 100) / months);
+  if (percent > 100) percent = 0;
+  // Without a path the original draws the marker at the view's zero point; there is nothing to place it on here.
+  const point = pathPosition(route.path, percent, Math.max(0, Math.trunc((animation - 50) / 4)));
+  return point && { x: point.x, y: point.y, land: route.kind !== EmpireRouteKind.Sea };
+}
+
+/**
+ * Text entry of a selected army marker (EmpireWindowDrawRouteInfo): a troop request that was received has the army on
+ * its way out, any other request the army coming back; the rest are invasions.
+ * @param {{type: number, state: number}} event event of the marker
+ * @returns {number} entry of the trade panel texts
+ */
+export function routeInfoEntry(event) {
+  if (event.type !== EventType.request) return Entry.Invasion;
+  return event.state === RequestState.received ? Entry.ArmyLeaving : Entry.ArmyReturning;
 }
 
 /** Pixels around an object picture that still pick it (EmpireHitTesting.c HitPadding). */
 const HIT_PADDING = 8;
 /** A left press picks an object only nearer than this to its centre (NearbyDistance). */
 const NEARBY_DISTANCE = 30;
+
+/**
+ * Distance of a point to the centre of a picture, the larger of the two axis distances (RecordDistance).
+ * @param {{x: number, y: number}} at top left of the picture
+ * @param {number} width picture width
+ * @param {number} height picture height
+ * @param {{x: number, y: number}} point the point
+ * @returns {number} the distance in pixels
+ */
+function pictureDistance(at, width, height, point) {
+  return Math.max(Math.abs(point.x - at.x - Math.trunc(width / 2)), Math.abs(point.y - at.y - Math.trunc(height / 2)));
+}
 
 /**
  * The object a left press picks (EmpireFindNearestTarget, FindObject): of every object whose picture, widened by
@@ -270,15 +392,37 @@ export function objectAt(objects, world) {
   for (const object of objects) {
     if (world.x < object.x - HIT_PADDING || world.x >= object.x + object.imageWidth + HIT_PADDING
       || world.y < object.y - HIT_PADDING || world.y >= object.y + object.imageHeight + HIT_PADDING) continue;
-    const centreX = object.x + Math.trunc(object.imageWidth / 2);
-    const centreY = object.y + Math.trunc(object.imageHeight / 2);
-    const distance = Math.max(Math.abs(world.x - centreX), Math.abs(world.y - centreY));
+    const distance = pictureDistance(object, object.imageWidth, object.imageHeight, world);
     if (distance < bestDistance) {
       best = object;
       bestDistance = distance;
     }
   }
   return best;
+}
+
+/**
+ * The target a left press picks (EmpireFindNearestTarget): the nearest object of objectAt, or the army marker whose
+ * centre is nearer to the pointer than that object (or than NEARBY_DISTANCE without one).
+ * @param {object[]} objects decoded objects, in record order
+ * @param {Array<{x: number, y: number, width: number, height: number}>} markers army markers in viewport pixels
+ * @param {{x: number, y: number}} point pointer in viewport pixels
+ * @param {{x: number, y: number}} scroll map offset of the viewport
+ * @returns {{object: object|null, marker: object|null}} the picked object or marker
+ */
+export function nearestTarget(objects, markers, point, scroll) {
+  const world = { x: point.x + scroll.x, y: point.y + scroll.y };
+  const object = objectAt(objects, world);
+  let best = object ? pictureDistance(object, object.imageWidth, object.imageHeight, world) : NEARBY_DISTANCE;
+  let marker = null;
+  for (const candidate of markers) {
+    const distance = pictureDistance(candidate, candidate.width, candidate.height, point);
+    if (distance < best) {
+      best = distance;
+      marker = candidate;
+    }
+  }
+  return { object: marker ? null : object, marker };
 }
 
 /**
@@ -335,13 +479,13 @@ function arrow(pictures, limit, x, y) {
 }
 
 /**
- * The inset frame of a resource slot (19 x 17 pixels).
+ * The inset frame of a resource slot (GraphicsDrawInsetRect, 19 x 17 pixels).
  * @param {number} x left in the area
  * @param {number} y top in the area
  * @returns {HTMLElement} the frame node
  */
 function inset(x, y) {
-  return place(el("div", { class: "border-box" }), x, y, INSET_WIDTH, INSET_HEIGHT);
+  return place(el("div", { class: "empire-inset" }), x, y, INSET_WIDTH, INSET_HEIGHT);
 }
 
 /**
@@ -368,28 +512,91 @@ function tipBox(x, y, width, height, { resource, bought, nameId }) {
  * where the pen stopped, for a city with a route.
  * @param {object} context the port context with the texts and fonts
  * @param {object} view window view
- * @returns {Promise<{index: number, nodes: HTMLElement[]}|null>} the line of the selected city, or null without one
+ * @param {object} city the selected closed trading city
+ * @returns {Promise<HTMLElement[]>} the text nodes
  */
-async function costLineNodes(context, view) {
-  const city = view.selected >= 0 ? view.objects[view.selected] : null;
-  if (!city || !isTradingCity(city.cityType) || city.isOpen) return null;
-  const runs = [{ amount: { value: city.costToOpen, word: (plural) => gameText(context, MONEY_GROUP, plural ? 1 : 0) } }];
+async function costLineNodes(context, view, city) {
+  const runs = [{ amount: { value: city.costToOpen, word: (plural) => runText(context, MONEY_GROUP, plural ? 1 : 0) } }];
   if (city.routeId < ROUTE_LIMIT) {
     const entry = view.routes[city.routeId]?.kind === EmpireRouteKind.Land ? Entry.LandRoute : Entry.SeaRoute;
     runs.push({ text: view.texts(TRADE_TEXTS, entry) });
   }
-  return { index: city.index, nodes: await penLine(context, PANEL_LEFT + COST_LEFT, PANEL_TOP + COST_TOP, runs, "Black") };
+  return penLine(context, PANEL_LEFT + COST_LEFT, PANEL_TOP + COST_TOP, runs, "Black");
 }
 
 /**
- * Trade panel of the selected city (EmpireWindowDrawCityTradeLive): the hint when no city is selected or
- * a non-trading city, the closed rows with the open-route button, or the open rows.
+ * Slots of one side of an open trade panel (OpenRow): two columns, then the next row.
+ * @param {object} view window view
+ * @param {object} city the selected open city
+ * @param {boolean} buying true for the goods the city buys
+ * @returns {Array<{resource: number, x: number, y: number, limit: number, traded: number, amounts: boolean}>} the slots
+ *   with their adjusted limit and traded amount; goods the city both sells and buys show no amounts in the sold list
+ */
+function openSlots(view, city, buying) {
+  const ra = raTradeValues(view.state);
+  return tradeRowResources(city, view.limits, buying, ra).map((resource, index) => ({
+    resource,
+    x: PANEL_LEFT + (buying ? BUY_COLUMN_OFFSET : 0) + (index % 2) * COLUMN_STEP,
+    y: PANEL_TOP + OPEN_ROW_TOP + Math.trunc(index / 2) * ROW_STEP,
+    limit: adjustedLimit(city, view.limits, resource, ra),
+    traded: view.traded[city.routeId]?.[resource] ?? 0,
+    amounts: buying || !(city.sold.includes(resource) && city.bought.includes(resource)),
+  }));
+}
+
+/**
+ * Amounts of an open route: the traded amount, the separator and the limit, each placed where the pen of the previous
+ * draws ended (OpenRow). A traded amount above the limit is shown as the limit.
+ * @param {object} context the port context with the texts and fonts
+ * @param {object} view window view
+ * @param {object} city the selected open city
+ * @returns {Promise<HTMLElement[]>} the text nodes
+ */
+async function amountNodes(context, view, city) {
+  const nodes = [];
+  const separator = runText(context, TRADE_TEXTS, Entry.Separator);
+  const separatorPen = await context.fonts.penAdvance(separator, GameFont.Small);
+  for (const buying of [false, true]) {
+    for (const { resource, x, y, limit, traded, amounts } of openSlots(view, city, buying)) {
+      if (!amounts) continue;
+      const top = y + OPEN_NUMBER_DROP;
+      const first = `@${displayedAmount(resource, traded)}`;
+      const pen = await context.fonts.penAdvance(first, GameFont.Small);
+      nodes.push(
+        text(x + TRADED_LEFT, top, first, "Small"),
+        text(x + SEPARATOR_LEFT + pen, top, separator, "Small"),
+        text(x + LIMIT_LEFT + pen + separatorPen, top, `@${displayedAmount(resource, Math.max(limit, traded))}`, "Small"),
+      );
+    }
+  }
+  return nodes;
+}
+
+/**
+ * Texts of the trade panel that are placed by the width of the text before them.
+ * @param {object} context the port context with the texts and fonts
+ * @param {object} view window view
+ * @returns {Promise<HTMLElement[]>} the text nodes of the selected trading city, none for another selection
+ */
+async function penNodes(context, view) {
+  const city = view.selected >= 0 ? view.objects[view.selected] : null;
+  if (!city || city.kind !== EmpireObjectKind.City || !isTradingCity(city.cityType)) return [];
+  return city.isOpen ? amountNodes(context, view, city) : costLineNodes(context, view, city);
+}
+
+/**
+ * Bottom panel (EmpireWindowDrawInfoPanel, EmpireWindowDrawCityTradeLive): the text of a selected army marker, the hint
+ * without a selection or for a non-trading city, the closed rows with the open-route button, or the open rows.
  * @param {object} view window view
  * @returns {HTMLElement[]} panel nodes in area coordinates
  */
 function tradePanel(view) {
-  const { texts, objects, limits, traded, pictures, state, onOpenRoute } = view;
+  const { texts, objects, limits, pictures, state, onOpenRoute } = view;
   const city = view.selected >= 0 ? objects[view.selected] : null;
+  if (!city && view.markerEvent) {
+    return [multiline((SCREEN_WIDTH - ROUTE_INFO_WIDTH) / 2, SCREEN_HEIGHT - ROUTE_INFO_FROM_BOTTOM, ROUTE_INFO_WIDTH,
+      texts(TRADE_TEXTS, routeInfoEntry(view.markerEvent)))];
+  }
   if (!city) return [centred(0, HINT_TOP, HINT_WIDTH, texts(TRADE_TEXTS, Entry.Hint))];
   // A picked object that is not a city draws nothing in the panel (EmpireWindowDrawInfoPanel).
   if (city.kind !== EmpireObjectKind.City) return [];
@@ -416,46 +623,23 @@ function tradePanel(view) {
         width += ITEM_WIDTH;
       }
     }
-    nodes.push(border(x + BUTTON_LEFT, y + BUTTON_TOP, BUTTON_WIDTH, BUTTON_HEIGHT));
-    // The cost amount and the route kind text, prepared with the font pen when the city was selected (costLine).
-    if (view.costLine?.index === city.index) nodes.push(...view.costLine.nodes.map((node) => node.cloneNode(true)));
-    const route = el("button", {
-      type: "button", class: "empire-open", disabled: !onOpenRoute,
-      "aria-label": `${city.costToOpen}`,
-      onclick: () => onOpenRoute?.(city.index),
-    });
-    Object.assign(route.style, { background: "transparent", border: "0", padding: "0" });
-    nodes.push(place(route, x + BUTTON_LEFT, y + BUTTON_TOP, BUTTON_WIDTH, BUTTON_HEIGHT));
+    const frame = border(x + BUTTON_LEFT, y + BUTTON_TOP, BUTTON_WIDTH, BUTTON_HEIGHT);
+    const route = hitArea(x + BUTTON_LEFT, ROUTE_HIT_TOP, BUTTON_WIDTH, ROUTE_HIT_HEIGHT, () => onOpenRoute?.(city.index), frame);
+    route.setAttribute("aria-label", `${city.costToOpen}`);
+    nodes.push(frame, ...view.penNodes, route);
     return nodes;
   }
   for (const buying of [false, true]) {
-    const left = x + (buying ? BUY_COLUMN_OFFSET : 0);
     const headerEntry = buying ? Entry.OpenBuys : Entry.OpenSells;
     nodes.push(text(x + (buying ? BUY_HEADER_OFFSET : SELL_HEADER_OFFSET), y, texts(TRADE_TEXTS, headerEntry)));
-    let column = 0;
-    let rowY = y + OPEN_ROW_TOP;
-    for (const r of tradeRowResources(city, limits, buying, ra)) {
-      const cx = left + column * COLUMN_STEP;
-      const limit = adjustedLimit(city, limits, r, ra);
-      const tradedAmount = traded[city.routeId]?.[r] ?? 0;
-      const cap = Math.max(limit, tradedAmount);
-      nodes.push(inset(cx, rowY + (buying ? 0 : 1)));
-      nodes.push(tipBox(cx, rowY, OPEN_TIP_SIZE, OPEN_TIP_SIZE, { resource: r, bought: buying, nameId: city.nameId }));
-      nodes.push(picture(pictures.resources[r], cx + 1, rowY + (buying ? 1 : 2)));
-      nodes.push(arrow(pictures, limit, cx + 13, rowY));
-      // The sold-and-bought goods show no amounts in the sold list (EmpireWindowDrawCityTradeLive).
-      const hidden = !buying && city.sold.includes(r) && city.bought.includes(r);
-      if (!hidden) {
-        const numbers = `${displayedAmount(r, tradedAmount)} ${texts(TRADE_TEXTS, Entry.Separator)} ${displayedAmount(r, cap)}`;
-        nodes.push(text(cx + FIRST_ITEM_LEFT, rowY + OPEN_NUMBER_DROP, numbers, "Small"));
-      }
-      column += 1;
-      if (column === 2) {
-        column = 0;
-        rowY += ROW_STEP;
-      }
+    for (const { resource, x: left, y: top, limit } of openSlots(view, city, buying)) {
+      nodes.push(inset(left, top + (buying ? 0 : 1)));
+      nodes.push(picture(pictures.resources[resource], left + 1, top + (buying ? 1 : 2)));
+      nodes.push(arrow(pictures, limit, left + 13, top));
+      nodes.push(tipBox(left, top, OPEN_TIP_SIZE, OPEN_TIP_SIZE, { resource, bought: buying, nameId: city.nameId }));
     }
   }
+  nodes.push(...view.penNodes);
   nodes.push(place(el("div", { class: "empire-divider" }), x + DIVIDER_OFFSET, y + DIVIDER_TOP, 1, DIVIDER_HEIGHT));
   return nodes;
 }
@@ -502,7 +686,7 @@ function cityTitle(view) {
   const city = view.selected >= 0 ? view.objects[view.selected] : null;
   if (!city || city.kind !== EmpireObjectKind.City) return [];
   const left = (WINDOW_WIDTH - NAME_WIDTH) / 2;
-  return [centred(left, WINDOW_HEIGHT - NAME_FROM_BOTTOM, NAME_WIDTH, view.texts(CITY_NAMES, city.nameId), "Title")];
+  return [centred(left, WINDOW_HEIGHT - NAME_FROM_BOTTOM, NAME_WIDTH, view.texts(view.cityNames, city.nameId), "Title")];
 }
 
 /**
@@ -521,107 +705,203 @@ function labelNode(label, x, y, colour) {
 }
 
 /**
- * Draws the scene into the viewport: the map picture, the open routes, the objects with their pictures,
- * the city banners and the names (the native EmpireMapDrawLive on the world map).
+ * Draws the map picture, the object pictures and the banners of the trading cities into the viewport, and places the
+ * labels and the city names over them (the first half of EmpireMapDrawLive).
  * @param {object} view window view
+ * @param {boolean} [names] false keeps the labels and names as they are
+ * @returns {void}
  */
-function paintScene(view) {
-  const { canvas, labels, scroll, pictures, objects, routes, texts } = view;
+function paintScene(view, names = true) {
+  const { canvas, labels, scroll, pictures, objects, texts } = view;
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
   if (pictures.background) ctx.drawImage(pictures.background, -scroll.x, -scroll.y);
-  for (const route of routes) {
-    if (!pictures.dots || !routeDrawn(route, objects)) continue;
-    for (const p of route.path) ctx.drawImage(pictures.dots, p.x - scroll.x, p.y - scroll.y);
-  }
   const nodes = [];
   for (const object of objects) {
     const sx = object.x - scroll.x;
     const sy = object.y - scroll.y;
     if (object.kind === EmpireObjectKind.Label) {
+      if (!names) continue;
       // Native: black text at the position, then the label colour one pixel up and left (EmpireMapDrawLive).
       const label = texts(LABEL_TEXTS, object.nameId);
       nodes.push(labelNode(label, sx, sy, 0), labelNode(label, sx - 1, sy - 1, LABEL_COLOUR));
       continue;
     }
     if (object.kind === EmpireObjectKind.InvasionPoint) continue;
-    const picturePart = object.imageId > 0 ? pictures.objects.get(object.imageId) : null;
-    if (picturePart) ctx.drawImage(picturePart, sx, sy);
-    if (object.kind !== EmpireObjectKind.City) continue;
-    const frames = pictures.banners.filter(Boolean);
-    const banner = isTradingCity(object.cityType) && frames.length > 0 ? frames[object.animationFrame % frames.length] : null;
-    if (banner) ctx.drawImage(banner, sx + object.imageWidth / 2, sy + object.imageHeight - banner.height);
-    const pos = namePlacement(object, sx, sy);
-    const name = place(el("span", { class: "empire-name", "data-font": "Small", "data-colour": String(FontColour.CityName) }, texts(CITY_NAMES, object.nameId)), pos.left, pos.top - TEXT_DROP);
-    name.style.transform = pos.transform;
-    nodes.push(name);
+    const image = object.imageId > 0 ? pictures.objects.get(object.imageId) : null;
+    if (image) ctx.drawImage(image, sx, sy);
+    if (object.kind !== EmpireObjectKind.City || object.imageId === 0) continue;
+    const size = image ?? { width: object.imageWidth, height: object.imageHeight };
+    // The frame byte is the image offset of the banner; its reverse bit picks no picture.
+    const banner = isTradingCity(object.cityType) ? pictures.banners[object.animationFrame] : null;
+    if (banner) ctx.drawImage(banner, sx + Math.trunc(size.width / 2), sy + size.height - banner.height);
+    if (!names) continue;
+    const pos = namePlacement(object.textAlign, size, sx, sy, view.nameWidths.get(object.nameId) ?? 0);
+    nodes.push(place(el("span", { class: "empire-name", "data-font": "Small", "data-colour": String(FontColour.CityName) },
+      texts(view.cityNames, object.nameId)), pos.left, pos.top - TEXT_DROP));
   }
-  for (const event of view.requests ?? []) {
-    const marker = troopMarkerPlacement(view.troopState, event);
-    const picture = marker && (marker.land ? pictures.land : pictures.ship);
-    if (picture) ctx.drawImage(picture, marker.x - scroll.x, marker.y - scroll.y);
-  }
-  labels.replaceChildren(...nodes);
+  if (names) labels.replaceChildren(...nodes);
 }
 
 /**
- * The buttons of the world map (nativeWorldMapButtons): help at the bottom left, drawn without a
- * world-map action, and the exit button at the bottom right, which commits the map view and closes the window.
- * @param {Array<HTMLImageElement|null>} pictures button pictures from the Buttons group (help, exit)
- * @param {() => void} done closes the window
+ * Draws the open trade routes and the armies over the map and lists the army markers for picking (the second half of
+ * EmpireMapDrawLive): the running invasions first, then the troop requests on their way.
+ * @param {object} view window view; markers is replaced
+ * @returns {void}
+ */
+function paintRoutes(view) {
+  const { overlay, scroll, pictures, objects, routes } = view;
+  const ctx = overlay.getContext("2d");
+  ctx.clearRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+  for (const route of routes) {
+    if (!pictures.dots || !routeDrawn(route, objects)) continue;
+    for (const p of route.path) ctx.drawImage(pictures.dots, p.x - scroll.x, p.y - scroll.y);
+  }
+  view.markers = [];
+  const mark = (event, point) => {
+    if (!point) return;
+    const image = point.land ? pictures.land : pictures.ship;
+    if (!image) return;
+    const x = point.x - scroll.x;
+    const y = point.y - scroll.y;
+    ctx.drawImage(image, x, y);
+    if (view.markers.length < MARKER_LIMIT) view.markers.push({ event, x, y, width: image.width, height: image.height });
+  };
+  for (const event of view.events) mark(event, invasionMarkerPlacement(view.state, routes, event, mapAnimation));
+  for (const event of view.events) if (event.type === EventType.request) mark(event, troopMarkerPlacement(view.state, event));
+}
+
+/**
+ * Advances the banners of the trading cities by the due updates of their speed slot.
+ * @param {object} view window view
+ * @param {Uint8Array} due due count per speed slot
+ * @returns {boolean} true when a banner changed
+ */
+function advanceBanners(view, due) {
+  const animation = view.pictures.bannerAnimation;
+  if (!animation) return false;
+  let changed = false;
+  for (const object of view.objects) {
+    if (object.kind !== EmpireObjectKind.City || object.imageId === 0 || !isTradingCity(object.cityType)) continue;
+    let frame = nextSpriteFrame(object.animationFrame, animation, false);
+    for (let i = 0; i < due[animation.speed]; i += 1) frame = nextSpriteFrame(frame, animation, true);
+    changed ||= frame !== object.animationFrame;
+    object.animationFrame = frame;
+  }
+  return changed;
+}
+
+/**
+ * The buttons of the world map (nativeWorldMapButtons): help at the bottom left, the commerce overseer above it and the
+ * exit button at the bottom right.
+ * @param {Array<HTMLImageElement|null>} pictures button pictures (help, exit, commerce)
+ * @param {{exit: Function, help: Function, commerce: Function}} actions click handlers
  * @returns {HTMLElement[]} the button nodes in screen coordinates
  */
-function windowButtons(pictures, done, onCommerce) {
-  const help = picture(pictures[0], HELP_BUTTON.left, SCREEN_HEIGHT - 44);
-  if (help) help.dataset.tipImage = String(TipImage.Help);
-  const commerce = el("button", { type: "button", class: "image-button", "aria-label": "Trade advisor" },
-    el("img", { alt: "", class: "advisor-sprite", src: pictures[2]?.src ?? "" }));
-  commerce.dataset.tipImage = String(TipImage.Commerce);
-  commerce.addEventListener("click", onCommerce);
-  const commercePicture = place(commerce, COMMERCE_BUTTON.left, SCREEN_HEIGHT - COMMERCE_BUTTON.bottom, COMMERCE_BUTTON.size, COMMERCE_BUTTON.size);
-  const exitImage = el("img", { alt: "", class: "advisor-sprite", src: pictures[1]?.src ?? "" });
-  const exit = el("button", { type: "button", class: "image-button", "aria-label": "Exit" }, exitImage);
-  exit.dataset.tipImage = String(TipImage.Exit);
-  exit.addEventListener("click", () => done());
-  const exitPicture = place(exit, SCREEN_WIDTH - EXIT_BUTTON.inset, SCREEN_HEIGHT - 44, EXIT_BUTTON.size, EXIT_BUTTON.size);
-  return [help, exitPicture, commercePicture];
+function windowButtons(pictures, actions) {
+  const make = (image, label, tip, onclick, x, y, size) => {
+    const node = el("button", { type: "button", class: "image-button", "aria-label": label },
+      el("img", { alt: "", class: "advisor-sprite", src: image?.src ?? "" }));
+    node.dataset.tipImage = String(tip);
+    node.addEventListener("click", () => onclick());
+    return place(node, x, y, size, size);
+  };
+  return [
+    make(pictures[0], "Help", TipImage.Help, actions.help, HELP_BUTTON.left, SCREEN_HEIGHT - 44, HELP_BUTTON.size),
+    make(pictures[1], "Exit", TipImage.Exit, actions.exit, SCREEN_WIDTH - EXIT_BUTTON.inset, SCREEN_HEIGHT - 44, EXIT_BUTTON.size),
+    make(pictures[2], "Trade advisor", TipImage.Commerce, actions.commerce, COMMERCE_BUTTON.left, SCREEN_HEIGHT - COMMERCE_BUTTON.bottom, COMMERCE_BUTTON.size),
+  ];
 }
 
 /** Image groups of the empire ornaments: the first image and the image limit (native ImageGroupEmpireOrnamentFirst and Last). */
 const ORNAMENT_GROUP = Object.freeze({ first: 459, last: 460 });
 
+/** Empires whose object images were refreshed after their load. */
+const refreshedEmpires = new WeakSet();
+/** Map animation counter (worldAnimation), kept between openings. */
+let mapAnimation = 0;
+
 /**
- * Reads the empire of a save and refreshes the object images as the native load does (EmpireRefreshObjectImages): the
- * cities take their city image and the ornaments their offset from the first ornament image, up to the image limit.
+ * Size of a runtime image, or null when no library holds it.
+ * @param {object} context render context with runtimeImages and sprites
+ * @param {number} id runtime image id
+ * @returns {Promise<{width: number, height: number}|null>} the image record's size
+ */
+async function runtimeImageSize(context, id) {
+  const location = locateRuntimeImage(context.runtimeImages, id);
+  return location ? (await context.sprites.library(location.library)).images[location.imageIndex] ?? null : null;
+}
+
+/**
+ * The empire the window shows: the live one of the city, or the one of a save without a running city. Its first use
+ * refreshes the object images as the native load does (EmpireRefreshObjectImages, EmpireRefreshCityImageDimensions): the
+ * cities take their city image and its size, the ornaments their offset from the first ornament image, up to the limit.
  * @param {object} context render context with the image tags
  * @param {object} parsed parsed save with the empire sections
  * @param {object|null} state city state whose city record holds the scenario rank
- * @returns {object} the empire of readEmpire with refreshed image ids
+ * @returns {Promise<object>} the empire of readEmpire with refreshed images
  */
-function loadedEmpire(context, parsed, state) {
-  const empire = readEmpire(parsed);
+async function loadedEmpire(context, parsed, state) {
+  const empire = state?.empire ?? readEmpire(parsed);
   // Without the image tags (no game folder read) the saved ids stay.
-  if (!context?.imageTags) return empire;
+  if (!context?.imageTags || refreshedEmpires.has(empire)) return empire;
+  refreshedEmpires.add(empire);
+  const scenarioRank = state?.city?.initialRank ?? 0;
   refreshEmpireObjectImages(empire.objects, {
-    context, scenarioRank: state?.city?.initialRank ?? 0,
+    context, scenarioRank,
     defaultImageBase: groupRuntimeId(context, ORNAMENT_GROUP.first) ?? 0,
     defaultImageLimit: groupRuntimeId(context, ORNAMENT_GROUP.last) ?? 0,
   });
+  const images = {};
+  const cities = empire.objects.filter((object) => object.kind === EmpireObjectKind.City);
+  for (const id of new Set([0, ...cities.map((city) => empireCityImage(context, city, scenarioRank))])) {
+    images[id] = await runtimeImageSize(context, id);
+  }
+  // An id past the last loaded image takes the size of image 0.
+  const imageCount = Math.max(0, ...context.runtimeImages.filter((entry) => entry.count > 0).map((entry) => entry.last + 1));
+  refreshEmpireCityDimensions(empire.objects, { context, scenarioRank, images, imageCount });
   return empire;
 }
 
 /**
- * Opens the empire map window. `data` holds the city state, the scenario info and the parsed save; the
- * window resolves when it closes. The map starts at the saved scroll and selection; the route button of a
- * closed trading city opens its route (openTradeRoute) and redraws the window.
+ * Entry of the world map (EditorCityEnter): an assignment without the map posts the not-available warning, and the
+ * first look in the mission of the world map tutorial shows its message before the map.
+ * @param {object} context render context with the settings
+ * @param {object|undefined} state city state
+ * @returns {Promise<boolean>} true when the map may open
+ */
+async function enterWorldMap(context, state) {
+  if (!state) return true;
+  if (!context.settings?.isCustomScenario && state.tutorialCounter) {
+    postCityWarning(state, WARNING_NOT_AVAILABLE);
+    return false;
+  }
+  if (tutorialIsDue(state, TUTORIAL_WORLD_MAP)) {
+    const queue = state.cityMessages;
+    const show = queue?.onDialog;
+    let shown = null;
+    if (show) queue.onDialog = (entry) => { shown = show(entry); return shown; };
+    setTutorialFlag(state, TUTORIAL_WORLD_MAP);
+    if (show) queue.onDialog = show;
+    await shown;
+  }
+  return true;
+}
+
+/** Scroll step of each arrow key. */
+const KEY_STEP = Object.freeze({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] });
+
+/**
+ * Opens the empire map window over the live empire of the city: its scroll, selection and opened routes stay in
+ * state.empire. The window resolves when it closes (the exit button or a right click).
  * @param {object} context render context (texts, sprites, runtimeImages, imageTags)
  * @param {{state?: object, info?: object, parsed?: object}} data window data
  * @returns {Promise<void>} resolves when the window closes
  */
 export async function openEmpire(context, { state, info, parsed } = {}) {
-  const empire = loadedEmpire(context, parsed, state);
-  const cache = pictureCache;
-  const pictures = await loadArt(context, empire.objects, cache);
+  if (!await enterWorldMap(context, state)) return;
+  const empire = await loadedEmpire(context, parsed, state);
+  const pictures = await loadArt(context, empire.objects, pictureCache);
   let redraw = null;
   let close = null;
   /**
@@ -643,51 +923,88 @@ export async function openEmpire(context, { state, info, parsed } = {}) {
     const city = empire.objects[index];
     const question = tradeRoutePopup(state, city, empire.routes);
     if (!question.ask) {
-      await familyPopup(context, question.popup);
+      await familyPopup(context, question.popup, { buttons: 0 });
       return;
     }
     if (!await familyPopup(context, question.popup, { ask: true }) || !openTradeRoute(state, city)) return;
-    redraw?.();
+    await refresh();
     const sea = empire.routes[city.routeId]?.kind === EmpireRouteKind.Sea;
     if (await tradeRouteOpenedWindow(context, sea) === "advisor") showTradeAdvisor();
   };
+  empire.scroll.x = clampScroll(empire.scroll.x, CONTENT_WIDTH, VIEW_WIDTH);
+  empire.scroll.y = clampScroll(empire.scroll.y, CONTENT_HEIGHT, VIEW_HEIGHT);
+  const texts = (group, entry) => gameText(context, group, entry);
+  const cityNames = context.settings?.classicalNames ? CLASSICAL_CITY_NAMES : CITY_NAMES;
+  const nameWidths = new Map();
+  for (const object of empire.objects) {
+    if (object.kind !== EmpireObjectKind.City || nameWidths.has(object.nameId)) continue;
+    nameWidths.set(object.nameId, await context.fonts.centringWidth(texts(cityNames, object.nameId), GameFont.Small));
+  }
   const view = {
-    texts: (group, entry) => gameText(context, group, entry),
+    texts,
+    cityNames,
+    nameWidths,
     state,
     pictures,
     objects: empire.objects,
     routes: empire.routes,
-    requests: state?.scenarioEvents ?? [],
-    troopState: { empire: { routes: empire.routes } },
+    events: state?.scenarioEvents ?? [],
     limits: empire.limits,
     traded: empire.traded,
     onOpenRoute: state?.city ? (index) => void openRoute(index) : null,
-    scroll: {
-      x: clampScroll(empire.scroll.x, CONTENT_WIDTH, VIEW_WIDTH),
-      y: clampScroll(empire.scroll.y, CONTENT_HEIGHT, VIEW_HEIGHT),
-    },
-    selected: empire.selected,
+    scroll: empire.scroll,
+    get selected() { return empire.selected; },
+    markers: [],
+    markerEvent: null,
     canvas: null,
+    overlay: null,
     labels: null,
-    costLine: null,
+    penNodes: [],
   };
-  view.costLine = await costLineNodes(context, view);
 
   /**
-   * Selects the city under a pointer position on the canvas and rebuilds the trade panel.
+   * Rebuilds the bottom panel after a change of the selection or of the selected route.
+   * @returns {Promise<void>} resolves once the redraw has started
+   */
+  const refresh = async () => {
+    const nodes = await penNodes(context, view);
+    view.penNodes = nodes;
+    redraw?.();
+  };
+  view.penNodes = await penNodes(context, view);
+
+  /**
+   * Selects the object or the army marker under a pointer position on the map (EmpireFindNearestTarget): a marker wins
+   * when its centre is nearer than the picked object's. The right and bottom 16 pixels of the map take no press.
    * @param {number} clientX pointer x in the page
    * @param {number} clientY pointer y in the page
    */
   const pickAt = (clientX, clientY) => {
     const rect = view.canvas.getBoundingClientRect();
     const scale = rect.width / VIEW_WIDTH || 1;
-    const world = { x: (clientX - rect.left) / scale + view.scroll.x, y: (clientY - rect.top) / scale + view.scroll.y };
-    const picked = objectAt(view.objects, world);
-    view.selected = picked ? picked.index : -1;
-    void costLineNodes(context, view).then((line) => {
-      view.costLine = line;
-      redraw?.();
-    });
+    const x = Math.trunc((clientX - rect.left) / scale);
+    const y = Math.trunc((clientY - rect.top) / scale);
+    if (x < 0 || y < 0 || x >= VIEW_WIDTH - INSET_X || y >= VIEW_HEIGHT - INSET_Y) return;
+    const { object, marker } = nearestTarget(view.objects, view.markers, { x, y }, view.scroll);
+    empire.selected = object ? object.index : -1;
+    view.markerEvent = marker?.event ?? null;
+    void refresh();
+  };
+
+  /** Repaints the map after a scroll. */
+  const paintAll = () => {
+    paintScene(view);
+    paintRoutes(view);
+  };
+  /**
+   * Scrolls the map (EmpireScrollMap) inside its bounds.
+   * @param {number} x new left
+   * @param {number} y new top
+   */
+  const scrollTo = (x, y) => {
+    view.scroll.x = clampScroll(x, CONTENT_WIDTH, VIEW_WIDTH);
+    view.scroll.y = clampScroll(y, CONTENT_HEIGHT, VIEW_HEIGHT);
+    paintAll();
   };
 
   /**
@@ -700,19 +1017,19 @@ export async function openEmpire(context, { state, info, parsed } = {}) {
     let press = NO_PRESS;
     let dragged = false;
     canvas.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
       press = { x: event.clientX, y: event.clientY, scrollX: view.scroll.x, scrollY: view.scroll.y };
       dragged = false;
       canvas.setPointerCapture?.(event.pointerId);
     });
     canvas.addEventListener("pointermove", (event) => {
       if (!press) return;
+      const scale = canvas.getBoundingClientRect().width / VIEW_WIDTH || 1;
       const dx = event.clientX - press.x;
       const dy = event.clientY - press.y;
       if (!dragged && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
       dragged = true;
-      view.scroll.x = clampScroll(press.scrollX - dx, CONTENT_WIDTH, VIEW_WIDTH);
-      view.scroll.y = clampScroll(press.scrollY - dy, CONTENT_HEIGHT, VIEW_HEIGHT);
-      paintScene(view);
+      scrollTo(Math.round(press.scrollX - dx / scale), Math.round(press.scrollY - dy / scale));
     });
     canvas.addEventListener("pointerup", (event) => {
       if (press && !dragged) pickAt(event.clientX, event.clientY);
@@ -724,40 +1041,83 @@ export async function openEmpire(context, { state, info, parsed } = {}) {
 
   /**
    * Builds the window content: the frame border, the map viewport with the city names, the city title and
-   * the trade panel at the bottom.
+   * the panel at the bottom.
+   * @param {Function} done closes the window
    * @returns {HTMLElement[]} nodes of the window
    */
   const build = (done) => {
     view.canvas = mapCanvas();
     view.labels = el("div", { class: "empire-labels" });
-    const viewport = el("div", { class: "empire-viewport" }, view.canvas, view.labels);
+    view.overlay = el("canvas", { class: "empire-canvas", width: VIEW_WIDTH, height: VIEW_HEIGHT });
+    const viewport = el("div", { class: "empire-viewport" }, view.canvas, view.labels, view.overlay);
     place(viewport, INSET_X, INSET_Y, VIEW_WIDTH, VIEW_HEIGHT);
     viewport.style.overflow = "hidden";
-    place(view.canvas, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
-    place(view.labels, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
-    // The names are drawn over the map; a press on one still reaches the map below, which picks by position.
-    view.labels.style.pointerEvents = "none";
-    paintScene(view);
+    // The names and routes are drawn over the map; a press on one still reaches the map below, which picks by position.
+    for (const layer of [view.canvas, view.labels, view.overlay]) place(layer, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+    for (const layer of [view.labels, view.overlay]) layer.style.pointerEvents = "none";
+    paintAll();
     const screen = [...borderNodes(pictures.border), viewport, ...cityTitle(view), ...tradePanel(view),
-      ...windowButtons(pictures.buttons, done, showTradeAdvisor)].filter(Boolean);
+      ...windowButtons(pictures.buttons, {
+        exit: done,
+        help: () => void openMessageType(context, state ?? {}, WORLD_MAP_HELP_MESSAGE),
+        commerce: showTradeAdvisor,
+      })].filter(Boolean);
     // The screen-sized content is placed from the frame's centre, so its origin is the frame's negative offset.
     const content = el("div", { class: "empire-screen" }, screen);
-    // A right press clears the selection and leaves the window open; only the exit button closes it.
-    content.addEventListener("contextmenu", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      view.selected = -1;
-      view.costLine = null;
-      redraw?.();
-    });
+    // A right press clears the selection; its release leaves the map, which the dialog does on the same event.
+    content.addEventListener("contextmenu", () => { empire.selected = -1; });
     return [place(content, -FRAME_LEFT, -FRAME_TOP)];
   };
 
-  await nativeWindow((again, done) => {
-    redraw = again;
-    close = done;
-    return build(done);
-  }, null, "city-window empire-window");
+  const controller = new AbortController();
+  const { signal } = controller;
+  const cursor = trackEdgeCursor(signal);
+  const keys = new Set();
+  /** @returns {boolean} whether another window is open over the map */
+  const covered = () => [...document.querySelectorAll("dialog[open]")].at(-1)?.classList.contains("empire-window") !== true;
+  addEventListener("keydown", (event) => {
+    if (!KEY_STEP[event.key] || covered()) return;
+    event.preventDefault();
+    keys.add(event.key);
+  }, { signal });
+  addEventListener("keyup", (event) => keys.delete(event.key), { signal });
+  addEventListener("blur", () => keys.clear(), { signal });
+  const clock = new SpriteClock();
+  /**
+   * One frame of the map: the animation counter, the banners, the armies and the scrolling.
+   * @param {number} now clock reading in milliseconds
+   */
+  const frame = (now) => {
+    if (signal.aborted) return;
+    requestAnimationFrame(frame);
+    if (!view.canvas) return;
+    mapAnimation = mapAnimation + 1 > ANIMATION_LAST ? 0 : mapAnimation + 1;
+    const flags = advanceBanners(view, clock.advance(now));
+    const step = covered() ? { x: 0, y: 0 } : edgeStep(cursor, innerWidth, innerHeight);
+    if (step.x === 0 && step.y === 0 && !covered()) {
+      for (const key of keys) {
+        step.x += KEY_STEP[key][0];
+        step.y += KEY_STEP[key][1];
+      }
+    }
+    if (step.x !== 0 || step.y !== 0) {
+      scrollTo(view.scroll.x + step.x * SCROLL_STEP, view.scroll.y + step.y * SCROLL_STEP);
+      return;
+    }
+    if (flags) paintScene(view, false);
+    if (view.markers.length > 0) paintRoutes(view);
+  };
+  requestAnimationFrame(frame);
+
+  try {
+    await nativeWindow((again, done) => {
+      redraw = again;
+      close = done;
+      return build(done);
+    }, null, "city-window empire-window");
+  } finally {
+    controller.abort();
+  }
 }
 
 /**
@@ -765,8 +1125,9 @@ export async function openEmpire(context, { state, info, parsed } = {}) {
  * so the first opening shows the map at once.
  * @param {object} context render context
  * @param {object} parsed parsed save with the empire objects
+ * @param {object|null} [state] city state with the live empire
  * @returns {Promise<void>} resolves when the pictures are decoded
  */
 export async function prepareEmpireWindow(context, parsed, state = null) {
-  await loadArt(context, loadedEmpire(context, parsed, state).objects, pictureCache);
+  await loadArt(context, (await loadedEmpire(context, parsed, state)).objects, pictureCache);
 }

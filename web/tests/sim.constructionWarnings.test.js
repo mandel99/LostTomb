@@ -76,7 +76,7 @@ test("a well needs groundwater and a temple warns of a running invasion without 
   beginConstructionCommit(well);
   constructionWarnings(well, BuildingType.Well, 50, 50, 1);
   assert.deepEqual(posted(well), [38]);
-  well.grids.terrain[50 * SIDE + 50] = 268435456;
+  well.grids.terrain[50 * SIDE + 50] = 128;
   well.cityWarnings = null;
   beginConstructionCommit(well);
   constructionWarnings(well, BuildingType.Well, 50, 50, 1);

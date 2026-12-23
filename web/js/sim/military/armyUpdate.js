@@ -9,8 +9,10 @@
  * distance of a company (state.romanDistanceOf(formation)); without both, the step does nothing.
  */
 import { isEnemyCompany, LEGION_WALKER_COUNT } from "./formations.js";
+import { WalkerState } from "../cityState.js";
+import { WalkerDirection } from "../walkers.js";
 import { stepEnemyCycleTimers } from "./enemyArmyTiming.js";
-import { SoldierAction } from "./soldiers.js";
+import { SoldierAction, SOLDIER_TYPES } from "./soldiers.js";
 import { FormationLayout } from "./formationIds.js";
 import { WalkerAction } from "./combat.js";
 
@@ -191,7 +193,8 @@ export function legionUpdate(state, threats) {
         continue;
       }
       for (let member = 0; member < LEGION_WALKER_COUNT; member += 1) {
-        const walker = state.walkers[legion.memberIds[member]];
+        const walkerId = legion.memberIds[member];
+        const walker = walkerId > 0 ? state.walkers[walkerId] : null;
         if (walker && walker.actionState !== WalkerAction.fighting && walker.actionState !== WalkerAction.dying) {
           walker.actionState = SoldierAction.moppingUp;
         }
@@ -207,5 +210,86 @@ export function legionUpdate(state, threats) {
         }
       }
     }
+  }
+}
+
+/** Highest formation record of the army passes (records 1 to 49). */
+const LAST_FORMATION = 49;
+/** Members a player legion can hold (LegionsSetMaxWalkers). */
+const LEGION_MAXIMUM_WALKERS = 16;
+/** Layouts without a name in FormationLayout that the facing pass tests: the herd, the alternate mob and the wide column. */
+const LAYOUT_HERD = 9;
+const LAYOUT_ALTERNATE_MOB = 12;
+const LAYOUT_WIDE_COLUMN = 5;
+/** Layouts that keep the facing of the formation. */
+const KEEP_FACING = new Set([FormationLayout.MopUp, FormationLayout.AtRest, FormationLayout.Mob, LAYOUT_HERD, LAYOUT_ALTERNATE_MOB]);
+
+/**
+ * Turns a formation towards its vertical movement since the last pass; without one the facing stays.
+ * @param {Object} f formation record, updated in place
+ */
+function faceVertical(f) {
+  if (f.y < f.previousY) f.direction = WalkerDirection.top;
+  else if (f.previousY < f.y) f.direction = WalkerDirection.bottom;
+}
+
+/**
+ * Turns a formation towards its horizontal movement since the last pass; without one the facing stays.
+ * @param {Object} f formation record, updated in place
+ */
+function faceHorizontal(f) {
+  if (f.x < f.previousX) f.direction = WalkerDirection.left;
+  else if (f.previousX < f.x) f.direction = WalkerDirection.right;
+}
+
+/**
+ * Updates the facing of every legion and enemy company from its movement and layout, and keeps its place for the next
+ * pass (FormationUpdateDirections, game/walker/RecordQueries.c).
+ * @param {{formations: Object[], walkers: Object[]}} state city state
+ */
+export function updateFormationDirections(state) {
+  for (let id = 1; id <= LAST_FORMATION; id += 1) {
+    const f = state.formations[id];
+    if (!f || f.state !== FORMATION_IN_USE || f.herdKind !== 0) continue;
+    if (f.directionDelay !== 0) {
+      f.directionDelay -= 1;
+    } else if (f.missileFired !== 0) {
+      f.direction = state.walkers[f.memberIds[0]]?.direction ?? 0;
+    } else if (!KEEP_FACING.has(f.layout)) {
+      if (f.layout === FormationLayout.TightLine || f.layout === FormationLayout.LooseLine) {
+        faceVertical(f);
+      } else if (f.layout === FormationLayout.TightLineTurned || f.layout === FormationLayout.LooseLineTurned) {
+        faceHorizontal(f);
+      } else if (f.layout === FormationLayout.Column || f.layout === LAYOUT_WIDE_COLUMN) {
+        if (Math.abs(f.y - f.previousY) < Math.abs(f.x - f.previousX)) faceHorizontal(f);
+        else faceVertical(f);
+      }
+    }
+    f.previousX = f.x;
+    f.previousY = f.y;
+  }
+}
+
+/**
+ * Heals the soldiers that rest at their fort by one point of damage (LegionDecreaseWalkerDamage, RecordQueries.c).
+ * @param {{walkers: Object[]}} state city state
+ */
+export function healRestingSoldiers(state) {
+  for (const walker of state.walkers) {
+    if (walker && walker.state === WalkerState.Alive && walker.type >= SOLDIER_TYPES.archer
+      && walker.type <= SOLDIER_TYPES.charioteer && walker.actionState === SoldierAction.atRest && walker.damage) {
+      walker.damage -= 1;
+    }
+  }
+}
+
+/**
+ * Gives every legion in use its full strength of sixteen places (LegionsSetMaxWalkers, LegionOrders.c).
+ * @param {Object[]} formations formation records
+ */
+export function setLegionMaximumWalkers(formations) {
+  for (let id = 1; id <= LAST_FORMATION; id += 1) {
+    const f = formations[id];
+    if (f && f.state === FORMATION_IN_USE && f.isLegion !== 0) f.maximumWalkers = LEGION_MAXIMUM_WALKERS;
   }
 }

@@ -28,7 +28,7 @@ import {
   RequestState, RequestItem, RequestSubtype, REQUEST_PHRASE_BLOCK, RequestPhraseSlot, troopsRequestDispatched,
   requestPhrases, postRequestMessage, startsNow, requestTravelMonths,
 } from "./requests.js";
-import { EmpireRouteKind } from "./empire.js";
+import { EmpireRouteKind, routeFindForCity } from "./empire.js";
 import { TRANSPORT_SHIP_TYPE, WARSHIP_TYPE, WarshipAction, TransportShipAction } from "./warships.js";
 import { waterFarthestOnLine } from "./shipWaterLine.js";
 import { waterTileNextTo } from "./ferryLanding.js";
@@ -583,7 +583,8 @@ export function processTroopsRequest(state, event) {
  * Empire map marker of a troop request whose army is on the road (native RequestTroopProgress and the request loop of
  * EmpireMapDrawLive). The army walks out while the request is received (percent from the months left) and back while
  * it returns; the marker sits on the route path at that share, with the land or the ship picture of the route kind.
- * The route order of the native city lookup (oursFirst) is not modelled, so the progress is never reversed here.
+ * A route that starts at our city (the oursFirst flag of EmpireRouteFindForCity, asked with the route id as the city slot,
+ * as the original does) turns the progress around.
  * @param {Object} state city state with empire.routes
  * @param {Object} event troop request record
  * @returns {{x: number, y: number, land: boolean} | null} the path tile of the marker and whether it is a land army,
@@ -603,7 +604,8 @@ export function troopMarkerPlacement(state, event) {
   } else {
     return null;
   }
-  const progress = Math.min(PERCENT, Math.max(0, percent));
+  let progress = Math.min(PERCENT, Math.max(0, percent));
+  if (routeFindForCity(state.empire, event.routeRuntimeValue).oursFirst) progress = PERCENT - progress;
   const point = path[Math.min(path.length - 1, Math.trunc((path.length * progress) / PERCENT))];
   return { x: point.x, y: point.y, land: route.kind === EmpireRouteKind.Land };
 }

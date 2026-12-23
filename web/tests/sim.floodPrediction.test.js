@@ -86,5 +86,6 @@ test("the empire city records give the used flag and the route id of every recor
   data[CITY_RECORD_BYTES * 2 + 4] = 7;
   const cities = decodeEmpireCities(data);
   assert.equal(cities.length, CITY_RECORD_COUNT);
-  assert.deepEqual(cities[2], { inUse: 1, routeId: 7, isOpen: 0, mapObject: 0 });
+  const { inUse, routeId, isOpen, mapObject } = cities[2];
+  assert.deepEqual([inUse, routeId, isOpen, mapObject], [1, 7, 0, 0]);
 });

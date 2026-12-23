@@ -430,6 +430,21 @@ export class GameFonts {
   }
 
   /**
+   * Pen state a wrapped text leaves behind (BitmapTextDrawWrappedNative): every line restarts the pen, so the text
+   * width is the advance of the last line; the text height grows by one line height per line.
+   * @param {string} text wrapped text
+   * @param {number} tag font image tag
+   * @param {number} width wrap width in game pixels
+   * @returns {Promise<{lines: number, pen: number}>} the number of lines and the advance of the last one
+   */
+  async wrapEnd(text, tag, width) {
+    const words = splitWords(text);
+    const starts = await this.lineStarts(words, tag, width);
+    const last = Math.max(0, ...starts);
+    return { lines: starts.size + 1, pen: await this.penAdvance(`${last > 0 ? " " : ""}${words.slice(last).join(" ")}`, tag) };
+  }
+
+  /**
    * Replaces an element's text with word pictures; the text stays as its accessible name.
    * An element with `data-wrap` breaks its lines at that width in game pixels like the original.
    */

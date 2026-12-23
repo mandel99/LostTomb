@@ -34,13 +34,11 @@ export const HINT_RIGHT_CLICK = 1;
 export const EMPLOYEES_ENTRY = 12;
 export const NEEDED_GROUP = 69;
 export const NEEDED_ENTRY = 0;
-/** Text group of the employment messages (EmploymentText entries are drawn from group 0). */
-export const EMPLOYMENT_GROUP = 0;
 /** Labour access below this many houses is poor (GoodLaborAccess). */
 export const GOOD_LABOR_ACCESS = 40;
-/** Employment message entries (EmploymentText). */
+/** Employment message entries of NEEDED_GROUP (InfoDrawEmployment); entry 0 draws no message. */
 export const Employment = Object.freeze({
-  EmployeesNeeded: 1, NoPeopleCity: 2, NoWorkersNearby: 3, PoorAccess: 4, LaborShiftAllocated: 5, LaborShift: 6,
+  EmployeesNeeded: 0, NoPeopleCity: 16, NoWorkersNearby: 17, PoorAccess: 20, LaborShiftAllocated: 19, LaborShift: 18,
 });
 /** Text group of the no-road message and its entry (GroupTerrain / TextNoRoad lines use group 69, entry 25). */
 export const NO_ROAD = Object.freeze({ Group: 69, Entry: 25 });
@@ -65,7 +63,7 @@ export function amountText(context, value, entry = AMOUNT_ENTRY) {
 }
 
 /**
- * Employment message of a building (EmploymentText). `housesCovered` is the labour access, `allocated`
+ * Employment message of a building (InfoDrawEmployment). `housesCovered` is the labour access, `allocated`
  * tells whether the labour category of the building has workers allocated.
  * @param {{numWorkers:number, housesCovered:number}} building building record fields
  * @param {number} laborers laborers the building employs
@@ -84,6 +82,8 @@ export function employmentEntry(building, laborers, cityPopulation, allocated) {
 
 /** Green font of the employee count (fontGreen in BuildingInfoDrawLive Employees). */
 const COUNT_FONT = "Green";
+/** Wrap width of the employment message in pixels. */
+const EMPLOYMENT_WIDTH = 400;
 
 /**
  * Employee count line (Employees in BuildingInfoDrawLive.c): the count and its word from InfoTextDrawAmount at x 60,
@@ -134,7 +134,7 @@ async function penText(context, x, y, run) {
 }
 
 /**
- * Employment block at window height `y` (BuildingDrawEmployment): the workers icon, the workers against the
+ * Employment block at window height `y` (InfoDrawEmployment): the workers icon, the workers against the
  * laborers needed and the employment message.
  * @param {object} context game context
  * @param {number} y top of the block in window pixels
@@ -149,7 +149,7 @@ export async function employmentNodes(context, y, building, laborers, cityPopula
   const lineY = y + (entry === Employment.EmployeesNeeded ? 16 : 10);
   const nodes = [await sprite(context, ImageTag.ContextIcons, InfoIcon.Workers, 40, y + 6)];
   nodes.push(...await employeeCountNodes(context, lineY, building.numWorkers ?? 0, laborers));
-  if (entry !== Employment.EmployeesNeeded) nodes.push(text(70, y + 26, [gameText(context, EMPLOYMENT_GROUP, entry)]));
+  if (entry !== Employment.EmployeesNeeded) nodes.push(multiline(70, y + 26, EMPLOYMENT_WIDTH, [gameText(context, NEEDED_GROUP, entry)], COUNT_FONT));
   return nodes;
 }
 
@@ -222,5 +222,5 @@ export async function windowImageButton(context, spec, label, onclick) {
  */
 export function hasRoadAccessAt(state, footprint) {
   if (!state?.grids?.terrain) return false;
-  return findRoadAccess(state.grids, { x: footprint.x, y: footprint.y, size: footprint.size ?? 1 }, state.mapOrigin ?? 0) !== null;
+  return findRoadAccess(state.grids, { x: footprint.x, y: footprint.y, size: footprint.size ?? 1 }, state.mapOrigin ?? 0, state) !== null;
 }

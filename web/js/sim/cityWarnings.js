@@ -10,7 +10,8 @@
  * posts only when it is not the front menu id 0; the city window id is 1) and the editor flag. They are read from
  * state.warningGate; without it the gate is built from state.hostSettings.warnings, state.currentWindowId and
  * state.editorActive, with the native defaults (settings 1, city window, editor off). The text width and box of the
- * native record are drawing concerns and are not stored.
+ * native record are drawing concerns of ui/city/warningStrip.js; the record keeps the time it was posted
+ * (state.hostClock.milliseconds, 0 without a clock).
  */
 
 /** Number of warning slots of the city strip (native loop over five records). */
@@ -49,16 +50,28 @@ export function warningGateOf(state) {
 /**
  * Returns the warning slots of the state, creating the five empty records on first use.
  * @param {Object} state city state
- * @returns {Array<{inUse: number, warningId: number, slotState: number, textGroup: number, textIndex: number}>}
+ * @returns {Array<{inUse: number, warningId: number, slotState: number, textGroup: number, textIndex: number, time: number}>}
  *   the slots of the strip
  */
 export function cityWarningSlots(state) {
   if (!state.cityWarnings) {
     state.cityWarnings = Array.from({ length: CITY_WARNING_SLOTS }, () => ({
-      inUse: 0, warningId: 0, slotState: 0, textGroup: 0, textIndex: 0,
+      inUse: 0, warningId: 0, slotState: 0, textGroup: 0, textIndex: 0, time: 0,
     }));
   }
   return state.cityWarnings;
+}
+
+/**
+ * Frees all warning slots (native CityWarningClearAll).
+ * @param {Object} state city state
+ * @returns {void}
+ */
+export function clearCityWarnings(state) {
+  for (const slot of state.cityWarnings ?? []) {
+    slot.inUse = 0;
+    slot.slotState = 0;
+  }
 }
 
 /**
@@ -90,5 +103,6 @@ export function postCityWarning(state, message, orientation = 0) {
   }
   state.warningRedraw = 1;
   slot.warningId = message;
+  slot.time = state.hostClock?.milliseconds?.() ?? 0;
   return true;
 }

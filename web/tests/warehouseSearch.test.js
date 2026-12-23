@@ -161,5 +161,5 @@ test("after the load wait the warehouseman takes the pick-up and heads home with
   assert.equal(walker.actionState, WarehousemanAction.returnGoods);
   assert.equal(walker.destinationX, 5);
   assert.equal(walker.destinationY, 6);
-  assert.equal(state.buildings[1].walkerId, 0);
+  assert.equal(state.buildings[1].walkerId, walker.id, "only the route is given up, the yard keeps its walker");
 });

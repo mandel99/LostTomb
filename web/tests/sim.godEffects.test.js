@@ -3,7 +3,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createGodEffects, floodQualityAdd, storageYardCount } from "../js/sim/godEffects.js";
-import { BuildingState } from "../js/sim/cityState.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { VICTORY_MOVIE } from "../js/ui/outcomeFlow.js";
 
@@ -19,17 +18,10 @@ test("floodQualityAdd does nothing without flood settings", () => {
   assert.equal(floodQualityAdd({}, 10), 0);
 });
 
-test("storageYardCount counts only storage yards in use", () => {
-  const state = {
-    buildings: [
-      { state: BuildingState.InUse, buildingType: BuildingType.StorageYard },
-      { state: BuildingState.InUse, buildingType: BuildingType.StorageYard },
-      { state: BuildingState.Unused, buildingType: BuildingType.StorageYard },
-      { state: BuildingState.InUse, buildingType: BuildingType.StorageRoom },
-      null,
-    ],
-  };
-  assert.equal(storageYardCount(state), 2);
+test("storageYardCount counts both kinds of storage yard from the building counts", () => {
+  const totalBuildings = [];
+  Object.assign(totalBuildings, { [BuildingType.StorageYard]: 2, [BuildingType.StorageYardUp]: 1, [BuildingType.StorageRoom]: 16 });
+  assert.equal(storageYardCount({ totalBuildings }), 3);
   assert.equal(storageYardCount({}), 0);
 });
 

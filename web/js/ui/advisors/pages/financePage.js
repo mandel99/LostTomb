@@ -2,13 +2,22 @@
  * Finance advisor page (FinanceAdvisorDrawLive in FinanceAdvisorLive.c): the treasury and tax rate, the
  * tax forecast and coverage, and the table of last-year and current-year income and expenses.
  */
-import { panel, innerPanel, border, sprite, text, gameText } from "../advisorPage.js";
+import { BLOCK, panel, innerPanel, penLine, runText, sprite, text, gameText } from "../advisorPage.js";
+import { el, place } from "../../dom.js";
+import { GameFont } from "../../gameFont.js";
+import { buildingGroupIndex } from "../../buildingInfo/walkerPhrase.js";
 
 /** Text groups of the page and the amount suffix (Db). */
 const TEXTS = 60;
-const DEBEN = "Db";
+const DEBEN = "db";
+const AMOUNT_TEXTS = 8;
+/** Row of the interest, whose label names the rate behind it, and the group index of a temple complex of Ra. */
+const INTEREST_ENTRY = 14;
+const RA_GROUP = 1;
+/** Bottom edge of the treasury panel drawn again lower (FinanceSeparator): its place, length and inner panel tiles. */
+const STRIP = Object.freeze({ x: 64, y: 104, blocks: 34, left: 42, middle: 43, tiles: 5, right: 48 });
 /** Image tag of the advisor portraits (the native advisor image base) and the portrait offset. */
-const ImageTag = Object.freeze({ Portraits: 397 });
+const ImageTag = Object.freeze({ Portraits: 397, InnerPanel: 402 });
 const PORTRAIT = 10;
 /** Font names of the native font indexes (FontNormal, FontHeading, FontHighlight, FontTitle). */
 const Font = Object.freeze({ Normal: "Black", Heading: "White", Highlight: "Red", Title: "Title" });
@@ -43,15 +52,6 @@ export function uncollectedTaxes(city) {
 }
 
 /**
- * Money text: the amount in deben with its suffix.
- * @param {number} value the amount
- * @returns {string} the amount followed by the suffix
- */
-export function debenText(value) {
-  return `${value ?? 0} ${DEBEN}`;
-}
-
-/**
  * Income and expense table rows: text entry, the table y, and the previous-year and current-year fields
  * (C field names of the city record).
  */
@@ -75,8 +75,19 @@ const ROWS = Object.freeze([
 ]);
 
 /**
+ * Horizontal strip under the treasury panel (UiDrawHorizontalStrip).
+ * @param {object} context game context
+ * @returns {Promise<object[]>} the strip pictures
+ */
+function stripNodes(context) {
+  return Promise.all(Array.from({ length: STRIP.blocks }, (_, block) => {
+    const tile = block === 0 ? STRIP.left : block === STRIP.blocks - 1 ? STRIP.right : STRIP.middle + ((block - 1) % STRIP.tiles);
+    return sprite(context, ImageTag.InnerPanel, tile, STRIP.x + block * BLOCK, STRIP.y);
+  }));
+}
+
+/**
  * Draws the finance page. `data.state.city` is the player record and `data.info` the scenario info.
- * `data.templeComplexActive` tells whether the player's temple complex stands (it lowers the tax rate).
  * @param {object} context the port context with the texts
  * @param {object} data the page data `{ state, info, parsed, redraw }`
  * @returns {Promise<object[]>} the page nodes
@@ -84,29 +95,40 @@ const ROWS = Object.freeze([
 export async function financePage(context, data) {
   const city = data.state?.city ?? {};
   const t = (entry) => gameText(context, TEXTS, entry);
-  const tax = effectiveTaxRate(city.taxRate, data.templeComplexActive === true);
+  const tax = effectiveTaxRate(city.taxRate, Boolean(city.templeComplexPlaced) && buildingGroupIndex(data.state?.buildings, city.templeComplexBuildingId) === RA_GROUP);
   const treasury = city.treasury ?? 0;
+  const run = (entry) => ({ text: runText(context, TEXTS, entry) });
+  const debens = (value) => ({ amount: { value, word: (plural) => runText(context, AMOUNT_TEXTS, plural ? 1 : 0) } });
+  const treasuryEntry = treasury < 0 ? 3 : 2;
+  const treasuryFont = treasury < 0 ? Font.Highlight : Font.Heading;
+  const treasuryPen = await context.fonts.penAdvance(runText(context, TEXTS, treasuryEntry), GameFont[treasuryFont]);
   const nodes = [
     panel(0, 0, 40, 27),
     sprite(context, ImageTag.Portraits, PORTRAIT, 10, 10),
     text(60, 12, t(0), Font.Title),
     innerPanel(64, 48, 34, 4),
-    text(70, 53, [treasury < 0 ? t(3) : t(2), " ", debenText(Math.abs(treasury))], treasury < 0 ? Font.Highlight : Font.Heading),
+    ...await stripNodes(context),
+    text(70, 53, t(treasuryEntry), treasuryFont),
+    ...await penLine(context, 72 + treasuryPen, 53, [debens(Math.abs(treasury))], treasuryFont),
     text(70, 76, t(1), Font.Heading),
-    text(240, 76, [city.taxRate ?? 0, "%", " ", t(4), " ", debenText(city.taxForecast ?? 0)], Font.Heading),
-    text(70, 98, [city.taxCoverage?.[2] ?? 0, "%", " ", t(5)], Font.Heading),
-    text(365, 98, [uncollectedTaxes(city), " db", " ", t(23)], Font.Heading),
+    ...await penLine(context, 240, 76, [{ percent: city.taxRate ?? 0 }, run(4), debens(city.taxForecast ?? 0)], Font.Heading),
+    ...await penLine(context, 70, 98, [{ percent: city.taxCoverage?.[2] ?? 0 }, run(5)], Font.Heading),
+    ...await penLine(context, 365, 98, [{ number: uncollectedTaxes(city), suffix: DEBEN }, run(23)], Font.Heading),
     text(270, 125, t(6), Font.Normal),
     text(400, 125, t(7), Font.Normal),
   ];
   for (const row of ROWS) {
-    nodes.push(text(LABEL_X, row.y, t(row.entry), Font.Normal));
-    if (row.entry === 14) nodes.push(text(LABEL_X + 150, row.y, [tax, "%"], Font.Normal));
-    nodes.push(text(PREVIOUS_X, row.y, String(city[row.previous] ?? 0), Font.Normal));
-    nodes.push(text(CURRENT_X, row.y, String(city[row.current] ?? 0), Font.Normal));
+    const label = row.entry === INTEREST_ENTRY ? [run(row.entry), { percent: tax }] : [run(row.entry)];
+    nodes.push(...await penLine(context, LABEL_X, row.y, label, Font.Normal),
+      ...await penLine(context, PREVIOUS_X, row.y, [{ number: city[row.previous] ?? 0 }], Font.Normal),
+      ...await penLine(context, CURRENT_X, row.y, [{ number: city[row.current] ?? 0 }], Font.Normal));
   }
   for (const y of RULE_YS) {
-    for (const [from, to] of RULE_SPANS) nodes.push(border(from, y, to - from, 1));
+    for (const [from, to] of RULE_SPANS) {
+      const rule = place(el("div"), from, y, to - from + 1, 1);
+      rule.style.background = "black";
+      nodes.push(rule);
+    }
   }
   return nodes;
 }

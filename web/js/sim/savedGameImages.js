@@ -262,6 +262,6 @@ export function rebuildMapImages(context, state, grids, orientation, options = {
   }
   buildFloodLists(state);
   markGardens(grids, context);
-  refreshRotatedBuildingImages(context, state, grids, orientation);
+  refreshRotatedBuildingImages(context, state, grids, orientation, true);
   return counts;
 }

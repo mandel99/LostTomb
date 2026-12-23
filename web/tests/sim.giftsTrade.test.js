@@ -136,3 +136,16 @@ test("the route limits read and write the empire rows as a flat array of 36 reso
   trade.routeLimits[99] = 5;
   assert.equal(empire.limits.length, 2, "a missing row is not written");
 });
+
+test("an accepted gift carries its answers and amount in the message and chains its follow-up", () => {
+  const state = makeState();
+  const chained = [];
+  state.eventHooks = { ...state.eventHooks, isChainTarget: () => true, chain: (_state, event, target, outcome) => chained.push([target, outcome]) };
+  const gift = makeGift({ onCompleted: 9 });
+  processGift(state, gift);
+  assert.equal(state.cityMessages.records[0].phrases[11], 5);
+  gift.state = GiftState.accepted;
+  processGift(state, gift);
+  assert.equal(state.cityMessages.records[1].phrases[10], 100);
+  assert.deepEqual(chained, [[9, 0]]);
+});

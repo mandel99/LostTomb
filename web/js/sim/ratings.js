@@ -7,7 +7,7 @@
  * Culture, the prosperity cap, the monument value, the temple wage bonus and the monument check are computed by
  * other ports; the caller passes them through `hooks` (see updateRatings).
  */
-import { adjustByPercentage, scaleValueToPercent } from "./percentage.js";
+import { adjustByPercentage, scaleValueToPercent, PERCENTAGE_SCALE_OK } from "./percentage.js";
 import { estimateSalary } from "./advisorFinance.js";
 
 /** Lowest and highest value of every rating. */
@@ -32,6 +32,15 @@ const PROSPERITY_MONTHS = Object.freeze([0, 3, 6, 9]);
 /** Largest yearly rise of the senate unemployment figure (LaborUnemployment.c). */
 const SENATE_INCREASE_LIMIT = 5;
 const PERCENT_SCALE = 100;
+
+/** Counters the kingdom rating clears each year (native CityRatingsKingdomClearYearly). */
+const KINGDOM_YEAR_COUNTERS = Object.freeze(["kingdomYearCounterA", "kingdomYearCounterB", "collapseCount",
+  "kingdomYearCounterC", "kingdomYearCounterD", "kingdomYearCounterE", "kingdomYearCounterF"]);
+/** Trend arrow of the prosperity rating: rising, falling and level. */
+const ProsperityTrend = Object.freeze({ up: 0, down: 1, level: 2 });
+/** Entries of the prosperity explanation (native CityRatingsProsperityExplanation). */
+const ProsperityReason = Object.freeze({ none: 0, atCap: 3, money: 4, unemployment: 5, wages: 6, poorHousing: 7, tribute: 8,
+  unfilledJobs: 10, trade: 11 });
 
 /** Indices of the rating goals in scenario.ratingGoals (MapSelection order). */
 const GOAL = Object.freeze({ culture: 0, prosperity: 1, monument: 2, kingdom: 3 });
@@ -114,6 +123,111 @@ export function updateProsperityRating(city, { templeWageBonus = 0, hasCompleted
   city.prosperityRating = change;
   if (city.prosperityCap < change) city.prosperityRating = city.prosperityCap;
   city.prosperityRating = clampRating(city.prosperityRating);
+}
+
+/**
+ * Reason and trend shown by the prosperity rating advisor (CityRatingsProsperityExplanation). It scores the same causes as
+ * the rating and keeps the reason of the highest priority. The building outlay of the money score is the one of the
+ * running year. Nothing is stored when a housing share cannot be computed.
+ * @param {Object} city the active city record
+ * @param {{templeWageBonus?:number, hasCompletedMonument?:boolean, year?:number, startYear?:number}} context temple wage
+ *   bonus, monument flag, running year and first year of the scenario
+ * @returns {void}
+ */
+export function updateProsperityExplanation(city, { templeWageBonus = 0, hasCompletedMonument = false, year, startYear } = {}) {
+  const income = (city.goldIncomePreviousYear + city.carriedIncomePreviousYear + city.taxesPreviousYear + city.tradeIncomePreviousYear) | 0;
+  const expense = (city.constructionPreviousYear + city.salaryPreviousYear + city.interestPreviousYear + city.wagesPreviousYear + city.tradeExpensePreviousYear) | 0;
+  const net = (income - expense) | 0;
+  const outlay = city.constructionCurrentYear | 0;
+  let score = 0;
+  let priority = 0;
+  let reason = ProsperityReason.money;
+  /** Takes a reason when its priority beats the one held. */
+  const blame = (level, cause) => {
+    if (priority < level) {
+      priority = level;
+      reason = cause;
+    }
+  };
+  if (net > 0) score = 5;
+  else if (((Math.trunc(outlay / 2) - expense + income) | 0) > 0) score = 3;
+  else if (net < 0) {
+    priority = 8;
+    score = -8;
+  } else if (((outlay - expense + income) | 0) < 0) {
+    priority = 5;
+    score = -5;
+  }
+  if (city.prosperitySupplyLevel >= 0 && city.prosperitySupplyLevel <= 1) score -= 1;
+  const tradeIncome = city.tradeIncomePreviousYear | 0;
+  const tradeExpense = city.tradeExpensePreviousYear | 0;
+  if (tradeIncome > tradeExpense) score += 1;
+  else {
+    blame(1, ProsperityReason.trade);
+    if (tradeIncome < tradeExpense) score -= 1;
+  }
+  if (city.laborUnfilled > 0) {
+    blame(1, ProsperityReason.unfilledJobs);
+    score -= 1;
+  } else if (city.unemploymentRate < 5) {
+    score += 2;
+  } else {
+    const level = city.unemploymentRate < 10 ? 0 : city.unemploymentRate < 15 ? 1 : city.unemploymentRate < 20 ? 2 : 3;
+    score -= level;
+    blame(Math.max(1, level), ProsperityReason.unemployment);
+  }
+  const wageGap = (Math.trunc((city.wageUnitsPreviousYear | 0) / 12) - city.wageRateKingdom - templeWageBonus) | 0;
+  if (wageGap > 5) score += 2;
+  else if (wageGap > 0) score += 1;
+  else if (wageGap < 0) {
+    const level = wageGap < -10 ? 3 : wageGap < -5 ? 2 : 1;
+    score -= level;
+    blame(level, ProsperityReason.wages);
+  }
+  const poor = scaleValueToPercent(city.populationInPoorHousing, city.population);
+  const fine = scaleValueToPercent(city.populationInFineHousing, city.population);
+  if (poor.status !== PERCENTAGE_SCALE_OK || fine.status !== PERCENTAGE_SCALE_OK) return;
+  if (poor.value > POOR_HOUSING_SHARE_LIMIT) {
+    blame(1, ProsperityReason.poorHousing);
+    score -= 1;
+  }
+  if (fine.value > FINE_HOUSING_SHARE_LIMIT) score += 2;
+  if (city.tributeUnpaid !== 0) {
+    score -= 1;
+    blame(1, ProsperityReason.tribute);
+  }
+  if (city.venueShows[3 * 2] > 0) score += 1;
+  if (hasCompletedMonument) score += 1;
+  const rating = city.prosperityRating;
+  if (score === 0 || (rating <= 0 && year === startYear)) {
+    city.prosperityExplanation = ProsperityReason.none;
+    city.prosperityTrend = ProsperityTrend.level;
+  } else if (score < 0) {
+    city.prosperityTrend = ProsperityTrend.down;
+    city.prosperityExplanation = reason;
+  } else if (((rating + score) | 0) <= city.prosperityCap) {
+    city.prosperityTrend = ProsperityTrend.up;
+    city.prosperityExplanation = priority > 0 ? reason : ProsperityReason.none;
+  } else {
+    city.prosperityTrend = rating > city.prosperityCap ? ProsperityTrend.down
+      : rating === city.prosperityCap ? ProsperityTrend.level : ProsperityTrend.up;
+    city.prosperityExplanation = ProsperityReason.atCap;
+  }
+}
+
+/**
+ * Recomputes the prosperity explanation from the city state (the rating advisor and the rating update share it).
+ * @param {Object} state city state with city, year, scenario and ratingHooks
+ * @param {{templeWageBonus?:number, hasCompletedMonument?:boolean}} hooks the rating hooks
+ * @returns {void}
+ */
+export function refreshProsperityExplanation(state, hooks = state.ratingHooks ?? {}) {
+  updateProsperityExplanation(state.city, {
+    templeWageBonus: hooks.templeWageBonus ?? 0,
+    hasCompletedMonument: hooks.hasCompletedMonument ?? false,
+    year: state.year,
+    startYear: state.scenario?.startYear,
+  });
 }
 
 /**
@@ -211,7 +325,7 @@ export function updateKingdomRating(city, { yearly, year, scenario }) {
     city.salaryPenalty = 0;
     city.milestonePenalty = 0;
     city.ignoredRequestPenalty = 0;
-    if (scenario.robberWarning > 1 || scenario.kingdomPenalty !== 0) city.kingdomRating -= 1;
+    if (scenario.robberWarning > 1 || scenario.scenarioPenalty) city.kingdomRating -= 1;
     if (city.tributeUnpaid === 0) {
       if (city.expensesPreviousYear < city.incomePreviousYear) city.kingdomRating += 1;
     } else {
@@ -233,6 +347,7 @@ export function updateKingdomRating(city, { yearly, year, scenario }) {
     const milestones = scenario.milestoneYears.map((years) => scenario.startYear + years);
     const index = milestones.indexOf(year);
     if (index >= 0) checkMilestone(city, MILESTONE_PERCENTS[index], scenario);
+    for (const counter of KINGDOM_YEAR_COUNTERS) city[counter] = 0;
     const last = city.kingdomRatingLast;
     const now = city.kingdomRating;
     city.kingdomChange = last < now ? 2 : last === now ? 1 : 0;
@@ -281,6 +396,7 @@ export function updateRatings(state, { yearly = false, hooks = {} } = {}) {
       templeWageBonus: hooks.templeWageBonus ?? 0,
       hasCompletedMonument: hooks.hasCompletedMonument ?? false,
     });
+    refreshProsperityExplanation(state, hooks);
   }
 }
 

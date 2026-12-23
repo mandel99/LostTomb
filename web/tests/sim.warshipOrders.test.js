@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { WarshipAction, WARSHIP_TYPE } from "../js/sim/warships.js";
 import {
-  WarshipOrder, ServicePopup, setWarshipOrder, warshipOrderEnabled, toggleWarshipKingdomService, requestRoutes, hullPercent,
+  WarshipOrder, ServicePopup, setWarshipOrder, warshipOrderEnabled, toggleWarshipKingdomService, requestRoutes, hullPercent, detachCurrentWalkerRoute,
 } from "../js/sim/warshipOrders.js";
 import { WalkerState, BuildingState } from "../js/sim/cityState.js";
 import { EventType } from "../js/sim/events.js";
@@ -104,4 +104,23 @@ test("the kingdom service needs a pending sea request; without one a popup says 
   assert.equal(ship.kingdomService, 1);
   assert.equal(toggleWarshipKingdomService(state, ship), null);
   assert.equal(ship.kingdomService, 0);
+});
+
+test("the dock button drops the route slot of the current walker and keeps the one of the ship", () => {
+  const state = makeState();
+  state.routeOwners = new Int16Array(8);
+  state.routeOwners[3] = 1;
+  state.routeOwners[4] = 2;
+  Object.assign(state.walkers[1], { slotLinkId: 3, actionState: WarshipAction.holdingPosition });
+  Object.assign(state.walkers[2], { id: 2, state: WalkerState.Alive, slotLinkId: 4 });
+  state.currentWalkerId = 2;
+  assert.equal(setWarshipOrder(state, state.walkers[1], WarshipOrder.dock), true);
+  assert.deepEqual([state.walkers[1].slotLinkId, state.walkers[2].slotLinkId], [3, 0]);
+  assert.deepEqual([state.routeOwners[3], state.routeOwners[4]], [1, 0]);
+});
+
+test("between two ticks no walker is current and nothing is dropped", () => {
+  const state = makeState();
+  state.currentWalkerId = 2000;
+  assert.doesNotThrow(() => detachCurrentWalkerRoute(state));
 });

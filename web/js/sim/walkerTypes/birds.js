@@ -93,7 +93,7 @@ function fly(state, walker) {
  * @returns {void}
  */
 function flee(state, walker) {
-  moveWalker(state, walker, 2, true);
+  moveWalker(state, walker, 2);
   if (walker.direction === WalkerDirection.reroute) {
     removeHeldRoute(walker);
   } else if (walker.direction === WalkerDirection.lost || walker.direction === WalkerDirection.arrived) {

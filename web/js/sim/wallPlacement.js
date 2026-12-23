@@ -11,10 +11,12 @@
  * changed tile, less half the base price of each mud wall replaced and half the first upgrade price of each brick wall
  * upgraded to stone (native upgrade credits). Images are refreshed by the surface pass, not here.
  */
-import { MAP_SIDE, gridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
+import { processConstruction } from "./finance.js";
+import { gridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
 import { BuildingType } from "./buildMenu.js";
 import { refreshCitizenRoutingOfGrid } from "./routingGrids.js";
-import { CREDIT_LIMIT, MAP_MARGIN } from "./construction.js";
+import { commitMayStart } from "./commitOpening.js";
+import { inSurfaceDiamond, surfaceBoundsOf } from "./surfaceBounds.js";
 import { walkerTileSet } from "./freeTileSearch.js";
 import { areaHasEntryPoint } from "./entryPoints.js";
 import { finishConstruction } from "./undoArming.js";
@@ -72,28 +74,31 @@ export function isWallType(type) {
 }
 
 /**
- * Clamps a tile coordinate to the grid and returns it as a tile of the wall strip.
+ * Clamps a tile coordinate to the map (native WallClamp).
  * @param {number} value column or row
- * @returns {number} the value within 0 and the last grid tile
+ * @param {number} first first map column or row
+ * @param {number} last last map column or row
+ * @returns {number} the value within the first and the last tile
  */
-function clampTile(value) {
-  return Math.max(0, Math.min(value, MAP_SIDE - 1));
+function clampTile(value, first, last) {
+  return Math.max(first, Math.min(value, last));
 }
 
 /**
- * Reduces the drag rectangle to the wall strip (native ConstructionPlaceWallStrip): the corners are clamped to the grid,
+ * Reduces the drag rectangle to the wall strip (native ConstructionPlaceWallStrip): the corners are clamped to the map,
  * the axis with the shorter span is cut to one step beyond the start, and the corners are ordered.
  * @param {number} x1 start column
  * @param {number} y1 start row
  * @param {number} x2 end column
  * @param {number} y2 end row
+ * @param {{left: number, top: number, right: number, bottom: number}} [map] map rectangle in grid tiles, the whole grid without it
  * @returns {{x1: number, y1: number, x2: number, y2: number}} the strip corners, ordered from low to high
  */
-export function wallStripBounds(x1, y1, x2, y2) {
-  let sx1 = clampTile(x1);
-  let sy1 = clampTile(y1);
-  let sx2 = clampTile(x2);
-  let sy2 = clampTile(y2);
+export function wallStripBounds(x1, y1, x2, y2, map = surfaceBoundsOf(null)) {
+  let sx1 = clampTile(x1, map.left, map.right);
+  let sy1 = clampTile(y1, map.top, map.bottom);
+  let sx2 = clampTile(x2, map.left, map.right);
+  let sy2 = clampTile(y2, map.top, map.bottom);
   if (Math.abs(sy2 - sy1) < Math.abs(sx2 - sx1)) {
     if (sy1 < sy2) {
       const next = sy1 + 1;
@@ -183,7 +188,7 @@ function setWallTile(grids, index, mask) {
  * @param {number} x2 end column of the drag
  * @param {number} y2 end row of the drag
  * @param {{[type: number]: {cost?: number}}} models building models by BuildingType
- * @returns {{mask: number, protectedArea: boolean, unit: number, tiles: Array<{x: number, y: number, index: number,
+ * @returns {{mask: number, unit: number, strip: {x1: number, y1: number, x2: number, y2: number}, tiles: Array<{x: number, y: number, index: number,
  *   free: boolean, valid: boolean, changed: number, credit: number}>} | null} the plan, or null for a non-wall type
  */
 function planWallStrip(grids, state, type, x1, y1, x2, y2, models) {
@@ -193,35 +198,31 @@ function planWallStrip(grids, state, type, x1, y1, x2, y2, models) {
   else if (type === BuildingType.Wall) mask = MASK_STONE_WALL;
   else return null;
   const gridStart = state?.gridStart ?? 0;
-  const dragFrom = mapTileOfGrid(x1, y1, gridStart);
-  const dragTo = mapTileOfGrid(x2, y2, gridStart);
-  const protectedArea = areaHasEntryPoint(state?.scenarioEntries, dragFrom.x, dragFrom.y, dragTo.x, dragTo.y);
-  const strip = wallStripBounds(x1, y1, x2, y2);
+  const strip = wallStripBounds(x1, y1, x2, y2, surfaceBoundsOf(grids));
   const basePrice = models?.[BuildingType.MudWall]?.cost ?? 0;
   const firstUpgradePrice = models?.[BuildingType.BrickWall]?.cost ?? 0;
   const floods = floodTilesByIndex(state?.flood?.lists);
-  const walkers = state ? walkerTileSet(state) : new Set();
+  const walkers = state ? walkerTileSet(state, state.gridStart ?? 0) : new Set();
   const entries = state?.scenarioEntries;
-  const last = MAP_SIDE - MAP_MARGIN;
   const tiles = [];
   for (let y = strip.y1; y <= strip.y2; y++) {
     for (let x = strip.x1; x <= strip.x2; x++) {
       const index = gridIndex(x, y);
       const mapTile = mapTileOfGrid(x, y, gridStart);
-      const inside = x >= MAP_MARGIN && y >= MAP_MARGIN && x < last && y < last;
-      const free = inside && wallTileFree(grids.terrain[index], index, floods) &&
+      const free = inSurfaceDiamond(grids, x, y) && wallTileFree(grids.terrain[index], index, floods) &&
         !areaHasEntryPoint(entries, mapTile.x, mapTile.y, mapTile.x, mapTile.y) && !walkers.has(index);
       const change = free ? wallTileChange(grids.terrain[index], mask, basePrice, firstUpgradePrice) : { changed: 0, credit: 0 };
-      tiles.push({ x, y, index, free, valid: !protectedArea && change.changed > 0, changed: change.changed, credit: change.credit });
+      tiles.push({ x, y, index, free, valid: change.changed > 0, changed: change.changed, credit: change.credit });
     }
   }
-  return { mask, protectedArea, unit: models?.[type]?.cost ?? 0, tiles };
+  return { mask, unit: models?.[type]?.cost ?? 0, strip, tiles };
 }
 
 /**
  * Lists the wall strip of a drag for the preview (native ConstructionPlaceWallStrip, mode 1): every tile of the strip
  * the commit would walk, valid when the commit would lay a wall on it. Cost is the commit charge, the changed tiles
- * times the tool cost less the upgrade credits. The grids are not changed.
+ * times the tool cost less the upgrade credits. Only the commit refuses a drag over a scenario entry point as a whole; the
+ * preview drops the tile of the point alone. The grids are not changed.
  * @param {Object} grids grid object with terrain
  * @param {Object | null} state city state for the flood, entry point and walker checks
  * @param {number} type BuildingType of the wall tool
@@ -251,47 +252,38 @@ export function wallPreview(grids, state, type, x1, y1, x2, y2, models) {
 /**
  * Lays a wall strip from (x1, y1) to (x2, y2) for a wall tool, the native ConstructionCommit wall branch. The strip is
  * planned by planWallStrip (the same cells the preview draws), each free tile takes the wall bits of the tool, and the
- * cost of the changed tiles less the upgrade credits is charged to the treasury. Nothing is laid when the treasury is
- * at or below the credit limit or when the drag holds a scenario entry point.
+ * cost of the changed tiles less the upgrade credits is charged to the treasury. The commit opening refuses a drag
+ * without credit, near an enemy or over a scenario entry point with its warning; any other drag is finished, even when it
+ * changed no tile.
  * @param {Object} grids grid object { terrain, footprints, ... }
- * @param {Object} state city state with city.treasury, onEvent, flood.lists, scenarioEntries and the building records
+ * @param {Object} state city state with city.treasury, walkers, onEvent, flood.lists, scenarioEntries and the building records
  * @param {number} type BuildingType of the wall tool: MudWall, BrickWall or Wall
  * @param {number} x1 start column of the drag
  * @param {number} y1 start row of the drag
  * @param {number} x2 end column of the drag
  * @param {number} y2 end row of the drag
  * @param {{[type: number]: {cost?: number}}} models building models by BuildingType
- * @returns {{laid: number, cost: number, credit: number, charged: number}} tiles changed, the cost before credit, the
+ * @returns {{finished: boolean, laid: number, cost: number, credit: number, charged: number}} whether the commit reached its
+ *   finish label, tiles changed, the cost before credit, the
  *   upgrade credit and the amount charged
  */
 export function placeWallStrip(grids, state, type, x1, y1, x2, y2, models) {
-  const result = { laid: 0, cost: 0, credit: 0, charged: 0 };
-  if (!state?.city || state.city.treasury <= CREDIT_LIMIT) return result;
+  const result = { finished: false, laid: 0, cost: 0, credit: 0, charged: 0 };
+  if (!state?.city || !isWallType(type) || !commitMayStart(state, { x: x1, y: y1 }, { x: x2, y: y2 }, true)) return result;
   const plan = planWallStrip(grids, state, type, x1, y1, x2, y2, models);
-  if (plan === null || plan.protectedArea) return result;
   let changedTotal = 0;
   let creditTotal = 0;
-  let left = MAP_SIDE;
-  let top = MAP_SIDE;
-  let right = -1;
-  let bottom = -1;
   for (const tile of plan.tiles) {
     if (tile.free) setWallTile(grids, tile.index, plan.mask);
     if (!tile.valid) continue;
     changedTotal += tile.changed;
     creditTotal += tile.credit;
-    left = Math.min(left, tile.x);
-    top = Math.min(top, tile.y);
-    right = Math.max(right, tile.x);
-    bottom = Math.max(bottom, tile.y);
   }
-  if (changedTotal === 0) return result;
   const cost = changedTotal * plan.unit;
   const charged = cost - creditTotal;
-  state.city.treasury -= charged;
-  state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
-  refreshCitizenRoutingOfGrid(state, left - 1, top - 1, right + 1, bottom + 1);
+  processConstruction(state, charged);
+  refreshCitizenRoutingOfGrid(state, plan.strip.x1 - 1, plan.strip.y1 - 1, plan.strip.x2 + 1, plan.strip.y2 + 1);
   // Native GameUndoFinishBuild after the commit: the wall can be undone for 500 ticks (cursor = charge after credit).
   finishConstruction(state, charged);
-  return { laid: changedTotal, cost, credit: creditTotal, charged };
+  return { finished: true, laid: changedTotal, cost, credit: creditTotal, charged };
 }

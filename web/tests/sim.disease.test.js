@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  findPlagueHouse, changeHealth, spreadPlague, plagueSpread, updateDisease, updateHouseHealth, DiseaseMessage,
+  findPlagueHouse, changeHealth, spreadPlague, plagueSpread, decreasePlagueDistance, postDiseaseMessages, updateHouseHealth, DiseaseMessage,
 } from "../js/sim/disease.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 
@@ -60,8 +60,8 @@ test("a plague radius at health 50 is two tiles, and three in autumn", () => {
   const infected = [];
   const state = makeState([source, near, far], { diseaseHooks: { infectHouse: (_s, id) => infected.push(id) } });
   spreadPlague(state, 1);
-  assert.equal(near.houseDiseaseCountdown, 1);
-  assert.equal(far.houseDiseaseCountdown, 0, "four tiles away is outside a radius of two");
+  assert.equal(near.housePlagueDistance, 1);
+  assert.equal(far.housePlagueDistance, 0, "four tiles away is outside a radius of two");
   assert.deepEqual(infected, [1]);
   assert.equal(state.diseasePending, true);
   assert.equal(state.diseaseHouse, 1);
@@ -88,11 +88,13 @@ test("a countdown that ends infects the house and the messages are posted once",
       publishMessage: (_s, message) => posted.push(message),
     },
   });
-  updateDisease(state);
+  decreasePlagueDistance(state);
+  postDiseaseMessages(state);
   assert.equal(h.housePlagueDistance, 0);
   assert.deepEqual(infected, [1]);
   assert.deepEqual(posted, [DiseaseMessage.Plague]);
-  updateDisease(state);
+  decreasePlagueDistance(state);
+  postDiseaseMessages(state);
   assert.deepEqual(posted, [DiseaseMessage.Plague], "the flag is cleared after posting");
 });
 

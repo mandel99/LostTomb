@@ -1,5 +1,9 @@
 // Tests for the monument placement (js/sim/monumentPlacement.js): terrain masks, the lighthouse and sun temple part
 // tables, site validity through canPlace and placeBuilding, and the site registration with monuments.js.
+import { monumentDefinitionForBuilding } from "../js/sim/monumentSlots.js";
+import { existingMonumentWarning, refusedSiteWarnings } from "../js/sim/monumentCommit.js";
+import { mausoleumPartDescribe } from "../js/sim/mausoleumParts.js";
+import { mausoleumRepositionPart } from "../js/sim/monumentImages.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -33,6 +37,7 @@ function emptyGrids() {
     footprints: new Array(CELLS).fill(0),
     edges: new Array(CELLS).fill(0),
     terrain: new Array(CELLS).fill(0),
+    random: new Array(CELLS).fill(0),
   };
 }
 
@@ -172,6 +177,8 @@ test("sun temple footprint covers every part and its site rule ignores shrub but
 test("placeBuilding registers a sun temple site with the native stone", () => {
   const grids = emptyGrids();
   const state = emptyState();
+  assert.equal(placeBuilding(grids, state, BuildingType.SunTemple, 60, 60, null).reason, "stone");
+  addYard(state, 300, 22000, ResourceId.Sandstone);
   const result = placeBuilding(grids, state, BuildingType.SunTemple, 60, 60, null);
   assert.equal(result.ok, true);
   assert.equal(grids.buildingIds[gridIndex(57, 52)], result.id);
@@ -185,8 +192,8 @@ test("placeBuilding registers a sun temple site with the native stone", () => {
 test("obelisk part tables are one square part each, sized 3 and 5 tiles", () => {
   assert.deepEqual(SMALL_OBELISK_PARTS.map((p) => [p.dx, p.dy, p.size]), [[0, 0, 3]]);
   assert.deepEqual(LARGE_OBELISK_PARTS.map((p) => [p.dx, p.dy, p.size]), [[0, 0, 5]]);
-  assert.equal(SMALL_OBELISK_STONE, 100);
-  assert.equal(LARGE_OBELISK_STONE, 200);
+  assert.equal(SMALL_OBELISK_STONE, 10000);
+  assert.equal(LARGE_OBELISK_STONE, 20000);
   assert.equal(isMonumentPlacementType(BuildingType.SmallObelisk), true);
   assert.equal(isMonumentPlacementType(BuildingType.LargeObelisk), true);
   assert.equal(OBELISK_BLOCKED_MASK, (~(
@@ -211,20 +218,37 @@ test("obelisk site refuses shrub and floodplain but allows meadow and groundwate
  * yards of the city hold the stone monuments take.
  * @param {Object} state city state
  * @param {number} id id of the root record (the eight bays follow it)
+ * @param {number} amount goods in the first bay
+ * @param {number} resource resource id
+ * @returns {void}
+ */
+function addYard(state, id, amount, resource) {
+  // A bay holds 400 at most, so the goods fill as many yards of eight bays as they need.
+  for (let left = amount, root = id; left > 0; root += 9) {
+    const bays = [];
+    for (let bay = 0; bay < 8 && left > 0; bay++, left -= 400) bays.push({ resource, amount: Math.min(left, 400) });
+    addNativeYard(state, root, { storageId: 0 }, bays);
+  }
+  state.city.resourcesStored = state.city.resourcesStored?.length ? state.city.resourcesStored : new Array(36).fill(0);
+  state.city.storageSpace ??= new Array(36).fill(0);
+  state.city.resourcesStored[resource] += amount;
+}
+
+/**
+ * Adds a storage yard with granite.
+ * @param {Object} state city state
+ * @param {number} id id of the root record
  * @param {number} amount granite in the first bay
  * @returns {void}
  */
 function addGraniteYard(state, id, amount) {
-  addNativeYard(state, id, { storageId: 0 }, [{ resource: ResourceId.Granite, amount }]);
-  state.city.resourcesStored = state.city.resourcesStored?.length ? state.city.resourcesStored : new Array(36).fill(0);
-  state.city.storageSpace ??= new Array(36).fill(0);
-  state.city.resourcesStored[ResourceId.Granite] += amount;
+  addYard(state, id, amount, ResourceId.Granite);
 }
 
 test("placeBuilding writes the small obelisk footprint, charges the cost and makes no stone site", () => {
   const grids = emptyGrids();
   const state = emptyState();
-  addGraniteYard(state, 100, 100);
+  addGraniteYard(state, 100, 10000);
   const result = placeBuilding(grids, state, BuildingType.SmallObelisk, 20, 20, { [BuildingType.SmallObelisk]: { cost: 30 } });
   assert.equal(result.ok, true);
   assert.equal(state.buildings[result.id].size, 3);
@@ -238,12 +262,14 @@ test("placeBuilding writes the small obelisk footprint, charges the cost and mak
 test("obelisks need the granite held in the storage yards and withdraw it from them at placement", () => {
   const grids = emptyGrids();
   const state = emptyState();
-  assert.equal(canPlace(grids, BuildingType.LargeObelisk, 20, 20, state).reason, "stone");
-  addGraniteYard(state, 100, 199);
+  assert.equal(canPlace(grids, BuildingType.LargeObelisk, 20, 20, state).ok, true, "the preview does not look at the goods");
+  assert.equal(placeBuilding(grids, state, BuildingType.LargeObelisk, 20, 20, null).reason, "stone");
+  addGraniteYard(state, 100, 19900);
   assert.equal(monumentStockCovers(state, BuildingType.LargeObelisk), false);
-  addGraniteYard(state, 120, 1);
+  addGraniteYard(state, 200, 100);
   assert.equal(canPlace(grids, BuildingType.LargeObelisk, 20, 20, state).ok, true);
-  assert.equal(withdrawMonumentStone(state, BuildingType.LargeObelisk), 200);
+  assert.equal(withdrawMonumentStone(state, BuildingType.LargeObelisk), 20000);
+  assert.equal(state.undoTimer.costs[ResourceId.Granite], 20000, "an undo gives the granite back");
   assert.equal(yardStockOf(state, ResourceId.Granite), 0);
   assert.equal(monumentStockCovers(null, BuildingType.LargeObelisk), true);
   assert.equal(withdrawMonumentStone(state, BuildingType.Lighthouse), 0);
@@ -252,7 +278,7 @@ test("obelisks need the granite held in the storage yards and withdraw it from t
 test("one obelisk at a time: a second obelisk waits until the first is finished", () => {
   const grids = emptyGrids();
   const state = emptyState();
-  addGraniteYard(state, 100, 300);
+  addGraniteYard(state, 100, 30000);
   state.goalDefinitionIds = [22, 23, 0];
   const first = placeBuilding(grids, state, BuildingType.SmallObelisk, 20, 20, null);
   assert.equal(first.ok, true);
@@ -260,7 +286,7 @@ test("one obelisk at a time: a second obelisk waits until the first is finished"
   const second = placeBuilding(grids, state, BuildingType.LargeObelisk, 60, 60, null);
   assert.equal(second.ok, false);
   assert.equal(second.reason, "one-obelisk");
-  assert.equal(yardStockOf(state, ResourceId.Granite), 200);
+  assert.equal(yardStockOf(state, ResourceId.Granite), 20000);
   assert.equal(oneObeliskAtATimeBlocks(state, BuildingType.Lighthouse), false);
   assert.deepEqual(state.city.monumentBuildingIds, [first.id, 0, 0]);
   assert.equal(state.buildings[first.id].pyramidWorkPhase, 33);
@@ -321,4 +347,51 @@ test("pyramids and mastabas register a site with their block total", () => {
   assert.equal(mastaba.stoneNeeded, 55);
   assert.equal(registerPyramidSite(state, 7, { style: 0, size: 0 }), null);
   assert.equal(state.monumentSites.length, 2);
+});
+
+test("the sun temple keeps the monument slot in every part", () => {
+  const grids = emptyGrids();
+  const state = emptyState();
+  addYard(state, 300, 22000, ResourceId.Sandstone);
+  const definition = monumentDefinitionForBuilding({ ...state, buildings: [null, { buildingType: BuildingType.SunTemple }] }, 1);
+  state.goalDefinitionIds = [0, definition, 0];
+  const { id } = placeBuilding(grids, state, BuildingType.SunTemple, 60, 60, null);
+  assert.equal(state.city.monumentBuildingIds[1], id);
+  assert.equal(state.buildings[id].sunTempleVariant, 1);
+  assert.equal(state.buildings[id + 99].sunTempleVariant, 1);
+  assert.equal(yardStockOf(state, ResourceId.Sandstone), 0);
+});
+
+test("a refused monument site names its own warning and an unfinished library refuses the next one in the scanned ids", () => {
+  assert.deepEqual(refusedSiteWarnings(BuildingType.Lighthouse), [249, 273]);
+  assert.deepEqual(refusedSiteWarnings(BuildingType.SmallRoyalTomb), [272, 273]);
+  assert.deepEqual(refusedSiteWarnings(BuildingType.Pyramid, 2), [214]);
+  assert.deepEqual(refusedSiteWarnings(BuildingType.Caesareum), [2]);
+  const library = { state: BuildingState.InUse, buildingType: BuildingType.AlexandriaLibrary, subtype: 0, monumentStage: 1 };
+  assert.equal(existingMonumentWarning({ buildings: [null, library] }, BuildingType.AlexandriaLibrary), 243);
+  assert.equal(existingMonumentWarning({ buildings: [null, { ...library, monumentStage: 21 }] }, BuildingType.AlexandriaLibrary), 0);
+  const late = new Array(30).fill(null);
+  late[26] = library;
+  assert.equal(existingMonumentWarning({ buildings: late }, BuildingType.AlexandriaLibrary), 0);
+});
+
+test("a view turn places the mausoleum parts again and takes the walkers along", () => {
+  const grids = emptyGrids();
+  const state = emptyState();
+  Object.assign(state, { grids, walkers: [null] });
+  addYard(state, 300, 24000, ResourceId.Sandstone);
+  const { id } = placeBuilding(grids, state, BuildingType.Mausoleum, 80, 80, null);
+  assert.equal(state.buildings[id].originX, 80);
+  const moved = state.buildings.slice(id, id + 116).find((part) => {
+    const turned = mausoleumPartDescribe(part.subtype, 4, 2);
+    const placed = mausoleumPartDescribe(part.subtype, 0, 2);
+    return turned.dx !== placed.dx || turned.dy !== placed.dy;
+  });
+  moved.mausoleumOrientation = 2;
+  moved.monumentWorkerId = 1;
+  state.walkers.push({ id: 1, state: 1, type: 85, actionState: 27, roamLength: 5, x: 70, y: 70, gridOffset: gridIndex(70, 70) });
+  mausoleumRepositionPart(state, grids, null, state.buildings.indexOf(moved), 4);
+  const expected = mausoleumPartDescribe(moved.subtype, 4, 2);
+  assert.deepEqual([moved.x, moved.y], [80 + expected.dx, 80 + expected.dy]);
+  assert.deepEqual([state.walkers[1].destinationX, state.walkers[1].destinationY, state.walkers[1].roamLength], [moved.x, moved.y, 0]);
 });

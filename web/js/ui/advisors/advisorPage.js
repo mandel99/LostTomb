@@ -84,6 +84,17 @@ export function gameText(context, group, entry) {
 }
 
 /**
+ * Text of an entry with the spaces at its ends, which the native text width counts for the run drawn after it.
+ * @param {object} context game context with the texts
+ * @param {number} group text group
+ * @param {number} entry text entry
+ * @returns {string} the stored text, "" when it is missing
+ */
+export function runText(context, group, entry) {
+  return (context.texts.getUntrimmed?.(group, entry) ?? context.texts.get(group, entry)) ?? "";
+}
+
+/**
  * One line of consecutive drawn runs placed where the native text width carries the pen (the g->textWidth the
  * advisor draws read): a text run draws at the pen, a number run draws the value after a blank prefix glyph and
  * before its suffix (a space unless the run names another), a percent run draws the value after a blank prefix glyph with the percent sign, and an amount run (InfoTextDrawAmount) restarts the pen with a blank-prefixed number followed by

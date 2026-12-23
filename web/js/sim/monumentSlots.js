@@ -148,3 +148,29 @@ export function rebuildMonumentSlots(state) {
     }
   }
 }
+
+/**
+ * Puts a monument into the first free goal slot of its definition (native ConstructionMonumentRegister): only the first
+ * part counts. The constructors keep the slot in every part, where the sun temple picture reads it.
+ * @param {Object} state city state with goalDefinitionIds and the city records
+ * @param {number} id building record id
+ * @returns {number} the slot, or -1 when no slot takes the monument
+ */
+export function monumentRegister(state, id) {
+  if ((state.buildings[id].prevPartBuildingId ?? 0) !== 0) return -1;
+  const definition = monumentDefinitionForBuilding(state, id);
+  if (definition < 0) return -1;
+  // Native: the definition is read and written in player record 1, the building in the current player's record.
+  const first = state.cities?.[1] ?? state.city;
+  const current = state.cities?.[state.currentCity ?? 0] ?? state.city;
+  if (!first || !current) return -1;
+  first.monumentDefinitionIds ??= new Array(SLOTS).fill(0);
+  current.monumentBuildingIds ??= new Array(SLOTS).fill(0);
+  for (let slot = 0; slot < SLOTS; slot++) {
+    if ((state.goalDefinitionIds?.[slot] ?? -1) !== definition || first.monumentDefinitionIds[slot] !== 0) continue;
+    first.monumentDefinitionIds[slot] = definition;
+    current.monumentBuildingIds[slot] = id;
+    return slot;
+  }
+  return -1;
+}

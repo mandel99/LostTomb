@@ -173,8 +173,10 @@ export function monumentSpotDrawInfo(context, spot, view) {
   const sequence = script.sequences[spot.sequence];
   const imageAdd = spot.reverse !== 0 ? sequence.imageAddReverse[view] : sequence.imageAdd[view];
   if (imageAdd < 0 || sequence.images < 0 || sequence.images >= script.images.length) return empty;
-  if (sequence.positionFrom < 0 || sequence.positionFrom >= script.positions.length ||
-      sequence.positionTo < 0 || sequence.positionTo >= script.positions.length) return empty;
+  // The position table holds four entries, one per view, for every position.
+  const positionCount = script.positions.length / MONUMENT_ANIM_VIEWS;
+  if (sequence.positionFrom < 0 || sequence.positionFrom >= positionCount ||
+      sequence.positionTo < 0 || sequence.positionTo >= positionCount) return empty;
   if (spot.frame < 0 || spot.frame > sequence.lastFrame) return empty;
 
   const images = script.images[sequence.images];

@@ -9,6 +9,7 @@ import { BuildingState } from "../cityState.js";
 import { ensureTileChain } from "../tileChain.js";
 import { legionAttackNear, legionMoveTo, legionReturnToFort, legionToStandard } from "../legionRoute.js";
 import { MAP_SIDE } from "../../render/cityGeometry.js";
+import { commandsLocked } from "./legionOrders.js";
 
 /** Which command window is active: the march target or the fort return (native WindowLegionCommand, WindowFortLegionCommand). */
 export const LegionCommandMode = Object.freeze({ target: 1, fort: 2 });
@@ -83,10 +84,10 @@ export function legionAtBuilding(state, x, y) {
  * @param {number} mode LegionCommandMode value
  * @param {number} formationId active company
  * @param {{x: number, y: number}} tile clicked tile
- * @returns {boolean} true when the click was a command (the window stays active either way, like the native one)
+ * @returns {boolean} true when the click was a command, which gives way to the city window; a refused one keeps the window
  */
 export function legionMapInput(state, mode, formationId, tile) {
-  if ((state.commandLocked ?? 0) !== 0 || !tile) return false;
+  if (commandsLocked(state) || !tile) return false;
   const formation = state.formations?.[formationId];
   if (!formation || formation.requestEventId >= 0 || formation.cursedBySeth !== 0) return false;
   if (legionAtBuilding(state, tile.x, tile.y) === formationId && formationId !== 0) {

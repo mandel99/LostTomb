@@ -1,7 +1,7 @@
 /**
  * Trade with the storage yards: the trade hooks that the trader walkers (walkerTypes/traders.js) call, the trade
  * counters per resource and the yearly reset. A caravan or trade ship takes one load of a yard's largest stock
- * (tradeExport) and leaves its goods (tradeImport, the resource in walker.tradeResource).
+ * (tradeExport) and leaves its goods (tradeImport, the resource of the player's caravan import cursor).
  * Original owners: game/walker/TraderLive.c (CaravanTrade, NativeTrade, CountTraded), game/commerce/TraderSpawn.c,
  * game/commerce/StorageQueries.c and game/commerce/EmpireQueries.c (EmpireCityResetYearlyTradeAmounts).
  * The load size is the native LoadAmount (TRADE_LOAD, 100 goods); a load is taken or left only when the whole load
@@ -16,18 +16,17 @@
  * (StorageTradeImport, FinancePayForImport). The trade ships and their docks are in walkerTypes/tradeShips.js, their
  * pushers in walkerTypes/dockPushers.js and the yard trade of the ships in tradeYards.js.
  */
-import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
-import { RESOURCE_COUNT, adjustedLimit, raTradeValues } from "./empire.js";
+import { RESOURCE_COUNT, adjustedLimit, cityObject, empireCityList, raTradeValues } from "./empire.js";
 import { TradeMode } from "./empireTrade.js";
 import { countTraded } from "./empireTrade.js";
 import { countTraderTrade } from "./traderRecords.js";
 import { setTreasury } from "./finance.js";
 import { adjustByPercentage } from "./percentage.js";
 import { spawnTradeCaravans } from "./tradeSpawn.js";
-import { traderYardSearch, yardCanExportToTrader, yardCanImportFromTrader } from "./tradeYards.js";
+import { tradeCanImport, traderYardSearch, yardCanExportToTrader, yardCanImportFromTrader } from "./tradeYards.js";
 import {
-  GOLD_RESOURCE, storageDeliver, storageWithdraw, storageAccepts, storageyardResourceAmount, storageResourceLimit,
+  GOLD_RESOURCE, storageDeliver, storageWithdraw, storageyardResourceAmount,
   storageRootOf,
 } from "./storage.js";
 
@@ -104,6 +103,8 @@ export function ensureTradeStats(state) {
 /** First resource id the yards no longer store (native ResourceStorableEnd) and the unused resource id (UnusedResource). */
 const STORABLE_END = 36;
 const UNUSED_RESOURCE = 27;
+/** First value of the caravan import cursors (Grain, set by the new game setup). */
+const FIRST_CARAVAN_RESOURCE = 1;
 /** Goods in one percent step of the trade amount setting (native tradeAmountHundreds * 100). */
 const HUNDRED = 100;
 /** Links of a yard that the native export walk follows (native YardRooms). */
@@ -125,7 +126,7 @@ export function tradeCanExport(state, walker, resource) {
   if (status !== TradeMode.export && status !== TradeMode.exportSurplus) return false;
   if (resource === UNUSED_RESOURCE || resource <= 0 || resource >= STORABLE_END) return false;
   const empire = state.empire;
-  const tradingCity = walker?.tradeCityId ? empire?.objects?.[walker.tradeCityId] : null;
+  const tradingCity = cityObject(empire, walker?.tradeCityId ?? 0);
   if (tradingCity && empire.limits) {
     const quota = adjustedLimit(tradingCity, empire.limits, resource, raTradeValues(state));
     if ((empire.traded?.[tradingCity.routeId]?.[resource] ?? 0) >= quota) return false;
@@ -185,17 +186,16 @@ export function exportableResource(state, yardId, walker = {}) {
 }
 
 /**
- * Tells whether a yard takes a whole load of a resource: it accepts the resource and has room for TRADE_LOAD goods
- * (WarehouseTrade.c CityUndoStorageDeliver must return the full LoadAmount).
- * @param {Object} state city state
- * @param {number} yardId any part of the storage
- * @param {number} resource resource id
- * @returns {boolean} true when the whole load fits
+ * Moves a caravan import cursor to the next storable resource, from the last one back to the first (native
+ * NextCaravanResource).
+ * @param {Object} city city record
+ * @param {"caravanImportResource"|"caravanBackupImportResource"} field cursor field
+ * @returns {number} the resource the cursor named before the move
  */
-export function loadFits(state, yardId, resource) {
-  const root = storageRootOf(state, yardId);
-  return storageAccepts(state, root, resource)
-    && storageResourceLimit(state, root, resource) - storageyardResourceAmount(state, root, resource) >= TRADE_LOAD;
+function nextCaravanResource(city, field) {
+  const value = city[field];
+  city[field] = value + 1 >= STORABLE_END ? 1 : value + 1;
+  return value;
 }
 
 /**
@@ -208,7 +208,7 @@ export const TRADE_HOOKS = Object.freeze({
    * Yard search for a trader (yardSearch hook).
    * @param {Object} state city state
    * @param {Object} walker trader walker
-   * @param {number} cityId trade city id (object index of the trading city)
+   * @param {number} cityId trade city id (empire city id)
    * @param {number} region region argument of the trader (0 or -1, native TraderYardSearch region)
    * @returns {number} the yard id or 0
    */
@@ -220,18 +220,18 @@ export const TRADE_HOOKS = Object.freeze({
    * @param {Object} state city state
    * @param {Object} walker trader walker
    * @param {number} yardId yard id
-   * @param {number} [trader] trading city object index (the trader's own when omitted)
+   * @param {number} [trader] trading city id (the trader's own when omitted)
    * @returns {number} 1 when goods can be bought, else 0
    */
   storageCanExport(state, walker, yardId, trader = walker.tradeCityId ?? 0) {
     return yardCanExportToTrader(state, walker, yardId, trader) ? 1 : 0;
   },
   /**
-   * Tells whether the yard accepts the goods the trader carries (storageCanImport hook).
+   * Tells whether the yard takes an import of the trader (storageCanImport hook).
    * @param {Object} state city state
-   * @param {{tradeResource?: number}} walker trader walker
+   * @param {Object} walker trader walker
    * @param {number} yardId yard id
-   * @param {number} [trader] trading city object index (the trader's own when omitted)
+   * @param {number} [trader] trading city id (the trader's own when omitted)
    * @returns {number} 1 when goods can be sold, else 0
    */
   storageCanImport(state, walker, yardId, trader = walker.tradeCityId ?? 0) {
@@ -253,19 +253,42 @@ export const TRADE_HOOKS = Object.freeze({
     return resource;
   },
   /**
-   * Leaves one load of the carried resource in the yard (tradeImport hook).
+   * Leaves one load in the yard (tradeImport hook, native StorageTradeImport): the caravan import cursor moves to the
+   * first resource the player may import from the trader and that load is delivered and paid. When the yard does not take
+   * it, the backup cursor looks for another importable resource, while the main cursor still names the delivered one.
    * @param {Object} state city state
-   * @param {{tradeResource?: number}} walker trader walker
+   * @param {{tradeCityId?: number}} walker trader walker
    * @param {number} yardId yard id
+   * @param {number} [trader] trading city id (the trader's own when omitted)
    * @returns {number} the resource left, or 0
    */
-  tradeImport(state, walker, yardId) {
-    const resource = walker.tradeResource ?? 0;
-    if (!resource || !loadFits(state, yardId, resource)) return 0;
-    if (storageDeliver(state, yardId, resource, TRADE_LOAD) < TRADE_LOAD) return 0;
-    walker.tradeResource = 0;
-    chargeTradePurchase(state, tradePrice(state, resource, false));
-    return resource;
+  tradeImport(state, walker, yardId, trader = walker.tradeCityId ?? 0) {
+    const city = state.city;
+    if (state.buildings[yardId]?.buildingType !== BuildingType.StorageYard) return 0;
+    city.caravanImportResource ??= FIRST_CARAVAN_RESOURCE;
+    city.caravanBackupImportResource ??= FIRST_CARAVAN_RESOURCE;
+    const deliverNext = () => {
+      const resource = nextCaravanResource(city, "caravanImportResource");
+      if (storageDeliver(state, yardId, resource, TRADE_LOAD) !== TRADE_LOAD) return 0;
+      chargeTradePurchase(state, tradePrice(state, resource, false));
+      return resource;
+    };
+    for (let attempt = 1; attempt < STORABLE_END; attempt += 1) {
+      if (!tradeCanImport(state, trader, city.caravanImportResource)) {
+        nextCaravanResource(city, "caravanImportResource");
+        continue;
+      }
+      const first = deliverNext();
+      if (first) return first;
+      for (let backup = 1; backup < STORABLE_END; backup += 1) {
+        nextCaravanResource(city, "caravanBackupImportResource");
+        if (!tradeCanImport(state, trader, city.caravanBackupImportResource)) continue;
+        const resource = deliverNext();
+        if (resource) return resource;
+      }
+      return 0;
+    }
+    return 0;
   },
   /**
    * Counts one good bought (recordBought hook) and the route's traded count.
@@ -294,39 +317,38 @@ export const TRADE_HOOKS = Object.freeze({
 });
 
 /**
- * Caravan donkey follow hook (walkerHooks.follow): the donkey walks to its leader's tile.
- * @param {Object} state city state with buildings
- * @param {{destinationX: number, destinationY: number}} walker donkey walker
- * @param {number} leaderId walker id of the leader
- * @returns {void}
- */
-export function followLeader(state, walker, leaderId) {
-  const leader = state.walkers?.[leaderId];
-  if (!leader) return;
-  walker.destinationX = leader.x;
-  walker.destinationY = leader.y;
-}
-
-/**
- * Trade tick (TickStepTraders): installs the trade hooks and the donkey follow hook on the state when absent, then
- * runs the land caravan and sea ship spawn (tradeSpawn.js).
+ * Trade tick (TickStepTraders): installs the trade hooks on the state when absent, then runs the land caravan and sea ship spawn (tradeSpawn.js).
  * @param {Object} state city state
  * @returns {void}
  */
 export function stepTraders(state) {
   state.tradeHooks ??= TRADE_HOOKS;
   ensureTradeStats(state);
-  state.walkerHooks ??= {};
-  state.walkerHooks.follow ??= followLeader;
   spawnTradeCaravans(state);
 }
 
 /**
- * Yearly trade reset (YearlyTrade): moves the year's counts to lastYear and clears them.
+ * Clears the traded amounts of the routes of the open cities for the new year (native EmpireCityResetYearlyTradeAmounts), so the
+ * yearly trade limits start again.
+ * @param {{empire?: Object}} state city state with the empire data
+ * @returns {void}
+ */
+export function resetRouteTrade(state) {
+  const traded = state.empire?.traded;
+  if (!traded) return;
+  for (const { city } of empireCityList(state.empire)) {
+    if (city.isOpen) traded[city.routeId]?.fill(0, 1, RESOURCE_COUNT);
+  }
+}
+
+/**
+ * Yearly trade reset (YearlyTrade): moves the year's counts to lastYear and clears them, with the traded amounts of the
+ * open routes.
  * @param {Object} state city state
  * @returns {{bought: number, sold: number}} the totals of the year that ended
  */
 export function yearlyTrade(state) {
+  resetRouteTrade(state);
   const stats = ensureTradeStats(state);
   const bought = stats.bought.reduce((sum, n) => sum + n, 0);
   const sold = stats.sold.reduce((sum, n) => sum + n, 0);

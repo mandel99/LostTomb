@@ -7,8 +7,9 @@
  */
 import { el, hold, place } from "./dom.js";
 import { nativeWindow } from "./dialogs.js";
-import { tagImageUrl } from "./uiTextures.js";
-import { border, centred, gameText, penLine, text } from "./advisors/advisorPage.js";
+import { imageButton, tagImageUrl } from "./uiTextures.js";
+import { openMessageType } from "./messages/messageDialog.js";
+import { border, centred, gameText, penLine, runText, sprite, text } from "./advisors/advisorPage.js";
 import { greyArea } from "./advisors/helpPanels.js";
 import { GameFont } from "./gameFont.js";
 import {
@@ -28,16 +29,17 @@ const BEER_TEXTS = 23;
 const BEER_ENTRY = 15;
 /** The beer count of the grand row starts 10 pixels right of the row text (native panel x 120 against 110). */
 const BEER_SHIFT = 10;
-/** Button labels (CommonText OK and Cancel, text group 18). */
-const CANCEL_LABEL = [18, 2];
-const OK_LABEL = [18, 3];
 /** Image group of the god portraits (the festival graph) with the offset of the plain and of the chosen picture. */
 const GOD_IMAGE_GROUP = 21;
 const GOD_PLAIN_FIRST = 16;
 const GOD_CHOSEN_FIRST = 21;
-/** Image focus ids of the buttons the hover tooltips read (the confirm and cancel image buttons of the native window). */
-const TipImage = Object.freeze({ Ok: 12, Cancel: 13 });
-/** Window panel and the god row. */
+/** The window opened over the advisors lies this much nearer to the corner than the one over the building window. */
+const ADVISOR_SHIFT = -30;
+/** Beer of the grand row in the window over the building window: amount words from entry 10, the beer picture behind them. */
+const BEER_AMOUNT_ENTRY = 10;
+const RESOURCE_IMAGE_GROUP = 713;
+const BEER_IMAGE_DROP = 3;
+/** Window panel and the god row, for the window over the building window. */
 const PANEL = Object.freeze({ x: 78, y: 78, width: 34 * 16, height: 20 * 16 });
 const GOD_Y = 126;
 const GOD_STEP = 100;
@@ -61,8 +63,26 @@ const SIZE_ROWS = Object.freeze([
   { size: Festival.lavish, entry: 32, y: 276 },
   { size: Festival.grand, entry: 33, y: 306 },
 ]);
-/** Buttons: Cancel and OK at the bottom. */
-const BUTTON = Object.freeze({ width: 70, height: 24, y: 350, cancelX: 420, okX: 500 });
+/** Help message of the window. */
+const FESTIVAL_HELP_MESSAGE = 29;
+/** Image buttons: place, size, picture, tooltip focus id and the label for assistive technology. */
+const BUTTONS = Object.freeze({
+  help: { x: 88, y: 346, width: 27, height: 27, tag: 403, offset: 0, tip: 10, label: "Help" },
+  back: { x: 588, y: 349, width: 24, height: 24, tag: 403, offset: 4, tip: 11, label: "Close" },
+  hold: { x: 430, y: 347, width: 34, height: 34, tag: 365, offset: 0, tip: 12, label: "Hold the festival" },
+  cancel: { x: 388, y: 347, width: 34, height: 34, tag: 365, offset: 4, tip: 13, label: "Cancel" },
+});
+/** Click area of a god portrait. */
+const GOD_BUTTON = Object.freeze({ width: 80, height: 90 });
+/** Grey area over a size row; the click goes through to the row.
+ * @param {number} row row from the top
+ * @returns {HTMLElement} the grey area
+ */
+function rowGrey(row) {
+  const node = greyArea(ROW_GREY.x, ROW_GREY.top + row * ROW_GREY.step, ROW_GREY.width, ROW_GREY.height);
+  node.style.pointerEvents = "none";
+  return node;
+}
 
 /**
  * Draws the portrait of a god at its column.
@@ -76,6 +96,15 @@ async function godPortrait(context, god, image) {
   return place(el("img", { alt: "", class: "advisor-sprite", src: url ?? "" }), GOD_X + god * GOD_STEP, GOD_Y);
 }
 
+/**
+ * Moves a placed node (the nodes inside a button are placed relative to it).
+ * @param {HTMLElement} node placed node
+ * @param {number} shift pixels right and down
+ */
+function shiftNode(node, shift) {
+  for (const key of ["--x", "--y"]) node.style.setProperty(key, Number(node.style.getPropertyValue(key)) + shift);
+}
+
 /** Border around the chosen god's portrait. */
 function chosenBorder(god) {
   return border(GOD_X + god * GOD_STEP - 4, GOD_Y - 4, GOD_BORDER_WIDTH, GOD_BORDER_HEIGHT, true);
@@ -87,12 +116,13 @@ function chosenBorder(god) {
  * @param {object} context game context with the texts and the fonts
  * @param {object} city the player record
  * @param {{size: number, entry: number, y: number}} row the size row
+ * @param {boolean} overBuilding whether the window lies over the building window
  * @returns {Promise<HTMLElement[]>} the row's text nodes
  */
-async function sizeRowText(context, city, row) {
+async function sizeRowText(context, city, row, overBuilding) {
   const cost = city.festivalCosts[row.size - 1];
-  const name = gameText(context, FESTIVAL_GROUP, row.entry);
-  const word = (plural) => gameText(context, AMOUNT_TEXTS, COST_ENTRY + (plural ? 1 : 0));
+  const name = runText(context, FESTIVAL_GROUP, row.entry);
+  const word = (plural) => runText(context, AMOUNT_TEXTS, COST_ENTRY + (plural ? 1 : 0));
   const y = row.y + ROW_TEXT_DROP;
   const nodes = await penLine(context, ROW_TEXT_X, y, [{ text: name }, { amount: { value: cost, word } }], "Black");
   if (row.size !== Festival.grand) return nodes;
@@ -103,7 +133,17 @@ async function sizeRowText(context, city, row) {
   const amountWidth = await context.fonts.penAdvance(`${cost < 0 ? "-" : " "}${digits}`, tag)
     + await context.fonts.penAdvance(word(cost !== 1 && cost !== -1), tag);
   const nameWidth = await context.fonts.penAdvance(name, tag);
-  nodes.push(...await penLine(context, ROW_TEXT_X + BEER_SHIFT + nameWidth + amountWidth, y,
+  const beerX = ROW_TEXT_X + BEER_SHIFT + nameWidth + amountWidth;
+  if (overBuilding) {
+    const beer = city.festivalGrandBeer ?? 0;
+    const beerWord = (plural) => runText(context, AMOUNT_TEXTS, BEER_AMOUNT_ENTRY + (plural ? 1 : 0));
+    nodes.push(...await penLine(context, beerX, y, [{ amount: { value: beer, word: beerWord } }], "Black"));
+    const beerWidth = await context.fonts.penAdvance(`${beer < 0 ? "-" : " "}${Math.abs(beer)}`, tag)
+      + await context.fonts.penAdvance(beerWord(beer !== 1 && beer !== -1), tag);
+    nodes.push(await sprite(context, RESOURCE_IMAGE_GROUP, BEER_ENTRY, beerX + beerWidth, row.y + BEER_IMAGE_DROP));
+    return nodes;
+  }
+  nodes.push(...await penLine(context, beerX, y,
     [{ number: city.festivalGrandBeer ?? 0 }, { text: gameText(context, BEER_TEXTS, BEER_ENTRY) }], "Black"));
   return nodes;
 }
@@ -114,12 +154,13 @@ async function sizeRowText(context, city, row) {
  * @param {object} context game context with texts and the image tags
  * @param {object} state city state of the simulation
  * @param {Function} [onChanged] called after a festival was held, to redraw the advisor
+ * @param {boolean} [overBuilding] true when the window opens from the building window of a festival square
  * @returns {Promise<void>} resolves when the window closes
  */
-export async function openFestivalWindow(context, state, onChanged) {
+export async function openFestivalWindow(context, state, onChanged, overBuilding = false) {
   if (!canPlanFestival(state).ok) {
     const popup = festivalBlockPopup(state);
-    if (popup !== null) await familyPopup(context, popup);
+    if (popup !== null) await familyPopup(context, popup, { buttons: 0 });
     return;
   }
   const { texts } = context;
@@ -131,7 +172,13 @@ export async function openFestivalWindow(context, state, onChanged) {
     chosen.push(await godPortrait(context, god, GOD_CHOSEN_FIRST + god));
   }
   const rowTexts = [];
-  for (const row of SIZE_ROWS) rowTexts.push(await sizeRowText(context, city, row));
+  for (const row of SIZE_ROWS) rowTexts.push(await sizeRowText(context, city, row, overBuilding));
+  const buttons = [];
+  for (const [name, { tag, offset, tip, label }] of Object.entries(BUTTONS)) {
+    const node = await imageButton(context, { tag, offset }, label, () => {});
+    node.dataset.tipImage = String(tip);
+    buttons.push([name, node]);
+  }
   await nativeWindow((redraw, close) => {
     const debt = city.treasury <= FESTIVAL_DEBT_LIMIT;
     const godStatus = state.godConfig?.godStatus ?? [];
@@ -145,26 +192,34 @@ export async function openFestivalWindow(context, state, onChanged) {
       nodes.push(centred(PANEL.x, TITLE_Y, PANEL.width, [texts.get(FESTIVAL_GROUP, TITLE_ENTRY + choice)], "Title"));
     }
     nodes.push(text(SIZE_LABEL.x, SIZE_LABEL.y, [texts.get(FESTIVAL_GROUP, SIZE_LABEL_ENTRY + city.festivalSizeChoice)], "Black"));
-    if (debt) {
-      for (let i = 0; i < SIZE_ROWS.length; i += 1) {
-        nodes.push(greyArea(ROW_GREY.x, ROW_GREY.top + i * ROW_GREY.step, ROW_GREY.width, ROW_GREY.height));
-      }
-    } else if (city.festivalGrandUnavailable) {
-      nodes.push(greyArea(ROW_GREY.x, ROW_GREY.top + 2 * ROW_GREY.step, ROW_GREY.width, ROW_GREY.height));
-    }
     SIZE_ROWS.forEach((row, i) => {
-      const unaffordable = debt || city.treasury < city.festivalCosts[row.size - 1]
-        || (row.size === Festival.grand && city.festivalGrandUnavailable);
+      const refused = debt || (row.size === Festival.grand && Boolean(city.festivalGrandUnavailable));
+      const frame = border(ROW_X, row.y, ROW_WIDTH, ROW_HEIGHT);
       // Each size row is a button holding its border, name, cost and the grand festival's beer.
-      nodes.push(hold(place(el("button", {
-        type: "button", class: "plain", disabled: unaffordable,
+      const node = hold(place(el("button", {
+        type: "button", class: "plain", disabled: refused,
         onclick: () => {
           if (selectFestivalSize(state, row.size)) redraw();
         },
       }), ROW_X, row.y, ROW_WIDTH, ROW_HEIGHT),
-      border(ROW_X, row.y, ROW_WIDTH, ROW_HEIGHT, row.size === city.festivalSizeChoice),
-      ...rowTexts[i]));
+      frame, ...rowTexts[i]);
+      node.addEventListener("pointerenter", () => frame.classList.add("focused"));
+      node.addEventListener("pointerleave", () => frame.classList.remove("focused"));
+      nodes.push(node);
     });
+    if (debt) {
+      for (let i = 0; i < SIZE_ROWS.length; i += 1) {
+        nodes.push(rowGrey(i));
+      }
+    } else {
+      SIZE_ROWS.forEach((row, i) => {
+        // Only the window over the building window greys the sizes the treasury cannot pay for.
+        const poor = overBuilding && city.treasury < city.festivalCosts[row.size - 1];
+        if (poor || (row.size === Festival.grand && city.festivalGrandUnavailable)) {
+          nodes.push(rowGrey(i));
+        }
+      });
+    }
     // Each god is a button holding its portrait and, when chosen, the border around it; a disabled god is greyed.
     for (let god = 0; god < GOD_COUNT; god += 1) {
       const enabled = Boolean(godStatus[god]);
@@ -174,23 +229,27 @@ export async function openFestivalWindow(context, state, onChanged) {
         onclick: () => {
           if (selectFestivalGod(state, god)) redraw();
         },
-      }), GOD_X + god * GOD_STEP, GOD_Y, 80, 80),
+      }), GOD_X + god * GOD_STEP, GOD_Y, GOD_BUTTON.width, GOD_BUTTON.height),
       isChosen ? chosen[god] : plain[god],
       isChosen ? chosenBorder(god) : null,
       enabled ? null : greyArea(GOD_X + god * GOD_STEP + GOD_GREY.dx, GOD_Y + GOD_GREY.dy, GOD_GREY.width, GOD_GREY.height)));
     }
-    nodes.push(place(el("button", {
-      type: "button", class: "plain-text", "data-tip-image": TipImage.Cancel, onclick: () => close(),
-    }, texts.get(...CANCEL_LABEL)), BUTTON.cancelX, BUTTON.y, BUTTON.width, BUTTON.height));
-    nodes.push(place(el("button", {
-      type: "button", class: "plain-text", disabled: debt, "data-tip-image": TipImage.Ok,
-      onclick: () => {
-        if (holdFestival(state)) {
-          close();
-          onChanged?.();
-        }
+    const actions = {
+      help: () => void openMessageType(context, state, FESTIVAL_HELP_MESSAGE),
+      back: () => close(),
+      cancel: () => close(),
+      hold: () => {
+        if (!holdFestival(state)) return;
+        close();
+        onChanged?.();
       },
-    }, texts.get(...OK_LABEL)), BUTTON.okX, BUTTON.y, BUTTON.width, BUTTON.height));
+    };
+    for (const [name, node] of buttons) {
+      node.onclick = actions[name];
+      const { x, y, width, height } = BUTTONS[name];
+      nodes.push(place(node, x, y, width, height));
+    }
+    if (!overBuilding) for (const node of nodes) shiftNode(node, ADVISOR_SHIFT);
     return nodes;
   }, () => {}, "festival-window");
 }

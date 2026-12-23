@@ -5,11 +5,15 @@
  * game/religion/BuildingTypes.c (PtahMinorBlessing, PtahBlessingCapacity, PtahBlessingResource).
  *
  * Inputs: state.buildings (houseInventory, housePopulation, subtype, size, buildingType, state) and state.houseModels
- * (beer, pottery, linen and jewelry requirements per house level). Bazaar goods use the food resources 1 to 8.
+ * (beer, pottery, linen and jewelry requirements per house level). The bazaar goods are the resources the city can get
+ * (resourceSupply.js) that a bazaar sells.
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { addWorkshopInput } from "./workshopInput.js";
+import { determineAvailable, supplyFromState } from "./resourceSupply.js";
+import { crtRandom } from "./gods.js";
+import { industryPresent } from "./godCurses.js";
 
 /** Inventory slots of a house: the first eight are foods, then beer, pottery, linen and jewelry (native order). */
 const FOOD_SLOTS = 8;
@@ -19,17 +23,16 @@ const FOOD_PER_PERSON = 6;
 /** Requirement multiplier of a large house and a small house (native BastMajorBlessing). */
 const LARGE_HOUSE_FACTOR = 8;
 const SMALL_HOUSE_FACTOR = 2;
-/** Bazaar stock of the first food and of the other foods, and the bazaar cap (native BastMajorBlessing). */
+/** Bazaar stock of grain, of the other foods and of the luxury goods, and the bazaar cap (native BastMajorBlessing). */
 const BAZAAR_GRAIN_STOCK = 800;
 const BAZAAR_FOOD_STOCK = 600;
+const BAZAAR_GOODS_STOCK = 400;
 const BAZAAR_CAP = 20000;
-/** Resource id of grain (native Grain); the food resources run from grain to game meat. */
-const GRAIN = 1;
-const FOOD_RESOURCE_LAST = 8;
-/** Inventory slot offset of the bazaar goods (native goods pointer is the inventory from slot 1). */
-const BAZAAR_GOODS_BASE = 1;
-/** Bazaar goods slots of the food resources, in resource order (native BazaarSlot). */
-const BAZAAR_SLOT = Object.freeze([0, 1, 2, 3, 4, 5, 6, 7]);
+/** Bazaar goods slot of each resource a bazaar sells (native BazaarSlot): the foods from slot 0, then the goods. */
+const BAZAAR_SLOT = new Map([
+  ...Array.from({ length: ResourceId.GameMeat }, (_, slot) => [ResourceId.Grain + slot, slot]),
+  [ResourceId.Beer, 8], [ResourceId.Pottery, 9], [ResourceId.Linen, 10], [ResourceId.LuxuryGoods, 11],
+]);
 /** Slots of the house goods that come from the house model (beer, pottery, linen and jewelry). */
 const SLOT_BEER = 8;
 /** House record fields that alias the goods slots 8 to 11 (beer, pottery, linen, jewelry). */
@@ -96,44 +99,50 @@ function blessHouse(state, b) {
 }
 
 /**
- * Raises the food goods of a bazaar to at least 600 (grain 800), at least twice the stock, capped at 20000
+ * Raises the goods of a bazaar to at least 600 (grain 800, luxury goods 400), at least twice the stock, capped at 20000
  * (native BastMajorBlessing, bazaar branch). Only the goods that the bazaar holds change.
  * @param {Object} b bazaar building record
+ * @param {number[]} resources resources available to the city
  * @returns {void}
  */
-function blessBazaar(b) {
-  // The native goods pointer (inventory from slot 1) is the bazaar's resourceStock array, which the bazaar code reads.
-  const inventory = b.houseInventory ?? [];
+function blessBazaar(b, resources) {
+  // The native goods pointer (inventory from slot 1) is the bazaar's resourceStock array.
   const stock = b.resourceStock ?? [];
-  for (let resource = GRAIN; resource <= FOOD_RESOURCE_LAST; resource += 1) {
-    const slot = BAZAAR_SLOT[resource - GRAIN];
-    const index = BAZAAR_GOODS_BASE + slot;
-    const have = stock[slot] ?? inventory[index] ?? 0;
-    if (!have) continue;
-    let amount = resource === GRAIN ? BAZAAR_GRAIN_STOCK : BAZAAR_FOOD_STOCK;
-    const doubled = have * 2;
-    if (doubled > amount) amount = doubled;
-    if (amount >= BAZAAR_CAP) amount = BAZAAR_CAP;
+  for (const resource of resources) {
+    const slot = BAZAAR_SLOT.get(resource);
+    if (slot === undefined || !stock[slot]) continue;
+    let amount = BAZAAR_GOODS_STOCK;
+    if (resource <= ResourceId.GameMeat) amount = resource === ResourceId.Grain ? BAZAAR_GRAIN_STOCK : BAZAAR_FOOD_STOCK;
+    amount = Math.min(BAZAAR_CAP, Math.max(amount, stock[slot] * 2));
     stock[slot] = int16(amount);
-    inventory[index] = stock[slot];
   }
-  b.houseInventory = inventory;
-  b.resourceStock = stock;
+}
+
+/**
+ * Resources the city can get now (native ResourceAvailabilityContext list); the known flags of the city are kept up to date.
+ * @param {Object} state city state with the empire data
+ * @returns {number[]} resource ids in native order
+ */
+function availableResources(state) {
+  state.city.resourceKnown ??= [];
+  state.city.foodKnown ??= [];
+  return determineAvailable(supplyFromState(state), state.city).resources;
 }
 
 /**
  * Bast major blessing (native BastMajorBlessing): every house in use gets its food and goods stocks filled, and
- * every bazaar in use gets its food goods raised.
- * @param {Object} state city state with buildings and houseModels
+ * every bazaar in use gets its goods raised.
+ * @param {Object} state city state with buildings, houseModels, city and the empire data
  * @returns {void}
  */
 export function bastMajorBlessing(state) {
+  const resources = availableResources(state);
   for (const b of state.buildings) {
     if (!b || b.state !== BuildingState.InUse) continue;
     if (isHouseType(b)) {
       blessHouse(state, b);
     } else if (b.buildingType === BuildingType.Bazaar) {
-      blessBazaar(b);
+      blessBazaar(b, resources);
     }
   }
 }
@@ -171,34 +180,10 @@ function ptahBlessingCapacity(type) {
 }
 
 /**
- * Counts the buildings in use of a type (native buildingCountTotal).
- * @param {Array<Object>} buildings building records by id
- * @param {number} type building type
- * @returns {number} the count
- */
-function countInUseType(buildings, type) {
-  let count = 0;
-  for (const b of buildings) if (b && b.state === BuildingState.InUse && b.buildingType === type) count += 1;
-  return count;
-}
-
-/**
- * Counts the buildings in use that produce a resource (native buildingCountIndustryActive).
- * @param {Array<Object>} buildings building records by id
- * @param {number} resource resource id
- * @returns {number} the count
- */
-function countInUseProducing(buildings, resource) {
-  let count = 0;
-  for (const b of buildings) if (b && b.state === BuildingState.InUse && b.resourceId === resource) count += 1;
-  return count;
-}
-
-/**
  * Ptah minor blessing (native PtahMinorBlessing): one of the weaver, jeweler and shipwright (each only when the city
- * has one, or a linen or luxury goods producer for the weaver and jeweler) is picked at random, and every building of
+ * has one, by the building counts) is picked at random, and every building of
  * that type in use gets its input stock filled to its capacity. Does nothing when no type qualifies.
- * @param {Object} state city state with buildings and rng (advance() gives random1_15Bit)
+ * @param {Object} state city state with buildings and the building counts
  * @returns {number} 1 when a type was blessed, 0 when none qualified
  */
 export function ptahMinorBlessing(state) {
@@ -207,10 +192,9 @@ export function ptahMinorBlessing(state) {
     { type: BuildingType.Shipwright, resource: ResourceId.ResourceNone },
     { type: BuildingType.Weaver, resource: ResourceId.Linen },
     { type: BuildingType.Jeweler, resource: ResourceId.LuxuryGoods },
-  ].filter((c) => countInUseType(buildings, c.type) > 0 ||
-    (c.resource !== ResourceId.ResourceNone && countInUseProducing(buildings, c.resource) > 0));
+  ].filter((industry) => industryPresent(state, industry));
   if (candidates.length === 0) return 0;
-  const choice = state.rng.advance().random1_15Bit % candidates.length;
+  const choice = crtRandom(state) % candidates.length;
   const type = candidates[choice].type;
   for (let id = 1; id < buildings.length; id += 1) {
     const b = buildings[id];

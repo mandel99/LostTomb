@@ -8,7 +8,7 @@ import { BuildingState } from "../../../sim/cityState.js";
 import { scaleValueToPercent } from "../../../sim/percentage.js";
 import { shipwrightBoatNeeded, BoatType } from "../../../sim/shipwrightBoats.js";
 import { FishingBoatAction } from "../../../sim/walkerTypes/fishingBoats.js";
-import { penLine } from "../../advisors/advisorPage.js";
+import { penLine, runText } from "../../advisors/advisorPage.js";
 import {
   BLOCK, WIDTH_BLOCKS, AMOUNT_ENTRY, frameTitle, hasRoad, noRoadNode, workersNodes, multiline, resourceImage, gameText, hasRoadAccessAt,
 } from "../buildingInfoPage.js";
@@ -120,7 +120,7 @@ async function recruiterStock(context, resource, loads, one, more, iconY, textY)
     await resourceImage(context, resource, 30, iconY),
     ...await penLine(context, 58, textY, [
       { number: items, suffix: NUMBER_SUFFIX },
-      { text: gameText(context, RECRUITER.group, items === 1 ? one : more) },
+      { text: runText(context, RECRUITER.group, items === 1 ? one : more) },
     ], "Black"),
   ];
 }
@@ -176,9 +176,9 @@ async function shipwrightState(context, view, nodes) {
     case OrderKind.Building: {
       const progress = scaleValueToPercent(building.farmProgress ?? 0, BOAT_PROGRESS_SCALE).value;
       nodes.push(...await penLine(context, TEXT_X, 62, [
-        { text: gameText(context, SHIPWRIGHT.group, 2) },
+        { text: runText(context, SHIPWRIGHT.group, 2) },
         { number: progress, suffix: PERCENT_SUFFIX },
-        { text: gameText(context, SHIPWRIGHT.group, 3) },
+        { text: runText(context, SHIPWRIGHT.group, 3) },
       ], "Black"));
       return stored < BOAT_WOOD && (order & ORDER_TYPE_MASK) !== BoatType.Fishing ? 9 : 5;
     }
@@ -199,8 +199,8 @@ async function shipwrightPage(context, view) {
   const stock = building.storedAmount ?? 0;
   nodes.push(await resourceImage(context, RES.Wood, 30, 38));
   nodes.push(...await penLine(context, 58, 44, [
-    { text: gameText(context, SHIPWRIGHT.group, 7) },
-    { amount: { value: stock < 1 ? 0 : stock, word: (plural) => gameText(context, AMOUNT_GROUP, AMOUNT_ENTRY + (plural ? 1 : 0)) } },
+    { text: runText(context, SHIPWRIGHT.group, 7) },
+    { amount: { value: stock < 1 ? 0 : stock, word: (plural) => runText(context, AMOUNT_GROUP, AMOUNT_ENTRY + (plural ? 1 : 0)) } },
   ], "Black"));
   if (!hasRoad(building)) nodes.push(noRoadNode(context, 62));
   else {

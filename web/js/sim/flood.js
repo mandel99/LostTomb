@@ -16,6 +16,7 @@ import { isFarmType } from "./farms.js";
 import { BuildingState } from "./cityState.js";
 import { refreshFloodDepthAround } from "./floodDepth.js";
 import { MessageId, publish } from "./cityMessages.js";
+import { ensureTileChain } from "./tileChain.js";
 
 /** Flood states of the calendar (game/simulation/FloodStateIds.h). */
 export const FloodState = Object.freeze({
@@ -462,17 +463,22 @@ function floodBuilding(state, id, tile) {
 }
 
 /**
- * Kills the walkers standing on a flooded tile, except the bearers and schoolchildren (native WalkerSetStateDead).
- * @param {Object} state city state with walkers
+ * Kills the walkers on the tile chain of a flooded tile, except the bearers and schoolchildren (native
+ * WalkerSetStateDead). The walk stops at a self-linked walker, as the native loop does.
+ * @param {Object} state city state with walkers and the tile chain
  * @param {number} offset grid offset of the tile
  * @param {Object} hooks flood hooks; killWalker(state, id) performs the kill
  * @returns {void}
  */
 function killWalkersOnTile(state, offset, hooks) {
   if (!hooks.killWalker || !state.walkers) return;
-  for (let id = 1; id < state.walkers.length; id += 1) {
-    const walker = state.walkers[id];
-    if (walker && walker.gridOffset === offset && !KEPT_ON_FLOOD.has(walker.type)) hooks.killWalker(state, id);
+  const chain = ensureTileChain(state);
+  if (!chain) return;
+  let id = chain.gridHeads[offset];
+  while (id !== 0 && chain.walkers[id].nextWalkerIdOnSameTile !== id) {
+    const walker = chain.walkers[id];
+    if (!KEPT_ON_FLOOD.has(walker.type)) hooks.killWalker(state, id);
+    id = walker.nextWalkerIdOnSameTile ?? 0;
   }
 }
 
@@ -587,6 +593,8 @@ export function updateFlood(state) {
       }
     } else if (current < i32(begin + transition) || current >= i32(end - transition)) {
       w.recalculate = 1;
+      // Native recalculate is the flag of the health step (healthRecomputeDistances).
+      state.healthRecalculate = 1;
     } else if (current === i32(begin + length)) {
       for (const list of w.lists) list.recedePasses = 0;
     }

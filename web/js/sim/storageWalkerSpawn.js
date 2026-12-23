@@ -42,6 +42,8 @@ const FIRST_SLOT = "walkerId";
 const SECOND_SLOT = "shipwrightBoatId";
 /** Storage order that sends a kind out of the store (native StorageOrderEmpty). */
 const STORAGE_ORDER_EMPTY = 3;
+/** Cells of a grid row. */
+const GRID_SIDE = 228;
 /** Goods kinds a yard gathers or sends: the native loops run over kinds 1 to 35. */
 const YARD_KIND_END = 36;
 /** Parts of a storage yard after its root (native eight-part loops). */
@@ -260,7 +262,9 @@ export function yardResourceToSend(state, building, wanted) {
   }
   const monument = recruiterKindToSend(state, building);
   if (monument !== 0) return monument;
-  const network = building.roadNetworkId;
+  // The network is read from the road tile of the yard, as the original does; its own label serves without the grid.
+  const access = (state.mapOrigin ?? 0) + (building.roadAccessY ?? 0) * GRID_SIDE + (building.roadAccessX ?? 0);
+  const network = state.grids?.roadNetwork?.[access] ?? building.roadNetworkId;
   for (let id = 1; id < state.buildings.length; id += 1) {
     const b = state.buildings[id];
     if (!b || b.state === BuildingState.Unused || (b.numWorkers ?? 0) === 0 || !acceptsIndustryGoods(b.buildingType)

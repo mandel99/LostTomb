@@ -31,7 +31,7 @@ function tombCity(lamps) {
   };
   const state = {
     buildings, walkers: [], gridStart: 0, laborConfig: { laborersOf: () => 1 },
-    storages: [null, { resourceState: [], acceptAmount: new Array(36).fill(3200), getAmount: new Array(36).fill(3200) }],
+    storages: [null, { buildingId: YARD, inUse: 1, resourceState: [], acceptAmount: new Array(36).fill(3200), getAmount: new Array(36).fill(3200) }],
   };
   addNativeYard(state, YARD, { x: 6, y: 6, roadAccessX: 6, roadAccessY: 7 }, lamps > 0 ? [{ resource: ResourceId.Lamps, amount: lamps }] : []);
   return state;
@@ -102,7 +102,7 @@ test("a full load is withdrawn at the yard and hauled to the tomb", () => {
 test("a short load goes back to the yard and the laborer gives up", () => {
   const state = tombCity(100);
   const walker = laborer();
-  walker.tombFetch = true;
+  walker.carrierStockIndex = ResourceId.Lamps;
   walker.entertainmentBuildingId = YARD;
   walker.targetBuildingId = TOMB;
   walker.actionState = LaborerAction.atStorage;

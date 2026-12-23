@@ -26,7 +26,7 @@ import { groupRuntimeId } from "./buildingImages.js";
 import { MIGRANT_CORPSE_OFFSETS } from "./walkerImages.js";
 import { placeSurfaceSquare } from "./surfaceImages.js";
 import { ensureRoutingGrids } from "./routingGrids.js";
-import { generalDirection, moveToNextTile, registerWalkerUpdate, WalkerDirection } from "./walkers.js";
+import { followChainStep, registerWalkerUpdate, WalkerDirection } from "./walkers.js";
 import {
   createWalkerRecord, findRoadAccess, laborShare, patrolSetTarget, roadAccessChecked, spawnInterval,
 } from "./walkerSpawn.js";
@@ -956,28 +956,6 @@ export function deliveryBoyFindBuyer(walkers, id) {
     current = walkers[current]?.leadingWalkerId ?? 0;
   }
   return 0;
-}
-
-/**
- * Moves a carrier one step behind its predecessor (native WalkerFollowChainSteps with one step): the walker advances its
- * tile progress, and at the tile end it turns toward the tile the predecessor just left.
- * @param {{grids: Object}} state city state with grids
- * @param {Object} walker carrier record
- * @param {Object} leader the predecessor
- * @returns {void}
- */
-function followChainStep(state, walker, leader) {
-  if (walker.x === walker.sourceX && walker.y === walker.sourceY) walker.isGhost = 1;
-  walker.progressOnTile += 1;
-  if (walker.progressOnTile >= 15) {
-    walker.progressOnTile = 15;
-    const direction = generalDirection(walker.x, walker.y, leader.previousX, leader.previousY);
-    walker.direction = direction;
-    if (direction >= 8) return;
-    walker.previousDirection = direction;
-    walker.progressOnTile = 0;
-  }
-  if (walker.progressOnTile === 8) moveToNextTile(walker, state.grids);
 }
 
 /**

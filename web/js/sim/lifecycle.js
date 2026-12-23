@@ -191,25 +191,9 @@ function removeBuildingTiles(state, id, ground) {
 }
 
 /**
- * Unlinks a record from its neighbouring parts of a multi-part building, so the chain no longer points at it
- * (native BuildingReleaseLinks, as far as the part links are concerned).
- * @param {Object} state city state with the buildings records
- * @param {number} id record index being freed
- * @returns {void}
- */
-function unlinkParts(state, id) {
-  const record = state.buildings[id];
-  const prev = record.prevPartBuildingId ?? 0;
-  const next = record.nextPartBuildingId ?? 0;
-  const before = prev > 0 ? state.buildings[prev] : null;
-  const after = next > 0 ? state.buildings[next] : null;
-  if (before && before.nextPartBuildingId === id) before.nextPartBuildingId = 0;
-  if (after && after.prevPartBuildingId === id) after.prevPartBuildingId = 0;
-}
-
-/**
- * Frees a building record for reuse: unlinks its parts and resets every field to zero (native BuildingDelete
- * fills the record with zeros). The record index itself is kept.
+ * Frees a building record for reuse: releases its links and resets every field to zero (native BuildingDelete fills the
+ * record with zeros). The other parts of its chain keep pointing at it, as in the native code, so a later part of a
+ * venue does not count as a first part. The record index itself is kept.
  * @param {Object} state city state with the buildings records
  * @param {number} id record index to free
  * @returns {void}
@@ -217,7 +201,6 @@ function unlinkParts(state, id) {
 function freeRecord(state, id) {
   // Native BuildingDelete: BuildingReleaseLinks detaches the city-wide references first.
   releaseBuildingLinks(state, id);
-  unlinkParts(state, id);
   const record = state.buildings[id];
   for (const key of Object.keys(record)) {
     if (key === "id") continue;

@@ -23,7 +23,7 @@ import { updateWaterSupplyImage } from "./waterSupplyImage.js";
 import { BuildingState, WalkerField, WalkerState, linkRecordAliases } from "./cityState.js";
 import { BuildingType, ResourceId, buildingGroupIndex } from "./buildMenu.js";
 import { scaleValueToPercent, adjustByPercentage } from "./percentage.js";
-import { isRoadTile, registerWalkerUpdate, serviceRoamTick } from "./walkers.js";
+import { roadNear } from "./migration.js";
 import { spawnFromRecruiter, recruiterRoadAccess, roadAccessTempleComplex } from "./military/recruiterSpawn.js";
 import { updateRecruitType } from "./military/recruitment.js";
 import { nativeCropsAdvance } from "./nativeCrops.js";
@@ -194,33 +194,6 @@ export function spawnFloodplainWalker(state, building, road) {
 }
 
 /**
- * One tick of a labor seeker (native WalkerLaborSeekerActionLive, RoamerWithHomeWalker): it dies when its home is not
- * in use or no longer lists it in the second walker slot, otherwise it advances its walk frame every tick and roams
- * like a service walker (long roam). (The native keeps running the dead walker's roam for that tick; the removal of a
- * dead walker follows at once either way.)
- * @param {Object} state city state with buildings
- * @param {Object} walker labor seeker record
- * @returns {void}
- */
-function updateLaborSeeker(state, walker) {
-  walker.useCrossCountry = 0;
-  walker.maxRoamLength = LONG_ROAM;
-  const home = state.buildings[walker.buildingId];
-  if (!home || home.state !== BuildingState.InUse || home.walkerId2 !== walker.id) {
-    walker.state = WalkerState.Dead;
-    return;
-  }
-  // Native RoamerWithHomeWalker: the walk frame advances every tick, wrapping at 12.
-  walker.animationFrame = (walker.animationFrame + 1) & 255;
-  if (walker.animationFrame >= LABOR_SEEKER_FRAMES) walker.animationFrame = 0;
-  serviceRoamTick(state, walker);
-}
-
-/** Walk frames of the labor seeker (native AnimationFrames 12). */
-const LABOR_SEEKER_FRAMES = 12;
-registerWalkerUpdate(LABOR_SEEKER_TYPE, updateLaborSeeker);
-
-/**
  * Road access with the labor seeker check (native HasRoadAccess): the road tile of the building, and when its houses
  * covered are at most the limit the labor seeker is kept up (spawnFloodplainWalker).
  * @param {Object} state city state with grids
@@ -260,6 +233,18 @@ const PHRASE_COUNTER_MASK = 3;
 const PIXELS_PER_TILE = 15;
 
 /**
+ * Whether a free walker id must stay free, because a ferry queue still names it as a passenger or an active ferry path
+ * holds it (native WalkerIdIsReserved, game/core/RingQueue.c).
+ * @param {Object} state city state with ferryQueues and ferryPaths
+ * @param {number} id walker id
+ * @returns {boolean} true when no walker may take the id
+ */
+export function walkerIdIsReserved(state, id) {
+  return (state.ferryQueues ?? []).some((queue) => queue && queue.state && queue.passengers?.includes(id))
+    || (state.ferryPaths ?? []).some((path) => path && path.active && path.children?.includes(id));
+}
+
+/**
  * Creates a walker in the first unused record slot (native WalkerCreate, slot 0 is never used).
  * The record carries every WalkerField value, zero unless set here.
  * @param {{walkers: Array<Object>}} state city state
@@ -268,9 +253,11 @@ const PIXELS_PER_TILE = 15;
  */
 export function createWalkerRecord(state, fields) {
   for (let id = 1; id < state.walkers.length; id += 1) {
-    if (state.walkers[id].state !== WalkerState.Unused) continue;
+    if (state.walkers[id].state !== WalkerState.Unused || walkerIdIsReserved(state, id)) continue;
     const record = { id };
     for (const [name, spec] of Object.entries(WalkerField)) {
+      // The flight setup is a view over the monument travel fields (linked with the aliases below).
+      if (spec.group) continue;
       record[name] = spec.count ? new Array(spec.count).fill(0) : 0;
     }
     Object.assign(record, {
@@ -287,7 +274,6 @@ export function createWalkerRecord(state, fields) {
       sourceY: fields.y,
       gridOffset: (state.mapOrigin ?? 0) + fields.y * GRID_SIZE + fields.x,
       direction: fields.direction,
-      previousDirection: fields.direction,
       maxRoamLength: fields.maxRoamLength,
       crossCountryX: fields.x * PIXELS_PER_TILE,
       crossCountryY: fields.y * PIXELS_PER_TILE,
@@ -311,38 +297,14 @@ export function createWalkerRecord(state, fields) {
   return 0;
 }
 
-/**
- * Finds the nearest road tile in the rings from minRing to maxRing around a tile, clipped to the map (native
- * MapRoadExistsWithinDistance), searching the rings in order and each ring in row order.
- * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags
- * @param {{x: number, y: number}} tile centre tile, map relative
- * @param {{origin: number, width: number, height: number}} map grid origin and map size
- * @param {number} minRing smallest ring distance
- * @param {number} maxRing largest ring distance
- * @returns {{x: number, y: number} | null} the road tile, or null when none is within range
- */
-export function findRoadWithin(grids, tile, map, minRing, maxRing) {
-  for (let ring = minRing; ring <= maxRing; ring += 1) {
-    for (let y = tile.y - ring; y <= tile.y + ring; y += 1) {
-      for (let x = tile.x - ring; x <= tile.x + ring; x += 1) {
-        const onRing = x === tile.x - ring || x === tile.x + ring || y === tile.y - ring || y === tile.y + ring;
-        if (!onRing || x < 0 || y < 0 || x >= map.width || y >= map.height) continue;
-        if (isRoadTile(grids, map.origin + y * GRID_SIZE + x)) return { x, y };
-      }
-    }
-  }
-  return null;
-}
-
-/** Distance from the temple to its patrol target, in tiles, and the road search rings around the target (native). */
+/** Distance from the temple to its patrol target, in tiles, and the road search distance around the target (native). */
 const PATROL_DISTANCE = 8;
-const PATROL_RING_MIN = 1;
-const PATROL_RING_MAX = 6;
+const PATROL_ROAD_DISTANCE = 6;
 /** Patrol target of a priest: the next of the four points around the home temple (native WalkerPatrolSetTarget). */
 export function patrolSetTarget(state, walker) {
   const home = state.buildings[walker.buildingId];
   if (!home) return;
-  const map = { origin: state.mapOrigin ?? 0, width: state.mapWidth ?? GRID_SIZE, height: state.mapHeight ?? GRID_SIZE };
+  const map = { origin: state.gridStart ?? state.mapOrigin ?? 0, width: state.mapWidth ?? GRID_SIZE, height: state.mapHeight ?? GRID_SIZE };
   const cycle = home.walkerRoamDirection ?? 0;
   let x = home.x;
   let y = home.y;
@@ -357,11 +319,11 @@ export function patrolSetTarget(state, walker) {
   walker.roamChoseDestination = 0;
   walker.roamTicksUntilTurn = 255;
   walker.roamTurnDirection = 2;
-  const road = findRoadWithin(state.grids, { x, y }, map, PATROL_RING_MIN, PATROL_RING_MAX);
-  if (road) {
-    walker.destinationX = road.x;
-    walker.destinationY = road.y;
-    walker.destinationGridOffset = map.origin + road.y * GRID_SIZE + road.x;
+  const road = roadNear(state, x, y, 1, PATROL_ROAD_DISTANCE);
+  if (road >= 0) {
+    walker.destinationX = (road - map.origin) % GRID_SIZE;
+    walker.destinationY = Math.trunc((road - map.origin) / GRID_SIZE);
+    walker.destinationGridOffset = road;
   } else {
     walker.roamChoseDestination = 1;
   }
@@ -476,7 +438,7 @@ const MISSIONARY_DELAY = 1;
 
 /**
  * Sends a missionary from a mission post (native WalkerGenerationLive MissionPost): the post needs road access and a
- * city population, its slot must be free, and its spawn delay must pass. The walker's roam length is set by its own
+ * city population, its slot must be free, and its spawn delay must pass; the missionary takes a patrol target. The walker's roam length is set by its own
  * update (natives.js), so the spawn keeps the default.
  * @param {Object} state city state with grids, city.population and walkers
  * @param {{id: number, player: number, walkerId: number, walkerSpawnDelay: number}} building mission post record
@@ -489,7 +451,7 @@ export function spawnMissionary(state, building) {
   state.city.walkerGenerationSpawnGate = 1;
   building.walkerSpawnDelay = (building.walkerSpawnDelay ?? 0) + 1;
   if (building.walkerSpawnDelay <= MISSIONARY_DELAY) return 0;
-  const walkerId = spawnAtRoad(state, building, SpawnWalkerType.missionary, MISSIONARY_ACTION);
+  const walkerId = spawnAtRoad(state, building, SpawnWalkerType.missionary, MISSIONARY_ACTION, true);
   if (walkerId !== 0) building.walkerId = walkerId;
   return walkerId;
 }
@@ -537,8 +499,6 @@ const LUMBERJACK_SPAWN_TYPE = 75;
 const REED_GATHERER_SPAWN_TYPE = 90;
 const HUNTER_SPAWN_TYPE = 73;
 const CART_PUSHER_TYPE = 4;
-/** Action states the spawned walkers start with (WalkerActionIds.h). */
-const ENTERTAINER_AT_HOME = 8;
 /** Action state of the stocked and venue entertainers: they start roaming (native SpawnSlot action 12). */
 const ENTERTAINER_ROAMING = 12;
 const LOOKING_FOR_TREE = 8;
@@ -1026,8 +986,8 @@ function advanceNativeCrops(state, building) {
  * @returns {void}
  */
 function updateFortRecruit(state, building) {
-  if (!state.formations?.length || !(building.formationIndex > 0)) return;
-  const legion = state.formations[building.formationIndex];
+  if (!state.formations?.length || !(building.formationId > 0)) return;
+  const legion = state.formations[building.formationId];
   if (legion) updateRecruitType(legion, building, state.walkers);
 }
 
@@ -1106,7 +1066,7 @@ export function spawnWalkers(state) {
     buildingSpawnHooks.get(building.buildingType)?.(state, building);
   }
   // Native end of the pass: a harvest doubled by Osiris uses up the blessing.
-  if (state.osirisDoubleYieldUsed) state.osirisDoubleFarmYield = 0;
+  if (state.osirisDoubleYieldUsed) state.city.osirisDoubleFarmYield = 0;
   const after = state.walkers.filter((walker) => walker && walker.state !== WalkerState.Unused).length;
   return after - before;
 }

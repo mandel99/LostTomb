@@ -19,7 +19,7 @@
 import { WalkerState } from "./cityState.js";
 import {
   routeCellsTo, moveToNextTile, advanceMovementPixels, generalDirection, WalkerDirection, DIRECTION_COUNT, PROGRESS_PER_TILE,
-  PROGRESS_MOVE_TILE, removeHeldRoute,
+  PROGRESS_MOVE_TILE, removeHeldRoute, speedScheduleStep,
 } from "./walkers.js";
 import { nativeLandRoute, hasNativeLandRoute } from "./routeSearch.js";
 import { BuildingType } from "./buildMenu.js";
@@ -406,16 +406,36 @@ function relocateWalker(state, walker) {
   if (chain) attachToTile(chain, walker);
 }
 
+/** Speed mode of one progress step per tick, used by a state without the figure table (tests and tools). */
+const SPEED_MODE_WITHOUT_TABLE = 6;
+
 /**
- * One movement tick of a walker on its route slot (native WalkerRouteTicksLive, one tick): the progress on the tile grows;
- * at the tile end a walker without a slot is given one, the next facing is read from the slot and checked, and a facing
- * counts one route step; halfway the walker steps onto the next tile.
+ * Moves a walker along its route slot for one tick at the speed of its type (native WalkerSpeedScheduleLive into
+ * WalkerRouteTicksLive); the native walker move mode is cleared whenever the schedule reaches the route ticks.
+ * @param {Object} state city state with grids and figureSpeeds
+ * @param {Object} walker walker record (destinationX and destinationY name the destination tile)
+ * @returns {number} the walker direction after the move
+ */
+export function moveOnSlot(state, walker) {
+  const mode = state.figureSpeeds ? state.figureSpeeds[walker.type] ?? 0 : SPEED_MODE_WITHOUT_TABLE;
+  walker.speedPhase ??= 0;
+  speedScheduleStep(walker, mode, (w, steps) => {
+    for (let step = 0; step < steps; step += 1) if (slotMoveTick(state, w) >= DIRECTION_COUNT) break;
+    state.walkerMoveMode = 0;
+    return w.direction;
+  });
+  return walker.direction;
+}
+
+/**
+ * One progress step of a walker on its route slot (the loop body of native WalkerRouteTicksLive): the progress on the
+ * tile grows; at the tile end a walker without a slot is given one, the next facing is read from the slot and checked,
+ * and a facing counts one route step; halfway the walker steps onto the next tile.
  * @param {Object} state city state with grids
  * @param {Object} walker walker record (destinationX and destinationY name the destination tile)
- * @returns {number} the direction after the tick
+ * @returns {number} the direction after the step
  */
 export function slotMoveTick(state, walker) {
-  if (walker.direction >= DIRECTION_COUNT) walker.progressOnTile = PROGRESS_PER_TILE;
   walker.progressOnTile += 1;
   if (walker.progressOnTile >= PROGRESS_PER_TILE) {
     walker.progressOnTile = PROGRESS_PER_TILE;
@@ -427,10 +447,7 @@ export function slotMoveTick(state, walker) {
     walker.previousDirection = walker.direction;
     walker.progressOnTile = 0;
   }
-  if (walker.progressOnTile === PROGRESS_MOVE_TILE) {
-    moveToNextTile(walker, state.grids);
-    walker.animationFrame = (walker.animationFrame + 1) & 255;
-  }
+  if (walker.progressOnTile === PROGRESS_MOVE_TILE) moveToNextTile(walker, state.grids);
   advanceMovementPixels(walker, walker.direction);
   return walker.direction;
 }

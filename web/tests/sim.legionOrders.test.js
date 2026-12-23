@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { legionOrderButton, LegionOrderButton, LegionSidebarUpdate } from "../js/sim/military/legionOrders.js";
+import { legionOrderButton, legionOrderToggle, repeatLegionOrder, LegionOrderButton, LegionSidebarUpdate } from "../js/sim/military/legionOrders.js";
 import { FormationLayout } from "../js/sim/military/formationIds.js";
 import { SOLDIER_TYPES, SoldierAction } from "../js/sim/military/soldiers.js";
 
@@ -50,4 +50,18 @@ test("an order stops a charging chariot company", () => {
   assert.equal(state.walkers[1].marchLastX, 4);
   assert.equal(state.walkers[1].animationFrame, 0);
   assert.equal(state.formations[1].layout, FormationLayout.TightLine);
+});
+
+test("the turned line flag flips at once and the layout follows with the repeated order", () => {
+  const formation = { requestEventId: -1, layoutToggled: 0, layout: FormationLayout.TightLine, walkerType: 12, memberIds: [0],
+    moveOrderActive: 0 };
+  const state = { formations: [null, formation], walkers: [null] };
+  assert.equal(legionOrderToggle(state, 1), true);
+  assert.deepEqual([formation.layoutToggled, formation.layout], [1, FormationLayout.TightLine]);
+  repeatLegionOrder(state, 1);
+  assert.equal(formation.layout, FormationLayout.TightLineTurned);
+  legionOrderToggle(state, 1, { repeatOrder: true });
+  assert.deepEqual([formation.layoutToggled, formation.layout], [0, FormationLayout.TightLine]);
+  state.gamePaused = true;
+  assert.equal(legionOrderToggle(state, 1), false);
 });

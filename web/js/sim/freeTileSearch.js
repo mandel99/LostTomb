@@ -6,19 +6,20 @@
  * is y * MAP_SIDE + x (gridIndex in render/cityGeometry.js).
  */
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
-import { mapGridGeometry } from "./mapGeometry.js";
 
 /**
  * Lists the grid indices where a walker stands (the native walkerIds grid of the search).
  * @param {Object} state city state with walkers (records with x and y)
+ * @param {number} [origin] grid index of the first map tile (state.gridStart) for a set of grid indices; 0 keeps the map
+ *   coordinates of the search
  * @returns {Set<number>} the occupied grid indices
  */
-export function walkerTileSet(state) {
+export function walkerTileSet(state, origin = 0) {
   const occupied = new Set();
   const walkers = state.walkers ?? [];
   for (let id = 1; id < walkers.length; id += 1) {
     const walker = walkers[id];
-    if (walker) occupied.add(gridIndex(walker.x, walker.y));
+    if (walker && walker.state !== 0) occupied.add(origin + gridIndex(walker.x, walker.y));
   }
   return occupied;
 }
@@ -36,18 +37,19 @@ export function findFreeTile(state, x, y, isFree) {
   const occupied = walkerTileSet(state);
   const free = (tx, ty) => isFree(tx, ty) && !occupied.has(gridIndex(tx, ty));
   if (free(x, y)) return { x, y };
-  const geometry = mapGridGeometry(state.mapWidth ?? MAP_SIDE, state.mapHeight ?? MAP_SIDE);
-  const { xMin, yMin, xMax, yMax } = geometry;
+  // The native rings run in grid columns from the diamond minimum and subtract it again; map coordinates need neither.
+  const xMax = (state.mapWidth ?? MAP_SIDE) - 1;
+  const yMax = (state.mapHeight ?? MAP_SIDE) - 1;
   for (let radius = 1; radius <= MAP_SIDE - 1; radius += 1) {
-    const rawLeft = x - radius + xMin;
-    const rawRight = x + radius + xMin;
-    const rawTop = y - radius + yMin;
-    const rawBottom = y + radius + yMin;
-    const left = Math.max(rawLeft, xMin);
+    const rawLeft = x - radius;
+    const rawRight = x + radius;
+    const rawTop = y - radius;
+    const rawBottom = y + radius;
+    const left = Math.max(rawLeft, 0);
     const right = Math.min(rawRight, xMax);
-    const top = Math.max(rawTop, yMin);
+    const top = Math.max(rawTop, 0);
     const bottom = Math.min(rawBottom, yMax);
-    if (rawTop >= yMin && left <= right) {
+    if (rawTop >= 0 && left <= right) {
       for (let cx = left; cx <= right; cx += 1) {
         if (free(cx, top)) return { x: cx, y: top };
       }
@@ -57,7 +59,7 @@ export function findFreeTile(state, x, y, isFree) {
         if (free(cx, bottom)) return { x: cx, y: bottom };
       }
     }
-    if (rawLeft >= xMin && top <= bottom) {
+    if (rawLeft >= 0 && top <= bottom) {
       for (let cy = top; cy <= bottom; cy += 1) {
         if (free(left, cy)) return { x: left, y: cy };
       }

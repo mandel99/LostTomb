@@ -3,8 +3,7 @@
  * is the root, parts 1 to 99 follow in record order and are chained through prevPartBuildingId and nextPartBuildingId).
  * Each record stores the map tile of its part, its size, its part index in subtype and a cleared stage and worker claim.
  * Placement (construction.js) takes the run of records and writes them here; demolition walks the same chain.
- * Not stored: the monument slot of the registry (native sunTempleVariant, ConstructionMonumentRegister) and the root flag
- * word the native commit sets (royalTombProgress of the root), which no ported reader uses.
+ * The monument slot (native sunTempleVariant, ConstructionMonumentRegister) picks the picture library of the temple.
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
@@ -56,6 +55,7 @@ export function writeSunTempleRecords(state, ids, parts, player) {
       buildingType: BuildingType.SunTemple,
       subtype: k,
       monumentStage: 0,
+      monumentIsRoot: k === 0 ? 1 : 0,
       monumentWorkerId: 0,
       complexProgressFlags: 0,
       prevPartBuildingId: k === 0 ? 0 : ids[k - 1],

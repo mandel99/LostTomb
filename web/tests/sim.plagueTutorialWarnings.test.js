@@ -100,20 +100,19 @@ function legionState(blocked) {
     }],
     walkers: [null, { id: 1, x: 5, y: 5, actionState: 0 }],
     grids: { ...gridsWithRoads([]), citizenRouting },
-    warnings: [],
   };
 }
 
 test("a legion order that no route reaches posts the unreachable warning", () => {
   const state = legionState(true);
   assert.equal(legionMoveTo(state, 9, 9, 1, 0), 0);
-  assert.deepEqual(state.warnings, [211]);
+  assert.equal(state.cityWarnings[0].warningId, 211);
 });
 
 test("a low-morale legion that marches posts the morale warning", () => {
   const state = legionState(false);
   assert.equal(legionMoveTo(state, 9, 9, 1, 0), 1);
-  assert.deepEqual(state.warnings, [51]);
+  assert.equal(state.cityWarnings[0].warningId, 51);
 });
 
 test("the mission message of the current tutorial mission is set once and the legion message is marked posted", () => {

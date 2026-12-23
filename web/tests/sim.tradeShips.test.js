@@ -92,38 +92,17 @@ test("the sea weight follows the same fee table as the land weight", () => {
   assert.equal(weight, 3);
 });
 
-test("a ship without a dock or water route waits, then leaves and is removed", () => {
-  const state = { city: { riverExitX: 0, riverExitY: 0 }, buildings: [null], walkers: [] };
+test("a ship without a dock waits, then leaves for the river exit", () => {
+  const state = { city: { riverExitX: 7, riverExitY: 9 }, buildings: [null], walkers: [] };
   const ship = makeShip();
-  for (let tick = 0; tick < TICKS && ship.state !== WalkerState.Dead; tick += 1) updateTradeShip(state, ship);
-  assert.equal(ship.state, WalkerState.Dead);
-});
-
-test("a ship claims a dock through the water hooks, sails there and docks", () => {
-  const state = {
-    city: { riverExitX: 0, riverExitY: 0 },
-    buildings: [null, { state: BuildingState.InUse, x: 7, y: 7, size: 2, boatWalkerId: 0 }],
-    walkers: [],
-    shipHooks: {
-      claimDock: () => 1,
-      dockPoint: () => ({ x: 6, y: 6 }),
-      step: (_s, walker) => {
-        walker.x = walker.destinationX;
-        walker.y = walker.destinationY;
-        return 8;
-      },
-    },
-  };
-  const ship = makeShip({ waitTicks: 21 });
-  updateTradeShip(state, ship);
-  assert.equal(ship.actionState, TradeShipAction.toDock);
-  updateTradeShip(state, ship);
-  assert.equal(ship.actionState, TradeShipAction.docked);
-  assert.equal(ship.entertainmentBuildingId, 1);
+  for (let tick = 0; tick < TICKS && ship.actionState !== TradeShipAction.leaving; tick += 1) updateTradeShip(state, ship);
+  assert.equal(ship.actionState, TradeShipAction.leaving);
+  assert.deepEqual([ship.destinationX, ship.destinationY], [7, 9]);
 });
 
 test("a docked ship keeps its dock and spawns no pusher (the dock spawns them by its workers)", () => {
   const state = {
+    grids: { terrain: [] },
     city: { riverExitX: 0, riverExitY: 0 },
     buildings: [null, { id: 1, state: BuildingState.InUse, buildingType: BuildingType.Dock, x: 7, y: 7, size: 2, boatWalkerId: 1 }],
     walkers: Array.from({ length: 4 }, (_, id) => ({ id, state: WalkerState.Unused })),

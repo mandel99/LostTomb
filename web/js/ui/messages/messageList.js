@@ -7,6 +7,7 @@ import { el, place } from "../dom.js";
 import { nativeWindow } from "../dialogs.js";
 import { panel, innerPanel, text, centred, multiline, gameText } from "../advisors/advisorPage.js";
 import { openMessage, openMessageType, messageLayout } from "./messageDialog.js";
+import { messageListTitle } from "./messageText.js";
 import { ImageTag, HelpCloseOffset, windowImageButton } from "../buildingInfo/buildingInfoPage.js";
 import { topbarYear } from "../city/cityChrome.js";
 import { listScrollbar } from "../scrollbar.js";
@@ -106,16 +107,6 @@ export function listedMessages(state) {
 }
 
 /**
- * Title of a listed message: the message's record title from Pharaoh_MM.eng.
- * @param {Object} context game context
- * @param {number} messageType message id
- * @returns {string} the title, or an empty string for an unknown id
- */
-export function listTitle(context, messageType) {
-  return messageLayout(context, messageType)?.title ?? "";
-}
-
-/**
  * Current pixel scale of the window (the `--px` factor of the native frame).
  * @returns {number} the scale, 1 when unset
  */
@@ -127,12 +118,13 @@ function pixelScale() {
  * Builds one list row: a band of ROW_STEP pixels holding the read marker, month, year and title. Its
  * children are placed relative to the row, which sits in the scrolling list at its own position.
  * @param {Object} context game context
+ * @param {Object} state city state
  * @param {{index: number, record: Object}} row listed message
  * @param {number} rowIndex row number in the list from 0
  * @param {(index: number) => void} onOpen opens the message at a record index
  * @returns {HTMLElement} the placed row
  */
-function rowElement(context, { index, record }, rowIndex, onOpen, iconUrl) {
+function rowElement(context, state, { index, record }, rowIndex, onOpen, iconUrl) {
   const line = place(el("div", { class: "message-line" }), 0, rowIndex * ROW_STEP, INNER_WIDTH_BLOCKS * BLOCK, ROW_STEP);
   const button = place(el("button", { type: "button", class: "small-label message-row", "data-unread": record.isRead ? "false" : "true" }), 0, 0, INNER_WIDTH_BLOCKS * BLOCK, ROW_STEP);
   Object.assign(button.style, { background: "none", backgroundImage: "none", border: "0", borderImage: "none", boxShadow: "none", padding: "0", margin: "0", cursor: "pointer" });
@@ -140,7 +132,7 @@ function rowElement(context, { index, record }, rowIndex, onOpen, iconUrl) {
   const rowTexts = [
     text(MONTH_COLUMN, ROW_TEXT_DROP, gameText(context, MONTHS_GROUP, record.month), "White"),
     text(YEAR_COLUMN, ROW_TEXT_DROP, yearRun(context, record.year), "White"),
-    text(TITLE_COLUMN, ROW_TEXT_DROP, listTitle(context, record.type), "White"),
+    text(TITLE_COLUMN, ROW_TEXT_DROP, messageListTitle(context, state, messageLayout(context, record.type), record), "White"),
   ];
   // The pointer row draws its text in the red font (MessageListDrawMessages focusedFont).
   const setFont = (font) => rowTexts.forEach((node) => node.setAttribute("data-font", font));
@@ -308,7 +300,7 @@ export async function openMessageList(context, state) {
 function listRows(context, state, rows, onOpen, nodes, iconUrls) {
   const scroller = place(el("div", { class: "message-scroll" }), INNER_LEFT, INNER_TOP, INNER_WIDTH_BLOCKS * BLOCK, VISIBLE_ROWS * ROW_STEP);
   scroller.style.overflow = "hidden";
-  scroller.append(...rows.map((row, rowIndex) => rowElement(context, row, rowIndex, onOpen, iconUrls.get(row.index))));
+  scroller.append(...rows.map((row, rowIndex) => rowElement(context, state, row, rowIndex, onOpen, iconUrls.get(row.index))));
   const lastFirst = Math.max(0, rows.length - VISIBLE_ROWS);
   const first = Math.min(state.cityMessages.listScroll ?? 0, lastFirst);
   scroller.addEventListener("scroll", () => {

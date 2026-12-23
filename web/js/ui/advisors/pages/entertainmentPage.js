@@ -2,7 +2,7 @@
  * Entertainment advisor page (AdvisorEntertainmentCoverageLive in CoverageAdvisorsLive.c): the venue rows
  * with their shows and coverage, and the entertainment advice below them.
  */
-import { panel, innerPanel, sprite, text, centred, centredNumber, multiline, gameText, penLine } from "../advisorPage.js";
+import { panel, innerPanel, sprite, text, centred, centredNumber, multiline, gameText, penLine, runText } from "../advisorPage.js";
 import { coverageTextEntry } from "./educationPage.js";
 
 /** Text group of the page and the portrait image tag and offset of the entertainment advisor. */
@@ -69,7 +69,7 @@ export async function entertainmentPage(context, data) {
     nodes.push(text(40, y, t(row.label), ROW_FONT));
     nodes.push(centredNumber(150, y, 100, services[row.service] ?? 0, ROW_FONT));
     nodes.push(centredNumber(230, y, 100, shows, ROW_FONT));
-    nodes.push(penLine(context, 340, y, [{ number: amount }, { text: t(5) }], ROW_FONT));
+    nodes.push(penLine(context, 340, y, [{ number: amount }, { text: runText(context, TEXTS, 5) }], ROW_FONT));
     nodes.push(centred(470, y, 100, t(coverageTextEntry(coverage[index] ?? 0, COVERAGE.zero, COVERAGE.low, COVERAGE.full)), ROW_FONT));
   });
   nodes.push(multiline(60, ADVICE_Y, 512, t(entertainmentAdviceEntry(city))));

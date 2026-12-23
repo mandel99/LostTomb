@@ -279,7 +279,7 @@ function walkToVenue(state, walker) {
   walker.isGhost = 0;
   walker.roamLength += 1;
   if (walker.roamLength >= VENUE_ROAM_LIMIT) setDead(walker);
-  moveWalker(state, walker, 1, true);
+  moveWalker(state, walker, 1);
   if (walker.direction === WalkerDirection.arrived) {
     updateShowDays(state, walker);
     setDead(walker);
@@ -361,7 +361,7 @@ export function updateEntertainer(state, walker) {
       if (state.grids?.terrain) roamTick(walker, state.grids);
       break;
     case EntertainerAction.returning:
-      moveWalker(state, walker, 1, true);
+      moveWalker(state, walker, 1);
       if (walker.direction === WalkerDirection.reroute || walker.direction === WalkerDirection.lost
         || walker.direction === WalkerDirection.arrived) setDead(walker);
       break;

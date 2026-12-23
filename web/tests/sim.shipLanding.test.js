@@ -71,3 +71,16 @@ test("attachShipServices supplies the landing hooks and keeps supplied ones", ()
   const kept = attachShipServices({ grids: {}, shipHooks: { nearestFreeLand: own } });
   assert.equal(kept.shipHooks.nearestFreeLand, own);
 });
+
+test("the to-standard order sends the ship of an embarked company to land at its fort", async () => {
+  const { legionToStandard } = await import("../js/sim/legionRoute.js");
+  const terrain = new Uint32Array(228 * 228).fill(4);
+  const ship = { id: 1, x: 10, y: 10, actionState: 9, slotLinkId: 0 };
+  const formation = { shipWalkerId: 1, homeX: 30, homeY: 10, x: 5, y: 5, memberIds: [0] };
+  const state = { grids: { terrain }, walkers: [null, ship], formations: [null, formation], city: {}, mapWidth: 228, mapHeight: 228 };
+  assert.equal(legionToStandard(state, 1), 1);
+  assert.deepEqual([ship.actionState, ship.shipLandingX, ship.shipLandingY], [14, 30, 10]);
+  assert.deepEqual([ship.destinationX, ship.destinationY], [30, 10]);
+  legionToStandard(state, 1, -1);
+  assert.deepEqual([ship.actionState, ship.shipLandingX, ship.shipLandingY], [255, 5, 5]);
+});

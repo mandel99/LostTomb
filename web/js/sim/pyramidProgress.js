@@ -14,6 +14,7 @@
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { pyramidWorkerClaimActive, linkedWorkerActive, BricklayerAction, StonemasonAction } from "./pyramidWorkerSelection.js";
+import { detachFromTile, ensureTileChain } from "./tileChain.js";
 import { PyramidStyle, pyramidBlockTotal, pyramidPartCount, pyramidPartLayout } from "./pyramidPlacement.js";
 
 /** Mask of one byte of a stage field (native uint8 casts). */
@@ -337,7 +338,6 @@ function addPreparation(state, report, site) {
     const partId = root + index;
     const layers = pyramidPartLayout(style, size, index)?.layers ?? 0;
     addTotals(report, state.buildings[partId], { style, size, index, layers, casing });
-    addWorkers(state, report, partId, { style, casing });
   }
 }
 
@@ -480,20 +480,19 @@ export function pyramidProgressBand(state) {
   return 0;
 }
 
+/** Action of a dying walker (native WalkerActionDying); its own update then ends it and releases its building slots. */
+const WALKER_ACTION_DYING = 4;
+
 /**
- * Removes a walker of a monument hurry: its mason or laborer slot is given up and the walker is marked dead
- * (the native WalkerActionDying; the tile detach is not modelled).
- * @param {Object} state city state with buildings
+ * Kills a worker of a monument hurry: it takes the dying action and leaves the walker list of its tile.
+ * @param {Object} state city state with grids and walkers
  * @param {Object} walker walker record
  * @returns {void}
  */
 function removeHurriedWalker(state, walker) {
-  if (walker.type !== WalkerType.laborer) {
-    const guild = state.buildings[walker.buildingId];
-    if (guild) guild.assignedWalkerCount = Math.max(0, (guild.assignedWalkerCount ?? 0) - 1);
-  }
-  walker.targetBuildingId = 0;
-  walker.state = WalkerState.Dead;
+  walker.actionState = WALKER_ACTION_DYING;
+  const chain = ensureTileChain(state);
+  if (chain) detachFromTile(chain, walker);
 }
 
 /**
@@ -502,9 +501,11 @@ function removeHurriedWalker(state, walker) {
  * state.pyramidSpeedupCountdown (native pyramidHurryParts, the speedup countdown cell).
  * @param {Object} state city state with buildings, walkers and pyramidStyle
  * @param {number} months months the hurry lasts (1 for a minor blessing, 2 for a major blessing at band 1)
+ * @param {function(Object, number): boolean} isReady whether a pyramid is ready to be finished (pyramidReadyForCompletion of
+ *   monumentScore.js, passed in because that module builds on this one)
  * @returns {void}
  */
-export function monumentHurryWork(state, months) {
+export function monumentHurryWork(state, months, isReady) {
   const style = state.pyramidStyle ?? 0;
   const top = highestBuildingIdOf(state);
   const walkers = state.walkers ?? [];
@@ -522,15 +523,15 @@ export function monumentHurryWork(state, months) {
       const walker = walkers[walkerId];
       if (!walker || walker.state === WalkerState.Unused) continue;
       if (walker.type === WalkerType.laborer) {
-        if (walker.targetBuildingId < id) continue;
+        if ((walker.entertainmentBuildingId ?? 0) < id) continue;
       } else if (!HURRY_WALKER_TYPES.has(walker.type)) {
         continue;
       }
-      if (walker.targetBuildingId < parts + id) removeHurriedWalker(state, walker);
+      if ((walker.entertainmentBuildingId ?? 0) < parts + id) removeHurriedWalker(state, walker);
     }
     let remaining = NO_LIMIT;
     if ((b.pyramidWorkPhase ?? 0) < 2) {
-      if (collectFrontierParts(state.buildings, id, style, variant).length !== 0) remaining = parts * months;
+      if (!isReady(state, id)) remaining = parts * months;
     } else {
       const report = pyramidBuildProgressReport(state, id);
       remaining = (report.prepTotal - report.prepDone) + 1;

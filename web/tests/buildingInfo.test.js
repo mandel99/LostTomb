@@ -5,7 +5,6 @@ import { BuildingType, ResourceId } from "../js/sim/buildMenu.js";
 import { BuildingKind, buildingKind, windowHeightBlocks } from "../js/ui/buildingInfo/buildingKinds.js";
 import { amountText, employmentEntry, Employment } from "../js/ui/buildingInfo/buildingInfoPage.js";
 import { crimeEntry, HouseText } from "../js/ui/buildingInfo/pages/housePage.js";
-import { storedRows, storageHeightBlocks, STORAGE_ROWS_MAX } from "../js/ui/buildingInfo/pages/storagePage.js";
 import { INDUSTRY_SPECS } from "../js/ui/buildingInfo/pages/industryPage.js";
 import { SERVICE_SPECS } from "../js/ui/buildingInfo/pages/servicePage.js";
 
@@ -62,16 +61,6 @@ test("employment message follows the native order of checks", () => {
   assert.equal(employmentEntry({ numWorkers: 0, housesCovered: 10 }, 4, 100, false), Employment.PoorAccess);
   assert.equal(employmentEntry({ numWorkers: 0, housesCovered: 50 }, 4, 100, true), Employment.LaborShiftAllocated);
   assert.equal(employmentEntry({ numWorkers: 0, housesCovered: 50 }, 4, 100, false), Employment.LaborShift);
-});
-
-test("storage rows list the stored resources, capped at the row limit", () => {
-  const stored = Array.from({ length: 36 }, (_, i) => (i % 2 === 0 ? 100 : 0));
-  const rows = storedRows({ granaryResourceStored: stored });
-  assert.equal(rows.length, STORAGE_ROWS_MAX);
-  assert.deepEqual(rows[0], { resource: 0, amount: 100 });
-  assert.equal(storedRows({}).length, 0);
-  assert.equal(storageHeightBlocks(0), 7);
-  assert.equal(storageHeightBlocks(3), 11);
 });
 
 test("industry and service specs reference defined resources and types", () => {

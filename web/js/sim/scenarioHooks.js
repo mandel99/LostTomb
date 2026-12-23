@@ -14,7 +14,7 @@
  */
 import { houseCountAtLevel, monumentResourcesComplete } from "./missionEnd.js";
 import { clearUnavailableTradeStatus } from "./empireTrade.js";
-import { EmpireRouteKind, routeCity, routeIsOpen } from "./empire.js";
+import { EmpireRouteKind, cityIdOf, routeCity, routeIsOpen } from "./empire.js";
 import { processGift } from "./giftEvents.js";
 import { chainFollowup, isChainTarget, scheduleFollowup } from "./eventFollowup.js";
 import { processRequest } from "./requests.js";
@@ -113,7 +113,10 @@ export function createEventTrade(priceSection, state = null) {
     resourceCount: EMPIRE_RESOURCE_COUNT,
     routeLimits: routeLimitsOf(() => state?.empire?.limits ?? []),
     routeOpen: (route) => routeIsOpen(objects(), route),
-    cityForRoute: (route) => routeCity(objects(), route)?.index ?? 0,
+    cityForRoute: (route) => {
+      const city = routeCity(objects(), route);
+      return city ? cityIdOf(city) : 0;
+    },
     statusUpdate: (resource) => {
       if (state?.empire && state.city) clearUnavailableTradeStatus(state, resource);
     },
@@ -186,9 +189,9 @@ export function createEventHooks() {
     isChainTarget(st, event, target) {
       return isChainTarget(st, event, target);
     },
-    /** Chain step of events.js (EventsChain): the linked event is scheduled with the outcome's reason phrase. */
+    /** Chain step of the events (Chain of EventActions.c): a chain-only event is scheduled with the outcome's reason phrase. */
     chain(st, event, target, action) {
-      chainFollowup(st, event, target, action);
+      if (isChainTarget(st, event, target)) chainFollowup(st, event, target, action);
     },
   };
 }

@@ -10,6 +10,8 @@ import { BuildingState } from "./cityState.js";
 import { refreshFinanceTotals } from "./advisorFinance.js";
 import { emitCalendarEvent } from "./gameTime.js";
 import { adjustByPercentage, scaleValueToPercent, PERCENTAGE_SCALE_OK } from "./percentage.js";
+import { BuildingType } from "./buildMenu.js";
+import { x87RatioMultiply } from "./x87Product.js";
 
 /** Treasury floor below which the monthly salary is not paid (FinancePayMonthlySalary). */
 export const SALARY_TREASURY_FLOOR = -5000;
@@ -26,6 +28,52 @@ const RA_INTEREST_REDUCTION = 5;
 /** Months per year used by the interest, wages and the tax estimate. */
 const MONTHS_PER_YEAR = 12;
 
+/** Building types and weight of the shares of the family savings (native mansionShares). */
+const MANSION_SHARES = Object.freeze([
+  { types: [BuildingType.PersonalMansion], weight: 1 },
+  { types: [BuildingType.FamilyMansion], weight: 2 },
+  { types: [BuildingType.DynastyMansion], weight: 3 },
+]);
+/** Building types and weight of the shares of the treasury (native palaceShares). */
+const PALACE_SHARES = Object.freeze([
+  { types: [BuildingType.TaxCollector, BuildingType.TaxCollectorUp], weight: 2 },
+  { types: [BuildingType.Courthouse], weight: 3 },
+  { types: [BuildingType.VillagePalaceUp, BuildingType.TownPalaceUp, BuildingType.CityPalace, BuildingType.VillagePalace,
+    BuildingType.TownPalace], weight: 50 },
+]);
+
+/**
+ * Part of an amount of money one building of a share row holds (native CityFinanceMoneyShare): the row's weight over the
+ * weights of every building that shares the money.
+ * @param {number} money the shared amount
+ * @param {number} index share row of the building
+ * @param {ReadonlyArray<{types: number[], weight: number}>} table share rows
+ * @param {ArrayLike<number>} counts building counts by type (state.totalBuildings)
+ * @returns {number} the share, 0 without money or buildings
+ */
+export function moneyShare(money, index, table, counts) {
+  if (money < 1) return 0;
+  const total = table.reduce((sum, row) => sum + row.weight * row.types.reduce((count, type) => count + (counts[type] ?? 0), 0), 0) | 0;
+  return total === 0 ? 0 : x87RatioMultiply(table[index].weight, total, money);
+}
+
+/**
+ * Money a thief finds in a building (native CityFinanceBuildingMoneyValue): the mansions share the family savings, the
+ * palaces, tax collectors and courthouses share the treasury.
+ * @param {Object} state city state with buildings, city and totalBuildings
+ * @param {number} id building id
+ * @returns {number} the money value, 0 for any other building
+ */
+export function buildingMoneyValue(state, id) {
+  const building = state.buildings[id];
+  if (building?.state !== BuildingState.InUse) return 0;
+  const counts = state.totalBuildings ?? [];
+  const mansion = MANSION_SHARES.findIndex((row) => row.types.includes(building.buildingType));
+  if (mansion >= 0) return moneyShare(state.city.personalSavings, mansion, MANSION_SHARES, counts);
+  const palace = PALACE_SHARES.findIndex((row) => row.types.includes(building.buildingType));
+  return palace >= 0 ? moneyShare(state.city.treasury, palace, PALACE_SHARES, counts) : 0;
+}
+
 /**
  * Applies the difficulty tax scale to a tax amount (AdjustTax in Taxes.c).
  * @param {number} taxRate city tax rate in percent
@@ -35,6 +83,20 @@ const MONTHS_PER_YEAR = 12;
 function adjustTax(taxRate, weighted) {
   const taxed = adjustByPercentage(weighted | 0, taxRate);
   return adjustByPercentage(taxed, TAX_DIFFICULTY_SCALE) >>> 0;
+}
+
+/**
+ * Charges a construction (native FinanceProcessConstruction): the amount leaves the treasury and is added to the
+ * construction expense of the year. The native guards (an active player, no map editor) always hold for the city played.
+ * @param {Object} state city state
+ * @param {number} amount cost of the construction, negative for a credit
+ * @returns {void}
+ */
+export function processConstruction(state, amount) {
+  const city = state.city;
+  city.treasury = (city.treasury - amount) | 0;
+  city.constructionCurrentYear = ((city.constructionCurrentYear ?? 0) + amount) >>> 0;
+  state.onEvent?.("treasuryChanged", { treasury: city.treasury });
 }
 
 /**

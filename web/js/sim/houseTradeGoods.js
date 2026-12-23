@@ -5,15 +5,14 @@
  * not already imported, an export lists the cities of the cultures the empire produces goods for.
  * Original owners: game/ui/BuildingInfoContentLive.c (InfoHouseTradeGoods), game/commerce/TradeIds.h (TradeStatus).
  */
-import { EmpireObjectKind, hasTradeLimit, isTradingCity, raTradeValues } from "./empire.js";
+import { EmpireObjectKind, empireCityList, hasTradeLimit, isTradingCity, raTradeValues } from "./empire.js";
 import { ResourceId } from "./buildMenu.js";
 import { TradeMode } from "./empireTrade.js";
 import { canProducePotentially, supplyFromState } from "./resourceSupply.js";
 import { luxurySlotOfName } from "./empireCulture.js";
 
-/** Luxury name slots (the counters) and the last city id scanned (native cities 1 to 60). */
+/** Luxury name slots (the counters). */
 const SLOT_COUNT = 16;
-const LAST_CITY_ID = 60;
 /** Service count slot of the jewelers, the native luxury industry count (servicesTotal[19], SceneCounts.c ServiceSlot). */
 const JEWELER_SERVICE_SLOT = 19;
 
@@ -41,23 +40,22 @@ function sellsLuxuryWithLimit(city, state) {
  */
 export function houseTradeGoods(state, imports) {
   const counts = new Array(SLOT_COUNT).fill(0);
-  const objects = state.empire?.objects ?? [];
-  const last = Math.min(LAST_CITY_ID, objects.length - 1);
+  const cities = empireCityList(state.empire);
   if (!imports) {
     if (canProducePotentially(supplyFromState(state), ResourceId.Gems)) counts[0] = 1;
   } else if ((state.serviceTotals?.[JEWELER_SERVICE_SLOT] ?? 0) < 1) {
     counts[0] = 1;
   }
-  for (let id = 1; id <= last; id++) {
-    if (!sellsLuxuryWithLimit(objects[id], state)) continue;
-    const slot = luxurySlotOfName(objects[id].nameId);
+  for (const { city } of cities) {
+    if (!sellsLuxuryWithLimit(city, state)) continue;
+    const slot = luxurySlotOfName(city.nameId);
     if (slot >= 0 && slot < SLOT_COUNT) counts[slot] += 1;
   }
   const status = state.city?.tradeStatus?.[ResourceId.LuxuryGoods] ?? 0;
   if (imports && (status === TradeMode.import || status === TradeMode.importAsNeeded)) {
-    for (let id = 1; id <= last; id++) {
-      if (!sellsLuxuryWithLimit(objects[id], state)) continue;
-      const slot = luxurySlotOfName(objects[id].nameId);
+    for (const { city } of cities) {
+      if (!sellsLuxuryWithLimit(city, state)) continue;
+      const slot = luxurySlotOfName(city.nameId);
       if (slot >= 0 && slot < SLOT_COUNT) counts[slot] = 0;
     }
   }

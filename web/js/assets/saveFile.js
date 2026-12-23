@@ -283,12 +283,21 @@ export const META = Object.freeze({
   populationGoal: 900,
   ratingMilestoneYears: 960,
   milestoneSlots: 3,
+  /* Image ids of the painted native huts, meeting place and crops (ScenarioMetadata hutImage, meetingImage, cropsImage). */
+  nativeHutImage: 972,
+  nativeMeetingImage: 976,
+  nativeCropsImage: 980,
   climate: 984,
   monumentEra: 996,
+  /* Byte that turns on the boats of the river (native ScenarioMetadata scenarioFlag). */
+  riverTraffic: 985,
   openPlay: 997,
   allowedBuildings: 1032,
   allowedBuildingSlots: 100,
+  templeComplexes: 1240,
   goalDefinitionIds: 1288,
+  currentPharaoh: 1584,
+  playerTitle: 1588,
   requirementSlots: 3,
 });
 
@@ -549,10 +558,14 @@ export function scenarioInfo(parsed) {
     // Tiles between the end of a map row and the next row in the grid scans (ScenarioMetadata mapGridBorder).
     gridBorder: i32(META.mapGridBorder),
     // River entry and exit tiles of the ships (signed WORD pairs; -1 means none).
+    // The river of the map carries boats and flotsam (native scenarioFlag, read by FloodSpawnEffectsLive).
+    riverTraffic: u8(META.riverTraffic) !== 0,
     riverEntry: { x: i16(META.riverEntryX), y: i16(META.riverEntryY) },
     // Earthquake point the recurring earthquake events start from (ScenarioMetadata earthquakeX and earthquakeY).
     earthquakeEntry: { x: i16(META.earthquakeX), y: i16(META.earthquakeY) },
     riverExit: { x: i16(META.riverExitX), y: i16(META.riverExitY) },
+    /** Image ids the map saved for its painted native settlements (nativeSettlements.js). */
+    nativeImages: { hut: i32(META.nativeHutImage), meeting: i32(META.nativeMeetingImage), crops: i32(META.nativeCropsImage) },
     // Scenario entry points of the construction checks: four short (int16) and four wide (int32) pairs.
     scenarioEntries: {
       primaryX: [0, 1, 2, 3].map((i) => i16(META.shortEntryX + i * 2)),
@@ -587,6 +600,12 @@ export function scenarioInfo(parsed) {
       deadline: { mode: i32(META.deadlineMode), years: i32(META.deadlineYears) },
     },
     godStatus,
+    /* Temple complex flag per god (ScenarioMetadata templeComplexes). */
+    complexesAllowed: Array.from({ length: 5 }, (_, i) => i16(META.templeComplexes + i * 2)),
+    /* Title of the player after the family name (ScenarioMetadata playerTitle, 0 for none). */
+    playerTitle: i32(META.playerTitle),
+    /* Entry of the reigning Pharaoh in the text group of the Pharaoh names (ScenarioMetadata currentPharaoh). */
+    currentPharaoh: i32(META.currentPharaoh),
     requestEventCount: countRequestEvents(events),
     allowedBuildings,
     allowedBuildingSlots,

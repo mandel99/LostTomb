@@ -12,8 +12,7 @@
  * carpenters and stone masons that work from the part's tile. Every other part is first raised by a laborer, then a laborer
  * fetches sandstone for the stone mason waiting at the part, hands it over and the mason finishes the part.
  *
- * Not modelled here: the map redraw of a part after a step (SunTempleUpdateMap), which the renderer derives from the
- * part's stage.
+ * A part that changes its stage is drawn again on the map (SunTempleUpdateMap, redrawMonumentParts in monumentImages.js).
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
@@ -21,6 +20,7 @@ import { SledWalkerType } from "./sledWalkers.js";
 import { SUN_TEMPLE_PARTS } from "./monumentPlacement.js";
 import { findStoneSource } from "./pyramidStoneSleds.js";
 import { spotWorkTick } from "./monumentSpotWork.js";
+import { redrawMonumentParts } from "./monumentImages.js";
 import { MonumentSpotMode, monumentSpotStart } from "./monumentAnimation.js";
 import { createCrtRandom } from "./random.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
@@ -383,7 +383,10 @@ export function sunTempleWork(state, buildingId, walker, doneAction) {
   if (kind === Kind.main) {
     spotWorkTick(state, walker, {
       bindings: state.monumentAnimation?.sunTemple ?? [], stage, doneAction,
-      advance: () => sunTempleAdvanceStage(buildings, buildingId),
+      advance: () => {
+        sunTempleAdvanceStage(buildings, buildingId);
+        redrawMonumentParts(state, buildingId);
+      },
     });
     return;
   }
@@ -391,6 +394,7 @@ export function sunTempleWork(state, buildingId, walker, doneAction) {
   walker.waitTicks += 1;
   if (walker.waitTicks <= WORK_TICKS) return;
   part.monumentStage = stage + 1;
+  redrawMonumentParts(state, buildingId);
   const rootId = buildingId - part.subtype;
   if (kind === Kind.cornerstone) {
     if (part.monumentStage === PART_DONE_STAGE) setRootFlag(buildings, rootId, SunTempleFlag.cornerstonesDone);

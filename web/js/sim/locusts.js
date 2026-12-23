@@ -15,8 +15,8 @@
  * slot at its type speed (GathererMove, WalkerRouteStart and WalkerDetachSlot of walkerRouteSlots.js).
  */
 import { BuildingState, WalkerState } from "./cityState.js";
-import { WalkerDirection, registerWalkerUpdate, speedScheduleStep } from "./walkers.js";
-import { detachRouteSlot, routeToDestination, slotMoveTick } from "./walkerRouteSlots.js";
+import { WalkerDirection, registerWalkerUpdate } from "./walkers.js";
+import { detachRouteSlot, routeToDestination, moveOnSlot } from "./walkerRouteSlots.js";
 import { corpseWaitTick } from "./military/combat.js";
 import { createWalkerRecord } from "./walkerSpawn.js";
 import { isFarmType } from "./farms.js";
@@ -52,8 +52,6 @@ const START_MONTHS_BEHIND = -10;
 const ROUTE_REACHED = WalkerDirection.arrived;
 const ROUTE_FINISHED = WalkerDirection.reroute;
 const ROUTE_LOST = WalkerDirection.lost;
-/** Facings of a walker; a larger direction is a route result. */
-const DIRECTION_COUNT = 8;
 
 /**
  * Previous flood month (native FloodPreviousMonth): the month before, wrapping from 0 to 11.
@@ -171,15 +169,7 @@ function eat(state, walker, farm) {
  * @returns {void}
  */
 function moveLocust(state, walker) {
-  if (!state.grids?.terrain) return;
-  const mode = (state.figureSpeeds && state.figureSpeeds[walker.type]) || 0;
-  walker.speedPhase = walker.speedPhase ?? 0;
-  speedScheduleStep(walker, mode, (w, ticks) => {
-    for (let tick = 0; tick < ticks; tick += 1) {
-      if (slotMoveTick(state, w) >= DIRECTION_COUNT) break;
-    }
-    return w.direction;
-  });
+  if (state.grids?.terrain) moveOnSlot(state, walker);
 }
 
 /**

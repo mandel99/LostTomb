@@ -140,7 +140,7 @@ const MILITARY_COUNT_WARSHIPS = 3;
 const INVASION_EVENT_TYPE = 2;
 /** Terrain flags of the commit checks (game/map/TerrainFlags.h): wall and groundwater. */
 const TERRAIN_WALL = 16384;
-const TERRAIN_GROUNDWATER = 268435456;
+const TERRAIN_GROUNDWATER = 128;
 /** Map side of the grid (native 228). */
 const MAP_SIDE = 228;
 

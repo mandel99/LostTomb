@@ -15,6 +15,7 @@ import { canalImageBases } from "./canalRouting.js";
 import { groupRuntimeId } from "./buildingImages.js";
 import { MAP_SIDE } from "../render/cityGeometry.js";
 import { sweepHasPassed, sweepOfState } from "./mapSweep.js";
+import { placeWaterServiceImage } from "./waterSupplyImage.js";
 
 /** Terrain bit of a water tile (native TerrainFlagWater). */
 const TERRAIN_WATER = 4;
@@ -273,7 +274,7 @@ const FLOOD_LIST_COUNT = 30;
 
 /**
  * Marks a water lift reached by a canal walk as having water access, the first time only (native CanalFloodFill
- * sets farmWaterAccess to 2 and then redraws the lift image).
+ * sets the access byte to 2 and then redraws the lift image).
  * @param {Object} grids grid object with the lift image bases (waterLiftBases) and the footprint grids
  * @param {Object} state city state with the building records
  * @param {number} id building id of the lift
@@ -281,8 +282,8 @@ const FLOOD_LIST_COUNT = 30;
  */
 function markLiftWaterAccess(grids, state, id) {
   const lift = state.buildings[id];
-  if (!lift || lift.farmWaterAccess) return;
-  lift.farmWaterAccess = 2;
+  if (!lift || lift.waterAccessState) return;
+  lift.waterAccessState = 2;
   updateWaterLiftImage(grids, state, id);
 }
 
@@ -335,14 +336,14 @@ export function updateWaterLiftImage(grids, state, id) {
   if (!bases || !lift || !grids.images) return false;
   let variant = 0;
   if (squareIsFlooded(state, lift.gridOffset)) {
-    variant = lift.farmWaterAccess ? LIFT_VARIANT_HIGH_ACCESS : LIFT_VARIANT_WATER;
+    variant = lift.waterAccessState ? LIFT_VARIANT_HIGH_ACCESS : LIFT_VARIANT_WATER;
   }
   const direction = ((lift.orientation ?? 0) - Math.floor((grids.orientation ?? 0) / 2)) & DIRECTION_MASK;
   const alternate = sweepHasPassed(sweepOfState(state), lift.x);
   const base = (alternate ? bases.alternate : bases.primary)[direction];
   const image = base + variant;
   // Native WaterLiftImageState keeps the picture sets and the access flag of the last update; the lift ghost reads them.
-  grids.waterLiftImageState = { primary: bases.primary, alternate: bases.alternate, variantHigh: lift.farmWaterAccess ? 1 : 0 };
+  grids.waterLiftImageState = { primary: bases.primary, alternate: bases.alternate, variantHigh: lift.waterAccessState ? 1 : 0 };
   for (const delta of SIZE2_OFFSETS) grids.images[lift.gridOffset + delta] = image;
   return true;
 }
@@ -360,8 +361,11 @@ export function fillCanalsFromFloods(grids, state, visited) {
   if (!lists) return;
   const current = state.flood.currentList ?? 0;
   const onWaterLift = (id) => markLiftWaterAccess(grids, state, id);
-  for (const listIndex of [current, current + 1, current + 2]) {
-    if (listIndex >= FLOOD_LIST_COUNT) continue;
+  // Outside the flood the current list is one past the end; the native then reads the last list, the bank of the river.
+  const indexes = [Math.min(current, FLOOD_LIST_COUNT - 1)];
+  if (current + 1 < FLOOD_LIST_COUNT) indexes.push(current + 1);
+  if (current + 2 < FLOOD_LIST_COUNT) indexes.push(current + 2);
+  for (const listIndex of indexes) {
     for (const tile of lists[listIndex]?.tiles ?? []) {
       const start = tile.gridOffset;
       if (visited[start] === 0) irrigateCanalsFrom(grids, state, start, visited, onWaterLift);
@@ -418,9 +422,11 @@ function markTerrainArea(terrain, record, state, size, radius, bit) {
 
 /**
  * Water lift propagation of one tick (native WaterLiftPropagationRebuild): each water lift takes an intake from
- * an adjacent water tile; a lift with an intake and workers irrigates the canals at its front and back and marks
- * its irrigated square; wells mark their well access square. The canal images follow the water: the dry images
- * return on the tiles that the reset clears, and the wet images on the canals the walk reaches.
+ * an adjacent water tile (none while the river of blood sweeps the map); a lift with an intake and workers irrigates
+ * the canals at its front and back and marks its irrigated square. The canal walk gives the next lifts on the canal a
+ * source, so the pass over the lifts repeats until no lift starts. Wells and water supplies get their water access and
+ * their plain or fancy image, and wells mark their well access square. The canal images follow the water: the dry
+ * images return on the tiles that the reset clears, and the wet images on the canals the walk reaches.
  * @param {Object} state city state with grids, buildings, mapOrigin, mapWidth and mapHeight
  * @returns {void}
  */
@@ -435,37 +441,46 @@ export function stepWaterLifts(state) {
     grids.waterLiftBases ??= waterLiftImageBases(context);
   }
   const lifts = [];
-  const wells = [];
+  const services = [];
   for (let id = 1; id < state.buildings.length; id++) {
     const b = state.buildings[id];
     if (!b || b.state !== BuildingState.InUse) continue;
     if (b.buildingType === BuildingType.WaterLift) lifts.push(id);
-    else if (b.buildingType === BuildingType.Well) wells.push(id);
+    else if (b.buildingType === BuildingType.Well || b.buildingType === BuildingType.WaterSupply) services.push(id);
   }
   resetWaterTiles(grids, state);
+  const liftsDisabled = (state.sweepCountdown ?? 0) !== 0;
   for (const id of lifts) {
     const b = state.buildings[id];
-    b.waterAccessState = liftHasIntake(terrain, b) ? 2 : 0;
+    b.waterAccessState = !liftsDisabled && liftHasIntake(terrain, b) ? 2 : 0;
   }
   const visited = new Uint8Array(terrain.length);
   fillCanalsFromFloods(grids, state, visited);
   const onWaterLift = (id) => markLiftWaterAccess(grids, state, id);
-  for (const id of lifts) {
-    const b = state.buildings[id];
-    if (b.waterAccessState !== 2 || !(b.numWorkers > 0)) continue;
-    b.waterAccessState = 1;
-    const orientation = (b.orientation ?? 0) & 3;
-    irrigateCanalsFrom(grids, state, b.gridOffset + LIFT_OFFSETS[orientation ^ 2], visited, onWaterLift);
-    irrigateCanalsFrom(grids, state, b.gridOffset + LIFT_OFFSETS[(orientation ^ 2) + 4], visited, onWaterLift);
-  }
+  let changed;
+  do {
+    changed = false;
+    for (const id of lifts) {
+      const b = state.buildings[id];
+      if (b.waterAccessState !== 2 || !(b.numWorkers > 0)) continue;
+      b.waterAccessState = 1;
+      changed = true;
+      const orientation = (b.orientation ?? 0) & 3;
+      irrigateCanalsFrom(grids, state, b.gridOffset + LIFT_OFFSETS[orientation ^ 2], visited, onWaterLift);
+      irrigateCanalsFrom(grids, state, b.gridOffset + LIFT_OFFSETS[(orientation ^ 2) + 4], visited, onWaterLift);
+    }
+  } while (changed);
   for (const id of lifts) {
     const b = state.buildings[id];
     if (b.numWorkers > 0 && b.waterAccessState !== 0) {
       markTerrainArea(terrain, b, state, 2, LIFT_IRRIGATION_RADIUS, TERRAIN_IRRIGATED);
     }
   }
-  for (const id of wells) {
-    markTerrainArea(terrain, state.buildings[id], state, 1, WELL_ACCESS_RADIUS, TERRAIN_WELL_ACCESS);
+  for (const id of services) {
+    const b = state.buildings[id];
+    placeWaterServiceImage(state, b);
+    if (b.buildingType === BuildingType.Well) markTerrainArea(terrain, b, state, 1, WELL_ACCESS_RADIUS, TERRAIN_WELL_ACCESS);
+    b.waterAccessState = 1;
   }
   // Native LiftChanged redraws a lift whose access moved; the redraw is idempotent, so every lift is redrawn here.
   for (const id of lifts) updateWaterLiftImage(grids, state, id);

@@ -47,16 +47,18 @@ export const missionChoiceScreen = {
     let selected = 0;
 
     const description = place(el("p", { class: "wrapped", "data-wrap": DESCRIPTION.width, "data-font": "Black" }), DESCRIPTION.x, DESCRIPTION.y - TEXT_DROP, DESCRIPTION.width);
+    // Until a place is picked the description is the first text of the group ("Click on a city to govern").
+    description.textContent = text(0);
     const accept = place(await imageButton(context, ACCEPT, context.texts.get(62, 7), () => proceed()), ACCEPT.x, ACCEPT.y);
     accept.hidden = true;
     const markers = link.choices.slice(0, link.choiceCount).map((choice, index) => {
       const marker = el("img", { alt: "", src: markerUrls[Marker.normal] });
       const node = place(el("button", { type: "button", class: "choice-marker", "aria-label": text(choice.textId) }, marker), choice.x, choice.y, MARKER_SIZE, MARKER_SIZE);
-      node.addEventListener("pointerenter", () => { if (selected !== index + 1) marker.src = markerUrls[Marker.hover]; });
+      node.addEventListener("pointerenter", () => { marker.src = markerUrls[Marker.hover]; });
       node.addEventListener("pointerleave", () => { marker.src = markerUrls[selected === index + 1 ? Marker.selected : Marker.normal]; });
       node.addEventListener("click", () => {
         selected = index + 1;
-        markers.forEach((entry, other) => { entry.marker.src = markerUrls[other === index ? Marker.selected : Marker.normal]; });
+        markers.forEach((entry, other) => { entry.marker.src = markerUrls[other !== index ? Marker.normal : node.matches(":hover") ? Marker.hover : Marker.selected]; });
         description.textContent = text(choice.textId);
         accept.hidden = false;
       });

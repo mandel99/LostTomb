@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  areaAnchors, committedAnchors, dragPreview, plannedRoute, rectangleTiles, straightLine,
+  areaAnchors, committedAnchors, dragPreview, plannedRoute, rectangleTiles,
 } from "../js/sim/constructionDrag.js";
 import { placeRoadTiles } from "../js/sim/construction.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
@@ -55,10 +55,6 @@ test("plannedRoute lays the straight row when the way is open and null when the 
   assert.deepEqual(open.map((tile) => tile.x).sort((a, b) => a - b), [3, 4, 5, 6]);
   for (let y = 0; y < MAP_SIDE; y++) grids.terrain[gridIndex(9, y)] = TREE;
   assert.equal(plannedRoute(grids, emptyState(), BuildingType.Road, 3, 5, 9, 5), null);
-});
-
-test("straightLine lays the row to the end column and then the column", () => {
-  assert.deepEqual(straightLine(1, 1, 2, 3), [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 2, y: 2 }, { x: 2, y: 3 }]);
 });
 
 test("areaAnchors steps by the footprint and covers the dragged rectangle", () => {

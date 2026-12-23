@@ -123,7 +123,7 @@ export function contactDamage(state, id, targetId) {
   const targetGroup = target.formationIndex;
   const currentPlayer = state.currentPlayer ?? 0;
   if (id === targetId) return;
-  if (target.owner === currentPlayer) return;
+  if ((target.owner ?? 0) === currentPlayer) return;
   const counter = attacker.marchTilesMoved | 0;
   const model = modelOf(state, attacker.type);
   let power = model.attack;

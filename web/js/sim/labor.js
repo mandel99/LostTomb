@@ -97,6 +97,7 @@ export function rebuildLaborDemand(state) {
     if (!isInUse(building)) continue;
     let group = config.categoryOf(building.buildingType);
     if (group === 0 && config.isFloodplainFarm(state, id)) group = -1;
+    building.laborCategory = group & 255;
     if (group < 0) continue;
     if (group === GROUP_THREE && hasFlag38(building)) continue;
     if ((group === 0 || group === 1) && config.resourcePermitted(state, id)) continue;

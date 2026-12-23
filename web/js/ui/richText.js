@@ -8,6 +8,9 @@
 
 /** Indent of a line that starts a paragraph. */
 const PARAGRAPH_INDENT = 50;
+/** Line height of the text beside a picture, and the empty lines a picture takes beyond its height. */
+const PICTURE_LINE = 16;
+const PICTURE_EXTRA_LINES = 2;
 
 /**
  * Reads one word from `text` at `start` like RichTextWordWidth: leading spaces, then the characters up
@@ -17,8 +20,8 @@ const PARAGRAPH_INDENT = 50;
 function nextWord(text, start) {
   let index = start;
   while (text[index] === " ") index++;
-  if (text[index] === "@" && /[PLG]/i.test(text[index + 1] ?? "") && index === start) {
-    const code = text[index + 1].toUpperCase();
+  if (text[index] === "@" && /[PLG]/.test(text[index + 1] ?? "") && index === start) {
+    const code = text[index + 1];
     let end = index + 2;
     if (code === "G") while (/\d/.test(text[end] ?? "")) end++;
     return { length: end - start, code, picture: code === "G" ? Number(text.slice(index + 2, end)) : undefined };
@@ -27,16 +30,16 @@ function nextWord(text, start) {
   return { length: index - start };
 }
 
-/** The text of a word as drawn: a link marker "@<digits>" draws nothing. */
+/** The text of a word as drawn: a marker "@", with or without a link number, draws nothing. */
 function visible(word) {
-  return word.replace(/@\d+/g, "");
+  return word.replace(/@\d*/g, "");
 }
 
 /**
  * Breaks rich text into lines no wider than `width`. `measure(text)` gives a text's width as the
  * original measures words (glyph width + 1, spaces 4). Returns lines `{ text, indent, picture? }`;
  * `segments` splits the text into plain and link pieces (`link` is the message number or null);
- * a picture line holds the picture number and stands for its height in empty lines.
+ * a picture line holds the picture number and stands for its height in empty lines (see layOutPictureLines).
  */
 export function richTextLines(content, width, measure) {
   const text = content.replace(/\r?\n/g, " ");
@@ -65,10 +68,10 @@ export function richTextLines(content, width, measure) {
       if (used + chunkWidth >= width && line) break;
       used += chunkWidth;
       // A code inside the word ends the line where it stands; the rest of the word starts the next line.
-      const code = /@(?:([PL])|(G)(\d*))/i.exec(chunk);
+      const code = /@(?:([PL])|(G)(\d*))/.exec(chunk);
       if (code) {
         chunk = chunk.slice(0, code.index);
-        if (code[1]?.toUpperCase() === "P") indent = true;
+        if (code[1] === "P") indent = true;
         if (code[2]) picture = Number(code[3]);
         position += code.index + code[0].length;
       } else position += word.length;
@@ -86,4 +89,26 @@ export function richTextLines(content, width, measure) {
     if (picture !== undefined) lines.push({ text: "", indent: 0, picture });
   }
   return lines;
+}
+
+/**
+ * Replaces the picture lines of a rich text by the empty lines the picture takes (RichTextDraw): the picture starts on the
+ * line after its code, or on the first line of the text itself, and its height in lines plus two stays empty below it.
+ * @param {Array<{text: string, indent: number, picture?: number}>} lines lines of richTextLines
+ * @param {(picture: number) => number} heightOf pixel height of a picture number
+ * @returns {Array<{text: string, indent: number, picture?: number}>} the lines; `picture` marks where a picture starts
+ */
+export function layOutPictureLines(lines, heightOf) {
+  const result = [];
+  for (const line of lines) {
+    if (line.picture === undefined) {
+      result.push(line);
+      continue;
+    }
+    if (result.length === 1) result[0] = { ...result[0], picture: line.picture };
+    else result.push(line);
+    const empty = Math.trunc(heightOf(line.picture) / PICTURE_LINE) + PICTURE_EXTRA_LINES;
+    for (let row = 0; row < empty; row += 1) result.push({ text: "", indent: 0 });
+  }
+  return result;
 }

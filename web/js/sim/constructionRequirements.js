@@ -12,7 +12,8 @@ import { BuildingType } from "./buildMenu.js";
 import { buildingSize } from "./buildingSizes.js";
 import { BuildingState } from "./cityState.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
-import { isMonumentPlacementType, checkMonumentSite } from "./monumentPlacement.js";
+import { surfaceBoundsOf } from "./surfaceBounds.js";
+import { isMonumentPlacementType, checkMonumentSite, monumentSiteGeometry } from "./monumentPlacement.js";
 
 /** Terrain flag bits of the native TerrainFlags.h, as decimal values. */
 export const TERRAIN_TREE = 1;
@@ -52,15 +53,19 @@ export const SiteWarning = Object.freeze({
   maxDocks: "may-only-10-docks-active-at-once",
   scoutAlongRiver: "scout-along-river-find-suitable-site",
   fullWarshipWharves: "city-full-complement-warship-wharves",
+  clearedLand: "must-build-on-cleared-land",
+  fullForts: "army-full-complement-forts",
 });
 
 /** Native warning id the commit posts for each site warning (game/ui/WarningIds.h). */
 export const SITE_WARNING_IDS = Object.freeze({
+  [SiteWarning.clearedLand]: 2,
   [SiteWarning.farmsOnMeadow]: 20,
   [SiteWarning.clayPitsCloseWater]: 21,
   [SiteWarning.rockyAreas]: 22,
   [SiteWarning.scoutAlongRiver]: 25,
   [SiteWarning.towersOnThickWalls]: 49,
+  [SiteWarning.fullForts]: 52,
   [SiteWarning.inlandLakeNoAccessSea]: 56,
   [SiteWarning.roadblocksOnRoads]: 66,
   [SiteWarning.needsGroundwater]: 76,
@@ -117,18 +122,20 @@ const ROCK_PREDICATES = Object.freeze({
 /**
  * Clamps a square area of the native area queries to the map: the rectangle runs from (x - radius) to
  * (x + size - 1 + radius) on both axes, as MapAreaTest and MapRegionMatchesPredicate compute it.
+ * @param {Object} grids grid object; its surface bounds give the map rectangle (the whole grid without them)
  * @param {number} x first column of the area
  * @param {number} y first row of the area
  * @param {number} size side of the area in tiles
  * @param {number} radius extra tiles on each side
  * @returns {{left: number, top: number, right: number, bottom: number}} inclusive clamped bounds
  */
-function areaBounds(x, y, size, radius) {
+function areaBounds(grids, x, y, size, radius) {
+  const map = surfaceBoundsOf(grids);
   return {
-    left: Math.max(0, x - radius),
-    top: Math.max(0, y - radius),
-    right: Math.min(MAP_SIDE - 1, x + size - 1 + radius),
-    bottom: Math.min(MAP_SIDE - 1, y + size - 1 + radius),
+    left: Math.max(map.left, x - radius),
+    top: Math.max(map.top, y - radius),
+    right: Math.min(map.right, x + size - 1 + radius),
+    bottom: Math.min(map.bottom, y + size - 1 + radius),
   };
 }
 
@@ -143,7 +150,7 @@ function areaBounds(x, y, size, radius) {
  * @returns {boolean} true when at least one tile has a bit of the mask
  */
 export function areaExists(grids, x, y, size, radius, mask) {
-  const { left, top, right, bottom } = areaBounds(x, y, size, radius);
+  const { left, top, right, bottom } = areaBounds(grids, x, y, size, radius);
   for (let row = top; row <= bottom; row++) {
     for (let column = left; column <= right; column++) {
       if ((grids.terrain[gridIndex(column, row)] & mask) !== 0) return true;
@@ -164,7 +171,7 @@ export function areaExists(grids, x, y, size, radius, mask) {
  * @returns {boolean} true when every tile has a bit of the mask
  */
 export function areaAll(grids, x, y, size, radius, mask) {
-  const { left, top, right, bottom } = areaBounds(x, y, size, radius);
+  const { left, top, right, bottom } = areaBounds(grids, x, y, size, radius);
   for (let row = top; row <= bottom; row++) {
     for (let column = left; column <= right; column++) {
       if ((grids.terrain[gridIndex(column, row)] & mask) === 0) return false;
@@ -184,7 +191,7 @@ export function areaAll(grids, x, y, size, radius, mask) {
  * @returns {boolean} true when at least one tile matches
  */
 export function regionMatches(grids, x, y, size, radius, predicate) {
-  const { left, top, right, bottom } = areaBounds(x, y, size, radius);
+  const { left, top, right, bottom } = areaBounds(grids, x, y, size, radius);
   for (let row = top; row <= bottom; row++) {
     for (let column = left; column <= right; column++) {
       if (predicate(grids.terrain[gridIndex(column, row)])) return true;
@@ -206,7 +213,7 @@ export function regionMatches(grids, x, y, size, radius, predicate) {
  * @returns {boolean} true when the count reaches the minimum
  */
 export function regionCountReached(grids, x, y, size, radius, bits, required) {
-  const { left, top, right, bottom } = areaBounds(x, y, size, radius);
+  const { left, top, right, bottom } = areaBounds(grids, x, y, size, radius);
   let count = 0;
   for (let row = top; row <= bottom; row++) {
     for (let column = left; column <= right; column++) {
@@ -288,7 +295,7 @@ export function checkPlacement(map, state, type, x, y, models = null, orientatio
   const size = models?.[type]?.size || buildingSize(type);
   if (isMonumentPlacementType(type)) {
     // Monument parts are checked by their own tile tests (monumentPlacement.js), not by a square footprint.
-    return { ok: checkMonumentSite(map, type, x, y, state?.cityOrientation ?? orientation).ok, warning: null };
+    return { ok: checkMonumentSite(map, type, x, y, state?.cityOrientation ?? orientation, monumentSiteGeometry(state)).ok, warning: null };
   }
   if (DOCK_TYPES.has(type)) {
     if (LIMITED_DOCK_TYPES.has(type) && activeDockCount(state) >= MAX_ACTIVE_DOCKS) {
@@ -330,6 +337,8 @@ export function checkPlacement(map, state, type, x, y, models = null, orientatio
   }
   if (type === BuildingType.Roadblock) {
     if (!areaAll(map, x, y, 1, 0, TERRAIN_ROAD)) return { ok: false, warning: SiteWarning.roadblocksOnRoads };
+    // A road tile that carries a bridge piece takes no roadblock.
+    if ((map.tileDirection?.[gridIndex(x, y)] ?? 0) !== 0) return { ok: false, warning: SiteWarning.clearedLand };
     return { ok: true, warning: null };
   }
   if (GROUNDWATER_TYPES.has(type)) {

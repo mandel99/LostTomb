@@ -21,16 +21,15 @@
  *   blocks (library, caesareum, lighthouse), tomb deliveries and
  *   work-site steps run through hooks: pyramidStep, workSite, deliverToTomb, releaseSite, detachSlot, melee,
  *   corpseTick, arriveAtFarm, queuedForFerry, crossCountryAdvance, crossCountrySetup, roadWithin, leaveTile, roamTarget,
- *   findWork. Without a hook the walker goes idle, or the corpse is removed.
+ *   findWork. Without a hook the native step of this module runs.
  * - Farm laborers are assigned by the farm part of the work search (farmLabor.js).
- * - Native move speeds are not scaled: each tick runs one slotMoveTick (walkerRouteSlots.js).
- * - The laborer image uses the walk, haul, work and corpse groups of LaborerImageGroup; the corpse keeps its last image.
+ * - The laborer image uses the walk, haul, work and corpse groups of LaborerImageGroup; the corpse shows its frame by the wait ticks.
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { roamTick, WalkerDirection, DIRECTION_COUNT } from "./walkers.js";
 import { setCrossCountry } from "./military/projectiles.js";
-import { detachRouteSlot, routeToDestination, slotMoveTick } from "./walkerRouteSlots.js";
+import { detachRouteSlot, routeToDestination, moveOnSlot } from "./walkerRouteSlots.js";
 import {
   advanceCrossCountry, hasFreeLevelTile, levelWait, processingBlocked, retargetLaborer,
 } from "./pyramidLevelling.js";
@@ -38,7 +37,9 @@ import { WalkerMotion } from "./cargoWalkers.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { SledWalkerType } from "./sledWalkers.js";
 import { findStoneSource, spawnLaborerTeam, spawnSled } from "./pyramidStoneSleds.js";
-import { LaborerImageGroup, walkerImageFacing } from "./walkerImages.js";
+import { LaborerImageGroup, MIGRANT_CORPSE_OFFSETS } from "./walkerImages.js";
+import { corpseWaitTick, meleeTick } from "./military/combat.js";
+import { findRoadWithin } from "./walkerTypes/common.js";
 import { deliverStone, monumentIsReady } from "./monuments.js";
 import { mausoleumAccessTile, mausoleumCheckWork, mausoleumFindWork, mausoleumWork, mausoleumWorkerActive } from "./mausoleumWorkers.js";
 import { sunTempleCheckWork, sunTempleFindWork, sunTempleWork, sunTempleWorkerActive } from "./sunTempleWorkers.js";
@@ -150,6 +151,8 @@ const RAMP_MODE = 2;
 const ROUTE_GAP_STEPS = 7;
 /** Terrain use of a laborer that walks the roads to a yard (native WalkTerrainUsage). */
 const WALK_TERRAIN_USAGE = 3;
+/** Terrain usage of a laborer before its action chooses another (native RoamTerrainUsage). */
+const ROAM_TERRAIN_USAGE = 1;
 /** Pyramid styles that choose the load stone (native PyramidStyle values: stepped, mastaba). */
 /** Walk-image groups of the actions that carry a block (native haulImage). */
 const HAUL_IMAGE_ACTIONS = Object.freeze(new Set([
@@ -212,7 +215,34 @@ function roadTileOf(building, state) {
  */
 function moveAlongRoute(state, walker) {
   if (!state.grids?.terrain) return walker.direction;
-  return slotMoveTick(state, walker);
+  return moveOnSlot(state, walker);
+}
+
+/**
+ * The road tile next to the work camp (native roadWithin with the camp's size and radius 2). A city without grids gives the
+ * road access tile of the camp.
+ * @param {Object} state city state with grids
+ * @param {Object} home the work camp building
+ * @param {Object} hooks state.laborerHooks (or an empty object)
+ * @returns {{x: number, y: number, gridOffset: number} | null} the road tile, or null without a road
+ */
+function campRoad(state, home, hooks) {
+  if (hooks.roadWithin && !hooks.roadWithin(state, home, HOME_ROAD_RADIUS)) return null;
+  if (hooks.roadWithin || !state.grids?.terrain) return roadTileOf(home, state);
+  const tile = findRoadWithin(state, home.x, home.y, home.size, HOME_ROAD_RADIUS);
+  return tile ? { x: tile.x, y: tile.y, gridOffset: mapTileGridIndex(tile.x, tile.y, state.gridStart ?? 0) } : null;
+}
+
+/**
+ * Moves a laborer over a monument site (native MoveOnSite): it is visible and its routes may cross the site.
+ * @param {Object} state city state with grids
+ * @param {Object} walker laborer walker record
+ * @returns {number} the walker direction after the tick
+ */
+function moveOnSite(state, walker) {
+  walker.isGhost = 0;
+  walker.terrainUsage = SITE_TERRAIN_USAGE;
+  return moveAlongRoute(state, walker);
 }
 
 /**
@@ -246,7 +276,7 @@ export function haulActionFor(kind) {
  * @returns {void}
  */
 function haulToSite(state, walker, hooks) {
-  const direction = moveAlongRoute(state, walker);
+  const direction = moveOnSite(state, walker);
   const tomb = walker.actionState === LaborerAction.haulingToTomb;
   if (direction === WalkerDirection.arrived) {
     handBlockToSite(state, walker, hooks);
@@ -305,10 +335,13 @@ function handBlockToSite(state, walker, hooks) {
  * @returns {void}
  */
 function returnToWork(state, walker, work) {
-  const direction = moveAlongRoute(state, walker);
+  const direction = moveOnSite(state, walker);
   if (direction === WalkerDirection.arrived) {
     walker.actionState = work;
     walker.waitTicks = 0;
+  } else if (work === LaborerAction.workingLibrary && direction === WalkerDirection.reroute) {
+    /* Native LaborerActionReturningToLibrary fails like a haul: a blocked laborer only drops its slot. */
+    detachRouteSlot(state, walker);
   } else if (direction === WalkerDirection.reroute || direction === WalkerDirection.lost) {
     walker.actionState = LaborerAction.idle;
   }
@@ -324,19 +357,20 @@ function returnToWork(state, walker, work) {
  * @returns {void}
  */
 function leaveCamp(state, walker, home, hooks) {
+  walker.isGhost = 1;
   walker.retryCount = 0;
   walker.animationFrame = 0;
   walker.laborerCycle = 0;
   walker.leadingWalkerId = 0;
   walker.waitTicks -= 1;
   if (walker.waitTicks > 0) return;
-  const roadWithin = hooks.roadWithin ? hooks.roadWithin(state, home, HOME_ROAD_RADIUS) : true;
-  if (!roadWithin) {
+  const road = campRoad(state, home, hooks);
+  if (!road) {
     walker.actionState = WalkerMotion.dying;
     return;
   }
   if ((state.pyramidSpeedupCountdown ?? 0) >= 1) return;
-  const tile = hooks.leaveTile ? hooks.leaveTile(state, walker, home) : roadTileOf(home, state);
+  const tile = hooks.leaveTile ? hooks.leaveTile(state, walker, home) : road;
   if (!tile) return;
   walker.actionState = LaborerAction.leavingCamp;
   setRoute(walker, tile);
@@ -373,16 +407,17 @@ function findWork(state, walker, hooks) {
  * @returns {void}
  */
 function roam(state, walker, home, hooks) {
+  walker.isGhost = 0;
   walker.roamLength += 1;
   if (walker.roamLength >= walker.maxRoamLength) {
-    const roadWithin = hooks.roadWithin ? hooks.roadWithin(state, home, HOME_ROAD_RADIUS) : true;
-    if (!roadWithin) {
+    const road = campRoad(state, home, hooks);
+    if (!road) {
       walker.state = WalkerState.Dead;
       if (state.grids) roamTick(walker, state.grids);
       return;
     }
     walker.actionState = LaborerAction.returningHome;
-    setRoute(walker, hooks.roamTarget ? hooks.roamTarget(state, walker, home) : roadTileOf(home, state));
+    setRoute(walker, hooks.roamTarget ? hooks.roamTarget(state, walker, home) : road);
   }
   if (state.grids) roamTick(walker, state.grids);
 }
@@ -400,6 +435,8 @@ function goToFarm(state, walker, hooks) {
     findWork(state, walker, hooks);
     return;
   }
+  walker.terrainUsage = SITE_TERRAIN_USAGE;
+  walker.isGhost = 0;
   walker.roamLength += 1;
   if (walker.roamLength >= MAX_COUNTRY_ROAM) walker.state = WalkerState.Dead;
   const direction = moveAlongRoute(state, walker);
@@ -438,7 +475,7 @@ function goToStorage(state, walker, hooks) {
   walker.isGhost = 0;
   walker.useCrossCountry = 0;
   walker.terrainUsage = WALK_TERRAIN_USAGE;
-  if (!walker.tombFetch && leaderTile(state, walker) === 0) {
+  if (leaderTile(state, walker) === 0) {
     hooks.detachSlot?.(state, walker);
     walker.state = WalkerState.Dead;
     return;
@@ -601,15 +638,16 @@ export function findTombFetchWork(state, walker) {
  * @returns {void}
  */
 function assignTombFetch(state, walker, tomb, source) {
-  walker.resourceId = ResourceId.Lamps;
-  walker.tombFetch = true;
+  walker.carrierStockIndex = ResourceId.Lamps;
   walker.carriedAmount = 0;
   walker.entertainmentBuildingId = source;
-  walker.leadingWalkerId = 0;
+  /* The laborer leads itself, so the partner check on the way to the yard passes. */
+  walker.leadingWalkerId = walker.id;
   walker.targetBuildingId = tomb;
   walker.waitTicks = 0;
   walker.actionState = LaborerAction.goingToStorage;
   setRoute(walker, roadTileOf(state.buildings[source], state));
+  walker.destinationGridOffset = state.buildings[source].gridOffset;
   walker.roamLength = 0;
   (state.tombFetchBusy ??= [0, 0, 0, 0])[royalTombSizeIndex(state.buildings[tomb].buildingType)] = 1;
 }
@@ -724,7 +762,9 @@ function rest(walker) {
   walker.waitTicks += 1;
   if (walker.waitTicks <= REST_TICKS) return;
   walker.actionState = LaborerAction.idle;
+  walker.monumentWalkMode = 0;
   walker.waitTicks = 0;
+  walker.isGhost = 1;
 }
 
 /**
@@ -757,10 +797,10 @@ function runAction(state, walker, home, hooks) {
     case WalkerMotion.dying:
       hooks.releaseSite?.(state, walker);
       if (hooks.corpseTick) hooks.corpseTick(state, walker);
-      else walker.state = WalkerState.Dead;
+      else corpseWaitTick(state, walker);
       break;
     case WalkerMotion.fighting:
-      hooks.melee?.(state, walker);
+      (hooks.melee ?? meleeTick)(state, walker);
       walker.animationFrame = (walker.animationFrame + 1) % FIGHT_FRAME_COUNT;
       break;
     case WalkerMotion.onFerry:
@@ -856,18 +896,18 @@ function runSiteAction(state, walker, hooks) {
 function refreshImage(state, walker) {
   const action = walker.actionState;
   if (walker.state === WalkerState.Dead) return;
-  if (action === WalkerMotion.onFerry) {
-    walker.imageGroup = 0;
+  let direction = walker.direction - (state.orientation ?? 0);
+  if (direction < 0) direction += DIRECTION_COUNT;
+  walker.imageDirection = direction;
+  if (action === WalkerMotion.dying) {
+    walker.imageGroup = LaborerImageGroup.corpse;
+    walker.imageOffset = MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2) & (MIGRANT_CORPSE_OFFSETS.length - 1)];
     return;
   }
-  if (action === WalkerMotion.dying) return;
-  const facing = walker.direction < DIRECTION_COUNT ? walker.direction : walker.previousDirection;
-  const direction = walkerImageFacing(facing, state.orientation ?? 0);
-  walker.imageDirection = direction;
   let group = LaborerImageGroup.walk;
   let frame = walker.animationFrame;
   if (action === WalkerMotion.waitingForFerry) {
-    group = LaborerImageGroup.walk;
+    if (walker.actionStateBeforeWait === LaborerAction.haulingToPyramid) group = LaborerImageGroup.haul;
   } else if (action === LaborerAction.haulingToPyramid || action === LaborerAction.waitingForTeam) {
     group = walker.leadingWalkerId !== 0 ? LaborerImageGroup.haul : LaborerImageGroup.walk;
   } else if (HAUL_IMAGE_ACTIONS.has(action)) {
@@ -888,6 +928,7 @@ function refreshImage(state, walker) {
  * @returns {void}
  */
 export function updateLaborer(state, walker) {
+  walker.terrainUsage = ROAM_TERRAIN_USAGE;
   walker.maxRoamLength = MAX_ROAM_LENGTH;
   walker.useCrossCountry = 0;
   walker.animationFrame = (walker.animationFrame + 1) % FRAME_COUNT;
@@ -992,6 +1033,7 @@ function assignPyramidLoad(state, walker, rootId, masonId) {
   walker.waitTicks = 0;
   setRoute(walker, { x: source.x, y: source.y, gridOffset: mapTileGridIndex(source.x, source.y, state.gridStart ?? 0) });
   walker.roamLength = 0;
+  detachRouteSlot(state, walker);
   mason.leadingWalkerId = walker.id;
 }
 
@@ -1043,7 +1085,8 @@ function takePyramidLoad(state, walker) {
     : siteType === BuildingType.SunTemple ? sunTempleWorkerActive(state, tile)
     : siteType === BuildingType.AlexandriaLibrary ? libraryWorkerActive(state, tile)
     : siteType === BuildingType.Caesareum ? caesareumWorkerActive(state, tile)
-    : siteType === BuildingType.Lighthouse ? lighthouseWorkerActive(state, tile) : pyramidWorkerClaimActive(state, tile);
+    : siteType === BuildingType.Lighthouse ? lighthouseWorkerActive(state, tile)
+    : siteType !== BuildingType.Pyramid || pyramidWorkerClaimActive(state, tile);
   if (tile === 0 || !siteActive) {
     detachRouteSlot(state, walker);
     walker.state = WalkerState.Dead;
@@ -1080,7 +1123,13 @@ function takePyramidLoad(state, walker) {
     haulToComplex(state, walker, target, COMPLEX_HAUL_ACTIONS.get(state.buildings[target].buildingType));
     return;
   }
-  loadPyramidSled(state, walker, target, yard);
+  if (state.buildings[target].buildingType === BuildingType.Pyramid) {
+    loadPyramidSled(state, walker, target, yard);
+    return;
+  }
+  walker.actionState = LaborerAction.idle;
+  walker.waitTicks = 0;
+  walker.animationFrame = 0;
 }
 
 /**
@@ -1278,13 +1327,7 @@ function waitForTeam(state, walker, hooks) {
 function haulToPyramid(state, walker, hooks) {
   walker.isGhost = 0;
   walker.terrainUsage = SITE_TERRAIN_USAGE;
-  let direction = walker.direction;
-  if (state.grids?.terrain && state.grids?.buildingIds && walker.leadingWalkerId !== undefined
-    && buildingAtCell(state, walker.destinationGridOffset) !== 0) {
-    direction = slotMoveTick(state, walker);
-  } else {
-    direction = moveAlongRoute(state, walker);
-  }
+  const direction = moveAlongRoute(state, walker);
   walker.waitTicks += 1;
   if (walker.waitTicks > HAUL_RETARGET_TICKS) {
     walker.waitTicks = 0;
@@ -1367,7 +1410,7 @@ function boardPyramid(state, walker) {
  * @param {Object} hooks state.laborerHooks (or an empty object)
  * @returns {void}
  */
-function travelOnPyramid(state, walker, hooks) {
+function travelOnPyramid(state, walker) {
   walker.isGhost = 0;
   if (advanceMonumentTravel(state, walker, 1)) {
     const partner = walker.leadingWalkerId;
@@ -1385,7 +1428,7 @@ function travelOnPyramid(state, walker, hooks) {
     walker.waitTicks = 0;
     return;
   }
-  if (walker.direction === WalkerDirection.reroute) hooks.detachSlot?.(state, walker);
+  if (walker.direction === WalkerDirection.reroute) detachRouteSlot(state, walker);
   else if (walker.direction === WalkerDirection.lost) walker.actionState = LaborerAction.idle;
 }
 
@@ -1436,7 +1479,7 @@ function pyramidStep(state, walker) {
   switch (walker.actionState) {
     case LaborerAction.waitingForMason: waitForMason(state, walker); break;
     case LaborerAction.onPyramidRamp: boardPyramid(state, walker); break;
-    case LaborerAction.travellingOnPyramid: travelOnPyramid(state, walker, state.laborerHooks ?? {}); break;
+    case LaborerAction.travellingOnPyramid: travelOnPyramid(state, walker); break;
     case LaborerAction.crossingToLevel: crossToLevel(state, walker); break;
     case LaborerAction.waitingOnLevel: waitOnLevel(state, walker); break;
     default: walker.actionState = LaborerAction.idle; break;
@@ -1462,7 +1505,7 @@ export const pyramidLaborerHooks = Object.freeze({
  * @returns {void}
  */
 function releaseTombFetch(state, walker) {
-  const site = state.buildings?.[walker.laborerSiteId ?? 0];
+  const site = state.buildings?.[walker.entertainmentBuildingId ?? 0];
   if (site && state.tombFetchBusy && isRoyalTombType(site.buildingType)) state.tombFetchBusy[royalTombSizeIndex(site.buildingType)] = 0;
 }
 
@@ -1470,12 +1513,11 @@ function releaseTombFetch(state, walker) {
  * Tomb delivery hook of a laborer: a load reaching a royal tomb part adds its goods to the tomb stock (native
  * DeliverToTomb). The chambers of the tomb are redrawn (native LaborerTombParts).
  * @param {Object} state city state with buildings
- * @param {Object} walker laborer walker record; laborerSiteId (or targetBuildingId) names the tomb part
+ * @param {Object} walker laborer walker record; entertainmentBuildingId names the tomb part
  * @returns {void}
  */
 function deliverLoadToTomb(state, walker) {
-  const site = walker.laborerSiteId ?? walker.targetBuildingId ?? 0;
-  walker.tombFetch = false;
+  const site = walker.entertainmentBuildingId ?? 0;
   const result = deliverTombGoods(state.buildings ?? [], site);
   if (result && state.tombFetchBusy) state.tombFetchBusy[royalTombSizeIndex(state.buildings[site].buildingType)] = 0;
   if (result) royalTombUpdatePartImages(state, site);
@@ -1490,25 +1532,33 @@ function deliverLoadToTomb(state, walker) {
  * @returns {void}
  */
 function withdrawTombLoad(state, walker) {
-  if (!walker.tombFetch) {
+  if (walker.carrierStockIndex !== ResourceId.Lamps) {
     takePyramidLoad(state, walker);
     return;
   }
+  walker.isGhost = 0;
+  walker.terrainUsage = WALK_TERRAIN_USAGE;
   const taken = TOMB_LOAD_AMOUNT
     - storageWithdraw(state, walker.entertainmentBuildingId, ResourceId.Lamps, TOMB_LOAD_AMOUNT);
   if (taken !== TOMB_LOAD_AMOUNT) {
     if (taken > 0) storageDeliver(state, walker.entertainmentBuildingId, ResourceId.Lamps, taken);
     walker.carriedAmount = 0;
-    walker.resourceId = 0;
-    walker.tombFetch = false;
-    walker.actionState = LaborerAction.idle;
+    giveUpLoad(state, walker);
     return;
   }
   const tomb = state.buildings[walker.targetBuildingId];
   walker.carriedAmount = TOMB_LOAD_AMOUNT;
-  walker.laborerSiteId = walker.targetBuildingId;
+  detachRouteSlot(state, walker);
+  walker.entertainmentBuildingId = walker.targetBuildingId;
   walker.actionState = LaborerAction.haulingToTomb;
   setRoute(walker, roadTileOf(tomb, state));
+  walker.destinationGridOffset = tomb.gridOffset;
+  walker.leadingWalkerId = 0;
+  walker.waitTicks = 0;
+  walker.roamLength = 0;
+  /* The sled follows the laborer itself (native SpawnSled with the camp's player). */
+  spawnSled(state, walker, state.buildings[walker.buildingId]?.player ?? 0, walker.id, true);
+  walker.animationFrame = 0;
 }
 
 /**

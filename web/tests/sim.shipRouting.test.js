@@ -3,8 +3,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  findWaterRoute, stepShipOnWater, createShipHooks, attachShipServices, TERRAIN_WATER,
+  findWaterRoute, stepShipOnWater, attachShipServices, TERRAIN_WATER,
 } from "../js/sim/shipRouting.js";
+import { claimDockPosition, dockRegistryIndex, findDockWaitingPosition } from "../js/sim/dockClaim.js";
+import { ensureTileChain } from "../js/sim/tileChain.js";
 import { updateTradeShip, TRADE_SHIP_TYPE, TradeShipAction } from "../js/sim/walkerTypes/tradeShips.js";
 import { WalkerState, BuildingState } from "../js/sim/cityState.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
@@ -40,12 +42,22 @@ function makeChannelGrids() {
  * @returns {Object} city state with grids, buildings and walkers
  */
 function makeHarbour() {
-  return {
-    grids: makeChannelGrids(),
-    city: { riverEntryX: CHANNEL_FIRST_X, riverEntryY: CHANNEL_Y, riverExitX: CHANNEL_FIRST_X + 1, riverExitY: CHANNEL_Y },
-    buildings: [null, { id: 1, state: BuildingState.InUse, buildingType: BuildingType.Dock, x: 6, y: 5, size: 2, boatWalkerId: 0, numWorkers: 0 }],
+  const figureSpeeds = [];
+  figureSpeeds[TRADE_SHIP_TYPE] = 12;
+  const state = {
+    grids: makeChannelGrids(), figureSpeeds,
+    city: {
+      riverEntryX: CHANNEL_FIRST_X, riverEntryY: CHANNEL_Y, riverExitX: CHANNEL_FIRST_X + 1, riverExitY: CHANNEL_Y,
+      dockBuildingIds: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    },
+    buildings: [null, {
+      id: 1, state: BuildingState.InUse, buildingType: BuildingType.Dock, x: 6, y: 5, size: 2, boatWalkerId: 0,
+      numWorkers: 0, industryOrientation: 0,
+    }],
     walkers: [null],
   };
+  ensureTileChain(state);
+  return state;
 }
 
 /**
@@ -58,7 +70,7 @@ function makeShip(fields = {}) {
     id: 1, type: TRADE_SHIP_TYPE, state: WalkerState.Alive, actionState: TradeShipAction.waiting, waitTicks: 21,
     animationFrame: 0, direction: 0, previousDirection: 0, x: CHANNEL_FIRST_X, y: CHANNEL_Y,
     destinationX: CHANNEL_FIRST_X, destinationY: CHANNEL_Y, entertainmentBuildingId: 0, tradeResource: 0,
-    tradeCityId: 1, ...fields,
+    tradeCityId: 1, gridOffset: gridIndex(CHANNEL_FIRST_X, CHANNEL_Y), progressOnTile: 15, speedPhase: 0, ...fields,
   };
 }
 
@@ -86,15 +98,54 @@ test("a ship with no water route to its destination is lost", () => {
   assert.equal(stepShipOnWater(state, ship), WalkerDirection.lost);
 });
 
-test("the dock claim picks a dock with a sea tile beside it, once per trip", () => {
+test("the dock claim takes a free dock from the ship's slot on, and the last slot even when it is held", () => {
   const state = makeHarbour();
-  const hooks = createShipHooks();
   const ship = makeShip();
-  assert.equal(hooks.claimDock(state, ship), 1);
+  assert.deepEqual(claimDockPosition(state, ship), { dock: 1, x: 7, y: 4 });
   assert.equal(state.buildings[1].boatWalkerId, ship.id);
-  assert.deepEqual(hooks.dockPoint(state, 1), { x: 5, y: 4 });
-  assert.equal(hooks.dockSlot(state, 1), 0);
-  assert.equal(hooks.claimDock(state, ship), 0);
+  assert.equal(dockRegistryIndex(state, 1), 0);
+  assert.equal(dockRegistryIndex(state, 2), -1);
+  assert.equal(claimDockPosition(state, makeShip({ carrierStockIndex: 1 })), null);
+  assert.equal(claimDockPosition(state, makeShip({ id: 2 })), null, "a held dock is not taken");
+  state.city.dockBuildingIds[9] = 1;
+  assert.equal(claimDockPosition(state, makeShip({ id: 2 })).dock, 1, "the last slot is taken from its boat");
+});
+
+test("a ship waits two tiles before a dock, or three when a walker stands there", () => {
+  const state = makeHarbour();
+  const ship = makeShip();
+  state.buildings[1].industryOrientation = 3;
+  assert.deepEqual(findDockWaitingPosition(state, ship), { x: 4, y: 6 });
+  state.grids.walkerIds[gridIndex(4, 6)] = 5;
+  assert.deepEqual(findDockWaitingPosition(state, ship), { x: 3, y: 6 });
+  state.grids.walkerIds[gridIndex(3, 6)] = 5;
+  assert.equal(findDockWaitingPosition(state, ship), null);
+});
+
+test("a ship that finds the dock held waits at the dock and claims it when it is free", () => {
+  const state = makeHarbour();
+  state.buildings[1].boatWalkerId = 7;
+  state.buildings[1].industryOrientation = 3;
+  const ship = makeShip();
+  state.walkers.push(ship);
+  updateTradeShip(state, ship);
+  assert.equal(ship.actionState, TradeShipAction.toWaitingPoint);
+  for (let tick = 0; tick < 400 && ship.actionState !== TradeShipAction.atWaitingPoint; tick += 1) updateTradeShip(state, ship);
+  assert.equal(ship.actionState, TradeShipAction.atWaitingPoint);
+  state.buildings[1].boatWalkerId = 0;
+  for (let tick = 0; tick < 41; tick += 1) updateTradeShip(state, ship);
+  assert.equal(ship.actionState, TradeShipAction.toDock);
+  assert.equal(state.buildings[1].boatWalkerId, ship.id);
+});
+
+test("a ship without a way to its dock is lost and the message is posted once", () => {
+  const state = makeHarbour();
+  const ship = makeShip({ actionState: TradeShipAction.toDock, entertainmentBuildingId: 1, destinationX: 30, destinationY: 30 });
+  state.walkers.push(ship);
+  for (let tick = 0; tick < 40 && ship.state !== WalkerState.Dead; tick += 1) updateTradeShip(state, ship);
+  assert.equal(ship.state, WalkerState.Dead);
+  assert.equal(state.eventPopup, 1);
+  assert.equal(state.blockedShipMessages, 1);
 });
 
 test("a ship sails from the river entry to the dock and back to the river exit", () => {
@@ -105,12 +156,11 @@ test("a ship sails from the river entry to the dock and back to the river exit",
     yardSearch: () => 0,
     recordSold: (_s, _w, resource) => sold.push(resource),
   };
-  state.shipHooks = createShipHooks();
   const ship = makeShip();
   state.walkers.push(ship);
   let reachedDock = false;
   let leftDock = false;
-  for (let tick = 0; tick < 400 && ship.state !== WalkerState.Dead; tick += 1) {
+  for (let tick = 0; tick < 2000 && ship.state !== WalkerState.Dead; tick += 1) {
     updateTradeShip(state, ship);
     if (ship.actionState === TradeShipAction.docked) reachedDock = true;
     if (reachedDock && ship.actionState === TradeShipAction.leaving) leftDock = true;
@@ -125,8 +175,7 @@ test("attachShipServices keeps hooks that are already set", () => {
   const custom = { yardSearch: () => 7 };
   const state = attachShipServices({ tradeHooks: custom });
   assert.equal(state.tradeHooks, custom);
-  assert.equal(typeof state.shipHooks.claimDock, "function");
-  assert.equal(typeof state.shipHooks.step, "function");
+  assert.equal(typeof state.shipHooks.landFarthestOnLine, "function");
 });
 
 test("a land tile in the sea blocks the coast beside it, so no route crosses it", () => {

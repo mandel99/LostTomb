@@ -317,7 +317,8 @@ function granaryAccepts(state, granary, resource) {
 
 /**
  * Granary destination for a food kind (native FoodDeliveryDestination): a fully staffed granary of the road network
- * that takes the kind, reached first by road. The chosen granary gets the walker's load as pending.
+ * that takes the kind, reached first by road. The chosen granary gets the walker's load as pending. No granary is used
+ * while the kingdom supplies the grain of the scenario.
  * @param {Object} state city state
  * @param {Object} walker the carrying walker
  * @param {number} force 1 to ignore a stop of the kind
@@ -327,7 +328,7 @@ function granaryAccepts(state, granary, resource) {
  * @returns {number} the granary id, or 0 when none takes the load
  */
 export function foodDestination(state, walker, force, resource, network, result) {
-  if (resource < FOOD_FIRST || resource > FOOD_LAST) return 0;
+  if ((state.kingdomSuppliesGrain ?? 0) !== 0 || resource < FOOD_FIRST || resource > FOOD_LAST) return 0;
   if (stopped(state, resource) && force === 0) return 0;
   const ids = [];
   const tiles = [];
@@ -487,15 +488,16 @@ export function chooseDeliveryDestination(state, walker, network) {
 }
 
 /**
- * Adds a load to a granary (native GranaryAddResource with the produced flag 0): the granary takes up to its free space
- * and its policy limit.
+ * Adds a load to a granary (native GranaryAddResource): the granary takes up to its free space and its policy limit. A
+ * load that comes from its producer counts, in full, as food produced this month.
  * @param {Object} state city state with storages
  * @param {number} buildingId granary id
  * @param {number} resource food kind
  * @param {number} amount amount to add
+ * @param {boolean} [produced] true when a producer's cart delivers it
  * @returns {number} the amount added
  */
-export function granaryAddResource(state, buildingId, resource, amount) {
+export function granaryAddResource(state, buildingId, resource, amount, produced = false) {
   if (buildingId < 1) return 1;
   const b = buildingOf(state, buildingId);
   if (!b || (b.buildingType !== BuildingType.Granary && b.buildingType !== BuildingType.GranaryUp)
@@ -507,6 +509,7 @@ export function granaryAddResource(state, buildingId, resource, amount) {
   const policy = record?.resourceState?.[resource] ?? POLICY_ACCEPT;
   if (policy === POLICY_ACCEPT && stored[resource] >= (record?.acceptAmount?.[resource] ?? 0)) return 0;
   if (policy === STORAGE_POLICY_GET && stored[resource] >= (record?.getAmount?.[resource] ?? 0)) return 0;
+  if (produced && state.city) state.city.foodProducedThisMonth = (state.city.foodProducedThisMonth ?? 0) + amount;
   if (amount < free) {
     stored[resource] += amount;
     stored[0] -= amount;

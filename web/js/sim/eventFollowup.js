@@ -9,7 +9,8 @@
  * Not ported: the reset of the appended record (the native reset hook).
  */
 import { ResourceId } from "./buildMenu.js";
-import { EventFlag, EventType, processScenarioEvent } from "./events.js";
+import { WalkerState } from "./cityState.js";
+import { EventFlag, EventType, isEventDue, processScenarioEvent, resetScenarioEvent } from "./events.js";
 import { processInvasionEvent } from "./military/invasionLaunch.js";
 import { reasonPhrase } from "./eventReasonPhrases.js";
 
@@ -59,6 +60,12 @@ const REQUEST_TROOPS_ALIAS = 2;
 
 /** Flag set on a follow-up record (native EventFlagFollowUp). */
 const FOLLOW_UP_FLAG = EventFlag.followUp;
+/** Events the table holds before a new one is refused. */
+const EVENT_LIMIT = 140;
+/** Formation slots, the state of a formation in use and the walker type of the enemy transport ship. */
+const FORMATION_COUNT = 50;
+const FORMATION_IN_USE = 1;
+const ENEMY_SHIP_WALKER = 92;
 
 /** Months in a year, used to split a delay into years and months. */
 const MONTHS_PER_YEAR = 12;
@@ -219,17 +226,57 @@ export function eventDeferredAllows(state, index) {
 }
 
 /**
- * Creates the follow-up record of a template: a copy of the template with a new id at the end of the table, the
- * follow-up flag, and the trade city and resource of the parent when they fit the template ranges.
+ * Tells whether an invasion event still has an enemy company or an enemy transport ship on the map (InvasionReferenced).
+ * @param {Object} state city state with formations and walkers
+ * @param {number} index event index
+ * @returns {boolean} true when the event record must stay
+ */
+function invasionReferenced(state, index) {
+  const formations = state.formations ?? [];
+  for (let id = 1; id < FORMATION_COUNT && id < formations.length; id += 1) {
+    const f = formations[id];
+    if (f && f.state === FORMATION_IN_USE && !f.isLegion && !f.herdKind && f.invasionEventId === index) return true;
+  }
+  return (state.walkers ?? []).some((walker, id) => id > 0 && walker && walker.state !== WalkerState.Unused
+    && walker.type === ENEMY_SHIP_WALKER && walker.invasionEventId === index);
+}
+
+/**
+ * Finds the slot of a new event (EditorEventAppend): the first finished follow-up that is not due this month and has no
+ * invaders left, else the end of the table while it has fewer than 140 events.
  * @param {Object} state city state with scenarioEvents
+ * @returns {number} the event index, or -1 when the table is full
+ */
+function followupSlot(state) {
+  const events = state.scenarioEvents;
+  for (let index = 0; index < events.length; index += 1) {
+    const event = events[index];
+    if ((event.flags & FOLLOW_UP_FLAG) !== 0 && (event.flags & EventFlag.fired) !== 0 && !event.isActive
+      && !isEventDue(state, event, true) && (event.type !== EventType.invasion || !invasionReferenced(state, index))) {
+      return index;
+    }
+  }
+  return events.length < EVENT_LIMIT ? events.length : -1;
+}
+
+/**
+ * Creates the follow-up record of a template: a copy of the template in a free slot with its values drawn again
+ * (ScenarioEventReset), the follow-up flag, and the trade city and resource of the parent when they fit the template ranges.
+ * @param {Object} state city state with scenarioEvents and rng
  * @param {Object} parent parent event record
  * @param {Object} template template event record
- * @returns {Object} the new event record, appended to state.scenarioEvents
+ * @returns {Object|null} the new event record in state.scenarioEvents, or null when the table is full
  */
 function appendFollowup(state, parent, template) {
   const events = state.scenarioEvents;
-  const event = { ...template, id: events.length, flags: FOLLOW_UP_FLAG };
-  events.push(event);
+  const slot = followupSlot(state);
+  if (slot < 0) return null;
+  const event = events[slot] ?? {};
+  for (const [name, value] of Object.entries(template)) event[name] = Array.isArray(value) ? value.slice() : value;
+  event.id = slot;
+  events[slot] = event;
+  if (state.rng) resetScenarioEvent(event, state.rng, state.earthquakeEntry ?? null);
+  event.flags = FOLLOW_UP_FLAG;
   if (eventUsesTradeCity(event) === eventUsesTradeCity(parent)) {
     const route = fixedRange(event.routeValue, event.routeMin, event.routeMax);
     if (route.low <= parent.routeRuntimeValue && parent.routeRuntimeValue <= route.high) {
@@ -271,6 +318,7 @@ export function scheduleFollowup(state, parent, templateId, reason) {
   const template = state.scenarioEvents?.[templateId];
   if (!template || template.id !== templateId) return null;
   const event = appendFollowup(state, parent, template);
+  if (!event) return null;
   event.parentPhrase = reason;
   event.parentId = parent.id;
   event.parentCity = eventUsesTradeCity(parent) ? parent.routeRuntimeValue & 255 : 0;

@@ -67,6 +67,10 @@ const INFO_WIDTH = 260;
 const WRAP_X = 345;
 const BRIEFING_WIDTH = 270;
 const NUMBER_X = 410;
+/** First row of the goals and of the required monuments, and the step between rows (DrawScenarioFacts). */
+const GOAL_Y = 245;
+const REQUIREMENT_Y = 341;
+const GOAL_STEP = 16;
 /** Bitmap text is drawn this many pixels below the position given to the elements here. */
 const TEXT_DROP = 3;
 
@@ -113,8 +117,6 @@ function yearText(texts, year) {
 function scenarioFacts(texts, info, difficulty) {
   const lines = scenarioFactLines(info, { difficulty, invasionCount: info.invasionCount ?? 0, rating: info.rating ?? 0 });
   const elements = [];
-  let goalY = 245;
-  let requirementY = 341;
   lines.forEach((line, index) => {
     const label = texts.get(...line.text);
     if (index < 4) elements.push(textAt(label, INFO_X, 125 + index * 20, { width: INFO_WIDTH }));
@@ -123,11 +125,9 @@ function scenarioFacts(texts, info, difficulty) {
     else if (line.suffix) elements.push(textAt(`${label} ${texts.get(...line.suffix)}`, NUMBER_X, 392));
     else if (line.value !== undefined) {
       // Goal: the number with its blank prefix and a space after it, then the label (Goal in the C draw).
-      elements.push(textAt(` ${line.value}  ${label}`, NUMBER_X, goalY));
-      goalY += 16;
+      elements.push(textAt(` ${line.value}  ${label}`, NUMBER_X, GOAL_Y + line.row * GOAL_STEP));
     } else {
-      elements.push(textAt(label, 350, requirementY, { width: INFO_WIDTH }));
-      requirementY += 16;
+      elements.push(textAt(label, 350, REQUIREMENT_Y + line.row * GOAL_STEP, { width: INFO_WIDTH }));
     }
   });
   return elements;

@@ -8,7 +8,7 @@
 import { BuildingType } from "./buildMenu.js";
 import { rubbleImage } from "./groundImages.js";
 import { placeSurfaceSquare, refreshWaterShoreImages } from "./surfaceImages.js";
-import { DRAW_TILE_FLAG, TERRAIN_KEPT_ON_CLEAR, gatehouseRemoveTiles } from "./buildingTiles.js";
+import { DRAW_TILE_FLAG, TERRAIN_KEPT_ON_CLEAR, clearOwnedTiles, clearedSurfaceOf, gatehouseRemoveTiles } from "./buildingTiles.js";
 import { MAP_RUBBLE_GROUP } from "./surfaceLoadPasses.js";
 import { groupRuntimeId } from "./buildingImages.js";
 import { sweepOfState } from "./mapSweep.js";
@@ -305,9 +305,15 @@ export function refreshDirtyRouting(state) {
  */
 export function createFireHooks() {
   return {
+    /**
+     * Clears the tiles of a burnt building to plain ground (native MapClearBuildingTiles; the rubble is placed next).
+     * @returns {void}
+     */
     clearBuildingTiles(state, id, x, y) {
-      const size = state.buildings[id]?.size ?? 1;
-      clearBuildingRect(state, id, x, y, size, size);
+      const record = state.buildings[id];
+      clearOwnedTiles(state.grids, id, record, clearedSurfaceOf(state, imageContextOf(state)),
+        state.gridStart ?? state.mapOrigin ?? 0, { x, y }, (state.rubbleTypes ??= new Map()));
+      markRoutingDirty(state, x, y, x + (record.size || 1) - 1, y + (record.size || 1) - 1);
     },
     clearBuildingRect,
     complexToRubble,

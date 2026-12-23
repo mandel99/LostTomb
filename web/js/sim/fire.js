@@ -335,6 +335,10 @@ function burnsAsComplex(type) {
  * @returns {void}
  */
 export function updateFire(state) {
+  if (state.city) {
+    state.city.unusedRiskTotal = 0;
+    state.city.walkerContactCounter = 0;
+  }
   if (state.housesFrozen === HOUSES_FROZEN || state.housesFrozen === true) return;
   const hooks = state.fireHooks || {};
   const models = state.buildingModels || [];

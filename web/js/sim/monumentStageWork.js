@@ -12,8 +12,9 @@ import { SledWalkerType } from "./sledWalkers.js";
 import { MonumentSpotMode, monumentSpotStart } from "./monumentAnimation.js";
 import { spotWorkTick } from "./monumentSpotWork.js";
 import { createCrtRandom } from "./random.js";
-import { caesareumAdvanceStage } from "./seededMonumentWork.js";
+import { CAESAREUM_PARTS, caesareumAdvanceStage } from "./seededMonumentWork.js";
 import { libraryWorkTile } from "./buildingAccess.js";
+import { redrawMonumentParts } from "./monumentImages.js";
 import { LIBRARY_PARTS, LIBRARY_PART_WIDTHS, LIGHTHOUSE_PARTS } from "./monumentPlacement.js";
 import { monumentPartTable } from "./projectionRecords.js";
 
@@ -100,7 +101,9 @@ export function libraryWork(state, buildingId, walker, doneAction) {
   if (libraryAllPrepared(buildings, main)) {
     spotWorkTick(state, walker, {
       bindings: state.monumentAnimation?.library ?? [], stage: buildings[main].monumentStage, doneAction,
-      advance: () => libraryAdvanceStage(buildings, buildingId),
+      advance: () => {
+        if (libraryAdvanceStage(buildings, buildingId)) redrawMonumentParts(state, buildingId - part.subtype, LIBRARY_PART_COUNT);
+      },
     });
     return;
   }
@@ -113,6 +116,7 @@ export function libraryWork(state, buildingId, walker, doneAction) {
   walker.waitTicks = 0;
   walker.actionState = LABORER_IDLE;
   part.monumentStage += 1;
+  redrawMonumentParts(state, buildingId);
   main = buildingId - part.subtype;
   if (!libraryAllPrepared(buildings, main)) return;
   libraryAdvanceStage(buildings, main);
@@ -120,6 +124,7 @@ export function libraryWork(state, buildingId, walker, doneAction) {
     const tile = libraryWorkTile(buildings, LIBRARY_PART_WIDTHS, id);
     buildings[id].roadAccessX = tile.x;
     buildings[id].roadAccessY = tile.y;
+    redrawMonumentParts(state, id);
   }
 }
 
@@ -140,7 +145,10 @@ export function caesareumWork(state, buildingId, walker, doneAction) {
   const stage = part.monumentStage;
   spotWorkTick(state, walker, {
     bindings: state.monumentAnimation?.caesareum ?? [], stage, doneAction, heldFrom: stage,
-    advance: () => caesareumAdvanceStage(buildings, buildingId),
+    advance: () => {
+      const main = buildingId - part.subtype;
+      if (caesareumAdvanceStage(buildings, main)) redrawMonumentParts(state, main, CAESAREUM_PARTS);
+    },
     afterStageDone: () => { part.monumentWorkerId = 0; },
   });
 }
@@ -160,7 +168,9 @@ export function lighthouseWork(state, buildingId, walker, doneAction) {
   if (LIGHTHOUSE_KINDS[part.subtype] !== WORKED_PART_KIND) return;
   spotWorkTick(state, walker, {
     bindings: state.monumentAnimation?.lighthouse ?? [], stage: part.monumentStage, doneAction,
-    advance: () => lighthouseAdvanceStage(buildings, buildingId),
+    advance: () => {
+      if (lighthouseAdvanceStage(buildings, buildingId)) redrawMonumentParts(state, buildingId);
+    },
   });
 }
 
@@ -191,7 +201,7 @@ export function handCountedBlock(state, walker, kind) {
  * Starts the work spots of a monument group from the scene table values (native LibraryResetWorkSpots and the three
  * sibling resets): each spot is released, started idle and gets its initial work. The load count of the kind restarts.
  * @param {Object} state city state with monumentAnimation and crtRandom
- * @param {"library" | "caesareum" | "lighthouse" | "abuSimbel"} group the monument group of the registry
+ * @param {"library" | "caesareum" | "lighthouse" | "abuSimbel" | "royalTombBindings"} group the monument group of the registry
  * @returns {void}
  */
 export function resetMonumentSpots(state, group) {
@@ -201,7 +211,7 @@ export function resetMonumentSpots(state, group) {
     monumentSpotStart(entry.spot, MonumentSpotMode.idle, state.monumentAnimation.scripts ?? [], state.crtRandom);
     entry.spot.workRemaining = entry.initialWorkRemaining;
   }
-  if (group !== "abuSimbel") {
+  if (group !== "abuSimbel" && group !== "royalTombBindings") {
     state.monumentHaulPending ??= { library: 0, caesareum: 0, lighthouse: 0 };
     state.monumentHaulPending[group] = 0;
   }

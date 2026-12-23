@@ -52,7 +52,7 @@ export const WALKER_SOUND_FILES = (() => {
  * The native remap is restricted by an unsigned guard to the types 0 to 90, so the later enemy and Egyptian ships and the
  * bedouin infantry (types from 92) stay silent off screen although the switch names them.
  */
-export const OFFSCREEN_SOUND_TYPES = Object.freeze(new Set([11, 12, 13, 43, 44, 45, 54, 55, 56, 77, 78]));
+export const OFFSCREEN_SOUND_TYPES = Object.freeze(new Set([11, 12, 13, 43, 44, 45, 54, 55, 56, 77, 78, 92, 93, 99, 100, 101]));
 
 /** Walker type ids named by the kind sound (WalkerTypeIds.h). */
 const KindType = Object.freeze({

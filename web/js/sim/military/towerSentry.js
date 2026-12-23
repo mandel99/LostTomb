@@ -10,7 +10,7 @@
  * The ballista of SpawnTowerSentry (walker type 62) is ported here too. The ferry waits of a sentry use the soldier hooks.
  */
 import { BuildingState, WalkerState } from "../cityState.js";
-import { WalkerDirection, registerWalkerUpdate, speedScheduleStep, routeTick } from "../walkers.js";
+import { WalkerDirection, registerWalkerUpdate, moveAtTypeSpeed, RouteKind } from "../walkers.js";
 import { TERRAIN_WALL, TERRAIN_GATEHOUSE } from "../constructionRequirements.js";
 import { ENEMY_CORPSE_OFFSETS } from "../walkerImages.js";
 import { requestWalkerSound } from "../walkerSoundRequests.js";
@@ -101,16 +101,7 @@ function originOf(state) {
 function moveSentry(state, walker) {
   const mode = state.figureSpeeds?.[SENTRY_WALKER_TYPE] ?? 0;
   walker.destinationGridOffset = originOf(state) + walker.destinationY * GRID_WIDTH + walker.destinationX;
-  walker.speedPhase ??= 0;
-  speedScheduleStep(walker, mode, (w, steps) => {
-    for (let step = 0; step < steps; step += 1) {
-      routeTick(w, state.grids);
-      if (w.direction === WalkerDirection.arrived || w.direction === WalkerDirection.reroute
-        || w.direction === WalkerDirection.lost || w.state !== WalkerState.Alive) break;
-    }
-    return w.direction;
-  });
-  return walker.direction;
+  return moveAtTypeSpeed(state, walker, RouteKind.citizen, mode);
 }
 
 /**

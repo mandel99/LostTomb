@@ -23,7 +23,7 @@ import { BuildingState, WalkerState } from "../cityState.js";
 import { BuildingType } from "../buildMenu.js";
 import { WalkerDirection, roamTick } from "../walkers.js";
 import { buildingOf } from "../storage.js";
-import { setDead, setImage, imageFacing, moveWalker, advanceAnimation, findRoadWithin } from "./common.js";
+import { setDead, setImage, imageFacing, rawImageFacing, moveWalker, advanceAnimation, findRoadWithin } from "./common.js";
 import { meleeTick, corpseWaitTick } from "../military/combat.js";
 import { routeToClosest } from "../warehousemanDeliveries.js";
 import { createLandRouting, routeFindLandFallbackIndex } from "../vegetationGrowth.js";
@@ -400,7 +400,7 @@ function setCrimeImage(state, walker, images) {
     setImage(walker, images.corpse, MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2) & 63]);
     return;
   }
-  setImage(walker, images.walk, walker.animationFrame * 8 + imageFacing(walker, state));
+  setImage(walker, images.walk, walker.animationFrame * 8 + rawImageFacing(walker, state));
 }
 
 /**

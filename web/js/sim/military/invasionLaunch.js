@@ -18,6 +18,7 @@ import { SOLDIER_TYPES } from "./soldiers.js";
 import { FormationLayout } from "./formationIds.js";
 import { BuildingState } from "../cityState.js";
 import { publish } from "../cityMessages.js";
+import { setWalkerName } from "../walkerNames.js";
 import { scheduleFollowup } from "../eventFollowup.js";
 import { EventOutcome, reasonPhrase } from "../eventReasonPhrases.js";
 
@@ -114,6 +115,16 @@ export function createInvader(state, type, x, y, direction) {
 }
 
 /**
+ * Names an invading walker again after its nation is known (InvasionName, WalkerNameSet): a company member takes a
+ * name of its company's enemy type.
+ * @param {Object} state city state with walkerNames and formations
+ * @param {Object} walker invader record
+ */
+function nameInvader(state, walker) {
+  if (state.walkerNames) setWalkerName(walker, state.walkerNames, state.formations);
+}
+
+/**
  * Allocates the first free formation record for an invading company (native FormationAllocateGroup): records 10 to 49
  * are searched; a free record that has a herd kind is only marked in use and skipped; the double line layout becomes the
  * tight line for a company facing up or down and the turned tight line otherwise.
@@ -154,7 +165,7 @@ export function allocateInvasionFormation(state, type, rank, direction, x, y) {
  * @returns {{x: number, y: number} | null} the chosen point, or null when none is set
  */
 function pickSeaPoint(state) {
-  const valid = (state.seaPoints ?? []).filter((p) => p && p.x !== -1 && p.y !== -1);
+  const valid = (state.seaPoints ?? []).filter((p) => p && p.x !== -1);
   if (valid.length === 0) return null;
   const value = state.rng.advance().random1_15Bit;
   return valid[value % valid.length];
@@ -214,6 +225,7 @@ export function launchBySea(state, kind, size, point, target, eventId, event) {
         isFriendly: 0, actionState: InvaderAction.warshipWaiting, waitTicks: i * 25 + 10, isGhost: 1, isBoat: 1,
         cartImageId: 0,
       });
+      nameInvader(state, w);
       hooks.initCombat?.(state, id);
       w.waitTicksNextTarget = (state.month ?? 0) & 255;
     }
@@ -234,6 +246,7 @@ export function launchBySea(state, kind, size, point, target, eventId, event) {
         shipLandingX: sea ? sea.x : 0, shipLandingY: sea ? sea.y : 0, isFriendly: 0,
         actionState: InvaderAction.transportWaiting, waitTicks: boat * 40 + 10, isGhost: 1, isBoat: 1, cartImageId: 0,
       });
+      nameInvader(state, w);
       // The transport set-up clears the legion flag, so the flag and the troops aboard are set after it (native order).
       hooks.initTransport?.(state, id);
       Object.assign(w, {
@@ -344,6 +357,7 @@ export function launchInvasion(state, kind, size, point, target, eventId) {
             isFriendly: 0, actionState: InvaderAction.regrouping, waitTicks: (j + spawned * 20 + 1) * 10,
             formationIndex: formation, isGhost: 1,
           });
+          nameInvader(state, w);
         }
       }
       spawned += 1;

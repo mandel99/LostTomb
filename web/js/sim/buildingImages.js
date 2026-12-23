@@ -77,6 +77,10 @@ export const ImageGroup = Object.freeze({
   Roadblock: 367,
   Tower: 404,
   PyramidEntryTile: 497,
+  Fort: 335,
+  StorageYard: 351,
+  LimestoneQuarry: 439,
+  GraniteQuarry: 307,
   MortuaryTemple: 760,
   Causeway: 761,
   ValleyTemple: 762,
@@ -133,6 +137,9 @@ const GROUP_BY_TYPE_NAME = Object.freeze([
   ["VillagePalaceUp", "VillagePalace"], ["TownPalace", "VillagePalace"], ["TownPalaceUp", "TownPalace"],
   ["CityPalace", "CityPalace"], ["Recruiter", "Recruiter"], ["DistributionCenter", "Recruiter"],
   ["Roadblock", "Roadblock"], ["Tower", "Tower"], ["PyramidEntryTile", "PyramidEntryTile"],
+  ["Fort", "Fort"], ["FortCharioteers", "Fort"], ["FortArchers", "Fort"], ["FortInfantry", "Fort"],
+  ["StorageYard", "StorageYard"], ["StorageYardUp", "StorageYard"], ["LimestoneQuarry", "LimestoneQuarry"],
+  ["GraniteQuarry", "GraniteQuarry"],
 ]);
 
 /** Image group by BuildingType value, built from the table above. */
@@ -215,7 +222,7 @@ export function houseMergedImage(context, type) {
  * Runtime image id that the original writes into the images grid for a building of `type` when it is placed.
  * Houses start as vacant lots (native HouseChangeToVacantLots, no population). Orientation variants read
  * orientation / 2 as the native surface orientation does. The placement path has no climate branch.
- * Types outside the ported table (farms, roads, shrines, statues, docks, ruins, monuments, walls) return 0.
+ * Types outside the ported table (farms, roads, shrines and statues, which construction.js draws from the record, docks, ruins, monuments, walls) return 0.
  * @param {object} context game context with imageTags and runtimeImages
  * @param {number} type BuildingType value
  * @param {{orientation?: number, random?: number}} [options] surface orientation (default 0) and grid random byte (default 0)

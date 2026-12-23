@@ -3,7 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { scheduleFollowup, fixedRange, scenarioValueChoiceCount } from "../js/sim/eventFollowup.js";
 import { acceptGift, refuseGift, laterGift, GiftDialog } from "../js/sim/giftEvents.js";
-import { EventType } from "../js/sim/events.js";
+import { EventFlag, EventType } from "../js/sim/events.js";
+import { createRandomGenerator } from "../js/sim/random.js";
 
 /** Builds a parent request event and a template event with the given delay in months. @returns {Object} state */
 function followupState(delay) {
@@ -44,9 +45,30 @@ test("dialog answers respect the buttons shown and the gift record", () => {
   const gift = { id: 0, type: EventType.giftFromPharaoh, isActive: 1, state: 2, monthsLeft: 0, amountRuntimeValue: 100,
     itemRuntimeValue: 3, senderFaction: 0, month: 0, yearRuntimeValue: 0, flags: 0 };
   const state = { scenarioEvents: [gift], month: 0, year: 0, scenario: { startYear: 0 }, city: {} };
-  const payload = { amount: 100, item: 3, unusedPhraseB: 1 };
+  const payload = [0, 0, 0, 0, 100, 3, 0, 0, 0, 0, 0, 1];
   assert.equal(refuseGift(state, payload, GiftDialog.accept), false);
-  assert.equal(laterGift(state, { ...payload }, GiftDialog.later), true);
+  assert.equal(laterGift(state, [...payload], GiftDialog.later), true);
   assert.equal(gift.state, 8, "offered gift (2) answered later takes the too-late branch");
-  assert.equal(acceptGift(state, { ...payload }, 0), false, "no accept button shown");
+  assert.equal(acceptGift(state, [...payload], 0), false, "no accept button shown");
+});
+
+test("a follow-up takes the slot of a finished follow-up and draws its values again", () => {
+  const template = {
+    id: 0, type: EventType.message, flags: EventFlag.chainOnly, yearValue: -1, yearMin: 7, yearMax: 7, yearRuntimeValue: 0, month: 0,
+    itemValue: 0, itemMin: -1, itemMax: -1, amountValue: 0, amountMin: -1, amountMax: -1, routeValue: 0, routeMin: -1, routeMax: -1,
+    invasionFixed: 0, invasionMin: -1, invasionMax: -1, invasionValue: 0, earthquakeLocations: [1, 2],
+  };
+  const finished = { id: 1, type: EventType.message, flags: EventFlag.followUp | EventFlag.fired, isActive: 0, month: 5, yearRuntimeValue: 0 };
+  const parent = { id: 2, type: EventType.message, flags: 0, amountRuntimeValue: 0, itemRuntimeValue: 0, routeRuntimeValue: 0 };
+  const state = {
+    scenarioEvents: [template, finished, parent], year: 0, month: 2, scenario: { startYear: 0 }, currentEventIndex: -1, formations: [], walkers: [],
+    rng: createRandomGenerator(1, 2),
+  };
+  template.yearValue = 3;
+  template.yearMin = -1;
+  const event = scheduleFollowup(state, parent, 0, 4);
+  assert.equal(event, state.scenarioEvents[1]);
+  assert.equal(state.scenarioEvents.length, 3);
+  assert.equal(event.month, 5, "the fixed delay of three months is drawn again, not taken from the runtime value");
+  assert.notEqual(event.earthquakeLocations, template.earthquakeLocations);
 });

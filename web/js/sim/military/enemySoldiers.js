@@ -9,7 +9,7 @@
  * hostConfig.js from military/soldierTick.js; a missing hook skips the tick.
  * Image variants: fight, volley (regrouping archers), dying (death group), walk, and the one-sheet types 46, 47, 48
  * and 52 (walkerImages.js sheet helpers). Types 49, 50, 51 and 53 only publish their facing and are not listed here.
- * Not ported: the fight sounds are sent to state.enemySoundHook (optional).
+ * The fight sounds are queued for the host (native WalkerSoundPlay).
  * Inputs (state): walkers, formations, imageGroupBases, orientation, openPlay.
  */
 import {
@@ -19,6 +19,7 @@ import {
 import { InvaderType, LaunchTerrain } from "./invasionLaunch.js";
 import { WalkerAction } from "./combat.js";
 import { WalkerState } from "../cityState.js";
+import { requestWalkerSound } from "../walkerSoundRequests.js";
 
 /** Walk frames of a soldier before it wraps to frame 0 (native SoldierFrames). */
 const SOLDIER_FRAMES = 12;
@@ -282,7 +283,7 @@ export function updateKingdomInfantry(state, walker) {
   state.enemySoldierTick?.(state, walker);
   let facing = soldierFacing(walker);
   if (walker.actionState === WalkerAction.fighting) {
-    state.enemySoundHook?.(state, walker.id, 12, 2);
+    requestWalkerSound(state, walker, 12, 2);
     facing = asInt8(walker.attackDirection);
   }
   const direction = publishDirection(state, facing);
@@ -302,7 +303,7 @@ export function updateKingdomArcher(state, walker) {
   state.enemySoldierTick?.(state, walker);
   const direction = publishDirection(state, soldierFacing(walker));
   if (walker.actionState === WalkerAction.fighting) {
-    state.enemySoundHook?.(state, walker.id, 11, 2);
+    requestWalkerSound(state, walker, 11, 2);
     walker.imageId = fightImage(walker.combatDelay, state.imageDirection,
       groupBase(state, EnemySoldierImageGroup.kingdomArcherAttack));
     return;
@@ -323,7 +324,7 @@ export function updateKingdomChariot(state, walker) {
   state.enemySoldierTick?.(state, walker);
   let direction = publishDirection(state, soldierFacing(walker));
   if (walker.actionState === WalkerAction.fighting) {
-    state.enemySoundHook?.(state, walker.id, 13, 2);
+    requestWalkerSound(state, walker, 13, 2);
     direction = state.imageDirection;
     walker.imageId = fightImage(walker.combatDelay, direction, groupBase(state, EnemySoldierImageGroup.kingdomChariotAttack));
   } else {
@@ -501,7 +502,7 @@ function updateBedouin(state, walker) {
   const direction = publishDirection(state, facing);
   const fight = groupBase(state, BEDOUIN_GROUP.fight);
   if (walker.actionState === BEDOUIN_ATTACK) {
-    state.enemySoundHook?.(state, walker.id, BEDOUIN_SOUND, BEDOUIN_SOUND_VARIANT);
+    requestWalkerSound(state, walker, BEDOUIN_SOUND, BEDOUIN_SOUND_VARIANT);
     walker.imageId = fightImage(walker.combatDelay, state.imageDirection, fight);
   } else if (walker.actionState === BEDOUIN_CORPSE) {
     walker.imageId = dyingSoldierImage(walker.waitTicks, groupBase(state, BEDOUIN_GROUP.death));

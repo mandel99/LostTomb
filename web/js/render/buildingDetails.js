@@ -97,6 +97,7 @@ export function granarySprites(building, foods) {
  */
 export function topSprites(type, building, animated) {
   if (type === BuildingType.Fort) {
+    if (animated) return [];
     const index = FORT_BANNER_INDEX[building.subtype];
     return index === undefined ? [] : [{ group: GROUP_FORT_BANNER, index, ...FORT_BANNER_OFFSET }];
   }

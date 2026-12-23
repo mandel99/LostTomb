@@ -331,7 +331,7 @@ function closestRoadWithinRadius(state, x, y, size, radius) {
   let bestTile = -1;
   for (let row = top; row <= bottom; row += 1) {
     for (let column = left; column <= right; column += 1) {
-      const tile = gridOffsetOf(column, row, state.gridStart);
+      const tile = gridOffsetOf(column, row, state.gridStart ?? state.mapOrigin ?? 0);
       if ((grids.terrain[tile] & (TERRAIN_ROAD_BIT | TERRAIN_WATER_BIT)) !== TERRAIN_ROAD_BIT) continue;
       let rank = ROAD_RANK_UNLISTED;
       for (let i = 0; i < CLOSEST_ROAD_RANKS && i < ranks.length; i += 1) {
@@ -683,6 +683,7 @@ function checkMilestones(state) {
   if (!state.populationMilestones) state.populationMilestones = new Array(POPULATION_MILESTONES.length).fill(0);
   for (let index = 0; index < POPULATION_MILESTONES.length; index += 1) {
     if (city.population >= POPULATION_MILESTONES[index] && state.populationMilestones[index] === 0) {
+      state.eventPopup = 1;
       if (state.cityMessages) publish(state, MessageId.FirstPopulationMilestone + index);
       state.populationMilestones[index] = 1;
     }

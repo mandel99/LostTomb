@@ -126,7 +126,13 @@ export function serviceScan(state, x, y, apply) {
  */
 function houseStampOf(state, walker) {
   if (walker.type === ServiceWalkerType.taxCollector) {
-    return (house) => { house.taxCollectorService = TAX_SERVICE_STAMP; };
+    walker.serviceMetric = 0;
+    return (house) => {
+      /* The highest tax multiplier seen (native maximumTaxMetric), kept as one byte for the walker phrase. */
+      const metric = (state.houseModels?.[house.subtype]?.taxMultiplier ?? 0) & 255;
+      if (metric > walker.serviceMetric) walker.serviceMetric = metric;
+      house.taxCollectorService = TAX_SERVICE_STAMP;
+    };
   }
   if (walker.type === ServiceWalkerType.marketTrader) {
     return (house) => { houseMarketSupply(state, house.id, walker.buildingId); };
@@ -193,8 +199,8 @@ function scanBuildings(state, x, y, radius, apply) {
 }
 
 /**
- * Crime service (native HouseServiceCrime, the Crime cell effect): every house in range loses crime risk by the
- * amount, down to the crime base of its house model and up to 1000. Returns the highest risk seen before the cut.
+ * Crime service (native HouseServiceCrime, the Crime cell effect): every building in range (the
+ * native effect does not test for a house) loses crime risk by the amount, down to the crime base of its house model and up to 1000. Returns the highest risk seen before the cut.
  * @param {Object} state city state with houseModels (crimeBase by subtype)
  * @param {number} x tile x of the walker
  * @param {number} y tile y of the walker
@@ -204,7 +210,6 @@ function scanBuildings(state, x, y, radius, apply) {
 export function crimeService(state, x, y, amount) {
   let maximum = 0;
   scanBuildings(state, x, y, SERVICE_RADIUS, (building) => {
-    if (!building.houseSize) return;
     const risk = building.houseCrimeRisk | 0;
     if (risk > maximum) maximum = risk;
     let value = (risk - amount) | 0;

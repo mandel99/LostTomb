@@ -6,7 +6,7 @@ import { parseSaveGame } from "../js/assets/saveFile.js";
 import { createCityState } from "../js/sim/cityState.js";
 import {
   clampRating, truncateToLowWord, updateMonumentRating, updateProsperityRating, updateKingdomRating,
-  smoothSenateUnemployment, updateRatings,
+  smoothSenateUnemployment, updateRatings, updateProsperityExplanation,
 } from "../js/sim/ratings.js";
 
 /**
@@ -34,7 +34,7 @@ const SCENARIO = Object.freeze({
   startYear: 1600,
   kingdomFixed: 0,
   robberWarning: 0,
-  kingdomPenalty: 0,
+  scenarioPenalty: 0,
   milestoneYears: [10, 20, 30],
   ratingGoals: [{ enabled: false, value: 0 }, { enabled: false, value: 0 }, { enabled: false, value: 0 }, { enabled: false, value: 0 }],
   populationGoal: { enabled: false, value: 0 },
@@ -150,4 +150,28 @@ test("a real saved game runs the rating updates without errors", (t) => {
   for (const name of ["prosperityRating", "kingdomRating", "monumentRating"]) {
     assert.equal(city[name] >= 0 && city[name] <= 100, true, name);
   }
+});
+
+test("the kingdom rating clears the yearly counters and spares the penalty outside custom scenarios", () => {
+  const city = makeCity({ kingdomRating: 50, collapseCount: 4, kingdomYearCounterC: 2 });
+  updateKingdomRating(city, { yearly: true, year: 1601, scenario: SCENARIO });
+  assert.equal(city.kingdomRating, 50);
+  assert.equal(city.collapseCount, 0);
+  assert.equal(city.kingdomYearCounterC, 0);
+});
+
+test("the prosperity explanation names the cause of the highest priority", () => {
+  const context = { year: 1605, startYear: 1600 };
+  const city = makeCity({ prosperityRating: 40, population: 100, wagesPreviousYear: 500, constructionCurrentYear: 0 });
+  updateProsperityExplanation(city, context);
+  assert.deepEqual([city.prosperityTrend, city.prosperityExplanation], [1, 4]);
+  Object.assign(city, { wagesPreviousYear: 0, taxesPreviousYear: 100, unemploymentRate: 7, prosperitySupplyLevel: 2 });
+  updateProsperityExplanation(city, context);
+  assert.deepEqual([city.prosperityTrend, city.prosperityExplanation], [0, 11]);
+  city.prosperityCap = 40;
+  updateProsperityExplanation(city, context);
+  assert.deepEqual([city.prosperityTrend, city.prosperityExplanation], [2, 3]);
+  city.prosperityRating = 0;
+  updateProsperityExplanation(city, { year: 1600, startYear: 1600 });
+  assert.deepEqual([city.prosperityTrend, city.prosperityExplanation], [2, 0]);
 });

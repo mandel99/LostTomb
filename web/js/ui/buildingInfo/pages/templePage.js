@@ -14,6 +14,8 @@ const SHRINE_TITLE_GROUP = 161;
 /** Image group of the festival graph, which holds the god pictures (ImageGroupFestivalGraph) and its first god. */
 const GOD_IMAGE_GROUP = 21;
 const GOD_IMAGE_FIRST = 21;
+/** Title line of the temple and shrine pages. */
+const TEMPLE_TITLE_Y = 12;
 /** Help id of the temple and shrine pages. */
 const TEMPLE_HELP = 67;
 /** Employment block of a temple: its inner panel at y 56 with four blocks, the employment text at y 62. */
@@ -65,14 +67,14 @@ export async function templePage(context, view) {
   const shownGod = Math.min(godIndexOf(view.type), GODS_ON_ROW);
   view.helpId = TEMPLE_HELP;
   const nodes = frameTitle(context, heightBlocks, shrine ? SHRINE_TITLE_GROUP : TEMPLE_TITLE_GROUP + shownGod,
-    shrine ? shownGod * 2 : 0);
+    shrine ? shownGod * 2 : 0, TEMPLE_TITLE_Y);
   const panelBlocks = shrine ? 0 : EMPLOYMENT_PANEL_BLOCKS;
   if (panelBlocks) {
     nodes.push(innerPanel(16, EMPLOYMENT_PANEL_Y, WIDTH_BLOCKS - 2, EMPLOYMENT_PANEL_BLOCKS));
     nodes.push(...await employmentNodes(context, EMPLOYMENT_Y, building, view.laborers ?? 0, view.cityPopulation ?? 0, view.allocated ?? false));
   }
   if (hasRoad(building)) {
-    nodes.push(sprite(context, GOD_IMAGE_GROUP, GOD_IMAGE_FIRST + shownGod, GOD_IMAGE_X,
+    nodes.push(await sprite(context, GOD_IMAGE_GROUP, GOD_IMAGE_FIRST + shownGod, GOD_IMAGE_X,
       (heightBlocks + panelBlocks) * BLOCK - GOD_IMAGE_BOTTOM));
   } else {
     nodes.push(noRoadNode(context, (heightBlocks - NO_ROAD_BLOCKS) * BLOCK));

@@ -2,7 +2,7 @@
  * Education advisor page (AdvisorEducationCoverageLive in CoverageAdvisorsLive.c): the school and library
  * service rows with their coverage, and the education advice below them.
  */
-import { panel, innerPanel, sprite, text, centred, centredNumber, multiline, gameText, penLine } from "../advisorPage.js";
+import { panel, innerPanel, sprite, text, centred, centredNumber, multiline, gameText, penLine, runText } from "../advisorPage.js";
 
 /** Text group of the page and the portrait image tag and offset of the education advisor. */
 const TEXTS = 57;
@@ -51,8 +51,8 @@ export function educationAdviceEntry(city, coverage) {
 /** Draws the education page. `data.state.city` is the player's city record. Missing fields read as 0. */
 export async function educationPage(context, data) {
   const city = data.state?.city ?? {};
-  const services = city.serviceCounts ?? [];
-  const coverage = city.coverage ?? [];
+  const services = data.state?.activeBuildings ?? [];
+  const coverage = data.state?.serviceCoverage ?? [];
   const t = (entry) => gameText(context, TEXTS, entry);
   const nodes = [
     panel(0, 0, 40, PANEL_HEIGHT),
@@ -68,7 +68,7 @@ export async function educationPage(context, data) {
     const amount = (services[row.service] ?? 0) * row.factor;
     nodes.push(text(40, y, t(row.label), ROW_FONT));
     nodes.push(centredNumber(150, y, 100, services[row.service] ?? 0, ROW_FONT));
-    nodes.push(penLine(context, 280, y, [{ number: amount }, { text: t(row.amountLabel) }], ROW_FONT));
+    nodes.push(penLine(context, 280, y, [{ number: amount }, { text: runText(context, TEXTS, row.amountLabel) }], ROW_FONT));
     nodes.push(centred(420, y, 200, t(coverageTextEntry(coverage[row.coverage] ?? 0, COVERAGE.zero, COVERAGE.low, COVERAGE.full)), ROW_FONT));
   });
   nodes.push(multiline(60, ADVICE_Y, 512, t(educationAdviceEntry(city, coverage))));

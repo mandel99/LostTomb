@@ -113,3 +113,25 @@ test("homeless search stops at the highest building id (HousePopulationClosestWi
   assert.equal(walkerInRange.state, WalkerState.Dead);
   assert.equal(walkerInRange.actionState, ACTION_START);
 });
+
+test("a migrant in open water swims, and one on land shows its walk or corpse pictures", () => {
+  const state = makeState(1, [null, makeHouse(1)]);
+  state.orientation = 0;
+  state.grids = { terrain: new Uint32Array(GRID_ROW * GRID_ROW), tileDirection: new Uint8Array(GRID_ROW * GRID_ROW) };
+  const cell = GRID_ROW + 1;
+  const dying = (fields) => makeWalker(1, 4, { gridOffset: cell, x: 1, y: 1, direction: 2, ...fields });
+  const onLand = dying({ waitTicks: 1 });
+  updateHomeless(state, onLand);
+  assert.equal(onLand.imageGroup, 52);
+  state.grids.terrain[cell] = 4;
+  const drowning = dying({ waitTicks: 2 });
+  updateHomeless(state, drowning);
+  assert.deepEqual([drowning.imageGroup, drowning.imageOffset], [178, 1]);
+  const sunk = dying({ waitTicks: 39 });
+  updateHomeless(state, sunk);
+  assert.deepEqual([sunk.imageGroup, sunk.imageOffset], [588, 7]);
+  const onBridge = dying({ waitTicks: 1 });
+  state.grids.tileDirection[cell] = 1;
+  updateHomeless(state, onBridge);
+  assert.equal(onBridge.imageGroup, 52);
+});

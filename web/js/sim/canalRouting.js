@@ -347,7 +347,7 @@ export function canalNeighbourFlags(grids, state, index) {
  * @param {Uint8Array} adjacent eight neighbour flags from canalNeighbourFlags
  * @returns {{neighbours: number[], offsets: number[], value: number}} the matching row
  */
-function matchChannelRow(adjacent) {
+export function matchChannelRow(adjacent) {
   for (const row of CANAL_IMAGE_ROWS) {
     let matched = true;
     for (let i = 0; i < 8 && matched; i++) {
@@ -368,16 +368,18 @@ function matchChannelRow(adjacent) {
  * @param {{heights?: Uint8Array | number[]} | null} context image context with the tile heights for the buildable test
  * @param {number} index grid index of the canal tile
  * @param {number} alternate 0 for the wet variant, the dry shift for the dry variant
+ * @param {number} [northRoad] road bits of the north tile that turn a bridge without a canal row (native: the road bit in
+ *   MapRefreshChannelRegion, the road and submerged road bits in MapSetChannelImage)
  * @returns {number | null} the runtime image id, or null without a canal group base
  */
-export function canalImageAt(grids, state, context, index, alternate) {
+export function canalImageAt(grids, state, context, index, alternate, northRoad = TERRAIN_ROAD) {
   const base = grids.imageBases?.canal;
   if (!Number.isFinite(base)) return null;
   const row = matchChannelRow(canalNeighbourFlags(grids, state, index));
   const flags = terrainAt(grids, index);
   let offset = row.offsets[viewTurnOf(grids)];
   if ((flags & TERRAIN_ROAD) !== 0) {
-    if (row.value === 0) offset = (terrainAt(grids, index - MAP_SIDE) & TERRAIN_ROAD) === 0 ? 1 : 0;
+    if (row.value === 0) offset = (terrainAt(grids, index - MAP_SIDE) & northRoad) === 0 ? 1 : 0;
     offset += isBuildableTile(context, grids, index) ? 42 : 15;
   }
   let image = base + offset + alternate;
@@ -386,8 +388,9 @@ export function canalImageAt(grids, state, context, index, alternate) {
 }
 
 /** How a canal re-image picks the wet or dry variant: region keeps the variant of the current image (native
- * MapRefreshChannelRegion), set always gives the wet variant (native MapSetChannelImage, whose dry test can never hold). */
-export const CanalRefresh = Object.freeze({ region: 0, set: 1 });
+ * MapRefreshChannelRegion), set always gives the wet variant (native MapSetChannelImage, whose dry test can never hold),
+ * dry always gives the dry variant (native MapSetChannelImage with its full flag, a newly laid canal). */
+export const CanalRefresh = Object.freeze({ region: 0, set: 1, dry: 2 });
 /** Property bits kept by a channel re-image, and the plaza bit a bridge clears first (native 240 and 127 masks). */
 const FOOTPRINT_KEPT_ON_CHANNEL = 240;
 const FOOTPRINT_WITHOUT_PLAZA = 127;
@@ -410,12 +413,12 @@ export function refreshCanalImage(grids, state, context, index, mode = CanalRefr
   if ((flags & TERRAIN_CANAL) === 0 || (flags & (TERRAIN_WATER | TERRAIN_BUILDING)) !== 0) return false;
   const base = grids.imageBases?.canal;
   if (!Number.isFinite(base)) return false;
-  let alternate = 0;
+  let alternate = mode === CanalRefresh.dry ? CANAL_DRY_SHIFT : 0;
   if (mode === CanalRefresh.region) {
     const difference = grids.images[index] - base;
     alternate = difference < 0 || difference >= CANAL_DRY_SHIFT ? CANAL_DRY_SHIFT : 0;
   }
-  const image = canalImageAt(grids, state, context, index, alternate);
+  const image = canalImageAt(grids, state, context, index, alternate, mode === CanalRefresh.region ? TERRAIN_ROAD : TERRAIN_ROAD_ANY);
   if (image === null) return false;
   if (grids.footprints) {
     if ((flags & TERRAIN_ROAD) !== 0) grids.footprints[index] &= FOOTPRINT_WITHOUT_PLAZA;

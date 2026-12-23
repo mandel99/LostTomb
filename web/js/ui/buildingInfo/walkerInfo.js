@@ -4,6 +4,7 @@
  * walker, and the hull and crew entries of a warship panel.
  */
 import { WalkerState } from "../../sim/cityState.js";
+import { ensureTileChain } from "../../sim/tileChain.js";
 import { scaleValueToPercent } from "../../sim/percentage.js";
 import { walkerImage } from "../../sim/walkerImages.js";
 import { groupRuntimeId } from "../../sim/buildingImages.js";
@@ -22,9 +23,6 @@ export const SHIP_TEXT = Object.freeze({ hullLabel: 2, crewLabel: 27, crewRested
 const HULL_LIMITS = Object.freeze([[15, 8], [30, 7], [50, 6], [70, 5], [90, 4]]);
 const HULL_FULL_ENTRY = 3;
 
-/** Window height in blocks of the warship panel: fits the order buttons and the description below them. */
-export const WARSHIP_WINDOW_BLOCKS = 18;
-
 /**
  * Index of the walker shown in the tile window (native EADCE4 list index), kept inside the walker list.
  * @param {number | undefined} selected index chosen in the list, or undefined before any choice
@@ -36,16 +34,73 @@ export function selectedWalkerIndex(selected, count) {
   return Math.min(Math.max(selected, 0), count - 1);
 }
 
+/** Tiles searched for walkers around the clicked one, as grid index steps in native order. */
+const COLLECT_STEPS = Object.freeze([0, -228, 228, 1, -1, -229, -227, 227, 229]);
+/** Most walkers the window lists. */
+const COLLECT_LIMIT = 7;
+/** Action of a dying walker and the action of a ship sent away by a kingdom request. */
+const ACTION_DYING = 4;
+const ACTION_SHIP_LEAVING = 17;
+/** Walker types the window never lists: none, explosion, map flag, flotsam, missiles, creature, seagulls and chariot racers. */
+const HIDDEN_TYPES = new Set([0, 6, 36, 37, 59, 60, 61, 62, 63, 65, 71, 72, 74]);
+/** The company soldiers and the standard bearer. */
+const SOLDIER_FIRST = 11;
+const SOLDIER_LAST = 14;
+/** The city's own transport ship and warship. */
+const TRANSPORT = 77;
+const WARSHIP = 78;
+
 /**
- * Walkers that stand on a map tile: the alive walker records with a valid id at the tile (native walker grid).
- * @param {Array<object>} walkers walker records indexed by walker id (index 0 unused)
- * @param {number} x map tile column
- * @param {number} y map tile row
- * @returns {Array<object>} the walker records on the tile, in id order
+ * Whether the info window lists a walker (SelectableWalker): no dead or dying walker, no scenery, and no soldier or
+ * warship that serves a kingdom request.
+ * @param {{formations?: object[]}} state city state
+ * @param {object} walker walker record
+ * @returns {boolean} true when the walker can be selected
  */
-export function walkersOnTile(walkers, x, y) {
-  return (walkers ?? []).filter((walker) => walker && walker.id > 0 && walker.state === WalkerState.Alive
-    && walker.x === x && walker.y === y);
+export function isSelectableWalker(state, walker) {
+  if (walker.state === WalkerState.Dead || walker.actionState === ACTION_DYING || HIDDEN_TYPES.has(walker.type)) return false;
+  if (walker.type >= SOLDIER_FIRST && walker.type <= SOLDIER_LAST) return (state.formations?.[walker.formationIndex]?.requestEventId ?? -1) < 0;
+  if (walker.type === TRANSPORT || walker.type === WARSHIP) {
+    return (walker.requestEventId ?? -1) < 0 && walker.actionState !== ACTION_SHIP_LEAVING;
+  }
+  return true;
+}
+
+/**
+ * Walkers the info window lists for a tile (CollectWalkers): the selectable walkers of the tile and its eight
+ * neighbours in native order, up to seven.
+ * @param {object} state city state with walkers, grids and formations
+ * @param {number} index grid index of the tile
+ * @returns {object[]} the walker records
+ */
+export function collectWalkers(state, index) {
+  const found = [];
+  const heads = ensureTileChain(state)?.gridHeads;
+  if (!heads) return found;
+  for (const step of COLLECT_STEPS) {
+    let id = heads[index + step] ?? 0;
+    for (let guard = 0; id > 0 && guard < state.walkers.length; guard += 1) {
+      const walker = state.walkers[id];
+      if (!walker) break;
+      if (isSelectableWalker(state, walker)) found.push(walker);
+      if (found.length >= COLLECT_LIMIT) return found;
+      id = walker.nextWalkerIdOnSameTile ?? 0;
+    }
+  }
+  return found;
+}
+
+/**
+ * Company or ship whose own panel replaces the window (SelectMilitary): the first soldier or ship of the list.
+ * @param {object[]} walkers the listed walkers
+ * @returns {{formationId?: number, ship?: object}|null} the company of a soldier, the ship, or null
+ */
+export function selectedMilitary(walkers) {
+  for (const walker of walkers) {
+    if (walker.type >= SOLDIER_FIRST && walker.type <= SOLDIER_LAST) return { formationId: walker.formationIndex };
+    if (walker.type === TRANSPORT || walker.type === WARSHIP) return { ship: walker };
+  }
+  return null;
 }
 
 /**

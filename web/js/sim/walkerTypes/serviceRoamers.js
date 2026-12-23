@@ -96,7 +96,7 @@ export function updateServiceRoaming(state, walker) {
     return;
   }
   if (action === ServiceRoamerAction.returning) {
-    moveWalker(state, walker, 1, true);
+    moveWalker(state, walker, 1);
     if (walker.direction === WalkerDirection.arrived || walker.direction === WalkerDirection.reroute
       || walker.direction === WalkerDirection.lost) {
       walker.state = WalkerState.Dead;

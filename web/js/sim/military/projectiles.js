@@ -28,6 +28,7 @@ import { FormationLayout } from "./formationIds.js";
 import { gridOffsetOf } from "./soldiers.js";
 import { attachToTile, detachFromTile, ensureTileChain } from "../tileChain.js";
 import { SpearImageGroup } from "../walkerImages.js";
+import { walkerCombatSound, walkerKindSound } from "../walkerSoundRequests.js";
 
 /** Projectile walker types (game/walker/WalkerTypeIds.h): arrow, javelin, bolt and spear. */
 export const ProjectileType = Object.freeze({ arrow: 59, javelin: 60, bolt: 61, spear: 71 });
@@ -592,6 +593,7 @@ export function createProjectile(state, owner, x, y, targetX, targetY, kind) {
     type: kind, x, y, direction: 0, owner: state.currentPlayer ?? 0, maxRoamLength: 0,
   });
   if (id === 0) return 0;
+  if (state.walkers[owner]) walkerCombatSound(state, state.walkers[owner]);
   const projectile = state.walkers[id];
   projectile.missileDamage = kind === ProjectileType.bolt ? BOLT_DAMAGE : MISSILE_DAMAGE;
   projectile.ownerWalkerId = owner;
@@ -662,6 +664,7 @@ function arrowHit(state, projectile, targetId, enemy) {
     target.damage = maxDamage + 1;
     target.actionState = DYING_ACTION;
     target.waitTicks = 0;
+    walkerKindSound(state, target);
     formationContactLoss(state, target.formationIndex);
   } else {
     target.damage = total;
@@ -770,6 +773,7 @@ function spearHit(state, projectile, targetId, shooter) {
       target.hitPoints = 0;
       target.actionState = DYING_ACTION;
       target.waitTicks = 0;
+      walkerKindSound(state, target);
     }
     return;
   }
@@ -780,6 +784,7 @@ function spearHit(state, projectile, targetId, shooter) {
     target.damage = maxDamage + 1;
     target.actionState = DYING_ACTION;
     target.waitTicks = 0;
+    walkerKindSound(state, target);
     formationContactLoss(state, targetId);
   } else {
     target.damage = total;
@@ -853,6 +858,7 @@ function hasHitPoints(type) {
 function javelinKill(state, target) {
   target.actionState = DYING_ACTION;
   target.waitTicks = 0;
+  walkerKindSound(state, target);
   formationContactLoss(state, target.formationIndex);
 }
 

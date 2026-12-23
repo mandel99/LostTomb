@@ -18,12 +18,13 @@
  * carriedAmount, destinationBuildingId, cartImage. They are not saved with the city.
  */
 import { BuildingState, WalkerState } from "./cityState.js";
-import { routeTick, removeHeldRoute, serviceRoamTick, WalkerDirection, DIRECTION_COUNT } from "./walkers.js";
+import { moveAtTypeSpeed, removeHeldRoute, walkerFacing, WalkerDirection, DIRECTION_COUNT } from "./walkers.js";
+import { updateServiceRoaming } from "./walkerTypes/serviceRoamers.js";
 import { buyerShop, marketTraderStock, sendBuyerHome } from "./bazaar.js";
 import { createWalkerRecord } from "./walkerSpawn.js";
 import { buildingOf, storageDeliver, storageRecordOf, STORAGE_POLICY_GET } from "./storage.js";
 import { addWorkshopInput } from "./workshopInput.js";
-import { WalkerTypeNumber, cartImageFor, STONE_RESOURCES, walkerImageFacing } from "./walkerImages.js";
+import { WalkerTypeNumber, cartImageFor, STONE_RESOURCES, walkerImageFacing, MIGRANT_CORPSE_OFFSETS } from "./walkerImages.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { BuildingType } from "./buildMenu.js";
 import { meleeTick, corpseWaitTick } from "./military/combat.js";
@@ -36,9 +37,10 @@ import {
   findYardSource, rankYardGathering, pickupAmount, withdrawFromYardChain, granaryRemoveResource, ROUTE_FINISHED,
   granaryGettingSource, granaryTakeFood,
 } from "./warehouseSearch.js";
+import { isFarmType, onFloodplain } from "./farmTypes.js";
+import { FloodState } from "./flood.js";
+import { TerrainUsage } from "./routeSearch.js";
 
-/** Width of the city grid in cells; a grid offset is y * this plus x (game/map: 228 cells per row). */
-const GRID_WIDTH = 228;
 /** Animation frames of a walking figure before it wraps to frame 0. */
 const ANIMATION_FRAMES = 12;
 /** Roam length of a market buyer, in tiles (MarketBuyerLive.c BuyerRoamLength). */
@@ -53,6 +55,12 @@ const PRODUCER_WAIT_TICKS = 30;
 const STORAGE_UNLOAD_TICKS = 10;
 /** Ticks the cart waits before unloading at a granary, workshop or recruiter (native UnloadReady delay 5). */
 const UNLOAD_TICKS = 5;
+/** Wait ticks after which a walker outside every ferry queue stops waiting for a ferry. */
+const FERRY_WAIT_LIMIT = 100;
+/** Corpse image group of the cart walkers, and the walk and corpse groups of the market walkers. */
+const CART_CORPSE_GROUP = 83;
+const BUYER_IMAGE_GROUPS = Object.freeze({ walk: 55, corpse: 56 });
+const TRADER_IMAGE_GROUPS = Object.freeze({ walk: 57, corpse: 58 });
 /** Routing class of a ferry landing tile (native landRouting value 2). */
 const FERRY_ROUTING_CLASS = 2;
 /** Storage order that sends a kind out of the store (native StorageOrderEmpty). */
@@ -105,6 +113,9 @@ export const WarehousemanAction = Object.freeze({
   loadAtYardForGranary: 21,
 });
 
+/** Actions of a warehouseman on a trip to a storage yard, during which it only prefers roads. */
+const YARD_TRIP_ACTIONS = new Set([WarehousemanAction.toYardSource, WarehousemanAction.loadAtYard, WarehousemanAction.returnGoods]);
+
 /** Market buyer action states (WalkerActionIds.h MarketBuyerAction). */
 export const MarketBuyerAction = Object.freeze({ toSource: 8, returnHome: 9 });
 
@@ -132,27 +143,14 @@ function setRoute(walker, x, y, gridStart) {
 const KEEP_ROUTE_TRADE_STATUSES = Object.freeze([2, 4]);
 
 /**
- * Clears the walker's route destination (native RemoveRoute).
- * @param {Object} walker walker record
- * @returns {void}
- */
-function clearRoute(walker) {
-  removeHeldRoute(walker);
-  walker.destinationGridOffset = 0;
-}
-
-/**
- * Moves a walker one tick along its route. A lost route keeps the walker alive so the caller decides what it does
- * next (the native cart and warehouse actions handle the lost direction themselves).
+ * Moves a walker one tick at its type speed along its route (native GathererMove); the caller decides what a lost route
+ * means.
  * @param {{grids?: Object}} state city state with grids
  * @param {Object} walker walker record with a destination
  * @returns {number} the walker direction after the tick
  */
 function moveOnRoute(state, walker) {
-  if (!state.grids?.terrain) return walker.direction;
-  routeTick(walker, state.grids);
-  if (walker.direction === WalkerDirection.lost) walker.state = WalkerState.Alive;
-  return walker.direction;
+  return moveAtTypeSpeed(state, walker);
 }
 
 /**
@@ -165,26 +163,91 @@ function advanceFrame(walker) {
 }
 
 /**
- * Sets the cart image of a walker from its load (native CartImage) and the cart offset of its facing.
- * @param {Object} state city state with the orientation
- * @param {Object} walker walker record (cartImage and cartOffsetX/Y are updated)
+ * Sets the cart picture of a walker from its load (native WalkerCartImageLive): an empty cart takes the default cart
+ * picture, or the stone cart picture for the stone resources. finishCartImage adds the facing at the end of the tick.
+ * @param {Object} walker walker record (cartImage and cartImageId are updated)
  * @returns {void}
  */
-function refreshCart(state, walker) {
-  // Native WalkerCartImageLive: an empty cart draws the default cart picture, the stone carts their special one.
-  const stone = STONE_RESOURCES.includes(walker.resourceId ?? 0);
-  const emptyStone = (walker.resourceId ?? 0) === 0 && STONE_RESOURCES.includes(walker.carrierStockIndex ?? 0);
-  const cart = cartImageFor(walker) ?? { group: stone || emptyStone ? EMPTY_STONE_CART_GROUP : EMPTY_CART_GROUP, offset: 0 };
+function refreshCart(walker) {
+  const cart = cartImageFor(walker) ?? { group: carriesStone(walker) ? EMPTY_STONE_CART_GROUP : EMPTY_CART_GROUP, offset: 0 };
   walker.cartImageId = 1;
-  const facing = walker.direction < DIRECTION_COUNT ? walker.direction : walker.previousDirection;
-  let turned = walkerImageFacing(facing, state.orientation ?? 0);
-  // Native: the cart picture takes the image facing (cartImageId += direction); a stone cart, loaded or empty, takes
-  // the offset of the opposite facing.
-  walker.cartImage = { group: cart.group, offset: cart.offset + turned };
-  if (stone || emptyStone) {
-    turned = (turned + CART_REVERSE_FACINGS) % DIRECTION_COUNT;
+  walker.cartImage = { group: cart.group, offset: cart.offset };
+}
+
+/**
+ * Whether a cart is a stone cart: it carries a stone resource, or it is empty and was sent for one (native CartReversed
+ * tests of resourceId and carrierStockIndex).
+ * @param {Object} walker walker record
+ * @returns {boolean} true for a stone cart
+ */
+function carriesStone(walker) {
+  const resource = walker.resourceId ?? 0;
+  return STONE_RESOURCES.includes(resource) || (resource === 0 && STONE_RESOURCES.includes(walker.carrierStockIndex ?? 0));
+}
+
+/**
+ * Image tail of the cart pusher and the warehouseman: a dying walker shows its corpse without a cart, the others their
+ * walk frame (walkerImages.js); a cart picture set this tick takes the image facing, and a stone cart sits on the far side.
+ * @param {Object} state city state with the orientation
+ * @param {Object} walker walker record
+ * @returns {void}
+ */
+function finishCartImage(state, walker) {
+  if (walker.actionState === WalkerMotion.dying) {
+    setCorpseImage(walker, CART_CORPSE_GROUP);
+    walker.cartImageId = 0;
   }
-  [walker.cartOffsetX, walker.cartOffsetY] = CART_OFFSETS[turned];
+  if (!walker.cartImageId) return;
+  let facing = walkerImageFacing(walkerFacing(walker), state.orientation ?? 0);
+  walker.cartImage.offset += facing;
+  if (carriesStone(walker)) facing = (facing + CART_REVERSE_FACINGS) % DIRECTION_COUNT;
+  [walker.cartOffsetX, walker.cartOffsetY] = CART_OFFSETS[facing];
+}
+
+/**
+ * Sets the corpse picture of a dying walker (native corpseOffsets by half the wait counter).
+ * @param {Object} walker walker record
+ * @param {number} group corpse image group
+ * @returns {void}
+ */
+function setCorpseImage(walker, group) {
+  walker.imageGroup = group;
+  walker.imageOffset = MIGRANT_CORPSE_OFFSETS[Math.trunc((walker.waitTicks ?? 0) / 2) & (MIGRANT_CORPSE_OFFSETS.length - 1)];
+}
+
+/**
+ * Sets the walk picture of a market walker from its direction alone (native: no previousDirection fallback, so the
+ * picture after a stop comes from the next frame).
+ * @param {Object} state city state with the orientation
+ * @param {Object} walker walker record
+ * @param {{walk: number, corpse: number}} groups image groups
+ * @returns {void}
+ */
+function setMarketImage(state, walker, groups) {
+  if (walker.actionState === WalkerMotion.dying) {
+    setCorpseImage(walker, groups.corpse);
+    return;
+  }
+  let facing = walker.direction - (state.orientation ?? 0);
+  if (facing < 0) facing += DIRECTION_COUNT;
+  walker.imageGroup = groups.walk;
+  walker.imageOffset = walker.animationFrame * DIRECTION_COUNT + facing;
+}
+
+/**
+ * A walker that waits for a ferry (native WalkerActionWaitingForFerry of the cart walkers): it stands with its cart, and
+ * after 100 ticks outside every ferry queue it takes up the given action again.
+ * @param {Object} state city state with ferryQueues
+ * @param {Object} walker walker record
+ * @param {number} nextAction action after the wait
+ * @returns {void}
+ */
+function waitForFerry(state, walker, nextAction) {
+  walker.animationFrame = 0;
+  walker.waitTicks = (walker.waitTicks ?? 0) + 1;
+  if (walker.waitTicks <= FERRY_WAIT_LIMIT) return;
+  walker.waitTicks = 0;
+  if (!state.cargoHooks?.queuedForFerry?.(state, walker)) walker.actionState = nextAction;
 }
 
 /**
@@ -214,10 +277,8 @@ function actionToward(state, target) {
  * @returns {boolean} true when a destination was chosen
  */
 function chooseCartDestination(state, walker) {
-  const producer = buildingOf(state, walker.buildingId);
-  walker.resourceId = producer?.resourceId ?? 0;
+  const resource = buildingOf(state, walker.buildingId)?.resourceId ?? 0;
   state.destinationUnderstaffed = 0;
-  const resource = walker.resourceId;
   const trade = (state.city?.tradeStatus?.[resource] ?? 0) & 65535;
   if ((state.city?.resourceStockpiled?.[resource] ?? 0) === 0 && !KEEP_ROUTE_TRADE_STATUSES.includes(trade)) removeHeldRoute(walker);
   const target = chooseDeliveryDestination(state, walker, networkOf(state, walker));
@@ -241,13 +302,14 @@ function chooseCartDestination(state, walker) {
  * @returns {void}
  */
 function waitAtProducer(state, walker) {
-  refreshCart(state, walker);
+  refreshCart(walker);
+  const routing = state.grids?.citizenRouting?.[walker.gridOffset] ?? 0;
+  if (routing < 0 || routing > FERRY_ROUTING_CLASS) walker.state = WalkerState.Dead;
   const producer = buildingOf(state, walker.buildingId);
-  if (!producer || producer.state !== BuildingState.InUse || producer.walkerId !== walker.id) {
-    walker.state = WalkerState.Dead;
-    return;
-  }
-  if (++walker.waitTicks > PRODUCER_WAIT_TICKS) chooseCartDestination(state, walker);
+  if (!producer || producer.state !== BuildingState.InUse
+    || (producer.walkerId !== walker.id && producer.shipwrightBoatId !== walker.id)) walker.state = WalkerState.Dead;
+  walker.waitTicks += 1;
+  if (walker.waitTicks > PRODUCER_WAIT_TICKS) chooseCartDestination(state, walker);
   else walker.animationFrame = 0;
 }
 
@@ -261,13 +323,13 @@ function waitAtProducer(state, walker) {
  * @returns {void}
  */
 function pushCart(state, walker, arrivedAction, blockedAction, checkStorage) {
-  refreshCart(state, walker);
+  refreshCart(walker);
   moveOnRoute(state, walker);
   if (walker.direction === WalkerDirection.arrived) {
     walker.actionState = arrivedAction;
   } else if (walker.direction === WalkerDirection.reroute) {
     /* Native RouteEnded: the cart stands still unless its tile is a ferry landing (routing class 2). */
-    clearRoute(walker);
+    removeHeldRoute(walker);
     if ((state.grids?.citizenRouting?.[walker.gridOffset] ?? 0) !== FERRY_ROUTING_CLASS) walker.actionState = CartPusherAction.waiting;
     walker.waitTicks = 0;
   } else if (walker.direction === WalkerDirection.lost) {
@@ -292,7 +354,7 @@ function pushCart(state, walker, arrivedAction, blockedAction, checkStorage) {
  * @returns {boolean} true when the unload runs this tick
  */
 function unloadReady(state, walker, delay) {
-  refreshCart(state, walker);
+  refreshCart(walker);
   walker.waitTicks += 1;
   return walker.waitTicks > delay;
 }
@@ -339,6 +401,7 @@ function finishDelivery(state, walker, delivered) {
 export function updateCartPusher(state, walker) {
   advanceFrame(walker);
   walker.cartImageId = 0;
+  walker.terrainUsage = TerrainUsage.roads;
   switch (walker.actionState) {
     case CartPusherAction.waiting:
       waitAtProducer(state, walker);
@@ -374,7 +437,7 @@ export function updateCartPusher(state, walker) {
     case CartPusherAction.atGranary:
       if (unloadReady(state, walker, UNLOAD_TICKS)) {
         const added = granaryAddResource(state, walker.entertainmentBuildingId, walker.resourceId ?? 0,
-          walker.carriedAmount ?? 0);
+          walker.carriedAmount ?? 0, true);
         finishDelivery(state, walker, added);
       }
       walker.animationFrame = 0;
@@ -388,46 +451,58 @@ export function updateCartPusher(state, walker) {
       walker.animationFrame = 0;
       break;
     case CartPusherAction.returning:
-      refreshCart(state, walker);
+      if (returnsToFloodedFarm(state, walker)) {
+        removeHeldRoute(walker);
+        walker.state = WalkerState.Dead;
+        return;
+      }
+      refreshCart(walker);
       moveOnRoute(state, walker);
       if (walker.direction === WalkerDirection.arrived) {
         walker.actionState = CartPusherAction.waiting;
         walker.state = WalkerState.Dead;
       } else if (walker.direction === WalkerDirection.reroute) {
-        clearRoute(walker);
+        removeHeldRoute(walker);
       } else if (walker.direction === WalkerDirection.lost) {
         walker.state = WalkerState.Dead;
       }
       break;
+    case WalkerMotion.waitingForFerry:
+      refreshCart(walker);
+      waitForFerry(state, walker, CartPusherAction.waiting);
+      break;
     case WalkerMotion.onFerry:
-      walker.cartImageId = 0;
+      walker.imageId = 0;
       break;
     case WalkerMotion.dying:
+      corpseWaitTick(state, walker);
+      break;
     case WalkerMotion.fighting:
+      meleeTick(state, walker);
       break;
     default:
       walker.actionState = CartPusherAction.waiting;
       break;
   }
+  finishCartImage(state, walker);
+}
+
+/**
+ * Whether a returning cart pusher heads for a floodplain farm while the flood is imminent, rising or at its crest; the
+ * native code removes it (returning action of WalkerCartPusherActionLive).
+ * @param {Object} state city state with buildings, grids and flood
+ * @param {Object} walker cart pusher record
+ * @returns {boolean} true when the farm is flooding
+ */
+function returnsToFloodedFarm(state, walker) {
+  const home = buildingOf(state, walker.buildingId);
+  if (!home || !isFarmType(home.buildingType) || !onFloodplain(state, walker.buildingId)) return false;
+  const flood = state.flood?.state;
+  return flood === FloodState.Imminent || flood === FloodState.Rising || flood === FloodState.Crest;
 }
 
 /** Ticks an idle warehouseman waits before it looks for a source (native Idle: waitTicks above 2). */
 const IDLE_SEARCH_TICKS = 2;
-
-/**
- * Clears the home building's slot that holds a warehouseman (native detachSlot).
- * @param {Object} state city state with buildings
- * @param {Object} walker warehouseman record
- * @returns {void}
- */
-function detachWarehouseman(state, walker) {
-  const home = buildingOf(state, walker.buildingId);
-  if (!home) return;
-  if (home.walkerId === walker.id) home.walkerId = 0;
-  if (home.walkerId2 === walker.id) home.walkerId2 = 0;
-  if (home.shipwrightBoatId === walker.id) home.shipwrightBoatId = 0;
-  if (home.thirdStorageWalkerId === walker.id) home.thirdStorageWalkerId = 0;
-}
 
 /**
  * Walks a warehouseman one tick and reports arrival. A finished route detaches it from its yard and a lost route
@@ -437,10 +512,10 @@ function detachWarehouseman(state, walker) {
  * @returns {boolean} true when the walker reached its destination this tick
  */
 function travelOrEnd(state, walker) {
-  refreshCart(state, walker);
+  refreshCart(walker);
   const direction = moveOnRoute(state, walker);
   if (direction === WalkerDirection.arrived) return true;
-  if (direction === ROUTE_FINISHED) detachWarehouseman(state, walker);
+  if (direction === ROUTE_FINISHED) removeHeldRoute(walker);
   else if (direction === WalkerDirection.lost) walker.state = WalkerState.Dead;
   return false;
 }
@@ -454,7 +529,7 @@ function travelOrEnd(state, walker) {
  */
 function headHome(state, walker) {
   setRoute(walker, walker.sourceX ?? walker.x, walker.sourceY ?? walker.y, state.gridStart);
-  detachWarehouseman(state, walker);
+  removeHeldRoute(walker);
 }
 
 /**
@@ -469,7 +544,7 @@ function loaded(state, walker, next) {
   if (!walker.carriedAmount) {
     walker.resourceId = 0;
     walker.actionState = WarehousemanAction.idle;
-    detachWarehouseman(state, walker);
+    removeHeldRoute(walker);
     return;
   }
   walker.resourceId = walker.carrierStockIndex ?? 0;
@@ -560,7 +635,7 @@ function carryLoad(state, walker) {
       headTo(state, walker, found, WarehousemanAction.deliver);
       return;
     }
-    refreshCart(state, walker);
+    refreshCart(walker);
     const policy = storageRecordOf(state, home)?.resourceState?.[resource];
     if (policy === STORAGE_ORDER_EMPTY || policy === STORAGE_POLICY_GET) {
       walker.actionState = WarehousemanAction.idle;
@@ -582,7 +657,7 @@ function carryLoad(state, walker) {
     headTo(state, walker, found, WarehousemanAction.deliver);
     return;
   }
-  refreshCart(state, walker);
+  refreshCart(walker);
   walker.actionState = WarehousemanAction.idle;
 }
 
@@ -603,12 +678,14 @@ function granaryIdleEmpty(state, walker) {
   }
   found = findYardSource(state, walker.buildingId, walker.carrierStockIndex ?? 0);
   if (found) {
+    result.x = state.buildings[found].roadAccessX;
+    result.y = state.buildings[found].roadAccessY;
     headTo(state, walker, found, state.buildings[found].buildingType === BuildingType.StorageYard
       ? WarehousemanAction.toYardForGranary : WarehousemanAction.toGranarySource);
     return;
   }
   walker.actionState = WarehousemanAction.idle;
-  refreshCart(state, walker);
+  refreshCart(walker);
 }
 
 /**
@@ -641,6 +718,7 @@ function yardIdle(state, walker) {
     ? WarehousemanAction.toYardSource : WarehousemanAction.toGranarySource;
   walker.waitTicks = 0;
   setRoute(walker, source.roadAccessX, source.roadAccessY, state.gridStart);
+  walker.terrainUsage = TerrainUsage.preferRoads;
   return true;
 }
 
@@ -659,7 +737,7 @@ function warehousemanIdle(state, walker) {
   }
   if (home.state !== BuildingState.InUse
     || (home.walkerId !== walker.id && home.walkerId2 !== walker.id
-      && home.shipwrightBoatId !== walker.id && home.thirdStorageWalkerId !== walker.id)) {
+      && home.thirdStorageWalkerId !== walker.id)) {
     walker.state = WalkerState.Dead;
   }
   walker.waitTicks = (walker.waitTicks ?? 0) + 1;
@@ -669,6 +747,7 @@ function warehousemanIdle(state, walker) {
     else if (!yardIdle(state, walker)) return;
   }
   walker.animationFrame = 0;
+  refreshCart(walker);
 }
 
 /**
@@ -680,8 +759,10 @@ function warehousemanIdle(state, walker) {
  * @returns {void}
  */
 export function updateWarehouseman(state, walker) {
+  walker.terrainUsage = YARD_TRIP_ACTIONS.has(walker.actionState) ? TerrainUsage.preferRoads : TerrainUsage.roads;
   advanceFrame(walker);
   walker.cartImageId = 0;
+  const network = networkOf(state, walker);
   switch (walker.actionState) {
     case WarehousemanAction.idle:
       warehousemanIdle(state, walker);
@@ -703,10 +784,10 @@ export function updateWarehouseman(state, walker) {
     case WarehousemanAction.toGranarySource:
       if (travelOrEnd(state, walker)) {
         walker.actionState = WarehousemanAction.loadAtGranary;
-        walker.waitTicks = 0;
       }
       break;
     case WarehousemanAction.loadAtGranary:
+      refreshCart(walker);
       walker.waitTicks = (walker.waitTicks ?? 0) + 1;
       if (walker.waitTicks > GRANARY_LOAD_WAIT_TICKS) {
         const remaining = granaryRemoveResource(state, buildingOf(state, walker.entertainmentBuildingId),
@@ -742,48 +823,55 @@ export function updateWarehouseman(state, walker) {
       walker.animationFrame = 0;
       break;
     case WarehousemanAction.unloading:
-      refreshCart(state, walker);
+      refreshCart(walker);
       walker.waitTicks = (walker.waitTicks ?? 0) + 1;
       if (walker.waitTicks > LOAD_WAIT_TICKS) {
-        refreshCart(state, walker);
-        finishUnload(state, walker, unloadIntoBuilding(state, walker), networkOf(state, walker), false, unloadHooks(state));
+        refreshCart(walker);
+        finishUnload(state, walker, unloadIntoBuilding(state, walker), network, false, unloadHooks(state));
       }
       walker.animationFrame = 0;
       break;
     case WarehousemanAction.returnGoods:
       if (travelOrEnd(state, walker)) {
         const stored = storageDeliver(state, walker.buildingId, walker.resourceId ?? 0, walker.carriedAmount ?? 0);
-        finishUnload(state, walker, stored, networkOf(state, walker), true, unloadHooks(state));
+        finishUnload(state, walker, stored, network, true, unloadHooks(state));
       }
       break;
     case WarehousemanAction.returnFood:
       if (travelOrEnd(state, walker)) {
         const added = granaryAddResource(state, walker.buildingId, walker.resourceId ?? 0, walker.carriedAmount ?? 0);
-        finishUnload(state, walker, added, networkOf(state, walker), true, unloadHooks(state));
+        finishUnload(state, walker, added, network, true, unloadHooks(state));
       }
       break;
     case WarehousemanAction.leave:
-      refreshCart(state, walker);
+      refreshCart(walker);
       moveOnRoute(state, walker);
       if (walker.direction === WalkerDirection.arrived || walker.direction === WalkerDirection.lost) {
         walker.state = WalkerState.Dead;
       } else if (walker.direction === WalkerDirection.reroute) {
-        clearRoute(walker);
+        removeHeldRoute(walker);
       }
       break;
+    case WalkerMotion.waitingForFerry:
+      refreshCart(walker);
+      waitForFerry(state, walker, WarehousemanAction.idle);
+      break;
+    case WalkerMotion.onFerry:
+      walker.imageId = 0;
+      break;
     case WalkerMotion.dying:
+      corpseWaitTick(state, walker);
+      break;
     case WalkerMotion.fighting:
+      meleeTick(state, walker);
       break;
     default:
       walker.actionState = WarehousemanAction.idle;
       break;
   }
+  finishCartImage(state, walker);
 }
 
-/** Terrain usage of a walker that keeps to the roads (TerrainUsageIds.h TerrainUsageRoads). */
-const TERRAIN_USAGE_ROADS = 1;
-/** Ticks a buyer waits for the ferry before it asks again (MarketBuyerLive.c FerryWaitLimit). */
-const FERRY_WAIT_LIMIT = 100;
 
 /**
  * Runs one tick of a market buyer (native WalkerMarketBuyerActionLive): walks to the granary or storage yard it buys
@@ -798,7 +886,7 @@ const FERRY_WAIT_LIMIT = 100;
 export function updateMarketBuyer(state, walker) {
   const bazaarId = walker.buildingId;
   const bazaar = buildingOf(state, bazaarId);
-  walker.terrainUsage = TERRAIN_USAGE_ROADS;
+  walker.terrainUsage = TerrainUsage.roads;
   walker.useCrossCountry = 0;
   walker.maxRoamLength = BUYER_ROAM_LENGTH;
   if (!bazaar || bazaar.state !== BuildingState.InUse) walker.state = WalkerState.Dead;
@@ -844,6 +932,7 @@ export function updateMarketBuyer(state, walker) {
       sendBuyerHome(state, walker);
       break;
   }
+  setMarketImage(state, walker, BUYER_IMAGE_GROUPS);
 }
 
 /**
@@ -858,7 +947,7 @@ export function updateMarketBuyer(state, walker) {
 export function updateMarketTrader(state, walker) {
   const marketId = walker.buildingId;
   const market = buildingOf(state, marketId);
-  walker.terrainUsage = TERRAIN_USAGE_ROADS;
+  walker.terrainUsage = TerrainUsage.roads;
   walker.useCrossCountry = 0;
   walker.maxRoamLength = TRADER_ROAM_LENGTH;
   if (!market || market.state !== BuildingState.InUse) walker.state = WalkerState.Dead;
@@ -868,7 +957,8 @@ export function updateMarketTrader(state, walker) {
     && walker.roamLength >= TRADER_EMPTY_RETURN_LENGTH) {
     walker.roamLength = walker.maxRoamLength;
   }
-  if (state.grids?.terrain) serviceRoamTick(state, walker);
+  if (state.grids?.terrain) updateServiceRoaming(state, walker);
+  setMarketImage(state, walker, TRADER_IMAGE_GROUPS);
 }
 
 /**

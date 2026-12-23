@@ -6,22 +6,23 @@
  * ShipDocked, ShipExit, ShipRequeue, ShipImage), game/walker/WalkerActionIds.h (TradeShipAction), game/commerce/
  * TraderSpawn.c (the sea branch of the spawn, see tradeSpawn.js).
  *
- * Water is not modelled in the city state yet, so the water side is a set of hooks on state.shipHooks:
- * claimDock(state, walker) returns a free dock building id or 0; dockPoint(state, dock) returns the sea tile {x, y}
- * beside a dock or null; waitingPoint(state, walker) returns a sea tile {x, y} to wait at or null; dockSlot(state,
- * dock) returns the dock's registry slot (0 to DOCK_SLOTS-1); canLeaveDock(state, walker) tells whether the ship may
- * cast off (default true); step(state, walker) moves the ship one tick on water and returns its route direction;
- * swept(state, x, y) replaces the river of blood test (shipSwept). Without step a ship does not move: a leaving ship is removed.
+ * The dock a ship claims, the tile where it waits and the dock's list slot come from dockClaim.js; the ship sails at its
+ * type speed on the water route of its walker (the move callback of the native ship is the walker speed schedule).
+ * The tests of the docked ship are TradeShipAssignmentInvalid and TradeShipCanLeaveDock (shipRouting.js).
  * Goods are exchanged by the pushers of the dock (walkerTypes/dockPushers.js), which the dock spawns by its workers
  * (WalkerGenerationLive DockSlots, dock.dockWalkerIds) and which work on the ship while it is docked (its
- * shipImportBalance, tradeLoadsHeld and trader record). The ship's sailing follows the boat speed cadence (boatSpeed.js,
- * WalkerUpdateBoatSpeed). The departure follows ShipDocked, TradeShipAssignmentInvalid and TradeShipCanLeaveDock
- * (shipRouting.js hooks). Not ported: the blocked-ship message counter of ShipToDock.
+ * shipImportBalance, tradeLoadsHeld and trader record).
  */
 import { sweepHasPassed, sweepOfState } from "../mapSweep.js";
-import { WalkerDirection, PROGRESS_PER_TILE } from "../walkers.js";
-import { setDead, setImage, imageFacing } from "./common.js";
-import { boatSpeedTick } from "../boatSpeed.js";
+import { BuildingState } from "../cityState.js";
+import { MessageId, publish } from "../cityMessages.js";
+import { claimDockPosition, dockRegistryIndex, findDockWaitingPosition, DOCK_SLOTS } from "../dockClaim.js";
+import { waterTileNextTo } from "../ferryLanding.js";
+import { ensureTileChain } from "../tileChain.js";
+import { corpseWaitTick, meleeTick } from "../military/combat.js";
+import { tradeShipAssignmentInvalid, tradeShipCanLeaveDock } from "../shipRouting.js";
+import { WalkerDirection, removeHeldRoute } from "../walkers.js";
+import { setDead, setImage, imageFacing, moveWalker } from "./common.js";
 
 /** Walker type id of the trade ship (game/walker/WalkerTypeIds.h TradeShip). */
 export const TRADE_SHIP_TYPE = 20;
@@ -47,15 +48,14 @@ export const TRADE_SHIP_IMAGES = Object.freeze({
   sunk: 588,
 });
 
-/** Motion state of a dying walker (WalkerMotionIds.h dying). */
+/** Motion states of a dying and a fighting walker (WalkerMotionIds.h). */
 const DYING = 4;
+const FIGHTING = 5;
 /** Animation frames of the sail (TraderLive.c ShipFrames 12). */
 const SHIP_FRAMES = 12;
 /** Ticks before a waiting ship looks for a dock (ShipWait: more than 20) and a waiting-point ship retries (ShipWaiting: 40). */
 const WAIT_TICKS = 20;
 const WAITING_POINT_TICKS = 40;
-/** Dock registry slots a dock holds (TraderLive.c DockSlots). */
-const DOCK_SLOTS = 10;
 /** Corpse frames before the wreck (TraderLive.c: waitTicks below 33) and wreck frames (23). */
 const CORPSE_FRAMES = 33;
 const WRECK_FRAMES = 23;
@@ -65,28 +65,28 @@ export const SHIP_SPAWN_WAIT = 10;
 export const SHIP_IMPORT_BALANCE = 12;
 
 /**
- * Moves a ship one tick on water (native ShipMoved and its route end). The boat speed cadence gives the speed units of
- * this tick (boatSpeed.js); the ship steps to the next water tile when its progress along the tile reaches
- * PROGRESS_PER_TILE. A tick without a move call keeps the facing. Without a type model the ship steps every tick.
- * Without the step hook the ship has no water route and is reported lost.
- * @param {Object} state city state with the optional shipHooks and walkerTypes
+ * Moves a ship one tick at its type speed on its water route (native ShipMoved).
+ * @param {Object} state city state with grids and figureSpeeds
  * @param {Object} walker ship walker record
  * @returns {void}
  */
 function moveShip(state, walker) {
-  const model = state.walkerTypes?.[walker.type];
-  const speed = model ? boatSpeedTick(walker, model, true) : PROGRESS_PER_TILE;
-  if (speed <= 0) return;
-  walker.progressOnTile = (walker.progressOnTile ?? 0) + speed;
-  if (walker.progressOnTile < PROGRESS_PER_TILE) return;
-  walker.progressOnTile -= PROGRESS_PER_TILE;
-  const step = state.shipHooks?.step;
-  walker.direction = step ? step(state, walker) : WalkerDirection.lost;
+  moveWalker(state, walker, 1);
   walker.heightAdjustedTicks = 0;
 }
 
 /**
- * Sends a ship to a destination tile and clears its dock (native ShipExit: the ship sails out of the river exit).
+ * Ends a route that did not arrive (native ShipRouteEnd): a refused step drops the route, a lost ship is removed.
+ * @param {Object} walker ship walker record
+ * @returns {void}
+ */
+function routeEnd(walker) {
+  if (walker.direction === WalkerDirection.reroute) removeHeldRoute(walker);
+  else if (walker.direction === WalkerDirection.lost) setDead(walker);
+}
+
+/**
+ * Sends a ship out of the river exit (native ShipExit).
  * @param {Object} state city state with the river exit (city.riverExitX, city.riverExitY)
  * @param {Object} walker ship walker record
  * @returns {void}
@@ -99,32 +99,32 @@ function leave(state, walker) {
 }
 
 /**
- * Claims a dock or a waiting point for a ship (native ShipClaimDock). Returns true when the ship got a target.
- * @param {Object} state city state with buildings and shipHooks
+ * Claims a dock for a ship and sends it to the water tile beside the dock (native ShipClaimDock).
+ * @param {Object} state city state with buildings and grids
  * @param {Object} walker ship walker record
  * @returns {boolean} true when the ship now sails to a dock
  */
 function claimDock(state, walker) {
-  const dockId = state.shipHooks?.claimDock ? state.shipHooks.claimDock(state, walker) : 0;
-  if (!dockId) return false;
-  const point = state.shipHooks.dockPoint ? state.shipHooks.dockPoint(state, dockId) : null;
-  walker.entertainmentBuildingId = dockId;
+  const claim = claimDockPosition(state, walker);
+  if (!claim) return false;
+  const dock = state.buildings[claim.dock];
+  // Without a water tile beside the dock the result cells keep the tile of the claim.
+  const point = waterTileNextTo(state.grids, dock.x, dock.y, dock.size) ?? claim;
+  walker.entertainmentBuildingId = claim.dock;
   walker.actionState = TradeShipAction.toDock;
-  if (point) {
-    walker.destinationX = point.x;
-    walker.destinationY = point.y;
-  }
+  walker.destinationX = point.x;
+  walker.destinationY = point.y;
   return true;
 }
 
 /**
- * Sends a ship to a waiting point when no dock is free (native ShipWaiting, ToWaitingPoint).
- * @param {Object} state city state with shipHooks
+ * Sends a ship to a tile where it waits for a dock (native waitingPosition branch of ShipWait and ShipWaiting).
+ * @param {Object} state city state
  * @param {Object} walker ship walker record
- * @returns {boolean} true when the ship sails to a waiting point
+ * @returns {boolean} true when the ship sails to a waiting tile
  */
 function toWaitingPoint(state, walker) {
-  const point = state.shipHooks?.waitingPoint ? state.shipHooks.waitingPoint(state, walker) : null;
+  const point = findDockWaitingPosition(state, walker);
   if (!point) return false;
   walker.actionState = TradeShipAction.toWaitingPoint;
   walker.destinationX = point.x;
@@ -133,17 +133,15 @@ function toWaitingPoint(state, walker) {
 }
 
 /**
- * Requeues a ship at its dock slot (native ShipRequeue): the ship waits again while the slot is in the dock, else
- * it leaves.
- * @param {Object} state city state with shipHooks
+ * Queues a ship for the docks after its dock in the list (native ShipRequeue); past the last slot the ship leaves.
+ * @param {Object} state city state
  * @param {Object} walker ship walker record
  * @param {number} dockId dock building id
  * @returns {boolean} true when the ship leaves
  */
 function requeue(state, walker, dockId) {
-  const slot = (state.shipHooks?.dockSlot ? state.shipHooks.dockSlot(state, dockId) : 0) + 1;
-  walker.carrierStockIndex = slot;
-  if (slot < DOCK_SLOTS) {
+  walker.carrierStockIndex = (dockRegistryIndex(state, dockId) + 1) & 255;
+  if (walker.carrierStockIndex < DOCK_SLOTS) {
     walker.actionState = TradeShipAction.waiting;
     walker.waitTicks = 0;
     return false;
@@ -153,38 +151,52 @@ function requeue(state, walker, dockId) {
 }
 
 /**
+ * Sails a ship to its dock (native ShipToDock). A ship that finds no way is removed, and the blocked ship message is
+ * posted once until a ship docks again. A ship whose dock is gone queues for the next one.
+ * @param {Object} state city state with buildings, cityMessages and blockedShipMessages
+ * @param {Object} walker ship walker record
+ * @returns {void}
+ */
+function sailToDock(state, walker) {
+  moveShip(state, walker);
+  if (walker.direction === WalkerDirection.arrived) walker.actionState = TradeShipAction.docked;
+  else if (walker.direction === WalkerDirection.reroute) removeHeldRoute(walker);
+  else if (walker.direction === WalkerDirection.lost) {
+    setDead(walker);
+    if ((state.blockedShipMessages ?? 0) === 0) {
+      state.eventPopup = 1;
+      if (state.cityMessages) publish(state, MessageId.BlockedShip);
+      state.blockedShipMessages = 1;
+    }
+  }
+  const dockId = walker.entertainmentBuildingId;
+  if (state.buildings[dockId]?.state !== BuildingState.InUse) requeue(state, walker, dockId);
+}
+
+/**
  * Runs the docked state of a ship (native ShipDocked): a ship whose dock is no longer valid queues again or leaves; a
  * ship that may cast off clears the dock's work counters and queues again; the ship then faces away from the shore as the
  * dock's orientation says (0 right, 1 bottom, 2 left, else top).
- * @param {Object} state city state with buildings and shipHooks
+ * @param {Object} state city state with buildings
  * @param {Object} walker ship walker record
  * @returns {void}
  */
 function dockedShip(state, walker) {
   const dockId = walker.entertainmentBuildingId;
   const dock = state.buildings?.[dockId];
-  const hooks = state.shipHooks ?? {};
-  if (hooks.assignmentInvalid ? hooks.assignmentInvalid(state, walker) : false) {
-    walker.carrierStockIndex = (hooks.dockSlot ? hooks.dockSlot(state, dockId) : 0) + 1;
-    walker.dockWaitTicks = 0;
-    if (walker.carrierStockIndex < DOCK_SLOTS) {
-      walker.actionState = TradeShipAction.waiting;
-      walker.waitTicks = 0;
-    } else {
-      leave(state, walker);
-      if (dock) dock.boatWalkerId = 0;
-    }
-  } else if (hooks.canLeaveDock ? hooks.canLeaveDock(state, walker) : true) {
-    if (dock) {
-      dock.farmProgress = 0;
-      dock.dockBusyTicks = 0;
-    }
+  if (tradeShipAssignmentInvalid(state, walker)) {
     walker.dockWaitTicks = 0;
     if (requeue(state, walker, dockId) && dock) dock.boatWalkerId = 0;
+  } else if (tradeShipCanLeaveDock(state, walker)) {
+    dock.farmProgress = 0;
+    dock.dockBusyTicks = 0;
+    walker.dockWaitTicks = 0;
+    if (requeue(state, walker, dockId)) dock.boatWalkerId = 0;
   }
   const orientation = dock?.industryOrientation ?? 3;
   walker.direction = orientation === 0 ? WalkerDirection.right : orientation === 1 ? WalkerDirection.bottom
     : orientation === 2 ? WalkerDirection.left : WalkerDirection.top;
+  state.blockedShipMessages = 0;
   walker.animationFrame = 0;
 }
 
@@ -231,7 +243,7 @@ function shipImage(state, walker, moving) {
 
 /**
  * Updates one trade ship for one tick (native WalkerTradeShipActionLive).
- * @param {Object} state city state with buildings, tradeHooks, shipHooks and the optional riverExit
+ * @param {Object} state city state with buildings, grids and the river exit
  * @param {Object} walker ship walker record (entertainmentBuildingId is its dock)
  * @returns {void}
  */
@@ -239,61 +251,50 @@ export function updateTradeShip(state, walker) {
   walker.waitTicks ??= 0;
   const berth = walker.entertainmentBuildingId ? state.buildings?.[walker.entertainmentBuildingId] : null;
   if (berth && berth.boatWalkerId === walker.id) {
-    const point = state.shipHooks?.dockPoint ? state.shipHooks.dockPoint(state, walker.entertainmentBuildingId) : null;
+    const point = waterTileNextTo(state.grids, berth.x, berth.y, berth.size);
     berth.boatWalkerId = point && point.x === walker.destinationX && point.y === walker.destinationY ? walker.id : 0;
   }
-  walker.isBoat = 1;
   walker.isGhost = 0;
+  walker.isBoat = 1;
+  walker.animationFrame += 1;
+  if (walker.animationFrame >= SHIP_FRAMES) walker.animationFrame = 0;
   walker.cartImageId = 0;
-  walker.animationFrame = (walker.animationFrame + 1) % SHIP_FRAMES;
   let moving = true;
-  if (walker.actionState === DYING) {
-    walker.waitTicks += 1;
-    if (walker.waitTicks > CORPSE_FRAMES + WRECK_FRAMES) setDead(walker);
-    shipImage(state, walker, false);
-    return;
-  }
   switch (walker.actionState) {
+    case FIGHTING:
+      meleeTick(state, walker);
+      break;
+    case DYING:
+      corpseWaitTick(state, walker);
+      break;
     case TradeShipAction.waiting:
       moving = false;
       walker.waitTicks += 1;
       if (walker.waitTicks > WAIT_TICKS) {
-        if (!claimDock(state, walker)) {
-          if (toWaitingPoint(state, walker)) {
-            /* the ship waits at the point until a dock frees up */
-          } else {
-            leave(state, walker);
-          }
+        if (!claimDock(state, walker) && !toWaitingPoint(state, walker)) leave(state, walker);
+        walker.waitTicks = 0;
+      }
+      walker.animationFrame = 0;
+      break;
+    case TradeShipAction.toWaitingPoint:
+      moveShip(state, walker);
+      if (walker.direction === WalkerDirection.arrived) walker.actionState = TradeShipAction.atWaitingPoint;
+      else routeEnd(walker);
+      break;
+    case TradeShipAction.atWaitingPoint:
+      moving = false;
+      walker.waitTicks += 1;
+      if (walker.waitTicks > WAITING_POINT_TICKS) {
+        // Only a ship that does not head the walkers of its tile looks for another waiting tile.
+        if (!claimDock(state, walker) && (ensureTileChain(state)?.gridHeads[walker.gridOffset] ?? 0) !== walker.id) {
+          toWaitingPoint(state, walker);
         }
         walker.waitTicks = 0;
       }
       walker.animationFrame = 0;
       break;
     case TradeShipAction.toDock:
-      moveShip(state, walker);
-      if (walker.direction === WalkerDirection.arrived) {
-        walker.actionState = TradeShipAction.docked;
-        walker.waitTicks = 0;
-      } else if (walker.direction === WalkerDirection.reroute) {
-        walker.actionState = TradeShipAction.waiting;
-        walker.waitTicks = 0;
-      } else if (walker.direction === WalkerDirection.lost) {
-        setDead(walker);
-      }
-      break;
-    case TradeShipAction.toWaitingPoint:
-      moveShip(state, walker);
-      if (walker.direction === WalkerDirection.arrived) walker.actionState = TradeShipAction.atWaitingPoint;
-      else if (walker.direction === WalkerDirection.lost) setDead(walker);
-      break;
-    case TradeShipAction.atWaitingPoint:
-      moving = false;
-      walker.waitTicks += 1;
-      if (walker.waitTicks > WAITING_POINT_TICKS) {
-        claimDock(state, walker);
-        walker.waitTicks = 0;
-      }
-      walker.animationFrame = 0;
+      sailToDock(state, walker);
       break;
     case TradeShipAction.docked:
       moving = false;
@@ -301,7 +302,10 @@ export function updateTradeShip(state, walker) {
       break;
     case TradeShipAction.leaving:
       moveShip(state, walker);
-      if (walker.direction === WalkerDirection.arrived || walker.direction === WalkerDirection.lost) setDead(walker);
+      if (walker.direction === WalkerDirection.arrived) {
+        walker.actionState = TradeShipAction.waiting;
+        setDead(walker);
+      } else routeEnd(walker);
       break;
     default:
       walker.actionState = TradeShipAction.waiting;

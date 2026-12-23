@@ -69,7 +69,7 @@ test("a floodplain farm harvests only while the flood is imminent and doubles un
   const state = makeState({}, { farmHooks: { growthPercentage: () => 1, isOnFloodplain: () => true } });
   assert.equal(farmHarvestLoads(state, 1), 0, "no harvest outside the imminent flood");
   state.flood.state = 1;
-  state.osirisDoubleFarmYield = true;
+  (state.city ??= {}).osirisDoubleFarmYield = true;
   assert.equal(farmHarvestLoads(state, 1), 16);
   assert.equal(state.osirisDoubleYieldUsed, true);
 });

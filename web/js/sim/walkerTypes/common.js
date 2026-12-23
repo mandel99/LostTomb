@@ -2,11 +2,11 @@
  * Helpers shared by the per-type walker modules of web/js/sim/walkerTypes: death and frame steps, the image
  * group a walker draws with, road search around a footprint and the route step.
  * Original owners: game/walker/ServiceRoamersLive.c (image formula), game/walker/WalkerStateIds.h (dead state),
- * game/map/RoadAccess.c (road within radius, reduced to a ring search here).
+ * game/map/BuildingAccessQueries.c (MapRoadExistsWithinDistance, ported in migration.js roadNear).
  */
 import { WalkerState } from "../cityState.js";
-import { routeTick, removeHeldRoute, walkerFacing, isRoadTile, speedScheduleStep, WalkerDirection } from "../walkers.js";
-import { gridOffsetOf } from "../migration.js";
+import { removeHeldRoute, walkerFacing, moveAtTypeSpeed, RouteKind } from "../walkers.js";
+import { gridOffsetOf, roadNear } from "../migration.js";
 import { walkerImageFacing } from "../walkerImages.js";
 
 /** Width of the city grid in cells (game/map: 228 cells per row). */
@@ -55,16 +55,26 @@ export function imageFacing(walker, state) {
 }
 
 /**
- * Runs one route step of a walker toward its destination (the native move at the walker's speed is one tile per
- * tick here until the speed schedules are wired per type).
- * @param {Object} state city state with grids.terrain
+ * Image facing taken from the direction alone, as the native actions without the previousDirection fallback compute it:
+ * the signed direction minus the orientation, plus 8 when negative. After a stop (directions 8 to 10) it exceeds 7, which
+ * selects the first facings of the next frame like the native images do.
+ * @param {Object} walker walker record (direction)
+ * @param {Object} state city state with the optional orientation (defaults to 0)
+ * @returns {number} facing
+ */
+export function rawImageFacing(walker, state) {
+  const facing = ((walker.direction << 24) >> 24) - (state.orientation ?? 0);
+  return facing < 0 ? facing + 8 : facing;
+}
+
+/**
+ * Moves a walker one tick toward its destination grid offset at its type speed (native GathererMove).
+ * @param {Object} state city state with grids and figureSpeeds
  * @param {Object} walker walker record with a destination
- * @returns {number} the walker direction after the step
+ * @returns {number} the walker direction after the move
  */
 export function routeStep(state, walker) {
-  if (!state.grids?.terrain) return walker.direction;
-  routeTick(walker, state.grids);
-  return walker.direction;
+  return moveAtTypeSpeed(state, walker);
 }
 
 /**
@@ -74,31 +84,21 @@ export function routeStep(state, walker) {
  * @param {Object} state city state with grids, figureSpeeds and the optional mapOrigin
  * @param {Object} walker walker record, updated in place
  * @param {number} [factor] speed factor (2 for a flight)
- * @param {boolean} [keepAlive] true to keep a lost walker alive (the animals decide what a lost route means)
  * @returns {number} the walker direction after the move
  */
-export function moveWalker(state, walker, factor = 1, keepAlive = false) {
+export function moveWalker(state, walker, factor = 1) {
   if (!state.grids?.terrain) return walker.direction;
   // A cleared destination is how the walker actions give up their route (native RemoveRoute after a reroute): the route
   // found before is dropped, so the next step searches a new one around the obstacle.
   if (walker.destinationGridOffset === 0) removeHeldRoute(walker);
   walker.destinationGridOffset = gridOffsetOf(walker.destinationX, walker.destinationY, state.mapOrigin ?? state.gridStart ?? 0);
   const mode = Math.trunc(((state.figureSpeeds && state.figureSpeeds[walker.type]) || 0) * factor);
-  speedScheduleStep(walker, mode, (w, steps) => {
-    for (let step = 0; step < steps; step += 1) {
-      routeTick(w, state.grids, 0, state);
-      if (keepAlive && w.state === WalkerState.Dead) w.state = WalkerState.Alive;
-      if (w.direction === WalkerDirection.lost || w.direction === WalkerDirection.arrived
-        || w.direction === WalkerDirection.reroute) break;
-    }
-    return w.direction;
-  });
-  return walker.direction;
+  return moveAtTypeSpeed(state, walker, RouteKind.citizen, mode);
 }
 
 /**
- * Finds a road tile within a radius around a building footprint (native RoadWithin): rings from 1 to radius around
- * the footprint, each ring read in row order, clipped to the map.
+ * Finds the road tile a footprint takes within a radius (native MapRoadExistsWithinDistance): the radii from 1 up are read
+ * in row order, bridges are left out and the road of the best ranked road network wins.
  * @param {Object} state city state with grids.terrain and the optional mapOrigin
  * @param {number} x footprint column
  * @param {number} y footprint row
@@ -107,20 +107,10 @@ export function moveWalker(state, walker, factor = 1, keepAlive = false) {
  * @returns {{x: number, y: number} | null} the road tile, or null when none lies within the radius
  */
 export function findRoadWithin(state, x, y, size, radius) {
-  const grids = state.grids;
-  if (!grids?.terrain) return null;
-  const origin = state.mapOrigin ?? 0;
-  const span = Math.max(1, size | 0);
-  for (let ring = 1; ring <= radius; ring += 1) {
-    for (let ty = y - ring; ty < y + span + ring; ty += 1) {
-      for (let tx = x - ring; tx < x + span + ring; tx += 1) {
-        const onRing = tx === x - ring || tx === x + span - 1 + ring || ty === y - ring || ty === y + span - 1 + ring;
-        if (!onRing || tx < 0 || ty < 0 || tx >= GRID_SIZE || ty >= GRID_SIZE) continue;
-        if (isRoadTile(grids, origin + ty * GRID_SIZE + tx)) return { x: tx, y: ty };
-      }
-    }
-  }
-  return null;
+  const tile = roadNear(state, x, y, size, radius);
+  if (tile < 0) return null;
+  const cell = tile - (state.gridStart ?? state.mapOrigin ?? 0);
+  return { x: cell % GRID_SIZE, y: Math.trunc(cell / GRID_SIZE) };
 }
 
 /**

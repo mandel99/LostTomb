@@ -234,7 +234,7 @@ export function updateFireman(state, walker) {
       if (state.grids?.terrain) roamTick(walker, state.grids);
       break;
     case FiremanAction.returning:
-      moveWalker(state, walker, 1, true);
+      moveWalker(state, walker, 1);
       if (walker.direction === WalkerDirection.reroute || walker.direction === WalkerDirection.lost) {
         walker.state = WalkerState.Dead;
       } else if (walker.direction === WalkerDirection.arrived && home) {
@@ -243,7 +243,7 @@ export function updateFireman(state, walker) {
       break;
     case FiremanAction.goingToFire:
       walker.terrainUsage = TerrainUsage.any;
-      moveWalker(state, walker, 1, true);
+      moveWalker(state, walker, 1);
       if (walker.direction === WalkerDirection.reroute || walker.direction === WalkerDirection.lost) {
         walker.state = WalkerState.Dead;
       } else if (walker.direction === WalkerDirection.arrived) {

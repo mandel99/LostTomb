@@ -30,13 +30,16 @@ export const TerrainInfo = Object.freeze({
 });
 /** Result for a tile that keeps the previous kind (native -1): no window is opened for it. */
 export const TERRAIN_KEEP = -1;
+/** Result for a tile whose building is shown (native -2). */
+export const TERRAIN_BUILDING = -2;
 
 /**
  * Terrain kind of a tile.
  * @param {{terrain: ArrayLike<number>, buildingIds: ArrayLike<number>, footprints: ArrayLike<number>, tileDirection: ArrayLike<number>}} grids city grids
  * @param {number} index grid index of the tile
- * @param {{entryTile?: number, exitTile?: number}} [flags] grid indices of the kingdom entry and exit flags
- * @returns {number} a TerrainInfo kind, or TERRAIN_KEEP
+ * @param {{entryTile?: number, exitTile?: number, lighthouse?: boolean, buildingId?: number}} [flags] grid indices of the kingdom entry
+ *   and exit flags, whether the tile carries a lighthouse, and the building shown for the tile (the grid entry by default)
+ * @returns {number} a TerrainInfo kind, TERRAIN_KEEP or TERRAIN_BUILDING
  */
 export function terrainKindOf(grids, index, flags = {}) {
   const terrain = grids.terrain[index];
@@ -49,7 +52,7 @@ export function terrainKindOf(grids, index, flags = {}) {
     return TERRAIN_KEEP;
   }
   if (terrain & Flag.Tree) return TerrainInfo.Woodland;
-  if (terrain & Flag.Rock) {
+  if ((terrain & Flag.Rock) && !flags.lighthouse) {
     if (index === flags.entryTile) return TerrainInfo.ToCapital;
     if (index === flags.exitTile) return TerrainInfo.ToKingdom;
     const rocks = terrain & Mask.AnyRock;
@@ -74,5 +77,5 @@ export function terrainKindOf(grids, index, flags = {}) {
   if ((terrain & (Flag.Water | Flag.Floodplain)) === Flag.Floodplain && !building) return TerrainInfo.FloodPlain;
   if ((terrain & Flag.Meadow) && !building) return TerrainInfo.Meadow;
   if ((terrain & Flag.Floodplain) && !building) return TerrainInfo.SubmergedFloodPlain;
-  return TerrainInfo.EmptyLand;
+  return (flags.buildingId ?? grids.buildingIds[index] ?? 0) === 0 ? TerrainInfo.EmptyLand : TERRAIN_BUILDING;
 }

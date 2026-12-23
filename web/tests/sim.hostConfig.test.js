@@ -52,6 +52,8 @@ test("30 days of the daily steps on a loaded save keep population, treasury and 
       taxSentiment: parseBraceRows(gameFile(TAX_MODEL_FILES[level])),
     };
     const state = attachHostConfig(createCityState(parsed), { parsed, info, models });
+    // This state has no tile grids, so the houses keep their saved water distances.
+    state.healthRecalculate = 0;
     const city = state.city;
     const startPopulation = city.population;
     const startTreasury = city.treasury;

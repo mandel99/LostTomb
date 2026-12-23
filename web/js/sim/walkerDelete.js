@@ -15,6 +15,7 @@ import { isFloodplainFarm } from "./farmTypes.js";
 import { detachRouteSlot } from "./walkerRouteSlots.js";
 import { detachFromTile } from "./tileChain.js";
 import { WalkerState } from "./cityState.js";
+import { cityTraderRecord } from "./empire.js";
 
 /** Native walker type ids that the release reads (WalkerTypeIds.h). */
 const Type = Object.freeze({
@@ -171,10 +172,10 @@ export function deleteWalker(state, id) {
   if (!walker) return;
   releaseWalkerLinks(state, walker);
   if (walker.tradeCityId) {
-    const route = state.empire?.objects?.[walker.tradeCityId];
-    if (route) {
-      route.traderBlocked = 0;
-      const slots = route.traderWalkers ?? [];
+    const city = cityTraderRecord(state.empire, walker.tradeCityId);
+    if (city) {
+      city.traderBlocked = 0;
+      const slots = city.traderWalkers ?? [];
       for (let slot = 0; slot < TRADER_SLOTS; slot += 1) {
         if (slots[slot] === id) {
           slots[slot] = 0;

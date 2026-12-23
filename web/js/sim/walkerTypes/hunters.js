@@ -12,13 +12,15 @@
  * request of walkerSoundRequests.js (state.walkerHooks.playSound overrides it); the ferry queue test is
  * state.walkerHooks.queuedForFerry (hostConfig.js). The carcass adds its 100 food to the lodge's storedAmount as the
  * native does; the festival square location is state.festival {x, y} (-1 when none, festivals.js); the priest's appearance is
- * kept in walker.appearance.
+ * kept in walker.resourceId.
  */
 import { BuildingState, WalkerState } from "../cityState.js";
 import { BuildingType, buildingGroupIndex } from "../buildMenu.js";
 import { WalkerDirection } from "../walkers.js";
+import { TerrainUsage } from "../routeSearch.js";
+import { createCrtRandom, crtRandomNext } from "../random.js";
 import { buildingOf } from "../storage.js";
-import { setDead, setImage, imageFacing, moveWalker, advanceAnimation } from "./common.js";
+import { setDead, setImage, rawImageFacing, moveWalker, advanceAnimation } from "./common.js";
 import { AnimalAction } from "./herdAnimals.js";
 import { isHerdAnimal, corpseWaitTick, meleeTick } from "../military/combat.js";
 import { createProjectile, unitTargetDirection } from "../military/projectiles.js";
@@ -198,7 +200,7 @@ function closeIn(state, walker, preyId) {
  */
 function hunterImage(state, walker, shotFrame) {
   const groups = HUNTER_GROUPS[Math.min(huntPalette(state), 2)];
-  const direction = imageFacing(walker, state);
+  const direction = rawImageFacing(walker, state);
   const carrying = walker.actionStateBeforeWait === HunterAction.returning;
   switch (walker.actionState) {
     case DYING:
@@ -461,12 +463,13 @@ const PRIEST_DANCE_TICKS = 10;
 
 /**
  * Picks a random tile within 5 of the festival square for the priest (native CrtRandomNext * 5 / 32768).
- * @param {Object} state city state with rng and festival
+ * @param {Object} state city state with crtRandom
  * @param {number} origin festival column or row
  * @returns {number} origin plus a random offset from 0 to 4
  */
 function festivalOffset(state, origin) {
-  return origin + Math.floor((state.rng.advance().random1_15Bit * 5) / 32768);
+  state.crtRandom ??= createCrtRandom(state.crtSeed ?? 0);
+  return origin + Math.trunc((crtRandomNext(state.crtRandom) * 5) / 32768);
 }
 
 /**
@@ -483,13 +486,14 @@ export function updateFestivalPriest(state, walker) {
   const festival = state.festival ?? { x: -1, y: -1 };
   switch (walker.actionState) {
     case FestivalPriestAction.created:
-      walker.terrainUsage = 0;
+      walker.terrainUsage = TerrainUsage.roads;
       walker.festivalWaitTicks = PRIEST_DANCE_TICKS;
       walker.destinationX = festival.x + 2;
       walker.destinationY = festival.y + 2;
       walker.actionState = FestivalPriestAction.moving;
       break;
     case FestivalPriestAction.goingToSquare:
+      walker.terrainUsage = TerrainUsage.any;
       if (festival.x === -1 || festival.y === -1) {
         setDead(walker);
         walker.imageGroup = 0;
@@ -522,13 +526,13 @@ export function updateFestivalPriest(state, walker) {
       break;
     default:
       walker.actionState = FestivalPriestAction.goingToSquare;
-      walker.terrainUsage = 0;
+      walker.terrainUsage = TerrainUsage.roads;
       break;
   }
   const home = buildingOf(state, walker.buildingId);
   const priest = priestImageOf(state, home);
-  walker.appearance = priest.appearance;
-  setImage(walker, priest.group, walker.animationFrame * 8 + imageFacing(walker, state));
+  walker.resourceId = priest.appearance;
+  setImage(walker, priest.group, walker.animationFrame * 8 + rawImageFacing(walker, state));
 }
 
 /**

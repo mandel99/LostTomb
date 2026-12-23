@@ -142,7 +142,7 @@ export function windowHeightBlocks(type) {
 }
 
 /** Farm types (BuildingTypeIsFarm), whose window takes height class 5. */
-const FARM_TYPES = new Set([
+export const FARM_TYPES = new Set([
   BuildingType.BarleyFarm, BuildingType.FlaxFarm, BuildingType.GrainFarm, BuildingType.LettuceFarm, BuildingType.PomegranatesFarm,
   BuildingType.ChickpeasFarm, BuildingType.FigFarm, BuildingType.HennaFarm,
 ]);

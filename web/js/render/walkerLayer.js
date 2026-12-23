@@ -93,7 +93,7 @@ export function figureFacing(walker) {
  * Turns a facing into the facing of the image, relative to the city orientation (the native subtracts the
  * orientation and adds DIRECTION_COUNT when the result is negative).
  * @param {number} facing facing from figureFacing
- * @param {number} orientation city orientation (Orientation value)
+ * @param {number} orientation native city orientation (0, 2, 4 or 6)
  * @returns {number} facing in 0 to DIRECTION_COUNT - 1
  */
 export function imageFacing(facing, orientation) {
@@ -321,6 +321,23 @@ function legionGroupBase(renderer, group, baseCache) {
   return baseCache.get(group);
 }
 
+/** Walker type of a ballista (WalkerTypeIds.h) and the pixels its javelin starts above the machine's height (CityDrawWalker). */
+const BALLISTA_TYPE = 62;
+const BALLISTA_JAVELIN_RAISE = 18;
+
+/**
+ * Pixels a flying javelin is raised when a ballista shot it (CityDrawWalker): the machine's own height and a fixed part.
+ * The javelin's building id holds the walker id of its shooter.
+ * @param {{walkers?: Array<Object>}} state city state
+ * @param {Object} walker walker record
+ * @returns {number} pixels upwards, 0 for every other walker
+ */
+export function ballistaRaise(state, walker) {
+  if (walker.type !== CartType.javelin || !walker.useCrossCountry) return 0;
+  const shooter = state?.walkers?.[walker.buildingId];
+  return shooter?.type === BALLISTA_TYPE ? BALLISTA_JAVELIN_RAISE + (shooter.currentHeight ?? 0) : 0;
+}
+
 /**
  * Draws one walker figure at its tile when its image is decoded.
  * @param {CanvasRenderingContext2D} ctx canvas context of the city renderer
@@ -333,14 +350,15 @@ function legionGroupBase(renderer, group, baseCache) {
  * @returns {void}
  */
 export function drawFigure(ctx, renderer, state, walker, baseCache, centreOverride = null) {
-  const imageId = walkerRuntimeImageId(renderer, walker, baseCache, renderer.viewTurn);
+  const imageId = walkerRuntimeImageId(renderer, walker, baseCache, renderer.orientation);
   if (imageId <= 0) return;
   const sprite = walkerSprite(renderer, imageId);
   if (!sprite) return;
-  const facing = imageFacing(figureFacing(walker), renderer.viewTurn);
+  const facing = imageFacing(figureFacing(walker), renderer.orientation);
   // Map x and y are relative to the map's start; the renderer works in grid columns and rows.
   const centre = centreOverride ?? renderer.tileCentre(walker.gridOffset % GRID_SIZE, Math.trunc(walker.gridOffset / GRID_SIZE));
   const offset = figureOffset(walker, facing, renderer.viewTurn);
+  offset.y -= ballistaRaise(state, walker);
   const { left, top } = figureTopLeft(centre, offset, sprite);
   const cartId = cartRuntimeImageId(renderer, walker, baseCache);
   const cart = cartId > 0 ? walkerSprite(renderer, cartId) : null;
@@ -458,15 +476,17 @@ export function drawTileWalkers(ctx, renderer, state, tile, baseCache, drawn, sh
  * @param {Object} renderer the city renderer
  * @param {{walkers: Array<Object>}} state city state
  * @param {number} tile grid index of the tile
+ * @param {((walker: Object) => boolean) | null} [shown] false for a walker the current overlay leaves out
  * @returns {void}
  */
-export function drawHighTileWalkers(ctx, renderer, state, tile) {
+export function drawHighTileWalkers(ctx, renderer, state, tile, shown = null) {
   const chain = ensureTileChain(state);
   let id = chain?.gridHeads[tile] ?? 0;
   for (let guard = 0; id > 0 && guard < CHAIN_GUARD; guard++) {
     const walker = state.walkers[id];
     if (!walker) return;
-    if (walker.state === WalkerState.Alive && (walker.heightAdjustedTicks ?? 0) !== 0 && walker.gridOffset === tile) {
+    if (walker.state === WalkerState.Alive && (walker.heightAdjustedTicks ?? 0) !== 0 && walker.gridOffset === tile
+      && (!shown || shown(walker))) {
       drawFigure(ctx, renderer, state, walker, new Map());
     }
     id = walker.nextWalkerIdOnSameTile ?? 0;

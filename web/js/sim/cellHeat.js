@@ -63,6 +63,15 @@ const TREASURY_TYPES = new Set([
 ]);
 
 /**
+ * Tells whether the city has a building in use that stores the treasury funds (native CityBuildingsHasTreasury).
+ * @param {{buildings: Array<Object>}} state city state with buildings
+ * @returns {boolean} true when a palace, tax collector or courthouse is in use
+ */
+export function cityHasTreasury(state) {
+  return state.buildings.some((b, id) => id > 0 && b?.state === BuildingState.InUse && TREASURY_TYPES.has(b.buildingType));
+}
+
+/**
  * Applies the money losses of a collapsed building (native RobberyLosses): a mansion loses a share of the personal
  * savings, a treasury building a share of its money value; other buildings only count the collapse.
  * @param {Object} state city state with city, buildings and difficulty

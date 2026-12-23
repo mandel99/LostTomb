@@ -81,7 +81,7 @@ test("publishing a popup message while the city window is open shows it at once"
   assert.equal(state.cityMessages.records[0].type, 500);
   assert.equal(state.cityMessages.records[0].isRead, true);
   assert.equal(state.cityMessages.records[0].parameter1, 9);
-  assert.deepEqual(shown, [{ message: 500, templated: false, index: 0 }]);
+  assert.deepEqual(shown, [{ message: 500, templated: false, index: 0, popup: true }]);
   assert.equal(state.cityMessages.delay, QUEUE_DELAY_TICKS);
 });
 
@@ -112,7 +112,7 @@ test("a message that carries a disaster or invasion layout flags the city as spe
 test("a policy warning is recorded on the state for the city screen", () => {
   const state = newState();
   publish(state, MessageId.Malaria, { options: MessageOption.Malaria });
-  assert.deepEqual(state.warnings, [WarningId.MalariaStrikes]);
+  assert.deepEqual(state.cityWarnings.filter((slot) => slot.inUse).map((slot) => slot.warningId), [WarningId.MalariaStrikes]);
   assert.equal(state.cityMessages.buttonAlert, true);
 });
 
@@ -135,12 +135,12 @@ test("message tokens count loads for goods that are not unit based and read the 
   record.phrases[5] = 1;
   record.phrases[14] = (1 << 8) | 2;
   const values = messageTokens(record, lookup);
-  assert.equal(values.get("amountGranted"), "300");
-  assert.equal(values.get("god"), "god2");
-  assert.equal(values.get("greeting"), "rank2");
-  assert.equal(messageTokens(record, lookup, true).get("god"), "god1");
+  assert.equal(values.get("amount_granted")(), "300");
+  assert.equal(values.get("god")(), "god2");
+  assert.equal(values.get("greeting")(), "rank2");
+  assert.equal(messageTokens(record, lookup, true).get("god")(), "god1");
   record.phrases[5] = 10;
-  assert.equal(messageTokens(record, lookup).get("amountGranted"), "3");
+  assert.equal(messageTokens(record, lookup).get("amount_granted")(), "3");
 });
 
 test("unknown god bytes name Osiris", () => {
@@ -150,5 +150,5 @@ test("unknown god bytes name Osiris", () => {
   };
   const record = createMessageRecord();
   record.phrases[14] = 9;
-  assert.equal(messageTokens(record, lookup).get("god"), "god0");
+  assert.equal(messageTokens(record, lookup).get("god")(), "god0");
 });

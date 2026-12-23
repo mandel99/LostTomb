@@ -91,7 +91,11 @@ test("a second festival during the first wait sets the second wait and adds the 
 test("the grand festival takes its beer from the stores", () => {
   const state = makeState({ festivalSizeChoice: Festival.grand, festivalGrandBeer: 100 });
   state.city.resourcesStored[15] = 150;
+  state.city.storageSpace = new Array(36).fill(0);
+  const yard = (extra) => ({ state: BuildingState.InUse, buildingType: BuildingType.StorageYard, nextPartBuildingId: 0, ...extra });
+  state.buildings.push(yard({ id: 2, nextPartBuildingId: 3 }), yard({ id: 3, buildingType: BuildingType.StorageRoom, subtype: 15, storedAmount: 150 }));
   holdFestival(state);
+  assert.equal(state.buildings[3].storedAmount, 50);
   assert.equal(state.city.resourcesStored[15], 50);
 });
 
@@ -105,6 +109,8 @@ test("celebrants spawn on a staffed building in use that has road access", () =>
   state.grids.terrain[10 * GRID_SIZE + 11] = ROAD_FLAG;
   state.mapOrigin = 0;
   state.walkers.push({ state: WalkerState.Unused });
+  state.activeBuildings = [];
+  state.activeBuildings[60] = 1;
   assert.equal(spawnCelebrants(state, 10), 1);
   const walker = state.walkers[1];
   assert.equal(walker.type, FESTIVAL_PRIEST_TYPE);

@@ -9,6 +9,8 @@
  * Walls are laid by wallPlacement.js (placeWallStrip). Road images on floodplain tiles come from buildingImages.js.
  * The gatehouse strip is gatehousePlacement.js (site test and picture); the venues and their plazas are venues.js.
  */
+import { processConstruction } from "./finance.js";
+import { pavedTileAllowed } from "./surfacePaint.js";
 import { DRAW_TILE_FLAG, TERRAIN_KEPT_ON_CLEAR } from "./buildingTiles.js";
 import { BuildingState } from "./cityState.js";
 import { allocateBuildingRecord } from "./buildingAllocator.js";
@@ -16,7 +18,7 @@ import { captureUndoBuilding, finishConstruction } from "./undoArming.js";
 import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting, refreshCitizenRoutingOfGrid } from "./routingGrids.js";
 import { buildFloodDepth } from "./floodDepth.js";
 import { recordPlacedBuilding } from "./buildingLinks.js";
-import { refreshEmptyGround, refreshGardenImages, refreshMarshImages, refreshMeadowImages, refreshWaterShoreImages } from "./surfaceImages.js";
+import { refreshEmptyGround, refreshGardenImages, refreshMarshImages, refreshMeadowImages, refreshWaterShoreImages, placeSurfaceSquare } from "./surfaceImages.js";
 import { refreshFloodplainImages } from "./floodplainImages.js";
 import { refreshPavedImages, refreshRubbleImages } from "./surfaceLoadPasses.js";
 import { BuildingType, BuildMenuRow } from "./buildMenu.js";
@@ -36,12 +38,19 @@ import { bridgeImageAt, roadUnderCanal } from "./canalRouting.js";
 import {
   floodLookup, updateWaterLiftImage, waterLiftImageBases, waterLiftOrientation, waterOrientationSize2, waterOrientationSize3,
 } from "./waterLifts.js";
-import { waterBuildingUpdateMap } from "./rotatedBuildings.js";
+import { newMonumentPieceImage, waterBuildingUpdateMap } from "./rotatedBuildings.js";
+import { groupRuntimeId } from "./buildingImages.js";
+import { placeFarmGround } from "./farmOperations.js";
+import { ensureTileChain } from "./tileChain.js";
+import { keepsEdgeMargin, surfaceBoundsOf } from "./surfaceBounds.js";
+import { gridSizeReachesOutside } from "./mapGeometry.js";
 import { buildingSize } from "./buildingSizes.js";
 import { areaHasEntryPoint } from "./entryPoints.js";
 import { gatehouseSiteFits, gatehouseSiteTiles, gatehouseUpdateMap, isGatehouseStripType } from "./gatehousePlacement.js";
 import { allocateStorageRecord } from "./storage.js";
-import { checkPlacement, SITE_WARNING_IDS } from "./constructionRequirements.js";
+import { checkPlacement, SiteWarning, SITE_WARNING_IDS } from "./constructionRequirements.js";
+import { cityHasTreasury } from "./cellHeat.js";
+import { legionCount } from "./warehousemanDeliveries.js";
 import { sweepOfState } from "./mapSweep.js";
 import { postCityWarning } from "./cityWarnings.js";
 import { constructionWarnings } from "./constructionWarnings.js";
@@ -54,14 +63,17 @@ import {
 import { PERCENTAGE_SCALE_OK } from "./percentage.js";
 import { buildVenue, isVenueType, venueEntryGuardSize, postVenueSchoolWarnings } from "./venues.js";
 import { refreshChannelRegion, refreshWallRegion } from "./imageRefresh.js";
-import { linkFerryLanding } from "./ferry.js";
+import { FerryLink, linkFerryLanding } from "./ferry.js";
 import { shorePattern } from "./ferryLanding.js";
 import { WalkerDirection } from "./walkers.js";
 import {
-  isMonumentPlacementType, checkMonumentSite, monumentFootprint, registerMonumentSite, monumentStockCovers,
-  withdrawMonumentStone, oneObeliskAtATimeBlocks,
+  isMonumentPlacementType, checkMonumentSite, monumentSiteGeometry, monumentFootprint, registerMonumentSite, monumentStockCovers,
+  withdrawMonumentStone, oneObeliskAtATimeBlocks, LIBRARY_PART_WIDTHS,
 } from "./monumentPlacement.js";
 import { obeliskCreate } from "./obeliskWork.js";
+import { MonumentWarning, existingMonumentWarning, missingGoodsWarning, refusedSiteWarnings } from "./monumentCommit.js";
+import { monumentRegister } from "./monumentSlots.js";
+import { monumentAccessPosition } from "./buildingAccess.js";
 import {
   TempleSite, isTempleComplexType, isTempleUpgradeType, loadTempleComplexLibrary, templeComplexCanPlace, templeComplexCreate,
   templeComplexSiteTiles, templeUpgradeAdd, templeUpgradeWarning,
@@ -97,6 +109,8 @@ const FORT_GROUND_SIZE = 4;
 const SPOT_GROUPS = Object.freeze({
   [BuildingType.AlexandriaLibrary]: "library", [BuildingType.Caesareum]: "caesareum",
   [BuildingType.Lighthouse]: "lighthouse", [BuildingType.AbuSimbel]: "abuSimbel",
+  [BuildingType.SmallRoyalTomb]: "royalTombBindings", [BuildingType.MediumRoyalTomb]: "royalTombBindings",
+  [BuildingType.LargeRoyalTomb]: "royalTombBindings", [BuildingType.GrandRoyalTomb]: "royalTombBindings",
 });
 
 /**
@@ -123,9 +137,6 @@ const UNDO_SKIP_TYPES = new Set([
   BuildingType.Lighthouse, BuildingType.Mausoleum,
 ]);
 
-/** Largest footprint side stored in the low bits of the footprints grid (native propertyFlags, 2 to 6). */
-const MAX_FOOTPRINT_SIDE = 6;
-
 /** Footprint byte bits kept when a tile is republished (the native keeps the top three bits). */
 export const FOOTPRINT_KEPT_BITS = 224;
 
@@ -135,6 +146,9 @@ export { DRAW_TILE_FLAG };
 /** Warning ids of the venue commit (game/ui/WarningIds.h): one building of the type, protected ground, venue over a crossing. */
 const WARNING_ONLY_ONE_BUILDING_TYPE = 4;
 const WARNING_MUST_BUILD_ON_CLEARED_LAND = 2;
+const WARNING_PALACE_CONVERTS_GOLD = 60;
+/** Number of legions that closes the fort tools. */
+const MAX_LEGIONS = 6;
 const WARNING_TAXES_WITHOUT_PALACE = 89;
 const WARNING_BREEDING_GROUNDS_PROTECTED = 61;
 const WARNING_VENUE_OVER_INTERSECTION = 77;
@@ -152,7 +166,6 @@ export const TERRAIN_BUILDING = 8;
 const TERRAIN_ROAD = 64;
 
 /** Terrain flag bit of a submerged road tile (native TerrainFlagSubmergedRoad). */
-const TERRAIN_SUBMERGED_ROAD = 134217728;
 
 /** Terrain flag bit of a canal tile (native TerrainFlagCanal). */
 const TERRAIN_CANAL = 256;
@@ -210,12 +223,65 @@ function isTowerType(type) {
 
 /** Blocking terrain of the tower tools, which stand on walls (native commit terrain mask of MudTower, BrickTower and Tower). */
 const TOWER_BLOCKING_TERRAIN = 4282367999;
+/** Terrain the ordinary gatehouses and the triumphal arch test: every bit but the road (native commit terrain mask). */
+const GATE_BLOCKING_TERRAIN = 4294967231;
+/** Site bit that every footprint test looks at whatever its mask (native TerrainFlagMonumentSite). */
+const TERRAIN_SITE_BIT = 268435456;
+/** Tools that stand across a road. */
+const ROAD_SPANNING_TYPES = new Set([BuildingType.MudGatehouse, BuildingType.BrickGatehouse, BuildingType.MudGatehouseUp,
+  BuildingType.BrickGatehouseUp, BuildingType.TriumphalArch]);
+
+/**
+ * Terrain bits that refuse a tool's footprint (the terrainMask cases of native ConstructionCommit).
+ * @param {number} type building type
+ * @returns {number} the mask
+ */
+function blockingTerrainOf(type) {
+  if (isTowerType(type)) return TOWER_BLOCKING_TERRAIN;
+  if (type === BuildingType.Roadblock) return TERRAIN_BUILDING;
+  return ROAD_SPANNING_TYPES.has(type) ? GATE_BLOCKING_TERRAIN : BUILDING_BLOCKING_TERRAIN;
+}
 
 /** Floodplain terrain bit (TerrainFlagFloodplain). */
 const TERRAIN_FLOODPLAIN = 65536;
 
 /** Building types that own a storage record when created (ConstructionLoad: bazaar, granary and storage yard). */
-const STORAGE_OWNERS = new Set([BuildingType.Bazaar, BuildingType.BazaarUp, BuildingType.Granary, BuildingType.GranaryUp, BuildingType.StorageYard]);
+const STORAGE_OWNERS = new Set([BuildingType.Bazaar, BuildingType.BazaarUp, BuildingType.Granary, BuildingType.GranaryUp, BuildingType.StorageYard,
+  BuildingType.StorageYardUp]);
+/** The yard and its eight bays in the native order: column and row from the yard tile, three by three tiles in all. */
+const YARD_SIDE = 3;
+const YARD_CELLS = Object.freeze([[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]]);
+/** Image group of an empty storage bay (native ImageGroupStorageYardSpace). */
+const GROUP_YARD_SPACE = 352;
+/** Tools whose site follows the pressed tile in every view (native commit skips the turn of the footprint for the gatehouses). */
+const UNTURNED_TYPES = new Set([BuildingType.Gatehouse, BuildingType.GatehouseUp, BuildingType.Booth, BuildingType.Bandstand,
+  BuildingType.Pavilion, BuildingType.FestivalSquare, BuildingType.Pyramid]);
+
+/**
+ * Side of the footprint the commit tests for a tool (native definitions size; a storage yard tests its nine tiles).
+ * @param {number} type building type
+ * @returns {number} side in tiles
+ */
+function siteSide(type) {
+  return type === BuildingType.StorageYard ? YARD_SIDE : buildingSize(type);
+}
+
+/**
+ * Top-left tile of the footprint of a tool whose pointer is on a tile: in a turned view the pointer holds another corner
+ * (native ConstructionCommit, the orientation cases before the site checks).
+ * @param {number} type building type
+ * @param {{x: number, y: number}} tile tile under the pointer
+ * @param {number} viewTurn view orientation in quarter turns, 0 to 3
+ * @returns {{x: number, y: number}} the top-left tile
+ */
+export function footprintCornerOf(type, tile, viewTurn) {
+  if (UNTURNED_TYPES.has(type)) return tile;
+  const step = Math.max(0, siteSide(type === BuildMenuRow.WaterLiftTool ? BuildingType.WaterLift : type) - 1);
+  return {
+    x: viewTurn === 1 || viewTurn === 2 ? tile.x - step : tile.x,
+    y: viewTurn === 2 || viewTurn === 3 ? tile.y - step : tile.y,
+  };
+}
 
 /** Tools and building types that may stand on the floodplain (BuildingTypeAllowedOnFloodplain in TypeQueries.c). */
 export const BUILDING_ON_FLOODPLAIN = new Set([
@@ -252,6 +318,8 @@ export const PlacementReason = Object.freeze({
   protectedArea: "protected-area",
   clearedLand: "must-build-on-cleared-land",
 });
+/** Refusals of the land itself, which post the site warning of the building. */
+const SITE_REFUSALS = new Set([PlacementReason.terrain, PlacementReason.occupied, PlacementReason.outsideMap]);
 
 
 /**
@@ -313,15 +381,23 @@ export function waterPlacementSearch(grids, state, type, x, y) {
 function checkFootprint(grids, size, x, y, options = {}) {
   const { allowFloodplain = false, state = null, mask = BUILDING_BLOCKING_TERRAIN } = options;
   const inactive = state ? inactiveFloodTiles(state) : null;
+  const walkers = state ? ensureTileChain(state)?.gridHeads ?? null : null;
   let seenFlood = false;
   let seenDry = false;
-  const last = MAP_SIDE - MAP_MARGIN;
-  if (x < MAP_MARGIN || y < MAP_MARGIN || x + size - 1 >= last || y + size - 1 >= last) {
+  const bounds = surfaceBoundsOf(grids);
+  const left = x - (bounds.whole ? 0 : bounds.left);
+  const top = y - (bounds.whole ? 0 : bounds.top);
+  const width = bounds.whole ? MAP_SIDE : bounds.width;
+  const height = bounds.whole ? MAP_SIDE : bounds.height;
+  if (left < MAP_MARGIN || top < MAP_MARGIN || left + size - 1 >= width - MAP_MARGIN || top + size - 1 >= height - MAP_MARGIN) {
     return { ok: false, reason: PlacementReason.outsideMap };
   }
   for (let row = 0; row < size; row++) {
     for (let col = 0; col < size; col++) {
       const index = gridIndex(x + col, y + row);
+      if (bounds.geometry && gridSizeReachesOutside(bounds.geometry, x + col, y + row, MAP_MARGIN)) {
+        return { ok: false, reason: PlacementReason.outsideMap };
+      }
       // MapEmptyRectangleFits: a water tile of the flood lists blocks, and the footprint is all floodplain or all dry.
       if (inactive?.has(index)) return { ok: false, reason: PlacementReason.terrain };
       if ((grids.terrain[index] & TERRAIN_FLOODPLAIN) !== 0) {
@@ -331,8 +407,9 @@ function checkFootprint(grids, size, x, y, options = {}) {
         if (seenFlood) return { ok: false, reason: PlacementReason.terrain };
         seenDry = true;
       }
-      const blocking = allowFloodplain ? mask & ~TERRAIN_FLOODPLAIN : mask;
-      if ((grids.terrain[index] & blocking) !== 0) return { ok: false, reason: PlacementReason.terrain };
+      const wanted = (mask | TERRAIN_FLOODPLAIN | TERRAIN_SITE_BIT) & BUILDING_BLOCKING_TERRAIN;
+      const blocking = allowFloodplain ? wanted & ~TERRAIN_FLOODPLAIN : wanted;
+      if ((grids.terrain[index] & blocking) !== 0 || (walkers?.[index] ?? 0) !== 0) return { ok: false, reason: PlacementReason.terrain };
       if (grids.buildingIds[index] !== 0) return { ok: false, reason: PlacementReason.occupied };
     }
   }
@@ -390,10 +467,8 @@ export function canPlace(grids, type, x, y, state = null, models = null) {
     return { ok: site.ok, reason: site.reason, warning: null };
   }
   if (isMonumentPlacementType(type)) {
-    if (oneObeliskAtATimeBlocks(state, type)) return { ok: false, reason: PlacementReason.oneObelisk, warning: null };
-    const site = checkMonumentSite(grids, type, x, y, state?.cityOrientation ?? 0);
+    const site = checkMonumentSite(grids, type, x, y, state?.cityOrientation ?? 0, monumentSiteGeometry(state));
     if (!site.ok) return { ok: false, reason: site.reason, warning: null };
-    if (!monumentStockCovers(state, type)) return { ok: false, reason: PlacementReason.stone, warning: null };
     return { ok: true, reason: null, warning: null };
   }
   if (type === BuildingType.Pyramid) {
@@ -401,7 +476,7 @@ export function canPlace(grids, type, x, y, state = null, models = null) {
     if (!spec) return { ok: false, reason: PlacementReason.unsupported, warning: null };
     const preview = pyramidPreviewIsAllowed(grids, x, y, spec);
     if (!preview.ok) {
-      return { ok: false, reason: preview.outside ? PlacementReason.outsideMap : PlacementReason.terrain, warning: null };
+      return { ok: false, reason: preview.outside ? PlacementReason.outsideMap : PlacementReason.terrain, warning: null, failure: preview.failureFlags };
     }
     return { ok: true, reason: null, warning: null };
   }
@@ -411,17 +486,30 @@ export function canPlace(grids, type, x, y, state = null, models = null) {
     return buildVenue(state, venueImageContext(state), type, at.x, at.y, true) !== 0
       ? { ok: true, reason: null, warning: null } : { ok: false, reason: PlacementReason.requirement, warning: null };
   }
-  const size = buildingSize(type);
+  if (type === BuildingType.Plaza) {
+    // A plaza paints road tiles (surfacePaint.js), so the road is what it needs instead of what blocks it.
+    const inside = x >= 0 && y >= 0 && x < MAP_SIDE && y < MAP_SIDE;
+    if (inside && pavedTileAllowed(grids, gridIndex(x, y))) return { ok: true, reason: null, warning: null };
+    return { ok: false, reason: PlacementReason.terrain, warning: null };
+  }
+  const size = siteSide(type);
   if (size === 0) return { ok: false, reason: PlacementReason.unsupported, warning: null };
   if (isGatehouseStripType(type)) return gatehouseCanPlace(grids, state, type, x, y);
   // Native ConstructionPreview and ConstructionCommit test a landing by its 2x2 water search, not the land footprint.
   const ferry = type === BuildingType.FerryLanding;
   if (!ferry) {
-    const footprint = checkFootprint(grids, size, x, y, { allowFloodplain: BUILDING_ON_FLOODPLAIN.has(type), state, mask: isTowerType(type) ? TOWER_BLOCKING_TERRAIN : BUILDING_BLOCKING_TERRAIN });
+    const footprint = checkFootprint(grids, size, x, y, { allowFloodplain: BUILDING_ON_FLOODPLAIN.has(type), state, mask: blockingTerrainOf(type) });
     if (!footprint.ok) return { ok: false, reason: footprint.reason, warning: null };
   }
   const requirement = checkPlacement(grids, state, type, x, y, models, 0, ferry ? waterPlacementSearch(grids, state, type, x, y).cost : 0);
   if (!requirement.ok) return { ok: false, reason: PlacementReason.requirement, warning: requirement.warning };
+  if (isFortKind(type)) {
+    // Native ConstructionCommit fort checks: the parade ground needs a clear square, and the army has six legions at most.
+    const offset = fortGroundOffset();
+    const ground = checkFootprint(grids, FORT_GROUND_SIZE, x + offset.dx, y + offset.dy, { state });
+    if (!ground.ok) return { ok: false, reason: ground.reason, warning: null };
+    if (state && legionCount(state) >= MAX_LEGIONS) return { ok: false, reason: PlacementReason.requirement, warning: SiteWarning.fullForts };
+  }
   return { ok: true, reason: null, warning: null };
 }
 
@@ -526,8 +614,7 @@ function placeSphinx(grids, state, x, y, models) {
     captureUndoBuilding(state, id);
   }
   const cost = models?.[BuildingType.Sphinx]?.cost ?? 0;
-  state.city.treasury -= cost;
-  state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
+  processConstruction(state, cost);
   state.city.sphinxStage = 1;
   const view = Math.trunc((grids.orientation ?? 0) / 2);
   writeSphinxRecords(state, ids, x, y, view, state.currentCity);
@@ -537,18 +624,9 @@ function placeSphinx(grids, state, x, y, models) {
   const images = context ? sphinxPartImages(view, sphinxGroupLookup(context)) : [0, 0, 0];
   const tiles = [];
   sphinxFootprint(x, y).forEach((part, partIndex) => {
-    const sideCode = SPHINX_PART_SIDE - 1;
-    const corner = part.tiles[(SPHINX_PART_SIDE - 1) * SPHINX_PART_SIDE];
-    const cornerIndex = gridIndex(corner.x, corner.y);
-    for (const cell of part.tiles) {
-      const index = gridIndex(cell.x, cell.y);
-      grids.terrain[index] = ((grids.terrain[index] & TERRAIN_KEPT_ON_BUILD) | TERRAIN_BUILDING) >>> 0;
-      grids.buildingIds[index] = ids[partIndex];
-      grids.footprints[index] = (grids.footprints[index] & FOOTPRINT_KEPT_BITS) | sideCode;
-      grids.images[index] = images[partIndex];
-      grids.edges[index] = index === cornerIndex ? DRAW_TILE_FLAG : 0;
-      tiles.push(cell);
-    }
+    placeSurfaceSquare(grids, part.tiles[0].x, part.tiles[0].y, SPHINX_PART_SIDE, SPHINX_PART_SIDE, images[partIndex],
+      TERRAIN_BUILDING, grids.orientation ?? 0, ids[partIndex]);
+    tiles.push(...part.tiles);
   });
   refreshCitizenRoutingOfGrid(state, Math.min(...tiles.map((t) => t.x)) - 1, Math.min(...tiles.map((t) => t.y)) - 1,
     Math.max(...tiles.map((t) => t.x)) + 1, Math.max(...tiles.map((t) => t.y)) + 1);
@@ -581,8 +659,7 @@ function placeTempleComplex(grids, state, type, x, y, models) {
   refreshCitizenRoutingOfGrid(state, Math.min(...tiles.map((t) => t.x)) - 1, Math.min(...tiles.map((t) => t.y)) - 1,
     Math.max(...tiles.map((t) => t.x)) + 1, Math.max(...tiles.map((t) => t.y)) + 1);
   const cost = models?.[type]?.cost ?? 0;
-  state.city.treasury -= cost;
-  state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
+  processConstruction(state, cost);
   finishConstruction(state, cost);
   return { ok: true, reason: null, id, cost };
 }
@@ -609,8 +686,7 @@ function placeTempleUpgrade(grids, state, type, x, y, models) {
   captureUndoBuilding(state, id);
   templeUpgradeAdd(state, grids, state.spriteSlotContext ?? state.lifecycleContext ?? null, type);
   const cost = models?.[type]?.cost ?? 0;
-  state.city.treasury -= cost;
-  state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
+  processConstruction(state, cost);
   finishConstruction(state, cost);
   return { ok: true, reason: null, id, cost };
 }
@@ -633,9 +709,11 @@ function venueImageContext(state) {
  * @param {number} x placement column
  * @param {number} y placement row
  * @param {{[type: number]: {cost?: number, image?: number}}} models building models by BuildingType
+ * @param {{x: number, y: number}} [pressed] tile under the pointer, for the enemy and the protected ground tests; the
+ *   placement tile by default
  * @returns {{ok: boolean, reason: string | null, id: number, cost: number}} result; id is the record index
  */
-export function placeBuilding(grids, state, type, x, y, models) {
+export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y }) {
   if (type === BuildMenuRow.WaterLiftTool) {
     type = BuildingType.WaterLift;
     // The commit charges the cost of the selected tool.
@@ -652,15 +730,21 @@ export function placeBuilding(grids, state, type, x, y, models) {
     return { ok: false, reason: PlacementReason.outOfCredit, id: 0, cost: 0 };
   }
   const site = mapTileOfGrid(x, y, state.gridStart);
-  if (enemyNearBuildingSite(state, site.x, site.y, site.x, site.y)) {
+  const press = mapTileOfGrid(pressed.x, pressed.y, state.gridStart);
+  if (enemyNearBuildingSite(state, press.x, press.y, site.x, site.y)) {
     postCityWarning(state, WARNING_TOO_CLOSE_ENEMY);
     return { ok: false, reason: PlacementReason.requirement, id: 0, cost: 0 };
+  }
+  // Native ConstructionCommit: an unfinished obelisk refuses the next one before the site is looked at.
+  if (oneObeliskAtATimeBlocks(state, type)) {
+    postCityWarning(state, MonumentWarning.oneObelisk);
+    return { ok: false, reason: PlacementReason.oneObelisk, id: 0, cost: 0 };
   }
   // Native commit default path: no scenario entry point under the footprint from the pressed tile (the storage yard
   // tests three tiles); the venues guard their own plaza below.
   if (!isVenueType(type)) {
-    const side = type === BuildingType.StorageYard ? 3 : buildingSize(type);
-    if (areaHasEntryPoint(state.scenarioEntries, site.x, site.y, site.x + side - 1, site.y + side - 1)) {
+    const side = siteSide(type);
+    if (areaHasEntryPoint(state.scenarioEntries, press.x, press.y, press.x + side - 1, press.y + side - 1)) {
       postCityWarning(state, WARNING_BREEDING_GROUNDS_PROTECTED);
       return { ok: false, reason: PlacementReason.protectedArea, id: 0, cost: 0 };
     }
@@ -684,7 +768,21 @@ export function placeBuilding(grids, state, type, x, y, models) {
   if (!check.ok) {
     // Native ConstructionCommit posts the warning of a refused site (the tool cases of the commit switch).
     if (check.warning) postCityWarning(state, SITE_WARNING_IDS[check.warning]);
+    else if (check.reason === PlacementReason.onlySphinx) postCityWarning(state, MonumentWarning.onlyOneOfType);
+    else if (SITE_REFUSALS.has(check.reason) && !isGatehouseStripType(type)) {
+      for (const warning of refusedSiteWarnings(type, check.failure)) postCityWarning(state, warning);
+    }
     return { ok: false, reason: check.reason, id: 0, cost: 0 };
+  }
+  // Native monument cases: an earlier monument of the type refuses the new one, then the goods it takes must be stored.
+  const existing = existingMonumentWarning(state, type);
+  if (existing !== 0) {
+    postCityWarning(state, existing);
+    return { ok: false, reason: PlacementReason.requirement, id: 0, cost: 0 };
+  }
+  if (!monumentStockCovers(state, type)) {
+    postCityWarning(state, missingGoodsWarning(type));
+    return { ok: false, reason: PlacementReason.stone, id: 0, cost: 0 };
   }
   // Native ConstructionCommit complex branch: one complex per city, then the 13 by 7 site at the pressed tile.
   if (isTempleComplexType(type)) {
@@ -718,12 +816,14 @@ export function placeBuilding(grids, state, type, x, y, models) {
     postCityWarning(state, WARNING_TAXES_WITHOUT_PALACE);
     return { ok: false, reason: PlacementReason.requirement, id: 0, cost: 0 };
   }
+  // Native gold mine case: the mine is built, but without a palace nothing turns its gold into money.
+  if (type === BuildingType.GoldMine && !cityHasTreasury(state)) postCityWarning(state, WARNING_PALACE_CONVERTS_GOLD);
   if (type === BuildingType.Recruiter) (state.totalBuildings ??= [])[BuildingType.Recruiter] = 1;
   if (!isVenueType(type)) {
     // Native ConstructionCommit allocate label: the commit warnings run before the record is allocated, at the
     // building's map tile with its footprint; a food supply fault ends the commit.
     const at = mapTileOfGrid(x, y, state.gridStart);
-    if (constructionWarnings(state, type, at.x, at.y, buildingSize(type)) !== PERCENTAGE_SCALE_OK) {
+    if (constructionWarnings(state, type, at.x, at.y, siteSide(type)) !== PERCENTAGE_SCALE_OK) {
       return { ok: false, reason: PlacementReason.requirement, id: 0, cost: 0 };
     }
   }
@@ -748,8 +848,7 @@ export function placeBuilding(grids, state, type, x, y, models) {
     }
     if (type !== BuildingType.FestivalSquare) postVenueSchoolWarnings(state, type);
     const venueCost = models?.[type]?.cost ?? 0;
-    city.treasury -= venueCost;
-    state.onEvent?.("treasuryChanged", { treasury: city.treasury });
+    processConstruction(state, venueCost);
     finishConstruction(state, venueCost);
     return { ok: true, reason: null, id: venueId, cost: venueCost };
   }
@@ -784,11 +883,14 @@ export function placeBuilding(grids, state, type, x, y, models) {
       ? plan.parts.map((part) => ({ size: 2, tiles: part.tiles }))
       : [{ size: buildingSize(type), tiles: constructionTiles(type, x, y) }];
   const size = parts[0].size;
-  const cost = models?.[type]?.cost ?? 0;
-  const image = models?.[type]?.image ?? 0;
+  // The landing that completes a ferry pair is free (native commit finish: the link state is none again).
+  const completesFerry = type === BuildingType.FerryLanding && (state.ferryLink?.ferryState ?? FerryLink.none) !== FerryLink.none;
+  const cost = completesFerry ? 0 : models?.[type]?.cost ?? 0;
+  const drawContext = state.spriteSlotContext ?? state.lifecycleContext ?? null;
+  const viewOrientation = grids.orientation ?? 0;
+  const image = (drawContext ? newMonumentPieceImage(drawContext, record, viewOrientation) : null) ?? models?.[type]?.image ?? 0;
 
-  city.treasury -= cost;
-  state.onEvent?.("treasuryChanged", { treasury: city.treasury });
+  processConstruction(state, cost);
   withdrawMonumentStone(state, type);
 
   Object.assign(record, {
@@ -814,10 +916,21 @@ export function placeBuilding(grids, state, type, x, y, models) {
   // Native BuildingConstructionAddToMap (creating): the city record keeps the palace, mansion, academy and similar places.
   recordPlacedBuilding(state, id);
   if (ids && plan) writePyramidRecords(state, ids, pyramid, plan);
-  if (ids && type === BuildingType.Mausoleum) writeMausoleumRecords(state, ids.partIds, parts, state.currentCity, state.cityOrientation ?? 0);
+  // Native ConstructionMonumentRegister: the slot is taken before the records, and every part keeps it (not Abu Simbel).
+  const slot = ids ? monumentRegister(state, id) : -1;
+  if (ids && type === BuildingType.Mausoleum) writeMausoleumRecords(state, ids.partIds, parts, state.currentCity, state.cityOrientation ?? 0, mapTileOfGrid(x, y, state.gridStart));
   if (ids && type === BuildingType.SunTemple) writeSunTempleRecords(state, ids.partIds, parts, state.currentCity);
   if (ids && isRoyalTombType(type)) writeRoyalTombRecords(state, type, ids.partIds, parts, state.currentCity);
   if (ids && seeded) writeSeededMonumentRecords(state, type, ids.partIds, parts, state.currentCity);
+  if (ids && !plan && type !== BuildingType.AbuSimbel) for (const partId of ids.partIds) state.buildings[partId].sunTempleVariant = slot;
+  if (type === BuildingType.AbuSimbel || type === BuildingType.AlexandriaLibrary) {
+    // Native FinishPart: these two keep the tile their workers walk to in every part.
+    state.libraryWidths ??= LIBRARY_PART_WIDTHS;
+    for (const partId of ids?.partIds ?? []) {
+      const access = monumentAccessPosition(state, partId);
+      if (access) Object.assign(state.buildings[partId], { roadAccessX: access.x, roadAccessY: access.y });
+    }
+  }
   // Each part is a square (or a monument part list); the draw corner is the first part's bottom-left tile. A pyramid
   // stamps each part with its own record id, then its entry tile with the entry record. A mausoleum draws every part
   // at its own corner (its stage images are drawn there), and only the root keeps the building top image.
@@ -830,6 +943,21 @@ export function placeBuilding(grids, state, type, x, y, models) {
     stamps.push({
       size: 1, tiles: [plan.entry], id: ids.entryId, image: models?.[BuildingType.PyramidEntryTile]?.image ?? 0,
     });
+  }
+  if (type === BuildingType.StorageYard || type === BuildingType.StorageYardUp) {
+    // Native ConstructionPlaceStorageYard: the yard tile and eight linked bay records.
+    const space = groupRuntimeId(drawContext, GROUP_YARD_SPACE) ?? 0;
+    record.prevPartBuildingId = 0;
+    let previous = id;
+    for (const [dx, dy] of YARD_CELLS.slice(1)) {
+      const bay = allocateBuildingRecord(state, state.currentCity, BuildingType.StorageRoom, tile.x + dx, tile.y + dy, 0, 0, null, grids);
+      if (bay <= 0) break;
+      captureUndoBuilding(state, bay);
+      Object.assign(state.buildings[bay], { state: BuildingState.InUse, prevPartBuildingId: previous });
+      state.buildings[previous].nextPartBuildingId = bay;
+      stamps.push({ size: 1, tiles: [{ x: x + dx, y: y + dy }], id: bay, image: space });
+      previous = bay;
+    }
   }
   // A new fort makes its legion and its parade ground (ConstructionPlaceFort, creating branch).
   if (isFortKind(type) && state.formations) {
@@ -845,26 +973,28 @@ export function placeBuilding(grids, state, type, x, y, models) {
       stamps.push({ size: FORT_GROUND_SIZE, tiles: constructionTiles(BuildingType.FortGround, at.x, at.y), id: groundId, image: image + 1 });
     }
   }
-  for (const [partIndex, part] of stamps.entries()) {
-    const sideCode = part.size >= 2 && part.size <= MAX_FOOTPRINT_SIDE ? part.size - 1 : 0;
-    const corner = part.tiles[(part.size - 1) * part.size];
-    const cornerIndex = partIndex === 0 || type === BuildingType.Mausoleum ? gridIndex(corner.x, corner.y) : -1;
-    for (const tile of part.tiles) {
-      const index = gridIndex(tile.x, tile.y);
-      grids.terrain[index] = ((grids.terrain[index] & TERRAIN_KEPT_ON_BUILD) | TERRAIN_BUILDING) >>> 0;
-      // A pyramid part also marks its tiles as a monument site (native PyramidStampFootprint: Building|MonumentSite);
-      // the entry record is published as Building|Road (native ConstructionLoad PyramidEntryTile).
-      if (type === BuildingType.Pyramid && ids) {
-        const extra = part.id === ids.entryId ? TERRAIN_ROAD : TERRAIN_MONUMENT_SITE;
-        grids.terrain[index] = (grids.terrain[index] | extra) >>> 0;
+  for (const part of stamps) {
+    // The other monuments only write the tiles their own part updates below give them.
+    if (ids && (MONUMENT_PART_UPDATES[type] || isRoyalTombType(type))) break;
+    // A pyramid part only adds its two flags and its id (native PyramidStampFootprint): the other flags, the footprint, the
+    // edge and the ground picture stay until the part draws itself. The entry tile is published like any building.
+    if (type === BuildingType.Pyramid && ids && part.id !== ids.entryId) {
+      for (const tile of part.tiles) {
+        const index = gridIndex(tile.x, tile.y);
+        grids.terrain[index] = (grids.terrain[index] | TERRAIN_BUILDING | TERRAIN_MONUMENT_SITE) >>> 0;
+        grids.buildingIds[index] = part.id;
       }
-      grids.buildingIds[index] = part.id;
-      grids.footprints[index] = (grids.footprints[index] & FOOTPRINT_KEPT_BITS) | sideCode;
-      // A pyramid part keeps the ground picture until its own map update (native PyramidStampFootprint writes no picture).
-      if (!(type === BuildingType.Pyramid && ids && part.id !== ids.entryId)) grids.images[index] = part.image;
-      grids.edges[index] = index === cornerIndex ? DRAW_TILE_FLAG : 0;
+      continue;
     }
+    // The entry record of a pyramid is published as Building|Road, a roadblock keeps the canal too (native ConstructionLoad).
+    const [corner] = part.tiles;
+    let flags = TERRAIN_BUILDING;
+    if (type === BuildingType.Pyramid && ids) flags |= TERRAIN_ROAD;
+    if (type === BuildingType.Roadblock) flags |= TERRAIN_ROAD | (grids.terrain[gridIndex(corner.x, corner.y)] & TERRAIN_CANAL);
+    placeSurfaceSquare(grids, corner.x, corner.y, part.size, part.size, part.image, flags, viewOrientation, part.id);
   }
+  // Native farm cases of BuildingConstructionAddToMap: the farm or reed gatherer draws its ground.
+  placeFarmGround(state, id);
   // Native BuildingConstructionAddToMap (Pyramid): the corner parts enter stage 3, then every part draws its picture.
   if (ids && plan && state && type === BuildingType.Pyramid) {
     markPyramidCorners(state, ids.partIds[0]);
@@ -925,8 +1055,7 @@ export function placeBuilding(grids, state, type, x, y, models) {
  * @returns {boolean} true when a road may be laid on the tile
  */
 export function canPlaceRoadTile(grids, x, y) {
-  const last = MAP_SIDE - MAP_MARGIN;
-  if (x < MAP_MARGIN || y < MAP_MARGIN || x >= last || y >= last) return false;
+  if (!keepsEdgeMargin(grids, x, y, MAP_MARGIN)) return false;
   const index = gridIndex(x, y);
   if (grids.buildingIds[index] !== 0) return false;
   const blocking = grids.terrain[index] & ROAD_BLOCKING_TERRAIN;
@@ -966,11 +1095,12 @@ export function refreshRoadRegion(grids, context, left, top, right, bottom, stat
   for (let y = Math.max(0, top); y <= Math.min(MAP_SIDE - 1, bottom); y++) {
     for (let x = Math.max(0, left); x <= Math.min(MAP_SIDE - 1, right); x++) {
       const index = gridIndex(x, y);
-      if ((grids.terrain[index] & (TERRAIN_ROAD | TERRAIN_SUBMERGED_ROAD)) === 0) continue;
+      const flags = grids.terrain[index];
+      if ((flags & TERRAIN_ROAD) === 0 || (flags & (TERRAIN_WATER | TERRAIN_BUILDING)) !== 0) continue;
       if (grids.buildingIds[index] !== 0) continue;
       const image = (grids.terrain[index] & TERRAIN_CANAL) !== 0
         ? bridgeImageAt(grids, state, context, index)
-        : roadImage(context, grids, x, y);
+        : roadImage(context, grids, x, y, { orientation: grids.orientation ?? 0 });
       if (image !== 0) grids.images[index] = image;
       grids.edges[index] |= DRAW_TILE_FLAG;
     }
@@ -981,7 +1111,7 @@ export function refreshRoadRegion(grids, context, left, top, right, bottom, stat
  * Lays a road from (x0, y0) to (x1, y1) along an L-shaped route: first along the row to the end
  * column, then along that column to the end row. Tiles that cannot take a road are skipped, and the cost
  * is charged per laid tile. The city screen does not use it: its taps and drags lay the native route of
- * constructionDrag.js (plannedRoute) through placeRoadTiles.
+ * constructionDrag.js (dragPreview) through placeRoadTiles.
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
  * @param {Object} state city state from createCityState (city, onEvent)
  * @param {number} x0 start column
@@ -1039,8 +1169,7 @@ export function placeRoadTiles(grids, state, route, models, context = null) {
   }
   if (touched > 0) refreshRoadRegion(grids, context, left - 1, top - 1, right + 1, bottom + 1, state);
   const cost = laid * unit;
-  state.city.treasury -= cost;
-  state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
+  processConstruction(state, cost);
   // Native GameUndoFinishBuild after the commit: the road can be undone for 500 ticks.
   finishConstruction(state, cost);
   return { laid, skipped, cost };
@@ -1210,8 +1339,7 @@ export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
   const unit = context?.models?.[BuildingType.ClearLand]?.cost ?? 0;
   const cost = count * unit;
   state.placementCost = cost;
-  state.city.treasury -= cost;
-  state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
+  processConstruction(state, cost);
   return cost;
 }
 

@@ -16,7 +16,7 @@
  * Not ported: the enemy sound effects (native NativeReturnZero, a no-op) and the ghost flag of the regroup step.
  * Inputs (state): walkers, formations, walkerTypes, figureSpeeds, grids, city (enemiesInCity), soldierHooks.
  */
-import { generalDirection, routeTick, RouteKind, WalkerDirection } from "../walkers.js";
+import { generalDirection, moveAtTypeSpeed, RouteKind, WalkerDirection } from "../walkers.js";
 import { WalkerState } from "../cityState.js";
 import { WalkerAction } from "./combat.js";
 import { spotOf, gridOffsetOf } from "./soldiers.js";
@@ -102,7 +102,8 @@ function isStopDirection(direction) {
 }
 
 /**
- * Runs one route step of a walker with the move hook, or the route tick of the grids (native c->move).
+ * Moves a walker one tick with the move hook, or the route ticks of the speed schedule (native c->move): the route search
+ * is the one of the walker's terrain usage.
  * @param {Object} state city state
  * @param {Object} walker walker record, updated in place
  * @param {number} speed figure speed of the walker type
@@ -113,7 +114,7 @@ function moveOne(state, walker, speed) {
   walker.destinationGridOffset = gridOffsetOf(state, walker.destinationX, walker.destinationY);
   const move = hookOf(state, "move");
   if (move) move(state, walker, speed);
-  else routeTick(walker, state.grids, RouteKind.noncitizen);
+  else moveAtTypeSpeed(state, walker, RouteKind.citizen, speed);
 }
 
 /**
@@ -206,6 +207,7 @@ function regroupTick(state, walker, formation) {
   walker.waitTicks = word(walker.waitTicks - 1);
   if (walker.waitTicks <= 0) {
     walker.waitTicks = ROUTE_WAIT_TICKS;
+    walker.isGhost = 0;
     if (formation.recentFight) {
       walker.actionState = EnemyAction.attacking;
     } else {

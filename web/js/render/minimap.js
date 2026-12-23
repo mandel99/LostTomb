@@ -149,8 +149,8 @@ const RUIN_TINT = 63587;
 const PLAIN_DRAW_TYPE = 0;
 /** Offset of the city defenses wall picture inside the overlay group (MinimapDraw). */
 const OVERLAY_WALL = 5;
-/** Terrain bits of brick and stone walls (TerrainMaskAnyWall). */
-const ANY_WALL = (1 << 22) | (1 << 23);
+/** Terrain bits of the plain, brick and stone walls (TerrainMaskAnyWall). */
+const ANY_WALL = (1 << 14) | (1 << 22) | (1 << 23);
 /** Footprint sizes drawn as one picture of the building's footprint group (MinimapDrawBuilding). */
 const MAX_SINGLE_FOOTPRINT = 4;
 const FOUR_PICTURE_FOOTPRINT = 5;

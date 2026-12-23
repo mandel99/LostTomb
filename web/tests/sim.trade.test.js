@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  TRADE_HOOKS, TRADE_LOAD, stepTraders, yearlyTrade, largestYardStock, followLeader,
+  TRADE_HOOKS, TRADE_LOAD, stepTraders, yearlyTrade, largestYardStock,
 } from "../js/sim/trade.js";
 import { BuildingState } from "../js/sim/cityState.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
@@ -71,20 +71,38 @@ test("a trader sells its carried resource into the yard", () => {
   const state = makeCity();
   state.city.tradeStatus[WHEAT] = TradeMode.import;
   state.city.tradeAmountHundreds[WHEAT] = 10;
-  const walker = { x: 0, y: 0, tradeResource: WHEAT, tradeCityId: 1 };
+  state.city.treasury = 1000;
+  const walker = { x: 0, y: 0, tradeCityId: 1 };
   assert.equal(TRADE_HOOKS.storageCanImport(state, walker, YARD), 1);
   assert.equal(TRADE_HOOKS.yardSearch(state, walker, 1, 0), YARD);
   assert.equal(TRADE_HOOKS.tradeImport(state, walker, YARD), WHEAT);
-  assert.equal(walker.tradeResource, 0);
+  assert.equal(state.city.caravanImportResource, WHEAT + 1, "the cursor passes the delivered resource");
   assert.equal(state.buildings[BAY].storedAmount, TRADE_LOAD);
   TRADE_HOOKS.recordSold(state, walker, WHEAT);
   assert.equal(state.tradeStats.sold[WHEAT], 1);
 });
 
+test("the empire city id of a trader selects its city record, not the object of that index", () => {
+  const state = makeCity();
+  state.city.treasury = 1000;
+  state.city.tradeStatus[WHEAT] = TradeMode.import;
+  state.city.tradeAmountHundreds[WHEAT] = 10;
+  state.empire = {
+    objects: [{ kind: 1, index: 0, routeId: 0, sold: [], bought: [] }, { kind: 0 }, { kind: 1, index: 2, routeId: 1, sold: [WHEAT], bought: [] }],
+    cities: [{ inUse: 0 }, { inUse: 1, mapObject: 0 }, { inUse: 1, mapObject: 2 }],
+    limits: [[], new Array(36).fill(25)],
+    traded: [],
+  };
+  assert.equal(TRADE_HOOKS.tradeImport(state, { tradeCityId: 1 }, YARD), 0);
+  assert.equal(TRADE_HOOKS.tradeImport(state, { tradeCityId: 2 }, YARD), WHEAT);
+  TRADE_HOOKS.recordSold(state, { tradeCityId: 2 }, WHEAT);
+  assert.equal(state.empire.traded[1][WHEAT], 1);
+});
+
 test("a trader with nothing to sell cannot import", () => {
   const state = makeCity();
-  assert.equal(TRADE_HOOKS.storageCanImport(state, { tradeResource: 0 }, YARD), 0);
-  assert.equal(TRADE_HOOKS.tradeImport(state, { tradeResource: 0 }, YARD), 0);
+  assert.equal(TRADE_HOOKS.storageCanImport(state, { tradeCityId: 1 }, YARD), 0);
+  assert.equal(TRADE_HOOKS.tradeImport(state, { tradeCityId: 1 }, YARD), 0);
 });
 
 test("yardSearch returns 0 when no yard has goods or wanted resources", () => {
@@ -103,11 +121,16 @@ test("yearlyTrade reports the year's totals and clears the counters", () => {
   assert.deepEqual(yearlyTrade(state), { bought: 0, sold: 0 });
 });
 
-test("the donkey follow hook moves the walker to its leader", () => {
-  const state = { walkers: [null, { x: 9, y: 2 }, { destinationX: 0, destinationY: 0 }] };
-  followLeader(state, state.walkers[2], 1);
-  assert.equal(state.walkers[2].destinationX, 9);
-  assert.equal(state.walkers[2].destinationY, 2);
+test("the new year clears the traded amounts of the open routes only", () => {
+  const state = makeCity();
+  state.empire = {
+    objects: [null, { kind: 1, index: 1, routeId: 0, isOpen: true }, { kind: 1, index: 2, routeId: 1, isOpen: false }],
+    traded: [new Array(36).fill(7), new Array(36).fill(7)],
+  };
+  yearlyTrade(state);
+  assert.equal(state.empire.traded[0][WHEAT], 0);
+  assert.equal(state.empire.traded[0][0], 7);
+  assert.equal(state.empire.traded[1][WHEAT], 7);
 });
 
 test("stepTraders installs the hooks once and keeps existing ones", () => {
@@ -115,7 +138,6 @@ test("stepTraders installs the hooks once and keeps existing ones", () => {
   const state = { walkers: [], tradeHooks: custom };
   stepTraders(state);
   assert.equal(state.tradeHooks, custom);
-  assert.equal(state.walkerHooks.follow, followLeader);
 });
 
 test("a trade moves one native load of 100 goods", () => {
@@ -132,14 +154,15 @@ test("a trader does not take a stock shorter than one load", () => {
   assert.equal(state.buildings[BAY].storedAmount, 99);
 });
 
-test("a trader leaves its load only when the whole load fits, and keeps it otherwise", () => {
+test("a load that does not fit goes to the backup search, which delivers the resource of the main cursor", () => {
   const state = makeCity({ stock: 350 });
   state.storages[1].acceptAmount[WHEAT] = 400;
-  const walker = { x: 0, y: 0, tradeResource: WHEAT };
-  assert.equal(TRADE_HOOKS.storageCanImport(state, walker, YARD), 0);
-  assert.equal(TRADE_HOOKS.tradeImport(state, walker, YARD), 0);
-  assert.equal(walker.tradeResource, WHEAT);
-  assert.equal(state.buildings[BAY].storedAmount, 350);
+  state.city.treasury = 1000;
+  state.city.tradeStatus[WHEAT] = TradeMode.import;
+  state.city.tradeAmountHundreds[WHEAT] = 10;
+  const walker = { x: 0, y: 0, tradeCityId: 1 };
+  assert.equal(TRADE_HOOKS.tradeImport(state, walker, YARD), WHEAT + 1, "the backup cursor only tests, the main cursor names the load");
+  assert.equal(state.buildings[BAY].storedAmount, 400, "the part of the first load that fits stays in the bay unpaid");
 });
 
 test("the export rules follow the trade status and the kept stock", () => {

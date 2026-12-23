@@ -3,7 +3,7 @@
  * the battle line, and one row per player company with its go-to, return-to-fort and kingdom service buttons over the
  * advisor background (MilitaryAdvisorDrawForeground: the focus borders and the recall or empire label).
  */
-import { panel, innerPanel, sprite, text, centred, multiline, gameText, hitArea, border, penLine } from "../advisorPage.js";
+import { panel, innerPanel, sprite, text, centred, multiline, gameText, runText, hitArea, border, penLine } from "../advisorPage.js";
 import { EventType } from "../../../sim/events.js";
 import { RequestItem, RequestState } from "../../../sim/requests.js";
 import { invasionRunning } from "../../../sim/constructionWarnings.js";
@@ -76,6 +76,7 @@ const BattleEntry = Object.freeze({
 const ROUTE_LIMIT = 50;
 /** Font names: the normal text font and the alternate font (FontAlternate; its name is unconfirmed). */
 const NORMAL_FONT = "Black";
+const HEADING_FONT = "White";
 const ALTERNATE_FONT = "Green";
 /** Geometry in pixels (window origin at 0, 0). */
 const PANEL_WIDTH = 40;
@@ -231,7 +232,7 @@ async function companyRow(context, company, row, actions, state) {
   const typeText = gameText(context, COMPANY_TEXT, TypeEntry[company.walkerType] ?? TypeEntry[SOLDIER_TYPES.infantry]);
   const nodes = [
     await sprite(context, onShip ? ImageTag.ShipStandard : ImageTag.Standard, company.legionId, STANDARD_LEFT, top),
-    text(NAME_LEFT, top + 1, gameText(context, COMPANY_TEXT, company.legionId)),
+    text(NAME_LEFT, top + 1, gameText(context, COMPANY_TEXT, company.legionId), HEADING_FONT),
     ...await penLine(context, NAME_LEFT, top + 18, [{ number: company.memberCount ?? 0, suffix: " " }, { text: typeText }], ALTERNATE_FONT),
     centred(MORALE_LEFT, top + 9, MORALE_WIDTH, [gameText(context, COMPANY_TEXT, MORALE_ENTRY + Math.trunc((company.morale ?? 0) / MORALE_DIVISOR))], ALTERNATE_FONT),
   ];
@@ -319,7 +320,7 @@ export async function militaryPage(context, data) {
     const amount = (entry, value) => ({ amount: { value, word: (plural) => gameText(context, AMOUNT_TEXTS, entry + (plural ? 1 : 0)) } });
     nodes.push(...summaryLine(context, SOLDIER_LINE_TOP, await penLine(context, LINE_LEFT, SOLDIER_LINE_TOP, [
       amount(AmountEntry.Soldiers, militaryCount(city, PlayerCount.Soldiers)),
-      { text: t(Entry.Soldiers) },
+      { text: runText(context, TEXTS, Entry.Soldiers) },
       amount(AmountEntry.Legions, militaryCount(city, PlayerCount.Legions)),
     ], NORMAL_FONT)));
   }

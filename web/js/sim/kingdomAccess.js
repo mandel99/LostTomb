@@ -34,7 +34,7 @@ import { MAP_SIDE } from "../render/cityGeometry.js";
 import { DRAW_TILE_FLAG, TERRAIN_KEPT_ON_CLEAR } from "./construction.js";
 import { refreshCanalImage } from "./canalRouting.js";
 import { refreshIrrigationDitches } from "./irrigationDitchImages.js";
-import { refreshCitizenRouting, updateCitizenRect, updateNoncitizenRect } from "./routingGrids.js";
+import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting, updateCitizenRect, updateNoncitizenRect } from "./routingGrids.js";
 import { clearBuildingRect, complexClearParts } from "./destruction.js";
 import { undoRecordOf } from "./undoArming.js";
 import { postCityWarning } from "./cityWarnings.js";
@@ -184,14 +184,16 @@ export function clearFirstBlocker(grids, source) {
 }
 
 /**
- * Re-routes and re-images the surface after a repair (the refresh calls of the native repair loop): the citizen routing
- * grid, the canal tiles by their neighbours, then the empty ground, the meadow and the gardens over the whole map.
+ * Re-routes and re-images the surface after a repair (the refresh calls of the native repair loop): the citizen,
+ * noncitizen and wall routing grids, the canal tiles by their neighbours, then the empty ground, the meadow and the gardens over the whole map.
  * @param {Object} state city state with grids, cityOrientation and lifecycleContext
  * @returns {void}
  */
 function refreshRepairedSurface(state) {
   const grids = state.grids;
-  refreshCitizenRouting(state, 0, 0, MAP_SIDE - 1, MAP_SIDE - 1);
+  buildCitizenRouting(state);
+  buildNoncitizenRouting(state);
+  buildWallRouting(state);
   const context = state.lifecycleContext ?? null;
   refreshIrrigationDitches(grids, context);
   for (let index = 0; index < grids.terrain.length; index += 1) {

@@ -6,6 +6,8 @@ import { royalTombQueryImage, royalTombUpdateMap } from "../js/sim/royalTombImag
 import { writeRoyalTombRecords, royalTombRecordIds } from "../js/sim/royalTombRecords.js";
 import { ROYAL_TOMB_IMAGE_DATA } from "../js/sim/royalTombImageData.js";
 import { crtRandomNext, createCrtRandom } from "../js/sim/random.js";
+import { redrawMonumentParts } from "../js/sim/monumentImages.js";
+import { pyramidViewTurn } from "../js/sim/pyramidImages.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { BuildingState, decodeRecord, BuildingField } from "../js/sim/cityState.js";
 
@@ -102,4 +104,23 @@ test("the root at stage one redraws the rock of its parts", () => {
   royalTombUpdateMap(state, 3, { context: CONTEXT });
   const index = gridIndex(40, 40);
   assert.equal(state.grids.edges[index] & 64, 64);
+});
+
+test("the tomb parts are chained and a stage advance redraws its part", () => {
+  const state = makeState();
+  state.spriteSlotContext = CONTEXT;
+  const ids = royalTombRecordIds(state, 1, 158);
+  const parts = ids.map((_, k) => ({ size: 1, tiles: [{ x: 20 + (k % 100), y: 20 + Math.floor(k / 100) }] }));
+  writeRoyalTombRecords(state, BuildingType.MediumRoyalTomb, ids, parts, 0);
+  const links = (id) => [state.buildings[id].prevPartBuildingId, state.buildings[id].nextPartBuildingId];
+  assert.deepEqual([links(1), links(2), links(158)], [[0, 2], [1, 3], [157, 0]]);
+  Object.assign(state.buildings[200], {
+    state: BuildingState.InUse, buildingType: BuildingType.Lighthouse, subtype: 1, x: 50, y: 60, monumentStage: 1,
+  });
+  redrawMonumentParts(state, 200);
+  assert.equal(state.grids.buildingIds[gridIndex(50, 60)], 200);
+});
+
+test("the pyramid pictures follow the city view", () => {
+  assert.deepEqual([0, 2, 4, 6].map((cityOrientation) => pyramidViewTurn({ cityOrientation })), [0, 1, 2, 3]);
 });

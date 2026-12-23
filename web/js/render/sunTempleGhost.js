@@ -55,11 +55,12 @@ function sizeShift(size, viewTurn) {
  * @param {Object} grids city grids with the terrain flags
  * @param {{x: number, y: number}} anchor cursor tile (grid coordinates)
  * @param {number} type BuildingType.SunTemple or BuildingType.Mausoleum
+ * @param {Object | null} [geometry] playable diamond of the map (monumentSiteGeometry)
  * @returns {void}
  */
-export function drawSunTempleGhost(ctx, renderer, grids, anchor, type) {
+export function drawSunTempleGhost(ctx, renderer, grids, anchor, type, geometry = null) {
   const orientation = renderer.viewTurn * 2;
-  const valid = checkMonumentSite(grids, type, anchor.x, anchor.y, orientation).ok;
+  const valid = checkMonumentSite(grids, type, anchor.x, anchor.y, orientation, geometry).ok;
   const { sx, sy } = renderer.tileCentre(anchor.x, anchor.y);
   for (const part of monumentParts(type, orientation)) {
     const offset = sunTemplePartOffset(part, renderer.viewTurn);

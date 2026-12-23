@@ -18,12 +18,13 @@
 import { BuildingState, WalkerState } from "../cityState.js";
 import { WalkerDirection } from "../walkers.js";
 import { buildingOf } from "../storage.js";
-import { setDead, setImage, imageFacing, moveWalker, advanceAnimation } from "./common.js";
+import { setDead, setImage, rawImageFacing, moveWalker, advanceAnimation } from "./common.js";
 import { meleeTick, corpseWaitTick } from "../military/combat.js";
 import { isQueuedForFerry } from "../military/playerSoldierCombat.js";
 import { createLandRouting, routeFindLandFallbackIndex } from "../vegetationGrowth.js";
 import { mapGridGeometry } from "../mapGeometry.js";
 import { setVegetationImage } from "../surfaceImages.js";
+import { sweepOfState } from "../mapSweep.js";
 import { MIGRANT_CORPSE_OFFSETS } from "../walkerImages.js";
 
 /** Walker type ids (game/walker/WalkerTypeIds.h): the lumberjack and the reed gatherer walker. */
@@ -190,7 +191,7 @@ function workedByOther(state, tile, action) {
  */
 function updateVegetationImage(state, tile) {
   if (!state.grids?.images) return;
-  setVegetationImage(state.grids, state.evolveContext?.imageContext ?? state.spriteSlotContext ?? null, tile);
+  setVegetationImage(state.grids, state.evolveContext?.imageContext ?? state.spriteSlotContext ?? null, tile, sweepOfState(state));
 }
 
 /**
@@ -324,7 +325,7 @@ export function updateLumberjack(state, walker) {
  * @returns {void}
  */
 function setLumberjackImage(state, walker) {
-  const facing = imageFacing(walker, state);
+  const facing = rawImageFacing(walker, state);
   switch (walker.actionState) {
     case DYING:
       setImage(walker, LUMBERJACK_IMAGES.corpse, MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2) & 63]);
@@ -450,7 +451,7 @@ export function updateReedGatherer(state, walker) {
  * @returns {void}
  */
 function setReedImage(state, walker) {
-  const facing = imageFacing(walker, state);
+  const facing = rawImageFacing(walker, state);
   switch (walker.actionState) {
     case ReedGathererAction.gathering:
       setImage(walker, REED_IMAGES.work, walker.animationFrame * 8 + facing);

@@ -60,7 +60,7 @@ export function stopChargingChariots(state, formationId, button) {
  * @param {{commandLocked?: number, gamePaused?: boolean}} state city state
  * @returns {boolean} true while the game is paused
  */
-function commandsLocked(state) {
+export function commandsLocked(state) {
   return (state.commandLocked ?? (state.gamePaused ? 1 : 0)) !== 0;
 }
 
@@ -119,4 +119,47 @@ export function legionReturnButton(state, formationId) {
   stopChargingChariots(state, formationId, LegionOrderButton.tightLine);
   legionToStandard(state, formationId);
   return true;
+}
+
+/**
+ * Order button that stands for the current layout of a legion (the layout switches of UnitLegionExit and RightClick):
+ * the lines and the charge have one, any other layout keeps the button pressed last.
+ * @param {number} layout formation layout
+ * @param {number|null} lastButton order button pressed last, or null when none was
+ * @returns {number|null} the order button, or null when there is none to repeat
+ */
+export function orderButtonOfLayout(layout, lastButton = null) {
+  if (layout === FormationLayout.TightLine || layout === FormationLayout.TightLineTurned) return LegionOrderButton.tightLine;
+  if (layout === FormationLayout.LooseLine || layout === FormationLayout.LooseLineTurned) return LegionOrderButton.looseLine;
+  if (layout === FormationLayout.Charge) return LegionOrderButton.charge;
+  return lastButton;
+}
+
+/**
+ * Turns the line of a legion by a quarter (LegionOrderToggle): only the turned flag changes; the layout follows with the
+ * next order, or at once from the command window (repeatOrder).
+ * @param {Object} state city state with formations
+ * @param {number} formationId legion record index
+ * @param {{repeatOrder?: boolean, lastButton?: number|null}} [options] repeat the order of the current layout at once
+ * @returns {boolean} whether the flag changed (a paused game or a missing legion changes nothing)
+ */
+export function legionOrderToggle(state, formationId, { repeatOrder = false, lastButton = null } = {}) {
+  const formation = state.formations[formationId];
+  if (!formation || commandsLocked(state)) return false;
+  formation.layoutToggled = formation.layoutToggled === 0 ? 1 : 0;
+  if (repeatOrder) repeatLegionOrder(state, formationId, lastButton);
+  return true;
+}
+
+/**
+ * Gives a legion the order of its current layout again, so a turned line takes effect (UnitLegionExit).
+ * @param {Object} state city state with formations
+ * @param {number} formationId legion record index
+ * @param {number|null} [lastButton] order button pressed last, used by the layouts without a button of their own
+ */
+export function repeatLegionOrder(state, formationId, lastButton = null) {
+  const formation = state.formations[formationId];
+  if (!formation) return;
+  const button = orderButtonOfLayout(formation.layout, lastButton);
+  if (button !== null) legionOrderButton(state, formationId, button);
 }

@@ -166,6 +166,11 @@ html, body {
 .city-caption { pointer-events: none; }
 .city-hint > * { position: absolute; }
 .city-hint img.hint-cap { position: absolute; width: calc(var(--w) * var(--px) * 1px); height: calc(var(--h) * var(--px) * 1px); }
+/* Mission status line (CityDrawMissionStatus): native texts over the map, on a tinted band for the months left. */
+.city-mission-status { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; }
+.city-mission-status > * { position: absolute; left: calc(var(--x) * var(--px) * 1px); top: calc(var(--y) * var(--px) * 1px); white-space: nowrap; line-height: 0; }
+.city-mission-status .city-status-band { width: calc(var(--w) * var(--px) * 1px); height: calc(var(--h) * var(--px) * 1px); backdrop-filter: url(#mission-status-filter); }
+.city-mission-status .glyph-word { vertical-align: top; margin-top: calc(-1px * var(--headroom, 0) * var(--px, 1)); }
 /* Paused banner (CityMissionStatus): a painted outer panel over the map with its text centred. */
 .city-screen .city-paused.panel { position: absolute; z-index: 2; box-sizing: border-box; padding: 0; border: 0; background: none; display: block; pointer-events: none; }
 .city-screen .city-paused[hidden] { display: none; }
@@ -551,6 +556,10 @@ dialog.mission-review > .menu-screen { width: 100%; height: 100%; }
 .native-frame .advisor-sprite { zoom: var(--px, 1); image-rendering: pixelated; }
 .native-frame .advisor-sprite[style*="--x"] { left: calc(var(--x) * 1px); top: calc(var(--y) * 1px); }
 .native-frame .advisor-text { white-space: nowrap; }
+/* Empire map: the goods slots of the trade panel (GraphicsDrawInsetRect) and the line between its columns. */
+.native-frame .empire-inset { border: calc(var(--px, 1) * 1px) solid; border-color: rgb(132, 130, 132) #fff #fff rgb(132, 130, 132); }
+.native-frame .empire-divider, .native-frame .message-picture-back { background: #000; }
+.native-frame .empire-canvas { image-rendering: pixelated; }
 /* Body text of a message dialog: clipped to the body frame, scrolling when it has more lines than fit. */
 .native-frame .message-body { overflow: hidden auto; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-y; }
 .native-frame .message-body-end { width: 1px; height: 1px; }

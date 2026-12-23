@@ -400,7 +400,7 @@ function messageEvent(state, event) {
  * @returns {void}
  */
 function floodChange(state, event, amount) {
-  if (state.editorActive === 1 || !isEventDue(state, event, true)) return;
+  if (state.editorActive === 1 || !isEventDue(state, event)) return;
   markFired(event);
   const settings = floodSettingsOf(state);
   const crtNext = () => state.rng.advance().random1_15Bit;
@@ -728,12 +728,15 @@ export function stepEarthquake(state, event) {
 }
 
 /**
- * Runs every earthquake event for one tick (the native earthquake step of the tick).
- * @param {Object} state city state with scenarioEvents
+ * Runs the earthquake events of one tick (native EventsCheckEarthquakes): nothing without an earthquake point in the
+ * scenario, and the first earthquake that starts or moves ends the pass.
+ * @param {Object} state city state with scenarioEvents and the optional earthquakeEntry
  * @returns {void}
  */
 export function runEarthquakeSteps(state) {
+  const entry = state.earthquakeEntry;
+  if (entry && (entry.x === -1 || entry.y === -1)) return;
   for (const event of state.scenarioEvents ?? []) {
-    if (event.type === EventType.earthquake) stepEarthquake(state, event);
+    if (event.type === EventType.earthquake && stepEarthquake(state, event) !== 0) return;
   }
 }

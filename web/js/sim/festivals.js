@@ -17,6 +17,7 @@ import { followLink } from "./fire.js";
 import { createWalkerRecord, findRoadAccess } from "./walkerSpawn.js";
 import { FESTIVAL_PRIEST_TYPE, FestivalPriestAction } from "./walkerTypes/hunters.js";
 import { Festival, GOD_COUNT } from "./gods.js";
+import { storageWithdrawCity } from "./storage.js";
 
 /** Treasury at or below this value blocks festivals (native treasury check of the festival window). */
 export const FESTIVAL_DEBT_LIMIT = -5000;
@@ -174,22 +175,10 @@ export function holdFestival(state) {
   setTreasury(state, city.treasury - cost);
   city.specialExpensesCurrentYear = (city.specialExpensesCurrentYear ?? 0) + cost;
   if (size === Festival.grand) {
-    city.resourcesStored[BEER_RESOURCE] = Math.max(0, city.resourcesStored[BEER_RESOURCE] - city.festivalGrandBeer);
+    storageWithdrawCity(state, BEER_RESOURCE, city.festivalGrandBeer);
   }
   syncFestivalSquare(state);
   return true;
-}
-
-/**
- * Counts the buildings in use of each celebrant group (native FestivalActiveCounts, per type).
- * @param {Array<Object>} buildings building records by id
- * @param {number} type building type
- * @returns {number} the number of buildings of the type in use
- */
-function countInUse(buildings, type) {
-  let count = 0;
-  for (const b of buildings) if (b && b.state === BuildingState.InUse && b.buildingType === type) count += 1;
-  return count;
 }
 
 /**
@@ -268,20 +257,21 @@ function isStaffed(buildings, building) {
 
 /**
  * Distributes `total` celebrants over the four building groups and spawns them (native
- * UniqueBuildingSpawnCelebrants). Each group takes its percent of the total; a group short of buildings passes
+ * UniqueBuildingSpawnCelebrants). Each group takes its percent of the total; a group short of staffed buildings passes
  * its unused quota on to the next group.
- * @param {Object} state city state with buildings, walkers and grids
+ * @param {Object} state city state with buildings, the active building counts, walkers and grids
  * @param {number} total celebrant count (festival size times ten)
  * @returns {number} the number of celebrants created
  */
 export function spawnCelebrants(state, total) {
   const buildings = state.buildings ?? [];
+  const active = state.activeBuildings ?? [];
   const quota = [0, 0, 0, 0];
   const pending = [0, 0, 0, 0];
   for (let g = 0; g < CELEBRANT_GROUPS; g += 1) {
     const share = Math.trunc((CELEBRANT_PERCENT[g] * total) / 100);
     quota[g] = g === 0 ? share : quota[g] + share;
-    pending[g] = CELEBRANT_TYPES[g].reduce((sum, type) => sum + countInUse(buildings, type), 0);
+    pending[g] = CELEBRANT_TYPES[g].reduce((sum, type) => sum + (active[type] ?? 0), 0);
     if (g !== CELEBRANT_GROUPS - 1) quota[g + 1] = 0;
     if (quota[g] < pending[g]) pending[g] = quota[g];
     else if (pending[g] < quota[g] && g !== CELEBRANT_GROUPS - 1) quota[g + 1] = quota[g] - pending[g];

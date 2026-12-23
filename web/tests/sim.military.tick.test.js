@@ -69,7 +69,7 @@ test("the fight timer clears without enemies and counts down with an enemy in th
 test("a fort sets the recruit type of its legion when the legion is at the fort", () => {
   const formations = [null, legion({ isAtFort: 1 })];
   const state = stateWith(formations);
-  state.buildings = [null, { buildingType: BuildingType.Fort, formationIndex: 1, subtype: SOLDIER_TYPES.archer }];
+  state.buildings = [null, { buildingType: BuildingType.Fort, formationId: 1, subtype: SOLDIER_TYPES.archer }];
   updateFortRecruitTypes(state);
   assert.equal(formations[1].recruitType, LegionRecruit.Archers);
 });
@@ -77,7 +77,7 @@ test("a fort sets the recruit type of its legion when the legion is at the fort"
 test("a fort does not recruit for a legion away from the fort", () => {
   const formations = [null, legion({ isAtFort: 0, recruitType: LegionRecruit.Infantry })];
   const state = stateWith(formations);
-  state.buildings = [null, { buildingType: BuildingType.Fort, formationIndex: 1, subtype: SOLDIER_TYPES.archer }];
+  state.buildings = [null, { buildingType: BuildingType.Fort, formationId: 1, subtype: SOLDIER_TYPES.archer }];
   updateFortRecruitTypes(state);
   assert.equal(formations[1].recruitType, LegionRecruit.None);
 });

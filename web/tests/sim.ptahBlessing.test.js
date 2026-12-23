@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { ptahMinorBlessing } from "../js/sim/godBlessings.js";
 import { BuildingState } from "../js/sim/cityState.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
+import { countActiveBuildings } from "../js/sim/cultureCoverage.js";
 
 /**
  * Builds a city with one building of each given type, all in use, with the workshop input model in subtype.
@@ -18,10 +19,12 @@ function makeCity(list, roll = 0) {
     buildings.push({
       id: index + 1, state: BuildingState.InUse, buildingType: spec.type, subtype: spec.subtype ?? 0,
       resourceId: spec.resourceId ?? 0, storedAmount: 0, secondaryResourceModel: 0, secondaryInputStock: 0,
-      x: 2 + index, y: 2, hasRoadAccess: 1, walkerId: 0,
+      x: 2 + index, y: 2, hasRoadAccess: 1, walkerId: 0, numWorkers: 1,
     });
   });
-  return { buildings, rng: { advance: () => ({ random1_15Bit: roll }) } };
+  const state = { buildings, crtSeed: roll };
+  countActiveBuildings(state);
+  return state;
 }
 
 test("the weaver's input is filled to the Ptah capacity", () => {

@@ -1,11 +1,8 @@
 /**
  * Host effects of the gods (state.godEffects, read by gods.js through its effect helper): the flood quality change
  * of the Osiris blessings and curses, the storage yard count and the storage curse of Seth, the god trade and farm
- * counters of Ra and Osiris, and the curses of godCurses.js and the Bast blessing of godBlessings.js. Other effects of
- * game/religion/GodCurses.c and GodEffects.c (plagues, hailstorms, ships, trade months) are not
- * ported yet, so they are left undefined and gods.js treats them as no-ops.
+ * counters of Ra and Osiris, the curses of godCurses.js and the blessings of godBlessings.js.
  */
-import { BuildingState } from "./cityState.js";
 import { floodSettingsOf } from "./floodSettings.js";
 import { BuildingType } from "./buildMenu.js";
 import {
@@ -14,6 +11,7 @@ import {
 } from "./godCurses.js";
 import { bastMajorBlessing, ptahMinorBlessing } from "./godBlessings.js";
 import { spawnCelebrants } from "./festivals.js";
+import { pyramidReadyForCompletion } from "./monumentScore.js";
 import { monumentHurryWork, pyramidProgressBand } from "./pyramidProgress.js";
 
 /** Flood quality range (percent), as the host clamps it. */
@@ -35,16 +33,13 @@ export function floodQualityAdd(state, delta) {
 }
 
 /**
- * Counts the storage yards in use (the storage yards that a storage curse can fill or leave empty).
- * @param {Object} state city state with buildings
- * @returns {number} the number of storage yards in use
+ * Counts the storage yards of the city, both kinds, from the building counts (native buildingCountTotal).
+ * @param {Object} state city state with totalBuildings
+ * @returns {number} the number of storage yards
  */
 export function storageYardCount(state) {
-  let count = 0;
-  for (const b of state.buildings ?? []) {
-    if (b && b.state === BuildingState.InUse && b.buildingType === BuildingType.StorageYard) count += 1;
-  }
-  return count;
+  const totals = state.totalBuildings ?? [];
+  return (totals[BuildingType.StorageYardUp] ?? 0) + (totals[BuildingType.StorageYard] ?? 0);
 }
 
 /**
@@ -70,7 +65,7 @@ export function createGodEffects() {
   return {
     floodQualityAdd,
     storageYardCount,
-    osirisDoubleFarmYield: (state, value) => { state.osirisDoubleFarmYield = value; return value; },
+    osirisDoubleFarmYield: (state, value) => { state.city.osirisDoubleFarmYield = value; return value; },
     osirisFloodDestroysFarms: (state, value) => setCityField(state, "osirisFloodDestroysFarms", value),
     raExportsBonusMonths: (state, months) => setCityField(state, "raExportsBonusMonths", months),
     raTradeBonusMonths: (state, months) => setCityField(state, "raTradeBonusMonths", months),
@@ -94,6 +89,6 @@ export function createGodEffects() {
     ptahMinorBlessing,
     spawnCelebrants,
     pyramidProgressBand,
-    monumentHurryWork,
+    monumentHurryWork: (state, months) => monumentHurryWork(state, months, pyramidReadyForCompletion),
   };
 }

@@ -21,6 +21,8 @@ export const TUTORIAL_BEER_STORED = 10;
 export const TUTORIAL_SCRIBE = 12;
 /** Rule index of the bricks stored tutorial (native TutorialBricksStored). */
 export const TUTORIAL_BRICKS_STORED = 13;
+/** Rule index of the world map tutorial, set by the first look at the empire map of its mission (EditorCityEnter). */
+export const TUTORIAL_WORLD_MAP = 14;
 
 /**
  * Message id of each tutorial rule (native tutorialRules[index].message, MessageIds.h), by rule index. The ids are in

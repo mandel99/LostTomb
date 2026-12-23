@@ -84,7 +84,9 @@ function houseScore(building) {
 
 /**
  * Computes the target health of the population-weighted house score (ScaleValueToPercent of the weighted sum).
- * Calls config.updateHouse for every populated house and spreads the plague and malaria.
+ * Calls config.updateHouse for every populated house and spreads the plague and malaria. state.healthRecalculate asks the
+ * houses to search their water and marsh distances again: it is set when a city starts (native SavedGameInitialize, here
+ * an unset value) and while a flood rises or recedes.
  * @param {Object} state city state with healthConfig
  * @returns {{ok:boolean, value:number, plagueHouses:number}} the percent, ok=false on a divide fault
  */
@@ -97,7 +99,7 @@ function weightedHealth(state) {
     const building = state.buildings[id];
     if (!isPopulatedHouse(building)) continue;
     total = int32(total + building.housePopulation);
-    config.updateHouse(state, id, state.healthRecalculate ?? 0);
+    config.updateHouse(state, id, state.healthRecalculate ?? 1);
     if (building.houseMalariaRisk === FULL_RISK) {
       config.spreadPlague(state, id);
       plagueHouses = int32(plagueHouses + 1);

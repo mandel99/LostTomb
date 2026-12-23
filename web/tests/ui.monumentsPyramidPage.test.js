@@ -3,8 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { pyramidPageLines } from "../js/ui/buildingInfo/pages/monumentsPage.js";
-import { pyramidBuildProgressReport } from "../js/sim/pyramidProgress.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
+import { FloodState } from "../js/sim/flood.js";
 import { BuildingState } from "../js/sim/cityState.js";
 import { PyramidStyle } from "../js/sim/pyramidPlacement.js";
 
@@ -12,6 +12,10 @@ import { PyramidStyle } from "../js/sim/pyramidPlacement.js";
 const PERCENT_ENTRY = 61;
 const NO_WORK_CAMP_ENTRY = 13;
 const STAGING_AREA_ENTRY = 52;
+const NO_PEASANTS_ENTRY = 17;
+const FLOODPLAIN_ENTRY = 51;
+/** Work phase of a root that is still being prepared. */
+const SITE_WORK_PHASE = 2;
 
 /** Building records of a fresh pyramid (root at id 1 and 16 parts), as in sim.pyramidProgress.test.js. */
 function freshCity(style = PyramidStyle.pyramid) {
@@ -20,7 +24,7 @@ function freshCity(style = PyramidStyle.pyramid) {
     buildings.push({
       buildingType: BuildingType.Pyramid, state: BuildingState.InUse, subtype, pyramidSizeVariant: 0,
       pyramidWorkPhase: 0, pyramidWorkRow: 0, pyramidWorkColumn: 0, monumentStage: 0, pyramidWorkerId: 0,
-      pyramidPrepMask: 0, monumentRemainingBlocks: subtype === 0 ? 216 : 0,
+      pyramidPrepMask: 0, distanceFromEntry: 1, prevPartBuildingId: subtype, monumentRemainingBlocks: subtype === 0 ? 216 : 0,
     });
   }
   return { buildings, walkers: [], pyramidStyle: style, highestBuildingId: 16, cityOrientation: 0, currentCity: 0,
@@ -28,20 +32,28 @@ function freshCity(style = PyramidStyle.pyramid) {
 }
 
 test("fresh pyramid lines carry the percent line (its percent is a token) and the pyramid help", () => {
-  const { help, lines } = pyramidPageLines(freshCity(), 1, true);
+  const { help, details } = pyramidPageLines(freshCity(), 1);
   assert.equal(help, 38);
-  assert.ok(lines.some((line) => line.entries.includes(PERCENT_ENTRY)));
+  assert.deepEqual(details[0], [PERCENT_ENTRY]);
 });
 
-test("site phase without a work camp shows the no-work-camp entry", () => {
+test("a city without a work camp shows the no-work-camp entry", () => {
+  const { status, offset } = pyramidPageLines(freshCity(), 1);
+  assert.deepEqual([status, offset], [[NO_WORK_CAMP_ENTRY], 0]);
+});
+
+test("the site phase tells that the peasants farm while the flood nears", () => {
   const state = freshCity();
-  const phase = pyramidBuildProgressReport(state, 1).phase;
-  const { lines } = pyramidPageLines(state, 1, true);
-  if (phase === 1) assert.deepEqual(lines[0].entries, [NO_WORK_CAMP_ENTRY]);
-  else assert.ok(lines.length >= 1);
+  state.buildings[1].pyramidWorkPhase = SITE_WORK_PHASE;
+  state.buildings.push({ buildingType: BuildingType.WorkCamp, state: BuildingState.InUse, player: 0 });
+  assert.deepEqual(pyramidPageLines(state, 1).status, [NO_PEASANTS_ENTRY]);
+  state.flood = { state: FloodState.Imminent };
+  assert.deepEqual(pyramidPageLines(state, 1).status, [FLOODPLAIN_ENTRY]);
 });
 
-test("a pyramid without a road shows the staging area line first", () => {
-  const { lines } = pyramidPageLines(freshCity(), 1, false);
-  assert.deepEqual(lines[0].entries, [STAGING_AREA_ENTRY]);
+test("a pyramid the workers cannot reach shows the staging area one line lower", () => {
+  const state = freshCity();
+  state.buildings[1].distanceFromEntry = 0;
+  const { status, offset } = pyramidPageLines(state, 1);
+  assert.deepEqual([status, offset], [[STAGING_AREA_ENTRY], 24]);
 });

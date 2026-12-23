@@ -10,12 +10,7 @@
  * functions return as the list of record ids to redraw instead of calling a callback.
  */
 import { BuildingType } from "./buildMenu.js";
-import { BuildingState } from "./cityState.js";
-import { storageRootOf } from "./storage.js";
-import { yardPartTotal } from "./warehouseSearch.js";
-
-/** Goods a yard must hold over its eight bays to be a source when stock is required (native FullLoad of StorageFindSource). */
-const SOURCE_FULL_LOAD = 400;
+import { findStoneSource } from "./pyramidStoneSleds.js";
 
 /** Stage values of the royal tomb progression (native TombNeighbours, TombOpensNeighbours, TombDone and friends). */
 export const RoyalTombStage = Object.freeze({
@@ -235,27 +230,12 @@ export function royalTombWorkUnit(buildings, building, partCount, hooks) {
 
 /**
  * Finds the storage yard a tomb laborer fetches goods from (native StorageFindSource with requireStock set, for the
- * tomb goods resource): the nearest in-use storage yard root whose eight bays hold a full load (400) of the resource. Distance is
- * the Manhattan distance from the tomb's main part; the native road-network test does not apply to tombs.
+ * tomb goods resource): the source rule of every monument laborer (findStoneSource).
  * @param {{buildings: Array<Object>, storages?: Array<Object>}} state city state with buildings and storages
  * @param {number} tomb id of the tomb's main part
  * @param {number} resource resource id to fetch
  * @returns {number} root id of the chosen yard, or 0 when no yard holds the resource
  */
 export function findTombGoodsSource(state, tomb, resource) {
-  const home = state.buildings[tomb];
-  let best = 0;
-  let bestDistance = Infinity;
-  for (let id = 1; id < state.buildings.length; id += 1) {
-    const yard = state.buildings[id];
-    if (!yard || yard.state !== BuildingState.InUse || yard.buildingType !== BuildingType.StorageYard) continue;
-    if (storageRootOf(state, id) !== id) continue;
-    if (yardPartTotal(state, id, resource) < SOURCE_FULL_LOAD) continue;
-    const distance = Math.abs(yard.x - home.x) + Math.abs(yard.y - home.y);
-    if (distance < bestDistance) {
-      best = id;
-      bestDistance = distance;
-    }
-  }
-  return best;
+  return findStoneSource(state, tomb, resource)?.id ?? 0;
 }

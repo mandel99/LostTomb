@@ -44,6 +44,8 @@ const OUTSIDE_MAP = 524288;
  * Searches square rings around a tile for a walker of one of the kinds (native MapRingActorSearch and
  * MapRingActorStateSearch with no terrain flag): ring 0 is the tile, each further ring is two tiles wider, and the sides
  * are read top, right, bottom and left. On a tile the kinds are tried in order, each along the tile chain.
+ * The native action state search steps another variable back after the right side, so its row runs one further down
+ * per ring in the map edge test (the tile read stays right); kept.
  * @param {Object} state city state with walkers, grids and map size
  * @param {number} x centre column
  * @param {number} y centre row
@@ -81,7 +83,8 @@ function ringSearch(state, x, y, kinds, rings, excluded, action) {
     for (let i = 0; i < length; i += 1) { if ((found = test())) return found; tile += 1; tx += 1; }
     tile -= 1; tx -= 1;
     for (let i = 0; i < length; i += 1) { if ((found = test())) return found; tile += ROW; ty += 1; }
-    tile -= ROW; ty -= 1;
+    tile -= ROW;
+    if (action === undefined) ty -= 1;
     for (let i = 0; i < length; i += 1) { if ((found = test())) return found; tile -= 1; tx -= 1; }
     tile += 1; tx += 1;
     for (let i = 0; i < length; i += 1) { if ((found = test())) return found; tile -= ROW; ty -= 1; }

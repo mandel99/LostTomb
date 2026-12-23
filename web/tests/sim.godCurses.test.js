@@ -10,6 +10,8 @@ import {
 import { bastMajorBlessing } from "../js/sim/godBlessings.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 import { BuildingType, ResourceId } from "../js/sim/buildMenu.js";
+import { countActiveBuildings } from "../js/sim/cultureCoverage.js";
+import { crtQsort } from "../js/sim/crtQsort.js";
 
 const GRID_SIDE = 228;
 
@@ -145,10 +147,14 @@ test("minor Ptah curse with destroy 1 destroys the fullest yard", () => {
 
 test("major Ptah curse destroys every building of one present industry", () => {
   const state = makeState({ rng: fixedRng(0) });
-  const mine1 = addBuilding(state, { buildingType: BuildingType.GoldMine });
-  const mine2 = addBuilding(state, { buildingType: BuildingType.GoldMine });
-  const clay = addBuilding(state, { buildingType: BuildingType.ClayPit });
+  const mine1 = addBuilding(state, { buildingType: BuildingType.GoldMine, numWorkers: 1 });
+  const mine2 = addBuilding(state, { buildingType: BuildingType.GoldMine, numWorkers: 1 });
+  const clay = addBuilding(state, { buildingType: BuildingType.ClayPit, numWorkers: 1 });
+  const sounds = [];
+  state.fireHooks = { sound: (_state, slot) => sounds.push(slot) };
+  countActiveBuildings(state);
   assert.equal(ptahMajorCurse(state), 1);
+  assert.deepEqual(sounds, [17]);
   const destroyed = [mine1, mine2, clay].filter((id) => state.buildings[id].buildingType !== BuildingType.GoldMine ||
     state.buildings[id].state !== BuildingState.InUse);
   assert.ok(destroyed.includes(mine1) && destroyed.includes(mine2));
@@ -226,7 +232,8 @@ test("frog plague sets the frog countdown and spawns frogs only when water is ne
     x: 20, y: 20 });
   state.grids.terrain[11 * GRID_SIDE + 12] = 4;
   frogPlague(state, 6);
-  assert.equal(state.frogPlagueScratch, 6 * 816);
+  assert.equal(state.frogsCountdown, 6 * 816);
+  assert.equal(state.locustSound.track, "AUDIO/ambient/frogs.mp3");
   const frogs = state.walkers.filter((w) => w && w.type === WalkerKind.frog);
   assert.equal(frogs.length, 1);
   assert.equal(frogs[0].targetBuildingId, big);
@@ -258,11 +265,15 @@ test("Bast major blessing fills house food and goods, and raises bazaar food", (
   const state = makeState();
   const house = addBuilding(state, { buildingType: BuildingType.HouseCrudeHut, subtype: 1, houseSize: 1,
     housePopulation: 4, houseInventory: [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0] });
-  const bazaar = addBuilding(state, { buildingType: BuildingType.Bazaar, houseInventory: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] });
+  const bazaar = addBuilding(state, { buildingType: BuildingType.Bazaar, resourceStock: [1, 5, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0] });
+  // Grain and beer are known to the city, meat is not.
+  state.city.resourceKnown = [];
+  state.city.resourceKnown[ResourceId.Grain] = 1;
+  state.city.resourceKnown[ResourceId.Beer] = 1;
   state.houseModels = [{}, { beer: 10, pottery: 0, linen: 0, jewelry: 0 }];
   bastMajorBlessing(state);
   assert.equal(state.buildings[house].houseInventory[8], 20);
-  assert.equal(state.buildings[bazaar].houseInventory[1], 800);
+  assert.deepEqual(state.buildings[bazaar].resourceStock.slice(0, 9), [800, 5, 0, 0, 0, 0, 0, 0, 400]);
 });
 
 test("Bast major blessing gives the house goods the model requirement times the house factor", () => {
@@ -284,5 +295,12 @@ test("god effect table sets the Ra and Osiris counters", () => {
   assert.equal(state.city.raExportsBonusMonths, 12);
   assert.equal(state.city.raTradePenaltyMonths, 12);
   assert.equal(state.city.osirisFloodDestroysFarms, 1);
-  assert.equal(state.osirisDoubleFarmYield, 1);
+  assert.equal(state.city.osirisDoubleFarmYield, 1);
+});
+
+test("the runtime quicksort sorts, and leaves equal elements in the native order", () => {
+  const values = Array.from({ length: 20 }, (_, i) => ({ key: (i * 7) % 20, i }));
+  assert.deepEqual(crtQsort(values, (a, b) => a.key - b.key).map((v) => v.key), Array.from({ length: 20 }, (_, i) => i));
+  const equal = [0, 1, 2].map((i) => ({ i }));
+  assert.deepEqual(crtQsort(equal, () => 0).map((v) => v.i), [1, 2, 0]);
 });

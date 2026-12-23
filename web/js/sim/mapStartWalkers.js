@@ -1,10 +1,11 @@
 /**
- * The walkers a new game from a scenario map starts with (the first final steps of ScenarioInitCustom): a fish at each
- * fishing point, then a herd at each animal point. Each wide point of the map gets a herd of the climate's prey (birds,
+ * The walkers a new game from a scenario map starts with (the first final steps of ScenarioInitCustom): the seagulls of
+ * the fishing points with the boats and flotsam of the river, a fish at each fishing point, then a herd at each animal
+ * point. Each wide point of the map gets a herd of the climate's prey (birds,
  * antelope or ostriches) and each short point a herd of the scenario's predators, with their animals hidden around the point.
  *
- * Original owners: game/walker/WalkerMoreActions.c (FloodSpawnWalkers), game/military/HerdInitializeLive.c
- * (HerdsInitializeLive), the tables in game/platform/WindowsSimulation.c (herdWideRules, herdShortRules, herdShortOffsets,
+ * Original owners: game/walker/RandomDestinationLive.c (FloodSpawnEffectsLive),
+ * game/walker/WalkerMoreActions.c (FloodSpawnWalkers), game/military/HerdInitializeLive.c (HerdsInitializeLive), the tables in game/platform/WindowsSimulation.c (herdWideRules, herdShortRules, herdShortOffsets,
  * animalSpots) and game/walker/RecordQueries.c (FormationAllocateGroup).
  */
 import { createWalkerRecord } from "./walkerSpawn.js";
@@ -99,6 +100,53 @@ function initializeGroup(state, mode, point, rule, id) {
     w.waitTicks = (values.random1_15Bit % WAIT_SPREAD) * (mode ? 1 : PREDATOR_WAIT_FACTOR);
     w.indexInFormation = ordinal;
   }
+}
+
+/** Walker types of the birds over a fishing point and of the boats and flotsam of the river (native Seagulls, Flotsam). */
+const SEAGULLS_TYPE = 65;
+const FLOTSAM_TYPE = 37;
+/** Cargo and first wait of each of the twenty river walkers (native variants and ticks of FloodSpawnEffectsLive). */
+const FLOTSAM_CARGO = Object.freeze([3, 1, 3, 2, 1, 3, 2, 3, 2, 1, 3, 3, 2, 3, 3, 3, 1, 2, 0, 1]);
+const FLOTSAM_WAIT_TICKS = Object.freeze([
+  10, 50, 100, 130, 200, 250, 400, 430, 500, 600, 70, 750, 820, 830, 900, 980, 1010, 1030, 1200, 1300,
+]);
+/** First action of a river walker (native value 8, the waiting action of WalkerRiverBoatActionLive). */
+const FLOTSAM_WAITING = 8;
+/** Mask of the first tile progress of the seagulls. */
+const SEAGULLS_PROGRESS_MASK = 7;
+
+/**
+ * Creates the seagulls of the fishing points and, on a map whose river carries traffic, the twenty boats and pieces of
+ * flotsam at the river entry (native FloodSpawnEffectsLive, called by ScenarioInitCustom before the fish). The river walkers
+ * need all four river coordinates. The native cross-country setup here writes to the walker that ran last, not to the
+ * new seagulls; at a map start that is the unused record 0, so it is left out.
+ * @param {Object} state city state with fishingPoints, walkers, rng, crtRandom and city (riverEntryX/Y, riverExitX/Y)
+ * @param {boolean} riverTraffic the river flag of the scenario (native scenarioFlag)
+ * @returns {void}
+ */
+export function spawnRiverEffects(state, riverTraffic) {
+  if (!state.rng) return;
+  for (const point of state.fishingPoints ?? []) {
+    if (!(point.x > 0)) continue;
+    advanceRandom(state.rng);
+    const walkerId = createWalkerRecord(state, {
+      owner: FISH_OWNER, type: SEAGULLS_TYPE, x: point.x, y: point.y, direction: WalkerDirection.top, maxRoamLength: 0,
+    });
+    state.crtRandom ??= createCrtRandom(state.crtSeed ?? 0);
+    const frame = crtRandomNext(state.crtRandom) & FISH_FRAME_MASK;
+    const progress = crtRandomNext(state.crtRandom) & SEAGULLS_PROGRESS_MASK;
+    if (walkerId > 0) Object.assign(state.walkers[walkerId], { animationFrame: frame, progressOnTile: progress });
+  }
+  const { riverEntryX = -1, riverEntryY = -1, riverExitX = -1, riverExitY = -1 } = state.city ?? {};
+  if (!riverTraffic || [riverEntryX, riverEntryY, riverExitX, riverExitY].includes(-1)) return;
+  FLOTSAM_CARGO.forEach((resourceId, index) => {
+    const walkerId = createWalkerRecord(state, {
+      owner: FISH_OWNER, type: FLOTSAM_TYPE, x: riverEntryX, y: riverEntryY, direction: WalkerDirection.top, maxRoamLength: 0,
+    });
+    if (walkerId > 0) {
+      Object.assign(state.walkers[walkerId], { actionState: FLOTSAM_WAITING, resourceId, waitTicks: FLOTSAM_WAIT_TICKS[index] });
+    }
+  });
 }
 
 /**

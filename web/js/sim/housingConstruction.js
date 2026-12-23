@@ -11,6 +11,7 @@
  * Coordinates are grid columns and rows (index = y * 228 + x), as the city screen gives them.
  */
 
+import { processConstruction } from "./finance.js";
 import { BuildingType } from "./buildMenu.js";
 import { postCityWarning } from "./cityWarnings.js";
 import { warnFoodSupply } from "./constructionWarnings.js";
@@ -253,8 +254,7 @@ export function commitHousing(grids, state, context, x1, y1, x2, y2, models) {
   const result = buildHousingRectangle(grids, state, context, x1, y1, x2, y2, false);
   if (result.status !== PERCENTAGE_SCALE_OK) return { ...result, cost: 0 };
   const cost = result.placed * (models?.[BuildingType.HouseCrudeHut]?.cost ?? 0);
-  state.city.treasury -= cost;
-  state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
+  processConstruction(state, cost);
   finishConstruction(state, cost);
   return { ...result, cost, finished: true };
 }

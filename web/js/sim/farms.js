@@ -97,7 +97,7 @@ export function farmHarvestLoads(state, id) {
   const water = hooks.hasWaterAccess ? !!hooks.hasWaterAccess(state, id) : false;
   if (hooks.reduceFertility) hooks.reduceFertility(state, id, water ? FERTILITY_COST_WATER : FERTILITY_COST_DRY);
   if (floodplain) {
-    if (state.osirisDoubleFarmYield) {
+    if (state.city?.osirisDoubleFarmYield) {
       loads *= 2;
       state.osirisDoubleYieldUsed = true;
     }
@@ -138,7 +138,7 @@ export function warnFoodStorage(state) {
       if (amount < EXPECTED_FLOOR) amount = EXPECTED_FLOOR;
       if (b.buildingType === BuildingType.BarleyFarm || b.buildingType === BuildingType.FlaxFarm ||
           b.buildingType === BuildingType.HennaFarm) continue;
-      if (state.osirisDoubleFarmYield) amount *= 2;
+      if (state.city?.osirisDoubleFarmYield) amount *= 2;
       produced += amount;
     } else if (b.buildingType === BuildingType.Granary || b.buildingType === BuildingType.GranaryUp) {
       stored += (b.granaryFood ? b.granaryFood[0] : 0) | 0;

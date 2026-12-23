@@ -11,7 +11,7 @@
  * native EmpireCountLuxuryGoodsKinds of LuxuryGoods.c). The no-dock warning is posted at most every 384 ticks.
  * The trade fees come from the route limits (WindowsSimulation.c passes the limits table as tradeFees).
  */
-import { EmpireObjectKind, EmpireRouteKind, RESOURCE_COUNT, hasTradeLimit, raTradeValues } from "./empire.js";
+import { EmpireRouteKind, RESOURCE_COUNT, cityIdOf, cityTraderRecord, empireCityList, hasTradeLimit, raTradeValues } from "./empire.js";
 import { createWalkerRecord } from "./walkerSpawn.js";
 import { createTraderRecord } from "./traderRecords.js";
 import { TraderType, TradeCaravanAction } from "./walkerTypes/traders.js";
@@ -86,7 +86,7 @@ function spawnCaravan(state, city) {
   const leader = createWalkerRecord(state, { type: TraderType.tradeCaravan, ...leaderSpec });
   if (leader === 0) return 0;
   const caravan = state.walkers[leader];
-  caravan.tradeCityId = city.index;
+  caravan.tradeCityId = cityIdOf(city);
   createTraderRecord(state, caravan);
   caravan.actionState = TradeCaravanAction.waiting;
   caravan.waitTicks = CARAVAN_WAIT_TICKS;
@@ -118,7 +118,7 @@ function spawnShip(state, city) {
   const record = state.walkers[ship];
   record.shipImportBalance = SHIP_IMPORT_BALANCE;
   record.tradeLoadsHeld = 0;
-  record.tradeCityId = city.index;
+  record.tradeCityId = cityIdOf(city);
   createTraderRecord(state, record);
   record.actionState = TradeShipAction.waiting;
   record.waitTicks = SHIP_SPAWN_WAIT;
@@ -168,9 +168,8 @@ function countDocks(state) {
   return count;
 }
 
-/** Luxury slots of the culture table (native LuxuryKindCount) and the last empire city scanned (LuxuryCityLimit less one). */
+/** Luxury slots of the culture table (native LuxuryKindCount). */
 const LUXURY_KIND_COUNT = 16;
-const LUXURY_LAST_CITY = 60;
 /** Service count slot of the jewelers (SceneCounts.c ServiceSlot): a city with one counts its own luxury kind. */
 const JEWELER_SERVICE_SLOT = 19;
 
@@ -187,8 +186,8 @@ export function countLuxuryKinds(state) {
   const status = state.city?.tradeStatus?.[ResourceId.LuxuryGoods] ?? 0;
   if (status === TradeMode.import || status === TradeMode.importAsNeeded) {
     const ra = raTradeValues(state);
-    for (const city of state.empire?.objects ?? []) {
-      if (!city || city.kind !== EmpireObjectKind.City || city.index < 1 || city.index > LUXURY_LAST_CITY || !city.isOpen) continue;
+    for (const { city } of empireCityList(state.empire)) {
+      if (!city.isOpen) continue;
       if (!(city.sold ?? []).includes(ResourceId.LuxuryGoods)) continue;
       if (!hasTradeLimit(city, state.empire.limits ?? [], ResourceId.LuxuryGoods, ra)) continue;
       const slot = luxurySlotOfName(city.nameId);
@@ -216,8 +215,8 @@ export function spawnTradeCaravans(state) {
   entry.seaTradeCities = 0;
   const ra = raTradeValues(state);
   const docks = countDocks(state);
-  for (const city of empire.objects) {
-    if (!city || city.kind !== EmpireObjectKind.City || city.index < 1 || !city.isOpen) continue;
+  for (const { id, city } of empireCityList(empire)) {
+    if (!city.isOpen) continue;
     const sea = empire.routes[city.routeId]?.kind === EmpireRouteKind.Sea;
     if (sea) {
       if (docks < 1) {
@@ -227,31 +226,31 @@ export function spawnTradeCaravans(state) {
       if (!hasRiverEntry(state)) continue;
       entry.seaTradeCities += 1;
     } else {
-      if (empire.routes[city.routeId]?.kind !== EmpireRouteKind.Land) continue;
       entry.landTradeCities += 1;
     }
     const weight = tradeWeight(city, empire, ra);
-    if (weight <= 0 || city.traderBlocked) continue;
-    city.traderWalkers ??= new Array(SLOT_LIMIT).fill(0);
+    const trader = cityTraderRecord(empire, id);
+    if (weight <= 0 || trader.traderBlocked) continue;
+    trader.traderWalkers ??= new Array(SLOT_LIMIT).fill(0);
     let slot = 0;
-    while (slot < weight && slot < SLOT_LIMIT && city.traderWalkers[slot] !== 0) slot += 1;
+    while (slot < weight && slot < SLOT_LIMIT && trader.traderWalkers[slot] !== 0) slot += 1;
     if (slot >= weight || slot >= SLOT_LIMIT) continue;
-    if ((city.traderEntryDelay ?? 0) >= 1) {
-      city.traderEntryDelay -= 1;
+    if ((trader.traderEntryDelay ?? 0) >= 1) {
+      trader.traderEntryDelay -= 1;
       continue;
     }
-    city.traderEntryDelay = sea ? SEA_ENTRY_DELAY : LAND_ENTRY_DELAY;
+    trader.traderEntryDelay = sea ? SEA_ENTRY_DELAY : LAND_ENTRY_DELAY;
     if (sea) {
       if (entry.seaTraderCooldown !== 0 || (entry.raNoTradeMonths ?? 0) >= 1) continue;
       const ship = spawnShip(state, city);
       if (ship === 0) continue;
-      city.traderWalkers[slot] = ship;
+      trader.traderWalkers[slot] = ship;
       return ship;
     }
     if (entry.landTraderCooldown !== 0 || (entry.raNoTradeMonths ?? 0) >= 1) continue;
     const leader = spawnCaravan(state, city);
     if (leader === 0) continue;
-    city.traderWalkers[slot] = leader;
+    trader.traderWalkers[slot] = leader;
     return leader;
   }
   return 0;

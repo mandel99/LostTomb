@@ -17,6 +17,7 @@ import { completeLibrary, completeLighthouse, completeMausoleum } from "../js/si
 import { canPlace, placeBuilding } from "../js/sim/construction.js";
 import { gridIndex, mapTileOfGrid } from "../js/render/cityGeometry.js";
 import { applyMissionRecords, startCampaignMission, storeMonumentPlaces } from "../js/sim/missionStart.js";
+import { createWalkerRecord } from "../js/sim/walkerSpawn.js";
 import {
   DefeatChoice, HighScoreResult, RunKind, continueGoverning, defeatChoice, replaySavePath, updateHighScores,
 } from "../js/sim/missionEnd.js";
@@ -24,6 +25,9 @@ import {
 /** First mission of the game and the family used by the fake folder. */
 const FIRST_MISSION = 0;
 const FAMILY = "Tester";
+/** Type and waiting action of an enemy soldier (WalkerTypeIds.h EnemyInfantry). */
+const ENEMY_INFANTRY = 44;
+const ENEMY_WAITING = 10;
 /** Grid cell the test tomb is anchored at. */
 const ANCHOR = 100;
 
@@ -108,7 +112,11 @@ test("a collapsed city takes the defeat message, then the end stage", (t) => {
   const state = missionCity(FIRST_MISSION);
   if (!state) return t.skip("game files not available");
   const events = recordEvents(state);
-  state.city.enemiesInCity = 1;
+  /* The enemies are counted again by their walker actions in every tick (WalkerUpdateCycleLive). */
+  const enemyFormation = 40;
+  Object.assign(state.formations[enemyFormation], { state: 1, walkerType: ENEMY_INFANTRY, memberCount: 1, owner: 0 });
+  const enemy = createWalkerRecord(state, { type: ENEMY_INFANTRY, x: 20, y: 20, direction: 0, owner: 0, maxRoamLength: 0 });
+  Object.assign(state.walkers[enemy], { formationIndex: enemyFormation, actionState: ENEMY_WAITING });
   state.city.population = 0;
   advanceTick(state);
   assert.deepEqual(events, [["defeat", "message"]]);

@@ -171,3 +171,15 @@ test("a real saved game runs taxes and a year rollover without errors", (t) => {
   assert.equal(Number.isInteger(state.city.treasury), true);
   advanceTick(state);
 });
+
+test("mansions share the savings and palaces the treasury by weight", async () => {
+  const { buildingMoneyValue } = await import("../js/sim/finance.js");
+  const totalBuildings = [];
+  Object.assign(totalBuildings, { 77: 1, 79: 1, 86: 1, 184: 1, 187: 1 });
+  const building = (buildingType) => ({ state: 1, buildingType });
+  const state = { totalBuildings, city: { personalSavings: 1000, treasury: 5500 },
+    buildings: [null, building(77), building(79), building(86), building(184), building(187), building(70)] };
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map((id) => buildingMoneyValue(state, id)), [250, 750, 200, 300, 5000, 0]);
+  state.city.treasury = -10;
+  assert.equal(buildingMoneyValue(state, 5), 0);
+});

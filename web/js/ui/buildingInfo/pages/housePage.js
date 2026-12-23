@@ -5,16 +5,19 @@
  * desirability message, or the vacant lot with its road message.
  */
 import {
-  BLOCK, WIDTH_BLOCKS, ImageTag, InfoIcon, amountText, frameTitle, rightClickHint, hasRoad, innerPanel,
+  BLOCK, WIDTH_BLOCKS, ImageTag, InfoIcon, amountText, frameTitle, rightClickHint, innerPanel,
   sprite, text, gameText, multiline, resourceImage,
 } from "../buildingInfoPage.js";
-import { penLine } from "../../advisors/advisorPage.js";
+import { penLine, runText } from "../../advisors/advisorPage.js";
 import { BuildingType, ResourceId } from "../../../sim/buildMenu.js";
 import { BuildingState } from "../../../sim/cityState.js";
 import { houseEvolveText } from "../../../sim/houseEvolve.js";
 import { MAP_SIDE, mapTileGridIndex } from "../../../render/cityGeometry.js";
 import { determineAvailable, supplyFromState } from "../../../sim/resourceSupply.js";
 import { houseTradeGoods } from "../../../sim/houseTradeGoods.js";
+import { roadNear } from "../../../sim/migration.js";
+import { GameFont } from "../../gameFont.js";
+import { walkerPanelNodes } from "./terrainPage.js";
 
 /** House text group and entries (GroupHouse 127, GroupVacant 128). */
 export const HouseText = Object.freeze({
@@ -73,27 +76,29 @@ const FOOD_WIDTH = (WIDTH_BLOCKS - 6) * BLOCK;
 async function taxNodes(context, building) {
   if (!(building.taxCollectorService > 0)) return [text(TEXT_X, TAX_Y, [gameText(context, HouseText.Group, HouseText.NoTax)], "Green")];
   return penLine(context, TEXT_X, TAX_Y, [
-    { text: gameText(context, HouseText.Group, HouseText.TaxGenerated) },
-    { amount: { value: building.houseTaxIncome ?? 0, word: (plural) => gameText(context, TAX_AMOUNT_GROUP, TAX_AMOUNT_ENTRY + (plural ? 1 : 0)) } },
-    { text: gameText(context, HouseText.Group, HouseText.TaxSoFar) },
+    { text: runText(context, HouseText.Group, HouseText.TaxGenerated) },
+    { amount: { value: building.houseTaxIncome ?? 0, word: (plural) => runText(context, TAX_AMOUNT_GROUP, TAX_AMOUNT_ENTRY + (plural ? 1 : 0)) } },
+    { text: runText(context, HouseText.Group, HouseText.TaxSoFar) },
   ], "Green");
 }
 
 /**
  * Vacant lot page (HouseDrawVacantLot).
  * @param {object} context game context
- * @param {object} view window view (building, heightBlocks)
+ * @param {object} view window view (building, heightBlocks, walkers and the walker panel fields)
  * @returns {Promise<object[]>} nodes
  */
 export async function vacantLotPage(context, view) {
-  const { building, heightBlocks } = view;
-  view.helpId = null;
-  const message = hasRoad(building) ? VacantText.Vacant : VacantText.NoRoad;
-  return [
+  const { building, heightBlocks, state } = view;
+  const road = roadNear(state, building.x, building.y, 1, VACANT_ROAD_DISTANCE) >= 0;
+  const nodes = [
     ...frameTitle(context, heightBlocks, VacantText.Group, 0, VacantText.TitleY),
     rightClickHint(context, heightBlocks),
-    text(TEXT_X, heightBlocks * BLOCK - VacantText.MessageY, [gameText(context, VacantText.Group, message)]),
+    ...await walkerPanelNodes(context, view),
+    multiline(DESCRIPTION_X, heightBlocks * BLOCK - VacantText.MessageY, DESCRIPTION_WIDTH,
+      [gameText(context, VacantText.Group, road ? VacantText.Vacant : VacantText.NoRoad)]),
   ];
+  return nodes;
 }
 
 /**
@@ -106,7 +111,7 @@ export async function vacantLotPage(context, view) {
  */
 async function populationLine(context, building, population) {
   const room = building.housePopulationRoom ?? 0;
-  const label = (entry) => ({ text: gameText(context, HouseText.Group, entry) });
+  const label = (entry) => ({ text: runText(context, HouseText.Group, entry) });
   const runs = [{ number: population }, label(HouseText.Occupants)];
   if (room < 0) runs.push({ number: -room }, label(HouseText.TooMany));
   else if (room > 0) runs.push(label(HouseText.Room), { number: room });
@@ -121,7 +126,8 @@ async function populationLine(context, building, population) {
  */
 export async function housePage(context, view) {
   const { building, type, heightBlocks } = view;
-  if ((building.housePopulation ?? 0) < 1) return vacantLotPage(context, view);
+  view.helpId = HOUSE_HELP;
+  if ((building.housePopulation ?? 0) <= 0 && !building.houseDiseaseState) return vacantLotPage(context, view);
   const population = building.housePopulation ?? 0;
   return [
     ...frameTitle(context, heightBlocks, HOUSE_NAME_GROUP, type - FIRST_HOUSE_TYPE),
@@ -133,7 +139,7 @@ export async function housePage(context, view) {
       crimeEntry(building.houseSentiment ?? 0, view.info?.crimeThresholds ?? CRIME_THRESHOLDS))], "Green"),
     ...(view.state?.houseModels?.[building.subtype]?.foodTypes !== 0 ? [] : [multiline(TEXT_X, FOOD_Y, FOOD_WIDTH, [gameText(context, HouseText.Group, HouseText.HutsNeedFood)], "Green")]),
     ...(await goodsRows(context, building, listedFoods(view.state ?? {}))),
-    ...evolveNodes(context, view, building),
+    ...await conditionNodes(context, view, building),
   ];
 }
 
@@ -143,6 +149,8 @@ const EVOLVE_OFFSET = 40;
 const WORST_SECOND_LINE = 41;
 /** Building names of the nearby building message (group 41, entry = building type). */
 const NEARBY_NAME_GROUP = 41;
+/** Pure red in RGB565, the colour of that name. */
+const NEARBY_NAME_COLOUR = 63488;
 const EVOLVE_Y = 36;
 const EVOLVE_SECOND_Y = 52;
 /** Height of an evolve description line and the label offset of the needed-goods line (HouseNeededGoods). */
@@ -166,7 +174,12 @@ const HOUSE_GOODS = Object.freeze([ResourceId.Pottery, ResourceId.LuxuryGoods, R
 const LUXURY_NAME_GROUP = 23;
 const LUXURY_NAME_FIRST_ENTRY = 39;
 /** Needed-goods line below a two-line description: the cursor after two lines plus one line gap. */
-const NEEDED_GOODS_Y = EVOLVE_Y + 3 * EVOLVE_LINE_HEIGHT + NEEDED_LABEL_OFFSET;
+/** Help page of the houses, the road distance of a vacant lot, and the disease line with its entries and day words. */
+const HOUSE_HELP = 56;
+const VACANT_ROAD_DISTANCE = 2;
+const DISEASE_Y = 76;
+const DISEASE_ENTRIES = Object.freeze({ 1: 107, 2: 109 });
+const DAYS_ENTRY = 4;
 /** Evolve codes of the goods lines: 68 and 72 list the exports (imports 0), 70 and 74 the imports. */
 const EXPORT_GOODS_CODES = Object.freeze([68, 72]);
 const IMPORT_GOODS_CODES = Object.freeze([70, 74]);
@@ -286,9 +299,10 @@ export function worstNearbyDesirability(state, buildingId) {
  * @param {object} context game context with texts
  * @param {object} state city state
  * @param {boolean} imports true for the imports list, false for the exports list
- * @returns {object} text node
+ * @param {number} top native text y of the line
+ * @returns {Promise<object[]>} text nodes
  */
-function neededGoods(context, state, imports) {
+async function neededGoods(context, state, imports, top) {
   const { counts, count: found } = houseTradeGoods(state, imports);
   const shown = [...counts];
   let count = Math.min(found, MAX_NEEDED_GOODS);
@@ -297,16 +311,48 @@ function neededGoods(context, state, imports) {
     shown.fill(0);
     shown[0] = 1;
   }
-  const parts = [];
+  const runs = [];
   let drawn = 0;
   for (let slot = 0; slot < shown.length && drawn < count; slot++) {
     if (!shown[slot]) continue;
-    if (count > 1 && drawn === count - 1) parts.push(" or ");
-    else if (drawn > 0) parts.push(", ");
-    parts.push(gameText(context, LUXURY_NAME_GROUP, slot + LUXURY_NAME_FIRST_ENTRY));
+    if (count > 1 && drawn === count - 1) runs.push({ text: "or" });
+    else if (drawn > 0) runs.push({ text: "," });
+    runs.push({ text: runText(context, LUXURY_NAME_GROUP, slot + LUXURY_NAME_FIRST_ENTRY) });
     drawn += 1;
   }
-  return text(DESCRIPTION_X, NEEDED_GOODS_Y, parts);
+  return penLine(context, DESCRIPTION_X, top, runs, "Black");
+}
+
+/**
+ * What the upper part of the house window says: a disease with the days it lasts, else the evolve text.
+ * @param {object} context game context with texts
+ * @param {object} view window view
+ * @param {object} building building record fields
+ * @returns {Promise<object[]>} nodes
+ */
+async function conditionNodes(context, view, building) {
+  const entry = DISEASE_ENTRIES[building.houseDiseaseState];
+  if (entry === undefined) return evolveNodes(context, view, building);
+  const description = gameText(context, HouseText.Group, entry);
+  const { pen } = await context.fonts.wrapEnd(description, GameFont.Black, DESCRIPTION_WIDTH);
+  return [
+    multiline(DESCRIPTION_X, DISEASE_Y, DESCRIPTION_WIDTH, [description]),
+    ...await penLine(context, DESCRIPTION_X + pen, DISEASE_Y, [
+      { amount: { value: building.houseDiseaseCountdown ?? 0, word: (plural) => runText(context, TAX_AMOUNT_GROUP, DAYS_ENTRY + (plural ? 1 : 0)) } },
+    ], "Black"),
+  ];
+}
+
+/**
+ * Evolve code of a house from the house rules and its surroundings, as the window computes it when it opens.
+ * @param {object} state city state
+ * @param {number} buildingId house id
+ * @returns {number} the evolve code
+ */
+export function currentEvolveText(state, buildingId) {
+  const building = state.buildings[buildingId];
+  const ctx = { models: state.houseModels ?? [], foods: state.foodConfig?.foodResources ?? [], luxuryKinds: state.city?.luxuryKindsAvailable ?? 0 };
+  return houseEvolveText(ctx, building, worstNearbyDesirability(state, buildingId).building !== 0, building.houseNoSpaceToExpand === 1);
 }
 
 /**
@@ -315,27 +361,31 @@ function neededGoods(context, state, imports) {
  * @param {object} context game context with texts
  * @param {object} view window view (state, buildingId)
  * @param {object} building building record fields
- * @returns {object[]} nodes
+ * @returns {Promise<object[]>} nodes
  */
-function evolveNodes(context, view, building) {
+async function evolveNodes(context, view, building) {
   const state = view.state ?? {};
   const worst = worstNearbyDesirability(state, view.buildingId);
-  const ctx = { models: state.houseModels ?? [], foods: state.foodConfig?.foodResources ?? [], luxuryKinds: state.city?.luxuryKindsAvailable ?? 0 };
-  const code = houseEvolveText(ctx, building, worst.building !== 0, building.houseNoSpaceToExpand === 1);
+  const code = building.houseEvolveText;
   if (code !== WORST_CODE) {
     const description = multiline(DESCRIPTION_X, EVOLVE_Y, DESCRIPTION_WIDTH,
       [gameText(context, HouseText.Group, code + EVOLVE_OFFSET)]);
-    if (EXPORT_GOODS_CODES.includes(code)) return [description, neededGoods(context, state, false)];
-    if (IMPORT_GOODS_CODES.includes(code)) return [description, neededGoods(context, state, true)];
-    return [description];
+    const imports = IMPORT_GOODS_CODES.includes(code);
+    if (!imports && !EXPORT_GOODS_CODES.includes(code)) return [description];
+    /* The goods line follows the wrapped description: its lines, one empty line and the label offset below the window top. */
+    const { lines } = await context.fonts.wrapEnd(gameText(context, HouseText.Group, code + EVOLVE_OFFSET), GameFont.Black, DESCRIPTION_WIDTH);
+    return [description, ...await neededGoods(context, state, imports, (lines + 1) * EVOLVE_LINE_HEIGHT + NEEDED_LABEL_OFFSET)];
   }
   const nearby = state.buildings[worst.building];
   const vacant = nearby.buildingType === BuildingType.HouseCrudeHut && (nearby.housePopulation ?? 0) === 0;
-  const nearbyName = vacant
-    ? gameText(context, VacantText.Group, VacantText.Vacant)
-    : gameText(context, NEARBY_NAME_GROUP, nearby.buildingType);
+  const nearbyName = vacant ? runText(context, VacantText.Group, 0) : runText(context, NEARBY_NAME_GROUP, nearby.buildingType);
+  const line = await penLine(context, DESCRIPTION_X, EVOLVE_Y, [
+    { text: runText(context, HouseText.Group, code + EVOLVE_OFFSET) }, { text: nearbyName }, { text: ")" },
+  ], "Black");
+  /* The nearby building's name is drawn in pure red. */
+  line[1].dataset.colour = String(NEARBY_NAME_COLOUR);
   return [
-    text(DESCRIPTION_X, EVOLVE_Y, [gameText(context, HouseText.Group, code + EVOLVE_OFFSET), nearbyName, ")"]),
+    ...line,
     multiline(DESCRIPTION_X, EVOLVE_SECOND_Y, DESCRIPTION_WIDTH,
       [gameText(context, HouseText.Group, code + WORST_SECOND_LINE)]),
   ];

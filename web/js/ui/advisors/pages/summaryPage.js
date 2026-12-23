@@ -3,7 +3,7 @@
  * a message about the city, and a thirteenth line with the flood timing. A click on a row opens its advice
  * (AdvisorOpenSummaryAdvice, CitySummaryAdviceLive), drawn over the page by helpPanels.js.
  */
-import { panel, innerPanel, sprite, text, gameText, penLine } from "../advisorPage.js";
+import { panel, innerPanel, sprite, text, gameText, penLine, runText } from "../advisorPage.js";
 import { el, hold, place } from "../../dom.js";
 import { cityFoodSupply } from "../../../sim/foodSupply.js";
 import { floodQuality, hasOsirisComplex } from "../../../sim/flood.js";
@@ -395,7 +395,7 @@ export async function summaryPage(context, data) {
     nodes.push(await sprite(context, ImageTag.Bullet, BULLET, BULLET_LEFT, BULLET_TOP + ROW_STEP * row));
   }
   for (const { row, font, runs } of summaryLines(state)) {
-    const drawn = runs.map((run) => (run.text ? { text: gameText(context, run.text.group, run.text.entry) } : run));
+    const drawn = runs.map((run) => (run.text ? { text: runText(context, run.text.group, run.text.entry) } : run));
     const line = await penLine(context, ROW_LEFT + MESSAGE_OFFSET, rowTop(row), drawn, font);
     if (rowTexts[row - 1]) rowTexts[row - 1].push(...line);
     else nodes.push(...line);

@@ -67,7 +67,7 @@ function trunc(value) {
  * @param {number} y map row of the area's first tile
  * @returns {number} the area quality
  */
-function areaQuality(state, x, y) {
+export function areaQuality(state, x, y) {
   const fertility = state.grids?.fertility;
   const base = mapTileGridIndex(x, y, state.gridStart ?? 0);
   let sum = 0;

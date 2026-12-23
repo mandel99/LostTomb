@@ -8,13 +8,15 @@
  *  - the ten shipyard repair queues (ChunkHistory): DynamicQueuePush and DynamicQueuePop through building.repairQueueId;
  *  - industryTotal and industryActive: the building count pass (CityRebuildBuildingCounts, cultureCoverage.js);
  *  - burningList and burningTotal: the burning ruins pass (Fire.c, fire.js updateBurningRuins);
- *  - messageCounts: slot 1 fire count, 2 collapse count (PostDisaster in Fire.c), 10 dock warning timer (TraderSpawn.c);
+ *  - messageCounts: slot 1 fire count, 2 collapse count (PostDisaster in Fire.c), 4 blocked ship
+ *    messages (TraderLive.c), 10 dock warning timer (TraderSpawn.c);
  *  - legionCount, lastLegionId and highestFormationId: FormationCalculateLegionTotals and FormationCreateLive over the formations.
  */
 import { WALKER_NAME_CHUNKS } from "./walkerNames.js";
 import { encodeShipQueues } from "./dynamicQueue.js";
 import { encodeFloodSettings, floodSettingsOf } from "./floodSettings.js";
-import { BuildingState, MESSAGE_COUNT_FIRE, MESSAGE_COUNT_COLLAPSE, MESSAGE_COUNT_DOCK_TIMER } from "./cityState.js";
+import { BuildingState, MESSAGE_COUNT_FIRE, MESSAGE_COUNT_COLLAPSE, MESSAGE_COUNT_BLOCKED_SHIP,
+  MESSAGE_COUNT_DOCK_TIMER } from "./cityState.js";
 
 /** Words of a service count chunk (industryTotal and industryActive). */
 const SERVICE_WORDS = 36;
@@ -79,7 +81,7 @@ function encodeBurningList(ctx) {
 }
 
 /**
- * Encodes the message counts chunk: the fire and collapse counts and the dock warning timer.
+ * Encodes the message counts chunk: the fire and collapse counts, the blocked ship messages and the dock warning timer.
  * @param {Object} ctx encoder context
  * @returns {Uint8Array|null} chunk bytes
  */
@@ -88,7 +90,7 @@ function encodeMessageCounts(ctx) {
   if (!state) return null;
   return writeWords(ctx.baseline(), [
     [MESSAGE_COUNT_FIRE, state.disaster?.fireCount], [MESSAGE_COUNT_COLLAPSE, state.disaster?.collapseCount],
-    [MESSAGE_COUNT_DOCK_TIMER, state.dockWarningTimer],
+    [MESSAGE_COUNT_BLOCKED_SHIP, state.blockedShipMessages], [MESSAGE_COUNT_DOCK_TIMER, state.dockWarningTimer],
   ]);
 }
 

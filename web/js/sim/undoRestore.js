@@ -13,7 +13,7 @@
  * The ferry queue links are rebuilt too (CityUndoFerryResetLinks).
  * Not ported: the highest storage slot count, which the web does not keep.
  */
-import { rebuildMonumentSlots } from "./monumentSlots.js";
+import { monumentRegister, rebuildMonumentSlots } from "./monumentSlots.js";
 import { BuildingType, BuildMenuRow } from "./buildMenu.js";
 import { BuildingField, BuildingState, linkRecordAliases } from "./cityState.js";
 import { undoRemoveCreatedTiles } from "./lifecycle.js";
@@ -26,7 +26,6 @@ import { placeFarmGround } from "./farmOperations.js";
 import { gatehouseUpdateMap } from "./gatehousePlacement.js";
 import { allocateStorageRecord } from "./storage.js";
 import { enqueueRepair } from "./shipyardQueue.js";
-import { monumentDefinitionForBuilding } from "./monumentSlots.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting } from "./routingGrids.js";
 import { forEachDiamondTile } from "./surfaceBounds.js";
@@ -289,28 +288,6 @@ function restoreBuilding(state, id) {
     city.templeComplexPlaced = 1;
     city.templeComplexUpgrades = 2;
     city.templeComplexBuildingId = id;
-  }
-}
-
-/**
- * Puts a monument back into the first free goal slot of its definition (native ConstructionMonumentRegister): only the
- * first part counts.
- * @param {Object} state city state with goalDefinitionIds and the city records
- * @param {number} id building record id
- * @returns {void}
- */
-function monumentRegister(state, id) {
-  if ((state.buildings[id].prevPartBuildingId ?? 0) !== 0) return;
-  const definition = monumentDefinitionForBuilding(state, id);
-  if (definition < 0) return;
-  // Native: the definition is read and written in player record 1, the building in the current player's record.
-  const first = state.cities?.[1] ?? state.city;
-  const current = state.cities?.[state.currentCity ?? 0] ?? state.city;
-  for (let slot = 0; slot < 3; slot++) {
-    if ((state.goalDefinitionIds?.[slot] ?? -1) !== definition || (first.monumentDefinitionIds?.[slot] ?? 0) !== 0) continue;
-    first.monumentDefinitionIds[slot] = definition;
-    current.monumentBuildingIds[slot] = id;
-    return;
   }
 }
 

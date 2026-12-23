@@ -7,7 +7,8 @@ import { createCityState } from "../js/sim/cityState.js";
 import { attachHostConfig } from "../js/sim/hostConfig.js";
 import { parseBuildingModel, parseFigureModel } from "../js/assets/modelFiles.js";
 import { parseBraceRows } from "../js/core/startup.js";
-import { initializeHerds, spawnFishingPointFish } from "../js/sim/mapStartWalkers.js";
+import { createRandomGenerator } from "../js/sim/random.js";
+import { initializeHerds, spawnFishingPointFish, spawnRiverEffects } from "../js/sim/mapStartWalkers.js";
 
 /** Scenario map of the test. */
 const MAP = "Maps/Alexandria.map";
@@ -80,4 +81,22 @@ test("a construction alerts the herds with members within six tiles", async () =
   const formations = [null, herd(16, 10, 3), herd(17, 10, 3), herd(12, 10, 0)];
   alertHerdsNear({ formations }, 10, 10);
   assert.deepEqual(formations.slice(1).map((f) => [f.waitTicks, f.herdMoveDirection]), [[50, 2], [0, 0], [0, 0]]);
+});
+
+test("a map whose river carries traffic starts with twenty river walkers at the entry", () => {
+  const makeState = () => ({
+    rng: createRandomGenerator(1, 2), fishingPoints: [{ x: 7, y: 9 }, { x: -1, y: -1 }], buildings: [null], gridStart: 0, mapOrigin: 0,
+    walkers: Array.from({ length: 40 }, (_, id) => ({ id, state: 0 })),
+    city: { riverEntryX: 3, riverEntryY: 4, riverExitX: 20, riverExitY: 4 },
+  });
+  const state = makeState();
+  spawnRiverEffects(state, true);
+  const boats = state.walkers.filter((w) => w.state && w.type === 37);
+  assert.equal(boats.length, 20);
+  assert.deepEqual([boats[0].x, boats[0].y, boats[0].actionState, boats[0].resourceId, boats[0].waitTicks], [3, 4, 8, 3, 10]);
+  assert.equal(boats[19].waitTicks, 1300);
+  assert.equal(state.walkers.filter((w) => w.state && w.type === 65).length, 1);
+  const quiet = makeState();
+  spawnRiverEffects(quiet, false);
+  assert.equal(quiet.walkers.some((w) => w.type === 37), false);
 });

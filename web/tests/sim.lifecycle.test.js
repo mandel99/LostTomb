@@ -127,13 +127,13 @@ test("a created record becomes in use and a live record is kept", () => {
   assert.equal(state.buildings[2].state, BuildingState.InUse);
 });
 
-test("freeing a record unlinks its neighbouring parts", () => {
+test("freeing a record leaves the links of its other parts, as the native record fill does", () => {
   const state = stateWith([
     record(1, { state: BuildingState.DeletedByPlayer, nextPartBuildingId: 2 }),
     record(2, { state: BuildingState.InUse, prevPartBuildingId: 1 }),
   ]);
   stepLifecycle(state, null);
-  assert.equal(state.buildings[2].prevPartBuildingId, 0);
+  assert.equal(state.buildings[2].prevPartBuildingId, 1);
 });
 
 test("ground images use the empty-ground group chosen by footprint bit 32, and the random byte", () => {

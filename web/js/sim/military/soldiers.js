@@ -15,7 +15,7 @@
  * uses hooks.move when supplied, otherwise routeTick.
  */
 import { WalkerState } from "../cityState.js";
-import { routeTick, WalkerDirection } from "../walkers.js";
+import { moveAtTypeSpeed, RouteKind, WalkerDirection } from "../walkers.js";
 import { FormationLayout } from "./formationIds.js";
 import { SOLDIER_FORMATION_SPOTS, SOLDIER_TURN_OFFSETS, SOLDIER_CORPSE_FRAMES } from "./soldierTables.js";
 import { SoldierImageGroup, StandardBearerImageGroup, chariotChargeOffset } from "../walkerImages.js";
@@ -101,9 +101,9 @@ const FLAG_FRAMES = 16;
 /** Tile subdivision and centre used to place a walker in cross-country coordinates. */
 const TILE_SUBDIVISION = 15;
 const TILE_CENTRE = 7;
-/** Pole image offsets of the standard by walker type (infantry 0, archers 18, others 9; all in place adds 8). */
+/** Pole image offsets of the standard by walker type (infantry 0, charioteers 18, others 9; all in place adds 8). */
 const POLE_OFFSET_INFANTRY = 0;
-const POLE_OFFSET_ARCHERS = 18;
+const POLE_OFFSET_CHARIOTS = 18;
 const POLE_OFFSET_OTHER = 9;
 const POLE_OFFSET_IN_PLACE = 8;
 /** Standard flag image: the flag image minus morale / 5 plus this base. */
@@ -177,16 +177,20 @@ function removeSoldier(_state, walker) {
 }
 
 /**
- * Runs one move step of a walker toward its destination grid offset: the caller's hooks.move, else routeTick.
+ * Moves a walker one tick toward its destination tile (native GathererMove): the caller's hooks.move, else the route ticks
+ * of the speed schedule.
  * @param {Object} state city state with grids and soldierHooks
  * @param {Object} walker walker record, updated in place
- * @param {number} speed figure speed of the walker type (used by hooks.move)
+ * @param {number} speed figure speed of the walker type (the speed mode)
  * @returns {void}
  */
 export function moveStep(state, walker, speed) {
   const move = hookOf(state, "move", null);
   if (move) move(state, walker, speed);
-  else routeTick(walker, state.grids);
+  else {
+    walker.destinationGridOffset = gridOffsetOf(state, walker.destinationX, walker.destinationY);
+    moveAtTypeSpeed(state, walker, RouteKind.citizen, speed);
+  }
 }
 
 /**
@@ -629,7 +633,7 @@ export function updateStandardBearer(state, walker) {
   walker.imageId = groupBase(state, StandardBearerImageGroup.flag) - Math.trunc(formation.morale / 5) + FLAG_IMAGE_BASE;
   let pole = POLE_OFFSET_OTHER;
   if (formation.walkerType === SOLDIER_TYPES.infantry) pole = POLE_OFFSET_INFANTRY;
-  else if (formation.walkerType === SOLDIER_TYPES.archer) pole = POLE_OFFSET_ARCHERS;
+  else if (formation.walkerType === SOLDIER_TYPES.charioteer) pole = POLE_OFFSET_CHARIOTS;
   const poleBase = groupBase(state, StandardBearerImageGroup.pole) + pole;
   walker.cartImageId = formation.allMembersInPlace === 0
     ? poleBase + (walker.animationFrame >> 1)

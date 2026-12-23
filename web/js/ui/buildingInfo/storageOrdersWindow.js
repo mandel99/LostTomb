@@ -1,101 +1,127 @@
 /**
- * Special orders window of a granary or a storage yard (native BuildingInfoLive orders windows and the policy
- * cycle of StorageOrderCycle). Each resource row shows its policy and a button that cycles it; the bottom buttons
- * set every row to one policy. A storage yard lists its resources in a scrolling column (ScrollArrows, the track
- * and the thumb of BuildingInfoDrawLive and BuildingInfoLive). The policies are written to the storage record
- * (state.storages[storageId].resourceState), which the storage walkers read (sim/storage.js).
+ * Orders view of the bazaar, granary and storage yard windows (OrdersBackground, the orders foregrounds, the policy
+ * toggle and the limit buttons of BuildingInfoLive.c). The info window switches to this view with its special orders
+ * button; closing it leaves the whole window. The policies and limits are written to the storage record
+ * (state.storages[storageId]), which the storage walkers read (sim/storage.js).
  */
 import { BuildingType, ResourceId } from "../../sim/buildMenu.js";
-import { BuildingState } from "../../sim/cityState.js";
 import {
-  storageRecordOf, buildingOf, GOLD_RESOURCE, storageOrdersVisibleRows, storageVisibleResourceCount,
+  storageRecordOf, buildingOf, nativeResourceIsFood, storageOrdersVisibleRows, storageVisibleResourceCount,
 } from "../../sim/storage.js";
-import { panel, innerPanel, centred, text, gameText, WIDTH, WIDTH_BLOCKS, BLOCK, ImageTag, HelpCloseOffset, windowImageButton } from "./buildingInfoPage.js";
-import { nativeWindow } from "../dialogs.js";
+import { determineAvailable, supplyFromState } from "../../sim/resourceSupply.js";
+import {
+  panel, innerPanel, centred, text, gameText, resourceImage, sprite, WIDTH, WIDTH_BLOCKS, BLOCK, ImageTag, windowImageButton,
+} from "./buildingInfoPage.js";
+import { border, hitArea, penLine, runText } from "../advisors/advisorPage.js";
+import { runtimeImageUrl } from "../runtimeImage.js";
 import { el, place } from "../dom.js";
-import { tagImageUrl } from "../uiTextures.js";
 
 /** Storage order values (native StorageOrder: Accept 0, Refuse 1, Get 2, Empty 3). */
 export const StorageOrder = Object.freeze({ Accept: 0, Refuse: 1, Get: 2, Empty: 3 });
 
-/** Text groups and entries of the window (group 99 storage orders, group 98 granary, group 23 resource names). */
-const ORDER_GROUP = 99;
-const ORDER_TEXT = Object.freeze({ Title: 2, AcceptNone: 7, DontAccept: 8, Accept: 18, Get: 19, Empty: 21 });
-const GRANARY_GROUP = 98;
-const GRANARY_TITLE = 5;
-const RESOURCE_NAME_GROUP = 23;
-/** Window height in blocks: the rows plus the frame of the orders windows (OrdersBackground). */
+/** Kinds of orders view, one per storage building type. */
+export const OrdersKind = Object.freeze({ Bazaar: "bazaar", Granary: "granary", Yard: "yard" });
+
+/** Screen top of the orders panel (OrdersBackground); all other tops here are relative to it. */
+export const ORDERS_TOP = 32;
+/** Panel blocks beyond the rows, the title line, and the inner panel of the rows. */
 const FRAME_EXTRA_BLOCKS = 7;
-/** Food resources of a granary (Grain up to ResourceFoodEnd, exclusive). */
-const FOOD_FIRST = ResourceId.Grain;
-const FOOD_END = 9;
-
-/** Row layout in window pixels: first row top, row step, name and button x, button size. */
-const ROW_TOP = 46;
+const TITLE_TOP = 10;
+const LIST_X = 16;
+const LIST_TOP = 42;
+/** Row pitch and the top of the click areas of the policies (InfoRowPolicies at 250, 165 wide). */
 const ROW_STEP = 20;
-const NAME_X = 24;
-const BUTTON_X = 180;
-const BUTTON_WIDTH = 210;
-const BUTTON_HEIGHT = 20;
-/** First row y of the native orders list (the row origin the native scroll column is placed from). */
-const NATIVE_ROW_Y = 83;
-/** Shift from the native scroll column y to window pixels (the rows and the column move together). */
-const ROW_SHIFT = ROW_TOP - NATIVE_ROW_Y;
-/** Bottom buttons row: distance above the window bottom and the close button record (window pixels). */
-const BOTTOM_UP = 40;
-const CLOSE_BUTTON = Object.freeze({ x: 424, y: 3, width: 24, height: 24 });
-const ALL_EMPTY_LABEL = "Empty all";
+const POLICY_HIT = Object.freeze({ x: 250, y: 46, width: 165, height: 20 });
+/** Left of the hover border of a row. */
+const FOCUS_X = 180;
 
-/** Scroll column (native ScrollArrows, InfoStorageScrollbar): arrow tag and offsets, x positions and sizes. */
-const SCROLL_TAG = 365;
-const SCROLL_UP_OFFSET = 8;
-const SCROLL_DOWN_OFFSET = 12;
-const SCROLL_BUTTON = 24;
-const SCROLL_UP = Object.freeze({ x: 390, y: 82 + ROW_SHIFT });
-const SCROLL_DOWN = Object.freeze({ x: 414, bottomUp: 72 - ROW_SHIFT });
-/** The thumb: picture 39 of the panel button images (ImageTag.PanelButton). */
+/** Text groups: resource names, storage orders and bazaar orders. */
+const RESOURCE_NAME_GROUP = 23;
+const ORDER_GROUP = 99;
+const BAZAAR_GROUP = 97;
+/** Entries of the orders group (OrderState, OrderLimit, AmountText and AcceptNone). */
+const OrderText = Object.freeze({
+  AcceptNone: 7, Refuse: 8, AcceptAll: 18, Get: 19, EmptyGranary: 20, EmptyYard: 21, Quarter: 25, Half: 26,
+  ThreeQuarters: 27, AllAccepted: 28, InYard: 29, InGranary: 30, AllGot: 31, AcceptUpTo: 32,
+});
+const BazaarText = Object.freeze({ Buy: 8, DontBuy: 9 });
+
+/**
+ * Layout of each view: help id, title, row text columns, hover border width, state text column, the entry of the place
+ * a limit refers to, and the accept-none bar and click tops relative to the panel bottom.
+ */
+const VIEWS = Object.freeze({
+  [OrdersKind.Bazaar]: { helpId: 2, group: BAZAAR_GROUP, title: 7 },
+  [OrdersKind.Granary]: { helpId: 3, group: 98, title: 6, iconX: 32, nameX: 72, focusWidth: 250, stateX: 250,
+    placeText: OrderText.InGranary, barTop: -8, barHit: -16 },
+  [OrdersKind.Yard]: { helpId: 4, group: ORDER_GROUP, title: 3, iconX: 25, nameX: 60, focusWidth: 230, stateX: 240,
+    placeText: OrderText.InYard, barTop: 0, barHit: -4 },
+});
+/** Row text line of the granary and storage yard rows, and the tops of its picture, name and hover border above it. */
+const ROW_Y = 51;
+const PICTURE_UP = 5;
+const NAME_UP = 1;
+/** Bazaar rows: the row top, both pictures, the name and the two state texts (whole foreground of the bazaar). */
+const BAZAAR_ROW = Object.freeze({ y: 46, leftIcon: 32, rightIcon: 408, nameX: 72, nameDown: 4, focusWidth: 210, buyX: 260, dontBuyX: 240, stateDown: 5 });
+/** Accept-none bar and its click width; the bazaar has only the click area, without artwork. */
+const NONE_BAR = Object.freeze({ x: 80, width: 304, height: 20, labelDown: 4 });
+const BAZAAR_NONE_TOP = 404;
+/** Limit buttons of an accepted or fetched resource: less and more, 17 pixels each. */
+const LIMIT_BUTTONS = Object.freeze([
+  { tag: 285, x: 200, step: -1, label: "Less" }, { tag: 481, x: 217, step: 1, label: "More" },
+]);
+const LIMIT_UP = 3;
+const LIMIT_SIZE = 17;
+/** Step and range of a limit, and the amounts up to which each limit text applies. */
+const LIMIT_STEP = 800;
+const LIMIT_MIN = 800;
+const LIMIT_MAX = 3200;
+const LIMIT_HALF = 1600;
+const LIMIT_THREE_QUARTERS = 2400;
+/** Help and close row above the panel bottom. */
+const BUTTONS_UP = 8;
+
+/** Scroll arrows: runtime images 16 (up) and 18 (down), 24 pixels high, and the click offset of the down arrow. */
+const SCROLL_UP = Object.freeze({ image: 16, x: 414, y: 50, width: 16, height: 24 });
+const SCROLL_DOWN = Object.freeze({ image: 18, x: 414, bottomUp: 72, hitUp: 6, width: 18, height: 24 });
+/** The thumb: picture 39 of the panel button images. */
 const THUMB_OFFSET = 39;
 const THUMB_X = 414;
-/** Track: inner panel x and width in blocks, the hit area x and width, and the first row y of the track. */
+/** Track: inner panel x and width in blocks, the hit area x and width, and the top of the track. */
 const TRACK_PANEL_X = 411;
 const TRACK_PANEL_BLOCKS = 2;
 const TRACK_HIT_X = 414;
 const TRACK_HIT_WIDTH = 33;
-const TRACK_Y = 106 + ROW_SHIFT;
-/** Track height below its top in the hit test: rows 106 to span + 122 inclusive (InfoStorageScrollbar). */
+const TRACK_Y = 74;
+/** Track height below its span in the hit test (InfoStorageScrollbar). */
 const TRACK_HIT_TAIL = 17;
-/** Height of the track inner panel in blocks: 16 for the 15-row window, 24 for the others (native rule). */
-const TRACK_TALL_BLOCKS = 16;
-const TRACK_SHORT_BLOCKS = 24;
-const TRACK_TALL_HEIGHT = 27;
+/** Height of the track inner panel in blocks: 16 for the 27-block panel, 24 for the others (native rule). */
+const TRACK_SHORT_BLOCKS = 16;
+const TRACK_TALL_BLOCKS = 24;
+const TRACK_SHORT_PANEL = 27;
+/** Display mode the page is laid out for when the settings name none (1024 x 768). */
+const DEFAULT_DISPLAY_MODE = 3;
 
 /**
- * True for the granary types (their window has the food orders).
+ * Orders view kind of a building type.
  * @param {number} type BuildingType value
- * @returns {boolean} true for a granary
+ * @returns {string} an OrdersKind value
  */
-function isGranary(type) {
-  return type === BuildingType.Granary || type === BuildingType.GranaryUp;
+export function ordersKind(type) {
+  if (type === BuildingType.Bazaar || type === BuildingType.BazaarUp) return OrdersKind.Bazaar;
+  return type === BuildingType.StorageYard || type === BuildingType.StorageYardUp ? OrdersKind.Yard : OrdersKind.Granary;
 }
 
 /**
- * True for the storage yard types (their window scrolls the resource list).
- * @param {number} type BuildingType value
- * @returns {boolean} true for a storage yard
- */
-function isStorageYard(type) {
-  return type === BuildingType.StorageYard || type === BuildingType.StorageYardUp;
-}
-
-/**
- * Next policy of a granary or storage yard resource when its order button is pressed (BuildingInfoLiveToggleResource):
- * Accept goes to Get, Don't Accept to Accept, Get to Empty and Empty to Don't Accept; another value stays.
+ * Next policy of a resource when its order row is pressed (BuildingInfoLiveToggleResource): Accept goes to Get (to
+ * Refuse in a bazaar), Refuse to Accept, Get to Empty and Empty to Refuse; another value stays.
  * @param {number} policy current StorageOrder value
+ * @param {boolean} [bazaar] whether the row belongs to a bazaar
  * @returns {number} the next StorageOrder value
  */
-export function nextStorageOrder(policy) {
+export function nextStorageOrder(policy, bazaar = false) {
   switch (policy) {
-    case StorageOrder.Accept: return StorageOrder.Get;
+    case StorageOrder.Accept: return bazaar ? StorageOrder.Refuse : StorageOrder.Get;
     case StorageOrder.Refuse: return StorageOrder.Accept;
     case StorageOrder.Get: return StorageOrder.Empty;
     case StorageOrder.Empty: return StorageOrder.Refuse;
@@ -104,26 +130,31 @@ export function nextStorageOrder(policy) {
 }
 
 /**
- * Resources that a storage record holds orders for: all goods but gold for a storage yard, and the food
- * resources for a granary.
- * @param {number} type BuildingType of the storage building
- * @param {number} count number of resource slots in the storage record
- * @returns {number[]} resource ids in id order
+ * Resources available to the city, rebuilt as the info window does when it opens (CityResourceDetermineAvailable).
+ * @param {object} state city state with the empire data
+ * @returns {{resources: number[], foods: number[]}} the resource and food lists in native order
  */
-export function orderResources(type, count) {
-  const resources = [];
-  if (isGranary(type)) {
-    for (let resource = FOOD_FIRST; resource < FOOD_END; resource++) resources.push(resource);
-    return resources;
-  }
-  for (let resource = 1; resource < count; resource++) {
-    if (resource !== GOLD_RESOURCE) resources.push(resource);
-  }
-  return resources;
+export function availableLists(state) {
+  state.city ??= {};
+  state.city.resourceKnown ??= [];
+  state.city.foodKnown ??= [];
+  return determineAvailable(supplyFromState(state), state.city);
 }
 
 /**
- * Sets the policy of every listed resource of a storage record (the bottom buttons of the window).
+ * Resources whose orders a view lists: the foods among the resources for a bazaar, the food list for a granary and
+ * the whole resource list for a storage yard.
+ * @param {string} kind an OrdersKind value
+ * @param {{resources: number[], foods: number[]}} lists the available lists
+ * @returns {number[]} resource ids in list order
+ */
+export function orderResources(kind, lists) {
+  if (kind === OrdersKind.Granary) return lists.foods;
+  return kind === OrdersKind.Bazaar ? lists.resources.filter((resource) => nativeResourceIsFood(resource)) : lists.resources;
+}
+
+/**
+ * Sets the policy of every listed resource of a storage record (the accept-none bar).
  * @param {{resourceState: number[]}} record storage record from state.storages
  * @param {number[]} resources resource ids to change
  * @param {number} policy StorageOrder value to set
@@ -131,6 +162,54 @@ export function orderResources(type, count) {
  */
 export function setStorageOrders(record, resources, policy) {
   for (const resource of resources) record.resourceState[resource] = policy;
+}
+
+/**
+ * Changes the limit of an accepted or fetched resource by one step of 800, between 800 and 3200.
+ * @param {{resourceState: number[], acceptAmount: number[], getAmount: number[]}} record storage record
+ * @param {number} resource resource id
+ * @param {number} step 1 for more, -1 for less
+ * @returns {void}
+ */
+export function adjustOrderLimit(record, resource, step) {
+  const policy = record.resourceState[resource];
+  if (policy !== StorageOrder.Accept && policy !== StorageOrder.Get) return;
+  const limits = policy === StorageOrder.Accept ? record.acceptAmount : record.getAmount;
+  limits[resource] = Math.min(LIMIT_MAX, Math.max(LIMIT_MIN, limits[resource] + step * LIMIT_STEP));
+}
+
+/**
+ * Entries of the orders group that make the state text of a granary or storage yard row (OrderState): the policy, the
+ * share of the limit and, below the full limit, the place it refers to.
+ * @param {number} policy StorageOrder value
+ * @param {number} acceptAmount accept limit of the resource
+ * @param {number} getAmount get limit of the resource
+ * @param {number} placeText entry of the place (granary or storage yard)
+ * @returns {number[]} entries in drawing order, empty for an unknown policy
+ */
+export function orderStateEntries(policy, acceptAmount, getAmount, placeText) {
+  const limited = (first, limit, all) => {
+    const share = limit <= LIMIT_MIN ? OrderText.Quarter : limit <= LIMIT_HALF ? OrderText.Half
+      : limit <= LIMIT_THREE_QUARTERS ? OrderText.ThreeQuarters : all;
+    return limit <= LIMIT_THREE_QUARTERS ? [first, share, placeText] : [first, share];
+  };
+  switch (policy) {
+    case StorageOrder.Accept:
+      return limited(acceptAmount <= LIMIT_THREE_QUARTERS ? OrderText.AcceptUpTo : OrderText.AcceptAll, acceptAmount, OrderText.AllAccepted);
+    case StorageOrder.Refuse: return [OrderText.Refuse];
+    case StorageOrder.Get: return limited(OrderText.Get, getAmount, OrderText.AllGot);
+    case StorageOrder.Empty: return [placeText === OrderText.InGranary ? OrderText.EmptyGranary : OrderText.EmptyYard];
+    default: return [];
+  }
+}
+
+/**
+ * Height of the orders panel in blocks (PanelBlocks plus the frame).
+ * @param {number} rows rows shown
+ * @returns {number} height in blocks
+ */
+export function ordersPanelBlocks(rows) {
+  return Math.ceil((rows * 4) / 3) + FRAME_EXTRA_BLOCKS;
 }
 
 /**
@@ -224,168 +303,220 @@ function percentOf(value, range) {
 }
 
 /**
- * Returns the window text of a policy: the order name, and "Empty " followed by the resource name for Empty.
- * @param {object} context game context with texts
- * @param {number} policy StorageOrder value
- * @param {number} resource resource id
- * @returns {string} the label of the policy button
+ * First row that a limit button of the list refers to: an unset row becomes row 1 and a row past the number of visible
+ * rows becomes the first row of the last page; the result is written back to the stored row.
+ * @param {number} stored stored first row
+ * @param {number} visible rows of the display mode
+ * @param {number} count resources of the yard
+ * @returns {number} the first row (1-based)
  */
-function policyLabel(context, policy, resource) {
-  if (policy === StorageOrder.Accept) return gameText(context, ORDER_GROUP, ORDER_TEXT.Accept);
-  if (policy === StorageOrder.Get) return gameText(context, ORDER_GROUP, ORDER_TEXT.Get);
-  if (policy === StorageOrder.Empty) return `${gameText(context, ORDER_GROUP, ORDER_TEXT.Empty)}${gameText(context, RESOURCE_NAME_GROUP, resource)}`;
-  return gameText(context, ORDER_GROUP, ORDER_TEXT.DontAccept);
+export function limitFirstRow(stored, visible, count) {
+  if (stored === 0) return 1;
+  return visible < stored ? count - visible + 1 : stored;
 }
 
 /**
- * Builds the scroll track and its thumb for a storage yard (native BuildingInfoDrawLive track and thumb).
- * @param {number} height window height in blocks
- * @param {string} thumbUrl picture URL of the thumb
- * @param {number} visible rows of the display mode
- * @param {number} count resources of the yard
- * @param {number} stored stored first row
- * @param {(position: number) => void} pick sets the stored first row from a pointer position on the track
- * @returns {object[]} the track panel, the thumb and the pointer area
+ * Hover border of a row: the focused border, visible only while the pointer is over the row's click area (RowFocus).
+ * @param {number} y top of the border in window pixels
+ * @param {number} width border width in pixels
+ * @param {object} hit click area of the row
+ * @returns {object} the border node
  */
-function scrollTrackNodes(height, thumbUrl, visible, count, stored, pick) {
-  const trackBlocks = height === TRACK_TALL_HEIGHT ? TRACK_TALL_BLOCKS : TRACK_SHORT_BLOCKS;
-  const span = trackSpan(visible);
-  const nodes = [innerPanel(TRACK_PANEL_X, TRACK_Y, TRACK_PANEL_BLOCKS, trackBlocks)];
-  if (count - visible > 0) {
-    const thumb = el("img", { class: "scroll-thumb", alt: "", src: thumbUrl });
-    const offset = Math.trunc((span * thumbPercent(stored, visible, count)) / 100);
-    nodes.push(place(thumb, THUMB_X, TRACK_Y + offset));
+function hoverBorder(y, width, hit) {
+  const frame = border(FOCUS_X, y, width, ROW_STEP, true);
+  frame.style.visibility = "hidden";
+  hit.addEventListener("pointerenter", () => { frame.style.visibility = ""; });
+  hit.addEventListener("pointerleave", () => { frame.style.visibility = "hidden"; });
+  return frame;
+}
+
+/**
+ * Click area with an accessible name.
+ * @param {string} label accessible name
+ * @param {{x: number, y: number, width: number, height: number}} box area in window pixels
+ * @param {Function} onclick click handler
+ * @param {object|null} [frame] border lit while hovered
+ * @returns {object} the placed button
+ */
+function namedHit(label, box, onclick, frame = null) {
+  const node = hitArea(box.x, box.y, box.width, box.height, onclick, frame);
+  node.setAttribute("aria-label", label);
+  return node;
+}
+
+/**
+ * Rows of the bazaar orders (BuildingInfoLiveDrawBazaarOrdersForeground): the picture on both sides, the name and
+ * whether the bazaar buys the food.
+ * @param {object} context game context
+ * @param {{record: object, resources: number[], redraw: Function}} orders the record, the listed foods and the redraw
+ * @returns {Promise<object[]>} nodes
+ */
+async function bazaarRows(context, { record, resources, redraw }) {
+  const nodes = [];
+  for (const [row, resource] of resources.entries()) {
+    const y = BAZAAR_ROW.y + row * ROW_STEP;
+    const name = gameText(context, RESOURCE_NAME_GROUP, resource);
+    const policy = record.resourceState[resource];
+    const hit = namedHit(name, { ...POLICY_HIT, y: POLICY_HIT.y + row * ROW_STEP }, () => {
+      record.resourceState[resource] = nextStorageOrder(record.resourceState[resource], true);
+      redraw();
+    });
+    nodes.push(await resourceImage(context, resource, BAZAAR_ROW.leftIcon, y), await resourceImage(context, resource, BAZAAR_ROW.rightIcon, y),
+      text(BAZAAR_ROW.nameX, y + BAZAAR_ROW.nameDown, name, "White"), hoverBorder(y, BAZAAR_ROW.focusWidth, hit));
+    if (policy === StorageOrder.Accept) nodes.push(text(BAZAAR_ROW.buyX, y + BAZAAR_ROW.stateDown, gameText(context, BAZAAR_GROUP, BazaarText.Buy), "White"));
+    else if (policy === StorageOrder.Refuse) nodes.push(text(BAZAAR_ROW.dontBuyX, y + BAZAAR_ROW.stateDown, gameText(context, BAZAAR_GROUP, BazaarText.DontBuy), "Red"));
+    nodes.push(hit);
   }
-  const hit = place(el("div", { class: "scroll-track-hit" }), TRACK_HIT_X, TRACK_Y, TRACK_HIT_WIDTH, span + TRACK_HIT_TAIL);
-  const point = (event) => {
-    const scale = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--px")) || 1;
-    pick(event.offsetY / scale);
+  return nodes;
+}
+
+/**
+ * One row of the granary or storage yard orders (RowName, RowFocus, OrderState and OrderButtons).
+ * @param {object} context game context
+ * @param {object} layout row layout of the view (VIEWS)
+ * @param {object} record storage record
+ * @param {number} resource resource id drawn in the row
+ * @param {number} row row index
+ * @param {{toggle: Function, adjust: Function}} actions press handlers of the row
+ * @returns {Promise<object[]>} nodes
+ */
+async function orderRow(context, layout, record, resource, row, actions) {
+  const y = ROW_Y + row * ROW_STEP;
+  const name = gameText(context, RESOURCE_NAME_GROUP, resource);
+  const policy = record.resourceState[resource];
+  const hit = namedHit(name, { ...POLICY_HIT, y: POLICY_HIT.y + row * ROW_STEP }, () => actions.toggle(row));
+  const nodes = [await resourceImage(context, resource, layout.iconX, y - PICTURE_UP), text(layout.nameX, y - NAME_UP, name, "White"),
+    hoverBorder(y - PICTURE_UP, layout.focusWidth, hit)];
+  const entries = orderStateEntries(policy, record.acceptAmount?.[resource] ?? 0, record.getAmount?.[resource] ?? 0, layout.placeText);
+  const limited = policy === StorageOrder.Accept || policy === StorageOrder.Get;
+  nodes.push(...await penLine(context, layout.stateX, y, entries.map((entry) => ({ text: runText(context, ORDER_GROUP, entry) })), limited ? "White" : "Red"), hit);
+  if (limited) {
+    for (const { tag, x, step, label } of LIMIT_BUTTONS) {
+      nodes.push(await windowImageButton(context, { tag, offset: 0, x, y: y - LIMIT_UP, width: LIMIT_SIZE, height: LIMIT_SIZE }, label, () => actions.adjust(row, step)));
+    }
+  }
+  return nodes;
+}
+
+/**
+ * One scroll arrow (SquareButtonsDraw): the runtime picture with its click area.
+ * @param {object} context game context with the runtime images
+ * @param {number} image runtime image id
+ * @param {{x: number, y: number, width: number, height: number}} box picture box in window pixels
+ * @param {number} hitTop top of the click area in window pixels
+ * @param {string} label accessible name
+ * @param {Function} onclick click handler
+ * @returns {Promise<object[]>} the picture and the click area
+ */
+async function scrollArrow(context, image, box, hitTop, label, onclick) {
+  return [place(el("img", { alt: "", class: "advisor-sprite", src: await runtimeImageUrl(context, image) }), box.x, box.y), namedHit(label, { ...box, y: hitTop }, onclick)];
+}
+
+/**
+ * Scroll column of a storage yard with more resources than rows (ScrollArrows and the scroll thumb).
+ * @param {object} context game context
+ * @param {{blocks: number, visible: number, count: number, building: object, redraw: Function}} list panel height, rows of
+ *   the display mode, resource count and the building record that holds the first row
+ * @returns {Promise<object[]>} nodes
+ */
+async function scrollColumn(context, { blocks, visible, count, building, redraw }) {
+  const bottom = blocks * BLOCK - ORDERS_TOP;
+  const step = (up) => () => {
+    building.firstResourceRow = scrollStorageOrders(building.firstResourceRow ?? 0, up, visible, count);
+    redraw();
   };
-  hit.addEventListener("pointerdown", (event) => {
-    hit.setPointerCapture(event.pointerId);
-    point(event);
-  });
-  hit.addEventListener("pointermove", (event) => {
-    if (event.buttons & 1) point(event);
-  });
+  const downTop = bottom - SCROLL_DOWN.bottomUp;
+  const span = trackSpan(visible);
+  const nodes = [
+    ...await scrollArrow(context, SCROLL_DOWN.image, { ...SCROLL_DOWN, y: downTop }, downTop - SCROLL_DOWN.hitUp, "Scroll down", step(false)),
+    ...await scrollArrow(context, SCROLL_UP.image, SCROLL_UP, SCROLL_UP.y, "Scroll up", step(true)),
+    innerPanel(TRACK_PANEL_X, TRACK_Y, TRACK_PANEL_BLOCKS, blocks === TRACK_SHORT_PANEL ? TRACK_SHORT_BLOCKS : TRACK_TALL_BLOCKS),
+    await sprite(context, ImageTag.PanelButton, THUMB_OFFSET, THUMB_X,
+      TRACK_Y + Math.trunc((span * thumbPercent(building.firstResourceRow ?? 0, visible, count)) / 100)),
+  ];
+  const hit = place(el("div", { class: "scroll-track-hit" }), TRACK_HIT_X, TRACK_Y, TRACK_HIT_WIDTH, span + TRACK_HIT_TAIL);
+  const pick = (event) => {
+    const scale = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--px")) || 1;
+    building.firstResourceRow = trackFirstRow(event.offsetY / scale, visible, count);
+    redraw();
+  };
+  hit.addEventListener("pointerdown", pick);
+  hit.addEventListener("pointermove", (event) => { if (event.buttons & 1) pick(event); });
   nodes.push(hit);
   return nodes;
 }
 
 /**
- * Builds the window nodes for the current policies of a storage record. Each order button writes the next
- * policy to the record and redraws. A storage yard lists its visible rows from the stored first row and scrolls.
- * @param {{context: object, record: object, type: number, resources: number[], visible: number, pageRows: number,
- *   scroll: {first: number}}} view window inputs: the record, the rows shown and the page size of the display mode
- * @param {() => void} redraw redraws the window after a change
- * @param {object} closeButton the close button node (built once by the caller)
- * @param {{up: object, down: object, thumbUrl: string}} scroller scroll arrows and the thumb picture URL
- * @returns {object[]} window nodes
+ * Orders view of a storage building's info window (OrdersBackground and the three orders foregrounds). It sets the
+ * window layout the view is drawn with: `view.ordersLayout` holds the screen top and the top of the button row.
+ * @param {object} context game context (texts, fonts, sprites, settings)
+ * @param {object} view window view (state, buildingId, type, redraw)
+ * @returns {Promise<object[]>} nodes relative to the panel's top left corner
  */
-function ordersNodes(view, redraw, closeButton, scroller) {
-  const { context, record, type, resources, visible, pageRows, scroll } = view;
-  const count = resources.length;
-  const scrolling = isStorageYard(type) && pageRows < count;
-  const heightBlocks = Math.ceil((visible * 4) / 3) + FRAME_EXTRA_BLOCKS;
-  const title = isGranary(type) ? gameText(context, GRANARY_GROUP, GRANARY_TITLE) : gameText(context, ORDER_GROUP, ORDER_TEXT.Title);
-  const nodes = [panel(0, 0, WIDTH_BLOCKS, heightBlocks), centred(0, 10, WIDTH, [title], "Title")];
-  const first = isStorageYard(type) ? drawnFirstRow(scroll.first, pageRows, count) : 1;
-  const start = isStorageYard(type) ? first - 1 : 0;
-  for (let row = 0; row < visible && start + row < count; row++) {
-    const resource = resources[start + row];
-    const y = ROW_TOP + row * ROW_STEP;
-    const policy = record.resourceState[resource] ?? StorageOrder.Refuse;
-    nodes.push(text(NAME_X, y + 4, [gameText(context, RESOURCE_NAME_GROUP, resource)]));
-    const button = el("button", { type: "button", class: "label" }, policyLabel(context, policy, resource));
-    button.addEventListener("click", () => {
-      // A yard's press maps through the stored first row, clamped and written back as the native does; a granary row is its index.
-      let index = row;
-      if (isStorageYard(type)) {
-        scroll.first = toggleFirstRow(scroll.first, count);
-        index = scroll.first - 1 + row;
-      }
-      // The cycle reads the policy of the mapped resource, which a clamped first row can make another row's.
-      const target = resources[index];
-      record.resourceState[target] = nextStorageOrder(record.resourceState[target] ?? StorageOrder.Refuse);
-      redraw();
-    });
-    nodes.push(place(button, BUTTON_X, y, BUTTON_WIDTH, BUTTON_HEIGHT));
-  }
-  const rowTop = heightBlocks * BLOCK - BOTTOM_UP;
-  const acceptNone = el("button", { type: "button", class: "label" }, gameText(context, ORDER_GROUP, ORDER_TEXT.AcceptNone));
-  acceptNone.addEventListener("click", () => {
+export async function ordersPage(context, view) {
+  const { state, buildingId, type } = view;
+  const building = buildingOf(state, buildingId);
+  const record = storageRecordOf(state, building) ?? { resourceState: [], acceptAmount: [], getAmount: [] };
+  const kind = ordersKind(type);
+  const layout = VIEWS[kind];
+  const lists = availableLists(state);
+  const resources = orderResources(kind, lists);
+  const displayMode = context.settings?.displayMode || DEFAULT_DISPLAY_MODE;
+  const rows = storageVisibleResourceCount({ buildings: state.buildings, selectedBuilding: buildingId, displayMode,
+    resourceCount: lists.resources.length, resources: lists.resources, otherCount: lists.foods.length });
+  const blocks = ordersPanelBlocks(rows);
+  const bottom = blocks * BLOCK - ORDERS_TOP;
+  const redraw = () => view.redraw?.();
+  view.helpId = layout.helpId;
+  view.ordersLayout = { top: ORDERS_TOP, buttonsY: bottom - BUTTONS_UP };
+  const nodes = [panel(0, 0, WIDTH_BLOCKS, blocks), centred(0, TITLE_TOP, WIDTH, [gameText(context, layout.group, layout.title)], "Title"),
+    innerPanel(LIST_X, LIST_TOP, WIDTH_BLOCKS - 2, blocks - FRAME_EXTRA_BLOCKS)];
+  const refuseAll = () => {
     setStorageOrders(record, resources, StorageOrder.Refuse);
     redraw();
-  });
-  nodes.push(place(acceptNone, NAME_X, rowTop, BUTTON_WIDTH, BUTTON_HEIGHT));
-  const emptyAll = el("button", { type: "button", class: "label" }, ALL_EMPTY_LABEL);
-  emptyAll.addEventListener("click", () => {
-    setStorageOrders(record, resources, StorageOrder.Empty);
-    redraw();
-  });
-  nodes.push(place(emptyAll, BUTTON_X, rowTop, BUTTON_WIDTH, BUTTON_HEIGHT));
-  nodes.push(place(closeButton, CLOSE_BUTTON.x, rowTop + CLOSE_BUTTON.y, CLOSE_BUTTON.width, CLOSE_BUTTON.height));
-  if (scrolling) {
-    nodes.push(place(scroller.up, SCROLL_UP.x, SCROLL_UP.y, SCROLL_BUTTON, SCROLL_BUTTON));
-    nodes.push(place(scroller.down, SCROLL_DOWN.x, heightBlocks * BLOCK - SCROLL_DOWN.bottomUp, SCROLL_BUTTON, SCROLL_BUTTON));
-    nodes.push(...scrollTrackNodes(heightBlocks, scroller.thumbUrl, pageRows, count, scroll.first, (position) => {
-      scroll.first = trackFirstRow(position, pageRows, count);
-      redraw();
-    }));
+  };
+  const noneLabel = gameText(context, ORDER_GROUP, OrderText.AcceptNone);
+  if (kind === OrdersKind.Bazaar) {
+    nodes.push(...await bazaarRows(context, { record, resources, redraw }), namedHit(noneLabel, { ...NONE_BAR, y: BAZAAR_NONE_TOP }, refuseAll));
+    return nodes;
   }
-  return nodes;
-}
-
-/**
- * Opens the special orders window of a granary or storage yard. The edits go to the storage record of the
- * building (state.storages[storageId]). Resolves when the window closes, or at once when the building has no
- * storage record. The display mode comes from the settings (context.settings.displayMode), as the native
- * StorageOrdersVisibleRows reads it; without it the 10-row default applies.
- * @param {object} context game context (texts, imageTags, sprites, settings)
- * @param {{buildings: Array, storages: Array}} state city state
- * @param {number} buildingId index of the storage building in state.buildings
- * @returns {Promise<void>} resolves when the window is closed
- */
-export async function openSpecialOrders(context, state, buildingId) {
-  const building = buildingOf(state, buildingId);
-  const record = building && building.state === BuildingState.InUse ? storageRecordOf(state, building) : null;
-  if (!record) return;
-  record.resourceState = record.resourceState ?? [];
-  const type = building.buildingType;
-  const displayMode = context.settings?.displayMode ?? 0;
-  const resources = orderResources(type, record.resourceState.length);
+  const bar = border(NONE_BAR.x, bottom + layout.barTop, NONE_BAR.width, NONE_BAR.height);
+  nodes.push(bar, centred(NONE_BAR.x, bottom + layout.barTop + NONE_BAR.labelDown, NONE_BAR.width, [noneLabel]),
+    namedHit(noneLabel, { ...NONE_BAR, y: bottom + layout.barHit }, refuseAll, bar));
+  const yard = kind === OrdersKind.Yard;
+  const visible = yard ? storageOrdersVisibleRows(displayMode) : rows;
   const count = resources.length;
-  const pageRows = storageOrdersVisibleRows(displayMode);
-  const visible = storageVisibleResourceCount({
-    buildings: state.buildings, selectedBuilding: buildingId, displayMode, resourceCount: count,
-    resources, otherCount: count,
-  });
-  // The first row lives on the building record (native firstResourceRow), so the list stays scrolled between openings.
-  const scroll = {
-    get first() { return building.firstResourceRow ?? 0; },
-    set first(value) { building.firstResourceRow = value; },
+  const start = yard ? drawnFirstRow(building.firstResourceRow ?? 0, visible, count) - 1 : 0;
+  const actions = {
+    /* A yard's press maps through the stored first row, clamped and written back as the native does. */
+    toggle: (row) => {
+      if (yard) building.firstResourceRow = toggleFirstRow(building.firstResourceRow ?? 0, count);
+      const resource = resources[(yard ? building.firstResourceRow - 1 : 0) + row];
+      if (resource === undefined) return;
+      record.resourceState[resource] = nextStorageOrder(record.resourceState[resource]);
+      redraw();
+    },
+    adjust: (row, step) => {
+      if (yard) building.firstResourceRow = limitFirstRow(building.firstResourceRow ?? 0, visible, count);
+      const resource = resources[(yard ? building.firstResourceRow - 1 : 0) + row];
+      if (resource === undefined) return;
+      adjustOrderLimit(record, resource, step);
+      redraw();
+    },
   };
-  let done = null;
-  let redraw = () => {};
-  const closeButton = await windowImageButton(context, { tag: ImageTag.HelpClose, offset: HelpCloseOffset.Close, x: 0, y: 0, width: CLOSE_BUTTON.width, height: CLOSE_BUTTON.height },
-    "Close", () => done?.(true));
-  const scroller = {
-    up: await windowImageButton(context, { tag: SCROLL_TAG, offset: SCROLL_UP_OFFSET, x: 0, y: 0, width: SCROLL_BUTTON, height: SCROLL_BUTTON },
-      "Scroll up", () => {
-        scroll.first = scrollStorageOrders(scroll.first, true, pageRows, count);
-        redraw();
-      }),
-    down: await windowImageButton(context, { tag: SCROLL_TAG, offset: SCROLL_DOWN_OFFSET, x: 0, y: 0, width: SCROLL_BUTTON, height: SCROLL_BUTTON },
-      "Scroll down", () => {
-        scroll.first = scrollStorageOrders(scroll.first, false, pageRows, count);
-        redraw();
-      }),
-    thumbUrl: (await tagImageUrl(context, ImageTag.PanelButton, THUMB_OFFSET)) ?? "",
-  };
-  const view = { context, record, type, resources, visible, pageRows, scroll };
-  await nativeWindow((draw, close) => {
-    done = close;
-    redraw = draw;
-    return ordersNodes(view, draw, closeButton, scroller);
-  }, null, "city-window building-info-window");
+  for (let row = 0; row < visible && start + row < count; row += 1) {
+    const resource = resources[start + row];
+    if (resource === ResourceId.ResourceNone) continue;
+    nodes.push(...await orderRow(context, layout, record, resource, row, actions));
+  }
+  /* The arrow and page keys scroll the orders of a storage yard (WindowProcedureKeys.c, VerticalArrow and PageKey). */
+  view.onKey = yard ? (key) => {
+    const steps = { ArrowUp: 1, ArrowDown: 1, PageUp: visible, PageDown: visible }[key];
+    if (steps === undefined) return;
+    const up = key === "ArrowUp" || key === "PageUp";
+    for (let i = 0; i < steps; i += 1) building.firstResourceRow = scrollStorageOrders(building.firstResourceRow ?? 0, up, visible, count);
+    redraw();
+  } : null;
+  if (yard && visible < count) nodes.push(...await scrollColumn(context, { blocks, visible, count, building, redraw }));
+  return nodes;
 }

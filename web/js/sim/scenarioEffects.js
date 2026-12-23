@@ -12,7 +12,7 @@ import { clearBuildingRect } from "./destruction.js";
 import { adjustHouseSentiment } from "./godCurses.js";
 import { isInhabitedHouse, robbersHaveTarget, spawnCriminal } from "./cityPhases.js";
 import { FISHING_BOAT_TYPE, FishingBoatAction } from "./walkerTypes/fishingBoats.js";
-import { EmpireCityType, EmpireObjectKind, RESOURCE_COUNT, routeCity } from "./empire.js";
+import { EmpireCityType, EmpireObjectKind, RESOURCE_COUNT, refreshCityTradeFlags, routeCity, setCityOpen } from "./empire.js";
 import { clearUnavailableTradeStatus } from "./empireTrade.js";
 import { detachFromTile, ensureTileChain } from "./tileChain.js";
 
@@ -214,7 +214,8 @@ export function applyCityStatus(state, event, city) {
   city.cityType = newCityType(event.subtype, city.cityType);
   const image = state.eventHooks?.cityImage?.(state, city);
   if (image !== undefined) city.imageId = image;
-  if (event.subtype === CityStatus.lostRoute || event.subtype === CityStatus.underSiege) city.isOpen = false;
+  if (event.subtype === CityStatus.lostRoute || event.subtype === CityStatus.underSiege) setCityOpen(state.empire, city, false);
+  refreshCityTradeFlags(state.empire, city);
   for (let resource = FIRST_RESOURCE; resource < RESOURCE_COUNT; resource += 1) clearUnavailableTradeStatus(state, resource);
 }
 

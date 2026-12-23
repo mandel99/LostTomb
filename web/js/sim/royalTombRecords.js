@@ -78,6 +78,8 @@ export function writeRoyalTombRecords(state, buildingType, ids, parts, player) {
       gridOffset: mapTileGridIndex(tile.x, tile.y, state.gridStart),
       buildingType,
       subtype: k,
+      prevPartBuildingId: k === 0 ? 0 : ids[k - 1],
+      nextPartBuildingId: k + 1 < ids.length ? ids[k + 1] : 0,
       royalTombChamberKind: part.chamberKind ?? data?.kinds[k] ?? TOMB_CHAMBER_GROUND,
       /* Native tomb construction: the first part starts at the first stage and may take workers (the flag
        * tombCanTakeWorkers is the record word that complexProgressFlags names in other monuments); the others wait for a neighbour to open them. */

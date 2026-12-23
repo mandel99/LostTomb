@@ -95,7 +95,7 @@ function makeState(bayStone) {
     roadAccessX: 12, roadAccessY: ROAD_ROW, nextPartBuildingId: BAY, prevPartBuildingId: 0, player: 0,
   });
   buildings.push({
-    id: CAMP, state: BuildingState.InUse, x: 5, y: 5, roadAccessX: LABORER_START_COLUMN, roadAccessY: ROAD_ROW, gridOffset: 0,
+    id: CAMP, state: BuildingState.InUse, x: LABORER_START_COLUMN, y: ROAD_ROW - 3, size: 2, roadAccessX: LABORER_START_COLUMN, roadAccessY: ROAD_ROW, gridOffset: 0,
     assignedWalkerCount: LABORER_COUNT,
   });
   const stones = [ResourceId.Limestone, ResourceId.PlainStone, ResourceId.Limestone, ResourceId.PlainStone];
@@ -135,7 +135,7 @@ function campSpawn(state) {
   if (alive >= LABORER_COUNT || slot < 0) return;
   state.walkers[slot] = {
     id: slot, type: LABORER_TYPE, state: WalkerState.Alive, buildingId: CAMP, actionState: LaborerAction.idle,
-    direction: WalkerDirection.arrived, previousDirection: 0, animationFrame: 0, laborerCycle: 0, waitTicks: 0,
+    direction: WalkerDirection.arrived, previousDirection: 0, progressOnTile: 0, animationFrame: 0, laborerCycle: 0, waitTicks: 0,
     roamLength: 0, targetBuildingId: 0, entertainmentBuildingId: 0, leadingWalkerId: 0, x: LABORER_START_COLUMN,
     y: ROAD_ROW, gridOffset: ROAD_ROW * GRID_SIZE + LABORER_START_COLUMN,
     crossCountryX: LABORER_START_COLUMN * 15, crossCountryY: ROAD_ROW * 15,

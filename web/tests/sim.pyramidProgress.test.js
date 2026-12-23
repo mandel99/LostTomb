@@ -57,8 +57,13 @@ test("the hurry records the work of a pyramid that is not ready and the god effe
   assert.equal(state.pyramidSpeedupActive, 1);
   assert.equal(state.pyramidSpeedupCountdown, 32);
   const direct = freshPyramid();
-  monumentHurryWork(direct, 1);
+  // A bricklayer bound for a part of the pyramid dies, a walker without a part in it does not.
+  direct.highestBuildingId = 17;
+  direct.walkers = [null, { id: 1, state: 1, type: 80, actionState: 9, entertainmentBuildingId: 3 },
+    { id: 2, state: 1, type: 80, actionState: 9, entertainmentBuildingId: 40 }];
+  monumentHurryWork(direct, 1, () => false);
   assert.equal(direct.pyramidSpeedupCountdown, 16);
+  assert.deepEqual(direct.walkers.slice(1).map((w) => [w.state, w.actionState]), [[1, 4], [1, 9]]);
 });
 
 test("the remainder entry follows the native order of the info page texts", () => {
@@ -68,4 +73,13 @@ test("the remainder entry follows the native order of the info page texts", () =
   assert.equal(pyramidRemainderEntry({ percent: 50, mainRemaining: 3, casingRemaining: 0, casingTotal: 4 }), 68);
   assert.equal(pyramidRemainderEntry({ percent: 50, mainRemaining: 0, casingRemaining: 2, casingTotal: 4 }), 69);
   assert.equal(pyramidRemainderEntry({ percent: 50, mainRemaining: 0, casingRemaining: 0, casingTotal: 4 }), -1);
+});
+
+test("a laborer of the preparation counts once and the other workers are not counted", () => {
+  const state = freshPyramid();
+  for (const b of state.buildings.slice(1)) b.pyramidWorkPhase = 4;
+  state.walkers = [null, { id: 1, state: 1, type: 85, actionState: 15, leadingWalkerId: 0 }];
+  state.buildings[2].pyramidWorkerId = 1;
+  const report = pyramidBuildProgressReport(state, 1);
+  assert.deepEqual([report.phase, report.laborers, report.blockWorkers], [1, 1, 0]);
 });

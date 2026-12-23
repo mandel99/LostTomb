@@ -201,7 +201,8 @@ function neighboursBlocked(terrain, index) {
 /**
  * Chooses the image of a groundwater tile without content (native RedrawFloodplain): a tile beside floodplain takes the
  * floodplain edge table, otherwise the variant from the fertility, the random byte and the view orientation picks the
- * groundwater group. A road on the tile turns its variant into the crossing variant.
+ * groundwater group. The blocked neighbours of a monument site tile do not count. A road on the tile turns its variant
+ * into the crossing variant.
  * @param {{terrain: Uint32Array, fertility: Uint8Array, random: Uint8Array}} grids the city grids
  * @param {number} index grid index of the tile
  * @param {object | null} context game context with imageTags and runtimeImages
@@ -233,7 +234,7 @@ function redrawFloodplainImage(grids, index, context, orientation, scratch) {
     } else if (variant >= 128) {
       group = GROUNDWATER_FULL_GROUP;
       variant &= 127;
-    } else if (neighboursBlocked(terrain, index)) {
+    } else if ((terrain[index] & TERRAIN_MONUMENT_SITE) === 0 && neighboursBlocked(terrain, index)) {
       group = GROUNDWATER_EDGE_GROUP;
       variant = random % 12;
     } else {
@@ -247,7 +248,8 @@ function redrawFloodplainImage(grids, index, context, orientation, scratch) {
           break;
         }
         const flags = terrain[at];
-        if ((flags & (TERRAIN_TREE | TERRAIN_MEADOW | TERRAIN_FLOODPLAIN)) !== 0 || neighboursBlocked(terrain, at)) {
+        if ((flags & (TERRAIN_TREE | TERRAIN_MEADOW | TERRAIN_FLOODPLAIN)) !== 0
+          || ((flags & TERRAIN_MONUMENT_SITE) === 0 && neighboursBlocked(terrain, at))) {
           group = GROUNDWATER_SHORE_GROUP;
           break;
         }
@@ -577,7 +579,8 @@ const SURROUND_REACH = 6;
 
 /**
  * Redraws the groundwater tiles around a placed block (native MapRefreshSurroundingEmpty with preserveClear: the first loop
- * of MapRefreshEmptyRegion over x - 5 to x + 5 + size, widened by one tile and clipped to the map).
+ * of MapRefreshEmptyRegion over x - 5 to x + 5 + size, widened by one tile and clipped to the map). With the city state a
+ * monument site tile in reach takes its construction picture or queues its pyramid, as in that loop.
  * @param {Object} grids city grids
  * @param {number} x block left column
  * @param {number} y block top row
@@ -585,21 +588,31 @@ const SURROUND_REACH = 6;
  * @param {object | null} context game context with imageTags and runtimeImages
  * @param {number} orientation surface orientation
  * @param {Array<object> | undefined} lists flood lists (state.flood.lists)
+ * @param {Object | null} [state] city state with buildings, for the monument site tiles
  * @returns {void}
  */
-export function refreshSurroundingEmpty(grids, x, y, size, context, orientation, lists) {
+export function refreshSurroundingEmpty(grids, x, y, size, context, orientation, lists, state = null) {
+  const view = state === null || state.grids === grids ? state : { ...state, grids };
+  const bounds = surfaceBoundsOf(grids);
+  const queue = [];
   const floods = floodTileByIndex(lists);
   const scratch = { adjacent: new Uint8Array(NEIGHBOUR_DELTAS.length), selection: createSelection() };
-  const right = Math.min(MAP_SIDE - 1, x + size + SURROUND_REACH - 1 + 1);
-  const bottom = Math.min(MAP_SIDE - 1, y + size + SURROUND_REACH - 1 + 1);
-  for (let row = Math.max(0, y - SURROUND_REACH); row <= bottom; row += 1) {
-    for (let column = Math.max(0, x - SURROUND_REACH); column <= right; column += 1) {
+  const right = Math.min(bounds.right, x + size + SURROUND_REACH);
+  const bottom = Math.min(bounds.bottom, y + size + SURROUND_REACH);
+  for (let row = Math.max(bounds.top, y - SURROUND_REACH); row <= bottom; row += 1) {
+    for (let column = Math.max(bounds.left, x - SURROUND_REACH); column <= right; column += 1) {
       const index = gridIndex(column, row);
-      if ((grids.terrain[index] & TERRAIN_GROUNDWATER) === 0) continue;
-      const image = groundwaterImage(grids, index, context, orientation, floods, scratch);
+      let flags = grids.terrain[index];
+      if (view !== null && (flags & TERRAIN_MONUMENT_SITE) !== 0) {
+        flags = (flags & ~(TERRAIN_BUILDING | TERRAIN_MONUMENT_SITE)) >>> 0;
+        if (retainMonumentTile(view, index, context, queue)) flags = grids.terrain[index];
+      }
+      if ((flags & TERRAIN_GROUNDWATER) === 0) continue;
+      const image = groundwaterImage(grids, index, context, orientation, floods, scratch, flags);
       if (image !== null) grids.images[index] = image;
     }
   }
+  for (const root of queue) refreshComplexTempleSegment(view, view.buildings[root], context);
 }
 
 /**
@@ -634,8 +647,8 @@ export function monumentRockVariant(grids, index, orientation, buildings = null)
     const terrain = grids.terrain[index + delta];
     let counts = (terrain & TERRAIN_MONUMENT_ROCK_MASK) === TERRAIN_MONUMENT_ROCK_MASK && (terrain & TERRAIN_OUTSIDE_MAP) === 0 ? 1 : 0;
     const id = buildings ? grids.buildingIds[index + delta] : 0;
-    if (id > 0) {
-      const record = buildings[id];
+    const record = id > 0 ? buildings[id] : null;
+    if (record) {
       if (record.buildingType === ABU_SIMBEL_TYPE) counts = 1;
       else if (ROYAL_TOMB_TYPES.has(record.buildingType) && record.royalTombChamberKind !== TOMB_KIND_ROOT_SKIP
         && buildings[id - record.subtype]?.monumentStage === 1) counts = 1;
@@ -673,9 +686,10 @@ export function monumentRockVariant(grids, index, orientation, buildings = null)
  * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, buildingIds: Uint16Array, random: Uint8Array}} grids the city grids
  * @param {object | null} context game context with imageTags and runtimeImages; without it the images are 0
  * @param {number} orientation surface orientation (0, 2, 4 or 6)
+ * @param {Array<Object> | null} [buildings] building records, for the tomb and Abu Simbel neighbours of monument rock
  * @returns {void}
  */
-export function refreshRockImages(grids, context = null, orientation = 0) {
+export function refreshRockImages(grids, context = null, orientation = 0, buildings = null) {
   clearSurfaceKind(grids, TERRAIN_ROCK);
   forEachDiamondTile(grids, (index, x, y) => {
     const terrain = grids.terrain[index];
@@ -688,7 +702,7 @@ export function refreshRockImages(grids, context = null, orientation = 0) {
       mask = TERRAIN_ORE_ROCK_MASK;
       group = ORE_ROCK_GROUP;
     } else if ((terrain & TERRAIN_MONUMENT_ROCK_MASK) === TERRAIN_MONUMENT_ROCK_MASK) {
-      const variant = monumentRockVariant(grids, index, orientation);
+      const variant = monumentRockVariant(grids, index, orientation, buildings);
       grids.images[index] = variant === -1 ? groupImage(context, ROCK_GROUP, random & 7)
         : groupImage(context, MONUMENT_ROCK_GROUP, variant);
       return;
@@ -850,6 +864,7 @@ export function refreshMeadowImages(grids, context = null, rect = null) {
     grids.images[index] = meadowImage(grids, index, context);
     grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
     grids.edges[index] |= DRAW_TILE_FLAG;
+    if (grids.canalWater) grids.canalWater[index] = 0;
   });
 }
 
@@ -893,8 +908,8 @@ const GARDEN_BLOCK_TWO_LARGE = 4;
 
 /**
  * Tests whether a tree's ring of the given Chebyshev distance holds only trees or rocks, the native MapRingIsWooded
- * for one ring. Ring points that lie past the outside margin of the map are skipped (native MapRingPointIsOutside);
- * a point on the grid without tree or rock fails the ring, and so does a point off the grid.
+ * for one ring. Ring points more than one tile outside the map rectangle are skipped (native MapRingPointIsOutside);
+ * any other point without tree or rock fails the ring. The tiles outside the map diamond carry the tree bit.
  * @param {{terrain: Uint32Array}} grids the city grids
  * @param {number} x column of the tree
  * @param {number} y row of the tree
@@ -902,14 +917,15 @@ const GARDEN_BLOCK_TWO_LARGE = 4;
  * @returns {boolean} whether every counted ring point is wooded
  */
 function woodedRing(grids, x, y, level) {
+  const { left, top, right, bottom } = surfaceBoundsOf(grids);
+  const centre = gridIndex(x, y);
   for (let dy = -level; dy <= level; dy++) {
     for (let dx = -level; dx <= level; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== level) continue;
       const px = x + dx;
       const py = y + dy;
-      if (px < -1 || py < -1 || px > MAP_SIDE || py > MAP_SIDE) continue;
-      if (px < 0 || py < 0 || px >= MAP_SIDE || py >= MAP_SIDE) return false;
-      if ((grids.terrain[gridIndex(px, py)] & TERRAIN_TREE_ROCK) === 0) return false;
+      if (px < left - 1 || py < top - 1 || px > right + 1 || py > bottom + 1) continue;
+      if ((grids.terrain[centre + dy * MAP_SIDE + dx] & TERRAIN_TREE_ROCK) === 0) return false;
     }
   }
   return true;
@@ -947,8 +963,8 @@ function treeImage(grids, context, x, y) {
 /**
  * Redraws the images of every tree tile that is not elevated, the native MapRefreshTrees over the whole map. Each
  * tree tile takes its image from treeImage, clears the low property nibble and gets the draw flag. The native
- * neighbourhood rewrite of MapSetTreeImage gives the same images, since it only repeats this per-tile step.
- * The canal water byte is not in the grids and is not cleared.
+ * neighbourhood rewrite of MapSetTreeImage gives the same images, since it only repeats this per-tile step. The canal
+ * water byte of the tile is cleared.
  * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, random?: Uint8Array, fertility?: Uint8Array, variation?: Uint8Array}} grids the city grids
  * @param {object | null} context game context with imageTags and runtimeImages
  * @param {{left: number, top: number, right: number, bottom: number} | null} [rect] grid corners of a region pass (native
@@ -966,6 +982,7 @@ export function refreshTreeImages(grids, context = null, rect = null) {
     if ((grids.terrain[index] & TERRAIN_OUTSIDE_MAP) === 0) grids.images[index] = treeImage(grids, context, x, y);
     grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
     grids.edges[index] |= DRAW_TILE_FLAG;
+    if (grids.canalWater) grids.canalWater[index] = 0;
   });
 }
 
@@ -1028,6 +1045,8 @@ export const WATER_BLOOD_GROUP = 717;
 export const DEEP_WATER_BLOOD_GROUP = 718;
 export const RIVERBANK_BLOOD_GROUP = 719;
 export const FLOODPLAIN_BLOOD_GROUP = 721;
+/** Blood group of the untagged marsh vegetation (native group of MapSetVegetationImage behind the sweep). */
+export const MARSH_VEGETATION_BLOOD_GROUP = 722;
 export const RIVERBANK_CANAL_BLOOD_GROUP = 726;
 /** Deep water group that the map sweep draws on its front column (native ImageGroupDeepWaterSweep). */
 export const DEEP_WATER_SWEEP_GROUP = 750;
@@ -1153,7 +1172,7 @@ export function refreshMarshImages(grids, context = null, orientation = 0, rect 
       grids.images[index] = groupImage(context, group, selection.frame + selection.orientationOffset);
       grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
       grids.edges[index] |= DRAW_TILE_FLAG;
-      marshVegetation(grids, context, index);
+      marshVegetation(grids, context, index, sweep);
     });
   });
 }
@@ -1161,18 +1180,24 @@ export function refreshMarshImages(grids, context = null, orientation = 0, rect 
 /**
  * Sets the vegetation image of a marsh tile whose eight neighbours are all marsh (the marsh branch of native
  * MapSetVegetationImage). The group is the untagged vegetation group for a tile without a variation, and the marsh
- * group otherwise; the image adds the low three bits of the random byte.
+ * group otherwise; a tile behind the sweep front takes the blood groups. The image adds the low three bits of the random
+ * byte.
  * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, random: Uint8Array, variation?: Uint8Array}} grids the city grids
  * @param {object | null} context game context with imageTags and runtimeImages
  * @param {number} index grid index of the marsh tile
+ * @param {{countdown: number, start: number} | null} [sweep] map sweep
  * @returns {void}
  */
-function marshVegetation(grids, context, index) {
+function marshVegetation(grids, context, index, sweep = null) {
   const flags = grids.terrain[index];
   if ((flags & TERRAIN_TREE) !== 0 || (flags & TERRAIN_OUTSIDE_MAP) !== 0) return;
   if (neighbourCount(grids.terrain, index, TERRAIN_MARSHLAND) !== NEIGHBOUR_DELTAS.length) return;
   const variation = grids.variation?.[index] ?? VARIATION_NONE;
-  const group = variation === VARIATION_NONE ? MARSH_VEGETATION_GROUP : MARSH_GROUP;
+  const bounds = surfaceBoundsOf(grids);
+  const blood = sweepHasPassed(sweep, (index % MAP_SIDE) - bounds.left);
+  let group;
+  if (variation === VARIATION_NONE) group = blood ? MARSH_VEGETATION_BLOOD_GROUP : MARSH_VEGETATION_GROUP;
+  else group = blood ? FLOODPLAIN_BLOOD_GROUP : MARSH_GROUP;
   grids.images[index] = groupImage(context, group, (grids.random[index] & 7));
 }
 
@@ -1182,16 +1207,17 @@ function marshVegetation(grids, context, index) {
  * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, random: Uint8Array, fertility?: Uint8Array, variation?: Uint8Array}} grids the city grids
  * @param {object | null} context game context with imageTags and runtimeImages
  * @param {number} index grid index of the tile
+ * @param {{countdown: number, start: number} | null} [sweep] map sweep; a marsh tile behind its front takes the blood group
  * @returns {void}
  */
-export function setVegetationImage(grids, context, index) {
+export function setVegetationImage(grids, context, index, sweep = null) {
   const flags = grids.terrain[index];
   if ((flags & TERRAIN_TREE) !== 0 && (flags & TERRAIN_OUTSIDE_MAP) === 0) {
     grids.images[index] = treeImage(grids, context, index % MAP_SIDE, Math.floor(index / MAP_SIDE));
     return;
   }
   if ((flags & TERRAIN_MARSHLAND) === 0 || (flags & TERRAIN_OUTSIDE_MAP) !== 0) return;
-  marshVegetation(grids, context, index);
+  marshVegetation(grids, context, index, sweep);
 }
 
 /**
@@ -1475,11 +1501,11 @@ export function refreshWaterShoreImages(grids, context = null, orientation = 0, 
 }
 
 /**
- * Tests whether a tile takes a water shore image: water without a building or a canal. Canal tiles keep the images of
- * the canal pass (canalRouting.js refreshCanalImage), which the rotation does not rerun.
+ * Tests whether a tile takes a water shore image: water without a building. A canal on water takes the water image too,
+ * since the channel pass leaves water tiles alone.
  * @param {number} flags the terrain flags of the tile
  * @returns {boolean} true when the water shore pass owns the tile
  */
 function isShoreTile(flags) {
-  return (flags & TERRAIN_WATER) !== 0 && (flags & (TERRAIN_BUILDING | TERRAIN_CANAL)) === 0;
+  return (flags & TERRAIN_WATER) !== 0 && (flags & TERRAIN_BUILDING) === 0;
 }

@@ -8,7 +8,7 @@
  * EmpireCanExportResource), game/commerce/TradeModeLive.c (TradeDisableUnavailableMode), game/commerce/TradeIds.h
  * (TradeStatus) and game/walker/TraderLive.c (CountTraded).
  */
-import { EmpireCityType, EmpireObjectKind, RESOURCE_COUNT, hasTradeLimit, isTradingCity, raTradeValues } from "./empire.js";
+import { EmpireCityType, EmpireObjectKind, RESOURCE_COUNT, cityObject, hasTradeLimit, isTradingCity, raTradeValues } from "./empire.js";
 import { ResourceId } from "./buildMenu.js";
 
 /** Trade status of a resource in the player record (game/commerce/TradeIds.h TradeStatus). */
@@ -156,13 +156,13 @@ export function pressExportButton(state, resource) {
  * Counts one trade in the per-route traded table (CountTraded): the route of the trading city gets one more of the
  * resource. Nothing changes when the city or the table is missing.
  * @param {{empire?: {objects?: Array<object>, traded?: number[][]}}} state city state with the empire data
- * @param {number} cityId object index of the trading city (0 for none)
+ * @param {number} cityId empire city id of the trading city (0 for none)
  * @param {number} resource resource code
  * @returns {void}
  */
 export function countTraded(state, cityId, resource) {
   const empire = state.empire;
-  const route = empire?.objects?.[cityId]?.routeId;
+  const route = cityObject(empire, cityId)?.routeId;
   if (route === undefined || !empire.traded || resource <= 0 || resource >= RESOURCE_COUNT) return;
   empire.traded[route] ??= new Array(RESOURCE_COUNT).fill(0);
   empire.traded[route][resource] += 1;

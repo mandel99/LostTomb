@@ -14,7 +14,7 @@
 import { BuildingState } from "../cityState.js";
 import { WalkerDirection, removeHeldRoute } from "../walkers.js";
 import { buildingOf } from "../storage.js";
-import { setDead, setImage, imageFacing, moveWalker, findRoadWithin } from "./common.js";
+import { setDead, setImage, rawImageFacing, moveWalker, findRoadWithin } from "./common.js";
 import { corpseWaitTick } from "../military/combat.js";
 import { setCrossCountry } from "../military/projectiles.js";
 import { advanceCrossCountry } from "../pyramidLevelling.js";
@@ -68,7 +68,7 @@ function homeRoad(state, home) {
  */
 function hop(state, walker, home) {
   walker.isGhost = 0;
-  if (state.rng.advance().random1_15Bit % 100 < HOP_CHANCE) moveWalker(state, walker, 1, true);
+  if (state.rng.advance().random1_15Bit % 100 < HOP_CHANCE) moveWalker(state, walker, 1);
   if (walker.direction === WalkerDirection.reroute) {
     walker.actionState = FrogAction.waiting;
     walker.waitTicks = BLOCKED_WAIT_TICKS;
@@ -160,7 +160,7 @@ export function updateFrog(state, walker) {
       walker.actionState = FrogAction.waiting;
       break;
   }
-  const facing = imageFacing(walker, state);
+  const facing = rawImageFacing(walker, state);
   if (walker.actionState === FrogAction.corpse) {
     setImage(walker, CORPSE_GROUP, CORPSE_FRAMES[Math.min(Math.floor(walker.waitTicks / 2), CORPSE_FRAMES.length - 1)]);
   } else {

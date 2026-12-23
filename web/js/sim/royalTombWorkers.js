@@ -27,7 +27,7 @@ import { advanceRoyalTombPart, isRoyalTombType, TOMB_SPOT_COST, ROYAL_TOMB_PART_
 import { royalTombPercent } from "./monumentCompletion.js";
 import { royalTombUpdateMap } from "./royalTombImages.js";
 import { METADATA_DELIVERED, METADATA_REQUIRED, metadataValue } from "./exportKeep.js";
-import { registerWalkerUpdate, routeTick, roamTick, WalkerDirection } from "./walkers.js";
+import { registerWalkerUpdate, moveAtTypeSpeed, removeHeldRoute, roamTick, WalkerDirection } from "./walkers.js";
 import { findRoadWithin } from "./walkerTypes/common.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { meleeTick, corpseWaitTick } from "./military/combat.js";
@@ -327,6 +327,7 @@ function artisanRoam(state, walker, home) {
       walker.actionState = TombArtisanAction.returning;
       walker.destinationX = road.x;
       walker.destinationY = road.y;
+      removeHeldRoute(walker);
       walker.roamLength = 0;
     }
   }
@@ -351,6 +352,7 @@ function artisanLookForTask(state, walker, home) {
   if (walker.waitTicks > (state.rng.advance().random1_15Bit % TASK_WAIT_SPREAD) + TASK_WAIT_BASE) {
     if (findTombTask(state, walker, PAINT_STAGE) !== 0 || findTombTask(state, walker, LAMP_STAGE) !== 0) {
       walker.actionState = TombArtisanAction.goingToTomb;
+      removeHeldRoute(walker);
       walker.roamLength = 0;
     }
     walker.waitTicks = 0;
@@ -360,7 +362,7 @@ function artisanLookForTask(state, walker, home) {
 }
 
 /**
- * Moves a walker one step along its route to its destination (native GathererMove through the route search).
+ * Moves a walker one tick at its type speed along its route to its destination (native GathererMove through the route search).
  * @param {Object} state city state with grids and gridStart
  * @param {Object} walker walker record
  * @returns {void}
@@ -369,9 +371,8 @@ function moveToTomb(state, walker) {
   if (!state.grids?.terrain) return;
   const building = walker.destinationGridOffset;
   walker.destinationGridOffset = mapTileGridIndex(walker.destinationX, walker.destinationY, state.gridStart ?? 0);
-  routeTick(walker, state.grids);
+  moveAtTypeSpeed(state, walker);
   walker.destinationGridOffset = building;
-  if (walker.direction === WalkerDirection.lost) walker.state = WalkerState.Alive;
 }
 
 /**
@@ -397,6 +398,8 @@ function artisanGoToTomb(state, walker) {
   } else if (walker.direction === WalkerDirection.lost) {
     walker.actionState = TombArtisanAction.roaming;
     walker.waitTicks = 0;
+  } else if (walker.direction === WalkerDirection.reroute) {
+    removeHeldRoute(walker);
   }
 }
 

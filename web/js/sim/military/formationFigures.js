@@ -33,7 +33,7 @@ const BEDOUIN_INFANTRY = 99;
 /** Value of a member's formationAtRest flag when it stands at its fort. */
 const AT_REST = 1;
 /** Indexes of the player military counters (PlayerCount in scenario/PlayerRecord.h). */
-const PlayerCount = Object.freeze({
+export const PlayerCount = Object.freeze({
   LegionsReadyOnShip: 0, LegionsReadyOnLand: 1, LegionsOnShip: 5, LegionsOnLand: 6, Legions: 7, LegionsReady: 8, Soldiers: 10,
 });
 /** Order in which the counters are reset (native resetOrder). */

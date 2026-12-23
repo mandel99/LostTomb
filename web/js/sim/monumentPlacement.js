@@ -20,9 +20,11 @@
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { obeliskFirstUnfinished } from "./obeliskWork.js";
 import { yardStockOf, withdrawFromYards } from "./storage.js";
+import { undoRecordOf } from "./undoArming.js";
 import { MonumentKind, createMonumentSite } from "./monuments.js";
 import { MAUSOLEUM_PART_ROWS, MAUSOLEUM_STONE, mausoleumParts } from "./mausoleumParts.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
+import { mapGridGeometry, gridSizeReachesOutside } from "./mapGeometry.js";
 import { ROYAL_TOMB_SPECIAL_PART, monumentPartTable, royalTombPartTable } from "./projectionRecords.js";
 
 /** Tiles from each map edge that a monument part may not reach (native MapGridSizeReachesOutside margin). */
@@ -160,14 +162,30 @@ export const LIBRARY_PARTS = Object.freeze([
 /** Library part width per subtype (the size of each LIBRARY_PARTS row), for libraryWorkTile before stage 3. */
 export const LIBRARY_PART_WIDTHS = Object.freeze(LIBRARY_PARTS.map((part) => part.size));
 
-/** Papyrus the library withdraws at placement: 5 loads (native amount 500, 100 units per load, resource Papyrus). */
-export const LIBRARY_PAPYRUS = 5;
+/** Papyrus a scroll library withdraws at placement (native amount 500, in stored units: 100 to a load). */
+export const LIBRARY_PAPYRUS = 500;
 
-/** Granite the small obelisk withdraws at placement: 100 blocks (native amount 10000, 100 units per block). */
-export const SMALL_OBELISK_STONE = 100;
+/** Granite the small obelisk withdraws at placement: 100 blocks (native amount 10000, in stored units: 100 to a block). */
+export const SMALL_OBELISK_STONE = 10000;
 
-/** Granite the large obelisk withdraws at placement: 200 blocks (native amount 20000, 100 units per block). */
-export const LARGE_OBELISK_STONE = 200;
+/** Granite the large obelisk withdraws at placement: 200 blocks (native amount 20000, in stored units). */
+export const LARGE_OBELISK_STONE = 20000;
+
+/** Sandstone the sun temple and the mausoleum withdraw at placement: 220 and 240 blocks (native specialResource amounts). */
+export const SUN_TEMPLE_SANDSTONE = 22000;
+export const MAUSOLEUM_SANDSTONE = 24000;
+
+/**
+ * Goods each building type takes from the storage yards when it is placed (native ConstructionCommit: the library and
+ * obelisk branch and the specialResource label), in stored units.
+ */
+export const PLACEMENT_GOODS = Object.freeze({
+  [BuildingType.Library]: Object.freeze({ resource: ResourceId.Papyrus, amount: LIBRARY_PAPYRUS }),
+  [BuildingType.SmallObelisk]: Object.freeze({ resource: ResourceId.Granite, amount: SMALL_OBELISK_STONE }),
+  [BuildingType.LargeObelisk]: Object.freeze({ resource: ResourceId.Granite, amount: LARGE_OBELISK_STONE }),
+  [BuildingType.SunTemple]: Object.freeze({ resource: ResourceId.Sandstone, amount: SUN_TEMPLE_SANDSTONE }),
+  [BuildingType.Mausoleum]: Object.freeze({ resource: ResourceId.Sandstone, amount: MAUSOLEUM_SANDSTONE }),
+});
 
 /**
  * Tells whether one tile of an obelisk is free (native MapEmptyRectangleFits with the obelisk mask, floodplain off).
@@ -249,8 +267,6 @@ const MONUMENT_DEFINITIONS = Object.freeze({
     kind: MonumentKind.library,
     parts: LIBRARY_PARTS,
     tileTest: monumentTileIsFree,
-    stoneWithdrawn: LIBRARY_PAPYRUS,
-    withdrawnResource: ResourceId.Papyrus,
   }),
   [BuildingType.SunTemple]: Object.freeze({
     kind: MonumentKind.sunTemple,
@@ -283,13 +299,11 @@ const MONUMENT_DEFINITIONS = Object.freeze({
     kind: MonumentKind.obelisk,
     parts: SMALL_OBELISK_PARTS,
     tileTest: obeliskTileIsFree,
-    stoneWithdrawn: SMALL_OBELISK_STONE,
   }),
   [BuildingType.LargeObelisk]: Object.freeze({
     kind: MonumentKind.obelisk,
     parts: LARGE_OBELISK_PARTS,
     tileTest: obeliskTileIsFree,
-    stoneWithdrawn: LARGE_OBELISK_STONE,
   }),
 });
 
@@ -313,21 +327,43 @@ export function royalTombTileIsAllowed(terrain, part, specialPart) {
 }
 
 /**
+ * Playable diamond of the city map for the monument site checks.
+ * @param {{mapWidth?: number, mapHeight?: number}|null|undefined} state city state with the map size
+ * @returns {Object | null} diamond bounds, or null when the state holds no map size
+ */
+export function monumentSiteGeometry(state) {
+  return state?.mapWidth ? mapGridGeometry(state.mapWidth, state.mapHeight ?? state.mapWidth) : null;
+}
+
+/**
+ * Tells whether a monument tile is too close to the map edge (the MapGridSizeReachesOutside test of CheckArea, size 3).
+ * @param {Object | null} geometry playable diamond, or null for the plain grid margin
+ * @param {number} x grid column
+ * @param {number} y grid row
+ * @returns {boolean} true when the tile is refused
+ */
+function tileReachesOutside(geometry, x, y) {
+  const last = MAP_SIDE - MONUMENT_MARGIN;
+  if (x < MONUMENT_MARGIN || y < MONUMENT_MARGIN || x >= last || y >= last) return true;
+  return geometry !== null && gridSizeReachesOutside(geometry, x, y, MONUMENT_MARGIN);
+}
+
+/**
  * Checks the square of one tomb part (native CheckArea): every tile lies inside the margin and passes the test.
  * @param {{terrain: ArrayLike<number>}} grids grid object with the terrain words
  * @param {{size: number}} part part with its square side
  * @param {number} x anchor column of the part
  * @param {number} y anchor row of the part
  * @param {(terrain: number) => boolean} test tile test of the part
+ * @param {Object | null} geometry playable diamond (mapGridGeometry), or null for the plain grid margin
  * @returns {string | null} null when every tile passes, else "outside-map" or "terrain" (the first failed tile)
  */
-function partSquareReason(grids, part, x, y, test) {
-  const last = MAP_SIDE - MONUMENT_MARGIN;
+function partSquareReason(grids, part, x, y, test, geometry) {
   for (let row = 0; row < part.size; row++) {
     for (let col = 0; col < part.size; col++) {
       const tx = x + col;
       const ty = y + row;
-      if (tx < MONUMENT_MARGIN || ty < MONUMENT_MARGIN || tx >= last || ty >= last) return "outside-map";
+      if (tileReachesOutside(geometry, tx, ty)) return "outside-map";
       if (!test(grids.terrain[gridIndex(tx, ty)])) return "terrain";
     }
   }
@@ -343,9 +379,10 @@ function partSquareReason(grids, part, x, y, test) {
  * @param {number} specialPart index of the special part
  * @param {number} x anchor column
  * @param {number} y anchor row
+ * @param {Object | null} [geometry] playable diamond (mapGridGeometry), or null for the plain grid margin
  * @returns {{ok: boolean, reason: string | null}} ok when placeable; reason is "outside-map" or "terrain"
  */
-export function royalTombSiteCheck(grids, parts, specialPart, x, y) {
+export function royalTombSiteCheck(grids, parts, specialPart, x, y, geometry = null) {
   for (let index = 0; index < parts.length; index++) {
     const part = parts[index];
     const px = x + part.dx;
@@ -356,7 +393,7 @@ export function royalTombSiteCheck(grids, parts, specialPart, x, y) {
       const touches = ROYAL_PROBE_STEPS.some((step) => test(grids.terrain[centre + step]));
       if (!touches) return { ok: false, reason: "terrain" };
     }
-    const reason = partSquareReason(grids, part, px, py, test);
+    const reason = partSquareReason(grids, part, px, py, test, geometry);
     if (reason) return { ok: false, reason };
   }
   return { ok: true, reason: null };
@@ -423,17 +460,17 @@ export function monumentFootprint(type, x, y, orientation = 0) {
  * @param {number} x anchor column
  * @param {number} y anchor row
  * @param {number} [orientation] view orientation (native orientation value); used by the mausoleum only
+ * @param {Object | null} [geometry] playable diamond (monumentSiteGeometry), or null for the plain grid margin
  * @returns {{ok: boolean, reason: string | null}} ok when placeable; reason is "unsupported", "outside-map" or
  *   "terrain" (the first failed tile)
  */
-export function checkMonumentSite(grids, type, x, y, orientation = 0) {
+export function checkMonumentSite(grids, type, x, y, orientation = 0, geometry = null) {
   const def = monumentDefinition(type);
   if (!def) return { ok: false, reason: "unsupported" };
-  if (def.specialPart !== undefined) return royalTombSiteCheck(grids, def.parts, def.specialPart, x, y);
-  const last = MAP_SIDE - MONUMENT_MARGIN;
+  if (def.specialPart !== undefined) return royalTombSiteCheck(grids, def.parts, def.specialPart, x, y, geometry);
   for (const part of monumentFootprint(type, x, y, orientation)) {
     for (const tile of part.tiles) {
-      if (tile.x < MONUMENT_MARGIN || tile.y < MONUMENT_MARGIN || tile.x >= last || tile.y >= last) {
+      if (tileReachesOutside(geometry, tile.x, tile.y)) {
         return { ok: false, reason: "outside-map" };
       }
       if (!def.tileTest(grids.terrain[gridIndex(tile.x, tile.y)], part.kind)) return { ok: false, reason: "terrain" };
@@ -462,30 +499,30 @@ export function registerMonumentSite(state, type, buildingId, models = null) {
 }
 
 /**
- * Tells whether the granite held in the storage yards covers the granite a monument withdraws at placement (native
- * ConstructionCommit obelisk case: yards holding less than the amount refuse the placement). Monuments without a
- * withdrawal always pass.
- * @param {Object | null} state city state with buildings, or null to skip the check
- * @param {number} type BuildingType value of a monument
- * @returns {boolean} true when the yards cover the withdrawal or none is withdrawn
+ * Tells whether the city's stored goods cover what a building takes at placement (native ConstructionCommit: less than the
+ * amount refuses the placement). Types without such goods always pass.
+ * @param {Object | null} state city state with buildings and city, or null to skip the check
+ * @param {number} type BuildingType value
+ * @returns {boolean} true when the goods cover the amount or none is taken
  */
 export function monumentStockCovers(state, type) {
-  const amount = monumentDefinition(type)?.stoneWithdrawn ?? 0;
-  if (!(amount > 0) || !state?.buildings) return true;
-  return yardStockOf(state, monumentDefinition(type).withdrawnResource ?? ResourceId.Granite) >= amount;
+  const goods = PLACEMENT_GOODS[type];
+  if (!goods || !state?.buildings) return true;
+  return yardStockOf(state, goods.resource) >= goods.amount;
 }
 
 /**
- * Withdraws the granite of a monument at placement from the storage yards (native WithdrawCity of Granite, which
- * takes from the yards through StorageWithdrawCity).
- * @param {Object} state city state with buildings
- * @param {number} type BuildingType value of a monument
- * @returns {number} the granite withdrawn, 0 when the monument withdraws none
+ * Takes the goods of a building at placement from the storage yards (native WithdrawCity) and counts them in the undo costs,
+ * which an undo puts back into storage.
+ * @param {Object} state city state with buildings and city
+ * @param {number} type BuildingType value
+ * @returns {number} the goods withdrawn, 0 when the type takes none
  */
 export function withdrawMonumentStone(state, type) {
-  const amount = monumentDefinition(type)?.stoneWithdrawn ?? 0;
-  if (!(amount > 0) || !state?.buildings) return 0;
-  return withdrawFromYards(state, monumentDefinition(type).withdrawnResource ?? ResourceId.Granite, amount);
+  const goods = PLACEMENT_GOODS[type];
+  if (!goods || !state?.buildings) return 0;
+  undoRecordOf(state).costs[goods.resource] += goods.amount;
+  return withdrawFromYards(state, goods.resource, goods.amount);
 }
 
 /**

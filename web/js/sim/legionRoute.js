@@ -10,15 +10,18 @@
  * When quiet is 0, the members march to the new order (native per-soldier loop): an eligible member leaves its action
  * and marches. A charioteer company whose first member is charging gets the charge first (unless the button parameter
  * is 1). A walker that ignores orders (on a ferry, waiting for one, joining a legion) is never sent. The order calls post
- * the low-morale warning (morale at or below 20, when the order marches) and the unreachable warning (no route) on
- * state.warnings.
+ * the low-morale warning (morale at or below 20, when the order marches) and the unreachable warning (no route) as
+ * city warnings.
  * Coordinates are map coordinates; the grid index of a tile is y * MAP_SIDE + x.
  */
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { countRouteSearch } from "./routeStatistics.js";
+import { postCityWarning } from "./cityWarnings.js";
 import { WalkerAction, applyFormationMorale } from "./military/combat.js";
 import { SoldierAction, SOLDIER_TYPES } from "./military/soldiers.js";
 import { FormationLayout } from "./military/formationIds.js";
+import { waterFarthestOnLine } from "./shipWaterLine.js";
+import { detachShipRoute } from "./shipRouting.js";
 
 /** Member slots of a formation (native memberIds[16]). */
 const MEMBER_SLOTS = 16;
@@ -29,16 +32,6 @@ const MORALE_WARNING_LIMIT = 20;
 const WARNING_COMPANY_MORALE_TOO_LOW = 51;
 /** Warning when no route reaches the target (native WarningCompanyCannotReachIntendedDestination, WarningIds.h). */
 const WARNING_COMPANY_CANNOT_REACH = 211;
-
-/**
- * Posts a city warning on the state (the warnings list that the policy also fills, as cityMessages.js does).
- * @param {Object} state city state
- * @param {number} warning warning id (game/ui/WarningIds.h)
- * @returns {void}
- */
-function postWarning(state, warning) {
-  (state.warnings ??= []).push(warning);
-}
 
 /** Terrain flag of rubble (native TerrainFlagRubble). */
 const TERRAIN_RUBBLE = 4096;
@@ -162,7 +155,7 @@ export function legionMoveTo(state, x, y, formationId, quiet, options = {}) {
     fromY = leader.y;
   }
   if (!legionCitizenRouteNoFerry(state, fromX, fromY, x, y)) {
-    postWarning(state, WARNING_COMPANY_CANNOT_REACH);
+    postCityWarning(state, WARNING_COMPANY_CANNOT_REACH);
     return 0;
   }
   if (x === formation.x && y === formation.y) return 0;
@@ -171,7 +164,7 @@ export function legionMoveTo(state, x, y, formationId, quiet, options = {}) {
   formation.orderY = y;
   formation.isAtFort = 0;
   if (quiet) return 1;
-  if (formation.morale <= MORALE_WARNING_LIMIT) postWarning(state, WARNING_COMPANY_MORALE_TOO_LOW);
+  if (formation.morale <= MORALE_WARNING_LIMIT) postCityWarning(state, WARNING_COMPANY_MORALE_TOO_LOW);
   const firstMember = state.walkers?.[formation.memberIds?.[0]];
   if (formation.walkerType === SOLDIER_TYPES.charioteer && firstMember?.actionState === SoldierAction.charging &&
       (options.buttonParameter ?? 0) !== BUTTON_KEEPS_MARCH) {
@@ -195,7 +188,7 @@ export function legionReturnToFort(state, x, y, formationId) {
   const leader = state.walkers?.[formation?.standardWalkerId];
   if (!formation || !leader) return 0;
   if (!legionCitizenRouteNoFerry(state, leader.x, leader.y, x, y)) {
-    postWarning(state, WARNING_COMPANY_CANNOT_REACH);
+    postCityWarning(state, WARNING_COMPANY_CANNOT_REACH);
     return 0;
   }
   if (x === formation.x && y === formation.y) return 0;
@@ -205,7 +198,7 @@ export function legionReturnToFort(state, x, y, formationId) {
   formation.moveOrderActive = 1;
   formation.moveOrderTicks = 0;
   formation.isAtFort = 0;
-  if (formation.morale <= MORALE_WARNING_LIMIT) postWarning(state, WARNING_COMPANY_MORALE_TOO_LOW);
+  if (formation.morale <= MORALE_WARNING_LIMIT) postCityWarning(state, WARNING_COMPANY_MORALE_TOO_LOW);
   formation.layout = FormationLayout.Column;
   for (let index = 0; index < MEMBER_SLOTS; index += 1) {
     const id = formation.memberIds?.[index];
@@ -230,7 +223,7 @@ const ATTACK_NEAR_OFFSETS = Object.freeze([[-1, -1], [-1, 0], [-1, 1], [0, -1], 
  * Starts an attack-near order (native FormationLegionAttackNearNative): the first of the nine tiles around (x, y) that
  * the standard soldier can reach is the target. The formation keeps its old coordinates as the order position, the
  * members of a charioteer company that charges get the charge first (unless the button parameter is 1), then every
- * eligible member attacks and leaves its slot chain. The low-morale and unreachable warnings are posted on state.warnings.
+ * eligible member attacks and leaves its slot chain. The low-morale and unreachable warnings are posted as city warnings.
  * @param {Object} state city state with formations, walkers and grids
  * @param {number} x target column
  * @param {number} y target row
@@ -253,7 +246,7 @@ export function legionAttackNear(state, x, y, formationId, options = {}) {
     }
   }
   if (!target) {
-    postWarning(state, WARNING_COMPANY_CANNOT_REACH);
+    postCityWarning(state, WARNING_COMPANY_CANNOT_REACH);
     return 0;
   }
   if (target.x === formation.x && target.y === formation.y) return 0;
@@ -262,10 +255,10 @@ export function legionAttackNear(state, x, y, formationId, options = {}) {
   formation.orderY = formation.y;
   formation.isAtFort = 0;
   formation.targetFormationId = options.task ?? 0;
-  if (formation.morale <= MORALE_WARNING_LIMIT) postWarning(state, WARNING_COMPANY_MORALE_TOO_LOW);
+  if (formation.morale <= MORALE_WARNING_LIMIT) postCityWarning(state, WARNING_COMPANY_MORALE_TOO_LOW);
   if (formation.walkerType === SOLDIER_TYPES.charioteer && firstMemberCharging(state, formation) &&
       (options.buttonParameter ?? 0) !== BUTTON_KEEPS_MARCH) {
-    chargeMembers(state, formation, options.selectedWalkerId ?? 0);
+    chargeMembers(state, formation, options.selectedWalkerId ?? 0, true);
   }
   for (let index = 0; index < MEMBER_SLOTS; index += 1) {
     const id = formation.memberIds?.[index];
@@ -295,20 +288,27 @@ function firstMemberCharging(state, formation) {
 /**
  * Sends a land company back to its standard (native FormationLegionToStandardNative for a company that walks): the
  * route runs from the standard soldier to the home tile; when it is reachable the formation is at the fort and each
- * eligible member returns to its rest spot and leaves its slot chain. A company on a ship is served by shipLegion.js and
- * returns 0 here.
+ * eligible member returns to its rest spot and leaves its slot chain. A company on a ship keeps its
+ * orders and its ship is sent to land it.
  * @param {Object} state city state with formations, walkers and grids
  * @param {number} formationId formation index in state.formations
+ * @param {number} [command] action state for the ship of a company aboard; 0 sends the company by land anyway
  * @returns {number} 1 when the order was set, 0 otherwise
  */
-export function legionToStandard(state, formationId) {
+export function legionToStandard(state, formationId, command = SHIP_LANDING_COMMAND) {
   const formation = state.formations?.[formationId];
   const leader = state.walkers?.[formation?.standardWalkerId];
-  if (!formation || !leader || formation.shipWalkerId !== 0) return 0;
+  if (!formation) return 0;
+  const ship = command !== 0 && formation.shipWalkerId ? state.walkers[formation.shipWalkerId] : null;
+  if (ship) {
+    sendShipToLand(state, formation, ship, command);
+    return 1;
+  }
+  if (!leader) return 0;
   const x = formation.homeX;
   const y = formation.homeY;
   if (!legionCitizenRouteNoFerry(state, leader.x, leader.y, x, y)) {
-    postWarning(state, WARNING_COMPANY_CANNOT_REACH);
+    postCityWarning(state, WARNING_COMPANY_CANNOT_REACH);
     return 0;
   }
   if (formation.cursedBySeth !== 0) return 0;
@@ -359,9 +359,10 @@ function memberTakesOrder(walker, formation, skipFighting = true) {
  * @param {Object} state city state with walkers
  * @param {Object} formation formation record with memberIds, morale and monthsLowMorale
  * @param {number} selectedWalkerId id of the selected walker, whose animation frame restarts
+ * @param {boolean} [attack] an attack order: the members attack and the layout stays
  * @returns {void}
  */
-function chargeMembers(state, formation, selectedWalkerId) {
+function chargeMembers(state, formation, selectedWalkerId, attack = false) {
   for (let index = 0; index < MEMBER_SLOTS; index += 1) {
     const id = formation.memberIds?.[index];
     if (!id) break;
@@ -370,10 +371,11 @@ function chargeMembers(state, formation, selectedWalkerId) {
     if (formation.monthsLowMorale === 1) applyFormationMorale(formation, MARCH_MORALE_CHANGE);
     walker.alternativeLocationIndex = 0;
     walker.marchTilesMoved = 0;
-    formation.layout = FormationLayout.Charge;
+    if (!attack) formation.layout = FormationLayout.Charge;
     walker.marchLastX = walker.x;
     walker.marchLastY = walker.y;
-    walker.actionState = SoldierAction.chargeEngaging;
+    walker.actionState = attack ? SoldierAction.attacking : SoldierAction.chargeEngaging;
+    if (attack) walker.targetWalkerId = 0;
     const selected = state.walkers?.[selectedWalkerId];
     if (selected) selected.animationFrame = 0;
   }
@@ -398,4 +400,30 @@ function marchMembers(state, formation) {
     walker.actionState = SoldierAction.marching;
     state.soldierHooks?.detachSlot?.(state, walker);
   }
+}
+
+/** Command of legionToStandard that lands a legion on a ship beside its fort (the landing action state of the ship). */
+const SHIP_LANDING_COMMAND = 14;
+/** Command that lands the legion where it stands instead of at its fort. */
+const SHIP_LANDS_HERE = -1;
+
+/**
+ * Sends the transport ship of a legion to land it at its fort (the ship branch of FormationLegionToStandardNative): the
+ * command becomes the action state of the ship, which sails to the farthest water tile on the line to the landing point.
+ * @param {Object} state city state with grids
+ * @param {Object} formation legion record aboard the ship
+ * @param {Object} ship transport ship walker, updated in place
+ * @param {number} command action state for the ship
+ */
+function sendShipToLand(state, formation, ship, command) {
+  ship.actionState = command & 255;
+  const here = command === SHIP_LANDS_HERE;
+  const x = here ? formation.x : formation.homeX;
+  const y = here ? formation.y : formation.homeY;
+  const water = waterFarthestOnLine(state, ship.x, ship.y, x, y);
+  ship.destinationX = water.x;
+  ship.destinationY = water.y;
+  ship.shipLandingX = x;
+  ship.shipLandingY = y;
+  detachShipRoute(ship);
 }

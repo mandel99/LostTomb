@@ -38,6 +38,8 @@ const DRIFT_SETTLED = 1000;
 /** Grid row stride, tile pixels of the cross-country position, the terrain water bit and the water search radius. */
 const GRID_STRIDE = 228;
 const CROSS_COUNTRY_TILE = 15;
+/** Centre of a tile in cross-country units. */
+const TILE_CENTRE = 7;
 const TERRAIN_WATER = 4;
 const SEARCH_RADIUS = 5;
 
@@ -119,8 +121,8 @@ function updateDrift(state, walker) {
     if (findUnoccupiedCrossWater(state, walker, result)) {
       walker.x = result.x;
       walker.y = result.y;
-      walker.crossCountryX = walker.x * CROSS_COUNTRY_TILE;
-      walker.crossCountryY = walker.y * CROSS_COUNTRY_TILE;
+      walker.crossCountryX = walker.x * CROSS_COUNTRY_TILE + TILE_CENTRE;
+      walker.crossCountryY = walker.y * CROSS_COUNTRY_TILE + TILE_CENTRE;
       placeOnTile(state, walker);
     }
     if (chain) attachToTile(chain, walker);
@@ -176,7 +178,7 @@ function updateRiverBoat(state, walker) {
     if (!walker.skipNextMove) {
       walker.skipNextMove = 1;
       walker.waitTicks += 1;
-      moveWalker(state, walker, 1, true);
+      moveWalker(state, walker, 1);
       walker.isGhost = 0;
       walker.heightAdjustedTicks = 0;
       if (walker.direction === WalkerDirection.arrived || walker.direction === WalkerDirection.reroute

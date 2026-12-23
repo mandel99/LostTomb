@@ -6,7 +6,7 @@ import { createEventHooks } from "../js/sim/scenarioHooks.js";
 test("the frog plague hook sets the frog countdown from the strength", () => {
   const state = { buildings: [null], highestBuildingId: 0 };
   createEventHooks().frogPlague(state, 2);
-  assert.ok(state.frogPlagueScratch > 0);
+  assert.ok(state.frogsCountdown > 0);
 });
 
 test("the plague hooks of the native locust, frog and hailstorm events are defined", () => {

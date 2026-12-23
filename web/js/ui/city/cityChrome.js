@@ -7,6 +7,8 @@
 import { el, place } from "../dom.js";
 import { tagImageUrl } from "../uiTextures.js";
 import { GameFont } from "../gameFont.js";
+import { createWarningStrips } from "./warningStrip.js";
+import { createMissionStatus } from "./missionStatus.js";
 
 /** Image groups of the city interface (ImageGroups.h). */
 const ImageGroup = Object.freeze({
@@ -107,6 +109,8 @@ const TOP_BUTTONS = Object.freeze([
   ["advisors", 16, 143, 60, 36, ImageGroup.AdvisorButtons, 0],
   ["empire", 90, 143, 62, 36, ImageGroup.AdvisorButtons, 4],
 ]);
+/** Help messages a right click opens (ActionMessageHelp of the button tables, CityTopMenuHelp of the top-bar figures). */
+const HelpMessage = Object.freeze({ overlay: 18, advisors: 14, empire: 32, messages: 34, build: 110, funds: 15, population: 16, date: 17 });
 const EXTRA_BUTTONS = Object.freeze([
   ["collapse", 128, 0, 33, 20, ImageGroup.SidebarButtons, 7],
   ["overlay", 8, -5, 117, 25, ImageGroup.OverlayButton, 0],
@@ -446,10 +450,24 @@ export async function buildCityChrome(root, context, map, city) {
     node.style.setProperty("--gap", gap);
     return node;
   };
+  /**
+   * Opens a help message on a right click of a button or a figure; an open build menu takes the click itself.
+   * @param {HTMLElement} node the button or figure
+   * @param {number|undefined} message help message, or undefined for a part without help
+   * @returns {HTMLElement} the node
+   */
+  const withHelp = (node, message) => {
+    if (message !== undefined) node.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!node.disabled && !popup) city.run("messageHelp", message);
+    });
+    return node;
+  };
   const topbar = el("header", { class: "city-topbar" }, menus,
-    stat(texts.get(...TopText.Funds), funds, TOP_RIGHT.funds, TOP_GAP.funds),
-    stat(texts.get(...TopText.Population), population, TOP_RIGHT.population, TOP_GAP.population),
-    stat("", date, TOP_RIGHT.date, 0));
+    withHelp(stat(texts.get(...TopText.Funds), funds, TOP_RIGHT.funds, TOP_GAP.funds), HelpMessage.funds),
+    withHelp(stat(texts.get(...TopText.Population), population, TOP_RIGHT.population, TOP_GAP.population), HelpMessage.population),
+    withHelp(stat("", date, TOP_RIGHT.date, 0), HelpMessage.date));
   if (header) {
     topbar.style.backgroundImage = `url("${header}"), url("${await headerFill(header)}")`;
     topbar.style.setProperty("--header-right", LAYOUT_WIDTH - HEADER.width);
@@ -480,20 +498,20 @@ export async function buildCityChrome(root, context, map, city) {
     ...EXTRA_BUTTONS.map(async ([action, x, y, w, h, group, offset], index) => {
       const node = await spriteButton(context, group, offset, tooltip(Tooltip.Extra + index), action === "collapse" ? () => toggleSidebar() : () => city.run(action), TipImage.Extra + index);
       node.dataset.action = action;
-      return place(node, x, SIDEBAR_TOP + y, w, h);
+      return place(withHelp(node, HelpMessage[action]), x, SIDEBAR_TOP + y, w, h);
     }),
     ...TOP_BUTTONS.map(async ([action, x, y, w, h, group, offset], index) =>
-      place(await spriteButton(context, group, offset, tooltip(Tooltip.Top + index), () => city.run(action), TipImage.Top + index), x, SIDEBAR_TOP + y, w, h)),
+      place(withHelp(await spriteButton(context, group, offset, tooltip(Tooltip.Top + index), () => city.run(action), TipImage.Top + index), HelpMessage[action]), x, SIDEBAR_TOP + y, w, h)),
     ...BUILD_BUTTONS.map(async ([x, y, w, h, offset, category], index) => {
       const node = await spriteButton(context, ImageGroup.BuildButtons, offset, tooltip(Tooltip.Build + index), () => city.run("buildMenu", category), TipImage.Build + index, expandedRadio);
       node.dataset.category = category;
-      return place(node, x, SIDEBAR_TOP + y, w, h);
+      return place(withHelp(node, HelpMessage.build), x, SIDEBAR_TOP + y, w, h);
     }),
     ...COMMAND_BUTTONS.map(async ([action, x, y, w, h, offset], index) => {
       const node = await spriteButton(context, ImageGroup.BuildButtons, offset, tooltip(Tooltip.Build + BUILD_BUTTONS.length + index), () => city.run(action), TipImage.Build + BUILD_BUTTONS.length + index,
         RADIO_COMMANDS.has(action) ? expandedRadio : null);
       node.dataset.action = action;
-      return place(node, x, SIDEBAR_TOP + y, w, h);
+      return place(withHelp(node, HelpMessage[action]), x, SIDEBAR_TOP + y, w, h);
     }),
   ]);
   /** The sidebar button of `action` and its top-left corner in sidebar pixels. */
@@ -561,7 +579,7 @@ export async function buildCityChrome(root, context, map, city) {
     ...COLLAPSED_BUILD.map(async ([y, h, offset], index) => {
       const node = await spriteButton(context, ImageGroup.CollapsedBuildButtons, offset, tooltip(Tooltip.Build + index), () => city.run("buildMenu", BUILD_BUTTONS[index][5]), TipImage.Build + index, collapsedRadio);
       node.classList.add("hit-shifted");
-      return place(node, COLLAPSED_BUILD_X, SIDEBAR_TOP + y - HIT_SHIFT, COLLAPSED_BUILD_WIDTH, h);
+      return place(withHelp(node, HelpMessage.build), COLLAPSED_BUILD_X, SIDEBAR_TOP + y - HIT_SHIFT, COLLAPSED_BUILD_WIDTH, h);
     }),
   ]);
   const collapsedGroup = el("div", { class: "city-sidebar-collapsed", hidden: true }, ...collapsedParts);
@@ -570,7 +588,8 @@ export async function buildCityChrome(root, context, map, city) {
   frame.style.setProperty("--w", SIDEBAR_WIDTH);
 
   root.classList.add("city-screen");
-  root.replaceChildren(map, topbar, sidebar, hintBar, pausedBanner);
+  const missionLine = createMissionStatus(context);
+  root.replaceChildren(map, missionLine.node, topbar, sidebar, hintBar, pausedBanner);
 
   // Open/collapse state and the slide between them (CitySidebarCollapse, CitySidebarSlide).
   const collapsedWidth = LAYOUT_WIDTH - (SIDEBAR_COLLAPSED_X);
@@ -632,6 +651,7 @@ export async function buildCityChrome(root, context, map, city) {
     await setPicture(categoryPicture, await tagImageUrl(context, ImageGroup.BuildCategories, offset));
   };
 
+  const warnings = await createWarningStrips(context, root);
   let hintEntry = null;
   /**
    * Shows the mission hint `entry` of the hint text group, or hides the strip for null.
@@ -646,6 +666,17 @@ export async function buildCityChrome(root, context, map, city) {
   };
 
   let gamePaused = false;
+  /**
+   * Draws one frame of the city warnings (WarningDrawLive); a window over the city clears them.
+   * @param {object} state city state with the warning slots
+   * @param {boolean} commanding true while a legion or ship command window is in front
+   * @returns {void}
+   */
+  const drawWarnings = (state, commanding) => {
+    const front = !commanding && openMenu === null && popup === null && root.querySelector(".city-overlay-menu") === null
+      && document.querySelector("dialog[open]") === null;
+    warnings.draw(state, { city: front, paused: gamePaused, hint: hintEntry !== null, now: state.hostClock?.milliseconds?.() ?? 0 });
+  };
   /**
    * The banner belongs to the mission status, which the frame draws only for the city window itself: the build
    * popup is a window of its own, so the banner is gone while it is open (the hint strip stays shifted).
@@ -688,6 +719,8 @@ export async function buildCityChrome(root, context, map, city) {
     const countHidden = otherWindow || root.querySelector(".city-build-popup") !== null;
     messageCount.hidden = countHidden;
     messageShadow.hidden = countHidden;
+    // The mission status is drawn only in the city view itself (CityDrawMissionStatus).
+    void missionLine.show(countHidden ? null : city.missionStatus?.() ?? null);
   };
   // A window opening or closing (a dialog added to the page or shown, the overlay menu or the build popup in the city
   // screen) refreshes these parts.
@@ -798,5 +831,5 @@ export async function buildCityChrome(root, context, map, city) {
   await setCategory(START_CATEGORY);
   setHint(null);
   update();
-  return { update, setPaused, setOverlayCaption, setCategory, setBuildEnabled, flashBuild, setHint, minimap, closeMenu, openBuildPopup, closeBuildPopup };
+  return { update, setPaused, menuOpen: () => openMenu !== null, drawWarnings, setOverlayCaption, setCategory, setBuildEnabled, flashBuild, setHint, minimap, closeMenu, openBuildPopup, closeBuildPopup };
 }

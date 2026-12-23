@@ -7,7 +7,8 @@
  * drawn untinted; the web tints the whole picture. Not ported: the diamond map border test, which the web port replaces
  * by the map margin its placement check uses (construction.js).
  */
-import { MAP_SIDE, gridIndex } from "./cityGeometry.js";
+import { gridIndex } from "./cityGeometry.js";
+import { keepsEdgeMargin } from "../sim/surfaceBounds.js";
 import { drawMaskDiamond } from "./constructionGhost.js";
 import { TERRAIN_NOT_CLEAR_BITS, MAP_MARGIN } from "../sim/construction.js";
 import { SPHINX_IMAGE_GROUPS } from "../sim/sphinxPlacement.js";
@@ -75,8 +76,7 @@ export function sphinxGhostTile(view, index) {
  * @returns {boolean} true when the tile is blocked
  */
 function occupied(grids, x, y) {
-  const last = MAP_SIDE - MAP_MARGIN;
-  if (x < MAP_MARGIN || y < MAP_MARGIN || x >= last || y >= last) return true;
+  if (!keepsEdgeMargin(grids, x, y, MAP_MARGIN)) return true;
   return ((grids.terrain[gridIndex(x, y)] & ~TERRAIN_NOT_CLEAR_BITS) >>> 0) !== 0;
 }
 

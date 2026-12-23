@@ -17,7 +17,7 @@
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
-import { adjustedLimit, raTradeValues } from "./empire.js";
+import { adjustedLimit, cityObject, raTradeValues } from "./empire.js";
 import { TradeMode, countTraded } from "./empireTrade.js";
 import { countTraderTrade } from "./traderRecords.js";
 import { findRoadAccess } from "./walkerSpawn.js";
@@ -74,7 +74,7 @@ function tradeStatusOf(state, resource) {
  * is above the floor, the status is import or import as needed, the city sells the resource, the route quota of the
  * resource is not used up and the stock is below the amount the player wants.
  * @param {Object} state city state with city, empire and the optional exportKeep
- * @param {number} trader object index of the trading city (0 for none)
+ * @param {number} trader empire city id of the trading city (0 for none)
  * @param {number} resource resource id
  * @returns {boolean} true when the resource may be imported now
  */
@@ -85,7 +85,7 @@ export function tradeCanImport(state, trader, resource) {
   if (status !== TradeMode.import && status !== TradeMode.importAsNeeded) return false;
   if (resource === UNUSED_RESOURCE || resource < 0 || resource >= STORABLE_END) return false;
   const empire = state.empire;
-  const tradingCity = trader ? empire?.objects?.[trader] : null;
+  const tradingCity = cityObject(empire, trader);
   if (!tradingCity || !(tradingCity.sold ?? []).includes(resource)) return false;
   if (empire.limits) {
     const quota = adjustedLimit(tradingCity, empire.limits, resource, raTradeValues(state));
@@ -202,7 +202,7 @@ function chosenYard(state, bestId) {
  * @param {Object} state city state with buildings, city and empire
  * @param {number} x searcher column (the pusher's tile)
  * @param {number} y searcher row
- * @param {number} trader object index of the trading city
+ * @param {number} trader empire city id of the trading city
  * @param {number} region distance from the entry of the dock (the region of the searcher)
  * @param {number} network road network of the dock
  * @returns {{yard: number, x: number, y: number}|null} the yard and its road tile, or null when no yard supplies a load
@@ -248,7 +248,7 @@ export function exportYardSearch(state, x, y, trader, region, network) {
  * @param {Object} state city state with buildings, storages, city and empire
  * @param {number} x searcher column (the pusher's tile)
  * @param {number} y searcher row
- * @param {number} trader object index of the trading city
+ * @param {number} trader empire city id of the trading city
  * @param {number} region distance from the entry of the dock
  * @param {number} network road network of the dock
  * @returns {{yard: number, x: number, y: number}|null} the yard and its road tile, or null when no yard takes a load
@@ -313,7 +313,7 @@ const TRADER_SOLD_LIMIT = 8;
  * @param {Object} state city state
  * @param {Object} walker trader walker (tradeLoadsHeld)
  * @param {number} yardId yard building id
- * @param {number} trader object index of the trading city
+ * @param {number} trader empire city id of the trading city
  * @returns {boolean} true when the yard can supply a load
  */
 export function yardCanExportToTrader(state, walker, yardId, trader) {
@@ -337,7 +337,7 @@ export function yardCanExportToTrader(state, walker, yardId, trader) {
  * @param {Object} state city state with city, storages and buildings
  * @param {Object} walker trader walker (carriedAmount)
  * @param {number} yardId yard building id
- * @param {number} trader object index of the trading city
+ * @param {number} trader empire city id of the trading city
  * @returns {boolean} true when the yard can take a load
  */
 export function yardCanImportFromTrader(state, walker, yardId, trader) {
@@ -383,7 +383,7 @@ export function yardCanImportFromTrader(state, walker, yardId, trader) {
  * @param {Object} walker trader walker (tradeLoadsHeld, carriedAmount)
  * @param {number} x walker column
  * @param {number} y walker row
- * @param {number} trader object index of the trading city
+ * @param {number} trader empire city id of the trading city
  * @param {number} region region of the searcher (0 or -1 as the trader passes it)
  * @returns {{yard: number, x: number, y: number}|null} the yard and its road tile, or null when no yard fits
  */
@@ -462,14 +462,14 @@ function routeQuotaLeft(state, tradingCity, resource) {
  * @param {Object} state city state with buildings, walkers, city and empire
  * @param {number} yardId destination yard building id
  * @param {number} resource resource id
- * @param {number} cityId object index of the ship's city
+ * @param {number} cityId empire city id of the ship's city
  * @param {Object} ship trade ship walker (shipImportBalance holds the import balance)
  * @returns {boolean} true when at least one load was unloaded
  */
 export function shipBuyIntoYard(state, yardId, resource, cityId, ship) {
   const yard = state.buildings[yardId];
   if (!yard || !isYard(yard)) return false;
-  const tradingCity = state.empire?.objects?.[cityId];
+  const tradingCity = cityObject(state.empire, cityId);
   if (!tradingCity) return false;
   let limit = routeQuotaLeft(state, tradingCity, resource);
   if (limit >= PART_CAPACITY) limit = PART_CAPACITY;
@@ -498,7 +498,7 @@ export function shipBuyIntoYard(state, yardId, resource, cityId, ship) {
  * @param {Object} state city state with buildings, city and empire
  * @param {number} yardId source yard building id
  * @param {number} resource resource id
- * @param {number} cityId object index of the ship's city
+ * @param {number} cityId empire city id of the ship's city
  * @param {Object} ship trade ship walker (tradeLoadsHeld counts the loads on board)
  * @returns {boolean} true when at least one load was taken
  */

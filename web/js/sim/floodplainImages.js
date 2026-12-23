@@ -122,5 +122,6 @@ export function refreshFloodplainImages(grids, context = null, lists = undefined
     grids.images[index] = edgeBase === 0 ? 0 : sprite;
     grids.edges[index] |= EDGE_FLAG_DRAWN;
     grids.footprints[index] &= FOOTPRINT_KEPT_BITS;
+    if (grids.canalWater) grids.canalWater[index] = 0;
   });
 }

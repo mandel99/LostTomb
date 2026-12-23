@@ -22,7 +22,7 @@ import { isVenueType } from "./venues.js";
 import { addVenueTiles } from "./savedGameImages.js";
 import { floodListsOf } from "./floodBuild.js";
 import { templeComplexUpdateMap } from "./templeComplexImages.js";
-import { abuSimbelUpdateMap, caesareumUpdateMap, libraryUpdateMap, lighthouseUpdateMap, mausoleumUpdateMap, sunTempleUpdateMap } from "./monumentImages.js";
+import { abuSimbelUpdateMap, caesareumUpdateMap, libraryUpdateMap, lighthouseUpdateMap, mausoleumRepositionPart, mausoleumUpdateMap, sunTempleUpdateMap } from "./monumentImages.js";
 
 /** Terrain bits (native TerrainFlagWater, Building, Road) and the bits a cleared tile keeps (TerrainMaskKeptOnClear). */
 const TERRAIN_WATER = 4;
@@ -168,6 +168,19 @@ export function statueImage(context, building, orientation) {
 }
 
 /**
+ * Image of a new shrine or statue (native ConstructionLoad): the shrine group of the god, or the statue of the record's facing.
+ * @param {object | null} context game context
+ * @param {Object} building building record with buildingType, size and orientation
+ * @param {number} orientation native city orientation
+ * @returns {number | null} runtime image id, or null for another kind
+ */
+export function newMonumentPieceImage(context, building, orientation) {
+  const type = building.buildingType;
+  if (SHRINE_GROUPS.has(type)) return groupBase(context, SHRINE_GROUPS.get(type));
+  return STATUE_GROUPS.has(type) ? statueImage(context, building, orientation) : null;
+}
+
+/**
  * Image of a sphinx part (native SphinxImage).
  * @param {object | null} context game context
  * @param {number} subtype part subtype (0 to 5)
@@ -211,9 +224,10 @@ export function waterBuildingUpdateMap(context, state, grids, building, orientat
  * @param {{buildings: Array}} state city state holding the building records
  * @param {object} grids the city grids (the map renderer)
  * @param {number} orientation the native city orientation (0, 2, 4 or 6)
+ * @param {boolean} [loading] true while a saved map is drawn (native ConstructionLoad): the mausoleum parts keep their tiles
  * @returns {void}
  */
-export function refreshRotatedBuildingImages(context, state, grids, orientation) {
+export function refreshRotatedBuildingImages(context, state, grids, orientation, loading = false) {
   const turn = Math.trunc(orientation / 2);
   for (const building of state.buildings) {
     if (!building || building.state === BuildingState.Unused) continue;
@@ -238,7 +252,7 @@ export function refreshRotatedBuildingImages(context, state, grids, orientation)
     } else if (type === BuildingType.SunTemple) {
       sunTempleUpdateMap(state, grids, context, building.id, orientation);
     } else if (type === BuildingType.Mausoleum) {
-      mausoleumUpdateMap(state, grids, context, building.id, orientation);
+      (loading ? mausoleumUpdateMap : mausoleumRepositionPart)(state, grids, context, building.id, orientation);
     } else if (type === BuildingType.AbuSimbel) {
       abuSimbelUpdateMap(state, grids, context, building.id, orientation);
     } else if (type === BuildingType.AlexandriaLibrary) {

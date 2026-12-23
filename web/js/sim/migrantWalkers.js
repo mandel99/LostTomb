@@ -11,13 +11,15 @@
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
-import { PROGRESS_PER_TILE, WalkerDirection } from "./walkers.js";
-import { moveWalker } from "./walkerTypes/common.js";
+import { DIRECTION_COUNT, PROGRESS_PER_TILE, WalkerDirection } from "./walkers.js";
+import { moveWalker, rawImageFacing, setImage } from "./walkerTypes/common.js";
 import { meleeTick, corpseWaitTick } from "./military/combat.js";
 import { TerrainUsage } from "./routeSearch.js";
 import { advanceCrossCountry } from "./pyramidLevelling.js";
 import { setCrossCountry } from "./military/projectiles.js";
 import { detachRouteSlot } from "./walkerRouteSlots.js";
+import { sweepHasPassed, sweepOfState } from "./mapSweep.js";
+import { MIGRANT_CORPSE_OFFSETS } from "./walkerImages.js";
 import {
   MigrantAction, addDisplacedToCensus, changeCityPopulation, gridOffsetOf, houseCapacity, isHouseType,
   isPlagued, joinHouse, limitWalkerGroup, num, roadNear,
@@ -37,6 +39,18 @@ const HOUSE_ROAD_DISTANCE = 2;
 const HOME_ROAD_DISTANCE = 5;
 /** Cells per grid row (native 228). */
 const GRID_ROW = 228;
+/** Walk and corpse image groups of each migrant, the swimming and drowning groups (also behind the river of blood) and the wreck. */
+const MigrantImages = Object.freeze({
+  immigrant: Object.freeze({ walk: 53, corpse: 54 }),
+  emigrant: Object.freeze({ walk: 41, corpse: 42 }),
+  homeless: Object.freeze({ walk: 51, corpse: 52 }),
+});
+const WaterImages = Object.freeze({ swim: 177, drown: 178, swimSwept: 705, drownSwept: 706, sunk: 588 });
+/** Frames of the drowning before the last picture sequence, and the pictures of that sequence. */
+const DROWN_TICKS = 33;
+const SUNK_FRAMES = 23;
+/** Water flag of the terrain grid (native TerrainFlagWater). */
+const TERRAIN_WATER = 4;
 /** Walker actions that the migrant state machines do not run (WalkerActionIds.h). */
 const WalkerAction = Object.freeze({ dying: 4, fighting: 5 });
 
@@ -95,6 +109,47 @@ function setRoadDestination(state, walker, road) {
 }
 
 /**
+ * Whether a migrant swims: it stands on water without a bridge piece (native InWater).
+ * @param {Object} state city state with grids
+ * @param {Object} walker walker record
+ * @returns {boolean} true in open water
+ */
+function inWater(state, walker) {
+  return ((state.grids?.terrain?.[walker.gridOffset] ?? 0) & TERRAIN_WATER) !== 0
+    && (state.grids.tileDirection?.[walker.gridOffset] ?? 0) === 0;
+}
+
+/**
+ * Image tail of the migrants (native SwimImage, DrownImage, CorpseImage, WalkImage): the facing comes from the direction
+ * alone.
+ * @param {Object} state city state with the orientation and the map sweep
+ * @param {Object} walker walker record
+ * @param {boolean} water whether the walker stood in open water at the start of the tick
+ * @param {{walk: number, corpse: number}} groups image groups of the walker
+ * @returns {void}
+ */
+function migrantImage(state, walker, water, groups) {
+  const facing = rawImageFacing(walker, state);
+  const waited = num(walker.waitTicks);
+  if (walker.actionState === WalkerAction.dying) {
+    if (!water) {
+      setImage(walker, groups.corpse, MIGRANT_CORPSE_OFFSETS[Math.trunc(waited / 2) & (MIGRANT_CORPSE_OFFSETS.length - 1)]);
+    } else if (waited < DROWN_TICKS) {
+      setImage(walker, sweepHasPassed(sweepOfState(state), walker.x) ? WaterImages.drownSwept : WaterImages.drown,
+        Math.trunc(waited / 3) + Math.trunc(facing / DIRECTION_COUNT));
+    } else {
+      setImage(walker, WaterImages.sunk, Math.min(waited - DROWN_TICKS, SUNK_FRAMES - 1));
+    }
+  } else if (water) {
+    setImage(walker, sweepHasPassed(sweepOfState(state), walker.x) ? WaterImages.swimSwept : WaterImages.swim,
+      Math.trunc(walker.animationFrame / 3) * DIRECTION_COUNT + facing);
+    walker.cartImageId = 0;
+  } else {
+    setImage(walker, groups.walk, walker.animationFrame * DIRECTION_COUNT + facing);
+  }
+}
+
+/**
  * Advances the animation frame of a walker, wrapping at ANIMATION_FRAMES.
  * @param {Object} walker walker record (animationFrame is updated)
  * @returns {void}
@@ -114,7 +169,7 @@ function advanceFrame(walker) {
  */
 function moveAlongRoute(state, walker) {
   if (!state.grids) return;
-  moveWalker(state, walker, 1, true);
+  moveWalker(state, walker, 1);
 }
 
 /**
@@ -219,11 +274,24 @@ function homelessEnter(state, walker) {
 export function updateImmigrant(state, walker) {
   walker.terrainUsage = TerrainUsage.any;
   walker.cartImageId = 0;
+  const water = inWater(state, walker);
   const house = state.buildings[num(walker.targetBuildingId)];
   if (!isLiveHouse(house) || num(house.immigrantWalkerId) !== walker.id) {
     walker.state = WalkerState.Dead;
     return;
   }
+  actImmigrant(state, walker);
+  migrantImage(state, walker, water, MigrantImages.immigrant);
+}
+
+/**
+ * The action step of an immigrant (the action switch of the native routine).
+ * @param {Object} state city state
+ * @param {Object} walker walker record
+ * @returns {void}
+ */
+function actImmigrant(state, walker) {
+  const house = state.buildings[num(walker.targetBuildingId)];
   advanceFrame(walker);
   const action = walker.actionState;
   if (fightOrDie(state, walker)) return;
@@ -290,6 +358,18 @@ export function updateImmigrant(state, walker) {
  * @returns {void}
  */
 export function updateEmigrant(state, walker) {
+  const water = inWater(state, walker);
+  actEmigrant(state, walker);
+  migrantImage(state, walker, water, MigrantImages.emigrant);
+}
+
+/**
+ * The action step of an emigrant (the action switch of the native routine).
+ * @param {Object} state city state
+ * @param {Object} walker walker record
+ * @returns {void}
+ */
+function actEmigrant(state, walker) {
   walker.terrainUsage = TerrainUsage.any;
   walker.cartImageId = 0;
   advanceFrame(walker);
@@ -346,6 +426,18 @@ export function updateEmigrant(state, walker) {
  * @returns {void}
  */
 export function updateHomeless(state, walker) {
+  const water = inWater(state, walker);
+  actHomeless(state, walker);
+  migrantImage(state, walker, water, MigrantImages.homeless);
+}
+
+/**
+ * The action step of a homeless walker (the action switch of the native routine).
+ * @param {Object} state city state
+ * @param {Object} walker walker record
+ * @returns {void}
+ */
+function actHomeless(state, walker) {
   advanceFrame(walker);
   walker.terrainUsage = TerrainUsage.preferRoads;
   const action = walker.actionState;

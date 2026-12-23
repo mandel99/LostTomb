@@ -156,6 +156,21 @@ const PROJECTION_OFFSETS = Object.freeze({ even: Object.freeze({ row: 1, column:
 /** Images from this offset to the next one after the monument image are skipped by the ground pass. */
 const TOMB_SKIP_FROM = 48;
 const TOMB_SKIP_TO = 72;
+/** Terrain bits of a cliff tile: rock with the monument rock bit (TerrainMaskMonumentRock). */
+const CLIFF_MASK = 2 | 536870912;
+/** Rows the top pass scans below the view once it drew a pyramid part or an Abu Simbel part, less the usual four (CityDrawTop). */
+const PYRAMID_EXTRA_ROWS = 28;
+const ABU_SIMBEL_EXTRA_ROWS = 76;
+/** House disease markers of the normal view (CityTop DrawBase): the image group by disease state and the place on the tile. */
+const HOUSE_DISEASE_GROUPS = Object.freeze({ 1: 366, 2: 742 });
+const HOUSE_DISEASE_OFFSET = Object.freeze({ dx: 18, dy: -32 });
+/** Steps in rotated tiles to the two tiles above a tile on the screen (CityTop UpperIsOccluded). */
+const UPPER_TILES = Object.freeze([[-1, 0], [0, -1]]);
+/**
+ * Steps the ground pass tests instead: its row toggle has already changed, so it reads the pair of the other row kind
+ * (CityGround DrawNormalTile), one tile too far right on the even diagonals and too far left on the odd ones.
+ */
+const GROUND_UPPER_TILES = Object.freeze({ even: Object.freeze([[0, -1], [1, -2]]), odd: Object.freeze([[-2, 1], [-1, 0]]) });
 /** Rows the plateau top images of a monument rock rise above their tile (CityTop DrawBase: y - 150). */
 const TOMB_PLATEAU_LIFT = 150;
 /** Animation slots of the native frame state (AnimationFrameState.h) and the tick gap between slots. */
@@ -381,18 +396,28 @@ export class CityRenderer {
     this.highWalkers = null;
     /**
      * Optional hook `(renderer, gridOffset) => imageId | parts | null` (overlays.js overlayTileImage, bound to the active
-     * overlay and city state by the owner). A returned image replaces the ground tile and hides the building top;
-     * null keeps the normal tile. Unset, the passes draw as before.
+     * overlay and city state by the owner). A returned image replaces the ground tile; null draws the tile's own picture
+     * without tint, water cycle or cleared land. Unset, the normal ground is drawn.
      */
     this.overlayTile = null;
     /** Whether the overlay hook also sees tiles without the draw bit (the desirability overlay does). */
     this.overlayAllTiles = false;
     /**
-     * Optional hook `(renderer, gridOffset) => void` that draws the column of an overlay tile, called in the top pass
-     * after the tile's picture (native DrawBuildingTop). With an overlay active the top pass also draws the walkers of
-     * a row before its tops and only the animations of shown buildings (native CityDrawOverlayTop).
+     * Optional hook `(renderer, gridOffset, x, y) => void` that draws the top or the column of a tile (overlays.js
+     * drawOverlayTopTile). When set, the top pass is the overlay one (native CityDrawOverlayTop): the walkers of a row
+     * first, then its tops, then the animations of shown buildings. The cliff overlay leaves it unset, because the native
+     * draws the normal top pass over the cliff ground, without the cliff tiles.
      */
-    this.overlayColumn = null;
+    this.overlayTop = null;
+    /** Optional hook `(gridOffset) => boolean` telling whether the overlay shows the building of a tile (its animation is drawn). */
+    this.overlayShown = null;
+    /**
+     * Optional hook `(gridOffset) => boolean` telling whether something tall stands on a tile (occlusion.js), so the clear
+     * tiles below it draw their top layer with the ground.
+     */
+    this.occludes = null;
+    /** Optional hook `(column) => boolean`: true for a projection column the river of blood has passed (sim/mapSweep.js). */
+    this.sweepPassed = null;
     /**
      * Optional hook `(renderer, gridOffset) => pixels` giving the upward lift of a building top (monumentStages.js
      * monumentLiftAt for pyramid parts under construction). Unset or 0, the top is drawn in place.
@@ -719,8 +744,9 @@ export class CityRenderer {
     this.foodList = null;
     this.#drawPass(width, height, PassKind.ground, advance);
     this.#drawPass(width, height, PassKind.top, false);
-    this.#drawHighWalkers(width, height);
+    // Native frame order: the placement ghost (drawn by the walker pass hook) comes before the raised walkers.
     if (this.walkerPass) this.walkerPass(this.ctx, this);
+    this.#drawHighWalkers(width, height);
   }
 
   /**
@@ -950,6 +976,7 @@ export class CityRenderer {
     }
     want(this.#groupRuntimeId(MAP_EDGE_GROUP) ?? 0, SG3_LAYER.full);
     const water = [[GroundGroup.riverbank, WaterCycle.shallow], [GroundGroup.deepWater, WaterCycle.deep]];
+    if (this.sweepPassed) water.push([GroundGroup.deepWaterBlood, WaterCycle.deep]);
     for (const [group, cycle] of water) {
       const base = this.#groupRuntimeId(group);
       if (base !== null) for (let image = base; image < base + cycle.span; image++) want(image, SG3_LAYER.body);
@@ -1028,10 +1055,12 @@ export class CityRenderer {
     const baseB = Math.round(cam.b);
     const range = visibleDiagonalRange(width, height);
     // The raised plateau tops of a monument rock stand TOMB_PLATEAU_LIFT rows above tiles that lie below the view.
+    const lowest = range.maxSum;
     if (pass === PassKind.top) range.maxSum += Math.ceil(TOMB_PLATEAU_LIFT / TILE_HALF_HEIGHT);
+    const overlayTop = pass === PassKind.top && this.overlayTop !== null;
     for (let sum = range.minSum; sum <= range.maxSum; sum++) {
       // Native CityDrawOverlayTop row order: the walkers of the row, then its tops and columns, then its animations.
-      if (pass === PassKind.top && this.overlayTile) this.#drawRowWalkers(sum, range, baseA, baseB, cam, null);
+      if (overlayTop) this.#drawRowWalkers(sum, range, baseA, baseB, cam, null);
       for (let diff = range.minDiff; diff <= range.maxDiff; diff++) {
         if (((sum + diff) & 1) !== 0) continue;
         const a = baseA + (sum + diff) / 2;
@@ -1043,54 +1072,21 @@ export class CityRenderer {
         }
         const index = gridIndex(tile.x, tile.y);
         const { sx, sy } = this.#centreOf(a, b, cam);
-        if (pass === PassKind.ground && this.images[index] >= INVALID_TILE_BIAS) {
-          this.#drawInvalid(index, sx, sy);
-          continue;
+        if (pass === PassKind.ground) this.#drawGroundTile(index, a, b, sx, sy, advance);
+        else if (overlayTop) {
+          if (this.#isBridgeTile(index)) this.#drawBridgePiece(index, sx, sy);
+          else this.overlayTop(this, index, sx - DIAMOND_LEFT, sy - DIAMOND_TOP);
+        } else if ((this.edges[index] & DRAW_TILE_FLAG) !== 0) {
+          // The cliff overlay leaves the cliff tiles out of the normal top pass.
+          if (this.overlayTile && ((this.terrain[index] & CLIFF_MASK) >>> 0) === CLIFF_MASK) continue;
+          this.#drawBaseTop(index, a, b, sx, sy);
+          // Native extra rows: a tall monument below the view can reach into it.
+          const type = this.#typeAt(index);
+          if (type === BuildingType.Pyramid) range.maxSum = Math.max(range.maxSum, lowest + PYRAMID_EXTRA_ROWS);
+          else if (type === BuildingType.AbuSimbel) range.maxSum = Math.max(range.maxSum, lowest + ABU_SIMBEL_EXTRA_ROWS);
         }
-        if ((this.edges[index] & DRAW_TILE_FLAG) === 0 && !this.overlayAllTiles) continue;
-        // The overlay hook (see the overlayTile field) replaces the ground and hides the building top.
-        const overlayImage = this.overlayTile?.(this, index) ?? null;
-        if (pass === PassKind.ground) {
-          if (overlayImage !== null) this.#drawOverlayImage(index, sx, sy, SG3_LAYER.body, overlayImage);
-          else {
-            this.tint = this.demolitionTint?.(this, index) ?? 0;
-            this.#drawGround(index, sx, sy, advance);
-            this.tint = 0;
-          }
-        } else if (overlayImage !== null) {
-          this.#drawOverlayImage(index, sx, sy, SG3_LAYER.top, overlayImage);
-        } else {
-          if (this.#isBridgeTile(index)) {
-            this.#drawBridgePiece(index, sx, sy);
-            continue;
-          }
-          const lift = this.monumentLift?.(this, index) ?? 0;
-          this.tint = this.demolitionTint?.(this, index) ?? 0;
-          // A pyramid part is drawn whole by the pyramid part hook (native PyramidDrawPart replaces the base draw).
-          if (this.pyramidPart?.(this, index, sx - DIAMOND_LEFT, sy - DIAMOND_TOP)) {
-            this.tint = 0;
-            if (pass === PassKind.top) this.overlayColumn?.(this, index);
-            continue;
-          }
-          const plateau = this.#isPlateauImage(this.images[index]);
-          if (plateau) {
-            // Native DrawBase: ImageDraw then ImageDrawIsometricTop, both 150 rows above the tile, without footprint offset.
-            this.#drawTile(index, sx, sy - TOMB_PLATEAU_LIFT, SG3_LAYER.body, this.images[index]);
-            this.#drawTile(index, sx, sy - TOMB_PLATEAU_LIFT, SG3_LAYER.top, this.images[index]);
-          } else {
-            this.#drawTile(index, sx, sy - lift, SG3_LAYER.top, this.images[index]);
-            // Native DrawBase: the farm at its footprint tile 2 draws its crops at that footprint position (MapDrawFarm).
-            if (this.farmDraw && (this.footprints[index] & FOOTPRINT_CODE_MASK) === FARM_FOOTPRINT_CODE) {
-              const at = FOOTPRINT_OFFSETS[FARM_FOOTPRINT_CODE];
-              this.farmDraw(this, index, sx - DIAMOND_LEFT + at.dx, sy - DIAMOND_TOP - lift - at.dy);
-            }
-          }
-          this.monumentDraw?.(this, index, sx - DIAMOND_LEFT, sy - DIAMOND_TOP - lift);
-          this.tint = 0;
-        }
-        if (pass === PassKind.top) this.overlayColumn?.(this, index);
       }
-      if (pass === PassKind.top && this.overlayTile) {
+      if (overlayTop) {
         this.#drawRowAnimations(sum, range, baseA, baseB, cam);
       } else if (pass === PassKind.top) {
         // Native CityDrawTop row order: bases, walkers on built terrain, upper animations, walkers on clear terrain.
@@ -1099,6 +1095,111 @@ export class CityRenderer {
         this.#drawRowWalkers(sum, range, baseA, baseB, cam, false);
       }
     }
+  }
+
+  /**
+   * Building type on a tile, from the live records when the owner bound them.
+   * @param {number} index grid index of the tile
+   * @returns {number} building type, 0 without a building
+   */
+  #typeAt(index) {
+    const id = this.buildingIds[index];
+    return this.animationSource?.buildings?.[id]?.buildingType ?? this.buildingTypes[id];
+  }
+
+  /**
+   * Tells whether one of two tiles above a clear single tile holds something tall (NeighborOccludes for both).
+   * @param {number} index grid index of the tile
+   * @param {number} a rotated tile a
+   * @param {number} b rotated tile b
+   * @param {ReadonlyArray<ReadonlyArray<number>>} steps rotated steps to the two tiles
+   * @returns {boolean} true when the tile's top layer belongs to the ground pass
+   */
+  #isOccluded(index, a, b, steps) {
+    if (!this.occludes || (this.footprints[index] & FOOTPRINT_CODE_MASK) !== 0) return false;
+    if ((this.terrain[index] & TERRAIN_MASK_NOT_CLEAR) !== 0) return false;
+    return steps.some(([da, db]) => {
+      const tile = unrotateTile(a + da, b + db, this.viewTurn);
+      return insideMap(tile.x, tile.y) && this.occludes(gridIndex(tile.x, tile.y));
+    });
+  }
+
+  /**
+   * Draws the ground of one cell: the picture of an invalid cell, the overlay ground (CityDrawOverlayGround) or the
+   * normal ground (CityDrawGround).
+   * @param {number} index grid index of the tile
+   * @param {number} a rotated tile a
+   * @param {number} b rotated tile b
+   * @param {number} sx diamond centre x in backing-store pixels
+   * @param {number} sy diamond centre y in backing-store pixels
+   * @param {boolean} advance whether the water cycles move on this pass
+   * @returns {void}
+   */
+  #drawGroundTile(index, a, b, sx, sy, advance) {
+    if (this.images[index] >= INVALID_TILE_BIAS) {
+      this.#drawInvalid(index, sx, sy);
+      return;
+    }
+    if ((this.edges[index] & DRAW_TILE_FLAG) === 0 && !this.overlayAllTiles) return;
+    if (this.overlayTile) {
+      this.#drawOverlayImage(index, sx, sy, SG3_LAYER.body, this.overlayTile(this, index) ?? this.images[index]);
+      return;
+    }
+    this.tint = this.demolitionTint?.(this, index) ?? 0;
+    this.#drawGround(index, a, b, sx, sy, advance);
+    this.tint = 0;
+  }
+
+  /**
+   * Draws the top of one tile in the normal view (CityTop DrawBase): a pyramid part, a raised plateau, or the top layer
+   * with the farm crops and the disease marker of a house, then the monument stages.
+   * @param {number} index grid index of the tile
+   * @param {number} a rotated tile a
+   * @param {number} b rotated tile b
+   * @param {number} sx diamond centre x in backing-store pixels
+   * @param {number} sy diamond centre y in backing-store pixels
+   * @returns {void}
+   */
+  #drawBaseTop(index, a, b, sx, sy) {
+    const lift = this.monumentLift?.(this, index) ?? 0;
+    this.tint = this.demolitionTint?.(this, index) ?? 0;
+    // A pyramid part is drawn whole by the pyramid part hook (native PyramidDrawPart replaces the base draw).
+    if (this.pyramidPart?.(this, index, sx - DIAMOND_LEFT, sy - DIAMOND_TOP)) {
+      this.tint = 0;
+      return;
+    }
+    if (this.#isPlateauImage(this.images[index])) {
+      // Native DrawBase: ImageDraw then ImageDrawIsometricTop, both 150 rows above the tile, without footprint offset.
+      const x = sx - DIAMOND_LEFT;
+      const y = sy - DIAMOND_TOP - TOMB_PLATEAU_LIFT;
+      this.drawIsometricLayer(this.images[index], x, y, SG3_LAYER.body);
+      this.drawIsometricLayer(this.images[index], x, y, SG3_LAYER.top);
+    } else {
+      if (!this.#isOccluded(index, a, b, UPPER_TILES)) this.#drawTile(index, sx, sy - lift, SG3_LAYER.top, this.images[index]);
+      // Native DrawBase: the farm at its footprint tile 2 draws its crops at that footprint position (MapDrawFarm).
+      if (this.farmDraw && (this.footprints[index] & FOOTPRINT_CODE_MASK) === FARM_FOOTPRINT_CODE) {
+        const at = FOOTPRINT_OFFSETS[FARM_FOOTPRINT_CODE];
+        this.farmDraw(this, index, sx - DIAMOND_LEFT + at.dx, sy - DIAMOND_TOP - lift - at.dy);
+      }
+      this.#drawHouseDisease(index, sx, sy);
+    }
+    this.monumentDraw?.(this, index, sx - DIAMOND_LEFT, sy - DIAMOND_TOP - lift);
+    this.tint = 0;
+  }
+
+  /**
+   * Draws the sickness or frog marker over a house of the normal view (CityTop DrawBase).
+   * @param {number} index grid index of the tile
+   * @param {number} sx diamond centre x in backing-store pixels
+   * @param {number} sy diamond centre y in backing-store pixels
+   * @returns {void}
+   */
+  #drawHouseDisease(index, sx, sy) {
+    const house = this.animationSource?.buildings?.[this.buildingIds[index]];
+    if (!house || !house.houseSize || house.buildingType === BuildingType.AbuSimbel) return;
+    const group = HOUSE_DISEASE_GROUPS[house.houseDiseaseState];
+    const image = group === undefined ? null : this.#groupRuntimeId(group);
+    if (image !== null) this.drawPlainImage(image, sx - DIAMOND_LEFT + HOUSE_DISEASE_OFFSET.dx, sy - DIAMOND_TOP + HOUSE_DISEASE_OFFSET.dy);
   }
 
   /**
@@ -1167,9 +1268,14 @@ export class CityRenderer {
       const tile = unrotateTile(a, b, this.viewTurn);
       if (!insideMap(tile.x, tile.y)) continue;
       const index = gridIndex(tile.x, tile.y);
-      if ((this.edges[index] & DRAW_TILE_FLAG) === 0) continue;
-      if (this.overlayTile?.(this, index) != null || this.#isBridgeTile(index)) continue;
       const { sx, sy } = this.#centreOf(a, b, cam);
+      if (!this.overlayTop && this.#isBridgeTile(index)) {
+        // Native DrawDetail: the bridge piece needs no draw bit and replaces the other details of the tile.
+        this.#drawBridgePiece(index, sx, sy);
+        continue;
+      }
+      if ((this.edges[index] & DRAW_TILE_FLAG) === 0) continue;
+      if (this.overlayTop && !(this.overlayShown?.(index) ?? false)) continue;
       this.#drawDetail(index, sx, sy);
     }
   }
@@ -1201,7 +1307,7 @@ export class CityRenderer {
     const building = buildingId > 0 ? source?.buildings?.[buildingId] : null;
     const type = building?.buildingType ?? this.buildingTypes[buildingId];
     const animated = (this.#record(this.images[index])?.sprites ?? 0) > 0;
-    if (this.overlayTile) {
+    if (this.overlayTop) {
       if (building && animated) this.#drawOverlayDetail(index, sx, sy, building, type);
       return;
     }
@@ -1289,24 +1395,28 @@ export class CityRenderer {
 
   /**
    * Draws one ground tile the way DrawNormalTile does: the cleared-land image for footprint bit 16, the water
-   * cycle for water tiles without a footprint, and the royal tomb window that the tomb pass draws instead.
+   * cycle for water tiles without a footprint, the royal tomb window that the tomb pass draws instead, and the top
+   * layer of a clear tile below something tall.
    * @param {number} index grid index of the tile
+   * @param {number} a rotated tile a
+   * @param {number} b rotated tile b
    * @param {number} sx diamond centre x in backing-store pixels
    * @param {number} sy diamond centre y in backing-store pixels
    * @param {boolean} advance whether the water cycles move on this pass
    * @returns {void}
    */
-  #drawGround(index, sx, sy, advance) {
+  #drawGround(index, a, b, sx, sy, advance) {
     let imageId = this.images[index];
     if ((this.footprints[index] & CLEARED_FOOTPRINT_BIT) !== 0) {
       imageId = this.#groupRuntimeId(GroundGroup.clearedLand) ?? imageId;
     }
     if ((this.footprints[index] & FOOTPRINT_CODE_MASK) === 0) {
-      if (advance) imageId = this.#moveWater(index, imageId);
-      const tomb = this.#groupRuntimeId(GroundGroup.monumentRock);
-      if (tomb !== null && imageId >= tomb + TOMB_SKIP_FROM && imageId < tomb + TOMB_SKIP_TO) return;
+      if (advance) imageId = this.#moveWater(index, a, b, imageId);
+      if (this.#isPlateauImage(imageId)) return;
     }
     this.#drawTile(index, sx, sy, SG3_LAYER.body, imageId);
+    const steps = ((a + b) & 1) === 0 ? GROUND_UPPER_TILES.even : GROUND_UPPER_TILES.odd;
+    if (this.#isOccluded(index, a, b, steps)) this.#drawTile(index, sx, sy, SG3_LAYER.top, imageId);
   }
 
   /**
@@ -1334,7 +1444,7 @@ export class CityRenderer {
 
   /**
    * Draws the bridge piece of a bridge tile (native CityTop DrawDetail): the image is the first image of group 560
-   * plus the piece byte minus one, drawn one tile height above the diamond row (native y - tileHeight).
+   * plus the piece byte minus one, a plain picture whose top is one tile height above the diamond (native y - tileHeight).
    * @param {number} index grid index of the tile
    * @param {number} sx diamond centre x in backing-store pixels
    * @param {number} sy diamond centre y in backing-store pixels
@@ -1343,21 +1453,29 @@ export class CityRenderer {
   #drawBridgePiece(index, sx, sy) {
     const base = this.#groupRuntimeId(GroundGroup.bridge);
     if (base === null) return;
-    this.#drawTile(index, sx, sy - DIAMOND_ROWS, SG3_LAYER.body, base + this.tileDirection[index] - 1);
+    this.drawPlainImage(base + this.tileDirection[index] - 1, sx - DIAMOND_LEFT, sy - DIAMOND_TOP - DIAMOND_ROWS);
   }
 
   /**
-   * Moves a water tile to its next frame and stores it in the images grid (DrawNormalTile, deep water uses the
-   * shallow frame set's neighbour variant A; the blood variant that the native sweep picks is not tracked yet).
+   * Moves a water tile to its next frame and stores it in the images grid (DrawNormalTile). Deep water behind the front
+   * of the river of blood uses the blood pictures; the front is tested with the projection column.
    * @param {number} index grid index of the tile
+   * @param {number} a rotated tile a
+   * @param {number} b rotated tile b
    * @param {number} imageId the tile's current runtime image id
    * @returns {number} the image id to draw this frame
    */
-  #moveWater(index, imageId) {
+  #moveWater(index, a, b, imageId) {
     const flags = this.terrain[index];
     if ((flags & TerrainFlag.water) === 0) return imageId;
     const deep = (flags & TERRAIN_DEEP_WATER) !== 0;
-    const base = this.#groupRuntimeId(deep ? GroundGroup.deepWater : GroundGroup.riverbank);
+    let group = GroundGroup.riverbank;
+    if (deep) {
+      const offsets = (this.viewTurn & 1) === 0 ? PROJECTION_OFFSETS.even : PROJECTION_OFFSETS.odd;
+      const column = Math.floor((a - b + offsets.column) / 2);
+      group = this.sweepPassed?.(column) ? GroundGroup.deepWaterBlood : GroundGroup.deepWater;
+    }
+    const base = this.#groupRuntimeId(group);
     if (base === null) return imageId;
     const next = nextWaterImage(imageId, base, deep ? WaterCycle.deep : WaterCycle.shallow);
     if (next !== imageId) this.images[index] = next;

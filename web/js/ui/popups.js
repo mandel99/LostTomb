@@ -74,9 +74,13 @@ function askYesNo(context, title, body) {
 }
 
 /**
- * Shows the popup window of the family registry. With `ask` it has the accept and cancel buttons and
- * resolves true for accept; without, only the accept button closes it.
+ * Shows the popup window (window 63) of a popup message. With `ask` it has the accept and cancel buttons and
+ * resolves true for accept; otherwise it has the accept button, or with `buttons` 0 only the "click to continue" line.
+ * @param {object} context game context
+ * @param {number} id popup id: its title entry in the popup group
+ * @param {{ask?: boolean, buttons?: number}} [options] question popup, or the number of buttons
+ * @returns {Promise<boolean>} true for accept
  */
-export function familyPopup(context, id, { ask = false } = {}) {
-  return popupWindow(context, ...popupTexts(context.texts, id), { ask });
+export function familyPopup(context, id, { ask = false, buttons = ask ? 2 : 1 } = {}) {
+  return popupWindow(context, ...popupTexts(context.texts, id), { buttons });
 }

@@ -186,12 +186,14 @@ export function applyFormationMorale(formation, delta) {
 
 /**
  * Lowers the morale of a formation that lost a member, by the share of its members that remain (native
- * FormationContactLoss). Formation 0 is the empty record and is skipped.
- * @param {{formations: Object[]}} state city state with the formation records
+ * FormationContactLoss). Formation 0 is the empty record and is skipped; the formations are recounted first (the
+ * recount of the recruitment hooks), so the share counts the members left after the loss.
+ * @param {{formations: Object[], recruitHooks?: {recountFigures?: Function}}} state city state with the formation records
  * @param {number} formationId formation record index that lost a member
  */
 export function formationContactLoss(state, formationId) {
   if (formationId === 0) return;
+  state.recruitHooks?.recountFigures?.();
   const formation = state.formations[formationId];
   if (!formation) return;
   const percentage = scaleValueToPercent(1, formation.memberCount).value;

@@ -139,7 +139,7 @@ export function templeComplexUpdateDecoration(state, grids, context, id, orienta
       if (group === 0) continue;
       templeComplexSetTile(state, grids, context, px, py, group, offsets[Math.trunc(view / 2)]);
       const tile = gridTileOfMap(px, py, state.gridStart ?? 0);
-      refreshSurroundingEmpty(grids, tile.x, tile.y, 1, context, orientation, floodListsOf(state));
+      refreshSurroundingEmpty(grids, tile.x, tile.y, 1, context, orientation, floodListsOf(state), state);
     }
   }
 }

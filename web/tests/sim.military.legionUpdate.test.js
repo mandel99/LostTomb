@@ -2,7 +2,7 @@
 // the timers, the fight flag, the mop-up and the retreat of the members.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { legionUpdate } from "../js/sim/military/armyUpdate.js";
+import { healRestingSoldiers, legionUpdate, setLegionMaximumWalkers, updateFormationDirections } from "../js/sim/military/armyUpdate.js";
 import { SoldierAction } from "../js/sim/military/soldiers.js";
 import { WalkerAction } from "../js/sim/military/combat.js";
 import { FormationLayout } from "../js/sim/military/formationIds.js";
@@ -76,4 +76,28 @@ test("records that are not player legions are left alone", () => {
   const state = legionState({ isLegion: 0, cursedBySeth: 2 }, [{ actionState: 0 }]);
   legionUpdate(state, NO_THREATS);
   assert.equal(state.formations[1].cursedBySeth, 2);
+});
+
+test("the facing pass follows the movement and the layout, and keeps the place", () => {
+  const f = { state: 1, isLegion: 1, herdKind: 0, x: 5, y: 9, previousX: 3, previousY: 8, directionDelay: 0, missileFired: 0,
+    layout: FormationLayout.Column, direction: 0, memberIds: [0] };
+  const state = { formations: [null, f], walkers: [null] };
+  updateFormationDirections(state);
+  assert.deepEqual([f.direction, f.previousX, f.previousY], [2, 5, 9]);
+  Object.assign(f, { layout: FormationLayout.TightLine, y: 4, x: 1 });
+  updateFormationDirections(state);
+  assert.equal(f.direction, 0);
+  Object.assign(f, { layout: FormationLayout.MopUp, y: 20 });
+  updateFormationDirections(state);
+  assert.equal(f.direction, 0);
+});
+
+test("legions get sixteen places and only soldiers at rest heal", () => {
+  const formations = [null, { state: 1, isLegion: 1, maximumWalkers: 0 }, { state: 1, isLegion: 0, maximumWalkers: 3 }];
+  setLegionMaximumWalkers(formations);
+  assert.deepEqual([formations[1].maximumWalkers, formations[2].maximumWalkers], [16, 3]);
+  const walkers = [null, { state: 1, type: 11, actionState: SoldierAction.atRest, damage: 4 },
+    { state: 1, type: 11, actionState: SoldierAction.deployed, damage: 4 }, { state: 1, type: 11, actionState: SoldierAction.atRest, damage: 0 }];
+  healRestingSoldiers({ walkers });
+  assert.deepEqual(walkers.slice(1).map((w) => w.damage), [3, 4, 0]);
 });

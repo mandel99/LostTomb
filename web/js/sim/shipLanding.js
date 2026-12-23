@@ -126,7 +126,8 @@ export function landFarthestOnLine(state, x, y, targetX, targetY) {
   let best = 0;
   let bestX = x;
   let bestY = y;
-  let row = y * MAP_SIDE;
+  const origin = state.grids.mapOrigin ?? 0;
+  let row = origin + y * MAP_SIDE;
   let working = y;
   for (let remaining = 0; remaining < ny; remaining += 1) {
     if (inverse !== LINE_MAX) {
@@ -148,7 +149,7 @@ export function landFarthestOnLine(state, x, y, targetX, targetY) {
     if (slope !== LINE_MAX) {
       working += stepX;
       const candidate = Math.trunc(y + (working - x) * slope);
-      if (landClear(terrain, candidate * MAP_SIDE + working)) {
+      if (landClear(terrain, origin + candidate * MAP_SIDE + working)) {
         const metric = (working - x) ** 2 + (candidate - y) ** 2;
         if (metric >= best) {
           best = metric;
@@ -159,7 +160,7 @@ export function landFarthestOnLine(state, x, y, targetX, targetY) {
     }
   }
   if (bestX !== x || bestY !== y) return { x: bestX, y: bestY };
-  return adjustOrigin(terrain, y * MAP_SIDE + x, x, y);
+  return adjustOrigin(terrain, origin + y * MAP_SIDE + x, x, y);
 }
 
 /**
@@ -188,7 +189,7 @@ export function nearestFreeLand(state, x, y) {
   const routing = state.grids?.citizenRouting;
   if (!routing) return { x, y };
   const buildingIds = state.grids.buildingIds;
-  if (freeLandTile(routing, buildingIds, y * MAP_SIDE + x)) return { x, y };
+  if (freeLandTile(routing, buildingIds, (state.grids.mapOrigin ?? 0) + y * MAP_SIDE + x)) return { x, y };
   const geometry = mapGridGeometry(state.mapWidth ?? MAP_SIDE, state.mapHeight ?? MAP_SIDE);
   const { xMin, yMin, xMax, yMax } = geometry;
   for (let radius = 1; radius <= MAP_SIDE - 1; radius += 1) {

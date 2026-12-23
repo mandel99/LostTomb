@@ -149,6 +149,20 @@ test("a caravan donkey without its leader is removed", () => {
   assert.equal(donkey.state, WalkerState.Dead);
 });
 
+test("a caravan donkey steps after its leader and waits while the caravan rides a ferry", () => {
+  const state = makeCity([]);
+  const caravan = walker({ id: 1, type: 19, actionState: 9, x: 6, y: 5, previousX: 5, previousY: 5, gridOffset: 6 + 5 * 228 });
+  const donkey = walker({ id: 2, type: 21, leadingWalkerId: 1, x: 4, y: 5, gridOffset: 4 + 5 * 228, progressOnTile: 14, sourceX: 0, sourceY: 0 });
+  state.walkers = [null, caravan, donkey];
+  for (let tick = 0; tick < 9; tick += 1) TRADER_UPDATES[21](state, donkey);
+  assert.equal(donkey.direction, 2, "it heads for the tile the caravan left");
+  assert.equal(donkey.x, 5);
+  caravan.actionState = 6;
+  const progress = donkey.progressOnTile;
+  TRADER_UPDATES[21](state, donkey);
+  assert.equal(donkey.progressOnTile, progress);
+});
+
 test("gatherers spawn a lumberjack from a wood cutter when trees are found", () => {
   const state = makeCity([{ buildingType: BuildingType.WoodCutter, x: 5, y: 8, size: 2, numWorkers: 10, storedAmount: 0 }]);
   state.treesFound = true;
@@ -224,12 +238,12 @@ test("the generation pass clears the problems, counts down the soldiers and uses
   const { spawnWalkers } = await import("../js/sim/walkerSpawn.js");
   const state = makeCity([{ buildingType: BuildingType.Conservatory, x: 5, y: ROAD_ROW + 1, problemFlag: 7, housesCovered: 5 }]);
   state.soldiersAvailable = 2;
-  state.osirisDoubleFarmYield = 1;
+  (state.city ??= {}).osirisDoubleFarmYield = 1;
   spawnWalkers(state);
   assert.equal(state.buildings[1].problemFlag, 0);
   assert.equal(state.soldiersAvailable, 1);
-  assert.equal(state.osirisDoubleFarmYield, 1, "kept without a doubled harvest");
+  assert.equal(state.city.osirisDoubleFarmYield, 1, "kept without a doubled harvest");
   state.osirisDoubleYieldUsed = true;
   spawnWalkers(state);
-  assert.equal(state.osirisDoubleFarmYield, 1, "the prelude clears the used flag first");
+  assert.equal(state.city.osirisDoubleFarmYield, 1, "the prelude clears the used flag first");
 });

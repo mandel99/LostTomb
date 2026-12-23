@@ -1,21 +1,8 @@
-/** Tests of the walker info helpers of the tile window: the walkers on a tile, the warship hull and crew entries and the
+/** Tests of the walker info helpers of the tile window: the warship hull and crew entries and the
  * walker name reference. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { WalkerState } from "../js/sim/cityState.js";
-import { walkersOnTile, hullEntry, crewEntry, walkerNameEntry, SHIP_TEXT } from "../js/ui/buildingInfo/walkerInfo.js";
-
-test("walkersOnTile lists the alive walkers with a valid id that stand on the tile", () => {
-  const walkers = [
-    undefined,
-    { id: 1, state: WalkerState.Alive, x: 4, y: 5, type: 1 },
-    { id: 2, state: WalkerState.Alive, x: 4, y: 5, type: 2 },
-    { id: 3, state: WalkerState.Dead, x: 4, y: 5, type: 3 },
-    { id: 4, state: WalkerState.Alive, x: 4, y: 6, type: 4 },
-  ];
-  assert.deepEqual(walkersOnTile(walkers, 4, 5).map((walker) => walker.id), [1, 2]);
-  assert.deepEqual(walkersOnTile(undefined, 4, 5), []);
-});
+import { hullEntry, crewEntry, walkerNameEntry, SHIP_TEXT } from "../js/ui/buildingInfo/walkerInfo.js";
 
 test("the hull entry classifies the hit point percentage like UnitPanelHullText", () => {
   assert.equal(hullEntry(100, 100), 3);

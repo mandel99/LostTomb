@@ -100,12 +100,12 @@ function imageContextOf(state) {
 }
 
 /**
- * View turn of the city (native orientation divided by two): the quarter turn 0 to 3 that the city screen keeps in state.viewTurn.
+ * View turn of the city (native orientation divided by two): the quarter turn 0 to 3 of state.cityOrientation, which follows the view.
  * @param {Object} state city state
  * @returns {number} quarter turn
  */
 export function pyramidViewTurn(state) {
-  return state.viewTurn ?? 0;
+  return Math.trunc((state.cityOrientation ?? 0) / 2);
 }
 
 /**

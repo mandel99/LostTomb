@@ -119,7 +119,7 @@ function crossCountryRoamer(state, walker, kind) {
       if (state.grids?.terrain) roamTick(walker, state.grids);
       break;
     case CrossCountryRoamerAction.returning:
-      moveWalker(state, walker, 1, true);
+      moveWalker(state, walker, 1);
       if (walker.direction === WalkerDirection.reroute || walker.direction === WalkerDirection.lost) {
         walker.state = WalkerState.Dead;
       } else if (walker.direction === WalkerDirection.arrived && home) {

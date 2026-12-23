@@ -16,6 +16,9 @@ const POPUP_X = 80;
 const POPUP_Y = 80;
 const POPUP_WIDTH = 480;
 const POPUP_WRAP_WIDTH = 420;
+/** The "click to continue" line of a popup without buttons: its text and its drop below the panel top. */
+const POPUP_CONTINUE_TEXT = Object.freeze([13, 1]);
+const POPUP_CONTINUE_DROP = 128;
 const PopupButton = Object.freeze({
   Accept: { x: POPUP_X + 256, y: POPUP_Y + 100, tag: 365, offset: 0 },
   Cancel: { x: POPUP_X + 192, y: POPUP_Y + 100, tag: 365, offset: 4 },
@@ -86,15 +89,21 @@ export function nativeWindow(draw, onCancel, className = "") {
 
 /**
  * Popup window (window 63): panel of 30 x 10 blocks at (80, 80), the title centred 20 pixels down,
- * the body centred 60 pixels down when it is narrower than 420 pixels, else wrapped from x 110, and the
- * accept button, with the cancel button left of it when `ask` is true. Resolves true for accept.
+ * the body centred 60 pixels down when it is narrower than 420 pixels, else wrapped from x 110. With one button it
+ * has the accept button, with two also the cancel button left of it; without buttons it shows the "click to
+ * continue" line and a right click closes it (PopupMessageHandleInput). Resolves true for accept.
+ * @param {object} context game context with the texts, fonts and images
+ * @param {string} title popup title
+ * @param {string} body popup text
+ * @param {{buttons?: number}} [options] number of buttons, 0 to 2
+ * @returns {Promise<boolean>} true when the accept button closed it
  */
-export async function popupWindow(context, title, body, { ask = true } = {}) {
+export async function popupWindow(context, title, body, { buttons = 2 } = {}) {
   const fits = (await context.fonts.centringWidth(body, GameFont.Black)) < POPUP_WRAP_WIDTH;
-  const accept = await imageButton(context, PopupButton.Accept, title, null);
-  const cancel = ask ? await imageButton(context, PopupButton.Cancel, title, null) : null;
+  const accept = buttons > 0 ? await imageButton(context, PopupButton.Accept, title, null) : null;
+  const cancel = buttons > 1 ? await imageButton(context, PopupButton.Cancel, title, null) : null;
   return openModal((close) => {
-    accept.addEventListener("click", () => close(true));
+    accept?.addEventListener("click", () => close(true));
     cancel?.addEventListener("click", () => close(false));
     return [
       place(el("div", { class: "panel" }), POPUP_X, POPUP_Y, 30 * 16, 10 * 16),
@@ -102,7 +111,8 @@ export async function popupWindow(context, title, body, { ask = true } = {}) {
       fits
         ? place(el("span", { class: "centred" }, body), POPUP_X, POPUP_Y + 60 - TEXT_DROP, POPUP_WIDTH)
         : place(el("p", { class: "wrapped", "data-wrap": POPUP_WRAP_WIDTH }, body), POPUP_X + 30, POPUP_Y + 60 - TEXT_DROP, POPUP_WRAP_WIDTH),
-      place(accept, PopupButton.Accept.x, PopupButton.Accept.y),
+      accept ? place(accept, PopupButton.Accept.x, PopupButton.Accept.y)
+        : place(el("span", { class: "centred" }, context.texts.get(...POPUP_CONTINUE_TEXT)), POPUP_X, POPUP_Y + POPUP_CONTINUE_DROP - TEXT_DROP, POPUP_WIDTH),
       cancel ? place(cancel, PopupButton.Cancel.x, PopupButton.Cancel.y) : null,
     ];
   }, false);
