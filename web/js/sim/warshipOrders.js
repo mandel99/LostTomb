@@ -13,7 +13,9 @@ import { RequestItem, isPendingRequest } from "./requests.js";
 export const WarshipOrder = Object.freeze({ hold: 0, patrol: 1, hunt: 2, repair: 3, dock: 4 });
 
 /** Popups of the kingdom service toggle (MilitaryOverseerPopup codes, as names). */
-export const ServicePopup = Object.freeze({ needsLand: "requestNeedsLand", noRequest: "noRequest" });
+export const ServicePopup = Object.freeze({ needsShip: "requestNeedsShip", needsLand: "requestNeedsLand", noRequest: "noRequest" });
+/** Highest route index the military request scan reads (native loops run over routes 0..49). */
+const MILITARY_ROUTE_LIMIT = 50;
 
 /** Hull percent at or below which a ship at the dock or returning is not commanded (native 15 check). */
 const REPAIR_MAX_PERCENT = 15;
@@ -87,7 +89,7 @@ export function warshipOrderEnabled(state, walker, order) {
  * @param {Object} walker the ship, updated in place
  * @returns {boolean} true when the ship sails to the water tile
  */
-function sailBesideDock(state, walker) {
+export function sailBesideDock(state, walker) {
   const building = state.buildings?.[walker.buildingId];
   if (!building) return false;
   const water = waterTileNextTo(state.grids, building.x, building.y, building.size);
@@ -133,20 +135,37 @@ export function setWarshipOrder(state, walker, order) {
 }
 
 /**
- * Whether the requests of the kingdom include a pending troop request by land or by sea (native RequestsPresent). A sea
- * request is one whose route the event hooks report as a sea route.
+ * Scans the pending troop requests of the kingdom (native MilitaryRequestsScan): the first request by land and by sea
+ * with the counts of each kind. A request whose route is outside 0..49 is skipped; a sea request is one whose route the
+ * event hooks report as a sea route.
+ * @param {Object} state city state with scenarioEvents and eventHooks
+ * @returns {{firstLand: number, firstSea: number, landCount: number, seaCount: number}} the scan, ids -1 when none
+ */
+export function militaryRequestScan(state) {
+  const scan = { firstLand: -1, firstSea: -1, landCount: 0, seaCount: 0 };
+  for (const event of state.scenarioEvents ?? []) {
+    if (!isPendingRequest(event) || event.itemRuntimeValue !== RequestItem.troops) continue;
+    const route = event.routeRuntimeValue;
+    if (route < 0 || route >= MILITARY_ROUTE_LIMIT) continue;
+    if (state.eventHooks?.isSeaRoute?.(state, route) === true) {
+      if (scan.firstSea < 0) scan.firstSea = event.id;
+      scan.seaCount += 1;
+    } else {
+      if (scan.firstLand < 0) scan.firstLand = event.id;
+      scan.landCount += 1;
+    }
+  }
+  return scan;
+}
+
+/**
+ * Whether the requests of the kingdom include a pending troop request by land or by sea (native RequestsPresent).
  * @param {Object} state city state with scenarioEvents and eventHooks
  * @returns {{anyLand: boolean, anySea: boolean}} the request kinds present
  */
 export function requestRoutes(state) {
-  let anyLand = false;
-  let anySea = false;
-  for (const event of state.scenarioEvents ?? []) {
-    if (!isPendingRequest(event) || event.itemRuntimeValue !== RequestItem.troops) continue;
-    if (state.eventHooks?.isSeaRoute?.(state, event.routeRuntimeValue) === true) anySea = true;
-    else anyLand = true;
-  }
-  return { anyLand, anySea };
+  const scan = militaryRequestScan(state);
+  return { anyLand: scan.landCount > 0, anySea: scan.seaCount > 0 };
 }
 
 /**

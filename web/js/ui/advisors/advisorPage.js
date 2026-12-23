@@ -3,7 +3,7 @@
  * advisor window at the coordinates the original draws at (relative to the window origin), so a page reads
  * like its native draw function: panels, sprites, text and numbers.
  */
-import { el, place } from "../dom.js";
+import { button, el, place } from "../dom.js";
 import { tagImageUrl } from "../uiTextures.js";
 import { GameFont } from "../gameFont.js";
 
@@ -138,4 +138,18 @@ export async function penLine(context, x, y, runs, font = "White") {
     }
   }
   return nodes;
+}
+
+/**
+ * Invisible button over a native hit rectangle (the bounds of a GenericButton): the page draws the artwork and this
+ * element takes the click.
+ * @param {number} x left in window pixels
+ * @param {number} y top in window pixels
+ * @param {number} width width in pixels
+ * @param {number} height height in pixels
+ * @param {Function} onclick click handler
+ * @returns {object} the placed button element
+ */
+export function hitArea(x, y, width, height, onclick) {
+  return place(button("", onclick, { className: "image-button hit-area" }), x, y, width, height);
 }

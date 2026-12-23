@@ -6,7 +6,7 @@ import {
 } from "../js/sim/constructionDrag.js";
 import { placeRoadTiles } from "../js/sim/construction.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
-import { drawGhost, drawGhostCost } from "../js/render/constructionGhost.js";
+import { costLabelColour, drawGhost, drawGhostCost, loadCostFont } from "../js/render/constructionGhost.js";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
 
 const CELLS = MAP_SIDE * MAP_SIDE;
@@ -114,23 +114,64 @@ test("placeRoadTiles lays the given route in order and charges the laid tiles", 
   assert.ok(grids.terrain[gridIndex(51, 51)] !== 0);
 });
 
-test("drawGhost colours each cell by its validity and drawGhostCost writes the cost", () => {
+test("drawGhost colours each cell by its validity", () => {
   const calls = [];
-  const ctx = new Proxy({}, {
-    get: (target, name) => {
-      if (name === "fillText" || name === "strokeText") return (text) => calls.push([name, text]);
-      if (name === "fill" || name === "beginPath" || name === "closePath" || name === "save" || name === "restore") return () => {};
-      if (name === "moveTo" || name === "lineTo") return () => {};
-      return target[name];
+  const ctx = recordingContext(calls);
+  const renderer = { tileCentre: (x, y) => ({ sx: x * 10, sy: y * 10 }) };
+  drawGhost(ctx, renderer, { tiles: [], valid: true, cells: [{ x: 1, y: 1, valid: true }, { x: 2, y: 1, valid: false }] });
+  assert.equal(calls.filter(([name]) => name === "fill").length, 2);
+});
+
+test("costLabelColour is gold when the treasury pays and red when it cannot", () => {
+  assert.equal(costLabelColour(5, 10), 64193);
+  assert.equal(costLabelColour(10, 10), 64193);
+  assert.equal(costLabelColour(11, 10), 63488);
+});
+
+test("drawGhostCost draws nothing without an anchor or a loaded font and keeps the cost", () => {
+  const calls = [];
+  const renderer = { tileCentre: (x, y) => ({ sx: x * 10, sy: y * 10 }) };
+  const ghost = { cells: [{ x: 1, y: 1, valid: true }], cost: 9 };
+  drawGhostCost(recordingContext(calls), renderer, ghost, { anchor: { x: 1, y: 1 }, treasury: 100 });
+  assert.equal(calls.length, 0);
+  assert.equal(ghost.cost, 9);
+});
+
+test("drawGhostCost writes the cost once, at the cursor tile, after the font loads", async () => {
+  globalThis.ImageData ??= class { constructor(data, width, height) { this.data = data; this.width = width; this.height = height; } };
+  globalThis.OffscreenCanvas ??= class {
+    constructor(width, height) { this.width = width; this.height = height; }
+    getContext() { return { putImageData() {} }; }
+  };
+  const glyph = () => ({ width: 2, height: 3, data: new Uint8ClampedArray(2 * 3 * 4).fill(255) });
+  const context = {
+    imageTags: Object.assign([], { 633: { library: 0, imageIndex: 0 } }),
+    sprites: {
+      library: async () => ({ images: [{ type: 1 }] }),
+      decode: async () => glyph(),
     },
-    set: (target, name, value) => {
-      target[name] = value;
-      return true;
+  };
+  await loadCostFont(context);
+  const calls = [];
+  const renderer = { tileCentre: (x, y) => ({ sx: x * 10, sy: y * 10 }) };
+  const ghost = { cells: [{ x: 1, y: 1, valid: true }], cost: 9 };
+  drawGhostCost(recordingContext(calls), renderer, ghost, { anchor: { x: 2, y: 3 }, treasury: 5 });
+  const drawn = calls.filter(([name]) => name === "drawImage");
+  // The prefix advances a space of 4 pixels, then the digit is drawn at the cursor tile's text origin: shadow then text.
+  assert.deepEqual(drawn.map(([, , x, y]) => [x, y]), [[55, 13], [54, 12]]);
+  // The preview keeps its cost, so a repaint draws it again.
+  assert.equal(ghost.cost, 9);
+  calls.length = 0;
+  drawGhostCost(recordingContext(calls), renderer, ghost, { anchor: { x: 2, y: 3 }, treasury: 5 });
+  assert.equal(calls.filter(([name]) => name === "drawImage").length, 2);
+});
+
+/** Canvas stand-in that records the drawing calls it receives. */
+function recordingContext(calls) {
+  return new Proxy({}, {
+    get: (target, name) => {
+      if (name === "fill" || name === "drawImage") return (...args) => calls.push([name, ...args]);
+      return target[name] ?? (() => {});
     },
   });
-  const renderer = { tileCentre: (x, y) => ({ sx: x * 10, sy: y * 10 }) };
-  const ghost = { tiles: [], valid: true, cells: [{ x: 1, y: 1, valid: true }, { x: 2, y: 1, valid: false }], cost: 9 };
-  drawGhost(ctx, renderer, ghost);
-  drawGhostCost(ctx, renderer, ghost);
-  assert.ok(calls.some(([name, text]) => name === "fillText" && text === "9"));
-});
+}

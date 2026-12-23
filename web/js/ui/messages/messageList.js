@@ -92,7 +92,7 @@ const THUMB_TRAVEL = TRACK_BLOCKS * BLOCK - 13;
 
 /**
  * The filed messages in list order, each with its record index. The scroll position in
- * `state.cityMessages.scroll` picks the first row shown.
+ * `state.cityMessages.listScroll` picks the first row shown.
  * @param {{cityMessages: {records: Array<Object>}}} state city state
  * @returns {Array<{index: number, record: Object}>} used records with their indices
  */
@@ -291,7 +291,7 @@ export async function openMessageList(context, state) {
 
 /**
  * The scrolling list of rows at the inner panel, with its scrollbar when more than VISIBLE_ROWS messages
- * are listed. The scroll position is kept in `state.cityMessages.scroll` (the first row shown).
+ * are listed. The scroll position is kept in `state.cityMessages.listScroll` (the first row shown).
  * @param {Object} context game context
  * @param {{cityMessages: {scroll?: number}}} state city state
  * @param {Array<{index: number, record: Object}>} rows listed messages
@@ -305,9 +305,9 @@ function listRows(context, state, rows, onOpen, nodes, iconUrls) {
   scroller.style.overflow = "hidden";
   scroller.append(...rows.map((row, rowIndex) => rowElement(context, row, rowIndex, onOpen, iconUrls.get(row.index))));
   const lastFirst = Math.max(0, rows.length - VISIBLE_ROWS);
-  const first = Math.min(state.cityMessages.scroll ?? 0, lastFirst);
+  const first = Math.min(state.cityMessages.listScroll ?? 0, lastFirst);
   scroller.addEventListener("scroll", () => {
-    state.cityMessages.scroll = Math.round(scroller.scrollTop / (ROW_STEP * pixelScale()));
+    state.cityMessages.listScroll = Math.round(scroller.scrollTop / (ROW_STEP * pixelScale()));
   });
   requestAnimationFrame(() => { scroller.scrollTop = first * ROW_STEP * pixelScale(); });
   if (rows.length > VISIBLE_ROWS) {

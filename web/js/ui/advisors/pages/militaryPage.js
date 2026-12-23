@@ -3,19 +3,31 @@
  * the battle summary, and one row per player company with its go-to and return-to-fort buttons over the advisor
  * background. Attack-near, to-standard and the service toggle are not on the page yet.
  */
-import { panel, innerPanel, sprite, text, centred, multiline, gameText } from "../advisorPage.js";
+import { panel, innerPanel, sprite, text, centred, multiline, gameText, hitArea } from "../advisorPage.js";
 import { imageButton } from "../../uiTextures.js";
 import { place } from "../../dom.js";
 import { isPlayerCompany } from "../../../sim/military/formations.js";
+import { legionIsOnShip } from "../../../sim/legionRequests.js";
+import { militaryRequestScan } from "../../../sim/warshipOrders.js";
+import { serviceButtonState, legionRecallShown } from "../../../sim/military/kingdomService.js";
 import { SOLDIER_TYPES } from "../../../sim/military/soldiers.js";
 
 /** Text group of the page and the alternate-font text group of its empty message. */
 const TEXTS = 51;
 const ALTERNATE_TEXTS = 138;
 /** Image tags: the advisor portraits, the bullets, the legion footer. */
-const ImageTag = Object.freeze({ Portraits: 397, Bullet: 427, Footer: 273, Standard: 396, Buttons: 400 });
+const ImageTag = Object.freeze({ Portraits: 397, Bullet: 427, Footer: 273, Standard: 396, ShipStandard: 272, Morale: 271, Buttons: 400 });
 /** Offsets in the command button group: go to, return to fort (not at the fort) and return to fort (at the fort). */
 const ButtonOffset = Object.freeze({ GoTo: 0, Return: 1, AtFort: 2 });
+/** Column of the kingdom service button (its border is 30 pixels left of the sprite column). */
+const SERVICE_LEFT = 560;
+/** Recall or empire button of the page (native rectangle 545, 35 to 620, 70) and the navy switch footer (532, 347 to 612, 395). */
+const EMPIRE_BUTTON = Object.freeze({ x: 545, y: 35, width: 75, height: 35 });
+const NAVY_BUTTON = Object.freeze({ x: 532, y: 347, width: 80, height: 48 });
+/** Morale sprite column and the strength divisor of its offset (native strength + 10 over 20). */
+const MORALE_SPRITE_LEFT = 363;
+const STRENGTH_OFFSET_BIAS = 10;
+const STRENGTH_OFFSET_DIVISOR = 20;
 /** Company rows (native DrawFormationRow): first row and row step, and the columns of the standard, name and buttons. */
 const ROW_TOP = 82;
 const ROW_STEP = 44;
@@ -26,6 +38,8 @@ const MORALE_LEFT = 200;
 const MORALE_WIDTH = 150;
 const GOTO_LEFT = 440;
 const RETURN_LEFT = 503;
+/** Column of the busy text of a company on a request (native PX + 500). */
+const BUSY_LEFT = 500;
 const BUTTON_WIDTH = 34;
 const BUTTON_HEIGHT = 24;
 /** Text group of the company names and texts (native text 138): soldier types 33 charioteer, 34 infantry, 35 archer. */
@@ -42,7 +56,7 @@ const PlayerCount = Object.freeze({ Soldiers: 10, Legions: 7 });
 /** Text entries of the page (TEXTS group). */
 const Entry = Object.freeze({
   Title: 0, Battles: 1, BattlesLand: 2, BattlesSea: 3, BattlesSeaOther: 4, Soldiers: 7,
-  FormationsEmpty: 16, Lost: 17, Ready: 18,
+  FormationsEmpty: 16, Lost: 17, Ready: 18, Busy: 29, Empire: 5, EmpireSecond: 6, Recall: 30, RecallSecond: 31,
 });
 /** Entry of the alternate-group caption of the summary line (FontAlternate; font name unconfirmed). */
 const ALTERNATE_EMPTY_ENTRY = 36;
@@ -103,26 +117,41 @@ async function commandButton(context, offset, x, y, onclick) {
 }
 
 /**
- * Nodes of one company row: the standard, the name, the soldier count, the morale and the go-to and return buttons.
+ * Nodes of one company row: the standard, the name, the soldier count, the morale, the strength sprite and the go-to,
+ * return and kingdom service buttons. A company on a request shows its busy text instead of the buttons (native
+ * DrawFormationRow).
  * @param {object} context render context
  * @param {object} company company record with `id`
  * @param {number} row row index
- * @param {{goTo?: Function, returnToFort?: Function}} actions order callbacks of the page
+ * @param {{goTo?: Function, returnToFort?: Function, toggleService?: Function}} actions order callbacks of the page
+ * @param {object} state city state with walkers and scenario events
  * @returns {Promise<Array>} nodes of the row
  */
-async function companyRow(context, company, row, actions) {
+async function companyRow(context, company, row, actions, state) {
   const top = ROW_TOP + row * ROW_STEP;
   const atFort = company.isAtFort !== 0;
+  const onShip = legionIsOnShip(state, company);
   const typeText = gameText(context, COMPANY_TEXT, TypeEntry[company.walkerType] ?? TypeEntry[SOLDIER_TYPES.infantry]);
-  return [
-    await sprite(context, ImageTag.Standard, company.legionId, STANDARD_LEFT, top),
+  const nodes = [
+    await sprite(context, onShip ? ImageTag.ShipStandard : ImageTag.Standard, company.legionId, STANDARD_LEFT, top),
     text(NAME_LEFT, top + 1, gameText(context, COMPANY_TEXT, company.legionId)),
     text(NAME_LEFT, top + 18, [company.memberCount ?? 0, " ", typeText]),
     centred(MORALE_LEFT, top + 9, MORALE_WIDTH, [gameText(context, COMPANY_TEXT, MORALE_ENTRY + Math.trunc((company.morale ?? 0) / MORALE_DIVISOR))]),
-    await commandButton(context, ButtonOffset.GoTo, GOTO_LEFT, top + 1, actions.goTo ? () => actions.goTo(company) : null),
-    await commandButton(context, atFort ? ButtonOffset.AtFort : ButtonOffset.Return, RETURN_LEFT, top + 1,
-      !atFort && actions.returnToFort ? () => actions.returnToFort(company) : null),
   ];
+  if (company.requestEventId >= 0) {
+    nodes.push(text(BUSY_LEFT, top + 4, gameText(context, TEXTS, Entry.Busy), ALTERNATE_FONT));
+  } else {
+    const requests = militaryRequestScan(state);
+    nodes.push(await commandButton(context, ButtonOffset.GoTo, GOTO_LEFT, top + 1, actions.goTo ? () => actions.goTo(company) : null));
+    nodes.push(await commandButton(context, atFort ? ButtonOffset.AtFort : ButtonOffset.Return, RETURN_LEFT, top + 1,
+      !atFort && actions.returnToFort ? () => actions.returnToFort(company) : null));
+    const record = state.formations?.[company.id] ?? company;
+    const offset = serviceButtonState(record, "empireService", onShip ? requests.seaCount > 0 : requests.landCount > 0);
+    nodes.push(await commandButton(context, offset, SERVICE_LEFT, top + 1, actions.toggleService ? () => actions.toggleService(company) : null));
+  }
+  nodes.push(await sprite(context, ImageTag.Morale, Math.trunc(((company.strength ?? 0) + STRENGTH_OFFSET_BIAS) / STRENGTH_OFFSET_DIVISOR),
+    MORALE_SPRITE_LEFT, top + 4));
+  return nodes;
 }
 
 /**
@@ -132,6 +161,26 @@ async function companyRow(context, company, row, actions) {
  */
 export function hasFormations(formations) {
   return (formations?.length ?? 0) > 0;
+}
+
+/**
+ * The recall or empire button of the footer (native rectangle 545, 35) with its two-line label: the recall texts while a
+ * company serves the kingdom, the send texts otherwise (MilitaryAdvisorDrawForeground).
+ * @param {object} context render context
+ * @param {Array} formations active formation records
+ * @param {{dispatch?: Function}} actions page callbacks
+ * @returns {Array} the label texts and the button
+ */
+function empireButton(context, formations, actions) {
+  const recall = legionRecallShown(formations);
+  const t = (entry) => gameText(context, TEXTS, entry);
+  const labels = recall
+    ? [text(550, 40, t(Entry.Recall), NORMAL_FONT), text(550, 54, t(Entry.RecallSecond), NORMAL_FONT)]
+    : [text(550, 43, t(Entry.Empire), NORMAL_FONT), text(550, 58, t(Entry.EmpireSecond), NORMAL_FONT)];
+  return [
+    ...labels,
+    hitArea(EMPIRE_BUTTON.x, EMPIRE_BUTTON.y, EMPIRE_BUTTON.width, EMPIRE_BUTTON.height, () => actions.dispatch?.()),
+  ];
 }
 
 /**
@@ -159,7 +208,9 @@ export async function militaryPage(context, data) {
     text(330, SUMMARY_LOWER_TOP, t(Entry.Ready)),
     text(250, SUMMARY_LOWER_TOP, gameText(context, ALTERNATE_TEXTS, ALTERNATE_EMPTY_ENTRY), ALTERNATE_FONT),
     innerPanel(LIST_LEFT, LIST_TOP, LIST_WIDTH, LIST_HEIGHT),
-    sprite(context, ImageTag.Footer, FOOTER, FOOTER_LEFT, FOOTER_TOP),
+    sprite(context, ImageTag.Footer, FOOTER + 1, FOOTER_LEFT, FOOTER_TOP),
+    hitArea(NAVY_BUTTON.x, NAVY_BUTTON.y, NAVY_BUTTON.width, NAVY_BUTTON.height, () => actions.showNavy?.()),
+    ...empireButton(context, formations, actions),
   ];
   const threatLine = data.threatEntry;
   if (hasFormations(formations)) {
@@ -173,7 +224,7 @@ export async function militaryPage(context, data) {
   }
   if (hasFormations(formations)) {
     const rows = formations.slice(0, ROW_MAX);
-    for (const [row, company] of rows.entries()) nodes.push(...(await companyRow(context, company, row, actions)));
+    for (const [row, company] of rows.entries()) nodes.push(...(await companyRow(context, company, row, actions, data.state ?? {})));
   }
   if (!hasFormations(formations)) {
     nodes.push(multiline(EMPTY_LEFT, EMPTY_TOP, EMPTY_WIDTH, t(Entry.FormationsEmpty), ALTERNATE_FONT));

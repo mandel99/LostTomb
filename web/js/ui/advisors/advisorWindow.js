@@ -4,12 +4,14 @@
  * ./pages/*.js and register in ADVISOR_PAGES; an advisor without a page shows only its frame.
  */
 import { el, place } from "../dom.js";
-import { nativeWindow, messageBox } from "../dialogs.js";
+import { nativeWindow, messageBox, popupWindow } from "../dialogs.js";
 import { tagImageUrl, imageButton } from "../uiTextures.js";
 import { openMessageType } from "../messages/messageDialog.js";
 import { ratingsPage } from "./pages/ratingsPage.js";
 import { laborPage } from "./pages/laborPage.js";
-import { militaryPage } from "./pages/militaryPage.js";
+import { militaryPage, companyRows } from "./pages/militaryPage.js";
+import { navyPage } from "./pages/navyPage.js";
+import { toggleLegionKingdomService, dispatchKingdomRequests, legionRecallShown, toggleShipKingdomService, returnShipToDock, activeWarships, navyRecallShown } from "../../sim/military/kingdomService.js";
 import { politicalPage } from "./pages/politicalPage.js";
 import { tradePage, selectTradeRow, toggleTradeFilter, scrollTradeList } from "./pages/tradePage.js";
 import { resourceSettingsPage } from "./pages/resourceSettingsPage.js";
@@ -94,6 +96,7 @@ async function helpButton(context, data, advisor, panelHeight) {
 export const ADVISOR_PAGES = {
   [Advisor.Labor]: laborPage,
   [Advisor.Military]: militaryPage,
+  [Advisor.Navy]: navyPage,
   [Advisor.Political]: politicalPage,
   [Advisor.Ratings]: ratingsPage,
   [Advisor.Trade]: tradePage,
@@ -361,6 +364,22 @@ export async function openAdvisors(context, data, advisor) {
       void show();
     },
   };
+  /** Popup keys of the military buttons (native popup ids of MilitaryOverseerActions.c) and the sim popup names. */
+  const MilitaryPopupKey = Object.freeze({ requestNeedsShip: 36, requestNeedsLand: 38, noRequest: 40, chooseRequest: 102 });
+  /** Native popup texts are the key and the entry after it in the popup group (5). */
+  const POPUP_GROUP = 5;
+  /** Opens the popup of a military button when the sim gives one (native MilitaryPopup, callback 0051F780). */
+  const openMilitaryPopup = (name) => {
+    const key = MilitaryPopupKey[name];
+    if (key === undefined) return;
+    void popupWindow(context, context.texts.get(POPUP_GROUP, key), context.texts.get(POPUP_GROUP, key + 1), { ask: false });
+  };
+  /** Dispatches the kingdom's requests (native MilitaryOverseerDispatchKingdomRequests); the chooser opens the political advisor. */
+  const dispatchRequests = (shown) => {
+    const result = dispatchKingdomRequests(data.state ?? {}, shown);
+    if (result.chooseRequest) { pick(Advisor.Political); openMilitaryPopup("chooseRequest"); }
+    void show();
+  };
   data.militaryActions ??= {
     /** Sends a company back to its fort (native MilitaryOverseerReturnCompanyToFort), then redraws the page; a company on a request does nothing (Company). */
     returnToFort: (company) => {
@@ -372,6 +391,33 @@ export async function openAdvisors(context, data, advisor) {
       if (company.requestEventId >= 0) return;
       context.goToTile?.({ x: company.x, y: company.y }); close?.();
     },
+    /** Switches the kingdom service of a company and shows its popup (native MilitaryOverseerToggleKingdomService). */
+    toggleService: (company) => {
+      openMilitaryPopup(toggleLegionKingdomService(data.state ?? {}, company.id));
+      void show();
+    },
+    /** Sends the companies on kingdom service to the open requests (native MilitaryOverseerDispatchKingdomRequests). */
+    dispatch: () => dispatchRequests(legionRecallShown(companyRows(data.state ?? {}))),
+    /** Opens the navy page (native MilitaryPageAction with parameter 3). */
+    showNavy: () => pick(Advisor.Navy),
+  };
+  data.navyActions ??= {
+    /** Focuses the city on a warship and closes the advisors (native MilitaryOverseerGoToShip); a warship on a request does nothing. */
+    goTo: (ship) => {
+      if (ship.requestEventId >= 0) return;
+      context.goToTile?.({ x: ship.x, y: ship.y }); close?.();
+    },
+    /** Sends a warship back to its dock (native MilitaryOverseerReturnShipToDock). */
+    returnToDock: (ship) => { returnShipToDock(data.state ?? {}, ship); void show(); },
+    /** Switches the kingdom service of a warship and shows its popup (native MilitaryOverseerToggleShipKingdomService). */
+    toggleService: (ship) => {
+      openMilitaryPopup(toggleShipKingdomService(data.state ?? {}, ship));
+      void show();
+    },
+    /** Sends the warships on kingdom service to the open requests (the footer of the navy page). */
+    dispatch: () => dispatchRequests(navyRecallShown(activeWarships(data.state ?? {}))),
+    /** Opens the military page (native MilitaryPageAction with parameter 2). */
+    showMilitary: () => pick(Advisor.Military),
   };
 
   /** Builds the frame and the page of the current advisor, then redraws the window. */

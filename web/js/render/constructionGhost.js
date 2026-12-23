@@ -5,7 +5,7 @@
  */
 import { TILE_HALF_WIDTH, TILE_HALF_HEIGHT } from "./cityGeometry.js";
 import { locateTagImage } from "../core/startup.js";
-import { colourGlyph } from "../ui/gameFont.js";
+import { colourGlyph, glyphOf } from "../ui/gameFont.js";
 import { locateRuntimeImage } from "../core/startup.js";
 import { footprintTiles } from "../assets/sg3.js";
 
@@ -206,25 +206,125 @@ export function drawGhost(ctx, renderer, ghost) {
   }
 }
 
+/** Image group of the small bitmap font that writes construction costs (native fontIdSmall). */
+const COST_FONT_GROUP = 634;
+/** Characters of a cost label: the prefix (native '@', which the small font has no glyph for) and the digits. */
+const COST_CHARACTERS = "@0123456789";
+/** Pixels between two glyphs of the small font (BitmapTextDrawNative spacing of the small font). */
+const COST_GLYPH_GAP = 1;
+/** Pixels a character without a glyph advances the pen (BitmapTextDrawNative space of the small font). */
+const COST_SPACE = 4;
+/** Pixels a glyph is raised above the pen row (BitmapFontDrawGlyph draws at y - 3 for these characters). */
+const COST_GLYPH_RAISE = 3;
+/** Draw type of a glyph drawn in its own colour (ImageDrawCompressedColor), as gameFont.js reads it. */
+const COST_SOLID_TYPE = 20;
+/** Text colour of an affordable cost in RGB565 (native PlacementCostDraw gold). */
+const COST_AFFORDABLE = 64193;
+/** Text colour of a cost the treasury cannot pay in RGB565 (pure red). */
+const COST_UNAFFORDABLE = 63488;
+/** Text colour of the one-pixel shadow under the cost text in RGB565 (black). */
+const COST_SHADOW = 0;
+
+/** Glyph pictures of the cost font by character: { picture, solid }; null until `loadCostFont` finishes. */
+let costGlyphs = null;
+/** Tinted glyph canvases by character and colour. */
+const costGlyphCanvases = new Map();
+
 /**
- * Writes the total cost of a drag preview beside its last cell, so the player sees the charge while dragging.
- * @param {CanvasRenderingContext2D} ctx canvas context to draw on
- * @param {{tileCentre: function(number, number): {sx: number, sy: number}}} renderer city renderer that maps tiles to canvas pixels
- * @param {{cells?: Array<{x: number, y: number}>, cost?: number} | null} ghost drag preview with its cost
+ * Loads the glyph pictures of the small font that writes construction costs (its digits and the coin prefix).
+ * Until it is loaded no cost is drawn and the cost keeps its value.
+ * @param {object} context game context holding the sprite cache and the image tags
+ * @returns {Promise<void>} resolves when the glyphs are ready
+ */
+export async function loadCostFont(context) {
+  const first = locateTagImage(context.imageTags, COST_FONT_GROUP);
+  if (!first) return;
+  const library = await context.sprites.library(first.library);
+  const glyphs = new Map();
+  for (const character of COST_CHARACTERS) {
+    const glyph = glyphOf(character);
+    if (glyph === 0) continue;
+    const index = first.imageIndex + glyph - 1;
+    try {
+      const picture = await context.sprites.decode(first.library, index);
+      glyphs.set(character, { picture, solid: library.images[index]?.type === COST_SOLID_TYPE });
+    } catch {
+      // A glyph outside the font stays undrawn.
+    }
+  }
+  costGlyphs = glyphs;
+}
+
+/**
+ * Colour of a construction cost: red when the treasury cannot pay it, gold otherwise (PlacementCostDraw).
+ * @param {number} amount cost of the preview
+ * @param {number} treasury treasury of the city
+ * @returns {number} text colour in RGB565
+ */
+export function costLabelColour(amount, treasury) {
+  return amount <= treasury ? COST_AFFORDABLE : COST_UNAFFORDABLE;
+}
+
+/**
+ * Canvas of one cost glyph tinted in a colour, cached by character and colour.
+ * @param {string} character glyph character with a loaded picture
+ * @param {number} colour text colour in RGB565
+ * @returns {OffscreenCanvas} the coloured glyph
+ */
+function costGlyphCanvas(character, colour) {
+  const key = `${character}:${colour}`;
+  if (!costGlyphCanvases.has(key)) {
+    const { picture, solid } = costGlyphs.get(character);
+    const tinted = colourGlyph(picture, colour, solid);
+    const canvas = new OffscreenCanvas(tinted.width, tinted.height);
+    canvas.getContext("2d").putImageData(new ImageData(tinted.data, tinted.width, tinted.height), 0, 0);
+    costGlyphCanvases.set(key, canvas);
+  }
+  return costGlyphCanvases.get(key);
+}
+
+/**
+ * Writes a cost label glyph by glyph from a pen position, as BitmapTextDrawNative does for the small font.
+ * @param {CanvasRenderingContext2D} ctx target context
+ * @param {string} text cost label; a character without a glyph advances the pen by a space
+ * @param {number} x pen x in canvas pixels
+ * @param {number} y pen row in canvas pixels
+ * @param {number} colour text colour in RGB565
  * @returns {void}
  */
-export function drawGhostCost(ctx, renderer, ghost) {
-  if (!ghost || !ghost.cells || ghost.cells.length === 0 || ghost.cost === undefined) return;
-  const last = ghost.cells[ghost.cells.length - 1];
-  const { sx, sy } = renderer.tileCentre(last.x, last.y);
-  ctx.save();
-  ctx.font = "bold 14px sans-serif";
-  ctx.textAlign = "left";
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = "rgba(0, 0, 0, 0.8)";
-  ctx.fillStyle = "rgb(255, 255, 255)";
-  const text = `${ghost.cost ?? 0}`;
-  ctx.strokeText(text, sx + TILE_HALF_WIDTH, sy - TILE_HALF_HEIGHT);
-  ctx.fillText(text, sx + TILE_HALF_WIDTH, sy - TILE_HALF_HEIGHT);
-  ctx.restore();
+function drawCostText(ctx, text, x, y, colour) {
+  let pen = x;
+  for (const character of text) {
+    if (!costGlyphs.has(character)) {
+      pen += COST_SPACE;
+      continue;
+    }
+    const canvas = costGlyphCanvas(character, colour);
+    ctx.drawImage(canvas, Math.round(pen), Math.round(y - COST_GLYPH_RAISE));
+    pen += canvas.width + COST_GLYPH_GAP;
+  }
+}
+
+/**
+ * Writes the cost of a drag preview beside the cursor tile, as PlacementCostDraw does: the amount with the coin prefix,
+ * red when the treasury cannot pay it and gold otherwise, over a one-pixel black shadow. The native draw clears the cost
+ * because its ghost recomputes it every frame; the preview here keeps it until the next pointer move. Nothing is drawn without an
+ * anchor, while the city is scroll-hidden, for a zero cost, or before the font loads (the cost then keeps its value).
+ * @param {CanvasRenderingContext2D} ctx canvas context to draw on
+ * @param {{tileCentre: function(number, number): {sx: number, sy: number}}} renderer city renderer that maps tiles to canvas pixels
+ * @param {{cost?: number} | null} ghost drag preview whose cost is written
+ * @param {{anchor: {x: number, y: number} | null, treasury: number, hidden?: boolean} | null} placement cursor tile the
+ *   cost is anchored to, the city treasury, and whether the city view is scroll-hidden
+ * @returns {void}
+ */
+export function drawGhostCost(ctx, renderer, ghost, placement) {
+  if (!ghost || !ghost.cost || !placement?.anchor || placement.hidden || !costGlyphs) return;
+  const amount = ghost.cost;
+  const { sx, sy } = renderer.tileCentre(placement.anchor.x, placement.anchor.y);
+  // Native text origin: the diamond's right corner (one tile width from its left corner) on the top row.
+  const x = sx + TILE_HALF_WIDTH;
+  const y = sy - TILE_HALF_HEIGHT;
+  const label = `@${amount}`;
+  drawCostText(ctx, label, x + 1, y + 1, COST_SHADOW);
+  drawCostText(ctx, label, x, y, costLabelColour(amount, placement.treasury));
 }

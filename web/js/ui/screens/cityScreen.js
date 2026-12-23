@@ -24,7 +24,7 @@ import { committedAnchors, dragPreview } from "../../sim/constructionDrag.js";
 import { canalImageBases } from "../../sim/canalRouting.js";
 import { placeWaterBridge } from "../../sim/waterBridges.js";
 import { isWallType, placeWallStrip } from "../../sim/wallPlacement.js";
-import { loadGhostMask, drawGhost, drawGhostCost } from "../../render/constructionGhost.js";
+import { loadGhostMask, drawGhost, drawGhostCost, loadCostFont } from "../../render/constructionGhost.js";
 import { drawSphinxGhost } from "../../render/sphinxGhost.js";
 import { pyramidSpecOf } from "../../sim/pyramidPlacement.js";
 import { monumentLiftAt } from "../../render/monumentStages.js";
@@ -1131,6 +1131,7 @@ export const cityScreen = {
     await this.map.preload();
     await preloadWalkerSprites(this.map, state.walkers, this.map.orientation);
     await prepareOptionWindows(context);
+    await loadCostFont(context);
     await prepareEmpireWindow(context, parsed, state);
     state.lifecycleContext = { ...context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) };
     this.minimap = new Minimap(this.chrome.minimap, this.map);
@@ -1209,7 +1210,7 @@ export const cityScreen = {
         drawTempleComplexGhost(renderer, construction.ghost.anchor, renderer.viewTurn * 2, state.buildRotation ?? 0);
       }
       else drawGhost(ctx, renderer, construction.ghost);
-      drawGhostCost(ctx, renderer, construction.ghost);
+      drawGhostCost(ctx, renderer, construction.ghost, { anchor: construction.pointerTile, treasury: state.city?.treasury ?? 0 });
     };
     // Native CityViewFocusTile from the simulation (a house cut off from the kingdom road): the view centres on the grid tile.
     state.focusView = (tile) => {
