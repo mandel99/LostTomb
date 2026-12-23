@@ -86,8 +86,8 @@ PercentageScaleResult UnitPanelHullText(const UnitPanelLiveContext *c,int32_t id
  * observed BYTE is borrowed; this is a query value, not a copied game pool. */
 int32_t UnitPanelCrewText(const UnitPanelLiveContext *c,int32_t id)
 {
-    const ShipStatus ship={0,0,c->walkers[id].movementPhase};
-    const ShipStatusRules rules={{0,0,0,0},0,0,28,29,30};
+    const ShipStatus ship={c->walkers[id].movementPhase};
+    const ShipStatusRules rules={28,29,30};
     return ShipCrewText(&ship,&rules);
 }
 
