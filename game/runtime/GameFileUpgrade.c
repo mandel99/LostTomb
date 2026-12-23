@@ -11,12 +11,12 @@
 
 /* Complete C translation of Pharaoh.exe 0x004D32D0. */
 void GameFileUpgradeClearWalkerFields(
-    UpgradeWalkerRecord records[UpgradeWalkerRecordCount])
+    WalkerRecord records[UpgradeWalkerRecordCount])
 {
     for (int32_t index = 0; index < UpgradeWalkerRecordCount;
          ++index) {
-        records[index].clearedField = 0;
-        records[index].resetWord = UINT16_C(0xffff);
+        records[index].kingdomService = 0;
+        records[index].requestEventId = -1;
     }
 }
 

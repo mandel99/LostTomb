@@ -5,6 +5,7 @@
 #include "commerce/StorageSource.h"
 #include "monuments/LaborerJobs.h"
 #include "monuments/MausoleumImages.h"
+#include "monuments/ProgressReports.h"
 #include "monuments/Stages.h"
 #include "scenario/PlayerRecord.h"
 
@@ -28,9 +29,9 @@ typedef struct MonumentLaborerContext {
                                                   0x006F9320 0x006F5648 0x006DE9E0 0x006E9188 */
     StorageSourceContext *storage;      /* 0x0045BB50, result 0x00D3B4E4/0x00D3B4E0 */
     MausoleumImageContext *mausoleumImages; /* 0x004DFBB0 */
-    const uint32_t *mausoleumParts;           /* 0x005E2AE4, 13 DWORDs per part */
+    const ComplexPartDefinition *mausoleumParts; /* 0x005E2AE4 */
     const MonumentWorkAssignment *sunTempleAssignments; /* 13 rows, 0x00420430 */
-    const uint32_t *sunTempleParts;          /* 0x00601DE4, 13 DWORDs per part */
+    const ComplexPartDefinition *sunTempleParts; /* 0x00601DE4 */
 } MonumentLaborerContext;
 
 struct LaborerJobContext;

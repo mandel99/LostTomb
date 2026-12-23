@@ -14,7 +14,7 @@ STEP(stepEmpireCities, GameFileRelayoutEmpireCities(c->empireCities))
 STEP(stepPlayers, GameFileRelayoutPlayers((UpgradePlayerRecord *)(void *)c->read->players))
 STEP(stepBuildings, BuildingsMigrateRecordLayout(c->read->buildings))
 STEP(stepStorages, GameFileRelayoutStorages(c->storages))
-STEP(stepWalkerFields, GameFileUpgradeClearWalkerFields((UpgradeWalkerRecord *)(void *)((uint8_t *)(c->walkers + 1) + 2)))
+STEP(stepWalkerFields, GameFileUpgradeClearWalkerFields(c->walkers + 1))
 STEP(stepMessageTexts, GameFileUpgradeMessageTextIds(c->messages))
 static void stepWalkerNames(void *data)
 {

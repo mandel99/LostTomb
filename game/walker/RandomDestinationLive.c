@@ -64,6 +64,8 @@ void FloodSpawnEffectsLive(const FloodEffectsContext *c,int32_t x,int32_t y,int3
             int32_t id=WalkerCreate(c->create,1,Seagulls,sx,c->spawnY[i],WalkerDirectionTop);
             c->walkers[id].animationFrame=(uint8_t)(CrtRandomNext(c->crtRandom)&31);
             uint32_t phase=CrtRandomNext(c->crtRandom);
+            /* 0x004BBE5C: native sets up the current walker (0x00D056F8),
+               not the new seagull; kept as written. */
             WalkerRecord *w=&c->walkers[*c->currentWalker];
             c->walkers[id].progressOnTile=(int8_t)(phase&7);
             WalkerCrossCountrySetup(w,w->crossCountryX,w->crossCountryY,w->destinationX*15,w->destinationY*15,0);

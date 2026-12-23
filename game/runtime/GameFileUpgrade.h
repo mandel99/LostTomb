@@ -19,13 +19,6 @@ enum {
 };
 
 /* Legacy clear cursor anchored at native walker+2, with388-byte stride. */
-typedef struct UpgradeWalkerRecord {
-    uint8_t clearedField;
-    uint8_t unknown001[0x12f];
-    uint16_t resetWord;
-    uint8_t unknown132[0x52];
-} UpgradeWalkerRecord;
-
 typedef struct UpgradeEventRecord {
     uint8_t resetFields[4];
     uint8_t unknown04[0x78];
@@ -91,8 +84,6 @@ typedef union UpgradeBuildingRecord {
     BuildingRecord building;
 } UpgradeBuildingRecord;
 
-_Static_assert(sizeof(UpgradeWalkerRecord) == 0x184,
-    "native upgraded walker record size changed");
 _Static_assert(sizeof(UpgradeEventRecord) == 0x7c,
     "native upgraded event record size changed");
 _Static_assert(sizeof(UpgradeEmpireCityRecord) == 0x6a &&
@@ -119,8 +110,9 @@ _Static_assert(sizeof(UpgradePlayerRecord) == 0x49d8,
     "native player record size changed");
 _Static_assert(sizeof(UpgradeBuildingRecord) == 0x108,
     "native building record size changed");
+/* Walkers 1..1999: clears kingdomService and requestEventId. */
 void GameFileUpgradeClearWalkerFields(
-    UpgradeWalkerRecord records[UpgradeWalkerRecordCount]);
+    WalkerRecord records[UpgradeWalkerRecordCount]);
 void GameFileUpgradeEventFields(
     UpgradeEventRecord records[UpgradeEventRecordCount]);
 void GameFileRelayoutEmpireCities(

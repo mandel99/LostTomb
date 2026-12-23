@@ -271,7 +271,7 @@ uint8_t MausoleumCheckWorkForWalker(MonumentLaborerContext *c,
         bit0 == 0)) {
         return 0;
     }
-    desc = c->mausoleumParts[b->subtype * 13];
+    desc = c->mausoleumParts[b->subtype].kind;
     switch (desc & MausoleumDescriptorKindMask) {
     case 0: case 1: case 2: case 3: case 0xb: case 0xd:
         return 0;
@@ -515,7 +515,7 @@ uint8_t SunTempleCheckWorkForWalker(MonumentLaborerContext *c,
     const uint8_t isU = w->type == Laborer;
     const uint32_t bits = c->buildings[buildingId - b->subtype].complexProgressFlags;
     const int32_t phase = b->monumentStage;
-    const uint32_t kind = c->sunTempleParts[b->subtype * 13];
+    const uint32_t kind = c->sunTempleParts[b->subtype].kind;
 
     switch (kind) {
     case 0:

@@ -10358,8 +10358,8 @@ static void BindGuildBuilders(WindowsSimulation *s, const int32_t (*groups)[2])
     s->monumentLaborer.abuSimbel = &s->complexJobs[3];
     s->monumentLaborer.sunTempleAssignments =
         (const MonumentWorkAssignment *)(const void *)spots->sunTemple;
-    s->monumentLaborer.sunTempleParts = (const uint32_t *)(const void *)complex->sunTempleParts;
-    s->monumentLaborer.mausoleumParts = (const uint32_t *)(const void *)complex->mausoleumParts;
+    s->monumentLaborer.sunTempleParts = complex->sunTempleParts;
+    s->monumentLaborer.mausoleumParts = complex->mausoleumParts;
     s->laborerDispatch = (LaborerDispatchContext){.jobs = &s->laborerJobs,
         .monuments = &s->monumentLaborer,
         .sphinxEntries = (const SphinxWorkEntry *)(const void *)spots->sphinx,
