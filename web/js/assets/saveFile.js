@@ -260,6 +260,9 @@ export const META = Object.freeze({
   invasionY: 776,
   /* Signed 16-bit point slots: land 0..7, sea 8..15 (the native InvasionLaunchContext pointX/pointY arrays). */
   invasionSlots: 16,
+  /* Earthquake point of the scenario (ScenarioMetadata earthquakeX and earthquakeY, signed 16-bit). */
+  earthquakeX: 904,
+  earthquakeY: 906,
   riverEntryX: 948,
   riverEntryY: 950,
   riverExitX: 952,
@@ -547,6 +550,8 @@ export function scenarioInfo(parsed) {
     gridBorder: i32(META.mapGridBorder),
     // River entry and exit tiles of the ships (signed WORD pairs; -1 means none).
     riverEntry: { x: i16(META.riverEntryX), y: i16(META.riverEntryY) },
+    // Earthquake point the recurring earthquake events start from (ScenarioMetadata earthquakeX and earthquakeY).
+    earthquakeEntry: { x: i16(META.earthquakeX), y: i16(META.earthquakeY) },
     riverExit: { x: i16(META.riverExitX), y: i16(META.riverExitY) },
     // Scenario entry points of the construction checks: four short (int16) and four wide (int32) pairs.
     scenarioEntries: {

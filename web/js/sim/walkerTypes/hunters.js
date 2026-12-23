@@ -128,7 +128,8 @@ export function findPrey(state, x, y, range, hunter) {
   const selected = routeFindLandFallbackIndex(createLandRouting(state), x, y, Int32Array.from(targets), 0, ids.length, origin);
   if (selected === 0) return 0;
   if ((hunter?.routeLength ?? 0) > range) return 0;
-  if (hunter) hunter.destinationGridOffset = 0;
+  // WalkerDetachSlotLink: the hunter releases its route slot through the host hook (walkerRouteSlots.js detachRouteSlot).
+  if (hunter) state.cargoHooks?.detachSlot?.(state, hunter);
   return ids[selected - 1];
 }
 

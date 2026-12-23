@@ -290,3 +290,57 @@ export function runHouseFoodStep(state) {
   if (!state.foodConfig || !state.city) return;
   consumeHouseFood(state);
 }
+
+/** Temple god groups (native BuildingGroupIndex): Osiris 0, Ra 1, Ptah 2, Seth 3, Bast 4. */
+const TEMPLE_GROUP_OSIRIS = 0;
+const TEMPLE_GROUP_BAST = 4;
+/** Consumption rates in percent of the population (native CityFoodConsumptionRate): 20 with a Bast temple or an Osiris temple with its first upgrade, else 25. */
+const FOOD_RATE_TEMPLE = 20;
+const FOOD_RATE_PLAIN = 25;
+/** Upgrade value that holds every temple upgrade (native TempleUpgradePresent). */
+const TEMPLE_ALL_UPGRADES = 3;
+
+/**
+ * Temple god group of a building type (native BuildingGroupIndex), for the temples and temple complexes.
+ * @param {number} type building type
+ * @returns {number} god group index, or -1 for other types
+ */
+function templeGroupOf(type) {
+  switch (type) {
+    case BuildingType.TempleOsiris: case BuildingType.TempleComplexOsiris: return TEMPLE_GROUP_OSIRIS;
+    case BuildingType.TempleRa: case BuildingType.TempleComplexRa: return 1;
+    case BuildingType.TemplePtah: case BuildingType.TempleComplexPtah: return 2;
+    case BuildingType.TempleSeth: case BuildingType.TempleComplexSeth: return 3;
+    case BuildingType.TempleBast: case BuildingType.TempleComplexBast: return TEMPLE_GROUP_BAST;
+    default: return -1;
+  }
+}
+
+/**
+ * Whether a building has a temple upgrade (native TempleUpgradePresent): the all-upgrades value or the given level.
+ * @param {Array<{templeUpgrade?: number}>} buildings building records
+ * @param {number} id building id
+ * @param {number} level upgrade level to test
+ * @returns {boolean} true when the upgrade is present
+ */
+function templeUpgradePresent(buildings, id, level) {
+  const current = buildings[id]?.templeUpgrade ?? 0;
+  return current === TEMPLE_ALL_UPGRADES || current === level;
+}
+
+/**
+ * Consumption rate of the house food in percent of the population (native CityFoodConsumptionRate). The temple
+ * complex of the city counts only when the city has one placed. The native query checks a requested and a selected
+ * city; the web state holds one city, so both checks read the same record.
+ * @param {Object} state city state with city, buildings
+ * @returns {number} 20 or 25
+ */
+export function cityFoodConsumptionRate(state) {
+  const city = state.city;
+  if (!city || !city.templeComplexPlaced) return FOOD_RATE_PLAIN;
+  const id = city.templeComplexBuildingId ?? 0;
+  const group = templeGroupOf(state.buildings[id]?.buildingType);
+  if (group === TEMPLE_GROUP_BAST) return FOOD_RATE_TEMPLE;
+  if (group === TEMPLE_GROUP_OSIRIS && templeUpgradePresent(state.buildings, id, 1)) return FOOD_RATE_TEMPLE;
+  return FOOD_RATE_PLAIN;
+}

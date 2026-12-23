@@ -39,11 +39,12 @@ export function createRandomGenerator(seed1, seed2) {
 }
 
 /**
- * Advances the generator once: remembers the previous 7-bit value, shifts both seeds and derives the values.
+ * Remembers the previous 7-bit value in the pool and shifts both seeds, without deriving the values (native
+ * EventRandomRememberShift, the first half of an advance).
  * @param {{values: Object, pool: number[], poolIndex: number}} generator the generator
- * @returns {Object} the values object
+ * @returns {void}
  */
-export function advanceRandom(generator) {
+export function rememberRandomShift(generator) {
   const { values } = generator;
   generator.pool[generator.poolIndex] = values.random1_7Bit;
   generator.poolIndex = (generator.poolIndex + 1) % RANDOM_POOL_LENGTH;
@@ -55,6 +56,16 @@ export function advanceRandom(generator) {
     if (feedback1) values.seed1 = (values.seed1 | FEEDBACK_TOP_BIT) >>> 0;
     if (feedback2) values.seed2 = (values.seed2 | FEEDBACK_TOP_BIT) >>> 0;
   }
+}
+
+/**
+ * Advances the generator once: remembers the previous 7-bit value, shifts both seeds and derives the values.
+ * @param {{values: Object, pool: number[], poolIndex: number}} generator the generator
+ * @returns {Object} the values object
+ */
+export function advanceRandom(generator) {
+  const { values } = generator;
+  rememberRandomShift(generator);
   values.random1_15Bit = values.seed1 & MASK_15_BIT;
   values.random1_7Bit = values.seed1 & MASK_7_BIT;
   values.random1_3Bit = values.seed1 & MASK_3_BIT;

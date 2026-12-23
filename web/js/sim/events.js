@@ -21,6 +21,8 @@ import { floodSettingsOf } from "./floodSettings.js";
 import { increaseNextFloodQuality, decreaseNextFloodQuality } from "./flood.js";
 import { clampRating } from "./ratings.js";
 import { applyCityStatus, statusAnnouncement, statusChangeCity } from "./scenarioEffects.js";
+import { advanceRandom, rememberRandomShift } from "./random.js";
+import { EVENT_RECORD } from "../assets/saveFile.js";
 
 /** Event types (ScenarioEventType in game/events/EventQueries.h). */
 export const EventType = Object.freeze({
@@ -484,6 +486,173 @@ export function processScenarioEvent(state, event) {
   }
 }
 
+/** Scenario event slot of the invasion army data (native ScenarioInvasionDataEvent). */
+export const SCENARIO_INVASION_DATA_EVENT = 140;
+/** Number of event slots of the event table (the native ScenarioEventManager capacity). */
+export const EVENT_TABLE_SIZE = 150;
+/** Invasion army fields that the native EditorEventResetInvasionData clears (its offsets as field names). */
+const INVASION_RESET_FIELDS = Object.freeze([
+  "invasionFirstFormationId", "invasionHomeX", "invasionHomeY", "invasionLayout", "invasionDestinationX",
+  "invasionDestinationY", "invasionDestinationBuildingId", "invasionIgnoreSoldiers",
+]);
+/** Scenario value names of an event record, each with a runtime value, a fixed value and a range. */
+const SCENARIO_VALUE_NAMES = Object.freeze(["item", "amount", "year", "route", "invasion"]);
+/** Crack fronts of an earthquake reset, each with an x and a y entry coordinate (native loop of ScenarioEventReset). */
+const CRACK_FRONT_COUNT = 4;
+/** Mask of the 7-bit random value and the 15-bit random value (native masks of the event reset). */
+const MASK_7_BIT = 127;
+const MASK_15_BIT = 32767;
+/** Modulus and offset of the monthsMargin draw (native (seed1 & 15 bits) % 5 + 4). */
+const MARGIN_MODULUS = 5;
+const MARGIN_OFFSET = 4;
+
+/**
+ * Wraps a number to a signed 16-bit value (the native int16_t store).
+ * @param {number} value any integer
+ * @returns {number} the value as int16
+ */
+function int16(value) {
+  return (value << 16) >> 16;
+}
+
+/**
+ * Draws the runtime value of a scenario value (native ScenarioValueChoose). A fixed value is kept, a range draws one
+ * value from the generator, and a fixed, minimum or maximum choice picks by the 15-bit random modulo its divisor.
+ * @param {{value: number, fixed: number, min: number, max: number}} value scenario value, updated in place
+ * @param {{advance: () => Object, values: Object}} rng city random generator
+ * @returns {number} the native result: 0 for a fixed value, 1 for a one-value range, else the draw quotient
+ */
+export function scenarioValueChoose(value, rng) {
+  const { fixed, min, max } = value;
+  if (fixed >= 0) {
+    if (min < 0) {
+      value.value = int16(fixed);
+      return 0;
+    }
+  } else if (min >= 0 && max >= 0 && max === min) {
+    value.value = int16(fixed);
+    return 1;
+  }
+  rng.advance();
+  const draw = rng.values.random1_15Bit;
+  if (fixed < 0) {
+    const divisor = max - min;
+    if (divisor === 0) throw new RangeError("ScenarioValueChoose: empty range");
+    value.value = int16((draw % divisor) + min);
+    return Math.trunc(draw / divisor) >>> 0;
+  }
+  const divisor = min < 0 ? 1 : (max >= 0 ? 3 : 2);
+  let result = Math.floor(draw / divisor);
+  switch (draw % divisor) {
+    case 0: value.value = int16(fixed); break;
+    case 1: value.value = int16(min); break;
+    default:
+      result = max & 65535;
+      value.value = int16(result);
+      break;
+  }
+  return result;
+}
+
+/**
+ * Draws one named scenario value of an event record (its fields are <name>RuntimeValue, <name>Value (fixed), <name>Min
+ * and <name>Max).
+ * @param {Object} event event record
+ * @param {string} name value name: item, amount, year, route or invasion
+ * @param {Object} rng city random generator
+ * @returns {number} the native result of scenarioValueChoose
+ */
+function chooseEventValue(event, name, rng) {
+  const value = {
+    value: event[`${name}RuntimeValue`], fixed: event[`${name}Value`], min: event[`${name}Min`], max: event[`${name}Max`],
+  };
+  const result = scenarioValueChoose(value, rng);
+  event[`${name}RuntimeValue`] = value.value;
+  return result;
+}
+
+/**
+ * Resets an event for its next occurrence (native ScenarioEventReset): draws its five scenario values, clears its
+ * runtime state and draws the margin and coin values. An earthquake event takes the civic entry on all of its crack
+ * fronts when the entry is known.
+ * @param {Object} event event record, updated in place
+ * @param {Object} rng city random generator
+ * @param {{x: number, y: number} | null} [entry=null] civic entry of the earthquake cracks
+ * @returns {number} the random2_3Bit value after the draw (the native return value)
+ */
+export function resetScenarioEvent(event, rng, entry = null) {
+  event.flags &= ~EventFlag.fired;
+  for (const name of SCENARIO_VALUE_NAMES) chooseEventValue(event, name, rng);
+  event.invasionWarningsShown = 0;
+  event.state = 0;
+  event.monthsLeft = int16(event.month + event.yearRuntimeValue);
+  event.parentId = -1;
+  event.parentPhrase = -1;
+  event.isActive = 0;
+  event.canComplyShown = 0;
+  event.parentCity = 0;
+  if (event.type === EventType.earthquake && entry) {
+    for (let front = 0; front < CRACK_FRONT_COUNT; front += 1) {
+      event.earthquakeLocations[front * 2] = int16(entry.x);
+      event.earthquakeLocations[front * 2 + 1] = int16(entry.y);
+    }
+  }
+  rememberRandomShift(rng);
+  const { values } = rng;
+  values.random1_7Bit = values.seed1 & MASK_7_BIT;
+  event.monthsMargin = ((values.seed1 & MASK_15_BIT) % MARGIN_MODULUS) + MARGIN_OFFSET;
+  advanceRandom(rng);
+  event.coin = values.seed1 & 1;
+  return values.random2_3Bit;
+}
+
+/**
+ * Re-arms the finished events that repeat (native EventsRearmRecurring, the end of the monthly pass). A finished event
+ * that is not active is reset when it is recurring: a yearly event also moves its year by the years since the scenario
+ * start. A by-favour event counts its month down and is reset when the count reaches zero.
+ * @param {Object} state city state with scenarioEvents, rng, year, scenario.startYear and the optional earthquakeEntry
+ * @returns {void}
+ */
+export function rearmRecurringEvents(state) {
+  const entry = state.earthquakeEntry ?? null;
+  for (const event of state.scenarioEvents ?? []) {
+    const flags = event.flags;
+    if ((flags & EventFlag.fired) === 0 || event.isActive !== 0) continue;
+    if ((flags & EventFlag.recurring) !== 0) {
+      event.flags = flags & ~EventFlag.fired;
+      resetScenarioEvent(event, state.rng, entry);
+      event.yearRuntimeValue = int16(event.yearRuntimeValue + int16(state.year - (state.scenario?.startYear ?? 0)));
+    } else if ((flags & EventFlag.byFavour) !== 0) {
+      event.month = (event.month - 1) & 255;
+      if (event.month === 0) {
+        event.flags &= ~EventFlag.fired;
+        resetScenarioEvent(event, state.rng, entry);
+      }
+    }
+  }
+}
+
+/**
+ * Builds an empty scenario event manager (native EventManagerConstruct): the event table of 150 records with their ids,
+ * no events counted, the selection at -1 and the scroll at 0. The invasion army slot is cleared and typed as an invasion.
+ * The record constructor (the native constructEvent callback) runs on every record before its id is set.
+ * @param {((record: Object, index: number) => void) | null} [initialize=null] constructor of each record
+ * @returns {{count: number, selectedEvent: number, listScroll: number, earthquakeDue: number, monthFlag: number, events: Object[]}}
+ */
+export function constructEventTable(initialize = null) {
+  const events = Array.from({ length: EVENT_TABLE_SIZE }, (_, index) => {
+    const record = {};
+    for (const [name, field] of Object.entries(EVENT_RECORD)) record[name] = field.count ? new Array(field.count).fill(0) : 0;
+    if (initialize) initialize(record, index);
+    record.id = index;
+    return record;
+  });
+  const invasion = events[SCENARIO_INVASION_DATA_EVENT];
+  for (const name of INVASION_RESET_FIELDS) invasion[name] = 0;
+  invasion.type = EventType.invasion;
+  return { count: 0, selectedEvent: -1, listScroll: 0, earthquakeDue: 0, monthFlag: 0, events };
+}
+
 /**
  * Monthly event pass (EventsMonthTick): every event that is not chain-only is processed in table order.
  * @param {Object} state city state with scenarioEvents
@@ -500,6 +669,7 @@ export function runScenarioEvents(state) {
     }
   }
   state.currentEventIndex = -1;
+  rearmRecurringEvents(state);
 }
 
 /**

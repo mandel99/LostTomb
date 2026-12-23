@@ -18,6 +18,7 @@ import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { monumentSpotStart, MonumentSpotMode } from "./monumentAnimation.js";
 import { createCrtRandom } from "./random.js";
+import { SeededWalkerType } from "./seededMonumentWork.js";
 import { loadSpriteLibrarySlot } from "./spriteSlots.js";
 
 /** Number of work spots of the sphinx (native SphinxWorkSpotCount). */
@@ -39,6 +40,32 @@ export const SPHINX_STAGE_LIBRARIES = Object.freeze([
 ].map((row) => Object.freeze(row)));
 /** Fixed fourth sphinx library (native sphinxFixedLibraryName). */
 export const SPHINX_FIXED_LIBRARY = "SPHINX1D";
+
+/**
+ * Carpenter and mason shares of the sphinx and their spot counts (native SphinxGetWorkPercentages). A spot is done when
+ * its stage is below the city's stage; every spot that is not a carpenter's counts as a mason's. The native table holds
+ * 22 spots. A share with no spots of its kind is 0 (the native division by zero has no defined result).
+ * @param {Object} state city state with city.sphinxStage and monumentAnimation.sphinx
+ * @returns {{carpenterPercent: number, masonPercent: number, carpenters: number, carpentersDone: number,
+ *   masons: number, masonsDone: number}} the shares and counts
+ */
+export function sphinxWorkPercentages(state) {
+  const stage = state.city?.sphinxStage ?? 0;
+  const rows = (state.monumentAnimation?.sphinx ?? []).slice(0, SPHINX_WORK_SPOT_COUNT);
+  const carpenters = rows.filter((spot) => spot.aux === SeededWalkerType.carpenter);
+  const masons = rows.filter((spot) => spot.aux !== SeededWalkerType.carpenter);
+  const carpentersDone = carpenters.filter((spot) => spot.tag < stage).length;
+  const masonsDone = masons.filter((spot) => spot.tag < stage).length;
+  const share = (done, count) => (count === 0 ? 0 : Math.trunc((done * 100) / count));
+  return {
+    carpenterPercent: share(carpentersDone, carpenters.length),
+    masonPercent: share(masonsDone, masons.length),
+    carpenters: carpenters.length,
+    carpentersDone,
+    masons: masons.length,
+    masonsDone,
+  };
+}
 
 /**
  * Libraries a sphinx stage loads into its four picture slots (native SphinxLoadStageLibraries: slots 5, 6, 7 and 8).

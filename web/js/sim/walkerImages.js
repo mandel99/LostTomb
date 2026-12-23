@@ -167,6 +167,9 @@ const PORTED_WALKER_IMAGE_GROUPS = Object.freeze({
  */
 const MIGRANT_CORPSE_GROUPS = Object.freeze({ 1: 54, 2: 42, 3: 52 });
 
+/** Corpse image group of each service roamer (native corpseGroup of the WalkerServiceAction table), by type id. */
+const SERVICE_CORPSE_GROUPS = Object.freeze({ 5: 246, 29: 97, 30: 241, 31: 222, 32: 111, 33: 220, 34: 235, 64: 246, 87: 99 });
+
 /** Corpse frame offset per two wait steps of a dying migrant (corpseOffsets of MigrantActionsLive.c, index (waitTicks / 2) & 63). */
 export const MIGRANT_CORPSE_OFFSETS = Object.freeze([
   0, 1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
@@ -215,7 +218,7 @@ export function walkerImage(walker, context = {}) {
   if (walker.imageGroup) return { group: walker.imageGroup, offset: walker.imageOffset ?? 0 };
   const entry = walkerImageGroups[walker.type];
   if (!entry) return null;
-  const corpseGroup = MIGRANT_CORPSE_GROUPS[walker.type];
+  const corpseGroup = MIGRANT_CORPSE_GROUPS[walker.type] ?? SERVICE_CORPSE_GROUPS[walker.type];
   if (corpseGroup && walker.actionState === WALKER_ACTION_DYING) {
     return { group: corpseGroup, offset: MIGRANT_CORPSE_OFFSETS[(Math.trunc((walker.waitTicks ?? 0) / 2)) & 63] };
   }

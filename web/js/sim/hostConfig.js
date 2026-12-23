@@ -7,6 +7,7 @@
  * BuildingTypeProperties rows), game/building/ModelTypes.h (model rows), game/commerce/StorageQueries.h (storage
  * records) and game/population/PlayerCensusLive.c (housing mood).
  */
+import { cityFoodConsumptionRate } from "./food.js";
 import { FlagGroup } from "./walkerTypes/mapFlags.js";
 import { findRoadAccess, patrolSetTarget } from "./walkerSpawn.js";
 import { bindRouteStatistics } from "./routeStatistics.js";
@@ -151,9 +152,6 @@ const HOUSE_MODEL_FIELDS = Object.freeze([
 const HOUSE_MODEL_CRIME_GROWTH = 15;
 const HOUSE_MODEL_TAX_MULTIPLIER = 19;
 
-/** Consumption rates of the food step (CityFoodConsumptionRate): the base rate and the Bast temple rate. */
-const FOOD_RATE_BASE = 25;
-const FOOD_RATE_BAST = 20;
 
 /** Housing mood thresholds (PopulationRatioPenalty): percent of people in huts. */
 const HUT_SHARE_HIGH = 56;
@@ -466,8 +464,7 @@ function foodConfigOf(state, { laborersByType, houseModels, granaryRoadAccess, r
     firstRatioPrice: ratioPrices.first,
     secondRatioPrice: ratioPrices.second,
     /** Consumption rate in percent of the population (CityFoodConsumptionRate): a Bast complex, or an Osiris complex with its first upgrade, lowers it. */
-    consumptionRate: (st) => (templeTypeIs(st, BuildingType.TempleComplexBast) ||
-      (templeTypeIs(st, BuildingType.TempleComplexOsiris) && cityTempleUpgrade(st, 1)) ? FOOD_RATE_BAST : FOOD_RATE_BASE),
+    consumptionRate: cityFoodConsumptionRate,
     /** Granary road access at a tile (MapHasRoadAccessGranary): the ring search of the granary when the grids exist,
         else the saved flags of the granaries (snapshot taken at attach time). */
     roadAccessGranary: (st, x, y) => {
@@ -952,6 +949,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
       riverExitX: info.riverExit.x, riverExitY: info.riverExit.y,
     });
   }
+  /* Earthquake point a rearmed earthquake event starts from (native EventsRearmRecurring civicEntryX and civicEntryY). */
+  if (info?.earthquakeEntry) state.earthquakeEntry = info.earthquakeEntry;
   /* Scenario entry points that refuse wall and road drags (native ConstructionEntryPoints; wallPlacement.js). */
   if (info?.scenarioEntries) state.scenarioEntries = info.scenarioEntries;
   /* Grid offset of the map's first tile: map coordinates (x, y) address grid cell gridStart + y * 228 + x. */

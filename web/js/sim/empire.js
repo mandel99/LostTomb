@@ -84,6 +84,8 @@ export function decodeEmpireObjects(data) {
       imageWidth: view.getInt16(base + OBJECT.imageWidth, true),
       imageHeight: view.getInt16(base + OBJECT.imageHeight, true),
       imageId: view.getUint16(base + OBJECT.imageId, true),
+      imageOffset: view.getUint16(base + OBJECT.imageOffset, true),
+      inUse: view.getUint8(base + OBJECT.inUse),
       textAlign: view.getUint8(base + OBJECT.textAlign),
       cityType: view.getUint8(base + OBJECT.cityType),
       nameId: view.getUint8(base + OBJECT.nameId),

@@ -144,7 +144,7 @@ const WATER_CARRIER_CORPSE = 99;
 export function setRoamerImage(state, walker, walk, corpse) {
   let direction = ((walker.direction << 24) >> 24) - (state.orientation ?? 0);
   if (direction < 0) direction += DIRECTIONS;
-  if (walker.actionState === DYING) setImage(walker, corpse, MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2)]);
+  if (walker.actionState === DYING) setImage(walker, corpse, MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2) & 63]);
   else setImage(walker, walk, walker.animationFrame * DIRECTIONS + direction);
 }
 
@@ -212,7 +212,7 @@ function updatePriest(state, walker) {
   let god = buildingGroupIndex(temple);
   if (god < 0 || god > PRIEST_GROUPS.length - 1) god = 0;
   const [walk, corpse] = PRIEST_GROUPS[god];
-  if (walker.actionState === DYING) setImage(walker, corpse, MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2)]);
+  if (walker.actionState === DYING) setImage(walker, corpse, MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2) & 63]);
   else setImage(walker, walk, walker.animationFrame * DIRECTIONS + direction);
 }
 

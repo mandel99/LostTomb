@@ -1131,7 +1131,7 @@ export const cityScreen = {
     await this.map.preload();
     await preloadWalkerSprites(this.map, state.walkers, this.map.orientation);
     await prepareOptionWindows(context);
-    await prepareEmpireWindow(context, parsed);
+    await prepareEmpireWindow(context, parsed, state);
     state.lifecycleContext = { ...context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) };
     this.minimap = new Minimap(this.chrome.minimap, this.map);
     this.minimap.cityState = () => state;

@@ -16,6 +16,8 @@ import {
   openTradeRoute, raTradeValues, readEmpire, routeIsOpen, tradeRoutePopup,
 } from "../../sim/empire.js";
 import { familyPopup } from "../popups.js";
+import { refreshEmpireObjectImages } from "../../sim/empireCityImage.js";
+import { groupRuntimeId } from "../../sim/buildingImages.js";
 import { tradeRouteOpenedWindow } from "./tradeRouteOpened.js";
 
 /** The screen the window fills (EmpireWindowDraw* use the screen size), the 640 x 480 frame centred on it, and the map's content size (the native world content values). */
@@ -585,6 +587,29 @@ function windowButtons(pictures, done, onCommerce) {
   return [help, exitPicture, commercePicture];
 }
 
+/** Image groups of the empire ornaments: the first image and the image limit (native ImageGroupEmpireOrnamentFirst and Last). */
+const ORNAMENT_GROUP = Object.freeze({ first: 459, last: 460 });
+
+/**
+ * Reads the empire of a save and refreshes the object images as the native load does (EmpireRefreshObjectImages): the
+ * cities take their city image and the ornaments their offset from the first ornament image, up to the image limit.
+ * @param {object} context render context with the image tags
+ * @param {object} parsed parsed save with the empire sections
+ * @param {object|null} state city state whose city record holds the scenario rank
+ * @returns {object} the empire of readEmpire with refreshed image ids
+ */
+function loadedEmpire(context, parsed, state) {
+  const empire = readEmpire(parsed);
+  // Without the image tags (no game folder read) the saved ids stay.
+  if (!context?.imageTags) return empire;
+  refreshEmpireObjectImages(empire.objects, {
+    context, scenarioRank: state?.city?.initialRank ?? 0,
+    defaultImageBase: groupRuntimeId(context, ORNAMENT_GROUP.first) ?? 0,
+    defaultImageLimit: groupRuntimeId(context, ORNAMENT_GROUP.last) ?? 0,
+  });
+  return empire;
+}
+
 /**
  * Opens the empire map window. `data` holds the city state, the scenario info and the parsed save; the
  * window resolves when it closes. The map starts at the saved scroll and selection; the route button of a
@@ -594,7 +619,7 @@ function windowButtons(pictures, done, onCommerce) {
  * @returns {Promise<void>} resolves when the window closes
  */
 export async function openEmpire(context, { state, info, parsed } = {}) {
-  const empire = readEmpire(parsed);
+  const empire = loadedEmpire(context, parsed, state);
   const cache = pictureCache;
   const pictures = await loadArt(context, empire.objects, cache);
   let redraw = null;
@@ -742,6 +767,6 @@ export async function openEmpire(context, { state, info, parsed } = {}) {
  * @param {object} parsed parsed save with the empire objects
  * @returns {Promise<void>} resolves when the pictures are decoded
  */
-export async function prepareEmpireWindow(context, parsed) {
-  await loadArt(context, readEmpire(parsed).objects, pictureCache);
+export async function prepareEmpireWindow(context, parsed, state = null) {
+  await loadArt(context, loadedEmpire(context, parsed, state).objects, pictureCache);
 }

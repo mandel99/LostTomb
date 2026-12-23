@@ -157,9 +157,11 @@ const SETH_BONUS = 10;
  * two axis distances decides, the first academy wins a tie.
  * @param {Object} state city state with buildings, buildingModels and formations
  * @param {number} formationId legion index
+ * @param {{distanceX?: number, distanceY?: number}} [scratch] receives the axis distances of every staffed academy
+ *   that is checked, the last one wins (native distanceX and distanceY globals)
  * @returns {number} the academy building id, or 0
  */
-export function findClosestAcademy(state, formationId) {
+export function findClosestAcademy(state, formationId, scratch = null) {
   const fort = state.buildings[state.formations[formationId].buildingId];
   let bestId = 0;
   let bestDistance = ACADEMY_NO_DISTANCE;
@@ -169,6 +171,10 @@ export function findClosestAcademy(state, formationId) {
     if (b.numWorkers < (state.buildingModels?.[b.buildingType]?.laborers ?? 0)) continue;
     const dx = Math.abs(fort.x - b.x);
     const dy = Math.abs(fort.y - b.y);
+    if (scratch) {
+      scratch.distanceX = dx;
+      scratch.distanceY = dy;
+    }
     const distance = dx >= dy ? dx : dy;
     if (distance < bestDistance) {
       bestDistance = distance;

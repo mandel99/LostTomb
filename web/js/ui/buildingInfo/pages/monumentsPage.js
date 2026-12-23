@@ -21,7 +21,7 @@ import { expandMonumentText, monumentTokenValues } from "../monumentTokens.js";
 import { GameFont, splitWords } from "../../gameFont.js";
 import { SeededWalkerType, seededProgressPercent } from "../../../sim/seededMonumentWork.js";
 import { obeliskBindings, obeliskPartNumber } from "../../../sim/obeliskWork.js";
-import { SPHINX_WORK_SPOT_COUNT as SPHINX_SPOTS } from "../../../sim/sphinxWork.js";
+import { sphinxWorkPercentages } from "../../../sim/sphinxWork.js";
 import { penLine } from "../../advisors/advisorPage.js";
 import { sunTempleProgress } from "../../../sim/sunTempleProgress.js";
 import { CHAMBER_COUNTS, royalTombClass, tombIsIdle } from "../../../sim/royalTombImages.js";
@@ -694,18 +694,13 @@ export function sphinxStatusEntry(state, buildingId) {
 }
 
 /**
- * Carpentry and mason percentages of the sphinx (native SphinxGetWorkPercentages): the share of each worker kind's
- * spots whose stage is below the current one; every spot that is not a carpenter's counts as a mason's.
- * The native table always holds 22 spots; a missing registry gives 0.
+ * Carpentry and mason percentages of the sphinx (native SphinxGetWorkPercentages, see sphinxWorkPercentages).
  * @param {Object} state city state with city.sphinxStage and monumentAnimation.sphinx
  * @returns {{carpentry: number, masonry: number}} the two percentages
  */
 export function sphinxWorkPercents(state) {
-  const stage = state.city?.sphinxStage ?? 0;
-  const rows = (state.monumentAnimation?.sphinx ?? []).slice(0, SPHINX_SPOTS);
-  const share = (list) => (list.length === 0 ? 0 : Math.trunc((list.filter((b) => b.tag < stage).length * 100) / list.length));
-  const carpenter = SeededWalkerType.carpenter;
-  return { carpentry: share(rows.filter((b) => b.aux === carpenter)), masonry: share(rows.filter((b) => b.aux !== carpenter)) };
+  const { carpenterPercent, masonPercent } = sphinxWorkPercentages(state);
+  return { carpentry: carpenterPercent, masonry: masonPercent };
 }
 
 /**

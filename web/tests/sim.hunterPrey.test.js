@@ -24,8 +24,10 @@ function makeState(animals) {
 test("the prey search returns the first reachable herd animal and drops the hunter's route", () => {
   const state = makeState([{ x: 20, y: 20 }]);
   const hunter = { buildingId: 3, routeLength: 5, destinationGridOffset: 99 };
+  const released = [];
+  state.cargoHooks = { detachSlot: (st, walker) => released.push(walker) };
   assert.equal(findPrey(state, 10, 10, 1000, hunter), 1);
-  assert.equal(hunter.destinationGridOffset, 0);
+  assert.deepEqual(released, [hunter]);
 });
 
 test("an animal reserved by another lodge is skipped, one reserved by the own lodge is taken", () => {
