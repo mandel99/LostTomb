@@ -10,7 +10,7 @@
 import { WalkerState } from "../cityState.js";
 import { isPendingRequest, dispatchRequest } from "../requests.js";
 import { legionIsOnShip } from "../legionRequests.js";
-import { militaryRequestScan, sailBesideDock, toggleWarshipKingdomService, ServicePopup } from "../warshipOrders.js";
+import { militaryRequestScan, requestRoutes, sailBesideDock, ServicePopup } from "../warshipOrders.js";
 import { waterTileNextTo } from "../ferryLanding.js";
 import { calculateFigures } from "./formationFigures.js";
 import { WARSHIP_TYPE, TRANSPORT_SHIP_TYPE } from "../warships.js";
@@ -18,7 +18,7 @@ import { WARSHIP_TYPE, TRANSPORT_SHIP_TYPE } from "../warships.js";
 export { ServicePopup };
 
 /** Indexes of the player military counters read by the dispatch (PlayerCount in scenario/PlayerRecord.h). */
-const PlayerCount = Object.freeze({ LegionsReadyOnShip: 0, LegionsReadyOnLand: 1 });
+const PlayerCount = Object.freeze({ LegionsReadyOnShip: 0, LegionsReadyOnLand: 1, Warships: 3, WarshipsReady: 4 });
 /** Rows of the request list the footer dispatch walks (native MilitaryOverseerRequestRows). */
 export const KINGDOM_REQUEST_ROWS = 5;
 /** Start value of the request id before the first row (native leaves it uninitialised; no request id can equal it). */
@@ -96,6 +96,34 @@ export function navyRecallShown(ships) {
 }
 
 /**
+ * Recounts the ships of the current player when the advisors open (native WalkerRecountPlayerNavalTypes, a step of
+ * AdvisorsInitialize): the transport ships, the warships and the warships whose kingdom service flag is set. The
+ * footer dispatch reads the ready warship count kept here.
+ * @param {Object} state city state with walkers, currentCity and city
+ * @returns {void}
+ */
+export function recountNavalTypes(state) {
+  const city = state.city;
+  if (!city?.militaryCounts) return;
+  let transports = 0;
+  let warships = 0;
+  let ready = 0;
+  for (let id = 1; id < (state.walkers?.length ?? 0); id += 1) {
+    const walker = state.walkers[id];
+    if (!walker || walker.state === WalkerState.Unused || (walker.owner ?? 0) !== (state.currentCity ?? 0)) continue;
+    if (walker.type === WARSHIP_TYPE) {
+      warships += 1;
+      if (walker.kingdomService) ready += 1;
+    } else if (walker.type === TRANSPORT_SHIP_TYPE) {
+      transports += 1;
+    }
+  }
+  city.militaryCounts[PlayerCount.WarshipsReady] = ready & 255;
+  city.militaryCounts[PlayerCount.Warships] = warships & 255;
+  city.transportShips = transports & 255;
+}
+
+/**
  * Toggles the kingdom service of a company (native MilitaryOverseerToggleKingdomService). A company on a ship serves the
  * sea requests, one on land the land requests; without a request of its kind the service ends and a popup says why.
  * The figures are counted again afterwards.
@@ -130,15 +158,6 @@ function pendingRequests(state) {
 }
 
 /**
- * Number of warships of the player that are ready for a request (the native WarshipsReady count, from the walkers).
- * @param {Object} state city state with walkers
- * @returns {number} the warships on kingdom service
- */
-function readyWarshipCount(state) {
-  return activeWarships(state).filter((ship) => ship.kingdomService !== 0).length;
-}
-
-/**
  * Dispatches the kingdom's requests from the footer (native MilitaryOverseerDispatchKingdomRequests). With more than one
  * open request of a kind the kingdom advisor opens to choose; otherwise the first request of each kind that the ready
  * units can serve is dispatched. The request id of a row is kept from the previous row when the row has no request, as
@@ -155,7 +174,7 @@ export function dispatchKingdomRequests(state, shown) {
   let firstLand = scan.firstLand;
   let firstSea = scan.firstSea;
   if ((counts[PlayerCount.LegionsReadyOnLand] ?? 0) === 0) firstLand = -1;
-  if ((counts[PlayerCount.LegionsReadyOnShip] ?? 0) === 0 && readyWarshipCount(state) === 0) firstSea = -1;
+  if ((counts[PlayerCount.LegionsReadyOnShip] ?? 0) === 0 && (counts[PlayerCount.WarshipsReady] ?? 0) === 0) firstSea = -1;
   if ((scan.landCount > 1 && firstLand >= 0) || (scan.seaCount > 1 && firstSea >= 0)) {
     result.chooseRequest = true;
     return result;
@@ -174,13 +193,23 @@ export function dispatchKingdomRequests(state, shown) {
 
 /**
  * Toggles the kingdom service of a warship (native MilitaryOverseerToggleShipKingdomService). A warship serves only the
- * sea requests.
+ * sea requests; a warship on a request is left alone. The ships are counted again afterwards (recountNaval).
  * @param {Object} state city state
  * @param {Object} walker the warship, updated in place
  * @returns {string|null} the popup to show, or null
  */
 export function toggleShipKingdomService(state, walker) {
-  return toggleWarshipKingdomService(state, walker);
+  if (!walker || walker.requestEventId >= 0) return null;
+  const routes = requestRoutes(state);
+  let popup = null;
+  if (routes.anySea) {
+    walker.kingdomService = walker.kingdomService ? 0 : 1;
+  } else {
+    popup = routes.anyLand ? ServicePopup.needsLand : ServicePopup.noRequest;
+    walker.kingdomService = 0;
+  }
+  recountNavalTypes(state);
+  return popup;
 }
 
 /**

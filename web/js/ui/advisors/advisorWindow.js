@@ -11,7 +11,7 @@ import { ratingsPage } from "./pages/ratingsPage.js";
 import { laborPage } from "./pages/laborPage.js";
 import { militaryPage, companyRows } from "./pages/militaryPage.js";
 import { navyPage } from "./pages/navyPage.js";
-import { toggleLegionKingdomService, dispatchKingdomRequests, legionRecallShown, toggleShipKingdomService, returnShipToDock, activeWarships, navyRecallShown } from "../../sim/military/kingdomService.js";
+import { toggleLegionKingdomService, dispatchKingdomRequests, recountNavalTypes, legionRecallShown, toggleShipKingdomService, returnShipToDock, activeWarships, navyRecallShown } from "../../sim/military/kingdomService.js";
 import { politicalPage } from "./pages/politicalPage.js";
 import { tradePage, selectTradeRow, toggleTradeFilter, scrollTradeList } from "./pages/tradePage.js";
 import { resourceSettingsPage } from "./pages/resourceSettingsPage.js";
@@ -191,6 +191,7 @@ export async function openAdvisors(context, data, advisor) {
     estimateTaxes(data.state);
     initializeAdvisorFinance(data.state);
     updateAdvisorReasons(data.state.city);
+    recountNavalTypes(data.state);
   }
   // The live advisor flags of the city (tutorial rules set in play change them, TutorialMissionMenuFlags).
   const menuFlags = data.state?.menuFlags ?? data.parsed?.sections?.menuFlags?.data;
@@ -368,7 +369,11 @@ export async function openAdvisors(context, data, advisor) {
   const MilitaryPopupKey = Object.freeze({ requestNeedsShip: 36, requestNeedsLand: 38, noRequest: 40, chooseRequest: 102 });
   /** Native popup texts are the key and the entry after it in the popup group (5). */
   const POPUP_GROUP = 5;
-  /** Opens the popup of a military button when the sim gives one (native MilitaryPopup, callback 0051F780). */
+  /**
+   * Opens the popup of a military button when the sim gives one (native MilitaryPopup with PopupNoOperation): the
+   * service popups have one button. The request chooser opens with no button in the original (a click-to-continue
+   * line); popupWindow has no such variant yet, so it shows the accept button.
+   */
   const openMilitaryPopup = (name) => {
     const key = MilitaryPopupKey[name];
     if (key === undefined) return;

@@ -334,7 +334,10 @@ export function drawMonumentStages(renderer, monuments, record, originX, originY
       drawWorkSpots(renderer, context, registry.library, SPOT_COUNTS.library, originX, originY, Math.trunc(mapOrientation / 2));
       return;
     case BuildingType.AbuSimbel: {
-      // Native CityTop draws the built parts of the complex first, then its work spots.
+      // Native CityTop DrawBase draws the built parts, then the work spots, only on part 0 for the views 0 and 4 and on
+      // part 1 for the views 2 and 6.
+      const drawingPart = mapOrientation === 0 || mapOrientation === 4 ? 0 : 1;
+      if ((record.subtype ?? 0) !== drawingPart) return;
       const root = monuments.buildings?.[(monuments.partId ?? 0) - (record.subtype ?? 0)];
       drawAbuSimbelBuiltParts(renderer, root, originX, originY, Math.trunc(mapOrientation / 2));
       drawWorkSpots(renderer, context, registry.abuSimbel, SPOT_COUNTS.abuSimbel, originX, originY, Math.trunc(mapOrientation / 2));

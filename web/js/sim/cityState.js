@@ -374,6 +374,8 @@ export const CityField = Object.freeze({
   resourceListFilter: { offset: 18892, type: ValueType.U8 },
   /* Military: counts by PlayerMilitaryCount (11 bytes) and the soldier total. */
   militaryCounts: { offset: 18021, type: ValueType.U8, count: 11 },
+  /* Transport ships of the player, recounted when the advisors open (WalkerRecountPlayerNavalTypes). */
+  transportShips: { offset: 18020, type: ValueType.U8 },
   soldiers: { offset: 18040, type: ValueType.I32 },
   /* Player-one countdown of the flood city (CityPlayerOneCountdownAdvance, players[1]; simulationTick.js). */
   floodCityCountdown: { offset: 10132, type: ValueType.I16 },
@@ -656,6 +658,8 @@ export const WalkerField = Object.freeze({
   buyerAmounts: { offset: 188, type: ValueType.I32, count: 4 },
   /* Image and movement state (walker/WalkerRecord.h; the walker layer reads these native names). */
   animationFrame: { offset: 1, type: ValueType.U8 },
+  /* A warship on kingdom service (WalkerRecord kingdomService; the navy advisor toggles it). */
+  kingdomService: { offset: 2, type: ValueType.U8 },
   imageId: { offset: 4, type: ValueType.I32 },
   useCrossCountry: { offset: 12, type: ValueType.U8 },
   previousDirection: { offset: 18, type: ValueType.U8 },

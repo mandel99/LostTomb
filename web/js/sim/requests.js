@@ -134,7 +134,7 @@ function routeFindForCity(state, cityId) {
   const objects = state.empire?.objects ?? [];
   const routes = state.empire?.routes ?? [];
   const cities = state.empire?.cities ?? [];
-  const ours = objects.find((o) => o.kind === EmpireObjectKind.City && o.cityType === EmpireCityType.Ours);
+  const ours = objects.find((o) => o.inUse !== 0 && o.kind === EmpireObjectKind.City && o.cityType === EmpireCityType.Ours);
   if (ours === undefined) return;
   const theirs = cities[cityId]?.mapObject ?? 0;
   for (let i = 0; i < EMPIRE_ROUTE_COUNT && i < routes.length; i += 1) {

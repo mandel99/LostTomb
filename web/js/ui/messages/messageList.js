@@ -11,7 +11,7 @@ import { ImageTag, HelpCloseOffset, windowImageButton } from "../buildingInfo/bu
 import { topbarYear } from "../city/cityChrome.js";
 import { listScrollbar } from "../scrollbar.js";
 import { tagImageUrl } from "../uiTextures.js";
-import { NO_MESSAGE, MESSAGE_CAPACITY, messageCategory } from "../../sim/cityMessages.js";
+import { NO_MESSAGE, MESSAGE_CAPACITY, sortMessages } from "../../sim/cityMessages.js";
 
 /** Image group of the message icons (ImageGroupMessageIcons, MessageListDrawMessages messageIconBase). */
 const MESSAGE_ICONS_TAG = 359;
@@ -222,22 +222,27 @@ function deleteLabel(context) {
   return label;
 }
 
-/** Message category of the requests, which the delete of the opened messages keeps (MenuMessageDeleteRead). */
-const REQUEST_CATEGORY = 4;
+/** Layout subtype of the messages that the delete of the opened messages keeps (MessageSubtypeTutorial). */
+const KEPT_SUBTYPE = 4;
 
 /**
- * Deletes the opened (read) messages from the table, as the "Delete opened messages" button does; the request
- * messages (category 4) stay.
- * @param {{cityMessages: {records: Array<Object>, messagesUsed: number}}} state city state
+ * Deletes the opened (read) messages from the table, as the "Delete opened messages" button does
+ * (CityMessageListDeleteRead): a read message whose layout subtype is 4 stays. The table is sorted again and a scroll
+ * at or past the limit moves to the last row (MessageListSettle).
+ * @param {Object} context game context with the message layouts
+ * @param {{cityMessages: Object}} state city state
  * @returns {void}
  */
-export function deleteOpenedMessages(state) {
-  for (const record of state.cityMessages.records) {
-    if (record.type !== NO_MESSAGE && record.isRead && messageCategory(record.type) !== REQUEST_CATEGORY) {
+export function deleteOpenedMessages(context, state) {
+  const queue = state.cityMessages;
+  for (const record of queue.records) {
+    if (record.type !== NO_MESSAGE && record.isRead && messageLayout(context, record.type)?.subtype !== KEPT_SUBTYPE) {
       record.type = NO_MESSAGE;
-      state.cityMessages.messagesUsed = Math.max(0, state.cityMessages.messagesUsed - 1);
     }
   }
+  sortMessages(queue);
+  if (queue.listScroll >= queue.scrollLimit) queue.listScroll = queue.scrollLimit - 1;
+  if (queue.listScroll < 0) queue.listScroll = 0;
 }
 
 /**
@@ -264,7 +269,7 @@ export async function openMessageList(context, state) {
         if (outcome === "closed") void openMessageList(context, state);
       });
     };
-    const onDelete = () => { deleteOpenedMessages(state); redraw(); };
+    const onDelete = () => { deleteOpenedMessages(context, state); redraw(); };
     const nodes = [
       panel(0, PANEL_TOP, PANEL_WIDTH_BLOCKS, PANEL_HEIGHT_BLOCKS),
       centred(0, PANEL_TOP + TITLE_TOP, PANEL_WIDTH_BLOCKS * BLOCK, gameText(context, LIST_GROUP, 0), "Title"),

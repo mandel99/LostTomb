@@ -3,9 +3,8 @@
  * the transports, the threat line, one row per warship with its go-to, return-to-dock and kingdom service buttons, and
  * the footer buttons that switch to the military page and dispatch the kingdom's requests.
  */
-import { panel, innerPanel, sprite, text, centred, multiline, gameText, hitArea } from "../advisorPage.js";
-import { imageButton } from "../../uiTextures.js";
-import { place } from "../../dom.js";
+import { panel, innerPanel, sprite, text, centred, multiline, gameText, penLine } from "../advisorPage.js";
+import { commandButton, footerButtons, summaryLine, threatLine, battleLine } from "./militaryPage.js";
 import { crewEntry, hullEntry } from "../../buildingInfo/walkerInfo.js";
 import { militaryRequestScan } from "../../../sim/warshipOrders.js";
 import {
@@ -46,9 +45,8 @@ const LIST_HEIGHT = 17;
 const EMPTY_TOP = 200;
 const EMPTY_WIDTH = 496;
 const EMPTY_LEFT = 64;
+const LINE_LEFT = 70;
 const SHIP_LINE_TOP = 348;
-const THREAT_TOP = 358;
-const SHIP_THREAT_TOP = 368;
 const FOOTER_LEFT = 532;
 const FOOTER_TOP = 347;
 const ROW_TOP = 82;
@@ -58,40 +56,22 @@ const NAME_LEFT = 100;
 const CREW_LEFT = 140;
 const HULL_LEFT = 273;
 const ROW_TEXT_WIDTH = 150;
+/** Border columns of the go-to, return-to-dock and kingdom service buttons (native GenericButton bounds). */
 const GOTO_LEFT = 440;
-const RETURN_LEFT = 503;
+const RETURN_LEFT = 500;
 const SERVICE_LEFT = 560;
 const BUSY_LEFT = 500;
-const BUTTON_WIDTH = 34;
-const BUTTON_HEIGHT = 24;
-const EMPIRE_BUTTON = Object.freeze({ x: 545, y: 35, width: 75, height: 35 });
-const MILITARY_BUTTON = Object.freeze({ x: 532, y: 347, width: 80, height: 48 });
 
 /**
- * Places one command button of a warship row.
- * @param {object} context render context
- * @param {number} offset image offset in the command button group
- * @param {number} x button left in window pixels
- * @param {number} y button top in window pixels
- * @param {Function} onclick click handler
- * @returns {Promise<object>} the placed button
- */
-async function commandButton(context, offset, x, y, onclick) {
-  const node = await imageButton(context, { tag: ImageTag.Buttons, offset }, "", onclick);
-  return place(node, x, y, BUTTON_WIDTH, BUTTON_HEIGHT);
-}
-
-/**
- * Parts of a counted amount (native InfoTextDrawAmount): the number, a blank and the word of the group 8 entry, which is
- * the plural entry unless the value is 1 or -1.
+ * Amount run of a counted word (native InfoTextDrawAmount): the number and the group 8 word, plural unless the value is
+ * 1 or -1.
  * @param {object} context render context
  * @param {number} entry singular amount entry
  * @param {number} value the count
- * @returns {Array} the text parts
+ * @returns {object} the penLine run
  */
-function amountParts(context, entry, value) {
-  const plural = value === 1 || value === -1 ? 0 : 1;
-  return [value, " ", gameText(context, AMOUNT_TEXTS, entry + plural), " "];
+function amountRun(context, entry, value) {
+  return { amount: { value, word: (plural) => gameText(context, AMOUNT_TEXTS, entry + (plural ? 1 : 0)) } };
 }
 
 /**
@@ -119,19 +99,18 @@ async function shipRow(context, state, ship, row, actions, anySea) {
     return nodes;
   }
   const docked = shipIsDockedBeside(state, ship);
-  nodes.push(await commandButton(context, ButtonOffset.GoTo, GOTO_LEFT, top + 1, () => actions.goTo?.(ship)));
-  nodes.push(await commandButton(context, docked ? ButtonOffset.Docked : ButtonOffset.Return, RETURN_LEFT, top + 1,
+  nodes.push(...await commandButton(context, ButtonOffset.GoTo, GOTO_LEFT, top, () => actions.goTo?.(ship)));
+  nodes.push(...await commandButton(context, docked ? ButtonOffset.Docked : ButtonOffset.Return, RETURN_LEFT, top,
     () => actions.returnToDock?.(ship)));
   const offset = serviceButtonState(ship, "kingdomService", anySea);
-  nodes.push(await commandButton(context, offset, SERVICE_LEFT, top + 1, () => actions.toggleService?.(ship)));
+  nodes.push(...await commandButton(context, offset, SERVICE_LEFT, top, () => actions.toggleService?.(ship), anySea));
   return nodes;
 }
 
 /**
- * Draws the navy page. `data.state` is the city state, `data.threatEntry` the threat text entry (left out while it is
- * undefined) and `data.navyActions` the callbacks of the buttons.
+ * Draws the navy page. `data.state` is the city state and `data.navyActions` the callbacks of the buttons.
  * @param {object} context render context with the texts and image lookups
- * @param {{state: object, threatEntry?: number, navyActions?: object}} data advisor data
+ * @param {{state: object, navyActions?: object}} data advisor data
  * @returns {Promise<Array>} nodes placed in the advisor area
  */
 export async function navyPage(context, data) {
@@ -141,7 +120,6 @@ export async function navyPage(context, data) {
   const transports = activeTransports(state).length;
   const anySea = militaryRequestScan(state).seaCount > 0;
   const t = (entry) => gameText(context, TEXTS, entry);
-  const recall = navyRecallShown(ships);
   const nodes = [
     panel(0, 0, PANEL_WIDTH, PANEL_HEIGHT),
     sprite(context, ImageTag.Portraits, PORTRAIT, 10, 10),
@@ -153,30 +131,22 @@ export async function navyPage(context, data) {
     text(315, SUMMARY_TOP, t(Entry.Lost)),
     text(300, SUMMARY_LOWER_TOP, t(Entry.Ready)),
     text(170, SUMMARY_LOWER_TOP, t(Entry.Hostile)),
-    innerPanel(LIST_LEFT, LIST_TOP, LIST_WIDTH, LIST_HEIGHT),
-    sprite(context, ImageTag.Footer, FOOTER, FOOTER_LEFT, FOOTER_TOP),
-    hitArea(MILITARY_BUTTON.x, MILITARY_BUTTON.y, MILITARY_BUTTON.width, MILITARY_BUTTON.height, () => actions.showMilitary?.()),
-    hitArea(EMPIRE_BUTTON.x, EMPIRE_BUTTON.y, EMPIRE_BUTTON.width, EMPIRE_BUTTON.height, () => actions.dispatch?.()),
   ];
-  if (recall) {
-    nodes.push(text(550, 40, t(Entry.Recall), NORMAL_FONT), text(550, 54, t(Entry.RecallSecond), NORMAL_FONT));
-  } else {
-    nodes.push(text(550, 43, t(Entry.Empire), NORMAL_FONT), text(550, 58, t(Entry.EmpireSecond), NORMAL_FONT));
+  const listed = ships.length > 0;
+  if (listed) {
+    const runs = [amountRun(context, AmountEntry.Warships, ships.length)];
+    if (transports !== 0) runs.push({ text: t(Entry.Transports) }, amountRun(context, AmountEntry.Transports, transports));
+    nodes.push(...summaryLine(context, SHIP_LINE_TOP, await penLine(context, LINE_LEFT, SHIP_LINE_TOP, runs, NORMAL_FONT)));
   }
-  if (ships.length < 1) {
-    if (data.threatEntry !== undefined) {
-      nodes.push(sprite(context, ImageTag.Bullet, 0, 50, THREAT_TOP + 1), text(70, THREAT_TOP, t(data.threatEntry), NORMAL_FONT));
-    }
-    nodes.push(multiline(EMPTY_LEFT, EMPTY_TOP, EMPTY_WIDTH, t(Entry.Empty), ALTERNATE_FONT));
-  } else {
-    nodes.push(sprite(context, ImageTag.Bullet, 0, 50, SHIP_LINE_TOP + 1));
-    const line = [...amountParts(context, AmountEntry.Warships, ships.length)];
-    if (transports !== 0) line.push(t(Entry.Transports), " ", ...amountParts(context, AmountEntry.Transports, transports));
-    nodes.push(text(70, SHIP_LINE_TOP, line, NORMAL_FONT));
-    if (data.threatEntry !== undefined) {
-      nodes.push(sprite(context, ImageTag.Bullet, 0, 50, SHIP_THREAT_TOP + 1), text(70, SHIP_THREAT_TOP, t(data.threatEntry), NORMAL_FONT));
-    }
+  nodes.push(...threatLine(context, state, listed), ...battleLine(context, state));
+  nodes.push(innerPanel(LIST_LEFT, LIST_TOP, LIST_WIDTH, LIST_HEIGHT));
+  if (listed) {
     for (const [row, ship] of ships.entries()) nodes.push(...(await shipRow(context, state, ship, row, actions, anySea)));
+  } else {
+    nodes.push(multiline(EMPTY_LEFT, EMPTY_TOP, EMPTY_WIDTH, t(Entry.Empty), ALTERNATE_FONT));
   }
+  nodes.push(sprite(context, ImageTag.Footer, FOOTER, FOOTER_LEFT, FOOTER_TOP));
+  // The foreground runs after the rows, whose draw may clear a service flag (DrawShipRow).
+  nodes.push(...footerButtons(context, navyRecallShown(ships), () => actions.showMilitary?.(), () => actions.dispatch?.()));
   return nodes;
 }

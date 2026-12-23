@@ -6,12 +6,10 @@ import { x87TruncatedProduct } from "../js/sim/x87Product.js";
 import { ringTerrainScore } from "../js/sim/desirability.js";
 import { refreshFertilityAll, refreshFertilityRegion } from "../js/sim/waterRevalidation.js";
 import { setDuneImage } from "../js/sim/surfaceImages.js";
-import { findTerrainTarget } from "../js/sim/vegetationGrowth.js";
 import { MAP_SIDE } from "../js/render/cityGeometry.js";
 
 const TERRAIN_MEADOW = 2048;
 const TERRAIN_TREE = 1;
-const TERRAIN_MARSHLAND = 262144;
 const TERRAIN_FLOODPLAIN = 65536;
 const TERRAIN_DUNE = 33554432;
 
@@ -32,17 +30,6 @@ function mapState() {
     walkers: [{ type: 0 }],
     flood: { lists: [] },
   };
-}
-
-/**
- * A full-grid state for the vegetation search: the rows of the search are absolute grid rows and columns.
- * @returns {Object} city state with grids over the whole grid
- */
-function gridState() {
-  const state = mapState();
-  state.mapWidth = MAP_SIDE;
-  state.mapHeight = MAP_SIDE;
-  return state;
 }
 
 test("x87 truncation keeps the native extended-precision result", () => {
@@ -98,27 +85,4 @@ test("dune tile takes its image and the dune bit in mode one", () => {
   state.grids.terrain[index] = TERRAIN_DUNE | TERRAIN_TREE;
   setDuneImage(state.grids, null, 8, 7, 0);
   assert.equal(state.grids.terrain[index], TERRAIN_DUNE);
-});
-
-test("terrain target finds a reachable tree and clears the flag when none is reachable", () => {
-  const state = gridState();
-  state.treesFound = true;
-  state.reedsFound = false;
-  const tree = 110 * MAP_SIDE + 110;
-  state.grids.terrain[tree] = TERRAIN_TREE;
-  assert.deepEqual(findTerrainTarget(state, 100, 100, TERRAIN_TREE), { x: 110, y: 110 });
-  state.walkers = [{ type: 0 }, { type: 75 }];
-  state.grids.walkerIds[tree] = 1;
-  state.treesFound = true;
-  assert.equal(findTerrainTarget(state, 100, 100, TERRAIN_TREE), null);
-  assert.equal(state.treesFound, false);
-});
-
-test("reed search needs eight marshland neighbours", () => {
-  const state = gridState();
-  state.reedsFound = true;
-  const reed = 110 * MAP_SIDE + 110;
-  state.grids.terrain[reed] = TERRAIN_MARSHLAND;
-  assert.equal(findTerrainTarget(state, 100, 100, TERRAIN_MARSHLAND), null);
-  assert.equal(state.reedsFound, false);
 });

@@ -43,11 +43,10 @@ const DESCRIPTION_ENTRY = 1;
 const DESCRIPTION_BOTTOM = 113;
 /** Production text entries: "Production is " (2) and " complete." (3). */
 const PRODUCTION_BEFORE = 2;
-/** Stored-amount label entry of a stock line (TextStored). */
-const STORED_ENTRY = 2;
 const PRODUCTION_AFTER = 3;
 /** Number suffixes: the percent sign (industry percentSuffix) and the blank of the stock count (employeeSuffix). */
 const PERCENT_SUFFIX = "%";
+const STOCK_SUFFIX = " ";
 /** State entries of the producers and workshops: halted (4), no workers (5), staffed from 6 by the worker share. */
 const HALTED_ENTRY = 4;
 const NO_WORKERS_ENTRY = 5;
@@ -95,10 +94,11 @@ const WATER_SUPPLY_ENTRY_BASE = 7;
 /** Well line 126 above the window bottom and its search radius (MapHousesWaterInRadius(.., 2)). */
 const WELL_BOTTOM = 126;
 const WELL_RADIUS = 2;
-/** Work camp: state line y 56, inner panel of 6 blocks, employment at 138, description 113 above the bottom (Description). */
+/** Work camp: state line y 56, inner panel of 6 blocks, employment at 138, description 105 above the bottom (InfoIndustryDrawWorkCamp). */
 const WORK_CAMP_STATE_Y = 56;
 const WORK_CAMP_PANEL_BLOCKS = 6;
 const WORK_CAMP_EMPLOYMENT_Y = 138;
+const WORK_CAMP_DESCRIPTION_BOTTOM = 105;
 
 /**
  * Industry specs by building type: the help id, text group, resource of the title image and, for workshops, the raw,
@@ -386,9 +386,11 @@ async function farmPage(context, view, spec) {
  */
 async function rawPage(context, view, spec) {
   const nodes = await title(context, view, spec);
-  if (spec.showsStock) nodes.push(...await stock(context, spec.resource, spec.group, STORED_ENTRY, STOCK_FIRST,
-    PRODUCER_LINE_Y, view.building.storedAmount ?? 0));
-  else nodes.push(...await penLine(context, TEXT_X, PRODUCER_LINE_Y, productionRuns(context, spec.group, progress(view.building, PRODUCER_SCALE)), "Black"));
+  const runs = spec.showsStock
+    ? [{ text: gameText(context, spec.group, PRODUCTION_BEFORE) }, { number: view.building.storedAmount ?? 0, suffix: STOCK_SUFFIX },
+      { text: gameText(context, spec.group, PRODUCTION_AFTER) }]
+    : productionRuns(context, spec.group, progress(view.building, PRODUCER_SCALE));
+  nodes.push(...await penLine(context, TEXT_X, PRODUCER_LINE_Y, runs, "Black"));
   nodes.push(producerState(context, view, spec.group, spec.resource, false, PRODUCER_STATE_Y));
   nodes.push(...await workersNodes(context, view), description(context, view, spec.group));
   return nodes;
@@ -471,7 +473,7 @@ async function otherPage(context, view, spec) {
       }
       nodes.push(innerPanel(16, WORKERS_PANEL_Y, WIDTH_BLOCKS - 2, WORK_CAMP_PANEL_BLOCKS));
       nodes.push(...await employmentNodes(context, WORK_CAMP_EMPLOYMENT_Y, building, view.laborers ?? 0, view.cityPopulation ?? 0, view.allocated ?? false));
-      nodes.push(description(context, view, spec.group));
+      nodes.push(line(context, spec.group, DESCRIPTION_ENTRY, bottom - WORK_CAMP_DESCRIPTION_BOTTOM));
       break;
     }
     case IndustryKind.WaterLift: {

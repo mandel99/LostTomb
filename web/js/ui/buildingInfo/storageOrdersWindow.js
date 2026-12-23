@@ -62,8 +62,8 @@ const TRACK_PANEL_BLOCKS = 2;
 const TRACK_HIT_X = 414;
 const TRACK_HIT_WIDTH = 33;
 const TRACK_Y = 106 + ROW_SHIFT;
-/** Track height below its top in the hit test (native cursor limit span + 122 from the 106 track origin). */
-const TRACK_HIT_TAIL = 16;
+/** Track height below its top in the hit test: rows 106 to span + 122 inclusive (InfoStorageScrollbar). */
+const TRACK_HIT_TAIL = 17;
 /** Height of the track inner panel in blocks: 16 for the 15-row window, 24 for the others (native rule). */
 const TRACK_TALL_BLOCKS = 16;
 const TRACK_SHORT_BLOCKS = 24;
@@ -88,17 +88,18 @@ function isStorageYard(type) {
 }
 
 /**
- * Next policy of a resource when its order button is pressed (native cycle): Accept goes to Don't Accept,
- * Don't Accept to Accept, Get to Empty and Empty to Don't Accept.
+ * Next policy of a granary or storage yard resource when its order button is pressed (BuildingInfoLiveToggleResource):
+ * Accept goes to Get, Don't Accept to Accept, Get to Empty and Empty to Don't Accept; another value stays.
  * @param {number} policy current StorageOrder value
  * @returns {number} the next StorageOrder value
  */
 export function nextStorageOrder(policy) {
   switch (policy) {
-    case StorageOrder.Accept: return StorageOrder.Refuse;
+    case StorageOrder.Accept: return StorageOrder.Get;
     case StorageOrder.Refuse: return StorageOrder.Accept;
     case StorageOrder.Get: return StorageOrder.Empty;
-    default: return StorageOrder.Refuse;
+    case StorageOrder.Empty: return StorageOrder.Refuse;
+    default: return policy;
   }
 }
 
@@ -303,7 +304,9 @@ function ordersNodes(view, redraw, closeButton, scroller) {
         scroll.first = toggleFirstRow(scroll.first, count);
         index = scroll.first - 1 + row;
       }
-      record.resourceState[resources[index]] = nextStorageOrder(policy);
+      // The cycle reads the policy of the mapped resource, which a clamped first row can make another row's.
+      const target = resources[index];
+      record.resourceState[target] = nextStorageOrder(record.resourceState[target] ?? StorageOrder.Refuse);
       redraw();
     });
     nodes.push(place(button, BUTTON_X, y, BUTTON_WIDTH, BUTTON_HEIGHT));

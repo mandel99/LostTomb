@@ -158,7 +158,7 @@ test("drawGhostCost writes the cost once, at the cursor tile, after the font loa
   drawGhostCost(recordingContext(calls), renderer, ghost, { anchor: { x: 2, y: 3 }, treasury: 5 });
   const drawn = calls.filter(([name]) => name === "drawImage");
   // The prefix advances a space of 4 pixels, then the digit is drawn at the cursor tile's text origin: shadow then text.
-  assert.deepEqual(drawn.map(([, , x, y]) => [x, y]), [[55, 13], [54, 12]]);
+  assert.deepEqual(drawn.map(([, , x, y]) => [x, y]), [[53, 13], [52, 12]]);
   // The preview keeps its cost, so a repaint draws it again.
   assert.equal(ghost.cost, 9);
   calls.length = 0;

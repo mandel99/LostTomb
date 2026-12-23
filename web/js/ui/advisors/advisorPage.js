@@ -142,14 +142,21 @@ export async function penLine(context, x, y, runs, font = "White") {
 
 /**
  * Invisible button over a native hit rectangle (the bounds of a GenericButton): the page draws the artwork and this
- * element takes the click.
+ * element takes the click. A given border is drawn focused while the pointer is over the button (the focus border
+ * of the foreground draw).
  * @param {number} x left in window pixels
  * @param {number} y top in window pixels
  * @param {number} width width in pixels
  * @param {number} height height in pixels
  * @param {Function} onclick click handler
+ * @param {HTMLElement} [frame] border element lit while hovered
  * @returns {object} the placed button element
  */
-export function hitArea(x, y, width, height, onclick) {
-  return place(button("", onclick, { className: "image-button hit-area" }), x, y, width, height);
+export function hitArea(x, y, width, height, onclick, frame = null) {
+  const node = button("", onclick, { className: "image-button hit-area" });
+  if (frame) {
+    node.addEventListener("pointerenter", () => frame.classList.add("focused"));
+    node.addEventListener("pointerleave", () => frame.classList.remove("focused"));
+  }
+  return place(node, x, y, width, height);
 }

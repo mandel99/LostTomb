@@ -556,18 +556,19 @@ export function scenarioValueChoose(value, rng) {
 
 /**
  * Draws one named scenario value of an event record (its fields are <name>RuntimeValue, <name>Value (fixed), <name>Min
- * and <name>Max).
+ * and <name>Max; the invasion value uses invasionValue and invasionFixed instead).
  * @param {Object} event event record
  * @param {string} name value name: item, amount, year, route or invasion
  * @param {Object} rng city random generator
  * @returns {number} the native result of scenarioValueChoose
  */
 function chooseEventValue(event, name, rng) {
-  const value = {
-    value: event[`${name}RuntimeValue`], fixed: event[`${name}Value`], min: event[`${name}Min`], max: event[`${name}Max`],
-  };
+  // The invasion value is saved as invasionValue (runtime), invasionFixed, invasionMin and invasionMax.
+  const runtimeName = name === "invasion" ? "invasionValue" : `${name}RuntimeValue`;
+  const fixedName = name === "invasion" ? "invasionFixed" : `${name}Value`;
+  const value = { value: event[runtimeName], fixed: event[fixedName], min: event[`${name}Min`], max: event[`${name}Max`] };
   const result = scenarioValueChoose(value, rng);
-  event[`${name}RuntimeValue`] = value.value;
+  event[runtimeName] = value.value;
   return result;
 }
 

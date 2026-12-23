@@ -44,8 +44,8 @@ test("a storage yard lists all goods but gold in id order", () => {
   assert.deepEqual(resources, [1, 2, 3, 4, 5]);
 });
 
-test("the policy cycle goes Accept, Don't Accept, Get and Empty as the native cycle", () => {
-  assert.equal(nextStorageOrder(StorageOrder.Accept), StorageOrder.Refuse);
+test("the policy cycle goes Accept, Get, Empty and Don't Accept as the native cycle", () => {
+  assert.equal(nextStorageOrder(StorageOrder.Accept), StorageOrder.Get);
   assert.equal(nextStorageOrder(StorageOrder.Refuse), StorageOrder.Accept);
   assert.equal(nextStorageOrder(StorageOrder.Get), StorageOrder.Empty);
   assert.equal(nextStorageOrder(StorageOrder.Empty), StorageOrder.Refuse);

@@ -12,7 +12,7 @@
  */
 import { scaleValueToPercent } from "../sim/percentage.js";
 import { buildingParts } from "./overlayEdges.js";
-import { DIAMOND_LEFT, DIAMOND_TOP, TILE_HALF_WIDTH, gridTileOfMap, gridXY, isoOffset, rotateTile } from "./cityGeometry.js";
+import { DIAMOND_LEFT, DIAMOND_TOP, gridTileOfMap, gridXY, isoOffset, rotateTile } from "./cityGeometry.js";
 import { BuildingType, BuildMenuRow } from "../sim/buildMenu.js";
 import { followLink } from "../sim/fire.js";
 import { storageyardResourceAmount } from "../sim/storage.js";
@@ -849,6 +849,8 @@ export const HOUSE_MARKER_GROUP = Object.freeze({ sick: 366, frog: 742 });
 /** House disease states of the house record (houseDiseaseState): 1 sick, 2 frogs (HouseStatusOverlayDraw). */
 const HOUSE_STATE_SICK = 1;
 const HOUSE_STATE_FROG = 2;
+/** Per-tile step of a house marker: the viewport tileHalfWidth (29), not the 30-pixel diamond step. */
+const HOUSE_MARKER_TILE_STEP = 29;
 /** Horizontal inset of a house marker from the footprint origin (HouseStatusOverlayDraw, 18 pixels). */
 const HOUSE_MARKER_INSET = 18;
 
@@ -870,7 +872,7 @@ export function drawHouseStatusMarker(renderer, house, x, y) {
   if (group === null) return;
   const image = renderer.groupRuntimeId(group);
   if (image === null || image === undefined) return;
-  renderer.drawRuntimeImage(image, (house.size - 1) * TILE_HALF_WIDTH + HOUSE_MARKER_INSET + x, y);
+  renderer.drawRuntimeImage(image, (house.size - 1) * HOUSE_MARKER_TILE_STEP + HOUSE_MARKER_INSET + x, y);
 }
 
 /**

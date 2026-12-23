@@ -222,6 +222,8 @@ const COST_SOLID_TYPE = 20;
 const COST_AFFORDABLE = 64193;
 /** Text colour of a cost the treasury cannot pay in RGB565 (pure red). */
 const COST_UNAFFORDABLE = 63488;
+/** Viewport tile width PlacementCostDraw adds to the tile's left corner (CityTileWidth). */
+const COST_TILE_WIDTH = 58;
 /** Text colour of the one-pixel shadow under the cost text in RGB565 (black). */
 const COST_SHADOW = 0;
 
@@ -321,8 +323,8 @@ export function drawGhostCost(ctx, renderer, ghost, placement) {
   if (!ghost || !ghost.cost || !placement?.anchor || placement.hidden || !costGlyphs) return;
   const amount = ghost.cost;
   const { sx, sy } = renderer.tileCentre(placement.anchor.x, placement.anchor.y);
-  // Native text origin: the diamond's right corner (one tile width from its left corner) on the top row.
-  const x = sx + TILE_HALF_WIDTH;
+  // Native text origin: the tile's left corner plus the viewport tile width (58, not two half steps of 30), on the top row.
+  const x = sx - TILE_HALF_WIDTH + COST_TILE_WIDTH;
   const y = sy - TILE_HALF_HEIGHT;
   const label = `@${amount}`;
   drawCostText(ctx, label, x + 1, y + 1, COST_SHADOW);

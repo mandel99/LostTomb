@@ -17,7 +17,7 @@ function fakeRenderer(firstImages) {
 test("a sick house gets the sickness marker at the footprint's right edge", () => {
   const renderer = fakeRenderer({ [HOUSE_MARKER_GROUP.sick]: 900, [HOUSE_MARKER_GROUP.frog]: 950 });
   drawHouseStatusMarker(renderer, { houseSize: 2, size: 2, houseDiseaseState: 1 }, 100, 50);
-  assert.deepEqual(renderer.draws, [{ image: 900, x: 100 + 30 + 18, y: 50 }]);
+  assert.deepEqual(renderer.draws, [{ image: 900, x: 100 + 29 + 18, y: 50 }]);
 });
 
 test("a frog-infected single-tile house gets the frog marker at the inset", () => {

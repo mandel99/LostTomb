@@ -10,6 +10,7 @@ import { nativeWindow } from "./dialogs.js";
 import { tagImageUrl } from "./uiTextures.js";
 import { border, centred, gameText, penLine, text } from "./advisors/advisorPage.js";
 import { greyArea } from "./advisors/helpPanels.js";
+import { GameFont } from "./gameFont.js";
 import {
   canPlanFestival, festivalBlockPopup, FESTIVAL_DEBT_LIMIT, holdFestival, selectFestivalGod, selectFestivalSize,
 } from "../sim/festivals.js";
@@ -25,6 +26,8 @@ const AMOUNT_TEXTS = 8;
 const COST_ENTRY = 0;
 const BEER_TEXTS = 23;
 const BEER_ENTRY = 15;
+/** The beer count of the grand row starts 10 pixels right of the row text (native panel x 120 against 110). */
+const BEER_SHIFT = 10;
 /** Button labels (CommonText OK and Cancel, text group 18). */
 const CANCEL_LABEL = [18, 2];
 const OK_LABEL = [18, 3];
@@ -88,14 +91,21 @@ function chosenBorder(god) {
  */
 async function sizeRowText(context, city, row) {
   const cost = city.festivalCosts[row.size - 1];
-  const runs = [
-    { text: gameText(context, FESTIVAL_GROUP, row.entry) },
-    { amount: { value: cost, word: (plural) => gameText(context, AMOUNT_TEXTS, COST_ENTRY + (plural ? 1 : 0)) } },
-  ];
-  if (row.size === Festival.grand) {
-    runs.push({ number: city.festivalGrandBeer ?? 0 }, { text: gameText(context, BEER_TEXTS, BEER_ENTRY) });
-  }
-  return penLine(context, ROW_TEXT_X, row.y + ROW_TEXT_DROP, runs, "Black");
+  const name = gameText(context, FESTIVAL_GROUP, row.entry);
+  const word = (plural) => gameText(context, AMOUNT_TEXTS, COST_ENTRY + (plural ? 1 : 0));
+  const y = row.y + ROW_TEXT_DROP;
+  const nodes = await penLine(context, ROW_TEXT_X, y, [{ text: name }, { amount: { value: cost, word } }], "Black");
+  if (row.size !== Festival.grand) return nodes;
+  // The amount restarts the native text width, and the grand row adds its name width once more: the beer count starts
+  // 10 pixels right of the row text plus the name and the amount widths, the beer word after the count.
+  const tag = GameFont.Black;
+  const digits = String(Math.abs(cost));
+  const amountWidth = await context.fonts.penAdvance(`${cost < 0 ? "-" : " "}${digits}`, tag)
+    + await context.fonts.penAdvance(word(cost !== 1 && cost !== -1), tag);
+  const nameWidth = await context.fonts.penAdvance(name, tag);
+  nodes.push(...await penLine(context, ROW_TEXT_X + BEER_SHIFT + nameWidth + amountWidth, y,
+    [{ number: city.festivalGrandBeer ?? 0 }, { text: gameText(context, BEER_TEXTS, BEER_ENTRY) }], "Black"));
+  return nodes;
 }
 
 /**
