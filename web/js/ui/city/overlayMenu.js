@@ -62,7 +62,7 @@ export function submenuItems(submenuId) {
 /**
  * Opens the overlay selection menu beside the sidebar and resolves with the chosen overlay. None clears the
  * overlay (OVERLAYS.None), a pickable row or submenu item resolves with its overlay, and a closed menu (a click
- * on a menu row, outside it, a right click or Escape) resolves with null, which means no change.
+ * on a menu row, a right click, a touch outside it or Escape) resolves with null, which means no change.
  * @param {{texts: {get: (group: number, entry: number) => string}}} context game context with the text groups
  * @param {HTMLElement} anchorElement the overlay button in the sidebar; the menu opens in its city screen
  * @param {number} currentOverlay overlay now active; its row and submenu item are marked and its submenu opens
@@ -85,10 +85,21 @@ export function openOverlayMenu(context, anchorElement, currentOverlay) {
       menu.remove();
       resolve(overlay);
     };
-    /** Closes the menu when a press lands outside it and the anchor button. */
+    /**
+     * Ignores a left press outside the menu: while the overlay menu window is current, only its rows take a left click
+     * and the city and the sidebar get no input (InputDispatchPartial, WindowCityOverlayMenu). The click that follows
+     * is swallowed too. A right press anywhere closes the menu, as does a touch outside it (a phone has no right button).
+     */
     const onOutside = (event) => {
-      if (menu.contains(event.target) || anchorElement?.contains?.(event.target)) return;
-      finish(null);
+      const right = event.button === 2;
+      if (!right && menu.contains(event.target)) return;
+      event.stopPropagation();
+      event.preventDefault();
+      const follower = right ? "contextmenu" : "click";
+      const swallow = (next) => { next.stopPropagation(); next.preventDefault(); };
+      addEventListener(follower, swallow, { capture: true, once: true });
+      setTimeout(() => removeEventListener(follower, swallow, { capture: true }), 600);
+      if (right || event.pointerType === "touch") finish(null);
     };
     /** Escape closes the menu. */
     const onKey = (event) => {

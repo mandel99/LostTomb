@@ -147,6 +147,8 @@ html, body {
 .city-sidebar-frame .glyph-word { vertical-align: top; margin-top: calc(-1px * var(--headroom, 0) * var(--px, 1)); }
 /* Mission hint strip (WarningDrawLive): an orange label with the text centred on it; its caps are sprites. */
 .city-hint { position: absolute; z-index: 2; pointer-events: none; }
+/* The overlay caption is drawn over the overlay button; a press on it goes to the button. */
+.city-caption { pointer-events: none; }
 .city-hint > * { position: absolute; }
 .city-hint img.hint-cap { position: absolute; }
 /* Paused banner (CityMissionStatus): a painted outer panel over the map with its text centred. */

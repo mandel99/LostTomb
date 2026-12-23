@@ -337,6 +337,7 @@ export async function buildCityChrome(root, context, map, city) {
     openMenu?.list.remove();
     openMenu?.title.removeAttribute("aria-expanded");
     openMenu = null;
+    refreshHint();
   };
   GAME_MENUS.forEach((menu, menuIndex) => {
     // data-tip-menu is the menu bar header focus the hover rules read (1 to 4).
@@ -350,6 +351,7 @@ export async function buildCityChrome(root, context, map, city) {
       menus.append(list);
       title.setAttribute("aria-expanded", "true");
       openMenu = { title, list };
+      refreshHint();
     });
     // Moving over another title while a menu is open opens that one, as in the original menu bar.
     // Only a mouse hovers; a finger's pointerenter would reopen the menu its own tap then closes.
@@ -433,7 +435,7 @@ export async function buildCityChrome(root, context, map, city) {
       return place(node, x, SIDEBAR_TOP + y, w, h);
     }),
   ]);
-  const caption = place(el("span", { class: "centred", "data-font": "Black" }, texts.get(...CAPTION.text)), CAPTION.x, CAPTION.y, CAPTION.width);
+  const caption = place(el("span", { class: "centred city-caption", "data-font": "Black" }, texts.get(...CAPTION.text)), CAPTION.x, CAPTION.y, CAPTION.width);
   const minimap = place(el("canvas", { class: "city-minimap", "data-tip-navigation": 1, width: MINIMAP.width, height: MINIMAP.height }), MINIMAP.x, MINIMAP.y, MINIMAP.width, MINIMAP.height);
   const hintBar = el("div", { class: "city-hint small-label", "data-label-style": HINT.labelStyle, hidden: true });
   hintBar.style.left = `calc(50% - ${HINT.centreOffset} * var(--px) * 1px)`;
@@ -588,9 +590,24 @@ export async function buildCityChrome(root, context, map, city) {
     caption.textContent = overlay === 0 ? texts.get(...CAPTION.text) : texts.get(CAPTION.overlayGroup, overlay);
   };
 
+  /**
+   * Shows the hint strip only over the city view and its build popup (WarningDrawLive): the top menu, the overlay
+   * menu and every other window hide it.
+   * @returns {void}
+   */
+  const refreshHint = () => {
+    const otherWindow = openMenu !== null || root.querySelector(".city-overlay-menu") !== null || document.querySelector("dialog.native-modal[open]") !== null;
+    setHint(otherWindow ? null : city.hint?.() ?? null);
+  };
+  // A window opening or closing (a dialog on the page, the overlay menu in the city screen) refreshes the strip.
+  const windowWatch = new MutationObserver(refreshHint);
+  windowWatch.observe(document.body, { childList: true });
+  windowWatch.observe(root, { childList: true });
+  city.signal?.addEventListener("abort", () => windowWatch.disconnect());
+
   /** Redraws the changing texts and button states from the city. */
   const update = () => {
-    setHint(city.hint?.() ?? null);
+    refreshHint();
     const money = city.funds();
     funds.textContent = ` ${money}`;
     funds.dataset.font = money < 0 ? "Red" : "Black";
