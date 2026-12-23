@@ -21,7 +21,7 @@ import { monumentsPage, monumentGoto } from "./pages/monumentsPage.js";
 import { burialPage } from "./burialDialog.js";
 import { openBurialGoods, backBurialGoods, selectAllBurialGoods, increaseBurialGoods, decreaseBurialGoods, consumeBurialGoods } from "../../sim/burialGoods.js";
 import { familyPopup, CommonText } from "../popups.js";
-import { populationPage } from "./pages/populationPage.js";
+import { populationPage, nextGraphMode, readGraphMode } from "./pages/populationPage.js";
 import { healthPage } from "./pages/healthPage.js";
 import { educationPage } from "./pages/educationPage.js";
 import { entertainmentPage } from "./pages/entertainmentPage.js";
@@ -345,6 +345,18 @@ export async function openAdvisors(context, data, advisor) {
     closePriority: () => { data.laborPopup = null; void show(); },
     /** Raises or lowers the wage rate by one step and redraws the page. */
     changeWage: (step) => { changeWageRate(data.state ?? {}, step); void show(); },
+  };
+  data.populationActions ??= {
+    /**
+     * Makes a small graph the large one (native PopulationGraphAction): the mode is kept in the saved graph mode
+     * record, then the page redraws.
+     */
+    graph: (parameter) => {
+      data.graphMode = nextGraphMode(data.graphMode ?? readGraphMode(data.parsed), parameter);
+      const raw = data.parsed?.sections?.graphMode?.data;
+      if (raw && raw.byteLength >= 4) new DataView(raw.buffer, raw.byteOffset, raw.byteLength).setInt32(0, data.graphMode, true);
+      void show();
+    },
   };
   data.militaryActions ??= {
     /** Sends a company back to its fort (native MilitaryOverseerReturnCompanyToFort), then redraws the page. */

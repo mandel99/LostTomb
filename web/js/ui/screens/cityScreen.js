@@ -882,7 +882,31 @@ export const cityScreen = {
       returnParams: { saveBytes: serializeLiveSaveGame({ parsed, state, grids: this.map, cameraCell }) },
     });
 
+    /*
+     * The original switches to a window at once, so the next click already goes to it. The web windows draw their
+     * pictures first: until the window is on the page, further city actions are ignored (no second window opens).
+     */
+    let windowOpening = false;
+    /**
+     * Opens a city window and holds the city actions until it is shown or closed.
+     * @param {() => Promise<unknown>} open opens the window and resolves when it closes
+     * @returns {void}
+     */
+    const openWindow = (open) => {
+      windowOpening = true;
+      const settle = () => {
+        windowOpening = false;
+        shown.disconnect();
+      };
+      const shown = new MutationObserver(() => {
+        if (document.querySelector("dialog.native-modal[open]")) settle();
+      });
+      shown.observe(document.body, { childList: true, subtree: true, attributeFilter: ["open"] });
+      void open().finally(settle);
+    };
+
     const run = (action, parameter) => {
+      if (windowOpening) return undefined;
       switch (action) {
         case "buildMenu": return openBuildMenu(parameter);
         case "overlay": return void openOverlayMenu(context, document.activeElement, this.overlay).then((overlay) => {
@@ -902,12 +926,12 @@ export const cityScreen = {
           if (state.grids?.wallRouting) buildWallRouting(state);
           repairSentries(state);
         }, () => postCityWarning(state, WARNING_ORIENTATION, this.map.orientation));
-        case "empire": return void openEmpire(context, { state, info, parsed });
+        case "empire": return openWindow(() => openEmpire(context, { state, info, parsed }));
         case "undo":
           // Native CitySidebarUndo: the last road, wall or bridge comes back and the view redraws.
           if (sidebarUndo(state)) { this.chrome.update(); this.redraw(); }
           return undefined;
-        case "messages": return void openMessageList(context, state);
+        case "messages": return openWindow(() => openMessageList(context, state));
         case "problem": {
           // Native CitySidebarProblem: the view moves to the next disaster or invasion (the button parameter is 1).
           const tile = sidebarProblem(state, performance.now());
@@ -924,7 +948,7 @@ export const cityScreen = {
             : findAvailableAdvisor(parsed.sections?.menuFlags?.data, context.settings?.lastAdvisor ?? Advisor.Labor);
           if (selection === null) return void postCityWarning(state, WARNING_NOT_AVAILABLE);
           if (context.settings) context.settings.lastAdvisor = selection;
-          return void openAdvisors(context, { state, info, parsed }, selection);
+          return openWindow(() => openAdvisors(context, { state, info, parsed }, selection));
         }
         // Overseers menu rows: the row parameter is the advisor number (native AdvisorsShowChecked reads it from the
         // button parameter); an advisor the scenario does not allow posts a warning instead.
@@ -933,7 +957,7 @@ export const cityScreen = {
             return void postCityWarning(state, WARNING_NOT_AVAILABLE);
           }
           if (context.settings) context.settings.lastAdvisor = parameter;
-          return void openAdvisors(context, { state, info, parsed }, parameter);
+          return openWindow(() => openAdvisors(context, { state, info, parsed }, parameter));
         // Help menu: MenuHelp shows message 10 and MenuAbout message 0 (MenuSystemActions.c).
         // The ankh (SmallButtonStartTimer): the mission review, except in a custom scenario.
         case "timer": return void (context.missionRun.isCustom || openMissionReview(context, {

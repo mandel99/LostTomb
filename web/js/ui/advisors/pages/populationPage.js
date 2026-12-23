@@ -5,6 +5,7 @@
 import { el, place } from "../../dom.js";
 import { panel, innerPanel, border, sprite, text, centred, centredNumber, multiline, gameText, penLine } from "../advisorPage.js";
 import { tagImageUrl } from "../../uiTextures.js";
+import { cityFoodSupply } from "../../../sim/foodSupply.js";
 
 /** Text groups: the page (55) and the amount group (8) and the migration detail group (61). */
 const TEXTS = 55;
@@ -54,6 +55,24 @@ const ERA_TEXTS = 20;
 const GRAPH_ORDER = Object.freeze([
   [0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0],
 ]);
+/**
+ * Next graph mode after a click on the upper (parameter 0) or lower (parameter 1) small graph: the clicked graph
+ * becomes the large one (the table of EconomyTradeDirection, run by PopulationGraphAction).
+ */
+const NEXT_MODE = Object.freeze([[2, 5], [4, 3], [0, 4], [5, 1], [1, 2], [3, 0]]);
+/** Click areas of the two small graphs (the population page buttons): x, y, width and height. */
+const GRAPH_BUTTONS = Object.freeze([[503, 61, 104, 55], [503, 161, 104, 55]]);
+
+/**
+ * The graph mode after a click on small graph `parameter` (0 upper, 1 lower); a mode outside 0 to 5 stays.
+ * @param {number} mode current graph mode
+ * @param {number} parameter clicked small graph
+ * @returns {number} the new graph mode
+ */
+export function nextGraphMode(mode, parameter) {
+  return mode >= 0 && mode <= 5 && (parameter === 0 || parameter === 1) ? NEXT_MODE[mode][parameter] : mode;
+}
+
 /** Food supply entries by ratio (the switch in PopulationAdvisorDrawLive). */
 const FOOD_ENTRIES = Object.freeze({ high: 51, good: 48, fair: 45, low: 42, poor: 39, none: 36 });
 /** Migration detail entries by migration reason (MigrationDetail). */
@@ -369,17 +388,31 @@ export async function populationPage(context, data) {
   ];
   if (mode >= 0) nodes.push(text(60, 12, t(mode < 2 ? 0 : mode < 4 ? 1 : 2), "Title"));
   nodes.push(sprite(context, ImageTag.GraphBackground, GRAPH_BACKGROUND_OFFSET, 56, 60));
-  nodes.push(border(501, 60, 106, 57), border(501, 160, 106, 57));
+  const frames = [border(501, 60, 106, 57), border(501, 160, 106, 57)];
+  nodes.push(...frames);
   if (mode >= 0 && mode < 6) {
     const [main, upper, lower] = CAPTIONS[mode];
     nodes.push(centred(60, 280, 400, t(main)), centred(504, 120, 100, t(upper)), centred(504, 220, 100, t(lower)));
     nodes.push(modeGraphs(context, data, city, mode, t));
   }
+  // The small graphs are buttons: the one under the pointer gets the highlighted frame (UiTwoButtonFocusRefresh).
+  if (data.populationActions) {
+    GRAPH_BUTTONS.forEach(([x, y, width, height], parameter) => {
+      const frame = frames[parameter];
+      const node = el("button", { type: "button", class: "plain", "aria-label": t(CAPTIONS[Math.max(0, mode)]?.[parameter + 1] ?? 0),
+        style: "background:none;border:0;padding:0;cursor:pointer",
+        onclick: () => data.populationActions.graph(parameter) });
+      node.addEventListener("pointerenter", () => frame.classList.add("focused"));
+      node.addEventListener("pointerleave", () => frame.classList.remove("focused"));
+      nodes.push(place(node, x, y, width, height));
+    });
+  }
   nodes.push(innerPanel(48, 305, 34, 7));
   for (const y of BULLET_Y) nodes.push(sprite(context, ImageTag.Bullet, 0, 56, y));
 
   const population = city.population ?? 0;
-  const supply = city.foodSupply ?? 0;
+  // The supply is queried when the page is drawn (PopulationFoodSupply runs CityFoodSupplyQuery).
+  const supply = data.state ? cityFoodSupply(data.state) : 0;
   const ratio = population !== 0 ? Math.trunc((supply * 100) / population) : 0;
   let entry = foodRatioEntry(ratio);
   const delta = city.migrationPercentage ?? 0;
