@@ -125,6 +125,21 @@ html, body {
 /* At a fractional scale every piece snaps to whole device pixels by its edges, so neighbouring pieces share
    their borders instead of growing or shrinking by a pixel each (the width is the difference of two edges). */
 @supports (left: round(1.4px, 1px)) {
+  /* The frame hangs from the right screen edge: a width of whole device pixels puts its left edge, and so every
+     piece snapped inside it, on the device grid as well (a fractional frame edge blurs each piece's borders). */
+  .city-sidebar-frame { width: round(up, calc(186px * var(--px)), var(--device-px, 1px)); }
+  /* The sidebar column, the map beside it and the top bar end on the same device pixel grid, so no partly
+     covered pixel column or row shows between them. */
+  .city-sidebar-collapsed {
+    left: round(calc(120px * var(--px)), var(--device-px, 1px));
+    width: calc(100% - round(calc(120px * var(--px)), var(--device-px, 1px)));
+  }
+  .city-sidebar { width: round(up, calc(var(--sidebar-w, 186) * var(--px) * 1px), var(--device-px, 1px)); }
+  .city-screen .map-canvas { width: calc(100% - round(up, calc(var(--map-sidebar, 186) * var(--px) * 1px), var(--device-px, 1px))); }
+  .city-topbar {
+    height: round(calc(30px * var(--px)), var(--device-px, 1px));
+    background-size: auto round(calc(30px * var(--px)), var(--device-px, 1px));
+  }
   .city-sidebar-frame [style*="--x"] {
     left: round(calc(var(--x) * var(--px) * 1px), var(--device-px, 1px));
     top: round(calc(var(--y) * var(--px) * 1px), var(--device-px, 1px));
