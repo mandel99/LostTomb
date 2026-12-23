@@ -17,6 +17,8 @@
 export const CITY_WARNING_SLOTS = 5;
 /** Warning message that shows the orientation text (native CityWarningPost message 1). */
 export const WARNING_ORIENTATION = 1;
+/** Warning message of an advisor the scenario does not allow (native WarningNotAvailableInAssignment, WarningIds.h). */
+export const WARNING_NOT_AVAILABLE = 13;
 /** Warning message that is suppressed while the editor is active (native CityWarningPost message 2). */
 export const WARNING_EDITOR_SUPPRESSED = 2;
 /** Warning message of a full building record table (native WarningDataLimitReachedSeeReadme, WarningIds.h). */

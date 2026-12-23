@@ -147,6 +147,22 @@ export function advisorAvailable(menuFlags, advisor) {
   return menuFlags[advisor] !== 0;
 }
 
+/** Number of advisor records of the menu flags (the search wraps from the last one back to the first). */
+const ADVISOR_RECORDS = 15;
+
+/**
+ * The advisor the overseers button opens (native TutorialFindAvailableAdvisor): `selection` itself when the scenario
+ * allows it, otherwise the next allowed one after it, wrapping to advisor 1. Returns null when none is allowed.
+ */
+export function findAvailableAdvisor(menuFlags, selection) {
+  if (advisorAvailable(menuFlags, selection)) return selection;
+  for (let next = selection + 1; ; next += 1) {
+    if (next >= ADVISOR_RECORDS) next = 1;
+    if (next === selection) return null;
+    if (advisorAvailable(menuFlags, next)) return next;
+  }
+}
+
 /** Creates one tab button with its image states; `onPick` runs on click when it is enabled. */
 async function tabButton(context, [x, y, width, height, offset, advisor], state, onPick) {
   const urls = await Promise.all([0, 1, 2, 3].map((step) => tagImageUrl(context, ImageTag.Tabs, offset + step)));
@@ -401,10 +417,15 @@ export async function openAdvisors(context, data, advisor) {
     return nodes;
   }
 
-  /** Switches to another advisor, or closes the window for the city button. */
+  /**
+   * Switches to another advisor, or closes the window for the city button (native HostTabAction): an advisor the
+   * scenario allows (any in a custom scenario) becomes the current one and the one the overseers button opens next.
+   */
   function pick(next) {
     if (data.requestDialog || data.burialDialog || data.settingsResource !== null || data.godHelpShown !== null || data.summaryAdviceShown !== null) return;
     if (next === Advisor.None) return close?.();
+    if (!context.settings?.isCustomScenario && !advisorAvailable(menuFlags, next)) return;
+    if (context.settings) context.settings.lastAdvisor = next;
     if (next === current) return;
     current = next;
     data.laborPopup = null;

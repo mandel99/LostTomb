@@ -52,7 +52,7 @@ import { drawMonumentPartsGhost, isMonumentPartsGhostType } from "../../render/m
 import { drawFortGhost, isFortType } from "../../render/fortGhost.js";
 import { isVenueType } from "../../sim/venues.js";
 import { groundImage } from "../../sim/groundImages.js";
-import { WARNING_ORIENTATION, postCityWarning } from "../../sim/cityWarnings.js";
+import { WARNING_ORIENTATION, WARNING_NOT_AVAILABLE, postCityWarning } from "../../sim/cityWarnings.js";
 import { refreshRotatedImages, refreshSurfaceImages, refreshSweepImages } from "../../sim/rotationImages.js";
 import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting } from "../../sim/routingGrids.js";
 import { repairSentries } from "../../sim/military/towerSentry.js";
@@ -84,7 +84,7 @@ import { confirmQuit, familyPopup } from "../popups.js";
 
 import { drawGatehouseAnnex } from "../../render/gatehouseAnnex.js";
 import { loadSavedMonumentLibraries, loadSceneMonumentLibraries } from "../../sim/monumentLibraries.js";
-import { openAdvisors, Advisor } from "../advisors/advisorWindow.js";
+import { openAdvisors, Advisor, advisorAvailable, findAvailableAdvisor } from "../advisors/advisorWindow.js";
 import { openBuildingInfo, openTerrainInfo } from "../buildingInfo/buildingInfoWindow.js";
 import { openEmpire } from "../empire/empireWindow.js";
 import { openMessageList } from "../messages/messageList.js";
@@ -918,9 +918,22 @@ export const cityScreen = {
           }
           return undefined;
         }
-        case "advisors": return void openAdvisors(context, { state, info, parsed }, this.advisor ?? Advisor.Labor);
-        // Overseers menu rows: the row parameter is the advisor number (native 40A0E0 reads it from the button parameter).
-        case "advisor": return void openAdvisors(context, { state, info, parsed }, parameter);
+        // The overseers button opens the last advisor, or the next one the scenario allows (native AdvisorsShowLast).
+        case "advisors": {
+          const selection = context.settings?.isCustomScenario ? context.settings.lastAdvisor ?? Advisor.Labor
+            : findAvailableAdvisor(parsed.sections?.menuFlags?.data, context.settings?.lastAdvisor ?? Advisor.Labor);
+          if (selection === null) return void postCityWarning(state, WARNING_NOT_AVAILABLE);
+          if (context.settings) context.settings.lastAdvisor = selection;
+          return void openAdvisors(context, { state, info, parsed }, selection);
+        }
+        // Overseers menu rows: the row parameter is the advisor number (native AdvisorsShowChecked reads it from the
+        // button parameter); an advisor the scenario does not allow posts a warning instead.
+        case "advisor":
+          if (!context.settings?.isCustomScenario && !advisorAvailable(parsed.sections?.menuFlags?.data, parameter)) {
+            return void postCityWarning(state, WARNING_NOT_AVAILABLE);
+          }
+          if (context.settings) context.settings.lastAdvisor = parameter;
+          return void openAdvisors(context, { state, info, parsed }, parameter);
         // Help menu: MenuHelp shows message 10 and MenuAbout message 0 (MenuSystemActions.c).
         // The ankh (SmallButtonStartTimer): the mission review, except in a custom scenario.
         case "timer": return void (context.missionRun.isCustom || openMissionReview(context, {
