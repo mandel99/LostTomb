@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { updatePlagueCitizen, PlagueCitizenAction, PLAGUED_CITIZEN_TYPE } from "../js/sim/walkerTypes/plagueCitizen.js";
-import { checkStoredTutorial, tutorialIsDue, TUTORIAL_BRICKS_STORED, TUTORIAL_SCRIBE } from "../js/sim/tutorialFlags.js";
+import { checkStoredTutorial, tutorialIsDue, updateTutorialMissionMessages, TUTORIAL_BRICKS_STORED, TUTORIAL_SCRIBE } from "../js/sim/tutorialFlags.js";
 import { ResourceId } from "../js/sim/buildMenu.js";
 import { legionMoveTo } from "../js/sim/legionRoute.js";
 import { WalkerState } from "../js/sim/cityState.js";
@@ -114,4 +114,16 @@ test("a low-morale legion that marches posts the morale warning", () => {
   const state = legionState(false);
   assert.equal(legionMoveTo(state, 9, 9, 1, 0), 1);
   assert.deepEqual(state.warnings, [51]);
+});
+
+test("the mission message of the current tutorial mission is set once and the legion message is marked posted", () => {
+  const state = { missionId: 2, tutorialFlags: new Array(26).fill(0), finishedLegions: [], allowedBuildings: [] };
+  updateTutorialMissionMessages(state);
+  // Rule 17 belongs to the third tutorial mission (mission id 2); the other mission rules wait for their mission.
+  assert.equal(state.tutorialFlags[17], 1);
+  assert.equal(state.tutorialFlags.reduce((sum, flag) => sum + flag, 0), 1);
+  assert.equal(state.tutorialLegionsMessagePosted, 1);
+  const custom = { missionId: 2, scenarioMode: true, tutorialFlags: new Array(26).fill(0) };
+  updateTutorialMissionMessages(custom);
+  assert.equal(custom.tutorialFlags[17], 0);
 });

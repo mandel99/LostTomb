@@ -11,6 +11,7 @@ import { Minimap } from "../../render/minimap.js";
 import { ensureTileChain } from "../../sim/tileChain.js";
 import { sidebarProblem } from "../../sim/cityProblem.js";
 import { createCityState } from "../../sim/cityState.js";
+import { updateTutorialMissionMessages } from "../../sim/tutorialFlags.js";
 import { advanceTick } from "../../sim/simulationTick.js";
 import { canPlace, clearLandArea, commitRoad, constructionTiles, demolitionPreviewCount, placeBuilding } from "../../sim/construction.js";
 import { demolitionQuestion, DemolitionPopup } from "../../sim/demolitionParts.js";
@@ -101,7 +102,7 @@ import { installTooltips } from "../tooltip/tooltips.js";
 import { createCitySource } from "../tooltip/citySource.js";
 import { cityHintEntry } from "../city/cityHint.js";
 import { openMissionReview } from "./briefingScreen.js";
-import { buildMenuRows, sidebarCategoryEnabled, BuildingType, BuildMenuGroup } from "../../sim/buildMenu.js";
+import { buildMenuRows, countBuildMenuItems, sidebarCategoryEnabled, BuildingType, BuildMenuGroup, SIDEBAR_CATEGORY_ORDER } from "../../sim/buildMenu.js";
 import { monumentMenuTool } from "../../sim/monumentMenu.js";
 import { loadSphinxStageLibraries } from "../../sim/sphinxWork.js";
 import { canProduceResource, canProducePotentially, supplyFromState } from "../../sim/resourceSupply.js";
@@ -488,7 +489,8 @@ export const cityScreen = {
       missionId: new Int8Array(parsed.sections.missionId?.data ?? [0])[0] ?? 0,
       isCustomScenario: (parsed.sections.isCustomScenario?.data?.[0] ?? 0) !== 0,
       allowedBuildings: info.allowedBuildingSlots ?? [],
-      tutorialFlags: state.tutorialFlags ?? [],
+      // The live flags: a tutorial rule set in play unlocks its buildings at once (TutorialSetFlag, BuildMenuUpdate).
+      get tutorialFlags() { return state.tutorialFlags ?? []; },
       godStatus: info.godStatus,
       buildings: state.buildings,
       // The live player record and the scenario goals (native menu.goalTextIds is the goal definition table).
@@ -946,7 +948,7 @@ export const cityScreen = {
         // The overseers button opens the last advisor, or the next one the scenario allows (native AdvisorsShowLast).
         case "advisors": {
           const selection = context.settings?.isCustomScenario ? context.settings.lastAdvisor ?? Advisor.Labor
-            : findAvailableAdvisor(parsed.sections?.menuFlags?.data, context.settings?.lastAdvisor ?? Advisor.Labor);
+            : findAvailableAdvisor(state.menuFlags, context.settings?.lastAdvisor ?? Advisor.Labor);
           if (selection === null) return void postCityWarning(state, WARNING_NOT_AVAILABLE);
           if (context.settings) context.settings.lastAdvisor = selection;
           return openWindow(() => openAdvisors(context, { state, info, parsed }, selection));
@@ -954,7 +956,7 @@ export const cityScreen = {
         // Overseers menu rows: the row parameter is the advisor number (native AdvisorsShowChecked reads it from the
         // button parameter); an advisor the scenario does not allow posts a warning instead.
         case "advisor":
-          if (!context.settings?.isCustomScenario && !advisorAvailable(parsed.sections?.menuFlags?.data, parameter)) {
+          if (!context.settings?.isCustomScenario && !advisorAvailable(state.menuFlags, parameter)) {
             return void postCityWarning(state, WARNING_NOT_AVAILABLE);
           }
           if (context.settings) context.settings.lastAdvisor = parameter;
@@ -963,7 +965,7 @@ export const cityScreen = {
         // The ankh (SmallButtonStartTimer): the mission review, except in a custom scenario.
         case "timer": return void (context.missionRun.isCustom || openMissionReview(context, {
           run: context.missionRun, info, modelsLoaded: () => this.applyDifficultyModels(),
-          hint: cityHintEntry(state, info, buildMenu.missionId, parsed.sections.tutorialFlags?.data),
+          hint: cityHintEntry(state, info, buildMenu.missionId, state.tutorialFlags),
         }));
         case "help": return void openMessageType(context, state, HELP_MESSAGE);
         case "about": return void openMessageType(context, state, ABOUT_MESSAGE);
@@ -1003,7 +1005,7 @@ export const cityScreen = {
       date: () => ({ month: state.month, year: state.year }),
       messages: () => state.cityMessages.records.filter((record) => record.type).length,
       canUndo: () => canUndo(state),
-      hint: () => cityHintEntry(state, info, buildMenu.missionId, parsed.sections.tutorialFlags?.data),
+      hint: () => cityHintEntry(state, info, buildMenu.missionId, state.tutorialFlags),
     });
 
     this.chrome.setBuildEnabled(sidebarCategoryEnabled(buildMenu));
@@ -1210,6 +1212,10 @@ export const cityScreen = {
       if (document.querySelector("dialog[open]") || event.target?.closest?.("input, textarea") || construction.legion || construction.ship) return;
       if (context.settings) adjustGameSpeed(context.settings, event.key === "[" ? Adjust.Down : Adjust.Up);
     }, { signal: controller.signal });
+    /** Tutorial flags the sidebar build buttons were last enabled for, and the item count of each build button then. */
+    let shownTutorialFlags = (state.tutorialFlags ?? []).join(",");
+    const buildItemCounts = () => SIDEBAR_CATEGORY_ORDER.map((category) => countBuildMenuItems(buildMenu, category));
+    let shownItemCounts = buildItemCounts();
     const step = (now) => {
       if (controller.signal.aborted) return;
       if (document.querySelector("dialog[open]") || state.gamePaused || outcomeActions.busy) lastTick = now;
@@ -1229,6 +1235,24 @@ export const cityScreen = {
         // Water and building animations step with the game frames, then the view is drawn again.
         this.map.advanceAnimation();
         this.redraw();
+      }
+      // Every input frame of the city window posts the due mission messages of a tutorial (CityIngameDispatch calls
+      // TutorialUpdateMissionMessages); the build menu window, the overlay menu and the dialogs are other windows.
+      if (!document.querySelector("dialog[open], .city-build-popup, .city-overlay-menu")) {
+        const posted = state.cityMessages?.nextSequence;
+        updateTutorialMissionMessages(state);
+        if (state.cityMessages?.nextSequence !== posted) processQueue(state);
+      }
+      // A tutorial flag set in play changes the build menu at once: the sidebar buttons follow it, and a button whose
+      // menu gained items starts its new-items animation (TutorialSetFlag: SidebarUpdateBuildButtons and
+      // TutorialMenuCountsCompare, which marks only the expanded buttons).
+      const tutorialKey = (state.tutorialFlags ?? []).join(",");
+      if (tutorialKey !== shownTutorialFlags) {
+        shownTutorialFlags = tutorialKey;
+        this.chrome.setBuildEnabled(sidebarCategoryEnabled(buildMenu));
+        const counts = buildItemCounts();
+        this.chrome.flashBuild(SIDEBAR_CATEGORY_ORDER.filter((_, index) => shownItemCounts[index] < counts[index]));
+        shownItemCounts = counts;
       }
       // Sound effects of the ticks and of the player's actions (a demolition plays at once, also while paused).
       playEffectSounds(state, context.effects, context.settings);

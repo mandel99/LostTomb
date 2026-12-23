@@ -34,6 +34,7 @@ import { attachToTile } from "./tileChain.js";
 import { spawnDockPushers } from "./walkerTypes/dockPushers.js";
 import { createCrtRandom, crtRandomNext } from "./random.js";
 import { setWalkerName, WALKER_NAME_COUNTER_COUNT } from "./walkerNames.js";
+import { setTutorialFlag } from "./tutorialFlags.js";
 
 /** Width of the city grid in cells (game/map: 228 cells per row). */
 const GRID_SIZE = 228;
@@ -734,7 +735,7 @@ export function spawnStockedPatrol(state, building) {
   if (building.buildingType === BuildingType.ScribalSchool && !state.scenarioMode
     && state.missionId === SCHOOL_TUTORIAL_MISSION && !flags[TUTORIAL_SCHOOL_FLAG] && flags[TUTORIAL_READY_FLAG]) {
     state.tutorialCounter = 0;
-    flags[TUTORIAL_SCHOOL_FLAG] = 1;
+    setTutorialFlag(state, TUTORIAL_SCHOOL_FLAG);
   }
   building.walkerId = spawnAtRoad(state, building, type, STOCKED_PATROL_ACTION, true);
 }

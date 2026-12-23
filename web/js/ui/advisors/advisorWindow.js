@@ -187,7 +187,8 @@ export async function openAdvisors(context, data, advisor) {
     estimateTaxes(data.state);
     initializeAdvisorFinance(data.state);
   }
-  const menuFlags = data.parsed?.sections?.menuFlags?.data;
+  // The live advisor flags of the city (tutorial rules set in play change them, TutorialMissionMenuFlags).
+  const menuFlags = data.state?.menuFlags ?? data.parsed?.sections?.menuFlags?.data;
   const background = await tagImageUrl(context, ImageTag.Background, 0);
   const tabBar = await tagImageUrl(context, ImageTag.TabBar, 0);
   let current = advisor;

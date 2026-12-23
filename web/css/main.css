@@ -165,7 +165,7 @@ html, body {
 /* Texts inside a sidebar button (the overlay caption, the message count); the button area takes the press. */
 .city-caption { pointer-events: none; }
 .city-hint > * { position: absolute; }
-.city-hint img.hint-cap { position: absolute; }
+.city-hint img.hint-cap { position: absolute; width: calc(var(--w) * var(--px) * 1px); height: calc(var(--h) * var(--px) * 1px); }
 /* Paused banner (CityMissionStatus): a painted outer panel over the map with its text centred. */
 .city-screen .city-paused.panel { position: absolute; z-index: 2; box-sizing: border-box; padding: 0; border: 0; background: none; display: block; pointer-events: none; }
 .city-screen .city-paused[hidden] { display: none; }

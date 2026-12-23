@@ -16,6 +16,7 @@ import { allocateBuildingRecord } from "./buildingAllocator.js";
 import { undoRecordOf } from "./undoArming.js";
 import { refreshCitizenRouting } from "./routingGrids.js";
 import { removePeopleFromCensus } from "./migration.js";
+import { setTutorialFlag } from "./tutorialFlags.js";
 
 /** Terrain flags of a building, water and rubble tile (map/TerrainFlags.h: Building, Water, Rubble). */
 const TERRAIN_BUILDING = 8;
@@ -344,11 +345,12 @@ export function createFireHooks() {
       refreshDirtyRouting(state);
     },
     /**
-     * Sets a tutorial flag of the city.
+     * Sets a tutorial flag of the city (TutorialSetFlag): the rule's message pops up and the build menu items it
+     * controls follow the flag.
      * @returns {void}
      */
     setTutorialFlag(state, index) {
-      if (Array.isArray(state.tutorialFlags)) state.tutorialFlags[index] = 1;
+      setTutorialFlag(state, index);
     },
   };
 }

@@ -8,8 +8,8 @@
  * Inputs: state.tutorialFlags, state.missionId, state.scenarioMode and state.cityMessages (optional; without it the
  * flag is set silently).
  */
-import { publish } from "./cityMessages.js";
-import { TUTORIAL_RULES } from "./buildMenu.js";
+import { MessageId, PHRASE_COUNT, PHRASE_MISSING, publish } from "./cityMessages.js";
+import { AllowedBuilding, TUTORIAL_RULES } from "./buildMenu.js";
 
 /** Rule index of the plague tutorial (native TutorialPlague). */
 export const TUTORIAL_PLAGUE = 6;
@@ -115,6 +115,66 @@ export function updateMenuFlags(state) {
     if (TUTORIAL_RULES[rule]?.missionThreshold !== state.missionId) continue;
     for (const item of items) flags[item] = state.tutorialFlags[rule] ? 1 : 0;
   }
+}
+
+/** First and last rule that pops up as soon as its mission is current (the mission messages of the tutorials). */
+const MISSION_MESSAGE_FIRST = 15;
+const MISSION_MESSAGE_LAST = 25;
+/** Legion kinds in the order of the carried legion records: infantry, archers, charioteers. */
+const LEGION_FORTS = Object.freeze([
+  AllowedBuilding.AllowedInfantryFort, AllowedBuilding.AllowedArchersFort, AllowedBuilding.AllowedCharioteersFort,
+]);
+/** Text group of the legion message's body and title, and the text group of its third line by legion mix. */
+const LEGION_BODY = 585;
+const LEGION_TITLE = 584;
+/** Phrase slot of the legion mix text in the template message. */
+const LEGION_MIX_SLOT = 8;
+
+/**
+ * Text group naming the legions carried into the mission (the third line of the legion message): one text for each
+ * mix of infantry, archers and charioteers.
+ * @param {boolean} infantry an infantry legion is carried
+ * @param {boolean} archers an archer legion is carried
+ * @param {boolean} chariots a charioteer legion is carried
+ * @returns {number} text group of the line
+ */
+function legionMixText(infantry, archers, chariots) {
+  if (infantry) {
+    if (archers) return chariots ? 592 : 589;
+    return chariots ? 590 : 586;
+  }
+  if (archers) return chariots ? 591 : 587;
+  return 588;
+}
+
+/**
+ * Pops up the mission messages of the current tutorial mission and, once per mission, the message about the legions
+ * carried over from the last mission (TutorialUpdateMissionMessages, run by every input frame of the city window).
+ * Rules 15 to 25 are set, with their message, as soon as their mission is current. A carried legion counts when it has
+ * soldiers and its fort is allowed in this mission.
+ * @param {Object} state city state with scenarioMode, missionId, tutorialFlags, finishedLegions, allowedBuildings and
+ *   tutorialLegionsMessagePosted
+ * @returns {void}
+ */
+export function updateTutorialMissionMessages(state) {
+  if (state.scenarioMode) return;
+  for (let rule = MISSION_MESSAGE_FIRST; rule <= MISSION_MESSAGE_LAST; rule++) {
+    if (!state.tutorialFlags?.[rule] && TUTORIAL_RULES[rule].missionThreshold === (state.missionId ?? 0)) {
+      setTutorialFlag(state, rule);
+    }
+  }
+  if (state.tutorialLegionsMessagePosted) return;
+  const carried = LEGION_FORTS.map((slot, kind) => (state.finishedLegions?.[kind]?.soldiers ?? 0) > 0
+    && Boolean(state.allowedBuildings?.[slot]));
+  const [infantry, archers, chariots] = carried;
+  if ((infantry || archers || chariots) && state.cityMessages) {
+    const phrases = new Array(PHRASE_COUNT).fill(PHRASE_MISSING);
+    phrases[0] = LEGION_BODY;
+    phrases[1] = LEGION_TITLE;
+    phrases[LEGION_MIX_SLOT] = legionMixText(infantry, archers, chariots);
+    publish(state, MessageId.TextTemplate, { phrases, forcePopup: true });
+  }
+  state.tutorialLegionsMessagePosted = 1;
 }
 
 /**

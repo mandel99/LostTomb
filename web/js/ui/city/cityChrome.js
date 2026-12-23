@@ -227,6 +227,32 @@ function compassPart(node, clientX) {
  * trigger 2) keeps the activated picture after a left click until another button of the group is clicked: the
  * native click clears the group's activations and sets the clicked one, which nothing else ends.
  */
+/** Buttons whose new-items animation runs, stepped once per drawn frame (ImageButtonsDraw with animation set). */
+const animatedButtons = new Set();
+
+/** Steps the animation of every animated button each frame while any runs. */
+function runButtonAnimations() {
+  if (animatedButtons.size === 0) return;
+  animatedButtons.forEach((node) => (node.isConnected ? node.stepAnimation() : animatedButtons.delete(node)));
+  requestAnimationFrame(runButtonAnimations);
+}
+
+/**
+ * Next value of a button's new-items animation byte (ImageButtonsDraw): the low two bits pick the picture (1 the
+ * button's own, 2 the one under the pointer), the rest counts down the 16 frames each picture stays.
+ * @param {number} animation current animation byte (not zero)
+ * @returns {{animation: number, variant: number}} the stored byte and the picture variant drawn this frame
+ */
+export function stepButtonAnimation(animation) {
+  let phase = animation >> 2;
+  let variant = animation & 3;
+  if (phase === 0) {
+    variant = (variant !== 2 ? 1 : 0) + 1;
+    phase = 16;
+  }
+  return { animation: (((phase + 63) * 4) | variant) & 255, variant };
+}
+
 async function spriteButton(context, group, offset, label, onPress, tipImage, radio = null) {
   const urls = await Promise.all([0, ButtonState.Focused, ButtonState.Activated, ButtonState.Disabled]
     .map((state) => tagImageUrl(context, group, offset + state)));
@@ -234,10 +260,17 @@ async function spriteButton(context, group, offset, label, onPress, tipImage, ra
   const node = el("button", { type: "button", class: "sprite-button", "aria-label": label ?? "", "data-tip-image": tipImage }, picture);
   let state = 0;
   let activated = false;
-  const show = () => (picture.src = urls[node.disabled ? ButtonState.Disabled : activated ? ButtonState.Activated : state] ?? urls[0] ?? "");
+  /** New-items animation byte (ImageButtonRecord.animation): while set it picks the picture instead of the pointer. */
+  let animation = 0;
+  let variant = 1;
+  const show = () => (picture.src = urls[node.disabled ? ButtonState.Disabled : animation ? variant - 1
+    : activated ? ButtonState.Activated : state] ?? urls[0] ?? "");
   node.addEventListener("pointerenter", () => ((state = ButtonState.Focused), show()));
   node.addEventListener("pointerleave", () => ((state = 0), show()));
   node.addEventListener("click", (event) => {
+    // A left click ends the new-items animation (ImageButtonsHandleMouse).
+    animation = 0;
+    animatedButtons.delete(node);
     if (radio) {
       radio.forEach((other) => other.setActivated(false));
       node.setActivated(true);
@@ -248,6 +281,17 @@ async function spriteButton(context, group, offset, label, onPress, tipImage, ra
   node.setActivated = (on) => ((activated = on), show());
   radio?.push(node);
   node.setEnabled = (on) => ((node.disabled = !on), show());
+  /** Starts the new-items animation (the button's itemsAdded handed to its animation). */
+  node.startAnimation = () => {
+    animation = 1;
+    if (animatedButtons.size === 0) requestAnimationFrame(runButtonAnimations);
+    animatedButtons.add(node);
+  };
+  /** Draws one frame of the animation; a disabled button shows its disabled picture and keeps its state. */
+  node.stepAnimation = () => {
+    if (!node.disabled) ({ animation, variant } = stepButtonAnimation(animation));
+    show();
+  };
   show();
   return node;
 }
@@ -749,10 +793,14 @@ export async function buildCityChrome(root, context, map, city) {
   const categoryButtons = [...frame.querySelectorAll("[data-category]")];
   /** Enables the build category buttons in the sidebar order (SidebarUpdateBuildButtons). */
   const setBuildEnabled = (enabled) => categoryButtons.forEach((node, index) => node.setEnabled(enabled[index] !== false));
+  /** Starts the new-items animation of the expanded build buttons of these build menu groups (TutorialMenuCountsCompare). */
+  const flashBuild = (categories) => categoryButtons
+    .filter((node) => categories.includes(Number(node.dataset.category)))
+    .forEach((node) => node.startAnimation());
 
   // The category picture starts on the reference city's picture (START_CATEGORY).
   await setCategory(START_CATEGORY);
   setHint(null);
   update();
-  return { update, setPaused, setOverlayCaption, setCategory, setBuildEnabled, setHint, minimap, closeMenu, openBuildPopup, closeBuildPopup };
+  return { update, setPaused, setOverlayCaption, setCategory, setBuildEnabled, flashBuild, setHint, minimap, closeMenu, openBuildPopup, closeBuildPopup };
 }
