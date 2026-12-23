@@ -94,11 +94,10 @@ const WATER_SUPPLY_ENTRY_BASE = 7;
 /** Well line 126 above the window bottom and its search radius (MapHousesWaterInRadius(.., 2)). */
 const WELL_BOTTOM = 126;
 const WELL_RADIUS = 2;
-/** Work camp: state line y 56, inner panel of 6 blocks, employment at 138, description 105 above the bottom. */
+/** Work camp: state line y 56, inner panel of 6 blocks, employment at 138, description 113 above the bottom (Description). */
 const WORK_CAMP_STATE_Y = 56;
 const WORK_CAMP_PANEL_BLOCKS = 6;
 const WORK_CAMP_EMPLOYMENT_Y = 138;
-const WORK_CAMP_DESCRIPTION_BOTTOM = 105;
 
 /**
  * Industry specs by building type: the help id, text group, resource of the title image and, for workshops, the raw,
@@ -471,7 +470,7 @@ async function otherPage(context, view, spec) {
       }
       nodes.push(innerPanel(16, WORKERS_PANEL_Y, WIDTH_BLOCKS - 2, WORK_CAMP_PANEL_BLOCKS));
       nodes.push(...await employmentNodes(context, WORK_CAMP_EMPLOYMENT_Y, building, view.laborers ?? 0, view.cityPopulation ?? 0, view.allocated ?? false));
-      nodes.push(line(context, spec.group, DESCRIPTION_ENTRY, bottom - WORK_CAMP_DESCRIPTION_BOTTOM));
+      nodes.push(description(context, view, spec.group));
       break;
     }
     case IndustryKind.WaterLift: {

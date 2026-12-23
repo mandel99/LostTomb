@@ -12,6 +12,16 @@ import { scenarioClimate } from "./animalTerrain.js";
 import { inactiveFloodTiles } from "./farmTypes.js";
 import { createMatchRecords, createSelection, matchRecords } from "./imageContextMatch.js";
 import { FLOODPLAIN_EDGE_RECORDS } from "./surfaceMatchTables.js";
+import { ringTerrainScore } from "./desirability.js";
+import { x87TruncatedProduct } from "./x87Product.js";
+
+/** Fertility region scales of MapFertilityRefreshRegion (native floodScale, scoreScale, imageScale and finalScale). */
+const FLOOD_SCALE = 0.03333333333333333;
+const SCORE_SCALE = 0.11;
+const IMAGE_SCALE = 0.08333333333333333;
+const FINAL_SCALE = 99;
+/** Outer ring of the meadow score of a meadow tile that has no flood tile (native MapRingMeadowScore with 4 rings). */
+const MEADOW_SCORE_RINGS = 4;
 
 /** Terrain bits (native TerrainFlagWater, Groundwater, Meadow, Floodplain, Marshland, OutsideMap, MonumentFloor). */
 const TERRAIN_WATER = 4;
@@ -368,6 +378,79 @@ export function rebuildFertility(state, leftIn, topIn, rightIn, bottomIn) {
 }
 
 /**
+ * Flood tiles of the state keyed by grid index (the native floodTiles grid of MapFertilityRefreshRegion).
+ * @param {Object} state city state with the flood lists
+ * @returns {Map<number, Object>} the flood tile at each grid index
+ */
+function floodTilesByOffset(state) {
+  const tiles = new Map();
+  const lists = state.flood?.lists ?? state.floodLists;
+  if (!lists) return tiles;
+  for (const list of lists) for (const tile of list?.tiles ?? []) tiles.set(tile.gridOffset, tile);
+  return tiles;
+}
+
+/**
+ * Redraws the fertility of a map rectangle (native MapFertilityRefreshRegion, also the callback of
+ * MapFertilityRefreshRegionCallback). A floodplain tile takes its depth times the flood scale; another flood tile takes
+ * none; a meadow tile without a flood tile takes a meadow image from its ring score (written to grids.images from the
+ * image base) and the fertility of that image. The native cursor word is a debugging aid and is not kept. Then the
+ * surface passes of the rectangle run, meadow only when asked (native MapRefreshMeadow, MapRefreshFloodplain,
+ * MapRefreshRoadRegion and MapRefreshWater), through options.refreshSurface.
+ * The products use the x87 truncation of x87Product.js; the meadow score sums use binary64 (see ringTerrainScore).
+ * @param {Object} state city state with grids, mapWidth, mapHeight, gridStart and the flood lists
+ * @param {number} x0In left column
+ * @param {number} y0In top row
+ * @param {number} x1In right column
+ * @param {number} y1In bottom row
+ * @param {boolean} meadow whether the meadow pass runs
+ * @param {{imageBase?: number, refreshSurface?: (state: Object, rect: Object, meadow: boolean) => void}} [options]
+ *   imageBase: native *imageBase, the runtime image id the meadow image index is added to; refreshSurface: the surface
+ *   passes of the rectangle
+ * @returns {void}
+ */
+export function refreshFertilityRegion(state, x0In, y0In, x1In, y1In, meadow, options = {}) {
+  const grids = state.grids;
+  const map = geometryOf(state);
+  const x0 = Math.max(x0In, 0);
+  const y0 = Math.max(y0In, 0);
+  const x1 = Math.min(x1In, map.width - 1);
+  const y1 = Math.min(y1In, map.height - 1);
+  const floods = floodTilesByOffset(state);
+  grids.fertility ??= new Uint8Array(grids.terrain.length);
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const tile = map.origin + y * MAP_SIDE + x;
+      const flood = floods.get(tile);
+      let value = 0;
+      if (flood) {
+        if (flood.isFloodplain) value = x87TruncatedProduct(flood.depth, FLOOD_SCALE, FINAL_SCALE);
+      } else if ((grids.terrain[tile] & TERRAIN_MEADOW) !== 0) {
+        const score = ringTerrainScore(grids.terrain, map, x, y, MEADOW_SCORE_RINGS, TERRAIN_MEADOW);
+        const image = x87TruncatedProduct(score, SCORE_SCALE, 1);
+        grids.images[tile] = ((options.imageBase ?? 0) + image) >>> 0;
+        value = x87TruncatedProduct(image + 1, IMAGE_SCALE, FINAL_SCALE);
+      }
+      grids.fertility[tile] = value & 255;
+    }
+  }
+  options.refreshSurface?.(state, { left: x0, top: y0, right: x1, bottom: y1 }, meadow);
+}
+
+/**
+ * Redraws the fertility of the whole map (native MapFertilityRefreshAll): the region refresh over every tile with the
+ * meadow pass on.
+ * @param {Object} state city state with grids, mapWidth, mapHeight, gridStart and the flood lists
+ * @param {{imageBase?: number, refreshSurface?: (state: Object, rect: Object, meadow: boolean) => void}} [options] as for
+ *   refreshFertilityRegion
+ * @returns {void}
+ */
+export function refreshFertilityAll(state, options = {}) {
+  const map = geometryOf(state);
+  refreshFertilityRegion(state, 0, 0, map.width - 1, map.height - 1, true, options);
+}
+
+/**
  * Whether a flood object that is not floodplain stands on a tile (native MapObjectBlocks).
  * @param {Set<number>} objects grid indexes of the flood objects that are not floodplain
  * @param {number} tile grid index
@@ -429,6 +512,21 @@ function boundedGrowth(terrain, objects, cell, value) {
 }
 
 /**
+ * Moisture of a neighbour as the moisture pattern sees it (native MapMoistureNeighbourShade): a flood object or a water
+ * or marshland tile is full, otherwise the moisture of the tile (MapMoistureOrWet) when below 128, else none.
+ * @param {Uint32Array} terrain the terrain grid
+ * @param {Set<number>} objects grid indexes of the flood objects that are not floodplain
+ * @param {Uint8Array} fertility the fertility grid
+ * @param {number} target grid index of the neighbour
+ * @returns {number} the shade from 0 to 100
+ */
+function moistureNeighbourShade(terrain, objects, fertility, target) {
+  const shade = moistureOrWet(terrain, objects, fertility, target);
+  if (objectBlocks(objects, target) || (terrain[target] & TERRAIN_WATER_MARSHLAND) !== 0) return FULL_FERTILITY;
+  return shade < 128 ? shade : 0;
+}
+
+/**
  * Fills the moisture pattern of a groundwater tile and counts its full neighbours (native MapAdjustMoistureNeighbors):
  * a tile between water or flood objects, or with a fertility of 100, is full and counts none; a fertility above 90 or
  * at most 40 counts none either.
@@ -469,10 +567,7 @@ function adjustMoistureNeighbours(terrain, fertility, objects, cell, adjacent) {
     adjacent[i] = value === FULL_FERTILITY ? 1 : 0;
   }
   // Native MapMoistureNeighbourShade on the north-west neighbour.
-  const target = cell - 229;
-  const shade = moistureOrWet(terrain, objects, fertility, target);
-  const value = objectBlocks(objects, target) || (terrain[target] & TERRAIN_WATER_MARSHLAND) !== 0 ? FULL_FERTILITY
-    : shade < 128 ? shade : 0;
+  const value = moistureNeighbourShade(terrain, objects, fertility, cell - 229);
   adjacent[7] = value === FULL_FERTILITY ? 1 : 0;
   let count = 0;
   for (const flag of adjacent) if (flag !== 0) count += 1;

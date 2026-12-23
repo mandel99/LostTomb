@@ -48,6 +48,19 @@ function ensureGreyFilter() {
   document.body.append(holder);
 }
 
+/**
+ * Grey area over a box (UnitPanelGreyRect) with the grey filter added on first use.
+ * @param {number} x left of the area
+ * @param {number} y top of the area
+ * @param {number} width width in pixels
+ * @param {number} height height in pixels
+ * @returns {HTMLElement} the grey area node
+ */
+export function greyArea(x, y, width, height) {
+  ensureGreyFilter();
+  return place(el("div", { class: "advisor-grey" }), x, y, width, height);
+}
+
 /** Grey area over the page (UnitPanelGreyRect at x + 32, y + 60, 576 by 272 pixels, shift 0). */
 const GREY = Object.freeze({ x: 32, y: 60, width: 576, height: 272 });
 /** Outer panel of the help (PanelFrameDrawNative at x + 16, y + 144, 38 blocks wide; 13 blocks for a god, 11 for advice). */

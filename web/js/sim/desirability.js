@@ -6,6 +6,7 @@
  * The out-of-map ring quirk of the native add (it clamps the footprint origin instead of the ring tile) is kept in addRing.
  */
 import { BuildingState } from "./cityState.js";
+import { MAP_SIDE } from "../render/cityGeometry.js";
 
 /** Row stride of the desirability grid (native 228-wide map grid). */
 const GRID_STRIDE = 228;
@@ -185,4 +186,55 @@ export function updateDesirabilityGrid(state) {
   if (!state.desirabilityGrid) state.desirabilityGrid = new Int8Array(GRID_STRIDE * GRID_STRIDE);
   rebuildBuildingDesirability(state, state.desirabilityGrid);
   addTerrainDesirability(state, state.desirabilityGrid);
+}
+
+/**
+ * Offsets of the points of one ring around a tile, in the raster order of the native distance tables (rows from the
+ * top, the border points of each row). Ring 1 is the eight neighbours, ring r has 8 * r points.
+ * @param {number} ring Chebyshev distance of the ring, 1 or more
+ * @returns {Array<[number, number]>} the (dx, dy) offsets in native order
+ */
+function ringPointOffsets(ring) {
+  const offsets = [];
+  for (let dy = -ring; dy <= ring; dy++) {
+    for (let dx = -ring; dx <= ring; dx++) {
+      if (dx === -ring || dx === ring || dy === -ring || dy === ring) offsets.push([dx, dy]);
+    }
+  }
+  return offsets;
+}
+
+/**
+ * Weighted share, 0 to 100 and truncated, of the ring tiles around a tile whose terrain matches a mask (native
+ * MapRingTerrainScore). Ring r weighs 100 / r; a point past the outside margin of the map is skipped (native
+ * MapRingPointIsOutside, the family 1 tables up to ring 6). A matching tile adds its weight to the score, any other
+ * tile takes it away, and a negative score is raised to zero. The native sums and the final division run at x87
+ * extended precision; binary64 is used here, as in the other ports of that arithmetic.
+ * @param {Uint32Array} terrain the terrain grid
+ * @param {{origin: number, width: number, height: number}} map map geometry: grid index of tile (0, 0) and the size
+ * @param {number} x map column of the centre
+ * @param {number} y map row of the centre
+ * @param {number} rings outer ring of the search, 1 to 6 (0 gives 0)
+ * @param {number} mask terrain bits that count as matching
+ * @returns {number} the share from 0 to 100
+ */
+export function ringTerrainScore(terrain, map, x, y, rings, mask) {
+  let total = 0;
+  let score = 0;
+  if (rings !== 0) {
+    for (let ring = rings; ring >= 1; ring--) {
+      const weight = (1 / ring) * 100;
+      for (const [dx, dy] of ringPointOffsets(ring)) {
+        const px = x + dx;
+        const py = y + dy;
+        if (px < -1 || py < -1 || px > map.width || py > map.height) continue;
+        total = weight + total;
+        if ((mask & terrain[map.origin + py * MAP_SIDE + px]) !== 0) score = weight + score;
+        else score -= weight;
+      }
+    }
+    if (score < 0) score = 0;
+  }
+  const share = (score / total) * 100;
+  return Number.isFinite(share) ? Math.trunc(share) : 0;
 }

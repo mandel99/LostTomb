@@ -53,7 +53,8 @@ import { stepTraders as runTradersStep, yearlyTrade } from "./trade.js";
 import { stepMonuments as runMonumentsStep, advancePyramidSpeedupCountdown } from "./monuments.js";
 import { stepPyramidConstruction } from "./pyramidConstructionTick.js";
 import { rebuildDestinationCounters } from "./destinationCounters.js";
-import { sortMessages } from "./cityMessages.js";
+import { publish, sortMessages } from "./cityMessages.js";
+import { setTutorialFlag } from "./tutorialFlags.js";
 import "./monumentWorkers.js"; /* registers the guild spawns of the walker generation */
 import "./workCamp.js"; /* registers the work camp spawn of the walker generation */
 import { checkMonumentCompletion } from "./monumentCompletion.js";
@@ -490,6 +491,38 @@ function dailySentiment(state) {
  * @param {Object} state city state
  */
 function dailyHousePopulation(state) { updateHouseCrimeRisk(state); }
+
+/** Tutorial flag bytes the day tick reads (native DayTickContext tutorialA, tutorialB and tutorialC). */
+const DayTutorialFlag = Object.freeze({ fire: 0, food: 1, healthcare: 6 });
+/** Population from which the day tick sets the food tutorial (native DayTick). */
+const FOOD_TUTORIAL_POPULATION = 150;
+/** Health message the day tick posts with the healthcare tutorial (native MessageHealth). */
+const MESSAGE_HEALTH = 318;
+
+/**
+ * Tutorial checks of the day tick after the house population step (native DayTick): the fire and healthcare tutorials
+ * latch once with an event popup (the healthcare one also posts the health message), and a city of 150 people with the
+ * food tutorial unset gets it, which unlocks the food buildings of the first mission.
+ * @param {Object} state city state with city, tutorialFlags and cityMessages
+ * @returns {void}
+ */
+function dailyTutorials(state) {
+  const city = state.city;
+  const flags = state.tutorialFlags ?? [];
+  if (!city) return;
+  if (flags[DayTutorialFlag.fire] && !city.tutorialActiveA) {
+    city.tutorialActiveA = 1;
+    state.eventPopup = 1;
+  }
+  if (flags[DayTutorialFlag.healthcare] && !city.tutorialActiveB) {
+    city.tutorialActiveB = 1;
+    state.eventPopup = 1;
+    if (state.cityMessages) publish(state, MESSAGE_HEALTH);
+  }
+  if (!flags[DayTutorialFlag.food] && (city.population ?? 0) >= FOOD_TUTORIAL_POPULATION) {
+    setTutorialFlag(state, DayTutorialFlag.food);
+  }
+}
 /**
  * Monthly counters reset at the start of the month end (GameDayTick): the newcomers of the month move to the previous
  * month, the crime level and the criminal count are cleared and the months since the last festival go up by one.
@@ -663,6 +696,7 @@ export function runDayStep(state) {
   }
   dailySentiment(state);
   dailyHousePopulation(state);
+  dailyTutorials(state);
   emitCalendarEvent(state, "newDay", { day: state.day, month: state.month, year: state.year, totalDays: state.totalDays });
 }
 

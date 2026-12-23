@@ -852,6 +852,8 @@ export function placeBuilding(grids, state, type, x, y, models) {
     for (const tile of part.tiles) {
       const index = gridIndex(tile.x, tile.y);
       grids.terrain[index] = ((grids.terrain[index] & TERRAIN_KEPT_ON_BUILD) | TERRAIN_BUILDING) >>> 0;
+      // A pyramid part also marks its tiles as a monument site (native PyramidStampFootprint: Building|MonumentSite).
+      if (type === BuildingType.Pyramid && ids) grids.terrain[index] = (grids.terrain[index] | TERRAIN_MONUMENT_SITE) >>> 0;
       grids.buildingIds[index] = part.id;
       grids.footprints[index] = (grids.footprints[index] & FOOTPRINT_KEPT_BITS) | sideCode;
       // A pyramid part keeps the ground picture until its own map update (native PyramidStampFootprint writes no picture).

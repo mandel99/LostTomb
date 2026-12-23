@@ -104,7 +104,7 @@ function emptyGroup(footprints, index) {
  * @param {number} group native sprite group number
  * @returns {number} runtime image id or 0
  */
-function groupBase(context, group) {
+export function groupBase(context, group) {
   return groupRuntimeId(context, group) ?? 0;
 }
 
@@ -726,6 +726,47 @@ export function refreshDuneImages(grids, context = null, orientation = 0) {
     } else {
       grids.images[index] = groupImage(context, DUNE_GROUP, random & 7);
     }
+  });
+}
+
+/**
+ * Sets the dune state of one tile (native MapSetDuneImage). Mode 1 adds the dune bit, gives the tile the dune image of
+ * its random low bits, sets the edge draw flag and keeps only the high property nibble. Any other mode keeps only the
+ * dune bit of the terrain, as the native code does (the intention of that branch is unresolved). A tile outside the
+ * diamond is left alone.
+ * @param {object} grids the city grids
+ * @param {object | null} context game context with imageTags and runtimeImages
+ * @param {number} x grid column
+ * @param {number} y grid row
+ * @param {number} mode 1 to draw the dune, any other value to clear the non-dune terrain bits
+ * @returns {void}
+ */
+export function setDuneImage(grids, context, x, y, mode) {
+  if (!inSurfaceDiamond(grids, x, y)) return;
+  const index = gridIndex(x, y);
+  const flags = grids.terrain[index];
+  if (mode !== 1) {
+    grids.terrain[index] = (flags & TERRAIN_DUNE) >>> 0;
+    return;
+  }
+  grids.terrain[index] = (flags | TERRAIN_DUNE) >>> 0;
+  grids.images[index] = groupBase(context, DUNE_GROUP) + (grids.random[index] & 7);
+  grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
+  grids.edges[index] |= DRAW_TILE_FLAG;
+}
+
+/**
+ * Redraws the dune tiles of a rectangle that are not elevated, one image each (native MapRefreshDuneRegion with mode 1).
+ * The native code has no caller in the reconstruction; this port is kept for the region pass and is not wired.
+ * @param {object} grids the city grids
+ * @param {object | null} context game context with imageTags and runtimeImages
+ * @param {{left: number, top: number, right: number, bottom: number}} rect grid corners, inclusive
+ * @returns {void}
+ */
+export function refreshDuneRegion(grids, context, rect) {
+  forEachClippedRectTile(grids, rect, (index, x, y) => {
+    const flags = grids.terrain[index];
+    if ((flags & TERRAIN_DUNE) !== 0 && (flags & TERRAIN_ELEVATED) === 0) setDuneImage(grids, context, x, y, 1);
   });
 }
 

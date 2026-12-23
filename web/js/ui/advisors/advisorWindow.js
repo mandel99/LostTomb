@@ -362,10 +362,16 @@ export async function openAdvisors(context, data, advisor) {
     },
   };
   data.militaryActions ??= {
-    /** Sends a company back to its fort (native MilitaryOverseerReturnCompanyToFort), then redraws the page. */
-    returnToFort: (company) => { legionReturnToFort(data.state ?? {}, company.homeX, company.homeY, company.id); void show(); },
-    /** Focuses the city on a company and closes the advisors (native MilitaryOverseerGoToCompany). */
-    goTo: (company) => { context.goToTile?.({ x: company.x, y: company.y }); close?.(); },
+    /** Sends a company back to its fort (native MilitaryOverseerReturnCompanyToFort), then redraws the page; a company on a request does nothing (Company). */
+    returnToFort: (company) => {
+      if (company.requestEventId >= 0) return;
+      legionReturnToFort(data.state ?? {}, company.homeX, company.homeY, company.id); void show();
+    },
+    /** Focuses the city on a company and closes the advisors (native MilitaryOverseerGoToCompany); a company on a request does nothing. */
+    goTo: (company) => {
+      if (company.requestEventId >= 0) return;
+      context.goToTile?.({ x: company.x, y: company.y }); close?.();
+    },
   };
 
   /** Builds the frame and the page of the current advisor, then redraws the window. */

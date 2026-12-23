@@ -14,7 +14,21 @@ import { mausoleumPartImage } from "../sim/mausoleumProgress.js";
 import { MAUSOLEUM_PART_ROWS } from "../sim/mausoleumParts.js";
 
 /** Image groups of ImageGroups.h used by the monument draws. */
-export const MonumentImageGroup = Object.freeze({ foundation: 568, pyramidBricks: 752 });
+export const MonumentImageGroup = Object.freeze({
+  foundation: 568, pyramidBricks: 752, abuSimbelStatueTopFirst: 826, abuSimbelStatueTopSecond: 827,
+});
+/**
+ * Built statue part offsets of the Abu Simbel complex, one row per part: [view 0 x, view 0 y, view 3 x, view 3 y]
+ * (native AbuSimbelDrawBuiltParts table of twelve parts).
+ */
+const ABU_SIMBEL_PART_OFFSETS = Object.freeze([
+  [243, -99, -411, -247], [401, -178, -253, -171], [540, -244, -114, -101],
+  [243, -159, -411, -307], [401, -238, -253, -231], [540, -304, -114, -161],
+  [228, -269, -396, -417], [386, -348, -238, -341], [525, -414, -99, -271],
+  [208, -384, -376, -532], [366, -463, -218, -456], [505, -529, -79, -386],
+]);
+/** Parts below this index take the first statue group; the rest take the second. */
+const ABU_SIMBEL_FIRST_GROUP_PARTS = 6;
 
 /** Work-spot counts of the fixed groups (native DrawWorkSpots call counts). */
 const SPOT_COUNTS = Object.freeze({ sphinx: 22, sunTemple: 13, library: 27, abuSimbel: 56, caesareum: 27, lighthouse: 15 });
@@ -84,6 +98,32 @@ export function drawWorkSpots(renderer, context, bindings, count, originX, origi
     const info = monumentSpotDrawInfo(context, bindings[i].spot, view);
     if (!(info.image > 0)) continue;
     renderer.drawRuntimeImage(info.image, originX + info.x, originY + info.y);
+  }
+}
+
+/**
+ * Draws the built statue parts of an Abu Simbel complex on its anchor tile (native AbuSimbelDrawBuiltParts): every part
+ * flagged on the root building is drawn at its offset, for the views 0 and 3 only. The part picture is the first of
+ * its statue group plus the view's low bit.
+ * @param {Object} renderer city renderer (groupRuntimeId, drawRuntimeImage)
+ * @param {{abuSimbelBuiltParts?: Array<number | boolean>} | undefined} root root building record of the complex
+ * @param {number} originX origin x of the building's top-left diamond corner, in backing-store pixels
+ * @param {number} originY origin y of the building's top-left diamond corner, in backing-store pixels
+ * @param {number} view map orientation halved
+ * @returns {void}
+ */
+export function drawAbuSimbelBuiltParts(renderer, root, originX, originY, view) {
+  if (!root?.abuSimbelBuiltParts || (view !== 0 && view !== 3)) return;
+  const firstGroup = renderer.groupRuntimeId(MonumentImageGroup.abuSimbelStatueTopFirst);
+  const secondGroup = renderer.groupRuntimeId(MonumentImageGroup.abuSimbelStatueTopSecond);
+  for (let part = 0; part < ABU_SIMBEL_PART_OFFSETS.length; part++) {
+    if (!root.abuSimbelBuiltParts[part]) continue;
+    const first = part < ABU_SIMBEL_FIRST_GROUP_PARTS ? firstGroup : secondGroup;
+    if (first === null || first === undefined) continue;
+    const [zeroX, zeroY, threeX, threeY] = ABU_SIMBEL_PART_OFFSETS[part];
+    const dx = view === 0 ? zeroX : threeX;
+    const dy = view === 0 ? zeroY : threeY;
+    renderer.drawRuntimeImage(first + (view & 1), originX + dx, originY + dy);
   }
 }
 
@@ -293,9 +333,13 @@ export function drawMonumentStages(renderer, monuments, record, originX, originY
       setLibraryPositionVariant(registry, variant);
       drawWorkSpots(renderer, context, registry.library, SPOT_COUNTS.library, originX, originY, Math.trunc(mapOrientation / 2));
       return;
-    case BuildingType.AbuSimbel:
+    case BuildingType.AbuSimbel: {
+      // Native CityTop draws the built parts of the complex first, then its work spots.
+      const root = monuments.buildings?.[(monuments.partId ?? 0) - (record.subtype ?? 0)];
+      drawAbuSimbelBuiltParts(renderer, root, originX, originY, Math.trunc(mapOrientation / 2));
       drawWorkSpots(renderer, context, registry.abuSimbel, SPOT_COUNTS.abuSimbel, originX, originY, Math.trunc(mapOrientation / 2));
       return;
+    }
     case BuildingType.Caesareum:
       drawWorkSpots(renderer, context, registry.caesareum, SPOT_COUNTS.caesareum, originX, originY, Math.trunc(mapOrientation / 2));
       return;

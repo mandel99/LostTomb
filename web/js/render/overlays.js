@@ -12,7 +12,7 @@
  */
 import { scaleValueToPercent } from "../sim/percentage.js";
 import { buildingParts } from "./overlayEdges.js";
-import { DIAMOND_LEFT, DIAMOND_TOP, gridTileOfMap, gridXY, isoOffset, rotateTile } from "./cityGeometry.js";
+import { DIAMOND_LEFT, DIAMOND_TOP, TILE_HALF_WIDTH, gridTileOfMap, gridXY, isoOffset, rotateTile } from "./cityGeometry.js";
 import { BuildingType, BuildMenuRow } from "../sim/buildMenu.js";
 import { followLink } from "../sim/fire.js";
 import { storageyardResourceAmount } from "../sim/storage.js";
@@ -844,6 +844,35 @@ function columnBuildingAt(renderer, state, overlayId, gridOffset) {
   return building;
 }
 
+/** Image groups of the house disease markers (spriteTags 366 sickness and 742 frogs, WindowsMissionRuntime.c). */
+export const HOUSE_MARKER_GROUP = Object.freeze({ sick: 366, frog: 742 });
+/** House disease states of the house record (houseDiseaseState): 1 sick, 2 frogs (HouseStatusOverlayDraw). */
+const HOUSE_STATE_SICK = 1;
+const HOUSE_STATE_FROG = 2;
+/** Horizontal inset of a house marker from the footprint origin (HouseStatusOverlayDraw, 18 pixels). */
+const HOUSE_MARKER_INSET = 18;
+
+/**
+ * Draws the sickness or frog marker over a house of the infected housing overlay (native HouseStatusOverlayDraw).
+ * A house with disease state 1 gets the sickness picture and state 2 the frog picture, placed at the origin of its
+ * footprint shifted by the footprint width less one tile, so a multi-tile house keeps the marker at its right edge.
+ * @param {Object} renderer city renderer (groupRuntimeId, drawRuntimeImage)
+ * @param {{houseSize: number, size: number, houseDiseaseState: number}} house building record of the tile
+ * @param {number} x diamond top-left x of the tile, in backing-store pixels
+ * @param {number} y diamond top-left y of the tile, in backing-store pixels
+ * @returns {void}
+ */
+export function drawHouseStatusMarker(renderer, house, x, y) {
+  if (house.houseSize === 0) return;
+  let group = null;
+  if (house.houseDiseaseState === HOUSE_STATE_SICK) group = HOUSE_MARKER_GROUP.sick;
+  else if (house.houseDiseaseState === HOUSE_STATE_FROG) group = HOUSE_MARKER_GROUP.frog;
+  if (group === null) return;
+  const image = renderer.groupRuntimeId(group);
+  if (image === null || image === undefined) return;
+  renderer.drawRuntimeImage(image, (house.size - 1) * TILE_HALF_WIDTH + HOUSE_MARKER_INSET + x, y);
+}
+
 /**
  * Draws the column of one tile of the active column overlay, for the renderer's row-by-row top pass.
  * @param {Object} renderer city renderer (grids, tileCentre, groupRuntimeId, drawRuntimeImage, imageHeight)
@@ -855,6 +884,13 @@ function columnBuildingAt(renderer, state, overlayId, gridOffset) {
  */
 export function drawOverlayColumnAt(renderer, state, overlayId, context, gridOffset) {
   if (overlayId === OVERLAYS.None) return;
+  if (overlayId === OVERLAYS.InfectedHousing) {
+    const house = columnBuildingAt(renderer, state, overlayId, gridOffset);
+    if (!house) return;
+    const centre = renderer.tileCentre(gridOffset % GRID_COLUMNS, Math.trunc(gridOffset / GRID_COLUMNS));
+    drawHouseStatusMarker(renderer, house, centre.sx - DIAMOND_LEFT, centre.sy - DIAMOND_TOP);
+    return;
+  }
   const columnBase = context.columnBase ?? renderer.groupRuntimeId(COLUMN_GROUP);
   if (columnBase === null || columnBase === undefined) return;
   const building = columnBuildingAt(renderer, state, overlayId, gridOffset);
@@ -881,11 +917,15 @@ export function drawOverlayColumnAt(renderer, state, overlayId, context, gridOff
 export function drawOverlay(ctx, renderer, state, overlayId, context = {}) {
   if (overlayId === OVERLAYS.None) return;
   const columnBase = context.columnBase ?? renderer.groupRuntimeId(COLUMN_GROUP);
-  if (columnBase === null || columnBase === undefined) return;
+  if ((columnBase === null || columnBase === undefined) && overlayId !== OVERLAYS.InfectedHousing) return;
   const draw = (building, gridOffset) => {
+    const centre = renderer.tileCentre(gridOffset % GRID_COLUMNS, Math.trunc(gridOffset / GRID_COLUMNS));
+    if (overlayId === OVERLAYS.InfectedHousing) {
+      drawHouseStatusMarker(renderer, building, centre.sx - DIAMOND_LEFT, centre.sy - DIAMOND_TOP);
+      return;
+    }
     const column = columnFor(overlayId, building, context);
     if (!column) return;
-    const centre = renderer.tileCentre(gridOffset % GRID_COLUMNS, Math.trunc(gridOffset / GRID_COLUMNS));
     // The native column draw takes the top left corner of the tile's diamond.
     drawColumn(renderer, centre.sx - DIAMOND_LEFT, centre.sy - DIAMOND_TOP, column.height, column.style, columnBase);
   };

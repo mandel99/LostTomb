@@ -11,7 +11,7 @@ import { ImageTag, HelpCloseOffset, windowImageButton } from "../buildingInfo/bu
 import { topbarYear } from "../city/cityChrome.js";
 import { listScrollbar } from "../scrollbar.js";
 import { tagImageUrl } from "../uiTextures.js";
-import { NO_MESSAGE, MESSAGE_CAPACITY } from "../../sim/cityMessages.js";
+import { NO_MESSAGE, MESSAGE_CAPACITY, messageCategory } from "../../sim/cityMessages.js";
 
 /** Image group of the message icons (ImageGroupMessageIcons, MessageListDrawMessages messageIconBase). */
 const MESSAGE_ICONS_TAG = 359;
@@ -222,14 +222,18 @@ function deleteLabel(context) {
   return label;
 }
 
+/** Message category of the requests, which the delete of the opened messages keeps (MenuMessageDeleteRead). */
+const REQUEST_CATEGORY = 4;
+
 /**
- * Deletes the opened (read) messages from the table, as the "Delete opened messages" button does.
+ * Deletes the opened (read) messages from the table, as the "Delete opened messages" button does; the request
+ * messages (category 4) stay.
  * @param {{cityMessages: {records: Array<Object>, messagesUsed: number}}} state city state
  * @returns {void}
  */
 export function deleteOpenedMessages(state) {
   for (const record of state.cityMessages.records) {
-    if (record.type !== NO_MESSAGE && record.isRead) {
+    if (record.type !== NO_MESSAGE && record.isRead && messageCategory(record.type) !== REQUEST_CATEGORY) {
       record.type = NO_MESSAGE;
       state.cityMessages.messagesUsed = Math.max(0, state.cityMessages.messagesUsed - 1);
     }

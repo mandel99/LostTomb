@@ -78,6 +78,9 @@ export const CityField = Object.freeze({
   salaryCurrentYear: { offset: 11424, type: ValueType.U32 },
   personalSavings: { offset: 17488, type: ValueType.I32 },
   cityStateWord: { offset: 18204, type: ValueType.I32 },
+  /* Day tick tutorial latches: the fire tutorial and the healthcare tutorial were announced (native tutorialActiveA/B). */
+  tutorialActiveA: { offset: 18208, type: ValueType.U32 },
+  tutorialActiveB: { offset: 18212, type: ValueType.U32 },
   mansionPlaced: { offset: 18844, type: ValueType.U32 },
   /* Osiris curse: 1 while the next flood destroys farms, 2 once it began (CityRecord osirisFloodDestroysFarms). */
   osirisFloodDestroysFarms: { offset: 18840, type: ValueType.I32 },

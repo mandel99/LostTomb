@@ -203,14 +203,15 @@ export function assignPyramidWorker(state, walker, mode) {
 }
 
 /**
- * The job finder of the stone mason (native LaborerFindPriorityJob): the pyramid first (mode 1; a mastaba is served too, its parts have no ramp slots).
+ * The job finder of the stone mason (native LaborerFindPriorityJob): the pyramid first (mode 1, native
+ * PyramidAssignWorkerMode1: no job on a mastaba, which only the bricklayers build).
  * The finders of the other monument kinds belong to the walkers of those monuments in this port.
  * @param {Object} state city state
  * @param {Object} walker stone mason record
  * @returns {number} the claimed part id, or 0
  */
 export function findStonemasonJob(state, walker) {
-  const pyramid = assignPyramidWorker(state, walker, 1);
+  const pyramid = (state.pyramidStyle ?? PyramidStyle.pyramid) === PyramidStyle.mastaba ? 0 : assignPyramidWorker(state, walker, 1);
   if (pyramid !== 0) return pyramid;
   const sphinx = sphinxFindWork(state, walker);
   if (sphinx !== 0) return sphinx;
