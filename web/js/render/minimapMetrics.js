@@ -253,9 +253,8 @@ export function minimapOverlayLevel(overlay, record, tile) {
         VENUE_SLOTS.map((slot) => tile.active?.[slot] ?? 0));
     case OVERLAYS.TaxIncome: return taxIncomeLevel(record, tile.active);
     case OVERLAYS.BazaarAccess: return foodStockLevel(record, tile.state, tile.active);
-    /* The native binding gives the fertility metric to overlay 27 and the desirability metric to overlay 28. */
-    case OVERLAYS.Desirability: return fertilityHeight(tile.state?.grids?.fertility?.[tile.gridOffset] ?? 0);
-    case OVERLAYS.Fertility:
+    case OVERLAYS.Fertility: return fertilityHeight(tile.state?.grids?.fertility?.[tile.gridOffset] ?? 0);
+    case OVERLAYS.Desirability:
       return desirabilityHeight(tile.state?.grids?.desirability?.[tile.gridOffset] ?? 0, (tile.terrain & TERRAIN_BUILDING_FLAG) !== 0);
     case OVERLAYS.Problems: return problemLevel(record, tile.state);
     case OVERLAYS.CityDefenses: return DEFENSE_TYPES.has(record.buildingType) ? 1 : 0;

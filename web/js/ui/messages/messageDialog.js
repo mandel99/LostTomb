@@ -180,6 +180,8 @@ export async function openMessageType(context, state, messageType, history = [],
     if (scrollTop > 0) requestAnimationFrame(() => { parts.clip.scrollTop = scrollTop; });
     return [frame];
   }, null, "city-window messages-window");
+  // MessageDialogCloseLive: closing the window resets the queue category.
+  if (state.cityMessages) state.cityMessages.category = 0;
 }
 
 /**
@@ -577,13 +579,16 @@ export async function openMessage(context, state, index, popup = false) {
   const hasSite = layout.subtype === MessageSubtype.Disaster || layout.subtype === MessageSubtype.Invasion;
   let closeWindow = null;
   let outcome = "closed";
+  let advisorOpened = false;
   const answers = record.type === MessageId.Gift && isTemplated(record) ? record.phrases[PhraseSlot.dialogFlags] : 0;
   const date = { year: record.year, month: record.month };
   const actions = {
     help: () => { outcome = "help"; closeWindow?.(true); void openMessageType(context, state, HELP_PAGE); },
     close: () => closeWindow?.(true),
     goToSite: hasSite ? () => { outcome = "site"; goToSite(context, state, layout, record); closeWindow?.(true); } : null,
-    advisor: (advisor) => { outcome = "advisor"; closeWindow?.(true); context.openAdvisor?.(advisor); },
+    // Native AdvisorsShowChecked: the advisor window takes the place of the dialog; only an advisor that is not available
+    // runs the close routine of the dialog.
+    advisor: (advisor) => { outcome = "advisor"; advisorOpened = context.openAdvisor?.(advisor) === true; closeWindow?.(true); },
     // A gift offer (category 8) is left only by an answer: the answer takes effect before the dialog closes.
     answer: answers !== 0 ? (respond) => { respond(state, record.phrases, answers); closeWindow?.(true); } : null,
   };
@@ -601,6 +606,7 @@ export async function openMessage(context, state, index, popup = false) {
     return [frame];
   }, null, "city-window messages-window");
   state.cityMessages.dialogPending = false;
+  if (advisorOpened) return outcome;
   // MessageDialogCloseLive: the video flag is cleared (the port plays no video) and the queue category resets to 0.
   state.cityMessages.showVideo = false;
   state.cityMessages.category = 0;

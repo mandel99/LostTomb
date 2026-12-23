@@ -88,7 +88,7 @@ import { createAnimationSource } from "../../render/animationSource.js";
 import { parseScenarioFile, parseSaveGame, scenarioInfo } from "../../assets/saveFile.js";
 import { serializeLiveSaveGame } from "../../sim/saveGameWriter.js";
 import { cornerCell } from "../../render/cameraBounds.js";
-import { createMapGesture } from "../mapGesture.js";
+import { createMapGesture, placementVibration } from "../mapGesture.js";
 import { bookmarkSlotOfKey, bookmarkTile, setBookmark } from "../../sim/cityBookmarks.js";
 import { parseMissionPak } from "../../assets/missionPak.js";
 import {
@@ -285,41 +285,80 @@ function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpeed = ()
     const scale = cityScale();
     return map.tileAt((event.clientX - rect.left) / scale, (event.clientY - rect.top) / scale);
   };
-  const gesture = createMapGesture({ drawing: () => tools.drawing?.() === true });
+  const gesture = createMapGesture({
+    drawing: () => tools.drawing?.() === true,
+    dragTool: () => tools.dragTool?.() === true,
+    tileAt: (x, y) => tileOf({ clientX: x * cityScale(), clientY: y * cityScale() }),
+    view: () => {
+      const rect = canvas.getBoundingClientRect();
+      const scale = cityScale();
+      return { left: rect.left / scale, top: rect.top / scale, right: rect.right / scale, bottom: rect.bottom / scale };
+    },
+    scale: cityScale,
+  });
   /**
    * Converts a pointer event for the gesture tracker: game pixels and the map tile under it.
    * @param {PointerEvent} event the pointer event
-   * @returns {{id: number, type: string, button: number, x: number, y: number, tile: object|null}} tracker event
+   * @returns {{id: number, type: string, button: number, x: number, y: number, time: number, tile: object|null}} tracker event
    */
   const gestureEvent = (event) => {
     const scale = cityScale();
-    return { id: event.pointerId, type: event.pointerType, button: event.button, x: event.clientX / scale, y: event.clientY / scale, tile: tileOf(event) };
+    return { id: event.pointerId, type: event.pointerType, button: event.button, x: event.clientX / scale, y: event.clientY / scale, time: event.timeStamp, tile: tileOf(event) };
   };
   /**
    * Carries out the actions of the gesture tracker on the map and the construction tools.
    * @param {Array<object>} actions actions from the tracker
+   * @param {boolean} [vibrates] whether a placement answers with a vibration (a finger, not the mouse)
    * @returns {void}
    */
-  const run = (actions) => {
+  const run = (actions, vibrates = false) => {
     for (const a of actions) {
       if (a.kind === "capture") canvas.setPointerCapture(a.id);
       else if (a.kind === "scroll") {
         map.scrollBy(a.dx, a.dy);
         redraw();
       } else if (a.kind === "hover") tools.hover?.(a.tile);
-      else tools[a.kind]?.(a.tile);
+      else {
+        const pattern = placementVibration(tools[a.kind]?.(a.tile));
+        if (vibrates && pattern) navigator.vibrate?.([...pattern]);
+      }
     }
+  };
+  let framePending = false;
+  /**
+   * Runs the frames of the touch inertia and edge scroll while the tracker needs them; an open dialog holds them.
+   * @returns {void}
+   */
+  const animate = () => {
+    if (framePending || !gesture.animating()) return;
+    framePending = true;
+    requestAnimationFrame((now) => {
+      framePending = false;
+      if (signal.aborted) return;
+      if (document.querySelector("dialog[open]")) gesture.stop();
+      else run(gesture.frame(now));
+      animate();
+    });
   };
   canvas.addEventListener("pointerdown", (event) => {
     pointerY = (event.clientY - canvas.getBoundingClientRect().top) / cityScale();
     run(gesture.down(gestureEvent(event)));
+    animate();
   }, { signal });
-  canvas.addEventListener("pointermove", (event) => run(gesture.move(gestureEvent(event))), { signal });
-  canvas.addEventListener("pointerup", (event) => run(gesture.up(gestureEvent(event))), { signal });
+  canvas.addEventListener("pointermove", (event) => {
+    run(gesture.move(gestureEvent(event)));
+    animate();
+  }, { signal });
+  canvas.addEventListener("pointerup", (event) => {
+    run(gesture.up(gestureEvent(event)), event.pointerType === "touch");
+    animate();
+  }, { signal });
   canvas.addEventListener("pointercancel", (event) => run(gesture.cancel(gestureEvent(event))), { signal });
   // Right-click leaves the construction mode (the original's right button).
   canvas.addEventListener("contextmenu", (event) => {
     event.preventDefault();
+    // A long press of a finger comes here too: only one that rests on its press point counts.
+    if (!gesture.longPress()) return;
     tools.rightClick?.(tileOf(event));
   }, { signal });
   /** Arrow keys pressed since the scroll last looked (native keyScroll cells). */
@@ -482,7 +521,11 @@ export const cityScreen = {
       construction.ship = command.window === null ? null : command;
     };
     // The advisor button of a message: an advisor the scenario lacks posts the warning (native AdvisorsShowChecked).
-    context.openAdvisor = (advisor) => run("advisor", advisor);
+    // Tells whether the advisor opens, which leaves the message dialog without its close routine.
+    context.openAdvisor = (advisor) => {
+      run("advisor", advisor);
+      return Boolean(context.settings?.isCustomScenario) || advisorAvailable(state.menuFlags, advisor);
+    };
     // The sound of an animal selected in the walker window plays at once, not after the next tick.
     context.playWalkerSounds = () => playWalkerSounds(state, this.map, context.effects, context.settings);
     /** Opens the info window of the building on `tile`, if there is one. */
@@ -762,7 +805,7 @@ export const cityScreen = {
         if (isMonumentPartsGhostType(construction.type)) {
           // Native MonumentPreviewPartsLive: a mask per part tile, green where the part's tile test accepts it.
           construction.ghost = {
-            tiles: [], valid: canPlace(grids, construction.type, site.x, site.y, state, buildMenu.models).ok,
+            tiles: [], valid: canPlace(grids, construction.type, tile.x, tile.y, state, buildMenu.models).ok,
             anchor: tile, monumentParts: construction.type,
           };
           this.redraw();
@@ -833,7 +876,7 @@ export const cityScreen = {
         };
         this.redraw();
       },
-      /** Places the building on `tile`. */
+      /** Places the building on `tile`; returns whether the site was accepted, undefined when nothing was tried. */
       tap: (pointed) => {
         const tile = construction.legion || construction.ship ? pointed : construction.anchorOf(pointed);
         // The legion command window (native WindowLegionCommand): a map click gives the active company its target and
@@ -864,7 +907,9 @@ export const cityScreen = {
         construction.hover(tile);
         // Native ConstructionBegin: the undo backup runs at the press. The city ticks between the two taps of a road, so the
         // second tap makes its own backup.
-        if (!constructionBegin(state, construction.type)) return;
+        if (!constructionBegin(state, construction.type)) return false;
+        /** Whether the tool was accepted, for the vibration of a touch placement. */
+        let accepted = true;
         const models = buildMenu.models;
         if (construction.type === BuildingType.Road || construction.type === BuildingType.ClearLand) {
           // Roads and cleared areas run from the first tap to the second.
@@ -873,20 +918,21 @@ export const cityScreen = {
             return;
           }
           const start = construction.roadStart;
-          if (construction.type === BuildingType.Road) commitRoad(this.map, state, start, tile, committedAnchors(dragPreview(this.map, state, BuildingType.Road, start.x, start.y, tile.x, tile.y, models)), models, context);
+          if (construction.type === BuildingType.Road) accepted = commitRoad(this.map, state, start, tile, committedAnchors(dragPreview(this.map, state, BuildingType.Road, start.x, start.y, tile.x, tile.y, models)), models, context) !== null;
           else commitClearLand(start, tile);
           construction.roadStart = null;
         } else if (isWallType(construction.type)) {
           // A wall tap lays a one-tile strip (native ConstructionCommit with the first and last tile equal).
-          placeWallStrip(this.map, state, construction.type, tile.x, tile.y, tile.x, tile.y, models);
+          accepted = placeWallStrip(this.map, state, construction.type, tile.x, tile.y, tile.x, tile.y, models).finished;
         } else {
-          construction.placeAt(tile, tile);
+          accepted = construction.placeAt(tile, tile) !== null;
         }
         // Native ConstructionLive: the surface images are refreshed after each construction.
         refreshSurfaceImages(context, state, this.map, this.map.orientation, { keepFlags: true });
         construction.hover(tile);
         this.chrome.update();
         this.redraw();
+        return accepted;
       },
       /**
        * Commits a tool that lays a ditch, paints a rectangle or places one building at the released tile.
@@ -907,8 +953,9 @@ export const cityScreen = {
         }
         const image = buildingImage(context, type, { orientation: this.map.orientation, random: Math.trunc(Math.random() * 256) });
         const spec = type === BuildingType.Pyramid ? pyramidSpecOf(state) : null;
-        const at = footprintCornerOf(type, pyramidMouseAnchor(this.map, to.x, to.y, spec), this.map.viewTurn);
-        const placed = placeBuilding(this.map, state, type, at.x, at.y, { ...models, [type]: { ...models[type], image } }, from);
+        const selected = pyramidMouseAnchor(this.map, to.x, to.y, spec);
+        const at = footprintCornerOf(type, selected, this.map.viewTurn);
+        const placed = placeBuilding(this.map, state, type, at.x, at.y, { ...models, [type]: { ...models[type], image } }, from, selected);
         // Native ConstructionCommit: an accepted site frees the footprint.
         if (placed?.ok) construction.locked = false;
         const building = placed?.ok ? state.buildings[placed.id] : null;
@@ -916,6 +963,8 @@ export const cityScreen = {
       },
       /** Whether a press-and-drag builds: a building type is chosen. */
       drawing: () => construction.type !== null,
+      /** Whether a finger draws the tool from its press tile; every other tool is a ghost moved by the finger. */
+      dragTool: () => isDragType(construction.type) || construction.type === BuildMenuRow.WaterLiftTool,
       /** Starts a drag at `tile`, the tile where the button or finger went down. */
       dragStart: (pointed) => {
         const tile = construction.anchorOf(pointed);
@@ -989,7 +1038,7 @@ export const cityScreen = {
         if (construction.ghost) construction.ghost.cost = previewCost(state, preview.cost);
         this.redraw();
       },
-      /** Ends the drag at `tile` and places the valid part of the preview. */
+      /** Ends the drag at `tile` and places the valid part of the preview; returns whether the commit was accepted. */
       dragEnd: (tile) => {
         if (!construction.dragFrom) return;
         construction.dragMove(tile);
@@ -1050,6 +1099,7 @@ export const cityScreen = {
         refreshSurfaceImages(context, state, this.map, this.map.orientation, { keepFlags: true });
         this.chrome.update();
         this.redraw();
+        return alertTile !== null;
       },
       /** Drops a drag that the pointer cancelled. */
       dragCancel: () => {
@@ -1589,8 +1639,10 @@ export const cityScreen = {
       state.selectedTransportActive = Boolean(state.selectedTransport && command.active);
       state.selectedWarship = command?.window === UnitWindow.warship ? command.id : 0;
       state.selectedWarshipActive = Boolean(state.selectedWarship && command.active);
-      // The tick gate (GameTickGatePoll) also holds while a top menu is open and while a construction is dragged.
-      if (document.querySelector("dialog[open]") || state.gamePaused || outcomeActions.busy || this.chrome.menuOpen()
+      // The tick gate (GameTickGatePoll) also holds while a top menu is open, while a construction is dragged and while a
+      // window that holds the ticks is still loading its pictures. The build menu, the overlay menu and the unit command
+      // windows let the ticks run.
+      if (document.querySelector("dialog[open]") || windowOpening || state.gamePaused || outcomeActions.busy || this.chrome.menuOpen()
         || construction.dragFrom || construction.asking) lastTick = now;
       else if (!this.map.scrolling && ticksDue({ lastTickMs: lastTick, nowMs: now, gameSpeed: context.settings?.gameSpeed ?? 100 }).count > 0) {
         const due = ticksDue({ lastTickMs: lastTick, nowMs: now, gameSpeed: context.settings?.gameSpeed ?? 100 });
@@ -1608,7 +1660,7 @@ export const cityScreen = {
       }
       // Every input frame of the city window posts the due mission messages of a tutorial (CityIngameDispatch calls
       // TutorialUpdateMissionMessages); the build menu window, the overlay menu and the dialogs are other windows.
-      if (!document.querySelector("dialog[open], .city-build-popup, .city-overlay-menu")) {
+      if (!windowOpening && !document.querySelector("dialog[open], .city-build-popup, .city-overlay-menu")) {
         const posted = state.cityMessages?.nextSequence;
         updateTutorialMissionMessages(state);
         if (state.cityMessages?.nextSequence !== posted) processQueue(state);

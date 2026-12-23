@@ -255,9 +255,14 @@ const YARD_SIDE = 3;
 const YARD_CELLS = Object.freeze([[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]]);
 /** Image group of an empty storage bay (native ImageGroupStorageYardSpace). */
 const GROUP_YARD_SPACE = 352;
-/** Tools whose site follows the pressed tile in every view (native commit skips the turn of the footprint for the gatehouses). */
+/**
+ * Tools whose site stays on the pointer tile in every view: the native commit skips the turn of the footprint for the two
+ * stone gatehouses, and it finishes the venues and the painted tools before the turn.
+ */
 const UNTURNED_TYPES = new Set([BuildingType.Gatehouse, BuildingType.GatehouseUp, BuildingType.Booth, BuildingType.Bandstand,
-  BuildingType.Pavilion, BuildingType.FestivalSquare, BuildingType.Pyramid]);
+  BuildingType.Pavilion, BuildingType.FestivalSquare, BuildingType.ClearLand, BuildingType.Road, BuildingType.MudWall,
+  BuildingType.BrickWall, BuildingType.Wall, BuildingType.Plaza, BuildingType.Gardens, BuildingType.SmallBridge,
+  BuildingType.LargeBridge, BuildingType.IrrigationDitch, BuildingType.HouseCrudeHut]);
 
 /**
  * Side of the footprint the commit tests for a tool (native definitions size; a storage yard tests its nine tiles).
@@ -270,7 +275,8 @@ function siteSide(type) {
 
 /**
  * Top-left tile of the footprint of a tool whose pointer is on a tile: in a turned view the pointer holds another corner
- * (native ConstructionCommit, the orientation cases before the site checks).
+ * (native ConstructionCommit, the orientation cases before the site checks). The shift is one minus the size of the size
+ * table, so a tool with size 0 (the larger royal tombs, the oracle and the altar) moves one tile the other way.
  * @param {number} type building type
  * @param {{x: number, y: number}} tile tile under the pointer
  * @param {number} viewTurn view orientation in quarter turns, 0 to 3
@@ -278,7 +284,7 @@ function siteSide(type) {
  */
 export function footprintCornerOf(type, tile, viewTurn) {
   if (UNTURNED_TYPES.has(type)) return tile;
-  const step = Math.max(0, siteSide(type === BuildMenuRow.WaterLiftTool ? BuildingType.WaterLift : type) - 1);
+  const step = siteSide(type === BuildMenuRow.WaterLiftTool ? BuildingType.WaterLift : type) - 1;
   return {
     x: viewTurn === 1 || viewTurn === 2 ? tile.x - step : tile.x,
     y: viewTurn === 2 || viewTurn === 3 ? tile.y - step : tile.y,
@@ -711,11 +717,13 @@ function venueImageContext(state) {
  * @param {number} x placement column
  * @param {number} y placement row
  * @param {{[type: number]: {cost?: number, image?: number}}} models building models by BuildingType
- * @param {{x: number, y: number}} [pressed] tile under the pointer, for the enemy and the protected ground tests; the
- *   placement tile by default
+ * @param {{x: number, y: number}} [pressed] tile where the pointer went down, for the enemy and the protected ground tests
+ *   and the mausoleum site; the placement tile by default
+ * @param {{x: number, y: number}} [selected] tile under the pointer before the turn of the footprint (native selectedCell),
+ *   for the enemy test and the sites of the other monuments and the temple upgrades; the placement tile by default
  * @returns {{ok: boolean, reason: string | null, id: number, cost: number}} result; id is the record index
  */
-export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y }) {
+export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y }, selected = { x, y }) {
   if (type === BuildMenuRow.WaterLiftTool) {
     type = BuildingType.WaterLift;
     // The commit charges the cost of the selected tool.
@@ -733,7 +741,8 @@ export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y
   }
   const site = mapTileOfGrid(x, y, state.gridStart);
   const press = mapTileOfGrid(pressed.x, pressed.y, state.gridStart);
-  if (enemyNearBuildingSite(state, press.x, press.y, site.x, site.y)) {
+  const last = mapTileOfGrid(selected.x, selected.y, state.gridStart);
+  if (enemyNearBuildingSite(state, press.x, press.y, last.x, last.y)) {
     postCityWarning(state, WARNING_TOO_CLOSE_ENEMY);
     return { ok: false, reason: PlacementReason.requirement, id: 0, cost: 0 };
   }
@@ -759,14 +768,18 @@ export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y
   }
   // Native ConstructionCommit upgrade branch: an oracle or altar has no footprint and is checked against the complex.
   if (isTempleUpgradeType(type)) {
-    const warning = templeUpgradeWarning(state, grids, type, gridIndex(x, y));
+    const warning = templeUpgradeWarning(state, grids, type, gridIndex(selected.x, selected.y));
     if (warning !== 0) {
       postCityWarning(state, warning);
       return { ok: false, reason: PlacementReason.requirement, id: 0, cost: 0 };
     }
     return placeTempleUpgrade(grids, state, type, x, y, models);
   }
-  const check = canPlace(grids, type, x, y, state, models);
+  // Native monument cases test the selected cell (the mausoleum the pressed one), not the turned placement tile.
+  const siteTile = type === BuildingType.Mausoleum ? pressed : isMonumentPlacementType(type) ? selected : { x, y };
+  let check = canPlace(grids, type, siteTile.x, siteTile.y, state, models);
+  // The commit tests the placement tile of the mausoleum too: a drag may end away from the pressed tile.
+  if (check.ok && type === BuildingType.Mausoleum) check = checkFootprint(grids, buildingSize(type), x, y, { state });
   if (!check.ok) {
     // Native ConstructionCommit posts the warning of a refused site (the tool cases of the commit switch).
     if (check.warning) postCityWarning(state, SITE_WARNING_IDS[check.warning]);

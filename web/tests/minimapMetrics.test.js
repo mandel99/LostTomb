@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { minimapOverlayLevel, overlayPictureOffset } from "../js/render/minimapMetrics.js";
-import { OVERLAYS } from "../js/render/overlays.js";
+import { OVERLAYS, desirabilityHeight, fertilityHeight } from "../js/render/overlays.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 
 const TILE = { edge: 0, orientation: 0, terrain: 0 };
@@ -20,6 +20,14 @@ test("damage tiles holding a road, canal or wall read the heat grid and the arch
   assert.equal(minimapOverlayLevel(OVERLAYS.Damage, record, { ...TILE, terrain: 64, gridOffset: 5, state: { grids: { heat: [0, 0, 0, 0, 0, 340] } } }), 3);
   assert.equal(minimapOverlayLevel(OVERLAYS.Damage, record, TILE), 2);
   assert.equal(minimapOverlayLevel(OVERLAYS.Damage, { ...record, buildingType: BuildingType.ArchitectPost }, TILE), 0);
+});
+
+test("the desirability and fertility overlays read their own grids", () => {
+  const record = { buildingType: BuildingType.Granary };
+  const tile = { ...TILE, terrain: 8, gridOffset: 1, state: { grids: { fertility: [0, 45], desirability: [0, 0] } } };
+  assert.equal(minimapOverlayLevel(OVERLAYS.Fertility, record, tile), fertilityHeight(45));
+  assert.equal(minimapOverlayLevel(OVERLAYS.Desirability, record, tile), desirabilityHeight(0, true));
+  assert.notEqual(fertilityHeight(45), desirabilityHeight(0, true));
 });
 
 test("problems, defenses and goods overlays read the building records", () => {

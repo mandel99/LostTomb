@@ -177,7 +177,6 @@ export function spreadPlague(state, id) {
       if (target !== 0 && b && b.state !== BuildingState.Unused && b.houseSize !== 0 && b.housePopulation !== 0) {
         const dx = Math.abs(column - source.x);
         const dy = Math.abs(row - source.y);
-        // The original program stores the plague distance here (the C reconstruction names the next field, the disease countdown).
         b.housePlagueDistance = dx > dy ? dx : dy;
       }
     }

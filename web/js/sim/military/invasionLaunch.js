@@ -14,7 +14,6 @@
 import { createWalkerRecord } from "../walkerSpawn.js";
 import { WalkerDirection } from "../walkers.js";
 import { adjustByPercentage } from "../percentage.js";
-import { SOLDIER_TYPES } from "./soldiers.js";
 import { FormationLayout } from "./formationIds.js";
 import { BuildingState } from "../cityState.js";
 import { publish } from "../cityMessages.js";
@@ -23,7 +22,7 @@ import { scheduleFollowup } from "../eventFollowup.js";
 import { EventOutcome, reasonPhrase } from "../eventReasonPhrases.js";
 
 /** Invasion kinds passed to the launch (InvasionNation in FormationIds.h); other values are enemy types. */
-export const InvasionNation = Object.freeze({ egyptian: 12, bedouin: 13 });
+export const InvasionNation = Object.freeze({ persian: 11, egyptian: 12, bedouin: 13 });
 
 /** Walker types of the invading troops and boats (WalkerTypeIds.h). */
 export const InvaderType = Object.freeze({
@@ -263,7 +262,7 @@ export function launchBySea(state, kind, size, point, target, eventId, event) {
  * from the map edge, split into up to three companies of infantry, archers and chariots; a point of 9 to 16 sends
  * the sea launch instead.
  * @param {Object} state city state (see the module header)
- * @param {number} kind InvasionNation value, the enemy type, or the archer soldier type (native kind 11)
+ * @param {number} kind InvasionNation value or the enemy type
  * @param {number} size soldiers before the difficulty adjustment
  * @param {number} point entry point 1..8 land (8 is random), 9..16 sea
  * @param {number} target attack target of the companies
@@ -297,10 +296,10 @@ export function launchInvasion(state, kind, size, point, target, eventId) {
   const groups = [splitInvasionGroup(total - a - b), splitInvasionGroup(b), splitInvasionGroup(a)];
   let x;
   let y;
-  if (kind === SOLDIER_TYPES.archer && state.exit && state.exit.x !== -1 && state.exit.y !== -1) {
+  if (kind === InvasionNation.persian && state.exit && state.exit.x !== -1 && state.exit.y !== -1) {
     x = state.exit.x;
     y = state.exit.y;
-  } else if (kind === SOLDIER_TYPES.archer) {
+  } else if (kind === InvasionNation.persian) {
     x = state.entry.x;
     y = state.entry.y;
   } else {

@@ -67,6 +67,29 @@ test("the pointer holds the corner of the footprint that faces the view", () => 
   const corners = [0, 1, 2, 3].map((turn) => footprintCornerOf(BuildingType.StorageYard, tile, turn));
   assert.deepEqual(corners, [{ x: 50, y: 60 }, { x: 48, y: 60 }, { x: 48, y: 58 }, { x: 50, y: 58 }]);
   assert.deepEqual(footprintCornerOf(BuildingType.Gatehouse, tile, 2), tile);
+  assert.deepEqual(footprintCornerOf(BuildingType.GatehouseUp, tile, 2), tile);
+  assert.deepEqual(footprintCornerOf(BuildingType.BrickGatehouse, tile, 2), { x: 49, y: 59 });
+});
+
+test("the turn shifts by one minus the table size: a pyramid moves back, a tool of size 0 moves on", () => {
+  const tile = { x: 50, y: 60 };
+  assert.deepEqual([0, 1, 2, 3].map((turn) => footprintCornerOf(BuildingType.Pyramid, tile, turn)),
+    [{ x: 50, y: 60 }, { x: 49, y: 60 }, { x: 49, y: 59 }, { x: 50, y: 59 }]);
+  for (const type of [BuildingType.MediumRoyalTomb, BuildingType.LargeRoyalTomb, BuildingType.GrandRoyalTomb, BuildingType.TempleComplexAltar]) {
+    assert.deepEqual(footprintCornerOf(type, tile, 2), { x: 51, y: 61 });
+  }
+  assert.deepEqual(footprintCornerOf(BuildingType.SmallRoyalTomb, tile, 2), tile);
+  assert.deepEqual(footprintCornerOf(BuildingType.ClearLand, tile, 2), tile);
+});
+
+test("monuments test the selected tile and the mausoleum the pressed one", () => {
+  const { grids, state } = makeCity();
+  const at = { x: 60, y: 60 };
+  const blocked = { x: 120, y: 120 };
+  grids.terrain[gridIndex(blocked.x, blocked.y)] = 2;
+  assert.equal(placeBuilding(grids, state, BuildingType.SunTemple, at.x, at.y, null, at, blocked).reason, "terrain");
+  assert.equal(placeBuilding(grids, state, BuildingType.Mausoleum, at.x, at.y, null, blocked, at).reason, "terrain");
+  assert.equal(placeBuilding(grids, state, BuildingType.Mausoleum, blocked.x, blocked.y, null, at, blocked).reason, "terrain");
 });
 
 test("a fort needs its parade ground and stops at six legions", () => {
