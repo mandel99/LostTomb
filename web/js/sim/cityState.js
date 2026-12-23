@@ -428,6 +428,8 @@ export const BuildingField = Object.freeze({
   /* Houses: mood, crime, hunger and food variety (BuildingRecord, computed from the union layout). */
   houseSentiment: { offset: 194, type: ValueType.I8 },
   houseCrimeRisk: { offset: 228, type: ValueType.I32 },
+  /* Storage yards: the first resource row of the scrolled orders list (same union as the house risks). */
+  firstResourceRow: { offset: 224, type: ValueType.I32 },
   houseHungerMonths: { offset: 188, type: ValueType.U8 },
   houseFoodVariety: { offset: 127, type: ValueType.U8 },
   /* Houses: disease risks and access flags (static asserts of building/Demolition.c and building/Allocation.c). */

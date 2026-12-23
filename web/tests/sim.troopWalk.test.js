@@ -84,7 +84,7 @@ test("troop marker sits on the route path by the months walked out", () => {
   };
   const state = { empire: { routes: [route] } };
   const event = {
-    itemRuntimeValue: RequestItem.troops, isActive: 1, state: RequestState.received, monthsLeft: 2, routeRuntimeValue: 0,
+    type: 1, itemRuntimeValue: RequestItem.troops, isActive: 1, state: RequestState.received, monthsLeft: 2, routeRuntimeValue: 0,
   };
   assert.deepEqual(troopMarkerPlacement(state, event), { x: 20, y: 0, land: true });
   event.state = RequestState.troopsReturn;

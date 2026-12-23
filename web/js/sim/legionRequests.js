@@ -26,7 +26,7 @@ import { SOLDIER_TYPES, SoldierAction } from "./military/soldiers.js";
 import { WalkerAction } from "./military/combat.js";
 import {
   RequestState, RequestItem, RequestSubtype, REQUEST_PHRASE_BLOCK, RequestPhraseSlot, troopsRequestDispatched,
-  requestPhrases, postRequestMessage, startsNow,
+  requestPhrases, postRequestMessage, startsNow, requestTravelMonths,
 } from "./requests.js";
 import { EmpireRouteKind } from "./empire.js";
 import { TRANSPORT_SHIP_TYPE, WARSHIP_TYPE, WarshipAction, TransportShipAction } from "./warships.js";
@@ -45,8 +45,6 @@ const LEGION_BASE_STRENGTH = 100;
 const CHARIOTEER_BASE_STRENGTH = 200;
 /** Percent scale of strengths and casualties. */
 const PERCENT = 100;
-/** Native divisor of a travel distance in months (EmpireRouteTravelMonths). */
-const ROUTE_UNITS_PER_MONTH = 400;
 /** Months of a calendar year (native calendar arithmetic of EventMonthsRemaining). */
 const MONTHS_PER_YEAR = 12;
 /** Travel months used when the route gives none (DefaultTravelMonths). */
@@ -356,17 +354,13 @@ export function recallLegions(state, eventId) {
 }
 
 /**
- * Travel months of a request by its trade route (EmpireRouteTravelMonths, at least 1), or 0 when no route is set.
+ * Travel months of a request by its trade route (native RequestTravelMonths, see requests.js), or 0 when no route is set.
  * @param {Object} state city state with empire.routes
  * @param {Object} event request record with routeRuntimeValue
  * @returns {number} travel months of the route
  */
 export function troopTravelMonths(state, event) {
-  const route = state.empire?.routes?.[event.routeRuntimeValue];
-  if (!route) return 0;
-  const length = route.pathLength ?? route.path?.length ?? 0;
-  const months = Math.trunc((length * (route.step ?? 0)) / ROUTE_UNITS_PER_MONTH);
-  return months < 1 ? 1 : months;
+  return requestTravelMonths(state, event);
 }
 
 /**

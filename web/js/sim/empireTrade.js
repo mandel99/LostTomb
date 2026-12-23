@@ -8,7 +8,8 @@
  * EmpireCanExportResource), game/commerce/TradeModeLive.c (TradeDisableUnavailableMode), game/commerce/TradeIds.h
  * (TradeStatus) and game/walker/TraderLive.c (CountTraded).
  */
-import { EmpireObjectKind, RESOURCE_COUNT, hasTradeLimit, isTradingCity, raTradeValues } from "./empire.js";
+import { EmpireCityType, EmpireObjectKind, RESOURCE_COUNT, hasTradeLimit, isTradingCity, raTradeValues } from "./empire.js";
+import { ResourceId } from "./buildMenu.js";
 
 /** Trade status of a resource in the player record (game/commerce/TradeIds.h TradeStatus). */
 export const TradeMode = Object.freeze({
@@ -165,4 +166,49 @@ export function countTraded(state, cityId, resource) {
   if (route === undefined || !empire.traded || resource <= 0 || resource >= RESOURCE_COUNT) return;
   empire.traded[route] ??= new Array(RESOURCE_COUNT).fill(0);
   empire.traded[route][resource] += 1;
+}
+
+/**
+ * Whether a trading city sells a resource (native EmpireTradeCitySellsResource): one of the three trade city types
+ * lists it in `sold`, open or not.
+ * @param {Array<{kind: number, cityType: number, sold: number[]}>} objects empire objects in use
+ * @param {number} resource resource code
+ * @returns {boolean} true when a trade city sells it
+ */
+export function tradeCitySellsResource(objects, resource) {
+  return objects.some((city) => city.kind === EmpireObjectKind.City && isTradingCity(city.cityType)
+    && city.sold.includes(resource));
+}
+
+/** Goods of our cities that are made from a raw material, mapped to that material (native EmpireOurCityCanGetResource). */
+const OUR_CITY_RAW_MATERIAL = new Map([
+  [ResourceId.Beer, ResourceId.Barley],
+  [ResourceId.Linen, ResourceId.Flax],
+  [ResourceId.Paint, ResourceId.Henna],
+  [ResourceId.LuxuryGoods, ResourceId.Gems],
+  [ResourceId.Pottery, ResourceId.Clay],
+  [ResourceId.Weapons, ResourceId.Copper],
+  [ResourceId.Chariots, ResourceId.Wood],
+  [ResourceId.Papyrus, ResourceId.Reeds],
+]);
+
+/**
+ * Whether one of our cities can get a resource (native EmpireOurCityCanGetResource). For each city of ours, a
+ * made good is first replaced by its raw material; the trade cities are checked for that material, then our city
+ * itself. The replacement is kept for the cities after it, as natively, so a later city sees the raw material.
+ * @param {Array<{kind: number, cityType: number, sold: number[]}>} objects empire objects in use
+ * @param {number} resource resource code asked for
+ * @returns {boolean} true when one of our cities can get it
+ */
+export function ourCityCanGetResource(objects, resource) {
+  let resourceKind = resource;
+  for (const city of objects) {
+    if (city.kind !== EmpireObjectKind.City || city.cityType !== EmpireCityType.Ours) continue;
+    const raw = OUR_CITY_RAW_MATERIAL.get(resourceKind);
+    const remapped = raw !== undefined;
+    if (remapped) resourceKind = raw;
+    if (remapped && tradeCitySellsResource(objects, resourceKind)) return true;
+    if (city.sold.includes(resourceKind)) return true;
+  }
+  return false;
 }

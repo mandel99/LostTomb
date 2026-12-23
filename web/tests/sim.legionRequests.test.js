@@ -43,7 +43,7 @@ function makeState(legionMembers = 4, legionOverrides = {}) {
   const walkers = [{ id: 0, state: WalkerState.Unused }];
   const formations = [{ state: 0 }, makeLegion(walkers, 1, legionMembers, legionOverrides)];
   const event = {
-    id: 0, type: 2, flags: 0, itemRuntimeValue: RequestItem.troops, amountRuntimeValue: 1, routeRuntimeValue: 0,
+    id: 0, type: 1, flags: 0, itemRuntimeValue: RequestItem.troops, amountRuntimeValue: 1, routeRuntimeValue: 0,
     state: RequestState.normal, isActive: 0, monthsInitial: 12, monthsLeft: 0, onCompleted: -1, onRefusal: -1,
     onTooLate: -1, onDefeat: -1, yearRuntimeValue: 0, month: 3,
   };

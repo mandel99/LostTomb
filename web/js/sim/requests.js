@@ -15,6 +15,8 @@
  * Troop requests (item 37 with a route) run their state machine and legion state in legionRequests.js.
  */
 import { EventFlag, EventType, isEventDue } from "./events.js";
+import { eventUsesTradeCity } from "./eventFollowup.js";
+import { EmpireCityType, EmpireObjectKind } from "./empire.js";
 import { clampRating } from "./ratings.js";
 import { refreshFinanceTotals } from "./advisorFinance.js";
 import { scaleValueToPercent, PERCENTAGE_SCALE_OK } from "./percentage.js";
@@ -100,6 +102,88 @@ export function canComply(state, event) {
  */
 export function startsNow(state, event) {
   return (event.flags & (EventFlag.chainOnly | EventFlag.byFavour)) === 0 && isEventDue(state, event, true);
+}
+
+/** Route and city table sizes of the empire (EmpireRouteCount, EmpireCityCount). */
+const EMPIRE_ROUTE_COUNT = 50;
+const EMPIRE_CITY_COUNT = 61;
+/** Distance units per travel month of a route (EmpireRouteTravelMonths). */
+const ROUTE_UNITS_PER_MONTH = 400;
+
+/**
+ * Index of the first used city record that has a route id, or 0 (EmpireCityForTradeRoute).
+ * @param {Object[]} cities empire city records with inUse and routeId
+ * @param {number} routeId trade route id
+ * @returns {number} the city slot
+ */
+function cityForTradeRoute(cities, routeId) {
+  for (let i = 0; i < EMPIRE_CITY_COUNT && i < cities.length; i += 1) {
+    if (cities[i].inUse !== 0 && cities[i].routeId === routeId) return i;
+  }
+  return 0;
+}
+
+/**
+ * Route search of a trade city (EmpireRouteFindForCity), run only for its flag updates: it finds the first of our
+ * cities, then scans the routes in order, clearing the use of any route with fewer than two points, and stops at the
+ * first used route that joins the city to our first city. Its result is discarded by the caller.
+ * @param {Object} state city state with empire.objects, empire.routes and empire.cities
+ * @param {number} cityId city slot of the trade route
+ */
+function routeFindForCity(state, cityId) {
+  const objects = state.empire?.objects ?? [];
+  const routes = state.empire?.routes ?? [];
+  const cities = state.empire?.cities ?? [];
+  const ours = objects.find((o) => o.kind === EmpireObjectKind.City && o.cityType === EmpireCityType.Ours);
+  if (ours === undefined) return;
+  const theirs = cities[cityId]?.mapObject ?? 0;
+  for (let i = 0; i < EMPIRE_ROUTE_COUNT && i < routes.length; i += 1) {
+    const route = routes[i];
+    if (route.pointCount < 2) route.inUse = false;
+    if (route.inUse && (route.firstObject === theirs || route.lastObject === theirs) &&
+        (route.firstObject === ours.index || route.lastObject === ours.index)) {
+      return;
+    }
+  }
+}
+
+/**
+ * Travel months of a route (EmpireRouteTravelMonths): its path length times its step, divided by the units per month,
+ * at least 1.
+ * @param {{pathLength: number, step: number}} route empire route
+ * @returns {number} travel months, at least 1
+ */
+function routeTravelMonths(route) {
+  const distance = (route.pathLength * route.step) | 0;
+  const months = Math.trunc(distance / ROUTE_UNITS_PER_MONTH);
+  return months < 1 ? 1 : months;
+}
+
+/**
+ * Travel months of a request by its route (native RequestTravelMonths). An invasion-type request uses its route
+ * (invasionValue) when that route is in use, clearing a route with at most one point first. A trade-city event runs
+ * the route search of its city (for its flag updates) and then uses the city's route. Returns 0 when no route applies.
+ * @param {Object} state city state with empire.objects, empire.routes and empire.cities
+ * @param {Object} event scenario event record
+ * @returns {number} travel months, or 0 when no route applies
+ */
+export function requestTravelMonths(state, event) {
+  const routes = state.empire?.routes ?? [];
+  let index;
+  if (event.type === EventType.invasion) {
+    index = event.invasionValue;
+    if (index < 0 || index >= EMPIRE_ROUTE_COUNT) return 0;
+    const route = routes[index];
+    if (!route) return 0;
+    if (route.pointCount <= 1) route.inUse = false;
+    if (!route.inUse) return 0;
+  } else {
+    if (!eventUsesTradeCity(event)) return 0;
+    index = event.routeRuntimeValue;
+    routeFindForCity(state, cityForTradeRoute(state.empire?.cities ?? [], index));
+  }
+  const route = routes[index];
+  return route ? routeTravelMonths(route) : 0;
 }
 
 /**

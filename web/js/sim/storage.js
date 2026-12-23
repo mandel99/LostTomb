@@ -483,3 +483,52 @@ export function yardStockOf(state, resource) {
 export function withdrawFromYards(state, resource, amount) {
   return storageWithdrawCity(state, resource, amount);
 }
+
+/** Display mode ids of the native DisplayMode values (game/runtime/DisplayModeIds.h). */
+const DISPLAY_MODE_640X480 = 1;
+const DISPLAY_MODE_800X600 = 2;
+const DISPLAY_MODE_1024X768 = 3;
+/** Resource ids that the native NativeResourceIsFood accepts: the foods, pottery, beer, linen and luxury goods. */
+const NATIVE_FOOD_RESOURCES = new Set([1, 2, 3, 4, 5, 6, 7, 8, 13, 15, 17, 19]);
+
+/**
+ * Rows of the storage orders list that fit a display mode (native StorageOrdersVisibleRows): 15 at 640 by 480, 21 at
+ * 800 by 600, 24 at 1024 by 768, otherwise 10.
+ * @param {number} displayMode display mode id (DisplayMode values)
+ * @returns {number} visible order rows
+ */
+export function storageOrdersVisibleRows(displayMode) {
+  if (displayMode === DISPLAY_MODE_640X480) return 15;
+  if (displayMode === DISPLAY_MODE_800X600) return 21;
+  if (displayMode === DISPLAY_MODE_1024X768) return 24;
+  return 10;
+}
+
+/**
+ * Whether a resource id counts as a food for the bazaar list (native NativeResourceIsFood).
+ * @param {number} resource resource id
+ * @returns {boolean} true for the listed ids
+ */
+export function nativeResourceIsFood(resource) {
+  return NATIVE_FOOD_RESOURCES.has(resource);
+}
+
+/**
+ * Number of rows of the storage orders list (native StorageVisibleResourceCount). A storage yard shows the visible
+ * rows of its display mode, or fewer when it holds fewer resources; a bazaar counts the foods among its resources;
+ * other buildings give `otherCount`.
+ * @param {{buildings: Array<{buildingType: number}>, selectedBuilding: number, displayMode: number,
+ *   resourceCount: number, resources: number[], otherCount: number}} c the list inputs
+ * @returns {number} row count
+ */
+export function storageVisibleResourceCount(c) {
+  const type = c.buildings[c.selectedBuilding].buildingType;
+  if (type === BuildingType.StorageYard || type === BuildingType.StorageYardUp) {
+    const visible = storageOrdersVisibleRows(c.displayMode);
+    return visible < c.resourceCount ? visible : c.resourceCount;
+  }
+  if (type !== BuildingType.Bazaar && type !== BuildingType.BazaarUp) return c.otherCount;
+  let count = 0;
+  for (let i = 0; i < c.resourceCount; i += 1) if (nativeResourceIsFood(c.resources[i])) count += 1;
+  return count;
+}

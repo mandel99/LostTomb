@@ -146,6 +146,7 @@ export function decodeEmpireRoutes(data) {
       kind: view.getUint8(base + ROUTE.kind),
       pointCount,
       points,
+      pathLength: view.getInt32(base + ROUTE.pathLength, true),
       firstObject: view.getInt16(base + ROUTE.firstObject, true),
       lastObject: view.getInt16(base + ROUTE.lastObject, true),
       inUse: view.getUint8(base + ROUTE.inUse) !== 0 && pointCount >= 2,
@@ -263,7 +264,7 @@ export function raTradeValues(state) {
 export const CITY_RECORD_BYTES = 106;
 export const CITY_RECORD_COUNT = 61;
 /** Field offsets of an empire city record. */
-export const CITY_FIELD = Object.freeze({ inUse: 0, routeId: 4, isOpen: 5 });
+export const CITY_FIELD = Object.freeze({ inUse: 0, routeId: 4, isOpen: 5, mapObject: 86 });
 
 /**
  * Decodes the empire city records of the saved section (EmpireCityRecord: in use, route id and open flag).
@@ -273,9 +274,13 @@ export const CITY_FIELD = Object.freeze({ inUse: 0, routeId: 4, isOpen: 5 });
 export function decodeEmpireCities(data) {
   const cities = [];
   const count = Math.min(CITY_RECORD_COUNT, Math.floor(data.byteLength / CITY_RECORD_BYTES));
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   for (let i = 0; i < count; i += 1) {
     const at = i * CITY_RECORD_BYTES;
-    cities.push({ inUse: data[at + CITY_FIELD.inUse], routeId: data[at + CITY_FIELD.routeId], isOpen: data[at + CITY_FIELD.isOpen] });
+    cities.push({
+      inUse: data[at + CITY_FIELD.inUse], routeId: data[at + CITY_FIELD.routeId], isOpen: data[at + CITY_FIELD.isOpen],
+      mapObject: view.getInt16(at + CITY_FIELD.mapObject, true),
+    });
   }
   return cities;
 }
