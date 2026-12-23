@@ -57,6 +57,9 @@ typedef struct WindowsStartupHost {
     ApplicationConfiguration configuration;
     GraphicsStartupState graphics;
     int32_t applicationPaused; /* 0x00E39128, minimized or surfaces lost */
+    /* 0x006FDCB4: the carried-legion tutorial message was posted; the
+       briefing step 0x00418510 clears it before 0x004181E0. */
+    uint8_t legionMessagePosted;
     GraphicsStartupOperations graphicsOperations;
     ApplicationDirectoryOperations directoryOperations;
     ApplicationWindowOperations windowOperations;

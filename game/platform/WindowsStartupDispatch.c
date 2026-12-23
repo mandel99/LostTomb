@@ -1557,7 +1557,7 @@ void WindowsStartupDispatchMissionReplay(
             (const char *)(const void *)dispatch->fileDialogAlternateName,
         .pendingLoad = (uint32_t *)(void *)(tool != NULL ? tool :
             (int32_t *)(void *)&dispatch->fileDialogToolFallback),
-        .briefingFlag = &dispatch->missionBriefingShown,
+        .briefingFlag = &dispatch->host->legionMessagePosted,
         .selectionFlag = dispatch->menuEditorActive,
         .selectionByte = &dispatch->menuAlternateOverlay,
         .currentWindowId = &dispatch->refresh.currentWindowId,

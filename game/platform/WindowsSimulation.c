@@ -5343,7 +5343,9 @@ static void Bind(WindowsSimulation *s)
             .missionId=&s->host->settings.missionId,
             .advisorOverride=&s->host->settings.isCustomScenario, /* 0x00E38EBC */
             .rules=MissionSceneProgram(s->scene)->menuTables->tutorialRules,
-            .counts=&s->menuCounts,.messages=&s->messages.publish};
+            .counts=&s->menuCounts,.messages=&s->messages.publish,
+            .legionMessagePosted=&s->host->legionMessagePosted,
+            .carriedLegions=MissionSceneMissionRecords(s->scene)->finished.legions};
         s->tutorialMessages=(TutorialMissionMessagesContext){
             .completion=&s->tutorial,
             .allowedLegions=&s->saved->view.metadata->allowedBuildings[37]};

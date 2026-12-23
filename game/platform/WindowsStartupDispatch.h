@@ -103,9 +103,6 @@ typedef struct WindowsStartupDispatch {
     uint32_t menuCustomScenario, menuMapMode;
     uint32_t menuLoadReturnWindow;
     uint8_t menuAlternateOverlay;
-    /* 0x006FDCB4: the briefing flag 0x00418510 clears before 0x004181E0.
-       No other owner was found for it, so the dispatch holds the one cell. */
-    uint8_t missionBriefingShown;
     char missionAdvanceProfilePath[260];                  /* 0x00EADDA0 */
     /* One report each for the replay row's unbound load owners. */
     uint8_t replayLoadReported, replayMapReported;

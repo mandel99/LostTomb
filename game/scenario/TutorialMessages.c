@@ -24,10 +24,12 @@ void TutorialUpdateMissionMessages(
         if(t->flags[i]==0 && t->rules[i].missionThreshold==*t->missionId)
             TutorialSetFlag(t,i);
     }
-    if(t->menuFlags[44]!=0) return;
-    const int infantry=t->menuFlags[60]!=0 && c->allowedLegions[0]!=0;
-    const int archers=t->menuFlags[72]!=0 && c->allowedLegions[1]!=0;
-    const int chariots=t->menuFlags[84]!=0 && c->allowedLegions[2]!=0;
+    /* 0x00417CC6..0x00417D05: the posted flag and the soldiers carried
+       over in each legion kind. */
+    if(*t->legionMessagePosted!=0) return;
+    const int infantry=t->carriedLegions[0].soldiers!=0 && c->allowedLegions[0]!=0;
+    const int archers=t->carriedLegions[1].soldiers!=0 && c->allowedLegions[1]!=0;
+    const int chariots=t->carriedLegions[2].soldiers!=0 && c->allowedLegions[2]!=0;
     if(infantry || archers || chariots){
         /* Native 0x00417B40 reserves 32 stack bytes, then 0x004E0CF0 copies
            the first 30.  Only slots 0, 1 and 8 are initialized before that
@@ -42,5 +44,5 @@ void TutorialUpdateMissionMessages(
         CityMessagePost(t->messages,MessageTextTemplate,0,0,
             parameters.words,0);
     }
-    t->menuFlags[44]=1;
+    *t->legionMessagePosted=1;
 }
