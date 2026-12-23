@@ -255,7 +255,13 @@ export async function openMessageList(context, state) {
   await nativeWindow((redraw, done) => {
     close = done;
     const rows = listedMessages(state);
-    const onOpen = (index) => { close(true); void openMessage(context, state, index); };
+    // A message read from the list returns to the list when it is closed (its previous window, MessageDialogShow).
+    const onOpen = (index) => {
+      close(true);
+      void openMessage(context, state, index).then((outcome) => {
+        if (outcome === "closed") void openMessageList(context, state);
+      });
+    };
     const onDelete = () => { deleteOpenedMessages(state); redraw(); };
     const nodes = [
       panel(0, PANEL_TOP, PANEL_WIDTH_BLOCKS, PANEL_HEIGHT_BLOCKS),

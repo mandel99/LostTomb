@@ -218,11 +218,6 @@ async function dialogParts(context, layout, date, texts, actions) {
     : null;
   const dismiss = await windowImageButton(context, { tag: ImageTag.HelpClose, offset: HelpCloseOffset.Close, tipImage: TIP_IMAGE.Dismiss, x: left + layout.boxWidth * BLOCK - DISMISS_BUTTON.inset, y: bottom - DISMISS_BUTTON.rise, width: DISMISS_BUTTON.size, height: DISMISS_BUTTON.size },
     "Close", actions.close);
-  const hasSite = layout.subtype === MessageSubtype.Disaster || layout.subtype === MessageSubtype.Invasion;
-  const extra = isMessage && hasSite && actions.goToSite
-    ? await windowImageButton(context, { tag: EXTRA_BUTTON.tag, offset: 0, tipImage: TIP_IMAGE.Extra, x: left + EXTRA_BUTTON.x, y: top + bodyTop + EXTRA_BUTTON.drop, width: EXTRA_BUTTON.size, height: EXTRA_BUTTON.size },
-      gameText(context, GO_TO_SITE_GROUP, GO_TO_SITE_ENTRY), actions.goToSite)
-    : null;
   // The wrapped subtitle is 16 pixels a line; it can push the body frame down.
   let subtitleHeight = 0;
   if (layout.subtitleX > 0) {
@@ -241,6 +236,12 @@ async function dialogParts(context, layout, date, texts, actions) {
     if (size) pictures.push({ url, x, y, width: size.naturalWidth, height: size.naturalHeight });
   }
   const bodyTop = bodyTopOf(layout, subtitleHeight, pictures);
+  // The go-to-site button sits at the top of the body frame.
+  const hasSite = layout.subtype === MessageSubtype.Disaster || layout.subtype === MessageSubtype.Invasion;
+  const extra = isMessage && hasSite && actions.goToSite
+    ? await windowImageButton(context, { tag: EXTRA_BUTTON.tag, offset: 0, tipImage: TIP_IMAGE.Extra, x: left + EXTRA_BUTTON.x, y: top + bodyTop + EXTRA_BUTTON.drop, width: EXTRA_BUTTON.size, height: EXTRA_BUTTON.size },
+      gameText(context, GO_TO_SITE_GROUP, GO_TO_SITE_ENTRY), actions.goToSite)
+    : null;
   const padding = layout.type ? PADDING_MESSAGE : PADDING_HELP;
   const available = layout.boxHeight - Math.trunc((bodyTop + padding) / BLOCK);
   // The body is broken like RichTextDraw: first counted 4 blocks narrower than the box; more lines than fit make it scroll.
@@ -370,11 +371,13 @@ export function eventTile(record) {
 
 /**
  * Opens the dialog of the city message at record `index` (MessageDialogShow). Resolves when it closes;
- * right-click and back close it. The record is marked read.
+ * right-click and back close it. The record is marked read. The result tells the caller where the original goes
+ * next: "closed" returns to the window it was opened from (MessageDialogCloseLive goes to the previous window),
+ * "site" to the city (MenuMessageGoTo) and "help" to the help message that replaced it.
  * @param {Object} context game context
  * @param {{cityMessages: {records: Array<Object>}}} state city state
  * @param {number} index record index in the message table
- * @returns {Promise<void>} resolves when the dialog closes
+ * @returns {Promise<"closed"|"site"|"help"|undefined>} how the dialog closed (undefined when nothing opened)
  */
 export async function openMessage(context, state, index) {
   const record = state.cityMessages.records[index];
@@ -385,11 +388,12 @@ export async function openMessage(context, state, index) {
   const texts = messageTexts(context, layout, record);
   const hasSite = layout.subtype === MessageSubtype.Disaster || layout.subtype === MessageSubtype.Invasion;
   let closeWindow = null;
+  let outcome = "closed";
   const date = { year: record.year, month: record.month };
   const parts = await dialogParts(context, layout, date, texts, {
-    help: () => { closeWindow?.(true); void openMessageType(context, state, HELP_PAGE); },
+    help: () => { outcome = "help"; closeWindow?.(true); void openMessageType(context, state, HELP_PAGE); },
     close: () => closeWindow?.(true),
-    goToSite: hasSite ? () => { context.goToTile?.(eventTile(record)); closeWindow?.(true); } : null,
+    goToSite: hasSite ? () => { outcome = "site"; context.goToTile?.(eventTile(record)); closeWindow?.(true); } : null,
   });
   await nativeWindow((_redraw, close) => {
     closeWindow = close;
@@ -397,4 +401,5 @@ export async function openMessage(context, state, index) {
     frame.append(...dialogNodes(context, layout, date, texts, parts, record));
     return [frame];
   }, null, "city-window messages-window");
+  return outcome;
 }

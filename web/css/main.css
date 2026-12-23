@@ -536,6 +536,8 @@ dialog.mission-review > .menu-screen { width: 100%; height: 100%; }
 .native-frame .message-body { overflow: hidden auto; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-y; }
 .native-frame .message-body-end { width: 1px; height: 1px; }
 .native-frame .message-line { width: 0; height: 0; }
+/* The texts and marker of a message row are drawn over its button; a press on them opens the message. */
+.native-frame .message-line > :not(.message-row) { pointer-events: none; }
 .native-frame button.message-link { all: unset; cursor: pointer; position: absolute; left: calc(var(--x) * var(--px, 1) * 1px); top: calc(var(--y) * var(--px, 1) * 1px); width: calc(var(--w) * var(--px, 1) * 1px); height: calc(var(--h) * var(--px, 1) * 1px); }
 .native-frame .advisor-column { background-image: var(--piece); background-repeat: repeat-y; background-size: 100% calc(var(--px, 1) * 1px); image-rendering: pixelated; }
 .game-textures .native-frame .border-box.focused.painted { background-image: var(--paint-hover, var(--paint)); }
