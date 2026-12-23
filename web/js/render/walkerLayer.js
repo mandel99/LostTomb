@@ -434,16 +434,17 @@ export function drawFigure(ctx, renderer, state, walker, baseCache, centreOverri
  * @param {number} tile grid index of the tile
  * @param {Map<number, number|null>} baseCache group base per group number, shared by one draw pass
  * @param {Set<Object>} drawn walkers already drawn in this frame
+ * @param {(walker: Object) => boolean} [shown] false for a walker the current overlay leaves out
  * @returns {void}
  */
-export function drawTileWalkers(ctx, renderer, state, tile, baseCache, drawn) {
+export function drawTileWalkers(ctx, renderer, state, tile, baseCache, drawn, shown = null) {
   const chain = ensureTileChain(state);
   let id = chain?.gridHeads[tile] ?? 0;
   for (let guard = 0; id > 0 && guard < CHAIN_GUARD; guard++) {
     const walker = state.walkers[id];
     if (!walker) return;
     if (walker.state === WalkerState.Alive && !walker.isGhost && (walker.monumentWalkMode ?? 0) === 0 && walker.gridOffset === tile) {
-      drawFigure(ctx, renderer, state, walker, baseCache);
+      if (!shown || shown(walker)) drawFigure(ctx, renderer, state, walker, baseCache);
       drawn.add(walker);
     }
     id = walker.nextWalkerIdOnSameTile ?? 0;
@@ -483,9 +484,10 @@ const FISH_WALKER_TYPE = 95;
  * @param {{tileCentre: Function, sprites: Object, runtimeImages: Array, imageTags: Array, onImageReady: (Function|null), disposed: boolean, orientation: number}} renderer the city renderer
  * @param {{walkers: Array<Object>}} state city state from createCityState
  * @param {Set<Object>} [drawn] walkers drawn already in this frame
+ * @param {(walker: Object) => boolean} [shown] false for a walker the current overlay leaves out
  * @returns {void}
  */
-export function drawWalkers(ctx, renderer, state, drawn = new Set()) {
+export function drawWalkers(ctx, renderer, state, drawn = new Set(), shown = null) {
   const baseCache = new Map();
   const chain = state?.walkers ? ensureTileChain(state) : null;
   for (const walker of state?.walkers ?? []) {
@@ -496,6 +498,7 @@ export function drawWalkers(ctx, renderer, state, drawn = new Set()) {
     if (walker.isGhost) continue;
     /* A fish shoal off its tile list (the river of blood took it off) is not drawn, as the native tile walk skips it. */
     if (walker.type === FISH_WALKER_TYPE && chain && !isOnTile(chain, walker)) continue;
+    if (shown && !shown(walker)) continue;
     drawFigure(ctx, renderer, state, walker, baseCache);
   }
 }

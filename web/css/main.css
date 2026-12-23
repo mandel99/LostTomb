@@ -154,8 +154,9 @@ html, body {
 /* Paused banner (CityMissionStatus): a painted outer panel over the map with its text centred. */
 .city-screen .city-paused.panel { position: absolute; z-index: 2; box-sizing: border-box; padding: 0; border: 0; background: none; display: block; pointer-events: none; }
 .city-screen .city-paused[hidden] { display: none; }
-/* The city windows (building info, advisors, messages) are windows of their own; the frame draws the banner only for the city. */
-body:has(dialog.city-window[open]) .city-screen .city-paused { display: none; }
+/* The city windows (building info, advisors, messages) and the overlay menu are windows of their own; the frame draws the banner only for the city. */
+body:has(dialog.city-window[open]) .city-screen .city-paused,
+body:has(.city-overlay-menu) .city-screen .city-paused { display: none; }
 .city-paused .centred { position: absolute; left: 0; white-space: nowrap; text-align: center; }
 .city-hint .centred { top: calc(4px * var(--px)); white-space: nowrap; text-align: center; }
 /* Build popup: label strips 20 pixels high, 24 apart, ending 4 pixels left of the sidebar (x 838); the text 8 pixels

@@ -92,6 +92,7 @@ import { openMessage, openMessageType } from "../messages/messageDialog.js";
 import { loadMessageQueue, processQueue } from "../../sim/cityMessages.js";
 import { milestonesFromSave } from "../../sim/migration.js";
 import { drawOverlayColumnAt, overlayDrawsAllTiles, overlayTileImage, OVERLAYS } from "../../render/overlays.js";
+import { walkerMatchesOverlay } from "../../render/minimapWalkers.js";
 import { openOverlayMenu } from "../city/overlayMenu.js";
 import { newGameFromMap } from "../../sim/newGame.js";
 import { saveSettings } from "../../core/settings.js";
@@ -1094,7 +1095,7 @@ export const cityScreen = {
     this.minimap.attach(context, state.buildings, () => this.redraw?.());
     this.minimap.walkerSource = () => ({
       walkers: state.walkers, formations: state.formations, buildings: state.buildings,
-      heads: ensureTileChain(state)?.gridHeads ?? null, overlay: this.overlay, climate: info.climate ?? 0,
+      heads: ensureTileChain(state)?.gridHeads ?? null, overlay: this.overlay, climate: info.climate ?? 0, city: state.city,
     });
     loadGhostMask(context).then(() => this.redraw?.());
     this.redraw = startMapView(canvas, this.map, this.minimap, controller.signal, construction,
@@ -1134,12 +1135,15 @@ export const cityScreen = {
     const walkerBases = new Map();
     // A pyramid part is drawn whole with the walkers that work on it (native PyramidDrawPart).
     this.map.pyramidPart = (renderer, index, x, y) => drawPyramidPart(renderer, state, index, x, y, { ctx: renderer.ctx, baseCache: walkerBases, drawn: drawnWalkers });
+    /* With an overlay the native top pass draws a walker only when the overlay shows it (CityDrawWalker with the
+       overlay selection 9999 asks WalkerMatchesOverlay); without one every walker is drawn. */
+    const overlayShows = (walker) => this.overlay === OVERLAYS.None || walkerMatchesOverlay(this.overlay, walker, state.buildings, state.city);
     this.map.tileWalkers = (ctx, renderer, tile) => {
-      drawTileWalkers(ctx, renderer, state, tile, walkerBases, drawnWalkers);
+      drawTileWalkers(ctx, renderer, state, tile, walkerBases, drawnWalkers, overlayShows);
     };
     this.map.highWalkers = (ctx, renderer, tile) => drawHighTileWalkers(ctx, renderer, state, tile);
     this.map.walkerPass = (ctx, renderer) => {
-      drawWalkers(ctx, renderer, state, drawnWalkers);
+      drawWalkers(ctx, renderer, state, drawnWalkers, overlayShows);
       drawnWalkers.clear();
       walkerBases.clear();
       if (construction.ghost?.sphinx) drawSphinxGhost(ctx, renderer, renderer, construction.ghost.anchor, state.city);

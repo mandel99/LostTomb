@@ -447,7 +447,7 @@ export class Minimap {
    * Draws the two-pixel walker mark of a tile as MinimapDraw does: the walker colour, the climate highlight for
    * hostile soldiers and ships, black for dangerous animals; a tile without a shown walker draws nothing.
    * @param {ImageData} image pixel buffer of the whole canvas
-   * @param {{walkers: Array<Object>, formations: Array<Object>, buildings: Array<Object>, heads: Int16Array, overlay: number, climate: number}} context city walkers
+   * @param {{walkers: Array<Object>, formations: Array<Object>, buildings: Array<Object>, heads: Int16Array, overlay: number, climate: number, city: Object}} context city walkers
    * @param {number} tile map index of the tile
    * @param {number} x pixel column of the cell
    * @param {number} y pixel row of the cell
@@ -458,7 +458,7 @@ export class Minimap {
     if (head === 0) return false;
     const first = minimapWalkerLandKind(context.walkers, context.formations, head);
     const second = minimapWalkerShipKind(context.walkers, head);
-    const third = minimapWalkerOtherKind(context.overlay, context.walkers, context.buildings, head);
+    const third = minimapWalkerOtherKind(context.overlay, context.walkers, context.buildings, head, context.city);
     if (!first && !second && !third) return false;
     let colour = MinimapColour.walker;
     if (first === LandKind.hostile || (first === 0 && second === 2)) colour = HOSTILE_COLOUR[context.climate] ?? HOSTILE_COLOUR.other;

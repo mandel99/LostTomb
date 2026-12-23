@@ -96,23 +96,62 @@ export function minimapWalkerShipKind(walkers, head) {
   }) ?? 0;
 }
 
+/** Temple and temple complex types of each god, in god order (BuildingGroupIndex). */
+const TEMPLE_GROUPS = Object.freeze([[60, 65], [61, 66], [62, 67], [63, 68], [64, 69]]);
+/** God ids of Ra and Seth (GodIds.h). */
+const God = Object.freeze({ Ra: 1, Seth: 3 });
+/** Temple types of Seth (TempleSeth, TempleComplexSeth). */
+const SETH_TEMPLES = Object.freeze([63, 68]);
+
 /**
- * WalkerMatchesOverlay for the overlays whose test reads only the walker and its building. The priest tests of the
- * crime and city defenses overlays need the temple complex upgrades and count as no match here.
+ * BuildingGroupIndex: the god of a temple or temple complex, otherwise -1.
+ * @param {Array<Object>} buildings building records by id
+ * @param {number} id building id
+ * @returns {number} god index 0 to 4, or -1
+ */
+function buildingGroupIndex(buildings, id) {
+  const type = buildings?.[id]?.buildingType ?? 0;
+  return TEMPLE_GROUPS.findIndex((types) => types.includes(type));
+}
+
+/**
+ * TempleUpgradePresent: the building holds both upgrades (3) or exactly `upgrade`.
+ * @param {Array<Object>} buildings building records by id
+ * @param {number} id building id
+ * @param {number} upgrade upgrade value 1 or 2
+ * @returns {boolean} true when the upgrade is present
+ */
+function templeUpgradePresent(buildings, id, upgrade) {
+  const current = buildings?.[id]?.templeUpgrade ?? 0;
+  return current === 3 || current === upgrade;
+}
+
+/**
+ * WalkerMatchesOverlay: true when the walker belongs to the overlay. The priest tests of the crime and city defenses
+ * overlays read the temple complex of the city (`city.templeComplexPlaced`, `city.templeComplexBuildingId`).
  * @param {number} overlay current overlay id (OVERLAYS)
  * @param {Object} walker walker record
  * @param {Array<Object>} buildings building records by id
+ * @param {Object} [city] city record of the current player
  * @returns {boolean} true when the walker belongs to the overlay
  */
-function matchesOverlay(overlay, walker, buildings) {
+export function walkerMatchesOverlay(overlay, walker, buildings, city = {}) {
+  if (overlay === OVERLAYS.HideCliffs) return true;
   const type = walker.type;
   switch (overlay) {
     case OVERLAYS.Religion: return type === Type.priest;
     case OVERLAYS.Fire: return type === Type.fireman;
     case OVERLAYS.Damage: return type === Type.architect;
-    case OVERLAYS.Crime:
-      return type === Type.constable || type === Type.magistrate || type === Type.protester || type === Type.criminal
-        || type === Type.tombRobber || type === Type.archer || type === Type.infantry || type === Type.charioteer || type === Type.standardBearer;
+    case OVERLAYS.Crime: {
+      if (type === Type.constable || type === Type.magistrate || type === Type.protester || type === Type.criminal
+        || type === Type.tombRobber || type === Type.archer || type === Type.infantry || type === Type.charioteer || type === Type.standardBearer) return true;
+      if (type !== Type.priest || !city.templeComplexPlaced) return false;
+      const complex = city.templeComplexBuildingId ?? 0;
+      const god = buildingGroupIndex(buildings, complex);
+      if (buildingGroupIndex(buildings, walker.buildingId) !== god) return false;
+      const desired = god === God.Ra ? 1 : god === God.Seth ? 2 : 0;
+      return desired !== 0 && templeUpgradePresent(buildings, complex, desired);
+    }
     case OVERLAYS.Entertainment: return (type >= Type.juggler && type <= Type.senetPlayer) || type === Type.zookeeper;
     case OVERLAYS.Juggler: return type === Type.juggler;
     case OVERLAYS.Musician: return type === Type.musician;
@@ -142,7 +181,9 @@ function matchesOverlay(overlay, walker, buildings) {
     case OVERLAYS.CityDefenses:
       return (type >= Type.archer && type <= Type.standardBearer) || (type >= Type.indigenousNative && type <= Type.ballista)
         || type === Type.transport || type === Type.warship || type === Type.constable || type === Type.enemyTransport
-        || type === Type.enemyWarship || type === Type.bedouinInfantry || type === Type.egyptianWarship || type === Type.egyptianTransport;
+        || type === Type.enemyWarship || type === Type.bedouinInfantry || type === Type.egyptianWarship || type === Type.egyptianTransport
+        || (type === Type.priest && SETH_TEMPLES.includes(buildings?.[walker.buildingId]?.buildingType ?? 0)
+          && Boolean(city.templeComplexPlaced) && templeUpgradePresent(buildings, city.templeComplexBuildingId ?? 0, 2));
     case OVERLAYS.Magistrate: return type === Type.magistrate;
     default: return false;
   }
@@ -155,12 +196,13 @@ function matchesOverlay(overlay, walker, buildings) {
  * @param {Array<Object>} walkers walker records by id
  * @param {Array<Object>} buildings building records by id
  * @param {number} head first walker id of the tile
+ * @param {Object} [city] city record of the current player (temple complex of the priest tests)
  * @returns {number} 0 or 1
  */
-export function minimapWalkerOtherKind(overlay, walkers, buildings, head) {
+export function minimapWalkerOtherKind(overlay, walkers, buildings, head, city = {}) {
   return walkChain(walkers, head, (walker) => {
     if (overlay === OVERLAYS.HideCliffs) return 0;
-    if (matchesOverlay(overlay, walker, buildings)) return 1;
+    if (walkerMatchesOverlay(overlay, walker, buildings, city)) return 1;
     if (overlay === OVERLAYS.None) {
       const type = walker.type;
       if (type === Type.protester || type === Type.criminal || type === Type.tombRobber

@@ -94,6 +94,8 @@ const BUILD_BUTTONS = Object.freeze([
   [125, 251, 34, 48, 36, 5], [125, 300, 34, 48, 40, 9], [125, 351, 34, 48, 44, 11],
 ]);
 /** The row under the categories: undo, messages, go to problem, start timer (same table). */
+/** Command buttons of trigger 2: they share the radio group of the build buttons in the same table. */
+const RADIO_COMMANDS = new Set(["problem"]);
 const COMMAND_BUTTONS = Object.freeze([
   ["undo", 9, 404, 35, 45, 48],
   ["messages", 46, 404, 38, 45, 52],
@@ -219,20 +221,32 @@ function compassPart(node, clientX) {
 }
 
 /**
- * Creates a sprite button: the group's picture at `offset`, the next one while the pointer is over it or
- * pressed, and the disabled picture while `disabled` is set. Its `element.setEnabled(on)` switches that.
- * `tipImage` is the image focus id the hover tooltip rules read (data-tip-image).
+ * Creates a sprite button: the group's picture at `offset`, the next one while the pointer is over it, and the
+ * disabled picture while `disabled` is set. Its `element.setEnabled(on)` switches that. `tipImage` is the image
+ * focus id the hover tooltip rules read (data-tip-image). A button of a `radio` group (the image buttons of
+ * trigger 2) keeps the activated picture after a left click until another button of the group is clicked: the
+ * native click clears the group's activations and sets the clicked one, which nothing else ends.
  */
-async function spriteButton(context, group, offset, label, onPress, tipImage) {
+async function spriteButton(context, group, offset, label, onPress, tipImage, radio = null) {
   const urls = await Promise.all([0, ButtonState.Focused, ButtonState.Activated, ButtonState.Disabled]
     .map((state) => tagImageUrl(context, group, offset + state)));
   const picture = el("img", { alt: "", draggable: "false" });
   const node = el("button", { type: "button", class: "sprite-button", "aria-label": label ?? "", "data-tip-image": tipImage }, picture);
   let state = 0;
-  const show = () => (picture.src = urls[node.disabled ? ButtonState.Disabled : state] ?? urls[0] ?? "");
+  let activated = false;
+  const show = () => (picture.src = urls[node.disabled ? ButtonState.Disabled : activated ? ButtonState.Activated : state] ?? urls[0] ?? "");
   node.addEventListener("pointerenter", () => ((state = ButtonState.Focused), show()));
   node.addEventListener("pointerleave", () => ((state = 0), show()));
-  node.addEventListener("click", (event) => onPress?.(event));
+  node.addEventListener("click", (event) => {
+    if (radio) {
+      radio.forEach((other) => other.setActivated(false));
+      node.setActivated(true);
+    }
+    onPress?.(event);
+  });
+  /** Sets or clears the activated picture of a radio button. */
+  node.setActivated = (on) => ((activated = on), show());
+  radio?.push(node);
   node.setEnabled = (on) => ((node.disabled = !on), show());
   show();
   return node;
@@ -417,6 +431,9 @@ export async function buildCityChrome(root, context, map, city) {
   const frame = el("div", { class: "city-sidebar-frame" });
   /** Starts or ends the sidebar slide; replaced below once the sidebar exists. */
   let toggleSidebar = () => {};
+  /* The expanded and collapsed build tables are separate image-button tables, so separate radio groups. */
+  const expandedRadio = [];
+  const collapsedRadio = [];
   const parts = await Promise.all([
     sprite(context, ImageGroup.Sidebar, SidebarPicture.Expanded, 0, SIDEBAR_TOP),
     sprite(context, ImageGroup.Sidebar, SidebarPicture.Extension, 0, SIDEBAR_TOP + SIDEBAR_HEIGHT),
@@ -428,12 +445,13 @@ export async function buildCityChrome(root, context, map, city) {
     ...TOP_BUTTONS.map(async ([action, x, y, w, h, group, offset], index) =>
       place(await spriteButton(context, group, offset, tooltip(Tooltip.Top + index), () => city.run(action), TipImage.Top + index), x, SIDEBAR_TOP + y, w, h)),
     ...BUILD_BUTTONS.map(async ([x, y, w, h, offset, category], index) => {
-      const node = await spriteButton(context, ImageGroup.BuildButtons, offset, tooltip(Tooltip.Build + index), () => city.run("buildMenu", category), TipImage.Build + index);
+      const node = await spriteButton(context, ImageGroup.BuildButtons, offset, tooltip(Tooltip.Build + index), () => city.run("buildMenu", category), TipImage.Build + index, expandedRadio);
       node.dataset.category = category;
       return place(node, x, SIDEBAR_TOP + y, w, h);
     }),
     ...COMMAND_BUTTONS.map(async ([action, x, y, w, h, offset], index) => {
-      const node = await spriteButton(context, ImageGroup.BuildButtons, offset, tooltip(Tooltip.Build + BUILD_BUTTONS.length + index), () => city.run(action), TipImage.Build + BUILD_BUTTONS.length + index);
+      const node = await spriteButton(context, ImageGroup.BuildButtons, offset, tooltip(Tooltip.Build + BUILD_BUTTONS.length + index), () => city.run(action), TipImage.Build + BUILD_BUTTONS.length + index,
+        RADIO_COMMANDS.has(action) ? expandedRadio : null);
       node.dataset.action = action;
       return place(node, x, SIDEBAR_TOP + y, w, h);
     }),
@@ -501,7 +519,7 @@ export async function buildCityChrome(root, context, map, city) {
       return place(node, COLLAPSED_EXPAND.x, SIDEBAR_TOP + COLLAPSED_EXPAND.y - HIT_SHIFT, COLLAPSED_EXPAND.width, COLLAPSED_EXPAND.height);
     })(),
     ...COLLAPSED_BUILD.map(async ([y, h, offset], index) => {
-      const node = await spriteButton(context, ImageGroup.CollapsedBuildButtons, offset, tooltip(Tooltip.Build + index), () => city.run("buildMenu", BUILD_BUTTONS[index][5]), TipImage.Build + index);
+      const node = await spriteButton(context, ImageGroup.CollapsedBuildButtons, offset, tooltip(Tooltip.Build + index), () => city.run("buildMenu", BUILD_BUTTONS[index][5]), TipImage.Build + index, collapsedRadio);
       node.classList.add("hit-shifted");
       return place(node, COLLAPSED_BUILD_X, SIDEBAR_TOP + y - HIT_SHIFT, COLLAPSED_BUILD_WIDTH, h);
     }),
@@ -708,7 +726,25 @@ export async function buildCityChrome(root, context, map, city) {
     root.append(popup);
     showPausedBanner();
   };
-  addEventListener("pointerdown", (event) => popup && !popup.contains(event.target) && !frame.contains(event.target) && closeBuildPopup(), { capture: true, signal: city.signal });
+  /**
+   * While the build menu window is current only its rows, the build buttons and the problem button take a left
+   * press (CityIngameDispatch, WindowCityBuildMenu): the map and the other sidebar buttons get none, and the click
+   * that follows is swallowed too. A right press closes the menu, as does a touch outside it (a phone has no
+   * right button).
+   */
+  addEventListener("pointerdown", (event) => {
+    if (!popup) return;
+    const right = event.button === 2;
+    const live = [...expandedRadio, ...collapsedRadio];
+    if (!right && (popup.contains(event.target) || live.some((node) => node.contains(event.target)))) return;
+    event.stopImmediatePropagation();
+    event.preventDefault();
+    const follower = right ? "contextmenu" : "click";
+    const swallow = (next) => { next.stopPropagation(); next.preventDefault(); };
+    addEventListener(follower, swallow, { capture: true, once: true });
+    setTimeout(() => removeEventListener(follower, swallow, { capture: true }), 600);
+    if (right || event.pointerType === "touch") closeBuildPopup();
+  }, { capture: true, signal: city.signal });
 
   const categoryButtons = [...frame.querySelectorAll("[data-category]")];
   /** Enables the build category buttons in the sidebar order (SidebarUpdateBuildButtons). */
