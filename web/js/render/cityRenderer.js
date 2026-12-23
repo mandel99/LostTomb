@@ -416,6 +416,12 @@ export class CityRenderer {
      * tiles below it draw their top layer with the ground.
      */
     this.occludes = null;
+    /**
+     * Walker record drawn alone while its picture is taken for the walker window, or null (native actor selection of
+     * WalkerDraw.c), and the top-left corner its figure was drawn at.
+     */
+    this.selectedWalker = null;
+    this.selectedCorner = null;
     /** Optional hook `(column) => boolean`: true for a projection column the river of blood has passed (sim/mapSweep.js). */
     this.sweepPassed = null;
     /**

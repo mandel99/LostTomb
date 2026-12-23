@@ -17,6 +17,7 @@
 import { encodeFerryQueues, encodeFerryPaths } from "./savedFerry.js";
 import { SAVED_CHUNK_TABLE } from "../assets/savedChunkTable.js";
 import { compressedChunkBytes } from "../assets/pkCompress.js";
+import { compressChunks } from "../assets/chunkCompressor.js";
 import {
   CityField, BuildingField, WalkerField, CITY_RECORD_SIZE, BUILDING_RECORD_SIZE, WALKER_RECORD_SIZE, BUILDING_CAPACITY,
   WALKER_CAPACITY, writeValue,
@@ -708,7 +709,28 @@ function buildSchemaChunk() {
  * @returns {ArrayBuffer} the file bytes
  */
 export function serializeLiveSaveGame(source) {
-  const parts = buildSavedChunks(source).map((chunk) => (chunk.codec === 0 ? chunk.data : compressedChunkBytes(chunk.data)));
+  return joinParts(buildSavedChunks(source).map((chunk) => (chunk.codec === 0 ? chunk.data : compressedChunkBytes(chunk.data))));
+}
+
+/**
+ * Serializes the live game like serializeLiveSaveGame, but only takes the picture of the state at once; the chunks are
+ * compressed in a worker while the city runs on.
+ * @param {{parsed?: Object, state?: Object, grids?: Object, cameraCell?: () => {row: number, column: number}}} source see buildSavedChunks
+ * @returns {Promise<ArrayBuffer>} the file bytes, the same as those of serializeLiveSaveGame
+ */
+export async function serializeLiveSaveGameInBackground(source) {
+  const chunks = buildSavedChunks(source);
+  const packed = await compressChunks(chunks.filter((chunk) => chunk.codec !== 0).map((chunk) => chunk.data));
+  let next = 0;
+  return joinParts(chunks.map((chunk) => (chunk.codec === 0 ? chunk.data : packed[next++])));
+}
+
+/**
+ * Joins the stored chunks into the file.
+ * @param {Uint8Array[]} parts stored bytes of every chunk in file order
+ * @returns {ArrayBuffer} the file bytes
+ */
+function joinParts(parts) {
   const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
   let at = 0;
   for (const part of parts) {

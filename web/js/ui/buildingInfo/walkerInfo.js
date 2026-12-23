@@ -140,8 +140,11 @@ export function walkerNameEntry(walker) {
   return { group: walker.nameGroup, entry: walker.nameId ?? 0 };
 }
 
-/** Width and height of a walker picture strip in a list box (native preview crop of 12 by 48 pixels inside the box at 2, 2). */
-export const PREVIEW_WIDTH = 12;
+/** Columns of the map grid (index = row * GRID_SIZE + column). */
+const GRID_SIZE = 228;
+
+/** Width and height of a walker picture in a list box, inside the box at 2, 2 (native width 12 counts eight-byte groups, which are 48 pixels). */
+export const PREVIEW_WIDTH = 48;
 export const PREVIEW_HEIGHT = 48;
 
 /** Enemy ship kinds, whose panel shows the kind as a single line at the top (native WalkerText group 64 at 28, 108). */
@@ -183,36 +186,40 @@ export function walkerRuntimeId(context, walker, orientation = 0) {
 }
 
 /**
- * Top-left corner of a walker's crop in the city view (native InfoPrepareWalkerPictures): the walker's sprite corner,
- * which is its tile centre minus the sprite offset, clamped so the crop does not start left of or above the limits.
- * @param {{sx: number, sy: number}} anchor tile centre in backing-store pixels
- * @param {{x: number, y: number}} offset sprite offset of the walker image
+ * Top-left corner of a walker's crop in the city view (native InfoPrepareWalkerPictures): the corner the figure was
+ * drawn at, clamped so the crop does not start left of or above the limits.
+ * @param {{left: number, top: number}} corner drawn corner of the figure in backing-store pixels
  * @param {number} [minimumY] top limit of the crop (native menu bar height; 0 when the view has no menu bar)
  * @returns {{x: number, y: number}} crop origin in backing-store pixels
  */
-export function captureOrigin(anchor, offset, minimumY = 0) {
-  return { x: Math.max(0, anchor.sx - offset.x), y: Math.max(minimumY, anchor.sy - offset.y) };
+export function captureOrigin(corner, minimumY = 0) {
+  return { x: Math.max(0, Math.round(corner.left)), y: Math.max(minimumY, Math.round(corner.top)) };
 }
 
 /**
  * Crops a walker picture out of the city map (native InfoPrepareWalkerPreview and InfoPrepareWalkerPictures): the view
- * is moved so the walker's tile is at the canvas centre, the map is drawn, and the PREVIEW_WIDTH by PREVIEW_HEIGHT
- * pixels at the walker's sprite corner are copied. The previous camera is restored and the map drawn again.
- * @param {object} renderer city renderer with its canvas, camera, setCamera, draw, tileCentre and spriteOffsetOf
- * @param {{x: number, y: number}} walker walker record (map tile)
- * @param {number} imageId runtime image id of the walker picture
+ * is moved so the walker's tile is at the canvas centre, the map is drawn with this walker alone, and the PREVIEW_WIDTH
+ * by PREVIEW_HEIGHT pixels at the figure's corner are copied. The previous camera is restored and the map drawn again.
+ * A figure that was not drawn leaves the crop empty.
+ * @param {object} renderer city renderer with its canvas, camera, setCamera, draw, selectedWalker and selectedCorner
+ * @param {{gridOffset: number}} walker walker record
  * @returns {HTMLCanvasElement} canvas of the crop
  */
-export function captureWalkerStrip(renderer, walker, imageId) {
+export function captureWalkerStrip(renderer, walker) {
   const saved = { ...renderer.camera };
   const out = el("canvas", { width: PREVIEW_WIDTH, height: PREVIEW_HEIGHT });
   try {
-    renderer.setCamera(walker.x, walker.y);
+    renderer.setCamera(walker.gridOffset % GRID_SIZE, Math.trunc(walker.gridOffset / GRID_SIZE));
+    renderer.selectedWalker = walker;
+    renderer.selectedCorner = null;
     renderer.draw();
-    const origin = captureOrigin(renderer.tileCentre(walker.x, walker.y), renderer.spriteOffsetOf(imageId));
-    out.getContext("2d").drawImage(renderer.canvas, origin.x, origin.y, PREVIEW_WIDTH, PREVIEW_HEIGHT,
-      0, 0, PREVIEW_WIDTH, PREVIEW_HEIGHT);
+    if (renderer.selectedCorner) {
+      const origin = captureOrigin(renderer.selectedCorner);
+      out.getContext("2d").drawImage(renderer.canvas, origin.x, origin.y, PREVIEW_WIDTH, PREVIEW_HEIGHT,
+        0, 0, PREVIEW_WIDTH, PREVIEW_HEIGHT);
+    }
   } finally {
+    renderer.selectedWalker = null;
     renderer.setCamera(saved.x, saved.y);
     renderer.draw();
   }
@@ -235,11 +242,9 @@ export function captureWalkerStrip(renderer, walker, imageId) {
  */
 export async function walkerPreviewNode(context, walker, x, y, orientation = 0, onClick = null, renderer = null) {
   const strip = el("div", { class: "walker-preview-strip" });
-  strip.style.position = "relative";
   strip.style.overflow = "hidden";
   if (renderer?.canvas) {
-    const imageId = walkerRuntimeId(context, walker, orientation);
-    strip.append(captureWalkerStrip(renderer, walker, imageId));
+    strip.append(captureWalkerStrip(renderer, walker));
     if (onClick) strip.addEventListener("click", onClick);
     return place(strip, x, y, PREVIEW_WIDTH, PREVIEW_HEIGHT);
   }

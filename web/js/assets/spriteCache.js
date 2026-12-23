@@ -115,6 +115,17 @@ export class SpriteCache {
     return { bitmap: canvas.transferToImageBitmap(), record: sg3.images[imageIndex] };
   }
 
+  /**
+   * Whether bitmapNow can decode an image without waiting for a file.
+   * @param {string} libraryName sprite library name
+   * @param {number} imageIndex 0-based image index
+   * @returns {boolean} true when the library and the pixel file of the image are in memory
+   */
+  isInMemory(libraryName, imageIndex) {
+    const sg3 = this.#loadedLibraries.get(libraryName);
+    return Boolean(sg3?.images[imageIndex]) && this.#loadedPixels.has(pixelFileName(sg3, imageIndex, `${libraryName}.sg3`));
+  }
+
   /** Returns a cached PNG blob URL of a group image, usable in <img> or CSS. */
   async groupUrl(libraryName, group, offset = 0) {
     const key = `${libraryName}/${group}/${offset}`;

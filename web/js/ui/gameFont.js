@@ -100,9 +100,9 @@ function expand6(value) {
 }
 
 /**
- * A glyph picture in a text colour, as the native bitmap glyph draw does it: a glyph drawn in the colour
- * (ImageDrawCompressedColor) takes the colour on every drawn pixel; a plain glyph keeps its own pixels
- * masked by the colour's channels (the mask blit ANDs the channels). The source picture is not changed.
+ * A picture in a colour: a solid one (ImageDrawCompressedColor) takes the colour on every drawn pixel, any other keeps
+ * its own pixels masked by the colour's channels (the tint of ImageDraw ANDs the channels). The source picture is not
+ * changed. Text uses textGlyph, because the text colour is not the tint.
  * @param {{width: number, height: number, data: Uint8ClampedArray}} image decoded glyph (RGBA)
  * @param {number} colour text colour in RGB565
  * @param {boolean} solid true for a glyph drawn in the colour
@@ -126,6 +126,18 @@ export function colourGlyph(image, colour, solid) {
     }
   }
   return { width: image.width, height: image.height, data };
+}
+
+/**
+ * A glyph picture as the native bitmap glyph draw shows it in a text colour: the draw sets only the solid colour of
+ * ImageDraw, not its tint, so a glyph of the compressed colour type takes the colour and a plain glyph keeps its pixels.
+ * @param {{width: number, height: number, data: Uint8ClampedArray}} image decoded glyph (RGBA)
+ * @param {number|undefined} colour text colour in RGB565
+ * @param {boolean} solid true for a glyph of the compressed colour type
+ * @returns {{width: number, height: number, data: Uint8ClampedArray}} the glyph to draw
+ */
+export function textGlyph(image, colour, solid) {
+  return solid && colour !== undefined ? colourGlyph(image, colour, true) : image;
 }
 
 /** Glyph number of a character, or 0 when the font has none. "_" is drawn as a space like in the game. */
@@ -235,7 +247,7 @@ export class GameFonts {
         let width = 0;
         let height = 1;
         for (const [glyph, source] of font.glyphs) {
-          const image = colour !== undefined ? colourGlyph(source, colour, font.solid.has(glyph)) : source;
+          const image = textGlyph(source, colour, font.solid.has(glyph));
           places.set(glyph, width);
           images.push([image, width]);
           width += image.width + ATLAS_GAP;
@@ -340,7 +352,7 @@ export class GameFonts {
         const graphics = canvas.getContext("2d");
         for (const [colour, shift] of [[shadowColour, 0], [faceColour, -1]]) {
           for (const { glyph, source, x, lift } of placed) {
-            const image = colourGlyph(source, colour, font.solid.has(glyph));
+            const image = textGlyph(source, colour, font.solid.has(glyph));
             const bitmap = await createImageBitmap(new ImageData(image.data, image.width, image.height));
             graphics.drawImage(bitmap, originX + x + shift, originY - lift + shift);
           }
@@ -525,8 +537,7 @@ function centringBox(element) {
 
 /**
  * Text colour of an element in RGB565: its data-colour, else undefined, which keeps the glyphs' own pixels.
- * The Red font (tag 638) has gold glyphs of the plain draw type; the native glyph draw skips the tint for
- * that type (ImageDraw.c), so no colour is applied to it.
+ * It shows only on fonts with glyphs of the compressed colour type, such as the small font (textGlyph).
  * @param {HTMLElement} element text element
  * @returns {number|undefined} colour or undefined
  */

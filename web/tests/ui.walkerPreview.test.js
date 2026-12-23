@@ -28,7 +28,7 @@ test("walkerRuntimeId falls back to the record image id when the type has no wal
 });
 
 test("captureOrigin starts the crop at the walker sprite corner and clamps it to the view", () => {
-  assert.deepEqual(captureOrigin({ sx: 100, sy: 80 }, { x: 10, y: 20 }), { x: 90, y: 60 });
-  assert.deepEqual(captureOrigin({ sx: 4, sy: 5 }, { x: 10, y: 20 }), { x: 0, y: 0 });
-  assert.deepEqual(captureOrigin({ sx: 100, sy: 5 }, { x: 0, y: 0 }, 24), { x: 100, y: 24 });
+  assert.deepEqual(captureOrigin({ left: 90.4, top: 59.6 }), { x: 90, y: 60 });
+  assert.deepEqual(captureOrigin({ left: -6, top: -15 }), { x: 0, y: 0 });
+  assert.deepEqual(captureOrigin({ left: 100, top: 5 }, 24), { x: 100, y: 24 });
 });

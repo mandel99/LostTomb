@@ -6,7 +6,7 @@
  * Sources: game/rendering/WalkerDraw.c, game/ui/BitmapFont.c, game/platform/WindowsStartupHost.c (ImageFontView).
  */
 import { locateRuntimeImage } from "../core/startup.js";
-import { glyphOf, colourGlyph } from "../ui/gameFont.js";
+import { glyphOf, textGlyph } from "../ui/gameFont.js";
 
 /** Runtime image id that is the first image of the flag number font (the literal font argument of the native MapFlag draw). */
 export const FLAG_FONT_FIRST_IMAGE = 107;
@@ -41,7 +41,7 @@ function glyphPicture(renderer, imageId) {
     .then(([library, picture]) => {
       if (renderer.disposed) return;
       const solid = library.images[location.imageIndex].type === DRAW_TYPE_COMPRESSED_COLOR;
-      const tinted = colourGlyph(picture, NUMBER_COLOUR, solid);
+      const tinted = textGlyph(picture, NUMBER_COLOUR, solid);
       const canvas = new OffscreenCanvas(tinted.width, tinted.height);
       canvas.getContext("2d").putImageData(new ImageData(tinted.data, tinted.width, tinted.height), 0, 0);
       cache.set(imageId, { canvas, width: tinted.width, height: tinted.height });

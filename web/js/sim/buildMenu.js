@@ -951,14 +951,23 @@ export function countBuildMenuItems(env, category) {
 }
 
 /**
+ * Item count of each sidebar category (BuildMenuCountItems of every button after one BuildMenuUpdate).
+ * @param {Object} env caller state
+ * @returns {number[]} twelve counts in SIDEBAR_CATEGORY_ORDER
+ */
+export function sidebarCategoryCounts(env) {
+  const e = normalizeEnv(env);
+  const enabled = computeEnabled(e);
+  return SIDEBAR_CATEGORY_ORDER.map((category) => countRows(e, enabled, category));
+}
+
+/**
  * Whether each sidebar category has at least one item (SidebarUpdateBuildButtons).
  * @param {Object} env caller state
  * @returns {boolean[]} twelve flags in SIDEBAR_CATEGORY_ORDER
  */
 export function sidebarCategoryEnabled(env) {
-  const e = normalizeEnv(env);
-  const enabled = computeEnabled(e);
-  return SIDEBAR_CATEGORY_ORDER.map((category) => countRows(e, enabled, category) >= 1);
+  return sidebarCategoryCounts(env).map((count) => count >= 1);
 }
 
 /**

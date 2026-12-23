@@ -28,7 +28,7 @@ import { transportPage, warshipPage } from "./pages/warshipPage.js";
 import { collectWalkers, selectedMilitary } from "./walkerInfo.js";
 import { openMessageType } from "../messages/messageDialog.js";
 import { BuildingType } from "../../sim/buildMenu.js";
-import { BuildingState } from "../../sim/cityState.js";
+import { BuildingField, BuildingState, linkRecordAliases } from "../../sim/cityState.js";
 import { followLink } from "../../sim/fire.js";
 import { roadAccessNearby, roadAccessTempleComplex } from "../../sim/military/recruiterSpawn.js";
 import { pyramidOfComplex } from "../../sim/pyramidPlacement.js";
@@ -252,7 +252,7 @@ export async function openBuildingInfo(context, data, clickedId, placement = {})
   const lists = availableLists(state);
   if ((type === BuildingType.StorageYard || type === BuildingType.StorageYardUp) && yardListFits(context, lists.resources.length)) building.firstResourceRow = 1;
   const view = {
-    building: { ...building, hasRoadAccess: windowRoadAccess(state, building) ? 1 : 0 }, buildingId, type, state, info: data.info,
+    building: linkRecordAliases({ ...building, hasRoadAccess: windowRoadAccess(state, building) ? 1 : 0 }, BuildingField), buildingId, type, state, info: data.info,
     parsed: data.parsed,
     laborers: laborersOf(state, type),
     cityPopulation: state.city?.population ?? 0,

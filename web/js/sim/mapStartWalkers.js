@@ -13,7 +13,8 @@ import { advanceRandom, createCrtRandom, crtRandomNext } from "./random.js";
 import { animalTerrainAllowed, scenarioClimate, predatorVariant } from "./animalTerrain.js";
 import { allocateInvasionFormation } from "./military/invasionLaunch.js";
 import { ANIMAL_SPOT_OFFSETS, AnimalAction } from "./walkerTypes/herdAnimals.js";
-import { WalkerDirection } from "./walkers.js";
+import { WalkerDirection, currentWalkerCell } from "./walkers.js";
+import { setCrossCountry } from "./military/projectiles.js";
 
 /** Cells per grid row (native 228). */
 const ROW = 228;
@@ -112,14 +113,17 @@ const FLOTSAM_WAIT_TICKS = Object.freeze([
 ]);
 /** First action of a river walker (native value 8, the waiting action of WalkerRiverBoatActionLive). */
 const FLOTSAM_WAITING = 8;
+/** Pixels per tile of the cross-country target. */
+const PIXELS_PER_TILE = 15;
 /** Mask of the first tile progress of the seagulls. */
 const SEAGULLS_PROGRESS_MASK = 7;
 
 /**
  * Creates the seagulls of the fishing points and, on a map whose river carries traffic, the twenty boats and pieces of
  * flotsam at the river entry (native FloodSpawnEffectsLive, called by ScenarioInitCustom before the fish). The river walkers
- * need all four river coordinates. The native cross-country setup here writes to the walker that ran last, not to the
- * new seagulls; at a map start that is the unused record 0, so it is left out.
+ * need all four river coordinates. The cross-country setup goes to the current walker, not to the new seagulls, as in the
+ * native code: no walker runs at a map start, so that is the unused record 0, or past the last record (which has no
+ * record here) once a walker cycle ran in this session.
  * @param {Object} state city state with fishingPoints, walkers, rng, crtRandom and city (riverEntryX/Y, riverExitX/Y)
  * @param {boolean} riverTraffic the river flag of the scenario (native scenarioFlag)
  * @returns {void}
@@ -136,6 +140,11 @@ export function spawnRiverEffects(state, riverTraffic) {
     const frame = crtRandomNext(state.crtRandom) & FISH_FRAME_MASK;
     const progress = crtRandomNext(state.crtRandom) & SEAGULLS_PROGRESS_MASK;
     if (walkerId > 0) Object.assign(state.walkers[walkerId], { animationFrame: frame, progressOnTile: progress });
+    const current = state.walkers[currentWalkerCell(state)];
+    if (current) {
+      setCrossCountry(current, current.crossCountryX, current.crossCountryY,
+        current.destinationX * PIXELS_PER_TILE, current.destinationY * PIXELS_PER_TILE, false);
+    }
   }
   const { riverEntryX = -1, riverEntryY = -1, riverExitX = -1, riverExitY = -1 } = state.city ?? {};
   if (!riverTraffic || [riverEntryX, riverEntryY, riverExitX, riverExitY].includes(-1)) return;

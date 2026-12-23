@@ -364,15 +364,12 @@ export function decodeSg3Layer(sg3, imageIndex, pixelData, layer = SG3_LAYER.ful
  */
 function mirrorHorizontally(image) {
   const { width, height, data } = image;
-  const out = new Uint8ClampedArray(data.length);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const from = (y * width + x) * 4;
-      const to = (y * width + (width - 1 - x)) * 4;
-      out.set(data.subarray(from, from + 4), to);
-    }
+  const from = new Uint32Array(data.buffer, data.byteOffset, width * height);
+  const to = new Uint32Array(width * height);
+  for (let row = 0; row < width * height; row += width) {
+    for (let x = 0; x < width; x++) to[row + width - 1 - x] = from[row + x];
   }
-  return { width, height, data: out };
+  return { width, height, data: new Uint8ClampedArray(to.buffer) };
 }
 
 /** Replaces the extension of a file name (or appends it) with `.555`. */

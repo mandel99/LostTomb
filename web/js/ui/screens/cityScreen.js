@@ -86,7 +86,7 @@ import { applyMissionRecords, carriedSavings, normalizeOpenPlay, startCampaignMi
 import { ticksDue } from "../../sim/speed.js";
 import { createAnimationSource } from "../../render/animationSource.js";
 import { parseScenarioFile, parseSaveGame, scenarioInfo } from "../../assets/saveFile.js";
-import { serializeLiveSaveGame } from "../../sim/saveGameWriter.js";
+import { serializeLiveSaveGame, serializeLiveSaveGameInBackground } from "../../sim/saveGameWriter.js";
 import { cornerCell } from "../../render/cameraBounds.js";
 import { createMapGesture, placementVibration } from "../mapGesture.js";
 import { bookmarkSlotOfKey, bookmarkTile, setBookmark } from "../../sim/cityBookmarks.js";
@@ -119,7 +119,7 @@ import { installTooltips } from "../tooltip/tooltips.js";
 import { createCitySource } from "../tooltip/citySource.js";
 import { cityHintEntry } from "../city/cityHint.js";
 import { openMissionReview } from "./briefingScreen.js";
-import { BuildMenuRow, buildMenuRows, countBuildMenuItems, sidebarCategoryEnabled, BuildingType, BuildMenuGroup, MONUMENT_TUTORIAL_MISSION, SIDEBAR_CATEGORY_ORDER } from "../../sim/buildMenu.js";
+import { BuildMenuRow, buildMenuRows, countBuildMenuItems, sidebarCategoryCounts, sidebarCategoryEnabled, BuildingType, BuildMenuGroup, MONUMENT_TUTORIAL_MISSION, SIDEBAR_CATEGORY_ORDER } from "../../sim/buildMenu.js";
 import { monumentMenuTool } from "../../sim/monumentMenu.js";
 import { loadSphinxStageLibraries } from "../../sim/sphinxWork.js";
 import { canProduceResource, canProducePotentially, supplyFromState } from "../../sim/resourceSupply.js";
@@ -583,7 +583,7 @@ export const cityScreen = {
       return { row: Math.floor(corner.row) & ~1, column: Math.floor(corner.column) };
     };
     /** Writes the live game into a saved-game file of the game folder (save dialog callback, month-end autosave). */
-    const save = async (path) => gameFolder.writeBytes(path, serializeLiveSaveGame({ parsed, state, grids: this.map, cameraCell }));
+    const save = async (path) => gameFolder.writeBytes(path, await serializeLiveSaveGameInBackground({ parsed, state, grids: this.map, cameraCell }));
     // Month-end autosave of the day tick (native "last.sav" of the game folder).
     // The host settings the simulation reads live (native settings cells): the autosave, the warnings, the message filter and
     // the cells of the gods mood step.
@@ -1361,6 +1361,9 @@ export const cityScreen = {
     await loadSceneMonumentLibraries(context, { monumentEra: info.monumentEra ?? 0, missionId: params.missionIndex ?? buildMenu.missionId, pyramidStyle: state.pyramidStyle });
     // The enemy nation's sprite library (SceneInitializeEnemyProperties; its rows went to the walker types in attachHostConfig).
     await loadEnemyLibrary(context, state.enemyKind ?? 0, loadSpriteLibrarySlot);
+    // The pictures of the option windows and the world map are encoded in a worker while the map is prepared here.
+    const windowPictures = Promise.all([prepareOptionWindows(context), prepareEmpireWindow(context, parsed, state)]);
+    windowPictures.catch(() => null); // reported where it is awaited below
     // Native SavedGameInitialize: clear the images, rebuild them with no flood lists, then build the flood lists.
     // The scenario's land entry and exit, where every surface refresh puts the entry and exit flags (MapUpdateEntryExitFlags).
     state.landMarkers = landMarkersOf(parsed.sections.scenario);
@@ -1409,9 +1412,8 @@ export const cityScreen = {
     // The native loading step has every city picture in memory before the view opens; decode them now, not while drawing.
     await this.map.preload();
     await preloadWalkerSprites(this.map, state.walkers, this.map.orientation);
-    await prepareOptionWindows(context);
     await loadCostFont(context);
-    await prepareEmpireWindow(context, parsed, state);
+    await windowPictures;
     state.lifecycleContext = { ...context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) };
     this.minimap = new Minimap(this.chrome.minimap, this.map);
     this.minimap.cityState = () => state;
@@ -1464,8 +1466,9 @@ export const cityScreen = {
     // A pyramid part is drawn whole with the walkers that work on it (native PyramidDrawPart).
     this.map.pyramidPart = (renderer, index, x, y) => drawPyramidPart(renderer, state, index, x, y, { ctx: renderer.ctx, baseCache: walkerBases, drawn: drawnWalkers });
     /* With an overlay the native top pass draws a walker only when the overlay shows it (CityDrawWalker with the
-       overlay selection 9999 asks WalkerMatchesOverlay); without one every walker is drawn. */
-    const overlayShows = (walker) => this.overlay === OVERLAYS.None || this.overlay === OVERLAYS.HideCliffs
+       overlay selection 9999 asks WalkerMatchesOverlay); without one every walker is drawn. A walker selected for its
+       picture is drawn with any overlay. */
+    const overlayShows = (walker) => walker === this.map.selectedWalker || this.overlay === OVERLAYS.None || this.overlay === OVERLAYS.HideCliffs
       || walkerMatchesOverlay(this.overlay, walker, state.buildings, state.city);
     this.map.tileWalkers = (ctx, renderer, tile) => {
       drawTileWalkers(ctx, renderer, state, tile, walkerBases, drawnWalkers, overlayShows);
@@ -1621,7 +1624,7 @@ export const cityScreen = {
     };
     /** Tutorial flags the sidebar build buttons were last enabled for, and the item count of each build button then. */
     let shownTutorialFlags = (state.tutorialFlags ?? []).join(",");
-    const buildItemCounts = () => SIDEBAR_CATEGORY_ORDER.map((category) => countBuildMenuItems(buildMenu, category));
+    const buildItemCounts = () => sidebarCategoryCounts(buildMenu);
     let shownItemCounts = buildItemCounts();
     /** Writes the save that is due after a tick (MissionAutosave); a family run keeps its path in the family record. */
     const autosaveMission = () => {

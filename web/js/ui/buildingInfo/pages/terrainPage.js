@@ -189,7 +189,7 @@ export async function walkerPanelNodes(context, view) {
       view.redraw?.();
     };
     const ctx = { buildings: view.state?.buildings, climate: view.climate ?? 0, orientation: view.orientation ?? 0,
-      formations: view.state?.formations ?? [], state: view.state, classicalNames: view.state?.classicalNames === true };
+      renderer: view.renderer ?? null, formations: view.state?.formations ?? [], state: view.state, classicalNames: view.state?.classicalNames === true };
     nodes.push(...await walkerListNodes(context, walkers, selected, onSelect, ctx));
     nodes.push(...phraseButtonNodes(context, view, walkers[selected]));
     nodes.push(...await walkerAdvisorNodes(context, view, walkers[selected], view.heightBlocks * BLOCK - ADVISOR_BUTTON_UP));

@@ -1043,18 +1043,49 @@ function aliasDescriptor(link) {
   return link.descriptor;
 }
 
+/** Shared shape of the decoded records of each layout, cached (tableShape). */
+const tableShapes = new WeakMap();
+
 /**
- * Links the union aliases of a record that was just decoded from its bytes. Every alias was read from the bytes of its
- * primary field, so no value has to be carried over.
- * @param {Object} record freshly decoded record
- * @param {Object} layout named field layout of the record
- * @returns {Object} the same record
+ * Shape of the records of one table: a prototype that holds the alias and group accessors once for all records, and the
+ * layout of the fields each record stores itself. An alias reads and writes the primary field of its own record.
+ * @param {Object} layout named field layout
+ * @returns {{prototype: Object, stored: Object}} the shared prototype and the layout without the alias fields
  */
-function linkDecodedAliases(record, layout) {
-  for (const [name, spec] of Object.entries(layout)) {
-    if (spec.group) linkGroup(record, name, spec.group);
+function tableShape(layout) {
+  let shape = tableShapes.get(layout);
+  if (shape) return shape;
+  const prototype = {};
+  const stored = { ...layout };
+  for (const link of layoutAliases(layout)) {
+    Object.defineProperty(prototype, link.alias, aliasDescriptor(link));
+    delete stored[link.alias];
   }
-  for (const link of layoutAliases(layout)) Object.defineProperty(record, link.alias, aliasDescriptor(link));
+  for (const [name, spec] of Object.entries(layout)) {
+    if (!spec.group) continue;
+    // A group is linked to its record on the first use.
+    Object.defineProperty(prototype, name, {
+      get() { linkGroup(this, name, spec.group); return this[name]; },
+      set(value) { linkGroup(this, name, spec.group); this[name] = value; },
+      enumerable: false, configurable: true,
+    });
+    delete stored[name];
+  }
+  shape = { prototype, stored };
+  tableShapes.set(layout, shape);
+  return shape;
+}
+
+/**
+ * Copies the field values of an all-zero record; the arrays and sub-records of the copy are its own.
+ * @param {Object} blank decoded all-zero record
+ * @param {string[]} lists names of its array fields
+ * @param {Object} prototype shared prototype of the table
+ * @returns {Object} the new record
+ */
+function copyBlankRecord(blank, lists, prototype) {
+  const record = { __proto__: prototype, ...blank };
+  for (const name of lists) record[name] = blank[name].map((value) => (typeof value === "object" ? { ...value } : value));
   return record;
 }
 
@@ -1245,7 +1276,24 @@ function decodeTable(section, stride, capacity, layout) {
   const view = viewOf(section);
   if (!view) return [];
   const count = Math.min(capacity, Math.floor(view.byteLength / stride));
-  return Array.from({ length: count }, (_, i) => linkDecodedAliases(decodeRecord(view, i * stride, layout, { id: i }), layout));
+  const { prototype, stored } = tableShape(layout);
+  // Most records of a table are unused and all zero: those are copied from one decoded blank record.
+  let blank = null;
+  let lists = [];
+  return Array.from({ length: count }, (_, i) => {
+    const start = i * stride;
+    if (section.data.subarray(start, start + stride).some((byte) => byte !== 0)) {
+      return decodeRecord(view, start, stored, { __proto__: prototype, id: i });
+    }
+    if (!blank) {
+      // The spread copy is compact, unlike an object filled field by field, and is copied several times faster.
+      blank = { ...decodeRecord(view, start, stored, { id: 0 }) };
+      lists = Object.keys(blank).filter((name) => typeof blank[name] === "object");
+    }
+    const record = copyBlankRecord(blank, lists, prototype);
+    record.id = i;
+    return record;
+  });
 }
 
 /** Saved vegetation rates (native ChunkVegetationRates): land base, water base, land extra and water extra. */

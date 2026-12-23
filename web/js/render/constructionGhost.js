@@ -5,7 +5,7 @@
  */
 import { TILE_HALF_WIDTH, TILE_HALF_HEIGHT } from "./cityGeometry.js";
 import { locateTagImage } from "../core/startup.js";
-import { colourGlyph, glyphOf } from "../ui/gameFont.js";
+import { colourGlyph, glyphOf, textGlyph } from "../ui/gameFont.js";
 import { locateRuntimeImage } from "../core/startup.js";
 import { footprintTiles } from "../assets/sg3.js";
 
@@ -271,7 +271,7 @@ function costGlyphCanvas(character, colour) {
   const key = `${character}:${colour}`;
   if (!costGlyphCanvases.has(key)) {
     const { picture, solid } = costGlyphs.get(character);
-    const tinted = colourGlyph(picture, colour, solid);
+    const tinted = textGlyph(picture, colour, solid);
     const canvas = new OffscreenCanvas(tinted.width, tinted.height);
     canvas.getContext("2d").putImageData(new ImageData(tinted.data, tinted.width, tinted.height), 0, 0);
     costGlyphCanvases.set(key, canvas);

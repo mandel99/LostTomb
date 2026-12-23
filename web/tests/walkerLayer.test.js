@@ -249,3 +249,26 @@ test("a javelin of a ballista starts above the machine", () => {
   assert.equal(ballistaRaise(state, { type: 60, useCrossCountry: 1, buildingId: 2 }), 0);
   assert.equal(ballistaRaise(state, { type: 71, useCrossCountry: 1, buildingId: 1 }), 0);
 });
+
+test("a selected walker is drawn alone and its corner is kept", async () => {
+  const drawn = [];
+  const renderer = {
+    disposed: false, viewTurn: Orientation.top, orientation: 0, selectedWalker: null, selectedCorner: null,
+    runtimeImages: [{ name: "lib", count: 10, first: 1, last: 10, skip: 0 }],
+    sprites: { library: async () => ({ images: [{ animation: { offsetX: 3, offsetY: 4 } }] }), bitmap: async () => ({ close() {} }) },
+    onImageReady: null,
+    tileCentre: () => ({ sx: 100, sy: 50 }),
+  };
+  const ctx = { drawImage: (...args) => drawn.push(args) };
+  const state = { walkers: [walker({ imageId: 1, x: 2, y: 3 }), walker({ imageId: 1, x: 2, y: 3 })] };
+  walkerSprite(renderer, 1);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  drawWalkers(ctx, renderer, state);
+  assert.equal(drawn.length, 2);
+  assert.equal(renderer.selectedCorner, null);
+  drawn.length = 0;
+  renderer.selectedWalker = state.walkers[1];
+  drawWalkers(ctx, renderer, state);
+  assert.equal(drawn.length, 1);
+  assert.deepEqual([Math.round(renderer.selectedCorner.left), Math.round(renderer.selectedCorner.top)], drawn[0].slice(1));
+});

@@ -8,15 +8,18 @@
  * on a slot follows the stored facings, arriving when its steps are used up (slotMoveTick, game/walker/TerrainCheckLive.c
  * for the terrain check of each step).
  *
+ * The boats hold their water routes in the same slots (routeSlotTable.js); shipRouting.js searches and follows them.
+ *
  * The stored path is the native land route (routeSearch.js nativeLandRoute: distance fill, path build, step limit). Unresolved
- * against the native code: the boat routes are not held in slots, shipRouting.js ports them (the native water branch of
- * WalkerRouteToDestinationLive) and steps the ships along the route each one holds; a city without routing grids has no native route and the
+ * against the native code: a city without routing grids has no native route and the
  * web route search stands in. The terrain check (checkNextTerrain, also used by the route
  * tick of walkers.js through setTerrainCheckHook) is complete for land walkers, with the ferry landing branch. The heat that an
  * attacking walker adds to a building tile is cellHeat.js addHeat (state.walkerHooks.addHeat overrides it). The boat branch of the
  * check reroutes a boat off open water (shipRouting.js waterRoutingValue).
  */
-import { WalkerState } from "./cityState.js";
+import {
+  ROUTE_STEP_LIMIT, routeOwners, routeBytes, releaseRouteSlot, firstAvailableSlot, storeSlotRoute,
+} from "./routeSlotTable.js";
 import {
   routeCellsTo, moveToNextTile, advanceMovementPixels, generalDirection, WalkerDirection, DIRECTION_COUNT, PROGRESS_PER_TILE,
   PROGRESS_MOVE_TILE, removeHeldRoute, speedScheduleStep,
@@ -30,10 +33,6 @@ import { addHeat } from "./cellHeat.js";
 import { waterRoutingValue } from "./shipRouting.js";
 import { FERRY_QUEUE_CAPACITY, enqueueFerryPassenger, relocateTurnedAwayWalker } from "./ferry.js";
 
-/** Number of route slots; slot 0 means no slot (native routeOwners table size). */
-export const ROUTE_SLOT_COUNT = 1000;
-/** Steps one slot stores (native route row length). */
-export const ROUTE_STEP_LIMIT = 500;
 /** Grid offset of the neighbour in each facing. */
 const FACING_DELTA = Object.freeze([-228, -227, 1, 229, 228, 227, -1, -229]);
 /** Terrain flags the step check reads (native TerrainFlag). */
@@ -67,68 +66,15 @@ const TERRAIN_FLOODPLAIN = 65536;
 const FERRY_CROSSING_STEPS = 3;
 
 /**
- * Route owner table of the city: the walker that holds each slot.
- * @param {{routeOwners?: Int16Array}} state city state (the table is created on first use)
- * @returns {Int16Array} owner walker id per slot
- */
-function routeOwners(state) {
-  if (!state.routeOwners) state.routeOwners = new Int16Array(ROUTE_SLOT_COUNT);
-  return state.routeOwners;
-}
-
-/**
  * Gives up the route slot of a walker (native WalkerDetachSlotLink): the slot is freed when the walker still owns it.
  * @param {{routeOwners?: Int16Array}} state city state
  * @param {{id: number, slotLinkId?: number}} walker walker record
  * @returns {void}
  */
 export function detachRouteSlot(state, walker) {
+  releaseRouteSlot(walker, routeOwners(state));
   // The route the walker follows without a slot is dropped as well (native WalkerDetachSlotLink ends the route).
   removeHeldRoute(walker);
-  const slot = walker.slotLinkId ?? 0;
-  if (slot <= 0) return;
-  const owners = routeOwners(state);
-  if (owners[slot] === walker.id) owners[slot] = 0;
-  walker.slotLinkId = 0;
-}
-
-/**
- * Finds the first free route slot (native WalkerRouteGetFirstAvailable). A slot whose owner no longer holds it, or is not
- * alive, is free again.
- * @param {{walkers: Array<Object>, routeOwners?: Int16Array}} state city state
- * @param {Object} walker walker record asking for the slot
- * @returns {number} the slot, or 0 when all slots are taken
- */
-function firstAvailableSlot(state, walker) {
-  const owners = routeOwners(state);
-  const own = walker.slotLinkId ?? 0;
-  if (own !== 0) {
-    if (owners[own] === walker.id) {
-      walker.slotLinkId = 0;
-      owners[own] = 0;
-      return own;
-    }
-    walker.slotLinkId = 0;
-  }
-  for (let slot = 1; slot < ROUTE_SLOT_COUNT; slot += 1) {
-    const owner = owners[slot];
-    if (owner === 0) return slot;
-    if (owner < 0 || owner >= state.walkers.length) {
-      owners[slot] = 0;
-      return slot;
-    }
-    const holder = state.walkers[owner];
-    if (holder.slotLinkId !== slot) {
-      owners[slot] = 0;
-      return slot;
-    }
-    if (holder.state !== WalkerState.Alive) {
-      holder.slotLinkId = 0;
-      owners[slot] = 0;
-      return slot;
-    }
-  }
-  return 0;
 }
 
 /**
@@ -160,22 +106,7 @@ export function routeToDestination(state, walker) {
       });
     }
   }
-  const length = facings ? facings.length : 0;
-  if (length === 0) return;
-  routeBytes(state).set(facings, slot * ROUTE_STEP_LIMIT);
-  walker.slotLinkId = slot;
-  walker.routeLength = length;
-  routeOwners(state)[slot] = walker.id;
-}
-
-/**
- * Stored step facings of all route slots (native routeBytes).
- * @param {{routeBytes?: Uint8Array}} state city state (the table is created on first use)
- * @returns {Uint8Array} ROUTE_SLOT_COUNT rows of ROUTE_STEP_LIMIT facings
- */
-function routeBytes(state) {
-  if (!state.routeBytes) state.routeBytes = new Uint8Array(ROUTE_SLOT_COUNT * ROUTE_STEP_LIMIT);
-  return state.routeBytes;
+  if (facings && facings.length > 0) storeSlotRoute(state, walker, slot, facings);
 }
 
 /**

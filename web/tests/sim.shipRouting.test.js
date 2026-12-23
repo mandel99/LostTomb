@@ -3,12 +3,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  findWaterRoute, stepShipOnWater, attachShipServices, TERRAIN_WATER,
+  findWaterRoute, stepShipOnWater, detachShipRoute, attachShipServices, TERRAIN_WATER,
 } from "../js/sim/shipRouting.js";
 import { claimDockPosition, dockRegistryIndex, findDockWaitingPosition } from "../js/sim/dockClaim.js";
 import { ensureTileChain } from "../js/sim/tileChain.js";
 import { updateTradeShip, TRADE_SHIP_TYPE, TradeShipAction } from "../js/sim/walkerTypes/tradeShips.js";
-import { WalkerState, BuildingState } from "../js/sim/cityState.js";
+import { WalkerState, BuildingState, createCityState } from "../js/sim/cityState.js";
+import { parseSaveGame } from "../js/assets/saveFile.js";
+import { savedGridsOf, serializeLiveSaveGame } from "../js/sim/saveGameWriter.js";
+import { cleanRouteSlots } from "../js/sim/loadRepairs.js";
+import { gameFile } from "./gameFiles.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { WalkerDirection } from "../js/sim/walkers.js";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
@@ -250,4 +254,40 @@ test("a trade ship keeps its route when its destination changes on the way", () 
   while (ship.actionState === TradeShipAction.toWaitingPoint && guard++ < 500) updateTradeShip(state, ship);
   assert.equal(ship.x, CHANNEL_FIRST_X + 3);
   assert.equal(ship.actionState, TradeShipAction.atWaitingPoint);
+});
+
+test("a ship holds its route in a route slot and frees it when the route is dropped or used up", () => {
+  const state = makeHarbour();
+  const ship = makeShip({ destinationX: CHANNEL_FIRST_X + 2 });
+  state.walkers.push(ship);
+  stepShipOnWater(state, ship);
+  assert.deepEqual([ship.slotLinkId, ship.routeProgress, ship.routeLength, state.routeOwners[1]], [1, 1, 2, 1]);
+  assert.deepEqual(Array.from(state.routeBytes.slice(500, 502)), [2, 2]);
+  detachShipRoute(ship);
+  assert.deepEqual([ship.slotLinkId, state.routeOwners[1]], [0, 0]);
+  stepShipOnWater(state, ship);
+  assert.equal(stepShipOnWater(state, ship), WalkerDirection.arrived);
+  assert.deepEqual([ship.slotLinkId, state.routeOwners[1]], [0, 0]);
+});
+
+test("a saved ship goes on along its stored route after loading instead of routing again", { skip: !gameFile("Bubastis.sav") }, () => {
+  const parsed = parseSaveGame(gameFile("Bubastis.sav"));
+  const state = createCityState(parsed);
+  state.grids = savedGridsOf(parsed);
+  const id = state.walkers.findIndex((walker, at) => at > 0 && walker.state === 0);
+  const ship = Object.assign(state.walkers[id], {
+    id, state: WalkerState.Alive, type: TRADE_SHIP_TYPE, isBoat: 1, slotLinkId: 7, routeProgress: 1, routeLength: 3, destinationX: 1, destinationY: 1,
+  });
+  state.routeOwners[7] = id;
+  state.routeBytes.set([4, 2, 3], 7 * 500);
+  const again = createCityState(parseSaveGame(serializeLiveSaveGame({ parsed, state, grids: state.grids })));
+  cleanRouteSlots(again);
+  again.grids = { terrain: makeChannelGrids().terrain };
+  const loaded = again.walkers[id];
+  Object.assign(loaded, { x: 5, y: CHANNEL_Y - 1 });
+  assert.equal(loaded.slotLinkId, ship.slotLinkId);
+  assert.equal(stepShipOnWater(again, loaded), 2);
+  assert.equal(stepShipOnWater(again, loaded), 3);
+  assert.equal(stepShipOnWater(again, loaded), WalkerDirection.arrived);
+  assert.deepEqual([loaded.x, loaded.y, loaded.slotLinkId, again.routeOwners[7]], [7, CHANNEL_Y, 0, 0]);
 });

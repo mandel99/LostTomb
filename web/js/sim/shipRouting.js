@@ -11,7 +11,7 @@
  * The river boats (isBoat 2) fill the field over the eight neighbours (WaterRoutingFillEight, findWaterRoute eightFrom);
  * the editor branch of the native fill has no web owner.
  */
-import { WalkerDirection, generalDirection, setBoatRouteHook } from "./walkers.js";
+import { WalkerDirection, generalDirection, setBoatFacingHook } from "./walkers.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
@@ -21,6 +21,7 @@ import { legionMoveTo } from "./legionRoute.js";
 import { dockOrderRank } from "./shipyardQueue.js";
 import { floodMoveWalkerToDryTile } from "./floodWalkers.js";
 import { attachToTile, detachFromTile, ensureTileChain } from "./tileChain.js";
+import { ROUTE_STEP_LIMIT, routeBytes, releaseRouteSlot, firstAvailableSlot, storeSlotRoute } from "./routeSlotTable.js";
 
 /** Terrain flag bit of a water tile (native TerrainFlagWater). */
 export const TERRAIN_WATER = 4;
@@ -45,9 +46,10 @@ const TERRAIN_FLOODPLAIN = 65536;
 const TILE_DIRECTION_BLOCKED = 13;
 const TILE_DIRECTION_CLOSED_A = 5;
 const TILE_DIRECTION_CLOSED_B = 2;
-/** Cell offsets of the eight route directions (native walkerSteps) and the longest stored route. */
+/** Cell offsets of the eight route directions (native walkerSteps). */
 const STEP_CELLS = Object.freeze([-MAP_SIDE, -MAP_SIDE + 1, 1, MAP_SIDE + 1, MAP_SIDE, MAP_SIDE - 1, -1, -MAP_SIDE - 1]);
-const ROUTE_STEP_LIMIT = 500;
+/** Terrain usage of a walker that no tile stops (native TerrainUsageUnrestricted). */
+const USAGE_UNRESTRICTED = 11;
 /** Column and row steps of the eight route directions. */
 const DIRECTION_DX = Object.freeze([0, 1, 1, 1, 0, -1, -1, -1]);
 const DIRECTION_DY = Object.freeze([-1, -1, 0, 1, 1, 1, 0, -1]);
@@ -69,9 +71,6 @@ let fieldStamp = null;
 let fieldQueue = null;
 let fieldDeferred = null;
 let fieldGeneration = 0;
-
-/** Water route each ship holds (the web counterpart of its route slot), keyed by the walker record: {facings, index}. */
-const routes = new WeakMap();
 
 /**
  * Tells whether a tile is a water tile of the terrain grid.
@@ -435,8 +434,6 @@ export function boatRouteDirections(state, walker) {
   return facings;
 }
 
-setBoatRouteHook(boatRouteDirections);
-
 /**
  * Moves a ship one tile along its water route (native ShipMoved): the ship stands still on arrival, is lost when no
  * water route exists, and otherwise steps to the next water tile.
@@ -453,30 +450,36 @@ export function stepShipOnWater(state, walker) {
 /**
  * Chooses the facing of a ship at the end of a tile (native WalkerRouteToDestinationLive, WalkerUpdateRouteDirection and the
  * boat branch of WalkerCheckNextTerrainLive). A ship follows the route it holds to its end, also when its destination
- * changed meanwhile; only a ship without a route searches one. A tile that is no open water any more turns the ship away.
+ * changed meanwhile, or when the route comes from a saved game; only a ship without a route slot searches one. A tile that is no open water any more turns the ship away.
  * @param {Object} state city state with the terrain grid (state.grids)
  * @param {Object} walker ship walker record with its destination
  * @returns {number} the facing (WalkerDirection 0 to 7, whose step is counted), or arrived, lost or reroute
  */
 export function nextShipFacing(state, walker) {
-  let route = routes.get(walker);
-  if (!route) {
+  if ((walker.slotLinkId ?? 0) <= 0) {
+    walker.slotLinkId = 0;
+    walker.routeProgress = 0;
+    walker.routeLength = 0;
     if (walker.x === walker.destinationX && walker.y === walker.destinationY) return WalkerDirection.arrived;
-    const facings = boatRouteDirections(state, walker);
+    const slot = firstAvailableSlot(state, walker);
+    const facings = slot > 0 ? boatRouteDirections(state, walker) : null;
     if (!facings) return WalkerDirection.lost;
-    route = { facings, index: 0 };
-    routes.set(walker, route);
+    storeSlotRoute(state, walker, slot, facings);
   }
-  if (route.index >= route.facings.length) {
-    routes.delete(walker);
+  if (walker.routeProgress >= walker.routeLength) {
+    releaseRouteSlot(walker);
     return WalkerDirection.arrived;
   }
-  const facing = route.facings[route.index];
-  const next = cellOf(state.grids, walker.x, walker.y) + STEP_CELLS[facing];
-  if ((state.grids.terrain[next] & TERRAIN_WATER) === 0 || waterRoutingValue(state.grids, next) < 0) return WalkerDirection.reroute;
-  route.index += 1;
+  const facing = routeBytes(state)[walker.slotLinkId * ROUTE_STEP_LIMIT + walker.routeProgress];
+  if (walker.terrainUsage !== USAGE_UNRESTRICTED) {
+    const next = cellOf(state.grids, walker.x, walker.y) + STEP_CELLS[facing];
+    if ((state.grids.terrain[next] & TERRAIN_WATER) === 0 || waterRoutingValue(state.grids, next) < 0) return WalkerDirection.reroute;
+  }
+  walker.routeProgress += 1;
   return facing;
 }
+
+setBoatFacingHook(nextShipFacing);
 
 /**
  * Moves a ship onto the next tile of its facing (native WalkerMoveToNextTile): it leaves the tile chain of the old tile and
@@ -504,7 +507,7 @@ export function moveShipTile(state, walker, facing) {
  * @returns {void}
  */
 export function detachShipRoute(walker) {
-  routes.delete(walker);
+  releaseRouteSlot(walker);
 }
 
 /**

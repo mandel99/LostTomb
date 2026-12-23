@@ -18,6 +18,7 @@ import { nativeLandRoute, hasNativeLandRoute, TerrainUsage } from "./routeSearch
 import { attachToTile, detachFromTile } from "./tileChain.js";
 import { SERVICE_VISIT_CHANNEL_BY_TYPE, serviceVisitGet } from "./serviceDecay.js";
 import { BuildingType } from "./buildMenu.js";
+import { releaseRouteSlot } from "./routeSlotTable.js";
 
 /** Route search kinds: citizen grid (destination walkers), road tiles only (service roamers), noncitizen grid (enemies). */
 export const RouteKind = Object.freeze({ citizen: 0, road: 1, noncitizen: 2 });
@@ -671,12 +672,14 @@ export function advanceMovementPixels(walker, heading) {
 const heldRoutes = new WeakMap();
 
 /**
- * Gives up the route a walker holds (native removeRoute, WalkerDetachSlot): the next step searches a new route.
+ * Gives up the route a walker holds (native removeRoute, WalkerDetachSlot): the next step searches a new route. A boat
+ * holds its route in a route slot.
  * @param {Object} walker walker record
  * @returns {void}
  */
 export function removeHeldRoute(walker) {
   heldRoutes.delete(walker);
+  if (walker.isBoat) releaseRouteSlot(walker);
 }
 
 /** City state of each grids object, set by updateWalkers; the terrain check of the route tick reads buildings and queues from it. */
@@ -694,17 +697,17 @@ export function setTerrainCheckHook(hook) {
   terrainCheckHook = hook;
 }
 
-/** Water route of a boat walker, installed by shipRouting.js (a registration keeps this module free of its imports). */
-let boatRouteHook = null;
+/** Next facing of a boat walker, installed by shipRouting.js (a registration keeps this module free of its imports). */
+let boatFacingHook = null;
 
 /**
- * Installs the water route of the boats (native WalkerRouteToDestinationLive boat branch): a walker with isBoat set
- * routes on the water distance field instead of a land route.
- * @param {((state: Object, walker: Object) => number[] | null) | null} hook returns the facings of the route, or null
+ * Installs the route step of the boats (native WalkerRouteToDestinationLive boat branch, WalkerUpdateRouteDirection and
+ * the boat branch of WalkerCheckNextTerrainLive): a walker with isBoat set follows the water route of its route slot.
+ * @param {((state: Object, walker: Object) => number) | null} hook returns the facing of the step, arrived, lost or reroute
  * @returns {void}
  */
-export function setBoatRouteHook(hook) {
-  boatRouteHook = hook;
+export function setBoatFacingHook(hook) {
+  boatFacingHook = hook;
 }
 
 /**
@@ -736,7 +739,7 @@ function heldLink(walker, held) {
 /**
  * The route step of a walker. The walker keeps the route found at the start of its way (native route slot) and follows its
  * stored facings; a new route is searched when it has none, stands elsewhere than the route expects, has a new
- * destination or used up its steps; a boat follows its route to the end instead. The step is committed by commitRouteStep after the terrain check. Kinds without a
+ * destination or used up its steps. The step is committed by commitRouteStep after the terrain check. Kinds without a
  * native search use the web shortest route.
  * @param {Object} walker walker record fields (gridOffset, destinationGridOffset, terrainUsage)
  * @param {Object} grids city grids
@@ -748,12 +751,9 @@ function nextRouteFacing(walker, grids, kind, state) {
   const usage = walker.terrainUsage ? walker.terrainUsage : undefined;
   const destination = walker.destinationGridOffset;
   let held = heldRoutes.get(walker);
-  // A boat keeps the route of its slot to the end, also when its destination changed (WalkerUpdateRouteDirection).
-  const usable = held && (walker.isBoat || (held.destination === destination && held.cell === walker.gridOffset && held.index < held.path.length));
+  const usable = held && held.destination === destination && held.cell === walker.gridOffset && held.index < held.path.length;
   if (!usable) {
-    const path = walker.isBoat && boatRouteHook
-      ? boatRouteHook(state ?? { grids }, walker)
-      : nativePath(grids, walker.gridOffset, destination, kind, usage, state);
+    const path = nativePath(grids, walker.gridOffset, destination, kind, usage, state);
     if (path === undefined) return { facing: routeFirstDirection(grids, walker.gridOffset, destination, kind, usage), held: null };
     if (path === null) {
       heldRoutes.delete(walker);
@@ -796,6 +796,18 @@ export function routeTicks(walker, grids, steps, kind = RouteKind.citizen, state
   for (let step = 0; step < steps; step += 1) if (!routeStepOnce(walker, grids, kind, owner)) break;
   if (owner) owner.walkerMoveMode = 0;
   return walker.direction;
+}
+
+/** Native current walker at the next map start: 0 until a walker cycle ran in this session, then one past the last record. */
+let sessionCurrentWalkerId = 0;
+
+/**
+ * The walker id that the native current-walker cell holds (it outlives a city, unlike state.currentWalkerId).
+ * @param {{currentWalkerId?: number}} state city state
+ * @returns {number} walker id; 0 before the first walker cycle, WALKER_CAPACITY (no record) after one
+ */
+export function currentWalkerCell(state) {
+  return state.currentWalkerId ?? sessionCurrentWalkerId;
 }
 
 /** Speed mode of one progress step per tick, used by a state without the figure table (tests and tools). */
@@ -843,21 +855,25 @@ export function routeTick(walker, grids, kind = RouteKind.citizen, state = null)
 function routeStepOnce(walker, grids, kind, owner) {
   if (advanceProgress(walker)) {
     if (owner) provideServiceVisit(owner, walker);
-    const boatRoute = walker.isBoat ? heldRoutes.get(walker) : undefined;
-    if (boatRoute ? boatRoute.index >= boatRoute.path.length : walker.gridOffset === walker.destinationGridOffset) {
-      heldRoutes.delete(walker);
-      walker.direction = WalkerDirection.arrived;
-      return false;
+    if (walker.isBoat && boatFacingHook && owner) {
+      walker.direction = boatFacingHook(owner, walker);
+      if (walker.direction >= DIRECTION_COUNT) return false;
+    } else {
+      if (walker.gridOffset === walker.destinationGridOffset) {
+        heldRoutes.delete(walker);
+        walker.direction = WalkerDirection.arrived;
+        return false;
+      }
+      const step = nextRouteFacing(walker, grids, kind, owner);
+      if (step.facing < 0) {
+        walker.direction = WalkerDirection.lost;
+        return false;
+      }
+      walker.direction = step.facing;
+      if (terrainCheckHook) terrainCheckHook(owner ?? { grids }, walker, step.held ? heldLink(walker, step.held) : null);
+      if (walker.direction >= DIRECTION_COUNT) return false;
+      commitRouteStep(walker, step.held);
     }
-    const step = nextRouteFacing(walker, grids, kind, owner);
-    if (step.facing < 0) {
-      walker.direction = WalkerDirection.lost;
-      return false;
-    }
-    walker.direction = step.facing;
-    if (terrainCheckHook) terrainCheckHook(owner ?? { grids }, walker, step.held ? heldLink(walker, step.held) : null);
-    if (walker.direction >= DIRECTION_COUNT) return false;
-    commitRouteStep(walker, step.held);
     walker.previousDirection = walker.direction;
     walker.progressOnTile = 0;
   }
@@ -1105,4 +1121,5 @@ export function updateWalkers(state) {
   }
   // The native loop leaves currentWalkerId one past the last record: no walker is current between two ticks.
   state.currentWalkerId = WALKER_CAPACITY;
+  sessionCurrentWalkerId = WALKER_CAPACITY;
 }

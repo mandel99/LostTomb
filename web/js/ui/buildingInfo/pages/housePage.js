@@ -382,7 +382,7 @@ async function evolveNodes(context, view, building) {
   const line = await penLine(context, DESCRIPTION_X, EVOLVE_Y, [
     { text: runText(context, HouseText.Group, code + EVOLVE_OFFSET) }, { text: nearbyName }, { text: ")" },
   ], "Black");
-  /* The nearby building's name is drawn in pure red. */
+  /* The native passes pure red for the nearby building's name; the black font's plain glyphs do not take a colour. */
   line[1].dataset.colour = String(NEARBY_NAME_COLOUR);
   return [
     ...line,

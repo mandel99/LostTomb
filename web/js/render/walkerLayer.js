@@ -353,7 +353,8 @@ export function ballistaRaise(state, walker) {
 }
 
 /**
- * Draws one walker figure at its tile when its image is decoded.
+ * Draws one walker figure at its tile when its image is decoded. While the renderer has a selected walker, only that
+ * walker is drawn and its corner is kept in `selectedCorner` (native selectedX and selectedY).
  * @param {CanvasRenderingContext2D} ctx canvas context of the city renderer
  * @param {Object} renderer the city renderer
  * @param {{formations: Array<Object>}} state city state (the standard bearer reads its formation)
@@ -374,6 +375,10 @@ export function drawFigure(ctx, renderer, state, walker, baseCache, centreOverri
   const offset = figureOffset(walker, facing, renderer.viewTurn);
   offset.y -= ballistaRaise(state, walker);
   const { left, top } = figureTopLeft(centre, offset, sprite);
+  if (renderer.selectedWalker) {
+    if (walker !== renderer.selectedWalker) return;
+    renderer.selectedCorner = { left, top };
+  }
   const cartId = cartRuntimeImageId(renderer, walker, baseCache);
   const cart = cartId > 0 ? walkerSprite(renderer, cartId) : null;
   if (!cart) {
@@ -486,6 +491,7 @@ export function drawTileWalkers(ctx, renderer, state, tile, baseCache, drawn, sh
 /**
  * Draws the walkers of one tile whose height timer runs, over the finished city (native CityDrawHighWalkers: the
  * tile chain is walked and every walker with heightAdjustedTicks set is drawn, the ghost of a wall sentry included).
+ * This pass has no walker selection (native InfoRenderSelectedScene passes 0), so a selected walker is set aside.
  * @param {CanvasRenderingContext2D} ctx canvas context of the city renderer
  * @param {Object} renderer the city renderer
  * @param {{walkers: Array<Object>}} state city state
@@ -494,6 +500,7 @@ export function drawTileWalkers(ctx, renderer, state, tile, baseCache, drawn, sh
  * @returns {void}
  */
 export function drawHighTileWalkers(ctx, renderer, state, tile, shown = null) {
+  const selected = renderer.selectedWalker;
   const chain = ensureTileChain(state);
   let id = chain?.gridHeads[tile] ?? 0;
   for (let guard = 0; id > 0 && guard < CHAIN_GUARD; guard++) {
@@ -501,7 +508,9 @@ export function drawHighTileWalkers(ctx, renderer, state, tile, shown = null) {
     if (!walker) return;
     if (walker.state === WalkerState.Alive && (walker.heightAdjustedTicks ?? 0) !== 0 && walker.gridOffset === tile
       && (!shown || shown(walker))) {
+      renderer.selectedWalker = null;
       drawFigure(ctx, renderer, state, walker, new Map());
+      renderer.selectedWalker = selected;
     }
     id = walker.nextWalkerIdOnSameTile ?? 0;
   }
@@ -553,9 +562,10 @@ const CART_RESOURCE_COUNT = 40;
 const CART_GROUP_IMAGES = 24;
 
 /**
- * Decodes every figure picture the city can show before the view opens (the native loading step holds all walker images):
- * the walk groups of the walker table, the groups of the walkers alive now, and the cart groups. The figure libraries
- * are read into memory first, so every other picture (grazing, fighting, dying, new walker types) is decoded on first use.
+ * Makes every figure picture the city can show available before the view opens (the native loading step holds all walker
+ * images). The figure libraries are read into memory, so their pictures are decoded on first use within the frame that
+ * draws them. Of the walk groups of the walker table, the groups of the walkers alive now and the cart groups, only the
+ * pictures whose files are not in memory are decoded here, because those would miss their first frame.
  * @param {Object} renderer the city renderer
  * @param {Array<Object>} walkers walker records of the loaded city
  * @param {number} orientation city orientation
@@ -578,9 +588,13 @@ export async function preloadWalkerSprites(renderer, walkers, orientation) {
     for (let offset = 0; base !== null && offset < count; offset++) ids.push(base + offset);
   }
   for (const walker of walkers ?? []) if (walker?.state === WalkerState.Alive && walker.imageId > 0) ids.push(walker.imageId);
+  const waiting = ids.filter((id) => {
+    const location = locateRuntimeImage(renderer.runtimeImages, id);
+    return location && !renderer.sprites.isInMemory?.(location.library, location.imageIndex);
+  });
   const batch = 24;
-  for (let at = 0; at < ids.length && !renderer.disposed; at += batch) {
-    await Promise.all(ids.slice(at, at + batch).map((id) => {
+  for (let at = 0; at < waiting.length && !renderer.disposed; at += batch) {
+    await Promise.all(waiting.slice(at, at + batch).map((id) => {
       walkerSprite(renderer, id);
       return spriteCaches.get(renderer)?.get(id)?.ready ?? null;
     }));

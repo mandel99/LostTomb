@@ -7,6 +7,7 @@
  * game/scenario/SceneIndustry.c (GameFileUpgradeFarmProgress) and game/scenario/SceneRecordRebuild.c (WalkerRouteClean,
  * BuildingDestinationCountersRebuild, FerryCheckPassengers).
  */
+import { noteSlotOwner } from "./routeSlotTable.js";
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { rebuildDestinationCounters } from "./destinationCounters.js";
@@ -60,7 +61,7 @@ export function repairGranaries(state) {
 }
 
 /**
- * Frees the route slots whose owner is not alive or holds another slot (WalkerRouteClean).
+ * Frees the route slots whose owner is not alive or holds another slot (WalkerRouteClean); the others stay with their walkers.
  * @param {{walkers: Array<Object>, routeOwners?: Int16Array}} state city state
  * @returns {void}
  */
@@ -69,7 +70,9 @@ export function cleanRouteSlots(state) {
   if (!owners) return;
   for (let slot = 1; slot < owners.length; slot += 1) {
     const walker = owners[slot] > 0 ? state.walkers[owners[slot]] : null;
-    if (walker && (walker.state !== WalkerState.Alive || walker.slotLinkId !== slot)) owners[slot] = 0;
+    if (!walker) continue;
+    if (walker.state !== WalkerState.Alive || walker.slotLinkId !== slot) owners[slot] = 0;
+    else noteSlotOwner(walker, owners);
   }
 }
 

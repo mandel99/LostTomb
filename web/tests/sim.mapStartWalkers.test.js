@@ -100,3 +100,29 @@ test("a map whose river carries traffic starts with twenty river walkers at the 
   spawnRiverEffects(quiet, false);
   assert.equal(quiet.walkers.some((w) => w.type === 37), false);
 });
+
+test("the seagull setup goes to the current walker: record 0 at the first map start, no record after a walker cycle", async () => {
+  const { updateWalkers } = await import("../js/sim/walkers.js");
+  const makeState = (extra = {}) => ({
+    rng: createRandomGenerator(1, 2), fishingPoints: [{ x: 7, y: 9 }], buildings: [null], gridStart: 0, mapOrigin: 0, city: {},
+    walkers: Array.from({ length: 10 }, (_, id) => ({
+      id, state: 0, direction: 0, crossCountryX: 0, crossCountryY: 0, destinationX: 0, destinationY: 0,
+    })),
+    ...extra,
+  });
+  const first = makeState();
+  spawnRiverEffects(first, false);
+  assert.equal(first.walkers[0].direction, 8, "the zero record stands on its target");
+  assert.equal(first.walkers[0].crossCountrySetup.axis, 1);
+  assert.equal(first.walkers[1].direction, 0, "the seagulls keep their facing");
+  const named = makeState({ currentWalkerId: 5 });
+  Object.assign(named.walkers[5], { crossCountryX: 30, crossCountryY: 45, destinationX: 6, destinationY: 3 });
+  spawnRiverEffects(named, false);
+  const { targetX, targetY, deltaX, deltaY, error, axis } = named.walkers[5].crossCountrySetup;
+  assert.deepEqual([targetX, targetY, deltaX, deltaY, error, axis, named.walkers[5].direction], [90, 45, 60, 0, -60, 1, 2]);
+  updateWalkers({ grids: { terrain: new Uint32Array(1) }, walkers: [{}] });
+  const later = makeState();
+  spawnRiverEffects(later, false);
+  assert.equal(later.walkers[0].crossCountrySetup, undefined);
+  assert.equal(later.walkers[0].direction, 0);
+});

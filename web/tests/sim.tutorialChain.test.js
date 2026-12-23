@@ -22,6 +22,9 @@ import { rebuildFood } from "../js/sim/food.js";
 import { updateFire } from "../js/sim/fire.js";
 import { housePlagueClear } from "../js/sim/godCurses.js";
 import { spawnStockedPatrol } from "../js/sim/walkerSpawn.js";
+import { processRequest, startsNow } from "../js/sim/requests.js";
+import { EventType } from "../js/sim/events.js";
+import { openEmpire } from "../js/ui/empire/empireWindow.js";
 import { checkCityVictory } from "../js/sim/victory.js";
 import { cityHintEntry } from "../js/ui/city/cityHint.js";
 import { savedGridsOf, serializeLiveSaveGame } from "../js/sim/saveGameWriter.js";
@@ -204,4 +207,48 @@ test("the house goal of the first mission wins it", { skip }, () => {
   assert.equal(checkCityVictory(state), 1);
   checkCityVictory(state);
   assert.deepEqual(events, [["victory", "window"], ["victory", "video"]]);
+});
+
+test("missions six to eleven: the first city frame sets the mission rule and its message, once", { skip }, () => {
+  for (let mission = 5; mission <= 10; mission += 1) {
+    const { state } = startMission(mission);
+    const rule = 15 + mission;
+    assert.equal(state.missionId, mission);
+    assert.equal(state.scenarioMode, 0, "a campaign start is no custom scenario");
+    assert.deepEqual(state.tutorialFlags.slice(20, 26), [5, 6, 7, 8, 9, 10].map((threshold) => (mission > threshold ? 1 : 0)));
+    const fort = mission > 5 ? 1 : 0;
+    assert.deepEqual([state.menuFlags[2], state.menuFlags[3]], [fort, fort]);
+    assertSets(state, rule, () => updateTutorialMissionMessages(state));
+    assert.deepEqual([state.menuFlags[2], state.menuFlags[3]], [1, 1], "rule 20 opens its two advisors");
+    const count = () => state.cityMessages.records.filter((record) => record.type === TUTORIAL_MESSAGES[rule]).length;
+    updateTutorialMissionMessages(state);
+    assert.equal(count(), 1);
+  }
+});
+
+// The third mission file has no events of its own, so the pottery request of the fifth mission is used.
+test("mission three: a pottery request sets the request rule when it starts", { skip }, () => {
+  const { state } = startMission(2);
+  const request = startMission(4).state.scenarioEvents.find((event) => event?.type === EventType.request && event.itemRuntimeValue === ResourceId.Pottery);
+  assert.ok(request, "the fifth mission asks for pottery");
+  state.scenarioEvents.push(request);
+  let months = 0;
+  assertSets(state, 8, () => {
+    for (; months < 240 && !request.isActive; months += 1) {
+      if (startsNow(state, request)) processRequest(state, request);
+      state.month += 1;
+      if (state.month === 12) { state.month = 0; state.year += 1; }
+    }
+  });
+  assert.equal(request.isActive, 1);
+  assert.equal(state.menuFlags[4], 1);
+});
+
+test("mission five: the first look at the world map sets its rule", { skip }, async () => {
+  const { state, parsed, info } = startMission(4);
+  assert.equal(state.tutorialFlags[14], 0);
+  // The context has no pictures, so the window stops after its entry.
+  await assert.rejects(openEmpire({ settings: {} }, { state, info, parsed }));
+  assert.equal(state.tutorialFlags[14], 1);
+  assert.ok(state.cityMessages.records.some((record) => record.type === TUTORIAL_MESSAGES[14]));
 });
