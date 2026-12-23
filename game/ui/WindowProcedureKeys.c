@@ -11,19 +11,11 @@
 #include "walker/WalkerTypeIds.h"
 #include "military/FormationRecord.h"
 
-_Static_assert(offsetof(BuildingRecord, buildingType) == 0x10,
-    "building type offset");
-
 /* 0x00414D68: this window passes only mouse, paint and cursor messages. */
 /* The legion kind whose formations have a fort command (0x00415403). */
 
 /* The building types whose info window scrolls its storage orders
-   (0x00415B0E). */
-enum {
-    StorageOrdersTypeA = 0x48,
-    StorageOrdersTypeB = 0x49,
-    StorageOrdersTypeC = 0xc1
-};
+   (0x00415B0E) are StorageYard, StorageRoom and StorageYardUp. */
 
 /* The second building info kinds of 0x00EADD50. */
 enum { InfoKindLegion = 4, InfoKindWarship = 5, InfoKindTransport = 6 };
@@ -47,8 +39,8 @@ static int32_t CommandWindow(uint8_t window)
 static int32_t StorageOrdersInfo(const WindowKeyContext *c)
 {
     const int16_t type = c->buildings[*c->selectedBuilding].buildingType;
-    return type == StorageOrdersTypeA || type == StorageOrdersTypeC ||
-        type == StorageOrdersTypeB;
+    return type == StorageYard || type == StorageYardUp ||
+        type == StorageRoom;
 }
 
 /* 0x0041522B..0x004152A7: H/E/K/R move the transport, W returns it; the

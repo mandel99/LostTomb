@@ -15,11 +15,13 @@ static int32_t Mul(int32_t a,int32_t b){return (int32_t)((uint32_t)a*(uint32_t)b
 static int32_t PartX(const ProjectionRecord *r){return (int32_t)r->mapX;}
 static int32_t PartY(const ProjectionRecord *r){return (int32_t)r->mapY;}
 static int32_t PartSize(const ProjectionRecord *r){return (int32_t)r->preservedWord2;}
-/* Native indexes the four per-orientation steps and scales by view. */
+/* Native indexes the four per-orientation steps and scales by view (0..3). */
 static int32_t OrientationStep(const ProjectionRecord *r,int32_t orientation){
-    int32_t v;memcpy(&v,(const uint8_t *)&r->differenceStep+(size_t)orientation*sizeof(v),sizeof(v));return v;}
+    const uint32_t steps[4]={r->differenceStep,r->sumStep,r->reverseDifferenceStep,r->reverseSumStep};
+    return (int32_t)steps[orientation];}
 static int32_t OrientationScale(const ProjectionRecord *r,int32_t orientation){
-    int32_t v;memcpy(&v,(const uint8_t *)&r->sumScale+(size_t)orientation*sizeof(v),sizeof(v));return v;}
+    const uint32_t scales[4]={r->sumScale,r->reverseDifferenceScale,r->reverseSumScale,r->differenceScale};
+    return (int32_t)scales[orientation];}
 static void Project(const PlacementPreviewLive *c,int32_t x,int32_t y,int32_t *px,int32_t *py){
     CityViewTileToPixel(c->view,c->projection,&c->geometry->bounds,x,y,px,py);
 }

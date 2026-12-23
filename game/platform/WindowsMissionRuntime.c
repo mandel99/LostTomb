@@ -668,8 +668,8 @@ static void Button(ImageButtonRecord *b,int16_t x,int16_t width,int16_t height,
     memset(b,0,sizeof(*b));b->x=x;b->width=width;b->height=height;
     b->trigger=trigger;b->imageGroup=group;b->imageOffset=offset;b->enabled=1;
     const uint32_t right=ActionNone,zero=0;
-    memcpy((uint8_t *)b+16,&action,4);memcpy((uint8_t *)b+20,&right,4);
-    memcpy((uint8_t *)b+28,&parameter,4);memcpy((uint8_t *)b+32,&zero,4);
+    memcpy(b->leftAction,&action,4);memcpy(b->rightAction,&right,4);
+    memcpy(b->primaryParameter,&parameter,4);memcpy(b->secondaryParameter,&zero,4);
 }
 static void FadeSpeech(void *data,int32_t channel)
 {

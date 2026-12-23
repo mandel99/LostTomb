@@ -42,8 +42,7 @@ void HistoryImport(DynamicQueueHeader *h,
 {
     (void)HistoryReserve(h, snapshot.capacity, memory);
     h->count = snapshot.count;
-    /* The flag is one byte of the native object's first DWORD. */
-    ((uint8_t *)&h->reserved)[0] = snapshot.flag;
+    h->flag = snapshot.flag;
     h->head = snapshot.head;
     h->tail = snapshot.tail;
 }
@@ -59,7 +58,7 @@ void HistoryExport(DynamicQueueHeader *h,
     snapshot->capacity = h->capacity;
     snapshot->head = h->head;
     snapshot->tail = h->tail;
-    snapshot->flag = ((const uint8_t *)&h->reserved)[0];
+    snapshot->flag = h->flag;
     if (h->items != NULL) {
         const uint32_t words = ((uint32_t)h->capacity * 4u) >> 2;
         for (uint32_t i = 0; i < words; ++i)

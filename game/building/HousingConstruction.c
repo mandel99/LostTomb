@@ -1,3 +1,4 @@
+#include "map/FootprintFlags.h"
 #include "map/TerrainFlags.h"
 #include "building/HousingConstruction.h"
 #include "building/ConstructionCommitSupport.h"
@@ -54,7 +55,7 @@ PercentageScaleStatus ConstructionBuildHousingRectangle(
                     if (HousingCellAllowed(c,cell)) {
                         if (preview!=0) {
                             const uint32_t next=*c->placedCount+1u;
-                            s->propertyFlags[cell]|=0x10u;
+                            s->propertyFlags[cell]|=FootprintPreviewCleared;
                             *c->placedCount=next;
                         } else {
                             const int32_t building=BuildingAllocate(

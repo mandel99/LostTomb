@@ -1,3 +1,5 @@
+#include "map/GridGeometry.h"
+#include "map/FootprintFlags.h"
 #include "map/TerrainFlags.h"
 #include "building/ConstructionPreview.h"
 #include "building/FerryLinkIds.h"
@@ -39,7 +41,8 @@ PercentageScaleStatus ConstructionPreview(
     *cost=0;*p->credit=0;
     if(tool==BuildingNone || p->cities[*allocation->currentPlayer].treasury<=-5000)
         return PercentageScaleValue;
-    GraphicsAndBytes((uint32_t *)(void *)s->propertyFlags,0xcb10,0xaf);
+    GraphicsAndBytes((uint32_t *)(void *)s->propertyFlags,MapGridTiles,
+        (uint8_t)~(FootprintPreviewCleared|FootprintPreviewMark));
     baseCost=(uint32_t)p->models[tool].cost;
     size=allocation->definitions[tool].size;
     *cost=baseCost;*p->size=size;width=size;

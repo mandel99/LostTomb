@@ -6,7 +6,10 @@
 _Static_assert(sizeof(GatehouseImagePart) == 16 && sizeof(MonumentImagePart) == 0x34,
     "native ghost square and sun temple part records");
 
-enum { MaskFree = 0x1fe3, SunParts = 100, PartDwords = 13 };
+/* Ghost tints (RGB565): green where a part fits, red where it does not;
+   the gatehouse square keeps the native sign-extended red. */
+enum { MaskFree = 0x1fe3, MaskBlocked = 0xf863, MaskBlockedWord = MaskBlocked - 0x10000,
+    SunParts = 100, PartDwords = 13 };
 
 static void Project(const GhostPartsContext *c, int32_t x, int32_t y,
     int32_t *px, int32_t *py)
@@ -41,7 +44,7 @@ void GhostDrawSquares(const GhostPartsContext *c, int32_t x, int32_t y,
                 if (((uint8_t)q->onRoad == 0 ||
                         MapEmptyRectangleFits(c->surface, tx, ty, 1, 1, TerrainFlagRoad, 0, 0) != 0) &&
                         MapEmptyRectangleFits(c->surface, tx, ty, 1, 1, -1, 0, 0) == 0) {
-                    mask = 0xfffff863u;
+                    mask = (uint32_t)(int32_t)MaskBlockedWord;
                 }
                 (void)ImageDrawMasked(c->images, *c->ghostImage, px, py, mask);
             }
@@ -54,7 +57,7 @@ void GhostDrawSquares(const GhostPartsContext *c, int32_t x, int32_t y,
 void GhostDrawSunTemple(const GhostPartsContext *c)
 {
     const uint32_t mask = SunTempleCanPlace(c->placement, c->sunParts,
-        *c->cursorCell) != 0 ? MaskFree : 0xf863u;
+        *c->cursorCell) != 0 ? MaskFree : MaskBlocked;
     const int32_t rotation = *c->viewOrientation / 2;
     /* 0x00541AE0 reads the rows from 0x00601DD8, the views from 0x00601DE0. */
     const int32_t *parts = (const int32_t *)(const void *)&c->sunParts[0].size;

@@ -1,5 +1,6 @@
 #include "ui/PanelExtensions.h"
 #include "scenario/PlayerRecord.h"
+#include "ui/BuildMenu.h"
 
 #define ADD(a,b) ((int32_t)((uint32_t)(a)+(uint32_t)(b)))
 #define MUL(a,b) ((int32_t)((uint32_t)(a)*(uint32_t)(b)))
@@ -111,24 +112,36 @@ void UiFinanceRatesPanel(const PanelExtensions *c)
     Border(c,0,X(0xf0),Y(0x18b),0xa0,0x14,*c->focused==1);
     Centered(c,0xd,4,X(0xb0),Y(400),0x120,N);
 }
+/* The build menu popup layout of 0x005208F0, in pixels. */
+enum {
+    BuildMenuLabelLeft = 170,   /* label x left of the popup anchor */
+    BuildMenuSubmenuLeft = 348, /* submenu label x left of the anchor */
+    BuildMenuArrowLeft = 185,
+    BuildMenuArrowTop = 40,
+    BuildMenuRowTop = 34,       /* first label row below the popup y */
+    BuildMenuTextTop = 37,      /* first label text below the popup y */
+    BuildMenuRowHeight = 24,
+    BuildMenuLabelWidth = 160,
+    BuildMenuRows = 10
+};
 /* 0x005208F0 */
 void UiBuildMenuLabels(const PanelExtensions *c)
 {
     int32_t anchor=*c->popupRight;
     if(*c->popupSide==1) anchor=*c->popupLeft;
-    int32_t x=ADD(anchor,-0xaa);
-    for(int32_t i=0;i<10;i++) {
+    int32_t x=ADD(anchor,-BuildMenuLabelLeft);
+    for(int32_t i=0;i<BuildMenuRows;i++) {
         int32_t type=*c->focused==i+1?1:2;
         if(*c->submenu>0) type=2;
-        CityLabelDrawAnimatedUi(c->popup,6,x,ADD(*c->popupY,i*24+0x22),10,1,type,OX,OY);
-        Centered(c,0xe,c->popupLabels[i],x,ADD(*c->popupY,i*24+0x25),0xa0,N);
+        CityLabelDrawAnimatedUi(c->popup,6,x,ADD(*c->popupY,i*BuildMenuRowHeight+BuildMenuRowTop),10,1,type,OX,OY);
+        Centered(c,0xe,c->popupLabels[i],x,ADD(*c->popupY,i*BuildMenuRowHeight+BuildMenuTextTop),BuildMenuLabelWidth,N);
     }
     if(*c->submenu<=0) return;
-    ImageDraw(c->image,*c->submenuArrow,ADD(anchor,-0xb9),ADD(ADD(*c->popupY,0x28),MUL(*c->submenuRow,24)));
-    x=ADD(anchor,-0x15c);
+    ImageDraw(c->image,*c->submenuArrow,ADD(anchor,-BuildMenuArrowLeft),ADD(ADD(*c->popupY,BuildMenuArrowTop),MUL(*c->submenuRow,BuildMenuRowHeight)));
+    x=ADD(anchor,-BuildMenuSubmenuLeft);
     for(int32_t i=0;i<*c->submenuCount;i++) {
-        CityLabelDrawAnimatedUi(c->popup,6,x,ADD(ADD(*c->popupY,0x22),MUL(ADD(*c->submenuRow,i),24)),10,1,*c->submenuFocus==i+1?1:2,OX,OY);
-        Centered(c,0xe,c->submenuLabels[ADD(i,MUL(*c->submenu,30))],x,ADD(ADD(*c->popupY,0x25),MUL(ADD(*c->submenuRow,i),24)),0xa0,N);
+        CityLabelDrawAnimatedUi(c->popup,6,x,ADD(ADD(*c->popupY,BuildMenuRowTop),MUL(ADD(*c->submenuRow,i),BuildMenuRowHeight)),10,1,*c->submenuFocus==i+1?1:2,OX,OY);
+        Centered(c,0xe,c->submenuLabels[ADD(i,MUL(*c->submenu,BuildMenuItems))],x,ADD(ADD(*c->popupY,BuildMenuTextTop),MUL(ADD(*c->submenuRow,i),BuildMenuRowHeight)),BuildMenuLabelWidth,N);
     }
 }
 /* 0x00534320: ASM returns trade amount, not the horizontal offset, for label selection. */

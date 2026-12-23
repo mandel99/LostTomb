@@ -49,10 +49,11 @@ int32_t MusicManagerAddTrack(MusicManager *manager,
     MusicTrack *track;
     int32_t index;
 
+    /* 0x005395E0 rejects only an index above 53 (CMP 35h / JLE), so 53 of
+       the 53 categories passes, as in the native. */
     if (categoryIndex > 53)
         return -1;
-    category = (MusicCategory *)((unsigned char *)manager +
-        categoryIndex * (int32_t)sizeof(MusicCategory));
+    category = manager->categories + categoryIndex;
 
     if (ambient != 0) {
         index = category->ambientCount;

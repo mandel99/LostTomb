@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include <string.h>
 
 #include "ui/MainMenu.h"
 #include "ui/GenericButtonInput.h"
@@ -28,6 +29,14 @@ typedef struct ImageButtonRecord {
     uint8_t primaryParameter[4];
     uint8_t secondaryParameter[4];
 } ImageButtonRecord;
+
+/* The DWORD value of a four-byte action or parameter field. */
+static inline uint32_t ImageButtonField(const uint8_t field[4])
+{
+    uint32_t value;
+    memcpy(&value, field, sizeof value);
+    return value;
+}
 
 typedef struct ImageButtonDrawState {
     const int32_t *spriteGroupBases; /* 0x00F55BB4 */

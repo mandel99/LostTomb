@@ -3,8 +3,6 @@
 
 static int32_t Add(int32_t a,int32_t b)
 {return (int32_t)((uint32_t)a+(uint32_t)b);}
-static uint32_t Word(const uint8_t field[4])
-{uint32_t value;memcpy(&value,field,sizeof(value));return value;}
 
 /* Reused whole typed SmallButtonInput.c algorithm, native00425990 (159
  * instructions). Volatile absolute storage is replaced with explicit state;
@@ -35,13 +33,13 @@ int32_t ImageButtonsHandleMouse(int32_t x,int32_t y,
         ImageButtonRecord *b=&buttons[i];
         if(b->enabled==0 || b->pressed==0) continue;
         if(b->trigger==2) ImageButtonsClearRadio(buttons,count,&s->redrawRequested);
-        s->primaryParameter=Word(b->primaryParameter);s->secondaryParameter=Word(b->secondaryParameter);
+        s->primaryParameter=ImageButtonField(b->primaryParameter);s->secondaryParameter=ImageButtonField(b->secondaryParameter);
         if(s->leftPressed!=0) {
             b->activationTicks=20;b->animation=0;
-            s->dispatch(s->userData,Word(b->leftAction));
-        } else if(s->rightPressed!=0) s->dispatch(s->userData,Word(b->rightAction));
+            s->dispatch(s->userData,ImageButtonField(b->leftAction));
+        } else if(s->rightPressed!=0) s->dispatch(s->userData,ImageButtonField(b->rightAction));
         else if(b->trigger==6 && s->leftDown!=0) {
-            b->activationTicks=20;s->dispatch(s->userData,Word(b->leftAction));
+            b->activationTicks=20;s->dispatch(s->userData,ImageButtonField(b->leftAction));
         }
         return i+1;
     }

@@ -1,3 +1,5 @@
+#include "map/EdgeFlags.h"
+#include "map/FootprintFlags.h"
 #include "assets/ImageGroups.h"
 #include "SurfaceRefreshInternal.h"
 #include "map/TerrainFlags.h"
@@ -26,7 +28,7 @@ void MapSetRoadImage(MapSurfaceContext *c)
     FloodTile *instance;
     uint32_t tile=(*c->currentTile),flags,mode,frame,base,direction,sprite,saved,old,attribute,a,b;
     if(c->buildingIds[tile]!=0)return;
-    if(c->propertyFlags[tile]&0x80u)return;
+    if(c->propertyFlags[tile]&FootprintPavedRoad)return;
     mode=(*c->forcePavedRoads);
     if(mode==1){
         SurfaceMatch(c,c->pavedRoadContext,48,-1,0);MapAdjacentFlagsNormalize(c->adjacent);frame=(c->selection->frame);base=c->groups[ImageGroupPavedRoad].firstImage;direction=(c->selection->orientationOffset);tile=(*c->currentTile);sprite=base+frame+direction;
@@ -55,7 +57,7 @@ void MapSetRoadImage(MapSurfaceContext *c)
             tile=(*c->currentTile);
         }
     }
-    (c->imageIds[tile] = (sprite));a=c->propertyFlags[tile];b=c->edgeFlags[tile];(c->propertyFlags[tile] = (uint8_t)(a&0xf0u));(c->edgeFlags[tile] = (uint8_t)(b|0x40u));
+    (c->imageIds[tile] = (sprite));a=c->propertyFlags[tile];b=c->edgeFlags[tile];(c->propertyFlags[tile] = (uint8_t)(a&~FootprintSizeMask));(c->edgeFlags[tile] = (uint8_t)(b|EdgeDrawTile));
 }
 
 void MapRefreshRoads(MapSurfaceContext *c)

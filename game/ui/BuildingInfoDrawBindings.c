@@ -800,7 +800,7 @@ enum BuildingInfoDrawSupport BuildingInfoDrawBackgroundSupport(
         if(selected->subtype==Infantry)soundType=FortInfantry;
     }
     if((uint32_t)soundType>=BuildingTypeCount)return InfoDrawUnsupportedType;
-    if(u->window->mode==BuildingInfoModeBuilding&&u->window->firstDraw&&*u->soundEnabled&&u->soundChannels[soundType*5]>-1&&
+    if(u->window->mode==BuildingInfoModeBuilding&&u->window->firstDraw&&*u->soundEnabled&&u->soundChannels[soundType*BuildingSoundStride]>-1&&
        (!b->operations.playSample||!p->sampleSound||!p->sampleSound->state||!p->sampleSound->operations))
         return InfoDrawMissingSampleSound;
     switch(u->window->mode) {

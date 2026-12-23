@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stddef.h>
 #include <stdint.h>
 
 #include "runtime/RandomGenerator.h"
@@ -31,6 +32,8 @@ typedef struct FloodTile {
     uint8_t isFloodplain;
     uint8_t padding[3];
 } FloodTile;
+_Static_assert(offsetof(FloodTile, isFloodplain) == 0x18,
+    "native flood tile floodplain BYTE");
 
 /* Complete typed translation of native initializer 0x004BD310. */
 void FloodSimulationInitializeScale(double *simulationScale);

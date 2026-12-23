@@ -54,13 +54,11 @@ void CityMenuButtonDraw(CityChromeDrawContext *c)
     *c->activeImage=(uint32_t)c->spriteGroupBases[b->imageGroup*2];
     *c->drawY=b->y;
     if(b->activationTicks!=0) {
-        uint32_t variant;
-        memcpy(&variant,b->primaryParameter,sizeof(variant)); /* native DWORD at+1C */
+        const uint32_t variant=ImageButtonField(b->primaryParameter);
         if(b->activationTicks==20) *c->forceRefresh=1;
         *c->activeImage+=variant+4u;
     } else if(b->pressed!=0) {
-        uint32_t variant;
-        memcpy(&variant,b->primaryParameter,sizeof(variant));
+        const uint32_t variant=ImageButtonField(b->primaryParameter);
         *c->activeImage+=variant+1u;
     }
     (void)ImageDraw(c->images,(int32_t)*c->activeImage,*c->drawX,*c->drawY);

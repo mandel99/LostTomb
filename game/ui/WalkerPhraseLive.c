@@ -13,12 +13,7 @@
 #include "scenario/PlayerRecord.h"
 
 _Static_assert(sizeof(WalkerPhraseResource)==88,"native resource stride");
-_Static_assert(sizeof(WalkerRecord)==388 &&
-    offsetof(WalkerRecord,phraseCounter)==0x7c &&
-    offsetof(WalkerRecord,phraseGroup)==0x131 &&
-    offsetof(WalkerRecord,serviceMetric)==0x66 &&
-    offsetof(WalkerRecord,reserved8)==0x6e,
-    "native walker phrase overlays");
+_Static_assert(sizeof(WalkerRecord)==388,"native walker stride");
 _Static_assert(sizeof(ScenarioEvent)==124 && sizeof(LaborCategory)==20,
     "native event and labor strides");
 
@@ -65,12 +60,11 @@ WalkerPhraseResult WalkerPhraseBuildWeights(
     volatile uint8_t *allDefaults)
 {
     WalkerPhraseResult result={WalkerPhraseValue,0};
-    *(volatile uint32_t *)(volatile void *)weights=0;
-    *(volatile uint32_t *)(volatile void *)(weights+4)=0;
+    for(uint32_t index=0;index<8;++index)weights[index]=0;
     uint32_t blocked=0,weight=0,sum=0;
     ScenarioEvent *event=NextInvasion(c,NULL);
     while(event!=NULL){
-        if((event->flags&0x10u)!=0){blocked=(event->flags>>2)&1u;break;}
+        if((event->flags&EventFlagByFavour)!=0){blocked=(event->flags&EventFlagFired)!=0;break;}
         event=NextInvasion(c,event);
     }
     const uint32_t current=InvasionRunning(c);

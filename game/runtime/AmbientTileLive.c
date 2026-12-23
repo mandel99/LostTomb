@@ -22,7 +22,7 @@ void AmbientTilePlayLive(const AmbientTileLive *c)
         r=CrtRandomNext(c->random);sample=row[Scale(r,row[4])];
     }else{
         unsigned k;
-        if(terrain&TerrainFlagTree)k=5;else if(terrain&TerrainFlagRock)k=2;else if((terrain&TerrainFlagWater)&&!(terrain&0x80000))k=1;
+        if(terrain&TerrainFlagTree)k=5;else if(terrain&TerrainFlagRock)k=2;else if((terrain&TerrainFlagWater)&&!(terrain&TerrainFlagOutsideMap))k=1;
         else if(terrain&TerrainFlagMeadow)k=3;else if(terrain&TerrainFlagFloodplain)k=4;else return;
         const int32_t *row=c->terrainSamples[k];r=CrtRandomNext(c->random);sample=row[Scale(r,row[11])];
     }

@@ -70,7 +70,8 @@ typedef struct DigitalSoundDeviceState {
     int32_t sampleVolume;
     int32_t streamSpeechVolume;
     int32_t streamCityVolume;
-    uint8_t opaque15cTo167[0x0c];
+    uint8_t reserved15c[8];
+    int32_t spatialProviderKind; /* +0x164; 5 until a provider opens */
     uint32_t reverbEnabled;
     uint32_t reverbLevel;
     uint32_t reverbReflectTime;

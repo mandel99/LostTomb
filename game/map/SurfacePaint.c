@@ -1,3 +1,5 @@
+#include "map/EdgeFlags.h"
+#include "map/FootprintFlags.h"
 #include "map/SurfacePaint.h"
 #include "map/TerrainFlags.h"
 #include "building/ConstructionCommitSupport.h"
@@ -5,8 +7,6 @@
 #include "simulation/FloodSimulation.h"
 #include <stddef.h>
 
-_Static_assert(offsetof(FloodTile, isFloodplain) == 0x18,
-    "native garden transient-object BYTE predicate");
 
 static void RestorePaintMap(const SurfacePaintContext *c)
 {
@@ -71,10 +71,10 @@ void ConstructionPaintPavedRoads(const SurfacePaintContext *c,
                         MapTileIsBuildableForEditorAt(
                             s->map->terrain, s->heightValues, (int32_t)cell) != 0) {
                         const uint8_t old = s->propertyFlags[cell];
-                        if ((old & 0x80u) == 0) ++*c->placedCount;
+                        if ((old & FootprintPavedRoad) == 0) ++*c->placedCount;
                         s->imageIds[cell] = 0;
-                        s->propertyFlags[cell] = (uint8_t)((old & 0xf0u) | 0x80u);
-                        s->edgeFlags[cell] |= 0x40u;
+                        s->propertyFlags[cell] = (uint8_t)((old & ~FootprintSizeMask) | FootprintPavedRoad);
+                        s->edgeFlags[cell] |= EdgeDrawTile;
                     }
                     ++cell;
                 } while (--columns != 0);

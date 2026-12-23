@@ -763,7 +763,7 @@ void BuildingInfoLiveDrawBackground(BuildingInfoLiveContext *c)
         if(b->subtype==Archer)type=FortArchers;
         if(b->subtype==Infantry)type=FortInfantry;
     }
-    const int32_t channel=c->soundChannels[type*5];
+    const int32_t channel=c->soundChannels[type*BuildingSoundStride];
     if(channel>-1&&c->window->firstDraw&&*c->soundEnabled&&c->window->mode==BuildingInfoModeBuilding)
         ops->playSample(ops->userData,channel,*c->soundVolume,64,-1,1);
     switch(c->window->mode) {

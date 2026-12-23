@@ -6,8 +6,6 @@ _Static_assert(offsetof(DigitalSoundDeviceState, spatialCacheEntries)==0x1f8,"ca
 #endif
 _Static_assert(sizeof(DigitalSoundSample)==40,"sample layout");
 _Static_assert(sizeof(SpatialSoundRequest)==40,"request layout");
-static void Put32(uint8_t *p,uint32_t v) { for(unsigned j=0;j<4;j++) p[j]=(uint8_t)(v>>(j*8)); }
-static uint32_t Get32(const uint8_t *p) { return (uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24); }
 /* 0055E38B. First three fields are the normalized sound-table prefix. */
 DigitalSoundDeviceState *DigitalSoundConstructLive(DigitalSoundDeviceState *s,uint32_t *liveBytes,const uint32_t defaults[26][3],DigitalSoundDeviceState **current) {
     SoundFileTable table;
@@ -23,7 +21,7 @@ DigitalSoundDeviceState *DigitalSoundConstructLive(DigitalSoundDeviceState *s,ui
     for(unsigned i=0;i<26;i++) for(unsigned j=0;j<3;j++) s->soundDefaults[i][j]=defaults[i][j];
     s->constructedMarker=UINT32_MAX; s->constructedFlag=1;
     s->reverbEnabled=0; s->reverbLevel=0x3f000000; s->reverbReflectTime=0x3d75c28f; s->reverbDecayTime=0x3f000000;
-    Put32(s->opaque15cTo167+8,5); *current=s; return s;
+    s->spatialProviderKind=5; *current=s; return s;
 }
 static void ReleaseSpatial(DigitalSoundDeviceState *s,const SpatialSoundOps *o) {
     for(int32_t i=0;i<s->spatialSampleCount;i++) {
@@ -56,7 +54,7 @@ int32_t DigitalSoundShutdownLive(DigitalSoundDeviceState *s,const SpatialSoundOp
         if(s->cacheEntries[i].lockedData) { o->base->freeLockedMemory(o->base->userData,s->cacheEntries[i].lockedData); s->cacheEntries[i].lockedData=0; }
     }
     for(unsigned i=0;i<3;i++) if(s->streamHandles[i]) { o->closeStream(o->user,s->streamHandles[i]); s->streamHandles[i]=0; }
-    if(Get32(s->opaque15cTo167+8)!=5) { ReleaseSpatial(s,o); o->closeProvider(o->user,s->spatialDevice); }
+    if(s->spatialProviderKind!=5) { ReleaseSpatial(s,o); o->closeProvider(o->user,s->spatialDevice); }
     o->shutdown(o->user);
     if(s->cacheEntries) { o->base->deallocateBytes(o->base->userData,s->cacheEntries); s->cacheEntries=0; }
     if(s->samples) { o->base->deallocateBytes(o->base->userData,s->samples); s->samples=0; }

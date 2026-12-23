@@ -19,7 +19,8 @@ typedef struct RingQueue {
 } RingQueue;
 
 typedef struct DynamicQueueHeader {
-    int32_t reserved;
+    /* The low byte of the first DWORD is the saved queue flag. */
+    union { int32_t reserved; struct { uint8_t flag, flagPadding[3]; }; };
     int32_t head;
     int32_t tail;
     int32_t count;

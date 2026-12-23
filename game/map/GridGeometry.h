@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-enum { MapGridWidth = 228 };
+enum { MapGridWidth = 228, MapGridTiles = MapGridWidth * MapGridWidth };
 
 typedef struct CityMapBounds {
     int32_t minimumX, minimumY;

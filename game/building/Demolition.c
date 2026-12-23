@@ -1,3 +1,6 @@
+#include "map/GridGeometry.h"
+#include "map/EdgeFlags.h"
+#include "map/FootprintFlags.h"
 #include "building/Demolition.h"
 #include "map/TerrainFlags.h"
 #include "building/BuildingTypeIds.h"
@@ -61,9 +64,9 @@ void ConstructionDemolish(const DemolitionContext *c,
     *c->placedCount=0;
     MapUndoReleaseReservations(s->undo,s->buildings);
     MemoryCopyForwardWords64(c->backup->savedTerrain,
-        s->map->terrain,0x32c40);
+        s->map->terrain,MapGridTiles*sizeof(uint32_t));
     MemoryCopyForwardWords64(c->backup->savedBytes[0],
-        c->cleared,0xcb10);
+        c->cleared,MapGridTiles);
     MapRestoreFreeTileImages(s,c->backup->savedImages);
     if(left<0)left=0;
     if(right>=s->map->width)right=(int32_t)((uint32_t)s->map->width-1u);
@@ -108,9 +111,9 @@ void ConstructionDemolish(const DemolitionContext *c,
             } else if(masked) {
                 uint8_t edge=s->edgeFlags[cell];
                 s->map->terrain[cell]=flags&TerrainMaskKeptOnClear;
-                const uint8_t properties=s->propertyFlags[cell]&0xf0u;
-                edge|=0x40u;s->propertyFlags[cell]=properties;s->edgeFlags[cell]=edge;
-                if(!preview) {s->propertyFlags[cell]=properties&0x70u;s->edgeFlags[cell]=edge|0x40u;}
+                const uint8_t properties=s->propertyFlags[cell]&(uint8_t)~FootprintSizeMask;
+                edge|=EdgeDrawTile;s->propertyFlags[cell]=properties;s->edgeFlags[cell]=edge;
+                if(!preview) {s->propertyFlags[cell]=properties&(uint8_t)~(FootprintSizeMask|FootprintPavedRoad);s->edgeFlags[cell]=edge|EdgeDrawTile;}
                 ++*c->placedCount;
             }
             goto processed;

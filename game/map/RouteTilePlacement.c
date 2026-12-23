@@ -1,3 +1,4 @@
+#include "map/FootprintFlags.h"
 #include "map/TerrainFlags.h"
 #include "map/RouteTilePlacement.h"
 
@@ -19,7 +20,7 @@ static void SetTile(const RouteTilePlacementContext *c,
     const uint32_t flags=s->map->terrain[tile];
     if((flags&mask)==0) ++*c->placedCount;
     s->map->terrain[tile]=set==1?flags|mask:flags&~mask;
-    s->propertyFlags[tile]&=0xefu;
+    s->propertyFlags[tile]&=(uint8_t)~FootprintPreviewCleared;
 
     uint32_t left=(uint32_t)x-1u,top=(uint32_t)y-1u;
     uint32_t width=3,height=3;

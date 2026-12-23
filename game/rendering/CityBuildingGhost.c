@@ -7,8 +7,7 @@
 #include "editor/EditorToolIds.h"
 #include "map/OrientationIds.h"
 #include "scenario/PlayerRecord.h"
-/* Footprint byte 0x80: the road on this tile is paved. */
-enum { FootprintPavedRoad = 0x80 };
+#include "map/FootprintFlags.h"
 
 _Static_assert(sizeof(GhostImageGroup)==8&&sizeof(GhostDrawQueueEntry)==16&&
     sizeof(GhostScreenOffset)==8&&offsetof(GhostMapObject,state)==24,

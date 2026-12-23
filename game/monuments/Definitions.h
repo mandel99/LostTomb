@@ -44,7 +44,12 @@ typedef struct MonumentDefinition {
     int16_t subkind;
     int16_t size;
     int16_t resources[3];
-    uint8_t unknown0c[4];
+    union {
+        uint8_t extra[4];
+        /* workCampAdvice: read only by the work camp info (0x00515221), which
+           shows its monument advice when a planned monument sets it. */
+        struct { uint8_t reserved0c[2], workCampAdvice, reserved0f; };
+    };
 } MonumentDefinition;
 
 _Static_assert(sizeof(MonumentDefinition) == 0x10,

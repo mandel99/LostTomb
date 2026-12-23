@@ -1,3 +1,4 @@
+#include "map/GridGeometry.h"
 /* Three-part building construction ghost. */
 #include "rendering/TripleBuildingGhost.h"
 #include "map/TerrainFlags.h"
@@ -13,7 +14,7 @@ static int Occupied(const TripleGhostContext *c, const TripleGhostOperations *o,
     int32_t t)
 {
     const uint32_t terrain = c->terrain[t];
-    return o->outsideMap(o->userData, t % 0xe4, t / 0xe4, 3) != 0 || (terrain & TerrainMaskNotClear) != 0;
+    return o->outsideMap(o->userData, t % MapGridWidth, t / MapGridWidth, 3) != 0 || (terrain & TerrainMaskNotClear) != 0;
 }
 
 static void DrawBoth(const TripleGhostOperations *o, int32_t image, int32_t x, int32_t y)

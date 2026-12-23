@@ -2,6 +2,7 @@
 #include "walker/WalkerActionIds.h"
 #include "map/TerrainFlags.h"
 #include "map/EdgeFlags.h"
+#include "map/FootprintFlags.h"
 #include "assets/ImageGroups.h"
 #include "walker/WalkerTypeIds.h"
 #include "building/BuildingTypeIds.h"
@@ -72,8 +73,6 @@ const int32_t *const overlayBuildingTypes[52]={
     overlayTypes48,overlayTypes49,overlayTypes50,NULL};
 
 enum {
-    /* Footprint byte bits 0..3: the building size. */
-    FootprintSizeMask = 0xfu,
     /* Shipwright boatOrder: order kind in bits 12..15, walker type in 0..11;
        kind 0x1000 builds a boat a wharf needs, 0x2000 a queued order. */
     BoatOrderKindMask = 0xf000u, BoatOrderTypeMask = 0x0fffu,

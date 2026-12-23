@@ -6,6 +6,10 @@
 #include "ui/ButtonLayout.h"
 #include "ui/GenericButtonFocus.h"
 #include "ui/ImageButtonInput.h"
+#include "runtime/BuildingSoundFiles.h"
+
+/* soundChannels points at the roam channel of BuildingSoundBank 0; one bank per type. */
+#define BuildingSoundStride ((int32_t)(sizeof(BuildingSoundBank) / sizeof(int32_t)))
 #include "ui/StorageOrderForeground.h"
 #include "walker/RecordQueries.h"
 #include "military/FormationRecord.h"
@@ -166,7 +170,7 @@ typedef struct BuildingInfoLiveContext {
     const ButtonLayoutOperations *buttonLayoutOperations;
     BuildingInfoLiveButtonRow rows[InfoRowCount];
     const uint8_t *phraseCounts;
-    const int32_t *soundChannels; /* 0x00F5467C, 20-byte records */
+    const int32_t *soundChannels; /* 0x00F5467C */
     const uint8_t *soundEnabled; /* 0x00E38E63 */
     const int32_t *soundVolume; /* 0x00E38EC4 */
     const BuildingInfoLiveOperations *operations;

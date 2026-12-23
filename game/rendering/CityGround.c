@@ -1,5 +1,6 @@
 #include "rendering/CityGround.h"
 #include "map/TerrainFlags.h"
+#include "map/FootprintFlags.h"
 #include "walker/WalkerTypeIds.h"
 #include "building/BuildingTypeIds.h"
 #include "core/StaticObjects.h"
@@ -20,12 +21,12 @@ _Static_assert(offsetof(BuildingRecord,demolitionMarked)==0xbf &&
 static void ProfileTerrain(CityGroundContext *c,uint32_t flags)
 {
  uint32_t i;
- if((flags&4u)!=0&&(flags&0x80000u)==0)i=10;
- else if(flags&2u)i=9;
- else if(flags&0x800u)i=7;
- else if(flags&0x50000u)i=8;
- else if(flags&0x11u)i=11;
- else if(flags&0x80u)i=7;
+ if((flags&TerrainFlagWater)!=0&&(flags&TerrainFlagOutsideMap)==0)i=10;
+ else if(flags&TerrainFlagRock)i=9;
+ else if(flags&TerrainFlagMeadow)i=7;
+ else if(flags&(TerrainFlagFloodplain|TerrainFlagMarshland))i=8;
+ else if(flags&(TerrainFlagTree|TerrainFlagShrub))i=11;
+ else if(flags&TerrainFlagGroundwater)i=7;
  else i=6;
  ++c->ambientScores[i];
 }
@@ -93,7 +94,7 @@ static void DrawNormalTile(CityGroundContext *c,uint32_t tile,uint32_t x,uint32_
         c->buildings[0].buildingType=Gardens;SoundCityMarkBuildingView(c->buildings,0,2,c->buildingSoundIds,*c->soundSuppressed,c->soundViews);
         tile=c->scan->tile;image=*c->currentImage;
     }
-    if(foot&0x10u){image=*c->clearedImage;*c->currentImage=image;}
+    if(foot&FootprintPreviewCleared){image=*c->clearedImage;*c->currentImage=image;}
     foot&=15u;
     if(foot==0){
         if((flags&TerrainFlagWater)!=0&&*c->advanceAnimation!=0){

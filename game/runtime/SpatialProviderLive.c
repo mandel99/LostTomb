@@ -5,14 +5,10 @@
 _Static_assert(offsetof(DigitalSoundDeviceState,spatialDevice)==0x1e8 && offsetof(DigitalSoundDeviceState,spatialCacheEntries)==0x1f8 && offsetof(DigitalSoundDeviceState,soundDisabled)==0x200,"native sound state");
 #endif
 static void SetProviderKind(DigitalSoundDeviceState *s,int32_t kind) {
-    /* Existing clean structure leaves native +164 unnamed (8th byte of opaque range). */
-    uint8_t *p=s->opaque15cTo167+8;
-    uint32_t k=(uint32_t)kind;
-    p[0]=(uint8_t)k;p[1]=(uint8_t)(k>>8);p[2]=(uint8_t)(k>>16);p[3]=(uint8_t)(k>>24);
+    s->spatialProviderKind=kind;
 }
 static int32_t ProviderKind(const DigitalSoundDeviceState *s) {
-    const uint8_t *p=s->opaque15cTo167+8;
-    return (int32_t)((uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24));
+    return s->spatialProviderKind;
 }
 void DigitalSoundSelectSpatialProviderLive(DigitalSoundDeviceState *s,const SpatialProviderLive *c) {
     if(s->soundDisabled) return;
