@@ -47,9 +47,6 @@ const BOTTOM_BUTTONS_UP = 40;
 const HELP_BUTTON = Object.freeze({ x: 14, y: 0, width: 27, height: 27 });
 const CLOSE_BUTTON = Object.freeze({ x: 424, y: 3, width: 24, height: 24 });
 
-/** Key that closes the window (the rest of the keys go to the game). */
-const ESCAPE_KEY = "Escape";
-
 /** Screen origin of the 640 x 480 modal frame on the 1024 x 768 screen (the frame is centred). */
 const FRAME_ORIGIN = Object.freeze({ x: 192, y: 144 });
 /** PositionWindow for a 768 pixel display: x 188 (248 with the panel on the right), bottom 760 or top 32. */
@@ -132,11 +129,6 @@ async function showWindow(context, view, page, placement) {
   let close = null;
   /* Pages that hand over to the map (the legion target button) close the window through the view. */
   view.close = () => close?.(true);
-  const onKey = (event) => {
-    if (event.key !== ESCAPE_KEY) return;
-    event.preventDefault();
-    close?.();
-  };
   const help = await windowImageButton(context, { tag: ImageTag.HelpClose, offset: HelpCloseOffset.Help, tipImage: HELP_TIP_IMAGE, ...helpAt(buttonY, HELP_BUTTON) },
     "Help", () => context.showHelp?.(view.helpId));
   const closeButton = await windowImageButton(context, { tag: ImageTag.HelpClose, offset: HelpCloseOffset.Close, tipImage: CLOSE_TIP_IMAGE, ...helpAt(buttonY, CLOSE_BUTTON) },
@@ -146,16 +138,12 @@ async function showWindow(context, view, page, placement) {
     close?.(true);
     void openAdvisors(context, { state: view.state, info: view.info, parsed: view.parsed }, advisor);
   });
-  document.addEventListener("keydown", onKey, true);
-  try {
-    await nativeWindow((again, done) => {
-      close = done;
-      redrawWindow = again;
-      return [windowBody([...nodes, help, closeButton, ...advisorButtons], origin)];
-    }, null, "city-window building-info-window");
-  } finally {
-    document.removeEventListener("keydown", onKey, true);
-  }
+  /* Escape is not the window's: the native key procedure answers it with the quit question over the window. */
+  await nativeWindow((again, done) => {
+    close = done;
+    redrawWindow = again;
+    return [windowBody([...nodes, help, closeButton, ...advisorButtons], origin)];
+  }, null, "city-window building-info-window");
 }
 
 /**
