@@ -23,13 +23,19 @@ export const CROP_ROW = Object.freeze({
   [BuildingType.HennaFarm]: 9,
 });
 
+/** Farm types (BuildingTypeIsFarm): the eight crop farms; the reed gatherer has a crop row but is no farm. */
+const FARM_TYPES = new Set([
+  BuildingType.BarleyFarm, BuildingType.FlaxFarm, BuildingType.GrainFarm, BuildingType.LettuceFarm,
+  BuildingType.PomegranatesFarm, BuildingType.ChickpeasFarm, BuildingType.FigFarm, BuildingType.HennaFarm,
+]);
+
 /**
- * Whether a building type is a farm (the types of the crop table).
+ * Whether a building type is a farm (BuildingTypeIsFarm).
  * @param {number} type building type
  * @returns {boolean} true for farm types
  */
 export function isFarmType(type) {
-  return Object.prototype.hasOwnProperty.call(CROP_ROW, type);
+  return FARM_TYPES.has(type);
 }
 
 /**
