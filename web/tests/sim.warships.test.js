@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  assignDock, findWarshipEnemy, updateWarship, updateTransportShip, unloadTransportPassengers, WarshipAction,
+  assignDock, findWarshipEnemy, findNearestEnemyWarship, updateWarship, updateTransportShip, unloadTransportPassengers, WarshipAction,
   TransportShipAction, WARSHIP_TYPE, TRANSPORT_SHIP_TYPE,
 } from "../js/sim/warships.js";
 import { WalkerState, BuildingState } from "../js/sim/cityState.js";
@@ -175,4 +175,16 @@ test("without a shipyard the damaged ship waits at its wharf", () => {
   const ship = placeShip(state, 1, WARSHIP_TYPE, 9, 9, { buildingId: 1, actionState: WarshipAction.sailing });
   assignDock(state, state.walkers[ship], WarshipAction.returningToDock);
   assert.equal(state.walkers[ship].actionState, WarshipAction.waitingAtWharf);
+});
+
+test("the nearest enemy warship search takes only enemy warships nearer than the range", () => {
+  const state = makeState();
+  const ship = placeShip(state, 1, WARSHIP_TYPE, 5, 5);
+  placeShip(state, 2, 92, 6, 5);
+  placeShip(state, 3, 100, 6, 6);
+  const far = placeShip(state, 4, 93, 9, 5);
+  assert.equal(findNearestEnemyWarship(state, state.walkers[ship], 5), far);
+  assert.equal(findNearestEnemyWarship(state, state.walkers[ship], 4), 0);
+  const near = placeShip(state, 5, 93, 7, 7);
+  assert.equal(findNearestEnemyWarship(state, state.walkers[ship], 5), near);
 });

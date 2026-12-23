@@ -21,6 +21,7 @@ import { HYENA_TYPE, ASP_TYPE, LION_TYPE, SCORPION_TYPE } from "./walkerTypes/st
 import { BuildingType } from "./buildMenu.js";
 import { ANIMAL_SPOT_OFFSETS, AnimalAction } from "./walkerTypes/herdAnimals.js";
 import { SOLDIER_FORMATION_SPOTS } from "./military/soldierTables.js";
+import { generalDirection } from "./walkers.js";
 
 /** Cells per grid row (native 228). */
 const ROW = 228;
@@ -360,5 +361,29 @@ export function updateHerds(state) {
     } else {
       updateHerd(state, f, id, rule, fast);
     }
+  }
+}
+
+/** Tiles around a construction within which a herd is alerted (native ConstructionAlertFormations distance 6). */
+const ALERT_DISTANCE = 6;
+/** Alert ticks a construction gives a herd (native alertTicks 50, the waitTicks of the record). */
+const ALERT_TICKS = 50;
+
+/**
+ * Alerts the herds near a construction (native ConstructionAlertFormations, run by the finish of ConstructionCommit): each
+ * herd with members within six tiles by the larger axis distance gets fifty alert ticks and faces away from the tile.
+ * @param {Object} state city state with formations
+ * @param {number} x column of the construction (map tile)
+ * @param {number} y row of the construction (map tile)
+ * @returns {void}
+ */
+export function alertHerdsNear(state, x, y) {
+  for (let id = 1; id <= LAST_FORMATION; id += 1) {
+    const f = state.formations?.[id];
+    if (!f || f.state !== FORMATION_IN_USE || f.isLegion !== 0 || !f.herdKind || !f.memberCount) continue;
+    if (Math.max(Math.abs(x - f.x), Math.abs(y - f.y)) > ALERT_DISTANCE) continue;
+    f.alertTicks = ALERT_TICKS;
+    f.waitTicks = ALERT_TICKS;
+    f.herdMoveDirection = generalDirection(x, y, f.x, f.y) & 255;
   }
 }

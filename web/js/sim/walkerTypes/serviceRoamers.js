@@ -1,5 +1,5 @@
 /**
- * Service roamers that walk the roads around their home and serve the houses they pass: the teacher, the librarian,
+ * Service roamers that walk the roads around their home and serve the houses they pass: the labor seeker, the teacher, the librarian,
  * the dentist, the physician, the herbalist, the embalmer, the missionary, the water carrier, the priest and the noble. Each update runs one tick of one walker;
  * WALKER_UPDATES maps the walker type id to its update.
  *
@@ -24,6 +24,7 @@ import { MIGRANT_CORPSE_OFFSETS } from "../walkerImages.js";
 
 /** Walker type ids of the service roamers (game/walker/WalkerTypeIds.h). */
 export const ServiceRoamerType = Object.freeze({
+  laborSeeker: 5,
   teacher: 29,
   librarian: 30,
   dentist: 31,
@@ -107,18 +108,20 @@ export function updateServiceRoaming(state, walker) {
 }
 
 /**
- * Creates the update of a service roamer with a home walker (native RoamerWithHomeWalker): the walker uses the roads,
- * gets its roam length, dies when its home is gone or no longer lists it, advances its animation and roams.
+ * Creates the update of a service roamer with a home walker (native RoamerWithHomeWalker, and WalkerServiceAction for the
+ * labor seeker, which its home lists in the second walker slot): the walker uses the roads, gets its roam length, dies when
+ * its home is gone or no longer lists it, advances its animation and roams.
  * @param {number} roamLength the roam length of the type
+ * @param {string} [slot] the walker slot of the home that lists the walker
  * @returns {(state: Object, walker: Object) => void} the update
  */
-function roamerWithHome(roamLength) {
+function roamerWithHome(roamLength, slot = "walkerId") {
   return (state, walker) => {
     walker.terrainUsage = TerrainUsage.roads;
     walker.useCrossCountry = 0;
     walker.maxRoamLength = roamLength;
     const home = state.buildings[walker.buildingId];
-    if (!home || home.state !== BuildingState.InUse || home.walkerId !== walker.id) walker.state = WalkerState.Dead;
+    if (!home || home.state !== BuildingState.InUse || home[slot] !== walker.id) walker.state = WalkerState.Dead;
     walker.animationFrame = (walker.animationFrame + 1) & 255;
     if (walker.animationFrame >= ANIMATION_FRAMES) walker.animationFrame = 0;
     updateServiceRoaming(state, walker);
@@ -218,6 +221,7 @@ function updatePriest(state, walker) {
  * @type {Readonly<Record<number, (state: Object, walker: Object) => void>>}
  */
 export const WALKER_UPDATES = Object.freeze({
+  [ServiceRoamerType.laborSeeker]: roamerWithHome(LONG_ROAM, "walkerId2"),
   [ServiceRoamerType.teacher]: roamerWithHome(LONG_ROAM),
   [ServiceRoamerType.librarian]: roamerWithHome(LONG_ROAM),
   [ServiceRoamerType.dentist]: roamerWithHome(LONG_ROAM),

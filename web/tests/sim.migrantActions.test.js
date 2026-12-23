@@ -1,0 +1,115 @@
+// Tests for the migrant walker actions (js/sim/migrantWalkers.js) against the native MigrantActionsLive.c rules.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { updateImmigrant, updateEmigrant, updateHomeless } from "../js/sim/migrantWalkers.js";
+import { BuildingState, WalkerState } from "../js/sim/cityState.js";
+import { WalkerDirection } from "../js/sim/walkers.js";
+
+const ACTION_START = 8;
+const ACTION_WALKING = 9;
+const ACTION_LEAVING = 11;
+const GRID_ROW = 228;
+const KINGDOM_EXIT_X = 3;
+const KINGDOM_EXIT_Y = 4;
+const OTHER_DIRECTION = 3;
+const OTHER_PROGRESS = 7;
+
+/**
+ * Builds a migrant walker record with the fields the actions read.
+ * @param {number} id walker id
+ * @param {number} actionState migrant action
+ * @param {Object} [fields] extra fields
+ * @returns {Object} walker record
+ */
+function makeWalker(id, actionState, fields = {}) {
+  return {
+    id, type: 0, state: WalkerState.Alive, actionState, direction: OTHER_DIRECTION, progressOnTile: OTHER_PROGRESS,
+    waitTicks: 0, animationFrame: 0, x: 0, y: 0, targetBuildingId: 1, terrainUsage: 0, cartImageId: 0,
+    isGhost: 0, roamLength: 9, destinationX: 0, destinationY: 0, destinationGridOffset: 0,
+    displacedPeople: 0, useCrossCountry: 0, crossCountryTerrainTimer: 0, ...fields,
+  };
+}
+
+/**
+ * Builds a house record in use with room for people.
+ * @param {number} walkerId walker id that is heading for the house
+ * @returns {Object} building record
+ */
+function makeHouse(walkerId) {
+  return {
+    state: BuildingState.InUse, houseSize: 1, size: 1, x: 5, y: 6, buildingType: 0, distanceFromEntry: 2,
+    housePopulation: 0, housePopulationRoom: 5, immigrantWalkerId: walkerId, houseIsMerged: 0, subtype: 0,
+  };
+}
+
+/**
+ * Builds a city state without grids (no road can be found) and one city with kingdom points.
+ * @param {number} highestBuildingId highest building id to search
+ * @param {Array<Object>} buildings building records, index 0 unused
+ * @returns {Object} city state
+ */
+function makeState(highestBuildingId, buildings) {
+  return {
+    buildings, highestBuildingId, gridStart: 0, currentCity: 0,
+    cities: [{ kingdomExitX: KINGDOM_EXIT_X, kingdomExitY: KINGDOM_EXIT_Y, kingdomEntryX: 0, kingdomEntryY: 0 }],
+  };
+}
+
+test("immigrant reroute restarts at the entry without a route (native MigrantActionsLive.c)", () => {
+  const walker = makeWalker(1, ACTION_WALKING, { direction: WalkerDirection.reroute });
+  const house = makeHouse(1);
+  updateImmigrant(makeState(1, [null, house]), walker);
+  assert.equal(walker.actionState, ACTION_START);
+  assert.equal(walker.waitTicks, 1);
+  assert.equal(walker.direction, WalkerDirection.reroute);
+  assert.equal(walker.state, WalkerState.Alive);
+});
+
+test("immigrant lost frees its house and dies (native MigrantActionsLive.c)", () => {
+  const walker = makeWalker(1, ACTION_WALKING, { direction: WalkerDirection.lost });
+  const house = makeHouse(1);
+  updateImmigrant(makeState(1, [null, house]), walker);
+  assert.equal(walker.state, WalkerState.Dead);
+  assert.equal(house.immigrantWalkerId, 0);
+  assert.equal(house.distanceFromEntry, 0);
+});
+
+test("immigrant sets terrain usage before the house check", () => {
+  const walker = makeWalker(1, ACTION_WALKING, { terrainUsage: 2 });
+  updateImmigrant(makeState(1, [null, { ...makeHouse(2) }]), walker);
+  assert.equal(walker.state, WalkerState.Dead);
+  assert.equal(walker.terrainUsage, 0);
+});
+
+test("emigrant without a road walks on and dies (native sets the walking action first)", () => {
+  const walker = makeWalker(2, ACTION_START, { waitTicks: 4 });
+  updateEmigrant(makeState(0, []), walker);
+  assert.equal(walker.waitTicks, 5);
+  assert.equal(walker.actionState, ACTION_WALKING);
+  assert.equal(walker.state, WalkerState.Dead);
+});
+
+test("homeless without a house leaves at the kingdom exit, keeping direction and progress", () => {
+  const walker = makeWalker(3, ACTION_START, { waitTicks: 51 });
+  updateHomeless(makeState(0, [null]), walker);
+  assert.equal(walker.actionState, ACTION_LEAVING);
+  assert.equal(walker.destinationX, KINGDOM_EXIT_X);
+  assert.equal(walker.destinationY, KINGDOM_EXIT_Y);
+  assert.equal(walker.destinationGridOffset, KINGDOM_EXIT_Y * GRID_ROW + KINGDOM_EXIT_X);
+  assert.equal(walker.roamLength, 0);
+  assert.equal(walker.waitTicks, 0);
+  assert.equal(walker.direction, OTHER_DIRECTION);
+  assert.equal(walker.progressOnTile, OTHER_PROGRESS);
+});
+
+test("homeless search stops at the highest building id (HousePopulationClosestWithRoom)", () => {
+  const walkerOutOfRange = makeWalker(3, ACTION_START, { waitTicks: 51 });
+  updateHomeless(makeState(0, [null, makeHouse(0)]), walkerOutOfRange);
+  assert.equal(walkerOutOfRange.actionState, ACTION_LEAVING);
+
+  const walkerInRange = makeWalker(4, ACTION_START, { waitTicks: 51 });
+  const house = makeHouse(0);
+  updateHomeless(makeState(1, [null, house]), walkerInRange);
+  assert.equal(walkerInRange.state, WalkerState.Dead);
+  assert.equal(walkerInRange.actionState, ACTION_START);
+});

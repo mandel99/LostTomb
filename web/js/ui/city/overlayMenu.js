@@ -81,7 +81,6 @@ export function openOverlayMenu(context, anchorElement, currentOverlay) {
     /** Removes the menu, its listeners, and resolves. */
     const finish = (overlay) => {
       removeEventListener("pointerdown", onOutside, true);
-      removeEventListener("keydown", onKey, true);
       menu.remove();
       resolve(overlay);
     };
@@ -101,10 +100,7 @@ export function openOverlayMenu(context, anchorElement, currentOverlay) {
       setTimeout(() => removeEventListener(follower, swallow, { capture: true }), 600);
       if (right || event.pointerType === "touch") finish(null);
     };
-    /** Escape closes the menu. */
-    const onKey = (event) => {
-      if (event.key === "Escape") finish(null);
-    };
+    /* Escape is not the menu's: the native key procedure answers it with the quit question over the menu. */
     /** Opens the submenu of a row, closing the one that was open. */
     const openSubmenu = (rowIndex) => {
       if (openRow === rowIndex) return;
@@ -171,7 +167,6 @@ export function openOverlayMenu(context, anchorElement, currentOverlay) {
     const submenuRow = current >= 0 ? current : ROWS.findIndex((_, index) => submenuItems(ROW_SUBMENU[index]).includes(currentOverlay));
     if (submenuRow >= 0) openSubmenu(submenuRow);
     addEventListener("pointerdown", onOutside, true);
-    addEventListener("keydown", onKey, true);
     tagImageUrl(context, ARROW_TAG, 0).then((url) => {
       if (!url) return;
       arrow.src = url;

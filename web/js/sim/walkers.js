@@ -444,6 +444,8 @@ export function roamTick(walker, grids, state = null) {
     const owner = state ?? stateOfGrids.get(grids) ?? null;
     walker.destinationGridOffset = (owner?.mapOrigin ?? owner?.gridStart ?? 0) + walker.destinationY * GRID_SIZE + walker.destinationX;
     const mode = (owner?.figureSpeeds && owner.figureSpeeds[walker.type]) || 0;
+    // Native walker move mode: 1 while the roamer routes to its target (WalkerServiceRoamLive), 0 after the route ticks.
+    if (owner) owner.walkerMoveMode = 1;
     speedScheduleStep(walker, mode, (w, steps) => {
       for (let step = 0; step < steps; step += 1) {
         routeTick(w, grids, RouteKind.road, owner);
@@ -453,6 +455,7 @@ export function roamTick(walker, grids, state = null) {
       }
       return w.direction;
     });
+    if (owner) owner.walkerMoveMode = 0;
   }
   if (!startRoaming(walker)) return;
   if (advanceProgress(walker)) {

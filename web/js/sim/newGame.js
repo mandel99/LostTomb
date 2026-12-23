@@ -9,7 +9,8 @@
  *
  * Not reproduced (host state or steps with no saved chunk in this port):
  *  - the empire scroll position and its clamp, the player name chunk copy, the city header record, the build menu and sidebar refresh;
- *  - the river entry effect walkers (FloodSpawnEffectsLive through SetRiverEntry), the sound city records (host clock), the tutorial
+ *  - the river entry effect walkers (FloodSpawnEffectsLive through SetRiverEntry; the fish and herds of the start are
+ *    mapStartWalkers.js, run once the map grids are loaded), the sound city records (host clock), the tutorial
  *    ready cells of ScenarioStartMission and MissionRecordsApply (the finished record lives outside the saved chunks);
  *  - the C runtime rand seed: the caller supplies it (options.crtRandom), as the native seeds it from the host.
  */

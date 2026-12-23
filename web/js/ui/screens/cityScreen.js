@@ -6,7 +6,7 @@
  */
 import { el } from "../dom.js";
 import { CityRenderer } from "../../render/cityRenderer.js";
-import { MAP_SIDE } from "../../render/cityGeometry.js";
+import { MAP_SIDE, mapTileOfGrid } from "../../render/cityGeometry.js";
 import { Minimap } from "../../render/minimap.js";
 import { ensureTileChain } from "../../sim/tileChain.js";
 import { sidebarProblem } from "../../sim/cityProblem.js";
@@ -109,6 +109,8 @@ import { canProduceResource, canProducePotentially, supplyFromState } from "../.
 import { monumentGuildRequired } from "../../sim/monumentDemand.js";
 import { playWalkerSounds } from "../walkerSound.js";
 import { playEffectSounds } from "../effectSound.js";
+import { initializeHerds, spawnFishingPointFish } from "../../sim/mapStartWalkers.js";
+import { alertHerdsNear } from "../../sim/herdUpdate.js";
 
 /** Tint word of a building marked for demolition (RGB565; the native tint written in decimal). */
 const DEMOLITION_TINT = 63587;
@@ -121,6 +123,22 @@ async function loadGameFile(gameFolder, { savePath, saveBytes, mapPath, missionI
   const pak = parseMissionPak(await gameFolder.readBytes("mission1.pak"));
   return parseSaveGame(pak.getScenario(missionIndex));
 }
+
+/** Overlay of each overlay hotkey letter (WindowProcedureKeys.c GeneralKey overlays). */
+const HOTKEY_OVERLAYS = Object.freeze({
+  F: OVERLAYS.Fire, D: OVERLAYS.Damage, C: OVERLAYS.Crime, T: OVERLAYS.Problems, W: OVERLAYS.Water, H: OVERLAYS.HideCliffs,
+  X: OVERLAYS.TaxIncome, Y: OVERLAYS.Malaria, Z: OVERLAYS.Disease,
+});
+/** Advisor of each advisor hotkey (WindowProcedureKeys.c GeneralKey advisors). */
+const HOTKEY_ADVISORS = Object.freeze({
+  "`": Advisor.Labor, 1: Advisor.Military, 2: Advisor.Political, 3: Advisor.Ratings, 4: Advisor.Trade, 5: Advisor.Population,
+  6: Advisor.Health, 7: Advisor.Education, 8: Advisor.Entertainment, 9: Advisor.Religion, 0: Advisor.Finance,
+  "-": Advisor.Summary, "=": Advisor.Monuments,
+});
+/** Legion records the L key cycles through (native LegionFocusNext, records 1 to 6). */
+const LEGION_FOCUS_COUNT = 6;
+/** Formation state of a record in use. */
+const FORMATION_IN_USE = 1;
 
 /** Build categories that bypass the popup: housing, clear land and roads (CitySidebarBuildClick). */
 const DIRECT_CATEGORIES = new Set([1, 2, 3]);
@@ -810,22 +828,34 @@ export const cityScreen = {
         const models = buildMenu.models;
         // Native ConstructionCommit clears the posted-warning flag first.
         beginConstructionCommit(state);
+        // The tile the finish label alerts the herds around (native lastX and lastY, in map tiles): the pointer cell of a
+        // drag, or the tile of the placed building; null when the commit returned before its finish label.
+        const gridStart = state.gridStart ?? 0;
+        let alertTile = null;
         if (type === BuildingType.HouseCrudeHut) {
           // Native ConstructionFinish passes the pressed cell (the drag's endX and endY, which ConstructionBegin sets and
           // the drag keeps) first and the cell under the pointer (startX and startY) second.
-          commitHousing(this.map, state, context, from.x, from.y, to.x, to.y, models);
+          const result = commitHousing(this.map, state, context, from.x, from.y, to.x, to.y, models);
+          if (result.finished) alertTile = mapTileOfGrid(to.x, to.y, gridStart);
         } else if (type === BuildingType.ClearLand) {
           commitClearLand(from, to);
+          alertTile = mapTileOfGrid(to.x, to.y, gridStart);
         } else if (type === BuildingType.Road) {
-          commitRoad(this.map, state, from, to, committedAnchors(preview), models, context);
+          if (commitRoad(this.map, state, from, to, committedAnchors(preview), models, context)) {
+            alertTile = mapTileOfGrid(to.x, to.y, gridStart);
+          }
         } else if (type === BuildingType.SmallBridge || type === BuildingType.LargeBridge) {
-          placeWaterBridge(this.map, state, type, to.x, to.y, models);
+          if (placeWaterBridge(this.map, state, type, to.x, to.y, models).placed) alertTile = mapTileOfGrid(to.x, to.y, gridStart);
         } else if (isWallType(type)) {
-          placeWallStrip(this.map, state, type, from.x, from.y, to.x, to.y, models);
+          if (placeWallStrip(this.map, state, type, from.x, from.y, to.x, to.y, models).laid > 0) {
+            alertTile = mapTileOfGrid(to.x, to.y, gridStart);
+          }
         } else {
           for (const anchor of committedAnchors(preview)) {
             const image = buildingImage(context, type, { orientation: this.map.orientation, random: Math.trunc(Math.random() * 256) });
-            placeBuilding(this.map, state, type, anchor.x, anchor.y, { ...models, [type]: { ...models[type], image } });
+            const placed = placeBuilding(this.map, state, type, anchor.x, anchor.y, { ...models, [type]: { ...models[type], image } });
+            const building = placed?.ok ? state.buildings[placed.id] : null;
+            if (building) alertTile = { x: building.x, y: building.y };
           }
         }
         // Native ConstructionCommit finish label: the citizen, noncitizen and wall routing are built again over the whole
@@ -835,6 +865,8 @@ export const cityScreen = {
           buildNoncitizenRouting(state);
           buildWallRouting(state);
         }
+        // Native ConstructionAlertFormations after the routing: herds near the construction are alerted.
+        if (alertTile) alertHerdsNear(state, alertTile.x, alertTile.y);
         rebuildMonumentSlots(state);
         refreshSurfaceImages(context, state, this.map, this.map.orientation);
         this.chrome.update();
@@ -870,11 +902,8 @@ export const cityScreen = {
       if ((event.key !== "r" && event.key !== "R") || event.repeat) return;
       pressRotate();
     }, { signal: controller.signal });
-    addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || (construction.type === null && !construction.legion && !construction.ship)) return;
-      event.stopImmediatePropagation();
-      construction.cancel();
-    }, { signal: controller.signal, capture: true });
+    // Escape keeps the construction tool: the native key procedure answers it with the quit question before the
+    // city window sees the key (a right click leaves the tool).
 
     /**
      * Opens the saved-game dialog over the running game: the dialog is a screen of its own, so the live game goes
@@ -908,18 +937,24 @@ export const cityScreen = {
       void open().finally(settle);
     };
 
+    /** Overlay the hotkeys swap back to (native previousOverlay). */
+    let previousOverlay = OVERLAYS.None;
+    /** Shows an overlay on the map: its caption, the tiles it draws and its columns. */
+    const applyOverlay = (overlay) => {
+      this.overlay = overlay;
+      this.chrome.setOverlayCaption(overlay);
+      this.map.overlayAllTiles = overlayDrawsAllTiles(overlay);
+      this.map.overlayTile = overlay === OVERLAYS.None ? null : (renderer, index) => overlayTileImage(renderer, state, overlay, index);
+      this.map.overlayColumn = overlay === OVERLAYS.None ? null : (renderer, index) => drawOverlayColumnAt(renderer, state, overlay, { houseModels: state.houseModels }, index);
+      this.redraw();
+    };
     const run = (action, parameter) => {
       if (windowOpening) return undefined;
       switch (action) {
         case "buildMenu": return openBuildMenu(parameter);
         case "overlay": return void openOverlayMenu(context, document.activeElement, this.overlay).then((overlay) => {
           if (overlay === null || overlay === undefined) return;
-          this.overlay = overlay;
-          this.chrome.setOverlayCaption(overlay);
-          this.map.overlayAllTiles = overlayDrawsAllTiles(overlay);
-          this.map.overlayTile = overlay === OVERLAYS.None ? null : (renderer, index) => overlayTileImage(renderer, state, overlay, index);
-          this.map.overlayColumn = overlay === OVERLAYS.None ? null : (renderer, index) => drawOverlayColumnAt(renderer, state, overlay, { houseModels: state.houseModels }, index);
-          this.redraw();
+          applyOverlay(overlay);
         });
         case "rotate": return rotateCityView(this.map, parameter, () => this.redraw(), (bridgeTurn) => {
           // The simulation's map updates (pyramid parts) read the turned view.
@@ -1016,6 +1051,12 @@ export const cityScreen = {
     Object.defineProperty(state, "cityOrientation", { get: () => this.map.orientation, configurable: true });
     // The walkers move on the map grids that the renderer holds.
     state.grids = this.map;
+    // A scenario map start creates the fish of the fishing points and the herds of the animal points (the first final steps
+    // of ScenarioInitCustom: FloodSpawnWalkers, HerdsInitializeLive).
+    if (params.mapPath) {
+      spawnFishingPointFish(state);
+      initializeHerds(state);
+    }
     // Grid index of map tile (0, 0): the water routes convert map positions with it (shipRouting.js cellOf).
     Object.defineProperty(this.map, "mapOrigin", { get: () => state.mapOrigin ?? 0, configurable: true });
     // Map size in tiles: the water routing defers the outer ring of the map (native SavedGameGeometry width and height).
@@ -1212,6 +1253,60 @@ export const cityScreen = {
       if (document.querySelector("dialog[open]") || event.target?.closest?.("input, textarea") || construction.legion || construction.ship) return;
       if (context.settings) adjustGameSpeed(context.settings, event.key === "[" ? Adjust.Down : Adjust.Up);
     }, { signal: controller.signal });
+    // The general keys of the city window (WindowProcedureKeys.c GeneralKey): the space swaps the overlay with the previous
+    // one, a letter toggles its overlay (CityHotkeyToggleOverlay), a digit or sign opens its advisor (CityHotkeyShowAdvisor)
+    // and L centres the view on the next legion (LegionFocusNext). A legion or ship command returns to the city first.
+    addEventListener("keydown", (event) => {
+      if (event.ctrlKey || event.altKey || event.metaKey || event.repeat || context.settings?.editorActive) return;
+      if (document.querySelector("dialog[open], .city-build-popup, .city-overlay-menu")) return;
+      if (event.target?.closest?.("input, textarea")) return;
+      const key = event.key;
+      const overlay = HOTKEY_OVERLAYS[key.toUpperCase()];
+      const advisor = HOTKEY_ADVISORS[key];
+      const legionKey = key === "l" || key === "L";
+      if (key !== " " && overlay === undefined && advisor === undefined && !legionKey) return;
+      event.preventDefault();
+      if (construction.legion || construction.ship) {
+        construction.legion = null;
+        construction.ship = null;
+      }
+      if (key === " ") {
+        const swap = previousOverlay;
+        previousOverlay = this.overlay;
+        applyOverlay(swap);
+      } else if (overlay !== undefined) {
+        if (this.overlay === overlay) {
+          previousOverlay = overlay;
+          applyOverlay(OVERLAYS.None);
+        } else {
+          previousOverlay = OVERLAYS.None;
+          applyOverlay(overlay);
+        }
+      } else if (advisor !== undefined) {
+        run("advisor", advisor);
+      } else {
+        focusNextLegion();
+      }
+    }, { signal: controller.signal });
+    /** Legion the L key centred the view on last (native focusedLegion, 0 for none). */
+    let focusedLegion = 0;
+    /** Centres the view on the next legion in use after the last one, from legion 1 to 6 (native LegionFocusNext). */
+    const focusNextLegion = () => {
+      let found = 0;
+      for (let step = 0; step < LEGION_FOCUS_COUNT; step += 1) {
+        focusedLegion += 1;
+        if (focusedLegion > LEGION_FOCUS_COUNT) focusedLegion = 1;
+        const legion = state.formations?.[focusedLegion];
+        if (legion && legion.state === FORMATION_IN_USE && legion.herdKind === 0 && legion.isLegion !== 0 && found === 0) {
+          found = focusedLegion;
+        }
+      }
+      focusedLegion = found;
+      if (found > 0) {
+        const legion = state.formations[found];
+        state.focusView((state.gridStart ?? 0) + legion.x + legion.y * MAP_SIDE);
+      }
+    };
     /** Tutorial flags the sidebar build buttons were last enabled for, and the item count of each build button then. */
     let shownTutorialFlags = (state.tutorialFlags ?? []).join(",");
     const buildItemCounts = () => SIDEBAR_CATEGORY_ORDER.map((category) => countBuildMenuItems(buildMenu, category));

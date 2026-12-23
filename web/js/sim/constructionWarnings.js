@@ -706,7 +706,8 @@ function warnArtisans(c, tool) {
  */
 function warnPyramid(c, tool) {
   if (editorActive(c.state) || tool !== T.Pyramid) return;
-  switch (c.state.pyramidStyle) {
+  // Native ScenarioGetPyramidStyle falls back to the pyramid style when the goals name no pyramid.
+  switch (c.state.pyramidStyle ?? PyramidStyle.pyramid) {
     case PyramidStyle.bent:
     case PyramidStyle.pyramid:
       checkTwoInputs(c, STONE_INPUT, LIMESTONE_INPUT, Warning.MonumentNeedsPlainStoneLimestone);
@@ -773,6 +774,32 @@ export function beginConstructionCommit(state) {
 }
 
 /**
+ * Runs the resource warnings of a placed tool (game/building/ConstructionResourceWarnings.c) in the native order: the
+ * production rules, the required inputs, the made products, the monuments and the trade hints.
+ * @param {Object} state city state
+ * @param {number} tool placed building type
+ * @returns {void}
+ */
+export function constructionResourceWarnings(state, tool) {
+  const c = contextOf(state);
+  for (const rule of PRODUCTION_RULES.slice(0, 4)) checkResource(c, tool, rule);
+  checkResource(c, tool, PRODUCTION_RULES[4]);
+  warnBricks(c, tool);
+  checkResource(c, tool, PAINT_RULE);
+  warnLamps(c, tool);
+  checkResource(c, tool, CATTLE_RULE);
+  warnSenet(c, tool);
+  warnZoo(c, tool);
+  warnPapyrusUsers(c, tool);
+  warnMortuary(c, tool);
+  checkResource(c, tool, CARPENTERS_RULE);
+  warnArtisans(c, tool);
+  warnPyramid(c, tool);
+  checkResource(c, tool, SANDSTONE_RULE);
+  warnPtolemaic(c, tool);
+}
+
+/**
  * Runs the warnings of a construction commit in the native order (ConstructionWarnings). A food supply fault stops
  * the sequence and is returned.
  * @param {Object} state city state
@@ -795,22 +822,7 @@ export function constructionWarnings(state, tool, x, y, footprint) {
   warnRecruiter(state, tool);
   warnTower(state, tool, x, y, footprint);
   warnWell(state, tool, x, y);
-  const c = contextOf(state);
-  for (const rule of PRODUCTION_RULES.slice(0, 4)) checkResource(c, tool, rule);
-  checkResource(c, tool, PRODUCTION_RULES[4]);
-  warnBricks(c, tool);
-  checkResource(c, tool, PAINT_RULE);
-  warnLamps(c, tool);
-  checkResource(c, tool, CATTLE_RULE);
-  warnSenet(c, tool);
-  warnZoo(c, tool);
-  warnPapyrusUsers(c, tool);
-  warnMortuary(c, tool);
-  checkResource(c, tool, CARPENTERS_RULE);
-  warnArtisans(c, tool);
-  warnPyramid(c, tool);
-  checkResource(c, tool, SANDSTONE_RULE);
-  warnPtolemaic(c, tool);
+  constructionResourceWarnings(state, tool);
   postVenueSchoolWarnings(state, tool);
   warnRoadAccess(state, tool, x, y, footprint);
   return PERCENTAGE_SCALE_OK;

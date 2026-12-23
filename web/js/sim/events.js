@@ -121,13 +121,15 @@ function announcement(state, event, first) {
 }
 
 /**
- * Posts a message to the city message table when the queue exists.
+ * Shows a popup of an event: sets the event popup flag (Popup in EventActions.c) and posts the message to the city
+ * message table when the queue exists.
  * @param {Object} state city state
  * @param {number} type message id
  * @param {{argument0?: number, argument1?: number, phrases?: number[]|null}} [params] message values
  * @returns {void}
  */
 function post(state, type, params = {}) {
+  state.eventPopup = 1;
   if (state.cityMessages) publish(state, type, params);
 }
 
@@ -255,7 +257,7 @@ function tradeProblem(state, event, sea) {
   if (trade?.cityCount?.(sea) > 0) {
     trade.setTraderCooldown?.(sea, TRADE_PROBLEM_MONTHS);
     let phrase = Phrase.seaTradeProblem;
-    if (!sea) phrase = state.climate === CLIMATE_LAND_PHRASES ? Phrase.landTradeProblem : Phrase.landTradeProblemOther;
+    if (!sea) phrase = ((state.climate ?? 0) & 255) === CLIMATE_LAND_PHRASES ? Phrase.landTradeProblem : Phrase.landTradeProblemOther;
     const phrases = announcement(state, event, phrase);
     post(state, sea ? EventMessage.seaTradeProblem : EventMessage.landTradeProblem, { phrases });
   }
@@ -431,6 +433,16 @@ function cityStatusChange(state, event) {
     post(state, message, { phrases });
   }
   chain(state, event, event.onCompleted, 0);
+}
+
+/**
+ * Cancels a pending invasion event (EventInvasionCalledOff): it is no longer active and counts as fired.
+ * @param {Object} event event record
+ * @returns {void}
+ */
+export function invasionCalledOff(event) {
+  event.isActive = 0;
+  markFired(event);
 }
 
 /**

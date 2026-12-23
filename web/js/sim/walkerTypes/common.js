@@ -5,7 +5,7 @@
  * game/map/RoadAccess.c (road within radius, reduced to a ring search here).
  */
 import { WalkerState } from "../cityState.js";
-import { routeTick, walkerFacing, isRoadTile, speedScheduleStep, WalkerDirection } from "../walkers.js";
+import { routeTick, removeHeldRoute, walkerFacing, isRoadTile, speedScheduleStep, WalkerDirection } from "../walkers.js";
 import { gridOffsetOf } from "../migration.js";
 import { walkerImageFacing } from "../walkerImages.js";
 
@@ -79,6 +79,9 @@ export function routeStep(state, walker) {
  */
 export function moveWalker(state, walker, factor = 1, keepAlive = false) {
   if (!state.grids?.terrain) return walker.direction;
+  // A cleared destination is how the walker actions give up their route (native RemoveRoute after a reroute): the route
+  // found before is dropped, so the next step searches a new one around the obstacle.
+  if (walker.destinationGridOffset === 0) removeHeldRoute(walker);
   walker.destinationGridOffset = gridOffsetOf(walker.destinationX, walker.destinationY, state.mapOrigin ?? state.gridStart ?? 0);
   const mode = Math.trunc(((state.figureSpeeds && state.figureSpeeds[walker.type]) || 0) * factor);
   speedScheduleStep(walker, mode, (w, steps) => {

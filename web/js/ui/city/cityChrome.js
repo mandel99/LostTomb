@@ -431,11 +431,7 @@ export async function buildCityChrome(root, context, map, city) {
     event.preventDefault();
     closeMenu();
   }, { capture: true, signal: city.signal });
-  addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !openMenu) return;
-    event.stopImmediatePropagation();
-    closeMenu();
-  }, { capture: true, signal: city.signal });
+  // Escape leaves an open dropdown open: the native key procedure answers it with the quit question first.
 
   // Top-bar texts: CityDrawTopbar draws them in its body font (tag 635, the dark glyphs) with colour 0 or 65535,
   // both of which keep the glyphs' own pixels.

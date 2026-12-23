@@ -137,6 +137,7 @@ const KEEP_ROUTE_TRADE_STATUSES = Object.freeze([2, 4]);
  * @returns {void}
  */
 function clearRoute(walker) {
+  removeHeldRoute(walker);
   walker.destinationGridOffset = 0;
 }
 

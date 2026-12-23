@@ -60,3 +60,19 @@ test("a noble dies once its manor is gone and draws the noble corpse", () => {
   assert.equal(walker.state, WalkerState.Dead);
   assert.equal(walker.maxRoamLength, 128);
 });
+
+test("a labor seeker roams while its home lists it in the second walker slot", () => {
+  const state = clinicCity();
+  state.buildings[1].walkerId = 0;
+  state.buildings[1].walkerId2 = 1;
+  const walker = { id: 1, type: ServiceRoamerType.laborSeeker, buildingId: 1, state: WalkerState.Alive,
+    actionState: ServiceRoamerAction.roaming, roamLength: 0, animationFrame: 11, x: 10, y: 11, direction: 0 };
+  WALKER_UPDATES[ServiceRoamerType.laborSeeker](state, walker);
+  assert.equal(walker.state, WalkerState.Alive);
+  assert.equal(walker.maxRoamLength, 384);
+  assert.equal(walker.roamLength, 1);
+  assert.equal(walker.animationFrame, 0);
+  state.buildings[1].walkerId2 = 2;
+  WALKER_UPDATES[ServiceRoamerType.laborSeeker](state, walker);
+  assert.equal(walker.state, WalkerState.Dead);
+});

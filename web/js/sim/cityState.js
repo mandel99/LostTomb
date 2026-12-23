@@ -306,6 +306,17 @@ export const CityField = Object.freeze({
   /* Health and education demand, and houses requiring each service. */
   healthDemand: { offset: 17436, type: ValueType.I32 },
   educationDemand: { offset: 17444, type: ValueType.I32 },
+  /* Entertainment demand and the house counters the advisor reasons read (CityRatingsAdvisorReasons, advisorReasons.js). */
+  entertainmentDemand: { offset: 17448, type: ValueType.I32 },
+  housesMissingCourthouse: { offset: 17192, type: ValueType.I32 },
+  housesMissingAnyCourthouse: { offset: 18252, type: ValueType.I32 },
+  housesMissingDentist: { offset: 17188, type: ValueType.I32 },
+  housesMissingHealth: { offset: 17212, type: ValueType.I32 },
+  housesMissingMoreEducation: { offset: 17168, type: ValueType.I32 },
+  housesMissingEducation: { offset: 17172, type: ValueType.I32 },
+  housesMissingReligion: { offset: 17232, type: ValueType.I32 },
+  housesMissingSecondReligion: { offset: 17236, type: ValueType.I32 },
+  housesMissingThirdReligion: { offset: 17240, type: ValueType.I32 },
   housesRequiringSchool: { offset: 17176, type: ValueType.I32 },
   housesRequiringLibrary: { offset: 17180, type: ValueType.I32 },
   housesMissingEntertainment: { offset: 17288, type: ValueType.I32 },

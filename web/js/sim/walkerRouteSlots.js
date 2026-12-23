@@ -19,7 +19,7 @@
 import { WalkerState } from "./cityState.js";
 import {
   routeCellsTo, moveToNextTile, advanceMovementPixels, generalDirection, WalkerDirection, DIRECTION_COUNT, PROGRESS_PER_TILE,
-  PROGRESS_MOVE_TILE,
+  PROGRESS_MOVE_TILE, removeHeldRoute,
 } from "./walkers.js";
 import { nativeLandRoute, hasNativeLandRoute } from "./routeSearch.js";
 import { BuildingType } from "./buildMenu.js";
@@ -47,6 +47,11 @@ const TERRAIN_MONUMENT_SITE = 268435456;
 const TERRAIN_MONUMENT_FLOOR = 1073741824;
 /** Terrain flags that never block a step (native TerrainMaskNotClear without garden and rubble: the bits cleared here). */
 const TERRAIN_NOT_CLEAR = ~(128 | 2048 | 8192 | 65536 | 16777216 | 268435456 | 32 | 4096) >>> 0;
+/** Buildings on a road that turn away a service roamer heading for its patrol target (native WalkerCheckNextTerrainLive). */
+const ROAMER_BLOCKING_TYPES = new Set([
+  BuildingType.MudGatehouse, BuildingType.BrickGatehouse, BuildingType.Gatehouse, BuildingType.MudGatehouseUp,
+  BuildingType.BrickGatehouseUp, BuildingType.GatehouseUp, BuildingType.Roadblock,
+]);
 /** Terrain usages the step check reads (native TerrainUsage). */
 const USAGE_ANY = 0;
 const USAGE_ATTACK = 2;
@@ -78,6 +83,8 @@ function routeOwners(state) {
  * @returns {void}
  */
 export function detachRouteSlot(state, walker) {
+  // The route the walker follows without a slot is dropped as well (native WalkerDetachSlotLink ends the route).
+  removeHeldRoute(walker);
   const slot = walker.slotLinkId ?? 0;
   if (slot <= 0) return;
   const owners = routeOwners(state);
@@ -351,7 +358,17 @@ export function checkNextTerrain(state, walker, link = null) {
     (link ?? slotLink(state, walker)).detach();
     walker.direction = WalkerDirection.reroute;
   }
-  if ((masked & (TERRAIN_ROAD | TERRAIN_ACCESS_RAMP | TERRAIN_MONUMENT_FLOOR)) !== 0) return;
+  const buildingId = state.grids.buildingIds?.[tile] ?? 0;
+  const buildingType = state.buildings?.[buildingId]?.buildingType;
+  // A service roamer heading for its patrol target (native walker move mode 1) is turned away by a gatehouse or a
+  // roadblock on the road.
+  const roamerRoute = (state.walkerMoveMode ?? 0) !== 0;
+  if ((masked & (TERRAIN_ROAD | TERRAIN_ACCESS_RAMP | TERRAIN_MONUMENT_FLOOR)) !== 0) {
+    if (roamerRoute && (masked & TERRAIN_BUILDING) !== 0 && ROAMER_BLOCKING_TYPES.has(buildingType)) {
+      walker.direction = WalkerDirection.reroute;
+    }
+    return;
+  }
   if ((masked & (TERRAIN_WALL | TERRAIN_GATEHOUSE)) !== 0) {
     walker.direction = WalkerDirection.reroute;
     return;
@@ -361,12 +378,10 @@ export function checkNextTerrain(state, walker, link = null) {
     return;
   }
   if ((raw & TERRAIN_MONUMENT_SITE) !== 0) return;
-  const buildingId = state.grids.buildingIds?.[tile] ?? 0;
-  const buildingType = state.buildings?.[buildingId]?.buildingType;
   if (buildingType === BuildingType.TriumphalArch || buildingType === BuildingType.FestivalSquare
     || (buildingType === BuildingType.FortGround && usage !== USAGE_ANY)
     || (buildingType === BuildingType.Pyramid && usage === USAGE_ROADS_OR_SITE)) return;
-  if (buildingType !== BuildingType.FerryLanding) {
+  if (buildingType !== BuildingType.FerryLanding || roamerRoute) {
     walker.direction = WalkerDirection.reroute;
     return;
   }

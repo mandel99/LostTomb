@@ -220,7 +220,8 @@ export function payMonthlySalary(state) {
  * Yearly finance rollover (FinanceHandleYearChange and the FinanceRollover* steps): the current-year totals become the
  * previous-year totals and the current totals restart at zero. The house tax income of the year restarts too.
  * The festival cost and events and the requests and festivals restart as well (FinanceRolloverSundries and
- * FinanceRolloverRequestsFestivals).
+ * FinanceRolloverRequestsFestivals; the requests and festivals ledger is the specialExpenses fields). The house tax
+ * income loop runs over the building ids 1..highestBuildingId, as FinanceHandleYearChange does.
  * @param {Object} state city state
  */
 export function rolloverYearlyFinance(state) {
@@ -228,7 +229,10 @@ export function rolloverYearlyFinance(state) {
   city.taxesPreviousYear = (city.taxesCollected[0] + city.taxesCollected[1]) >>> 0;
   city.taxesCollected.fill(0);
   city.taxesUncollected.fill(0);
-  for (const house of state.buildings) {
+  const buildings = state.buildings;
+  const highest = Math.min(state.highestBuildingId ?? buildings.length - 1, buildings.length - 1);
+  for (let id = 1; id <= highest; id += 1) {
+    const house = buildings[id];
     if (house.state === BuildingState.InUse && house.houseSize !== 0) house.houseTaxIncome = 0;
   }
   rollover(city, "wagesCurrentYear", "wagesPreviousYear");

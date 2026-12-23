@@ -844,9 +844,9 @@ function spawnCarriers(state, buyer, category, loads, sourceId, food) {
   const count = loads > cap ? cap : loads < 1 ? 1 : loads;
   let predecessor = buyer.id;
   for (let i = 0; i < count; i += 1) {
+    /* Native ignores a failed create (id 0) and writes into walker slot 0 anyway. */
     const id = createWalkerRecord(state, { type: BazaarWalkerType.deliveryBoy, x: buyer.x, y: buyer.y,
       direction: WalkerDirection.top, owner: buyer.owner ?? 0, maxRoamLength: 0 });
-    if (id === 0) return;
     const carrier = state.walkers[id];
     carrier.leadingWalkerId = predecessor;
     carrier.carrierStockIndex = category;

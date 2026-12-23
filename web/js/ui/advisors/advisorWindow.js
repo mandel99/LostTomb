@@ -34,6 +34,7 @@ import { godHelpNodes, summaryAdviceNodes } from "./helpPanels.js";
 import { canOpenSummaryAdvice, summaryAdvice } from "./pages/summaryPage.js";
 import { estimateTaxes } from "../../sim/finance.js";
 import { initializeAdvisorFinance } from "../../sim/advisorFinance.js";
+import { updateAdvisorReasons } from "../../sim/advisorReasons.js";
 import { openLaborPriority, setLaborPriority, changeWageRate } from "../../sim/laborActions.js";
 
 /** Advisor ids in tab order (AdvisorIds.h). */
@@ -186,6 +187,7 @@ export async function openAdvisors(context, data, advisor) {
   if (data.state?.city) {
     estimateTaxes(data.state);
     initializeAdvisorFinance(data.state);
+    updateAdvisorReasons(data.state.city);
   }
   // The live advisor flags of the city (tutorial rules set in play change them, TutorialMissionMenuFlags).
   const menuFlags = data.state?.menuFlags ?? data.parsed?.sections?.menuFlags?.data;

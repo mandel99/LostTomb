@@ -17,7 +17,8 @@ const ON_FERRY = 6;
 const WAITING_FOR_FERRY = 7;
 const JOINING_LEGION = 22;
 const JOINING_FROM_ACADEMY = 23;
-const ENEMY_TRANSPORT_TYPE = 92;
+/** Enemy warship (native EnemyWarship): the only walker a holding transport turns to (TransportDocked). */
+const ENEMY_WARSHIP_TYPE = 93;
 const TRANSPORT_SHIP_TYPE = 96;
 const COLUMN_LAYOUT = FormationLayout.Column;
 
@@ -127,7 +128,7 @@ test("a transport that holds its position turns to the nearest enemy only every 
     combatDelay: 0, damage: 0, formationIndex: 0, actionState: TransportShipAction.holdingPosition,
     destinationX: 9, destinationY: 9 };
   walkers[1] = { ...base, id: 1, type: TRANSPORT_SHIP_TYPE, x: 9, y: 9 };
-  walkers[2] = { state: WalkerState.Alive, id: 2, type: ENEMY_TRANSPORT_TYPE, x: 9, y: 12, actionState: 0,
+  walkers[2] = { state: WalkerState.Alive, id: 2, type: ENEMY_WARSHIP_TYPE, x: 9, y: 12, actionState: 0,
     hitPoints: 100, maximumHitPoints: 100, direction: 0, previousDirection: 0, waitTicks: 0 };
   const expected = unitTargetDirection(9, 9, 9, 12).direction;
   for (let tick = 0; tick < 19; tick += 1) updateTransportShip(state, walkers[1]);

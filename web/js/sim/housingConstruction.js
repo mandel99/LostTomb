@@ -230,7 +230,8 @@ export function buildHousingRectangle(grids, state, context, x1, y1, x2, y2, pre
  * @param {number} x2 second corner column (grid)
  * @param {number} y2 second corner row (grid)
  * @param {Object} models building models with the hut cost
- * @returns {{status: number, placed: number, cost: number}} the commit result
+ * @returns {{status: number, placed: number, cost: number, finished?: boolean}} the commit result (finished when it
+ *   reached the native finish label)
  */
 export function commitHousing(grids, state, context, x1, y1, x2, y2, models) {
   state.warningRedraw = 0;
@@ -255,5 +256,5 @@ export function commitHousing(grids, state, context, x1, y1, x2, y2, models) {
   state.city.treasury -= cost;
   state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
   finishConstruction(state, cost);
-  return { ...result, cost };
+  return { ...result, cost, finished: true };
 }

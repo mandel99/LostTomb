@@ -28,7 +28,7 @@ import { attachToTile, ensureTileChain } from "./tileChain.js";
 import { peekShipStep, enterShipCell, detachShipRoute, dockWaterPoint } from "./shipRouting.js";
 import { waterTileNextTo, roadAccessTile } from "./ferryLanding.js";
 import { dockOrderRank, shipFindBestDock, enqueueShip } from "./shipyardQueue.js";
-import { createProjectile, ProjectileType, unitTargetDirection } from "./military/projectiles.js";
+import { createProjectile, ProjectileType, unitTargetDirection, projectilePathClear } from "./military/projectiles.js";
 import { ShipImageGroup } from "./walkerImages.js";
 import { boatSpeedTick } from "./boatSpeed.js";
 import { gridIndex } from "../render/cityGeometry.js";
@@ -170,6 +170,31 @@ export function findWarshipEnemy(state, walker, range) {
     }
   }
   return bestId ? { id: bestId, x: state.walkers[bestId].x, y: state.walkers[bestId].y } : null;
+}
+
+/**
+ * Finds the nearest enemy warship a missile could reach (native WalkerFindNearestEnemyWarshipInRange through
+ * WalkerFindNearestEnemyWarshipFromWalker): living enemy warships that are not dying, nearer than the range by the larger
+ * axis distance, with a clear projectile path; the first of equally near ships wins.
+ * @param {Object} state city state with walkers
+ * @param {Object} walker the searching ship
+ * @param {number} range distance the ship must be nearer than
+ * @returns {number} the walker id of the enemy warship, or 0
+ */
+export function findNearestEnemyWarship(state, walker, range) {
+  let best = 0;
+  let nearest = range;
+  for (let id = 1; id < state.walkers.length; id += 1) {
+    const other = state.walkers[id];
+    if (!other || other.state !== WalkerState.Alive || other.actionState === WarshipAction.dying) continue;
+    if (other.type !== EnemyType.enemyWarship) continue;
+    const distance = chebyshev(walker.x, walker.y, other.x, other.y);
+    if (distance < nearest && projectilePathClear(state, walker.x, walker.y, other.x, other.y) !== 0) {
+      nearest = distance;
+      best = id;
+    }
+  }
+  return best;
 }
 
 /**
@@ -407,8 +432,9 @@ function fireAtEnemy(state, walker) {
 }
 
 /**
- * Turns a warship towards the nearest ship within five tiles every twenty ticks, unless it rests (native
- * WarshipFaceEnemyLive). Without an enemy the facing follows the map's first walker, as the native does.
+ * Turns a warship towards the nearest enemy warship nearer than five tiles every twenty ticks, unless it rests (native
+ * WarshipFaceEnemyLive with the nearest enemy warship search and the soldier direction). Without an enemy the facing
+ * follows the map's first walker, as the native does.
  * @param {Object} state city state
  * @param {Object} walker the warship, updated in place
  * @returns {void}
@@ -418,9 +444,8 @@ function faceEnemy(state, walker) {
   if (walker.waitTicks < FACE_TICKS) return;
   walker.waitTicks = 0;
   if (walker.movementPhase === DOCKED_MOVEMENT_PHASE) return;
-  const enemy = findWarshipEnemy(state, walker, FACE_ENEMY_RANGE);
-  const target = enemy ? state.walkers[enemy.id] : state.walkers[0];
-  if (target) walker.previousDirection = generalDirection(walker.x, walker.y, target.x, target.y);
+  const target = state.walkers[findNearestEnemyWarship(state, walker, FACE_ENEMY_RANGE)];
+  if (target) walker.previousDirection = unitTargetDirection(walker.x, walker.y, target.x, target.y).direction;
 }
 
 /**
@@ -1023,8 +1048,9 @@ function transportImage(state, walker, moving) {
 
 /**
  * Turns a docked transport ship towards the nearest enemy every twenty ticks (native TransportDocked, TransportFaceEnemyWait).
- * The enemy search uses the warship range of five tiles; without an enemy the facing follows the map's first walker, as the
- * native does. The facing uses the soldier direction (UnitTargetDirection), not the warship one.
+ * The search is the nearest enemy warship nearer than five tiles (findNearestEnemyWarship); without an enemy the facing
+ * follows the map's first walker, as the native does. The facing uses the soldier direction (UnitTargetDirection), not
+ * the warship one.
  * @param {Object} state city state
  * @param {Object} walker the docked transport ship, updated in place
  * @returns {void}
@@ -1033,8 +1059,7 @@ function transportDocked(state, walker) {
   walker.waitTicks = (walker.waitTicks ?? 0) + 1;
   if (walker.waitTicks < TRANSPORT_FACE_TICKS) return;
   walker.waitTicks = 0;
-  const enemy = findWarshipEnemy(state, walker, FACE_ENEMY_RANGE);
-  const target = enemy ? state.walkers[enemy.id] : state.walkers[0];
+  const target = state.walkers[findNearestEnemyWarship(state, walker, FACE_ENEMY_RANGE)];
   if (target) walker.previousDirection = unitTargetDirection(walker.x, walker.y, target.x, target.y).direction;
 }
 
