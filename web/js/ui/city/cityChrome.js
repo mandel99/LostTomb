@@ -420,8 +420,11 @@ export async function buildCityChrome(root, context, map, city) {
   const parts = await Promise.all([
     sprite(context, ImageGroup.Sidebar, SidebarPicture.Expanded, 0, SIDEBAR_TOP),
     sprite(context, ImageGroup.Sidebar, SidebarPicture.Extension, 0, SIDEBAR_TOP + SIDEBAR_HEIGHT),
-    ...EXTRA_BUTTONS.map(async ([action, x, y, w, h, group, offset], index) =>
-      place(await spriteButton(context, group, offset, tooltip(Tooltip.Extra + index), action === "collapse" ? () => toggleSidebar() : () => city.run(action), TipImage.Extra + index), x, SIDEBAR_TOP + y, w, h)),
+    ...EXTRA_BUTTONS.map(async ([action, x, y, w, h, group, offset], index) => {
+      const node = await spriteButton(context, group, offset, tooltip(Tooltip.Extra + index), action === "collapse" ? () => toggleSidebar() : () => city.run(action), TipImage.Extra + index);
+      node.dataset.action = action;
+      return place(node, x, SIDEBAR_TOP + y, w, h);
+    }),
     ...TOP_BUTTONS.map(async ([action, x, y, w, h, group, offset], index) =>
       place(await spriteButton(context, group, offset, tooltip(Tooltip.Top + index), () => city.run(action), TipImage.Top + index), x, SIDEBAR_TOP + y, w, h)),
     ...BUILD_BUTTONS.map(async ([x, y, w, h, offset, category], index) => {
@@ -435,7 +438,16 @@ export async function buildCityChrome(root, context, map, city) {
       return place(node, x, SIDEBAR_TOP + y, w, h);
     }),
   ]);
-  const caption = place(el("span", { class: "centred city-caption", "data-font": "Black" }, texts.get(...CAPTION.text)), CAPTION.x, CAPTION.y, CAPTION.width);
+  /** The sidebar button of `action` and its top-left corner in sidebar pixels. */
+  const buttonOf = (action) => {
+    const node = parts.find((part) => part.dataset?.action === action);
+    return { node, x: Number(node.style.getPropertyValue("--x")), y: Number(node.style.getPropertyValue("--y")) };
+  };
+  // The overlay caption belongs to the overlay button and is placed from the button's corner.
+  const overlayButton = buttonOf("overlay");
+  const caption = place(el("span", { class: "centred city-caption", "data-font": "Black" }, texts.get(...CAPTION.text)),
+    CAPTION.x - overlayButton.x, CAPTION.y - overlayButton.y, CAPTION.width);
+  overlayButton.node.append(caption);
   const minimap = place(el("canvas", { class: "city-minimap", "data-tip-navigation": 1, width: MINIMAP.width, height: MINIMAP.height }), MINIMAP.x, MINIMAP.y, MINIMAP.width, MINIMAP.height);
   const hintBar = el("div", { class: "city-hint small-label", "data-label-style": HINT.labelStyle, hidden: true });
   hintBar.style.left = `calc(50% - ${HINT.centreOffset} * var(--px) * 1px)`;
@@ -465,13 +477,18 @@ export async function buildCityChrome(root, context, map, city) {
   pausedBanner.append(pausedText);
   const categoryPicture = place(el("img", { alt: "", class: "sprite" }), CATEGORY_PICTURE.x, CATEGORY_PICTURE.y);
   // The count is the small font: black (colour 0) one pixel up-right, white (65535) over it (SidebarDrawMessageCount).
-  const messageShadow = place(el("span", { class: "centred city-caption", "data-font": "Small", "data-colour": "0" }), MESSAGE_COUNT.x + MESSAGE_SHADOW.dx, MESSAGE_COUNT.y + MESSAGE_SHADOW.dy, MESSAGE_COUNT.width);
-  const messageCount = place(el("span", { class: "centred city-caption", "data-font": "Small", "data-colour": "65535" }), MESSAGE_COUNT.x, MESSAGE_COUNT.y, MESSAGE_COUNT.width);
+  // The count belongs to the messages button and is placed from the button's corner.
+  const messageButton = buttonOf("messages");
+  const countX = MESSAGE_COUNT.x - messageButton.x;
+  const countY = MESSAGE_COUNT.y - messageButton.y;
+  const messageShadow = place(el("span", { class: "centred city-caption", "data-font": "Small", "data-colour": "0" }), countX + MESSAGE_SHADOW.dx, countY + MESSAGE_SHADOW.dy, MESSAGE_COUNT.width);
+  const messageCount = place(el("span", { class: "centred city-caption", "data-font": "Small", "data-colour": "65535" }), countX, countY, MESSAGE_COUNT.width);
+  messageButton.node.append(messageShadow, messageCount);
   const rightEdge = await sprite(context, ImageGroup.Sidebar, RIGHT_EDGE.offset, RIGHT_EDGE.x, RIGHT_EDGE.y);
   rightEdge.classList.add("city-edge");
   const slideFill = place(el("div", { class: "city-slide-fill", hidden: true }), SLIDE_FILL.x, SLIDE_FILL.y, SLIDE_FILL.width, SLIDE_FILL.height);
   slideFill.style.background = "black";
-  const expanded = el("div", { class: "city-sidebar-expanded" }, ...parts, caption, minimap, categoryPicture, messageShadow, messageCount, slideFill);
+  const expanded = el("div", { class: "city-sidebar-expanded" }, ...parts, minimap, categoryPicture, slideFill);
 
   // Collapsed sidebar (SidebarDrawBackground, SidebarDrawButtons): its picture, the extension under it and the expand and
   // build buttons, positioned from the collapsed sidebar's left edge.

@@ -134,9 +134,9 @@ function pixelScale() {
  */
 function rowElement(context, { index, record }, rowIndex, onOpen, iconUrl) {
   const line = place(el("div", { class: "message-line" }), 0, rowIndex * ROW_STEP, INNER_WIDTH_BLOCKS * BLOCK, ROW_STEP);
-  const hit = place(el("button", { type: "button", class: "small-label message-row", "data-unread": record.isRead ? "false" : "true" }), 0, 0, INNER_WIDTH_BLOCKS * BLOCK, ROW_STEP);
-  Object.assign(hit.style, { background: "none", backgroundImage: "none", border: "0", borderImage: "none", boxShadow: "none", padding: "0", margin: "0", cursor: "pointer" });
-  hit.addEventListener("click", () => onOpen(index));
+  const button = place(el("button", { type: "button", class: "small-label message-row", "data-unread": record.isRead ? "false" : "true" }), 0, 0, INNER_WIDTH_BLOCKS * BLOCK, ROW_STEP);
+  Object.assign(button.style, { background: "none", backgroundImage: "none", border: "0", borderImage: "none", boxShadow: "none", padding: "0", margin: "0", cursor: "pointer" });
+  button.addEventListener("click", () => onOpen(index));
   const rowTexts = [
     text(MONTH_COLUMN, ROW_TEXT_DROP, gameText(context, MONTHS_GROUP, record.month), "White"),
     text(YEAR_COLUMN, ROW_TEXT_DROP, yearRun(context, record.year), "White"),
@@ -144,15 +144,13 @@ function rowElement(context, { index, record }, rowIndex, onOpen, iconUrl) {
   ];
   // The pointer row draws its text in the red font (MessageListDrawMessages focusedFont).
   const setFont = (font) => rowTexts.forEach((node) => node.setAttribute("data-font", font));
-  hit.addEventListener("pointerenter", () => setFont("Red"));
-  hit.addEventListener("pointerleave", () => setFont("White"));
+  button.addEventListener("pointerenter", () => setFont("Red"));
+  button.addEventListener("pointerleave", () => setFont("White"));
   const offset = messageIconOffset(layoutKind(context, record.type));
   const icon = place(el("img", { alt: "", class: "advisor-sprite message-icon", src: iconUrl }), record.isRead || offset === OFFSET_SPECIAL ? ICON_READ_X : ICON_UNREAD_X, ICON_Y);
-  line.append(
-    hit,
-    icon,
-    ...rowTexts,
-  );
+  // The marker and texts belong to the row button, which takes the press anywhere on the row.
+  button.append(icon, ...rowTexts);
+  line.append(button);
   return line;
 }
 

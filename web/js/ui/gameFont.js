@@ -496,7 +496,9 @@ export class GameFonts {
  */
 function centringBox(element) {
   if (!element.closest(".native-frame, .city-sidebar-frame, .city-build-popup")) return null;
-  const box = element.closest("button, h1, h2, h3, .centred");
+  // A text placed by its own position inside a button (a list row's columns) is drawn where it is placed.
+  const placed = element.style.getPropertyValue("--x") !== "" && !element.matches("button, h1, h2, h3, .centred");
+  const box = placed ? null : element.closest("button, h1, h2, h3, .centred");
   const width = box && Number(box.style.getPropertyValue("--w"));
   if (!width) return null;
   // Message box buttons centre their label over the plain button width (MessageBoxDraw).

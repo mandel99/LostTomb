@@ -65,12 +65,14 @@ function percent(value) {
 }
 
 /**
- * A small label row (LabelDrawAnimated): `blocks` wide at (x, y), focused under the pointer, with its
- * text centred 4 pixels down over `textWidth` pixels starting at `textX`.
+ * A small label row (LabelDrawAnimated): a button `blocks` wide at (x, y), focused under the pointer, holding its
+ * text centred 4 pixels down over `textWidth` pixels starting at `textX`. Returns the button (its first child is the text).
  */
 function labelRow(text, x, y, blocks, onclick, { textX = x, textWidth = blocks * 16, font = "Black" } = {}) {
-  const row = place(el("button", { type: "button", class: "small-label", "data-label-style": "2", "aria-label": text, onclick }), x, y, blocks * 16, LABEL_HEIGHT);
-  return [row, place(el("span", { class: "centred", "data-font": font }, text), textX, y + LABEL_TEXT_DROP - TEXT_DROP, textWidth)];
+  // The text belongs to the label button, placed from the button's corner; the button's own area takes the press.
+  const caption = place(el("span", { class: "centred label-caption", "data-font": font }, text), textX - x, LABEL_TEXT_DROP - TEXT_DROP, textWidth);
+  const row = place(el("button", { type: "button", class: "small-label", "data-label-style": "2", "aria-label": text, onclick }, caption), x, y, blocks * 16, LABEL_HEIGHT);
+  return row;
 }
 
 /** Picture URL of a runtime image, or "" when it is not loaded. */
@@ -99,9 +101,32 @@ function arrowButton(pictures, image, label, x, y, onclick) {
   return place(node, x, y);
 }
 
-/** Saves the settings file. */
+/** Panels of the options windows in blocks: sound, speed, display, difficulty and game options. */
+const OPTION_PANELS = Object.freeze([[24, 18], [18, 14], [18, 12], [24, 12], [26, 28]]);
+/** Widths in blocks of the small labels of the options windows. */
+const OPTION_LABELS = Object.freeze([12, 14]);
+/** Style of the options labels, and the focused style a label button shows under the pointer. */
+const LABEL_STYLE = 2;
+const LABEL_FOCUSED_STYLE = 1;
+
+/**
+ * Draws the pictures of the options windows while the city loads (arrows, panels and labels), so a window opened
+ * from the menu shows at once, as the original has all its pictures in memory.
+ * @param {object} context render context with the frame painter
+ * @returns {Promise<void>} settles once the pictures are drawn
+ */
+export async function prepareOptionWindows(context) {
+  const painter = context.framePainter;
+  await Promise.all([
+    arrowPictures(context),
+    ...(painter ? OPTION_PANELS.map(([width, height]) => painter.panel("outer", width, height)) : []),
+    ...(painter ? OPTION_LABELS.flatMap((blocks) => [LABEL_STYLE, LABEL_FOCUSED_STYLE].map((style) => painter.smallLabel(blocks, style, LABEL_HEIGHT))) : []),
+  ]);
+}
+
+/** Saves the settings file in the background; a failed write is reported and the window still closes. */
 function save(context) {
-  return saveSettings(context.gameFolder, context.settings);
+  return saveSettings(context.gameFolder, context.settings).catch((error) => console.error("Settings not saved", error));
 }
 
 /** Sound options (SoundOptionsDraw): four channel toggles with volumes, OK and Cancel. */
@@ -122,15 +147,26 @@ export async function openSoundOptions(context) {
         const [enabledField, volumeField] = SOUND_FIELDS[toggle];
         const [offText, onText] = SOUND_LABELS[toggle];
         const y = 162 + index * 30;
-        const adjust = (direction) => () => (adjustVolume(settings, toggle, direction), apply(), redraw());
+        // A toggle or an arrow changes only its text, so the text is redrawn in place and the window stays on screen.
+        const volume = textAt(percent(settings[volumeField]), 370, y + 4);
+        const adjust = (direction) => () => {
+          adjustVolume(settings, toggle, direction);
+          apply();
+          volume.textContent = percent(settings[volumeField]);
+        };
+        const row = labelRow(text(settings[enabledField] ? onText : offText), 64, y, 14, () => {
+          toggleSound(settings, toggle);
+          apply();
+          row.firstChild.textContent = text(settings[enabledField] ? onText : offText);
+        });
         return [
-          labelRow(text(settings[enabledField] ? onText : offText), 64, y, 14, () => (toggleSound(settings, toggle), apply(), redraw())),
+          row,
           arrowButton(arrows, ArrowImage.Down, text(SoundText.Volume), 320, y - 2, adjust(Adjust.Down)),
           arrowButton(arrows, ArrowImage.Up, text(SoundText.Volume), 344, y - 2, adjust(Adjust.Up)),
-          textAt(percent(settings[volumeField]), 370, y + 4),
+          volume,
         ];
       }),
-      labelRow(text(SoundText.Ok), 144, 296, 12, async () => (await save(context), close()), { textX: 128, textWidth: 224 }),
+      labelRow(text(SoundText.Ok), 144, 296, 12, () => (close(), void save(context)), { textX: 128, textWidth: 224 }),
       labelRow(text(SoundText.Cancel), 144, 326, 12, () => (cancel(), close()), { textX: 128, textWidth: 224 }),
     ],
     cancel,
@@ -152,13 +188,21 @@ export async function openSpeedOptions(context) {
     (redraw, close) => [
       place(el("div", { class: "panel" }), 96, 80, 18 * 16, 14 * 16),
       centredAt(text(SpeedText.Title), 128, 92, 224, "Title"),
-      speeds.map(([label, field, adjust, y]) => [
-        textAt(text(label), 144, y),
-        arrowButton(arrows, ArrowImage.Down, text(label), 240, y - 6, () => (adjust(Adjust.Down), redraw())),
-        arrowButton(arrows, ArrowImage.Up, text(label), 264, y - 6, () => (adjust(Adjust.Up), redraw())),
-        textAt(percent(settings[field]), 296, y),
-      ]),
-      labelRow(text(SpeedText.Ok), 144, 232, 12, async () => (await save(context), close()), { textX: 128, textWidth: 224 }),
+      speeds.map(([label, field, adjust, y]) => {
+        // An arrow changes only the percentage, so it is redrawn in place and the window stays on screen.
+        const value = textAt(percent(settings[field]), 296, y);
+        const step = (direction) => () => {
+          adjust(direction);
+          value.textContent = percent(settings[field]);
+        };
+        return [
+          textAt(text(label), 144, y),
+          arrowButton(arrows, ArrowImage.Down, text(label), 240, y - 6, step(Adjust.Down)),
+          arrowButton(arrows, ArrowImage.Up, text(label), 264, y - 6, step(Adjust.Up)),
+          value,
+        ];
+      }),
+      labelRow(text(SpeedText.Ok), 144, 232, 12, () => (close(), void save(context)), { textX: 128, textWidth: 224 }),
       labelRow(text(SpeedText.Cancel), 144, 262, 12, () => (cancel(), close()), { textX: 128, textWidth: 224 }),
     ],
     cancel,
@@ -208,17 +252,26 @@ export async function openDifficultyOptions(context, hooks = {}) {
     hooks.closed?.();
     save(context);
   };
+  // An arrow changes only the level name, so it is redrawn in place and the window stays on screen.
+  const level = () => text((settings.difficulty ?? 2) + 1);
+  const step = (direction, name) => () => {
+    adjust(direction);
+    name.textContent = level();
+  };
   return nativeWindow(
-    (redraw, close) => [
-      place(el("div", { class: "panel" }), 48, 80, 24 * 16, 12 * 16),
-      centredAt(text(DifficultyText.Title), 48, 94, 384, "Title"),
-      centredAt(text((settings.difficulty ?? 2) + 1), 80, 174, 224),
-      arrowButton(arrows, ArrowImage.Up, text(DifficultyText.Title), 288, 166, () => (adjust(Adjust.Up), redraw())),
-      arrowButton(arrows, ArrowImage.Down, text(DifficultyText.Title), 312, 166, () => (adjust(Adjust.Down), redraw())),
-      // "Right-click to continue"; a tap on it does the same on phones.
-      centredAt(text(DifficultyText.Hint), 48, 246, 384),
-      place(el("button", { type: "button", class: "plain", "aria-label": text(DifficultyText.Hint), onclick: () => (close(), closed()) }), 48, 240, 384, 20),
-    ],
+    (redraw, close) => {
+      const name = centredAt(level(), 80, 174, 224);
+      return [
+        place(el("div", { class: "panel" }), 48, 80, 24 * 16, 12 * 16),
+        centredAt(text(DifficultyText.Title), 48, 94, 384, "Title"),
+        name,
+        arrowButton(arrows, ArrowImage.Up, text(DifficultyText.Title), 288, 166, step(Adjust.Up, name)),
+        arrowButton(arrows, ArrowImage.Down, text(DifficultyText.Title), 312, 166, step(Adjust.Down, name)),
+        // "Right-click to continue"; a tap on it does the same on phones.
+        centredAt(text(DifficultyText.Hint), 48, 246, 384),
+        place(el("button", { type: "button", class: "plain", "aria-label": text(DifficultyText.Hint), onclick: () => (close(), closed()) }), 48, 240, 384, 20),
+      ];
+    },
     closed,
   );
 }
@@ -232,15 +285,18 @@ export function openGameOptions(context) {
     place(el("div", { class: "panel" }), 32, 38, 26 * 16, 28 * 16),
     centredAt(text(GameOptionsText.Title), 48, 60, 384, "Title"),
     centredAt(text(GameOptionsText.Hint), 48, 95, 384),
-    Array.from({ length: GAME_OPTION_COUNT }, (_, index) =>
-      labelRow(text(GameOptionsText.FirstOption + index), 128, GAME_OPTION_ROWS[index], 14, () => ((flags = toggleGameOption(flags, index)), redraw()), {
-        font: isGameOptionEnabled(flags, index) ? "Red" : "Black",
-      }),
-    ),
-    labelRow(text(GameOptionsText.Ok), 128, GAME_OPTION_ROWS[12], 14, async () => {
+    // A toggle changes only the font of its row, so the row is redrawn in place and the window stays on screen.
+    Array.from({ length: GAME_OPTION_COUNT }, (_, index) => {
+      const row = labelRow(text(GameOptionsText.FirstOption + index), 128, GAME_OPTION_ROWS[index], 14, () => {
+        flags = toggleGameOption(flags, index);
+        row.firstChild.dataset.font = isGameOptionEnabled(flags, index) ? "Red" : "Black";
+      }, { font: isGameOptionEnabled(flags, index) ? "Red" : "Black" });
+      return row;
+    }),
+    labelRow(text(GameOptionsText.Ok), 128, GAME_OPTION_ROWS[12], 14, () => {
       settings.messageFilter = flags;
-      await save(context);
       close();
+      void save(context);
     }),
     labelRow(text(GameOptionsText.Cancel), 128, GAME_OPTION_ROWS[13], 14, close),
   ]);

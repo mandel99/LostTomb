@@ -78,7 +78,7 @@ import { createMapGesture } from "../mapGesture.js";
 import { bookmarkSlotOfKey, bookmarkTile, setBookmark } from "../../sim/cityBookmarks.js";
 import { parseMissionPak } from "../../assets/missionPak.js";
 import {
-  openDisplayOptions, openSoundOptions, openSpeedOptions, openDifficultyOptions, openGameOptions,
+  openDisplayOptions, openSoundOptions, openSpeedOptions, openDifficultyOptions, openGameOptions, prepareOptionWindows,
 } from "../optionsDialogs.js";
 import { confirmQuit, familyPopup } from "../popups.js";
 
@@ -973,9 +973,9 @@ export const cityScreen = {
         case "delete": return openFileDialog("delete");
         case "exit": return confirmQuit(context);
         case "display": return openDisplayOptions(context);
-        case "sound": return openSoundOptions(context);
-        case "speed": return openSpeedOptions(context);
-        case "gameOptions": return openGameOptions(context);
+        case "sound": return openWindow(() => openSoundOptions(context));
+        case "speed": return openWindow(() => openSpeedOptions(context));
+        case "gameOptions": return openWindow(() => openGameOptions(context));
         // Each step reloads the models of the new difficulty into the running city (WindowsAdjustDifficulty); closing caps
         // the player's difficulty at the selected one.
         case "difficulty": return openDifficultyOptions(context, {
@@ -1086,6 +1086,7 @@ export const cityScreen = {
     // The native loading step has every city picture in memory before the view opens; decode them now, not while drawing.
     await this.map.preload();
     await preloadWalkerSprites(this.map, state.walkers, this.map.orientation);
+    await prepareOptionWindows(context);
     state.lifecycleContext = { ...context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) };
     this.minimap = new Minimap(this.chrome.minimap, this.map);
     this.minimap.cityState = () => state;

@@ -147,7 +147,7 @@ html, body {
 .city-sidebar-frame .glyph-word { vertical-align: top; margin-top: calc(-1px * var(--headroom, 0) * var(--px, 1)); }
 /* Mission hint strip (WarningDrawLive): an orange label with the text centred on it; its caps are sprites. */
 .city-hint { position: absolute; z-index: 2; pointer-events: none; }
-/* Sidebar texts drawn over a button (the overlay caption, the message count); a press on them goes to the button. */
+/* Texts inside a sidebar button (the overlay caption, the message count); the button area takes the press. */
 .city-caption { pointer-events: none; }
 .city-hint > * { position: absolute; }
 .city-hint img.hint-cap { position: absolute; }
@@ -429,7 +429,8 @@ dialog:not(.native-modal) button { font: inherit; padding: 0.4em 1em; background
 .native-frame p.wrapped { display: flex; flex-wrap: wrap; align-content: flex-start; }
 .native-frame p.wrapped .glyph-word { margin-bottom: calc((16 - var(--h) + var(--headroom)) * var(--px, 1) * 1px); }
 .native-frame button { white-space: nowrap; flex-wrap: nowrap; display: inline-flex; justify-content: center; overflow: visible; }
-.native-frame button > span { display: inline-flex; flex-wrap: nowrap; }
+/* The button's own text line; texts placed inside a button (by their own position) keep their layout. */
+.native-frame button > span:not([style*="--x"]) { display: inline-flex; flex-wrap: nowrap; }
 /* Framed buttons in a native frame (MenuDrawBorderRect); text 7 pixels below the top. */
 .game-textures .native-frame button:not(.label, .image-button) {
   border: 0;
@@ -536,8 +537,10 @@ dialog.mission-review > .menu-screen { width: 100%; height: 100%; }
 .native-frame .message-body { overflow: hidden auto; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-y; }
 .native-frame .message-body-end { width: 1px; height: 1px; }
 .native-frame .message-line { width: 0; height: 0; }
-/* The texts and marker of a message row are drawn over its button; a press on them opens the message. */
-.native-frame .message-line > :not(.message-row) { pointer-events: none; }
+/* The text of an options label lies inside its button and may reach past it; only the button area takes a press. */
+.label-caption { pointer-events: none; }
+/* A text placed inside a button keeps the layout of a text outside it: words in one line from the font baseline. */
+.game-textures .native-frame button > [style*="--x"] .glyph-word { display: inline-block; margin-top: calc(-1px * var(--headroom, 0) * var(--px, 1)); }
 .native-frame button.message-link { all: unset; cursor: pointer; position: absolute; left: calc(var(--x) * var(--px, 1) * 1px); top: calc(var(--y) * var(--px, 1) * 1px); width: calc(var(--w) * var(--px, 1) * 1px); height: calc(var(--h) * var(--px, 1) * 1px); }
 .native-frame .advisor-column { background-image: var(--piece); background-repeat: repeat-y; background-size: 100% calc(var(--px, 1) * 1px); image-rendering: pixelated; }
 .game-textures .native-frame .border-box.focused.painted { background-image: var(--paint-hover, var(--paint)); }
