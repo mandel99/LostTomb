@@ -11,7 +11,7 @@ import { salaryPage } from "../../advisors/requestDialogs.js";
 import { el, hold, place } from "../../dom.js";
 import {
   BLOCK, WIDTH_BLOCKS, ImageTag, frameTitle, hasRoad, noRoadNode, workersNodes, employmentNodes, innerPanel, sprite,
-  text, multiline, gameText,
+  text, centred, multiline, gameText, WIDTH, HINT_GROUP, HINT_RIGHT_CLICK,
 } from "../buildingInfoPage.js";
 
 /**
@@ -27,6 +27,8 @@ export const SERVICE_SPECS = Object.freeze(new Map([
   [BuildingType.PersonalMansion, { help: 78, group: 41 }],
   [BuildingType.FamilyMansion, { help: 78, group: 41 }],
   [BuildingType.DynastyMansion, { help: 78, group: 41 }],
+  [BuildingType.VillagePalace, { help: 77, group: 41 }],
+  [BuildingType.TownPalace, { help: 77, group: 41 }],
   [BuildingType.VillagePalaceUp, { help: 77, group: 41 }],
   [BuildingType.TownPalaceUp, { help: 77, group: 41 }],
   [BuildingType.CityPalace, { help: 77, group: 41 }],
@@ -48,6 +50,8 @@ export const SERVICE_SPECS = Object.freeze(new Map([
   [BuildingType.Library, { help: 70, group: 87 }],
   [BuildingType.PoliceStation, { help: 86, group: 88 }],
   [BuildingType.Firehouse, { help: 355, group: 164 }],
+  [BuildingType.Oracle, { help: 67, group: 110 }],
+  [BuildingType.FestivalSquare, { help: 366, group: 188 }],
   [BuildingType.ArchitectPost, { help: 81, group: 104 }],
   [BuildingType.MissionPost, { help: 8, group: 134 }],
 ]));
@@ -319,6 +323,96 @@ async function venuePage(context, view, spec) {
 /** Click rectangle of the salary row of the mansion page (the salary button record of the info window program data). */
 const SALARY_BUTTON = Object.freeze({ x: 40, y: 61, width: 325, height: 25 });
 
+/** Palace types drawn by InfoServicesDrawPalace (catalog entries 84, 85 and 187 to 189). */
+const PALACES = new Set([BuildingType.VillagePalace, BuildingType.TownPalace, BuildingType.VillagePalaceUp,
+  BuildingType.TownPalaceUp, BuildingType.CityPalace]);
+/** Oracle: title at y 12, the right-click hint 24 above the bottom and the description at 143 (InfoServicesDrawOracle). */
+const ORACLE_TITLE_Y = 12;
+const ORACLE_HINT_BOTTOM = 24;
+const ORACLE_DESCRIPTION_BOTTOM = 143;
+/** Festival texts: the festival group 58, the festival messages 295 and the month names 160. */
+const FESTIVAL_GROUP = 58;
+const FESTIVAL_MESSAGES = 295;
+const MONTH_NAMES = 160;
+/** Month entries of the amount words (group 8, entries 4 and 5). */
+const MONTHS_ENTRY = 4;
+
+/**
+ * Oracle page (InfoServicesDrawOracle): the title, the right-click hint and the description.
+ * @param {object} context game context
+ * @param {object} view window view
+ * @returns {object[]} nodes
+ */
+function oraclePage(context, view) {
+  const bottom = view.heightBlocks * BLOCK;
+  return [
+    ...frameTitle(context, view.heightBlocks, 110, 0, ORACLE_TITLE_Y),
+    centred(0, bottom - ORACLE_HINT_BOTTOM, WIDTH, [gameText(context, HINT_GROUP, HINT_RIGHT_CLICK)]),
+    description(context, view, 110, ORACLE_DESCRIPTION_BOTTOM),
+  ];
+}
+
+/**
+ * Festival status of an unplanned festival (UnplannedFestival): the "no festival" or waiting line centred at y 154,
+ * and the message entry by the months since the last festival.
+ * @param {object} context game context
+ * @param {object} city player record
+ * @param {object[]} nodes page nodes, given the status line
+ * @returns {number} festival message entry
+ */
+function unplannedFestival(context, city, nodes) {
+  const m = city.monthsSinceFestival ?? 0;
+  if ((city.festivalWaitA ?? 0) === 0 || (city.festivalWaitB ?? 0) === 0) {
+    nodes.push(centred(82, 154, 300, [gameText(context, FESTIVAL_GROUP, 16)], "White"));
+    return m < 2 ? 0 : m < 7 ? 1 : m < 13 ? 2 : m < 19 ? 3 : m < 25 ? 4 : m < 31 ? 5 : 6;
+  }
+  nodes.push(centred(82, 154, 300, [gameText(context, FESTIVAL_GROUP, 52)], "White"));
+  return m < 2 ? 7 : m < 7 ? 8 : 9;
+}
+
+/**
+ * Festival status of a planned festival (PlannedFestival): the preparing or planned line at (102, 154) with "next
+ * month" or the month name, and the message entry by the size and the months left.
+ * @param {object} context game context
+ * @param {object} state city state (city, month)
+ * @param {number} size festival size
+ * @param {object[]} nodes page nodes, given the status line
+ * @returns {Promise<number>} festival message entry
+ */
+async function plannedFestival(context, state, size, nodes) {
+  const city = state.city;
+  const orderedMonths = size === 1 ? 2 : size === 2 ? 3 : 4;
+  const oneMonthText = size === 1 ? 10 : size === 2 ? 20 : 31;
+  const months = city.festivalMonthsLeft ?? 0;
+  const until = months === 1 ? gameText(context, FESTIVAL_GROUP, 54)
+    : gameText(context, MONTH_NAMES, (((months + (state.month ?? 0)) | 0) % 12));
+  nodes.push(...await penLine(context, 102, 154, [
+    { text: gameText(context, FESTIVAL_GROUP, months > orderedMonths ? 53 : 34) }, { text: until },
+  ], "White"));
+  return (oneMonthText - 1 + months) | 0;
+}
+
+/**
+ * Festival square page (InfoServicesDrawFestivalSquare): the description, the months since the last festival, the
+ * festival status and its message in the inner panel.
+ * @param {object} context game context
+ * @param {object} view window view
+ * @returns {Promise<object[]>} nodes
+ */
+async function festivalSquarePage(context, view) {
+  const city = view.state.city ?? {};
+  const nodes = frameTitle(context, view.heightBlocks, 188, 0);
+  nodes.push(line(context, 188, 1, 55), innerPanel(40, 118, WIDTH_BLOCKS - 5, 6));
+  nodes.push(...await penLine(context, 112, 130, [
+    { amount: { value: city.monthsSinceFestival ?? 0, word: (plural) => gameText(context, AMOUNT_GROUP, MONTHS_ENTRY + (plural ? 1 : 0)) } },
+    { text: gameText(context, FESTIVAL_GROUP, 15) },
+  ], "White"));
+  const size = city.festivalSize ?? 0;
+  const entry = size === 0 ? unplannedFestival(context, city, nodes) : await plannedFestival(context, view.state, size, nodes);
+  nodes.push(multiline(56, 175, 380, [gameText(context, FESTIVAL_MESSAGES, entry)], "White"));
+  return nodes;
+}
+
 /**
  * The money buildings: mansions, palaces, tax collectors and the courthouse.
  * @param {object} context game context
@@ -331,7 +425,7 @@ async function moneyPage(context, view, spec) {
   const city = view.state.city;
   const group = spec.group;
   const isMansion = type === BuildingType.PersonalMansion || type === BuildingType.FamilyMansion || type === BuildingType.DynastyMansion;
-  const isPalace = type === BuildingType.VillagePalaceUp || type === BuildingType.TownPalaceUp || type === BuildingType.CityPalace;
+  const isPalace = PALACES.has(type);
   if (isMansion) {
     const nodes = frameTitle(context, heightBlocks, group, type);
     nodes.push(await moneyIcon(context), ...await moneyKept(context, view, 106, 2, 48, 47), description(context, view, 103, 143));
@@ -392,6 +486,8 @@ async function moneyPage(context, view, spec) {
 export async function renderService(context, view, spec) {
   const { building, heightBlocks, type } = view;
   view.helpId = spec.help || null;
+  if (type === BuildingType.Oracle) return oraclePage(context, view);
+  if (type === BuildingType.FestivalSquare) return festivalSquarePage(context, view);
   const special = (await venuePage(context, view, spec)) ?? (await moneyPage(context, view, spec));
   if (special) return special;
   const nodes = frameTitle(context, heightBlocks, spec.group, 0);

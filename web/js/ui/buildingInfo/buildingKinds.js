@@ -67,6 +67,7 @@ const SERVICE_TYPES = new Set([
   BuildingType.MissionPost, BuildingType.Zoo, BuildingType.Courthouse, BuildingType.TaxCollector, BuildingType.TaxCollectorUp,
   BuildingType.PersonalMansion, BuildingType.FamilyMansion, BuildingType.DynastyMansion, BuildingType.VillagePalaceUp,
   BuildingType.TownPalaceUp, BuildingType.CityPalace, BuildingType.NativeHut, BuildingType.NativeMeeting, BuildingType.NativeCrops,
+  BuildingType.VillagePalace, BuildingType.TownPalace, BuildingType.Oracle, BuildingType.FestivalSquare,
 ]);
 
 /** Industry kinds: quarries, mines, workshops, guilds and the crop farms. */
