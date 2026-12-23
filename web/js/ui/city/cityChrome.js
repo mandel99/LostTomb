@@ -587,13 +587,24 @@ export async function buildCityChrome(root, context, map, city) {
     hintText.textContent = entry === null ? "" : texts.get(HINT.group, entry);
   };
 
+  let gamePaused = false;
+  /**
+   * The banner belongs to the mission status, which the frame draws only for the city window itself: the build
+   * popup is a window of its own, so the banner is gone while it is open (the hint strip stays shifted).
+   * @returns {void}
+   */
+  const showPausedBanner = () => {
+    pausedBanner.hidden = !gamePaused || popup !== null;
+  };
+
   /**
    * Shows or hides the paused banner; the hint strip moves down by the banner shift while the game is paused.
    * @param {boolean} paused true while the game is paused (the P key)
    * @returns {void}
    */
   const setPaused = (paused) => {
-    pausedBanner.hidden = !paused;
+    gamePaused = paused;
+    showPausedBanner();
     hintBar.style.top = `calc(${HINT.y + (paused ? PAUSED.hintShift : 0)} * var(--px) * 1px)`;
   };
 
@@ -664,6 +675,7 @@ export async function buildCityChrome(root, context, map, city) {
   const closeBuildPopup = () => {
     popup?.remove();
     popup = null;
+    showPausedBanner();
   };
   /**
    * Shows the build popup left of the sidebar with `rows` ({ text: [group, entry], cost }); `choose(row)`
@@ -694,6 +706,7 @@ export async function buildCityChrome(root, context, map, city) {
     popup.style.setProperty("--step", BUILD_POPUP_ROW_STEP);
     if (popupStripWidth !== null && rows.every((row) => row.text[0] === BUILDING_NAME_GROUP)) popup.style.setProperty("--strip", popupStripWidth);
     root.append(popup);
+    showPausedBanner();
   };
   addEventListener("pointerdown", (event) => popup && !popup.contains(event.target) && !frame.contains(event.target) && closeBuildPopup(), { capture: true, signal: city.signal });
 
