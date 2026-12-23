@@ -20,7 +20,8 @@ uint32_t EconomyValidateTradeMode(EconomyState *state,
     uint32_t result;
     uint16_t mode = state->players[eax].tradeState[resource];
     if (mode == TradeStatusImport || mode == TradeStatusImportAsNeeded) {
-        result = state->canExport(state->userData, (int32_t)resource);
+        /* 0x005599E9: import modes call 0x00443950. */
+        result = state->canImport(state->userData, (int32_t)resource);
         if (result == 0u) {
             eax = state->currentPlayer;
             state->players[eax].tradeState[resource] = (uint16_t)result;
@@ -33,7 +34,8 @@ uint32_t EconomyValidateTradeMode(EconomyState *state,
         state->players[eax].tradeState[resource];
     mode = (uint16_t)eax;
     if (mode == TradeStatusExport || mode == TradeStatusExportSurplus) {
-        eax = state->canImport(state->userData, (int32_t)resource);
+        /* 0x00559A31: export modes call 0x00443B20. */
+        eax = state->canExport(state->userData, (int32_t)resource);
         if (eax == 0u) {
             const uint32_t player = state->currentPlayer;
             index = player * 0x24ecu + resource;
