@@ -465,8 +465,8 @@ export async function buildCityChrome(root, context, map, city) {
   pausedBanner.append(pausedText);
   const categoryPicture = place(el("img", { alt: "", class: "sprite" }), CATEGORY_PICTURE.x, CATEGORY_PICTURE.y);
   // The count is the small font: black (colour 0) one pixel up-right, white (65535) over it (SidebarDrawMessageCount).
-  const messageShadow = place(el("span", { class: "centred", "data-font": "Small", "data-colour": "0" }), MESSAGE_COUNT.x + MESSAGE_SHADOW.dx, MESSAGE_COUNT.y + MESSAGE_SHADOW.dy, MESSAGE_COUNT.width);
-  const messageCount = place(el("span", { class: "centred", "data-font": "Small", "data-colour": "65535" }), MESSAGE_COUNT.x, MESSAGE_COUNT.y, MESSAGE_COUNT.width);
+  const messageShadow = place(el("span", { class: "centred city-caption", "data-font": "Small", "data-colour": "0" }), MESSAGE_COUNT.x + MESSAGE_SHADOW.dx, MESSAGE_COUNT.y + MESSAGE_SHADOW.dy, MESSAGE_COUNT.width);
+  const messageCount = place(el("span", { class: "centred city-caption", "data-font": "Small", "data-colour": "65535" }), MESSAGE_COUNT.x, MESSAGE_COUNT.y, MESSAGE_COUNT.width);
   const rightEdge = await sprite(context, ImageGroup.Sidebar, RIGHT_EDGE.offset, RIGHT_EDGE.x, RIGHT_EDGE.y);
   rightEdge.classList.add("city-edge");
   const slideFill = place(el("div", { class: "city-slide-fill", hidden: true }), SLIDE_FILL.x, SLIDE_FILL.y, SLIDE_FILL.width, SLIDE_FILL.height);
@@ -591,19 +591,29 @@ export async function buildCityChrome(root, context, map, city) {
   };
 
   /**
-   * Shows the hint strip only over the city view and its build popup (WarningDrawLive): the top menu, the overlay
-   * menu and every other window hide it.
+   * Shows the parts the original draws only in some windows. The hint strip shows over the city view and its build
+   * popup (WarningDrawLive); the top menu, the overlay menu and every other window hide it. The message count shows
+   * only in the city view itself (SidebarDrawMessageCount), so the build popup hides it too.
    * @returns {void}
    */
   const refreshHint = () => {
     const otherWindow = openMenu !== null || root.querySelector(".city-overlay-menu") !== null || document.querySelector("dialog.native-modal[open]") !== null;
     setHint(otherWindow ? null : city.hint?.() ?? null);
+    const countHidden = otherWindow || root.querySelector(".city-build-popup") !== null;
+    messageCount.hidden = countHidden;
+    messageShadow.hidden = countHidden;
   };
-  // A window opening or closing (a dialog on the page, the overlay menu in the city screen) refreshes the strip.
+  // A window opening or closing (a dialog added to the page or shown, the overlay menu or the build popup in the city
+  // screen) refreshes these parts.
   const windowWatch = new MutationObserver(refreshHint);
   windowWatch.observe(document.body, { childList: true });
   windowWatch.observe(root, { childList: true });
-  city.signal?.addEventListener("abort", () => windowWatch.disconnect());
+  const dialogWatch = new MutationObserver(refreshHint);
+  dialogWatch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
+  city.signal?.addEventListener("abort", () => {
+    windowWatch.disconnect();
+    dialogWatch.disconnect();
+  });
 
   /** Redraws the changing texts and button states from the city. */
   const update = () => {
