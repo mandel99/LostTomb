@@ -319,8 +319,11 @@ dialog:not(.native-modal) button { font: inherit; padding: 0.4em 1em; background
 .game-textures .panel button:active { border-style: solid; filter: brightness(0.92); }
 .game-textures .list-view li[aria-selected="true"] { background: rgb(90 55 20 / 0.55); color: #fff8e0; }
 .game-textures .list-view li:hover { background: rgb(255 240 200 / 0.25); }
-/* Words drawn with the game fonts (js/ui/gameFont.js), scaled with the menu pictures. */
+/* Words drawn with the game fonts (js/ui/gameFont.js), scaled with the menu pictures. A redraw replaces the words (a
+   row turning green under the pointer), so they take no pointer events: a press and its release then land on the same
+   text element and the click is not lost. */
 .glyph-word {
+  pointer-events: none;
   width: calc(var(--w) * var(--px, 1) * 1px);
   height: calc(var(--h) * var(--px, 1) * 1px);
   margin-right: calc(var(--space) * var(--px, 1) * 1px);

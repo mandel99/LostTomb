@@ -139,7 +139,9 @@ export function openOverlayMenu(context, anchorElement, currentOverlay) {
         setFont(button, "Green");
         if (ROW_SUBMENU[index] !== 0) openSubmenu(index);
         else {
+          // The submenu closes with its arrow.
           openList?.remove();
+          arrow.remove();
           openList = null;
           openRow = -1;
         }
