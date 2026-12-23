@@ -86,7 +86,7 @@ import { drawGatehouseAnnex } from "../../render/gatehouseAnnex.js";
 import { loadSavedMonumentLibraries, loadSceneMonumentLibraries } from "../../sim/monumentLibraries.js";
 import { openAdvisors, Advisor, advisorAvailable, findAvailableAdvisor } from "../advisors/advisorWindow.js";
 import { openBuildingInfo, openTerrainInfo } from "../buildingInfo/buildingInfoWindow.js";
-import { openEmpire } from "../empire/empireWindow.js";
+import { openEmpire, prepareEmpireWindow } from "../empire/empireWindow.js";
 import { openMessageList } from "../messages/messageList.js";
 import { openMessage, openMessageType } from "../messages/messageDialog.js";
 import { loadMessageQueue, processQueue } from "../../sim/cityMessages.js";
@@ -1087,6 +1087,7 @@ export const cityScreen = {
     await this.map.preload();
     await preloadWalkerSprites(this.map, state.walkers, this.map.orientation);
     await prepareOptionWindows(context);
+    await prepareEmpireWindow(context, parsed);
     state.lifecycleContext = { ...context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) };
     this.minimap = new Minimap(this.chrome.minimap, this.map);
     this.minimap.cityState = () => state;

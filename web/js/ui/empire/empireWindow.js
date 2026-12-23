@@ -137,6 +137,9 @@ const HINT_BY_TYPE = Object.freeze({ [EmpireCityType.Ours]: 1, [EmpireCityType.P
 const NO_PRESS = null;
 
 
+/** Decoded pictures of the empire window, kept for the whole game so a later opening draws at once. */
+const pictureCache = new Map();
+
 /**
  * Loads an image once and caches the promise, so every redraw reuses the decoded picture.
  * @param {Map<string, Promise<HTMLImageElement|null>>} cache picture cache
@@ -189,8 +192,7 @@ async function loadArt(context, objects, cache) {
   const buttons = await Promise.all(buttonUrls.map((url) => loadPicture(cache, url)));
   const objectUrls = await Promise.all(ids.map(async (id) => [id, await runtimeImageUrl(context, id)]));
   const load = (url) => loadPicture(cache, url);
-  const objectPictures = new Map();
-  for (const [id, url] of objectUrls) objectPictures.set(id, await load(url));
+  const objectPictures = new Map(await Promise.all(objectUrls.map(async ([id, url]) => [id, await load(url)])));
   return {
     background: await load(background),
     dots: await load(dots),
@@ -584,7 +586,7 @@ function windowButtons(pictures, done, onCommerce) {
  */
 export async function openEmpire(context, { state, info, parsed } = {}) {
   const empire = readEmpire(parsed);
-  const cache = new Map();
+  const cache = pictureCache;
   const pictures = await loadArt(context, empire.objects, cache);
   let redraw = null;
   let close = null;
@@ -711,4 +713,15 @@ export async function openEmpire(context, { state, info, parsed } = {}) {
     close = done;
     return build(done);
   }, null, "city-window empire-window");
+}
+
+/**
+ * Decodes the pictures of the empire window while the city loads (the native loading step has them in memory),
+ * so the first opening shows the map at once.
+ * @param {object} context render context
+ * @param {object} parsed parsed save with the empire objects
+ * @returns {Promise<void>} resolves when the pictures are decoded
+ */
+export async function prepareEmpireWindow(context, parsed) {
+  await loadArt(context, readEmpire(parsed).objects, pictureCache);
 }
