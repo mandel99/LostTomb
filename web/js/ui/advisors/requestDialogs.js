@@ -5,7 +5,7 @@
  * are the generic button rectangles of the native window (donateButtons, giftButtons, donateArrows).
  * The sim actions (donate, sendGift) live in js/sim/requests.js; this module only draws and forwards clicks.
  */
-import { el, place } from "../dom.js";
+import { el, hold, place } from "../dom.js";
 import { panel, innerPanel, border, sprite, text, centred, centredNumber, multiline, gameText, penLine } from "./advisorPage.js";
 import { runtimeImageUrl } from "../runtimeImage.js";
 import { GameFont } from "../gameFont.js";
@@ -89,20 +89,22 @@ export function updateGiftCosts(city) {
 }
 
 /**
- * Transparent click area over a native input rectangle that also lights a border while the pointer is over it.
+ * Button on a native input rectangle, holding the rectangle's border and texts; it lights the border while the
+ * pointer is over it.
  * @param {{x: number, y: number, width: number, height: number}} box rectangle in window pixels
  * @param {string} label accessible name
  * @param {Function} onclick handler run on click
  * @param {HTMLElement} [frame] border element that is drawn focused while hovered
+ * @param {...HTMLElement} contents texts drawn in the rectangle
  * @returns {HTMLElement} the placed button
  */
-function hitArea(box, label, onclick, frame) {
+function hitArea(box, label, onclick, frame, ...contents) {
   const node = el("button", { type: "button", class: "plain", "aria-label": label, onclick });
   if (frame) {
     node.addEventListener("pointerenter", () => frame.classList.add("focused"));
     node.addEventListener("pointerleave", () => frame.classList.remove("focused"));
   }
-  return place(node, box.x, box.y, box.width, box.height);
+  return hold(place(node, box.x, box.y, box.width, box.height), frame, ...contents);
 }
 
 /**
@@ -122,23 +124,22 @@ export async function donatePage(context, data) {
     centred(DONATE.title.x, DONATE.title.y, DONATE.title.width, t(DonateEntry.Title), "Title"),
     innerPanel(DONATE.inner.x, DONATE.inner.y, DONATE.inner.width, DONATE.inner.height),
   ];
-  DONATION_AMOUNTS.slice(0, 4).forEach((amount, index) => {
-    nodes.push(centredNumber(DONATE.amountLabel.x + DONATE.amountLabel.step * index, DONATE.amountLabel.y, DONATE.amountLabel.width, amount, "White"));
-  });
-  nodes.push(centred(DONATE.allLabel.x, DONATE.allLabel.y, DONATE.allLabel.width, t(DonateEntry.All), "White"));
   nodes.push(text(DONATE.amountText.x, DONATE.amountText.y, t(DonateEntry.Amount), "White"));
   nodes.push(text(DONATE.amountNumber.x, DONATE.amountNumber.y, `@${city.donationAmount ?? 0} `, "White"));
-  nodes.push(centred(DONATE.back.x, DONATE.back.labelY, DONATE.back.width, gameText(context, COMMON_TEXTS, 4), "Black"));
-  nodes.push(centred(DONATE.donate.x, DONATE.donate.labelY, DONATE.donate.width, t(DonateEntry.Donate), "Black"));
+  // Each amount is a button holding its border and label; the last one is "all".
   DONATION_AMOUNTS.forEach((amount, index) => {
     const box = { x: DONATE.amountBox.x + DONATE.amountBox.step * index, y: DONATE.amountBox.y, width: DONATE.amountBox.width, height: DONATE.amountBox.height };
-    const frame = border(box.x, box.y, box.width, box.height);
-    nodes.push(frame, hitArea(box, String(amount), () => actions.setDonationAmount?.(index), frame));
+    const label = index < 4
+      ? centredNumber(DONATE.amountLabel.x + DONATE.amountLabel.step * index, DONATE.amountLabel.y, DONATE.amountLabel.width, amount, "White")
+      : centred(DONATE.allLabel.x, DONATE.allLabel.y, DONATE.allLabel.width, t(DonateEntry.All), "White");
+    nodes.push(hitArea(box, String(amount), () => actions.setDonationAmount?.(index), border(box.x, box.y, box.width, box.height), label));
   });
   const backFrame = border(DONATE.back.x, DONATE.back.y, DONATE.back.width, DONATE.back.height);
   const donateFrame = border(DONATE.donate.x, DONATE.donate.y, DONATE.donate.width, DONATE.donate.height);
-  nodes.push(backFrame, hitArea(DONATE.back, t(DonateEntry.Donate), () => actions.closeDialog?.(), backFrame));
-  nodes.push(donateFrame, hitArea(DONATE.donate, t(DonateEntry.Donate), () => actions.donate?.(), donateFrame));
+  nodes.push(hitArea(DONATE.back, gameText(context, COMMON_TEXTS, 4), () => actions.closeDialog?.(), backFrame,
+    centred(DONATE.back.x, DONATE.back.labelY, DONATE.back.width, gameText(context, COMMON_TEXTS, 4), "Black")));
+  nodes.push(hitArea(DONATE.donate, t(DonateEntry.Donate), () => actions.donate?.(), donateFrame,
+    centred(DONATE.donate.x, DONATE.donate.labelY, DONATE.donate.width, t(DonateEntry.Donate), "Black")));
   for (const arrow of DONATE.arrows) {
     const picture = el("img", { alt: "", src: await runtimeImageUrl(context, arrow.image) });
     const node = el("button", { type: "button", class: "image-button", "aria-label": arrow.label, onclick: () => actions.stepDonation?.(arrow.step) }, picture);
@@ -187,19 +188,19 @@ export async function giftPage(context, data) {
     const cost = place(el("span", { class: "advisor-text", "data-font": "White" }, `@${costs[index]}${MONEY_SUFFIX}`), GIFT.rowName.x + namePen, top - 3);
     const hover = (on) => [nameNode, cost].forEach((node) => node.setAttribute("data-font", on ? "Red" : "White"));
     const area = hitArea({ x: GIFT.select.x, y: GIFT.select.y + GIFT.select.step * index, width: GIFT.select.width, height: GIFT.select.height },
-      t(nameEntry), () => actions.selectGift?.(index));
+      t(nameEntry), () => actions.selectGift?.(index), null, nameNode, cost);
     area.addEventListener("pointerenter", () => hover(true));
     area.addEventListener("pointerleave", () => hover(false));
-    nodes.push(nameNode, cost, area);
+    nodes.push(area);
   }
   if (costs[0] <= savings) {
-    nodes.push(centred(GIFT.choiceBox.x, GIFT.choiceBox.labelY, GIFT.choiceBox.width, t(GiftEntry.ChoiceLabel + (city.giftChoice ?? 0)), "Black"));
     const frame = border(GIFT.choiceBox.x, GIFT.choiceBox.y, GIFT.choiceBox.width, GIFT.choiceBox.height);
-    nodes.push(frame, hitArea(GIFT.choiceBox, t(GiftEntry.ChoiceLabel + (city.giftChoice ?? 0)), () => actions.sendGift?.(city.giftChoice ?? 0), frame));
+    nodes.push(hitArea(GIFT.choiceBox, t(GiftEntry.ChoiceLabel + (city.giftChoice ?? 0)), () => actions.sendGift?.(city.giftChoice ?? 0), frame,
+      centred(GIFT.choiceBox.x, GIFT.choiceBox.labelY, GIFT.choiceBox.width, t(GiftEntry.ChoiceLabel + (city.giftChoice ?? 0)), "Black")));
   }
   const backFrame = border(GIFT.back.x, GIFT.back.y, GIFT.back.width, GIFT.back.height);
-  nodes.push(centred(GIFT.back.x, GIFT.back.labelY, GIFT.back.width, gameText(context, COMMON_TEXTS, 4), "Black"));
-  nodes.push(backFrame, hitArea(GIFT.back, gameText(context, COMMON_TEXTS, 4), () => actions.closeDialog?.(), backFrame));
+  nodes.push(hitArea(GIFT.back, gameText(context, COMMON_TEXTS, 4), () => actions.closeDialog?.(), backFrame,
+    centred(GIFT.back.x, GIFT.back.labelY, GIFT.back.width, gameText(context, COMMON_TEXTS, 4), "Black")));
   return nodes;
 }
 
@@ -254,14 +255,14 @@ export async function salaryPage(context, data) {
     const amount = `@${SALARY_BY_RANK[rank]}${SALARY_SUFFIX}`;
     const row = await penLine(context, SALARY.rowLabel.x, SALARY.rowLabel.y + SALARY.rowLabel.step * rank, [{ text: label }, { text: amount }], "White");
     const area = hitArea({ x: SALARY.select.x, y: SALARY.select.y + SALARY.select.step * rank, width: SALARY.select.width, height: SALARY.select.height },
-      label, () => actions.setSalary?.(rank));
+      label, () => actions.setSalary?.(rank), null, ...row);
     area.addEventListener("pointerenter", () => row.forEach((node) => node.setAttribute("data-font", "Red")));
     area.addEventListener("pointerleave", () => row.forEach((node) => node.setAttribute("data-font", "White")));
-    nodes.push(...row, area);
+    nodes.push(area);
   }
   nodes.push(multiline(SALARY.explanation.x, SALARY.explanation.y, SALARY.explanation.width, t(salaryExplanationEntry(city)), "Black"));
   const backFrame = border(SALARY.back.x, SALARY.back.y, SALARY.back.width, SALARY.back.height);
-  nodes.push(backFrame, centred(SALARY.back.labelX, SALARY.back.labelY, SALARY.back.labelWidth, gameText(context, COMMON_TEXTS, 4), "Black"));
-  nodes.push(hitArea(SALARY.back, gameText(context, COMMON_TEXTS, 4), () => actions.closeDialog?.(), backFrame));
+  nodes.push(hitArea(SALARY.back, gameText(context, COMMON_TEXTS, 4), () => actions.closeDialog?.(), backFrame,
+    centred(SALARY.back.labelX, SALARY.back.labelY, SALARY.back.labelWidth, gameText(context, COMMON_TEXTS, 4), "Black")));
   return nodes;
 }

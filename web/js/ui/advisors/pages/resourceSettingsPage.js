@@ -4,7 +4,7 @@
  * below without input. The window shows the resource, its industry and stock, the import and export buttons with
  * their amount arrows, the industry switch and the stockpile switch, plus the help and back buttons.
  */
-import { el, place } from "../../dom.js";
+import { el, hold, place } from "../../dom.js";
 import { panel, border, sprite, text, centred, gameText, penLine } from "../advisorPage.js";
 import { imageButton } from "../../uiTextures.js";
 import { GameFont } from "../../gameFont.js";
@@ -160,19 +160,20 @@ async function tradeState(context, state, resource, entry, status, dx, centredX)
 }
 
 /**
- * A button area over a generic row that focuses its border while the pointer is over it.
+ * Button of a generic row, holding the row's border and texts; it focuses the border while the pointer is over it.
  * @param {{x: number, y: number, width: number, height: number}} rect the row
  * @param {HTMLElement | null} frame the border, or null
  * @param {() => void} onclick the row action
- * @returns {HTMLElement} the placed area
+ * @param {...HTMLElement} contents the row's texts
+ * @returns {HTMLElement} the placed button
  */
-function rowArea(rect, frame, onclick) {
+function rowArea(rect, frame, onclick, ...contents) {
   const area = el("button", { type: "button", class: "plain", onclick });
   if (frame) {
     area.addEventListener("pointerenter", () => frame.classList.add("focused"));
     area.addEventListener("pointerleave", () => frame.classList.remove("focused"));
   }
-  return place(area, rect.x, rect.y, rect.width, rect.height);
+  return hold(place(area, rect.x, rect.y, rect.width, rect.height), frame, ...contents);
 }
 
 /**
@@ -207,32 +208,30 @@ export async function resourceSettingsPage(context, data) {
   const { imp, exp } = tradeLabels(state, resource);
   const importFrame = imp.on ? border(L.importBorderX, L.tradeBorderY, L.tradeBorderWidth, L.tradeBorderHeight) : null;
   const exportFrame = exp.on ? border(L.exportBorderX, L.tradeBorderY, L.tradeBorderWidth, L.tradeBorderHeight) : null;
-  nodes.push(...[importFrame, exportFrame].filter(Boolean),
-    ...await tradeState(context, state, resource, imp.entry, TradeMode.import, 0, L.importCentredX),
-    ...await tradeState(context, state, resource, exp.entry, TradeMode.export, L.exportDx, L.exportCentredX));
+  const importTexts = await tradeState(context, state, resource, imp.entry, TradeMode.import, 0, L.importCentredX);
+  const exportTexts = await tradeState(context, state, resource, exp.entry, TradeMode.export, L.exportDx, L.exportCentredX);
 
   const index = industryIndex(resource);
   const industryFrame = (state.serviceTotals?.[index] ?? 0) > 0 ? border(L.switchX, L.industryBorderY, L.switchWidth, L.industryBorderHeight) : null;
-  if (industryFrame) {
-    nodes.push(industryFrame, centred(L.switchTextX, L.industryTextY, L.switchTextWidth,
-      t(city.resourcePermissions?.[resource] === 0 ? Entry.IndustryOn : Entry.IndustryOff), Font.Normal));
-  }
+  const industryTexts = industryFrame ? [centred(L.switchTextX, L.industryTextY, L.switchTextWidth,
+    t(city.resourcePermissions?.[resource] === 0 ? Entry.IndustryOn : Entry.IndustryOff), Font.Normal)] : [];
   const stockpileFrame = border(L.switchX, L.stockpileBorderY, L.switchWidth, L.stockpileBorderHeight);
   const stockpileLabel = (city.resourceStockpiled?.[resource] ?? 0) === 0 ? Entry.StockpileOff : Entry.StockpileOn;
-  nodes.push(stockpileFrame,
+  const stockpileTexts = [
     centred(L.switchTextX, L.stockpileFirstY, L.switchTextWidth, t(stockpileLabel), Font.Normal),
-    centred(L.switchTextX, L.stockpileSecondY, L.switchTextWidth, t(stockpileLabel + 1), Font.Normal));
+    centred(L.switchTextX, L.stockpileSecondY, L.switchTextWidth, t(stockpileLabel + 1), Font.Normal),
+  ];
 
   const help = await imageButton(context, HELP_BUTTON, "Help", () => actions.help?.());
   const back = await imageButton(context, BACK_BUTTON, "Back", () => actions.back?.());
   nodes.push(place(help, HELP_BUTTON.x, HELP_BUTTON.y, HELP_BUTTON.width, HELP_BUTTON.height),
     place(back, BACK_BUTTON.x, BACK_BUTTON.y, BACK_BUTTON.width, BACK_BUTTON.height));
 
-  /* The generic rows: industry (always pressable), import, export and stockpile. */
-  nodes.push(rowArea(Row.industry, industryFrame, () => actions.industry?.()),
-    rowArea(Row.import, importFrame, () => actions.import?.()),
-    rowArea(Row.export, exportFrame, () => actions.export?.()),
-    rowArea(Row.stockpile, stockpileFrame, () => actions.stockpile?.()));
+  /* The generic rows: industry (always pressable), import, export and stockpile, each holding its border and texts. */
+  nodes.push(rowArea(Row.industry, industryFrame, () => actions.industry?.(), ...industryTexts),
+    rowArea(Row.import, importFrame, () => actions.import?.(), ...importTexts),
+    rowArea(Row.export, exportFrame, () => actions.export?.(), ...exportTexts),
+    rowArea(Row.stockpile, stockpileFrame, () => actions.stockpile?.(), ...stockpileTexts));
   /* The amount arrows of the import or export status (drawn and pressed only for that status), over the rows: the native input tries them first. */
   const mode = city.tradeStatus?.[resource] ?? TradeMode.none;
   for (const arrow of Arrows[mode] ?? []) {

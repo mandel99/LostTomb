@@ -2,7 +2,7 @@
  * Population advisor page (PopulationAdvisorDrawLive in PopulationAdvisorLive.c): the population graphs for
  * the selected graph mode, the food supply ratio, the room in houses and the migration report.
  */
-import { el, place } from "../../dom.js";
+import { el, hold, place } from "../../dom.js";
 import { panel, innerPanel, border, sprite, text, centred, centredNumber, multiline, gameText, penLine } from "../advisorPage.js";
 import { tagImageUrl } from "../../uiTextures.js";
 import { cityFoodSupply } from "../../../sim/foodSupply.js";
@@ -301,7 +301,7 @@ function smallGraph(values, wide, x, y) {
  * @param {object} city city record
  * @param {number} mode graph mode 0 to 5
  * @param {(entry: number) => string} t page text by entry
- * @returns {Promise<HTMLElement[]>} graph nodes
+ * @returns {Promise<{large: HTMLElement[], small: HTMLElement[][]}>} the large graph nodes and the nodes of each small graph
  */
 async function modeGraphs(context, data, city, mode, t) {
   const order = GRAPH_ORDER[mode];
@@ -317,13 +317,17 @@ async function modeGraphs(context, data, city, mode, t) {
   const large = order[0] === HISTORY
     ? largeHistory(city, state, context, 64, 64, barUrl)
     : largeGraph(values(order[0]), 64, 64, valueAxis(census(order[0]), t), barUrl);
-  const nodes = [...large.nodes];
-  for (const [kind, y] of [[order[1], 63], [order[2], 163]]) {
+  const small = [[order[1], 63], [order[2], 163]].map(([kind, y]) => {
     const n = kind === HISTORY ? historyCount(city.populationHistoryRecordedCount ?? 0, false) : 0;
     const samples = kind === HISTORY ? values(kind, n) : values(kind);
-    nodes.push(smallGraph(samples, kind === CENSUS || (kind === HISTORY && n === 20), 505, y));
-  }
-  const settled = await Promise.all(nodes);
+    return settle(smallGraph(samples, kind === CENSUS || (kind === HISTORY && n === 20), 505, y));
+  });
+  return { large: await settle(large.nodes), small: await Promise.all(small) };
+}
+
+/** Resolves nested node lists and promises to one flat node list. */
+async function settle(nodes) {
+  const settled = await Promise.all([nodes].flat(Infinity));
   return (await Promise.all(settled.flat(Infinity))).flat(Infinity);
 }
 
@@ -390,10 +394,12 @@ export async function populationPage(context, data) {
   nodes.push(sprite(context, ImageTag.GraphBackground, GRAPH_BACKGROUND_OFFSET, 56, 60));
   const frames = [border(501, 60, 106, 57), border(501, 160, 106, 57)];
   nodes.push(...frames);
+  let graphs = { large: [], small: [[], []] };
   if (mode >= 0 && mode < 6) {
     const [main, upper, lower] = CAPTIONS[mode];
     nodes.push(centred(60, 280, 400, t(main)), centred(504, 120, 100, t(upper)), centred(504, 220, 100, t(lower)));
-    nodes.push(modeGraphs(context, data, city, mode, t));
+    graphs = await modeGraphs(context, data, city, mode, t);
+    nodes.push(...graphs.large);
   }
   // The small graphs are buttons: the one under the pointer gets the highlighted frame (UiTwoButtonFocusRefresh).
   if (data.populationActions) {
@@ -404,9 +410,10 @@ export async function populationPage(context, data) {
         onclick: () => data.populationActions.graph(parameter) });
       node.addEventListener("pointerenter", () => frame.classList.add("focused"));
       node.addEventListener("pointerleave", () => frame.classList.remove("focused"));
-      nodes.push(place(node, x, y, width, height));
+      // The button holds its small graph.
+      nodes.push(hold(place(node, x, y, width, height), ...graphs.small[parameter]));
     });
-  }
+  } else nodes.push(...graphs.small.flat());
   nodes.push(innerPanel(48, 305, 34, 7));
   for (const y of BULLET_Y) nodes.push(sprite(context, ImageTag.Bullet, 0, 56, y));
 

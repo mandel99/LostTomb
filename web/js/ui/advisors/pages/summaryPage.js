@@ -4,7 +4,7 @@
  * (AdvisorOpenSummaryAdvice, CitySummaryAdviceLive), drawn over the page by helpPanels.js.
  */
 import { panel, innerPanel, sprite, text, gameText, penLine } from "../advisorPage.js";
-import { el, place } from "../../dom.js";
+import { el, hold, place } from "../../dom.js";
 import { cityFoodSupply } from "../../../sim/foodSupply.js";
 import { floodQuality, hasOsirisComplex } from "../../../sim/flood.js";
 import { invasionRunning } from "../../../sim/constructionWarnings.js";
@@ -389,18 +389,21 @@ export async function summaryPage(context, data) {
     text(60, 350, t(218), Font.Footer),
     innerPanel(32, 60, 36, 17),
   ];
+  /** Texts of each row (line 1 is row 0), held by the row button. */
+  const rowTexts = Array.from({ length: ROW_COUNT }, (_, row) => [text(ROW_LEFT, rowTop(row + 1), t(row + 1), Font.Normal)]);
   for (let row = 0; row < ROW_COUNT; row += 1) {
     nodes.push(await sprite(context, ImageTag.Bullet, BULLET, BULLET_LEFT, BULLET_TOP + ROW_STEP * row));
-    nodes.push(text(ROW_LEFT, rowTop(row + 1), t(row + 1), Font.Normal));
   }
   for (const { row, font, runs } of summaryLines(state)) {
     const drawn = runs.map((run) => (run.text ? { text: gameText(context, run.text.group, run.text.entry) } : run));
-    nodes.push(...(await penLine(context, ROW_LEFT + MESSAGE_OFFSET, rowTop(row), drawn, font)));
+    const line = await penLine(context, ROW_LEFT + MESSAGE_OFFSET, rowTop(row), drawn, font);
+    if (rowTexts[row - 1]) rowTexts[row - 1].push(...line);
+    else nodes.push(...line);
   }
   /* The rows open their advice (native SummaryRowAction rows: 60..588 by 66 + 20 * row .. 86 + 20 * row). */
   for (let row = 0; row < ROW_COUNT; row += 1) {
-    nodes.push(place(el("button", { type: "button", class: "plain", "aria-label": t(row + 1), onclick: () => data.summaryAdvice?.(row) }),
-      ROW_LEFT, rowTop(row + 1), ROW_WIDTH, ROW_HEIGHT));
+    nodes.push(hold(place(el("button", { type: "button", class: "plain", "aria-label": t(row + 1), onclick: () => data.summaryAdvice?.(row) }),
+      ROW_LEFT, rowTop(row + 1), ROW_WIDTH, ROW_HEIGHT), ...rowTexts[row]));
   }
   return nodes;
 }

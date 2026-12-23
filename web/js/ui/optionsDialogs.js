@@ -6,7 +6,7 @@
  * Everything is placed at the original's coordinates in the 640 x 480 area. Right-click and the phone
  * back gesture leave a window like its cancel row (or like accept where it has none).
  */
-import { el, place } from "./dom.js";
+import { el, hold, place } from "./dom.js";
 import { nativeWindow } from "./dialogs.js";
 import { locateRuntimeImage } from "../core/startup.js";
 import {
@@ -267,9 +267,9 @@ export async function openDifficultyOptions(context, hooks = {}) {
         name,
         arrowButton(arrows, ArrowImage.Up, text(DifficultyText.Title), 288, 166, step(Adjust.Up, name)),
         arrowButton(arrows, ArrowImage.Down, text(DifficultyText.Title), 312, 166, step(Adjust.Down, name)),
-        // "Right-click to continue"; a tap on it does the same on phones.
-        centredAt(text(DifficultyText.Hint), 48, 246, 384),
-        place(el("button", { type: "button", class: "plain", "aria-label": text(DifficultyText.Hint), onclick: () => (close(), closed()) }), 48, 240, 384, 20),
+        // "Right-click to continue"; on phones the hint is a button holding its text that does the same.
+        hold(place(el("button", { type: "button", class: "plain", "aria-label": text(DifficultyText.Hint), onclick: () => (close(), closed()) }), 48, 240, 384, 20),
+          centredAt(text(DifficultyText.Hint), 48, 246, 384)),
       ];
     },
     closed,

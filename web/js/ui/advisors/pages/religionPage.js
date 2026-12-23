@@ -6,7 +6,7 @@
 import { panel, innerPanel, border, sprite, text, centred, centredNumber, multiline, gameText, penLine } from "../advisorPage.js";
 import { BuildingType } from "../../../sim/buildMenu.js";
 import { GameFont } from "../../gameFont.js";
-import { el, place } from "../../dom.js";
+import { el, hold, place } from "../../dom.js";
 
 /** Text groups: the page labels, the god names and the god-status labels. */
 const TEXTS = 59;
@@ -182,7 +182,7 @@ export function festivalMessageEntry(city) {
  * @param {object} context the port context with the texts
  * @param {object} city the player record
  * @param {number} month current month (0 to 11)
- * @returns {object[]} the status nodes
+ * @returns {{nodes: object[], row: object[]}} the status nodes and the festival row the festival button holds
  */
 function festivalStatus(context, city, month) {
   const t = (entry) => gameText(context, FESTIVAL_TEXTS, entry);
@@ -192,22 +192,29 @@ function festivalStatus(context, city, month) {
     sprite(context, FESTIVAL_GRAPH_GROUP, 15, 460, 323),
     penLine(context, 112, 328, [
       { amount: { value: since, word: (plural) => gameText(context, AMOUNT_TEXTS, plural ? 5 : 4) } }, { text: t(15) }], Font.Heading),
-    border(102, 348, 300, 20),
   ];
+  // The festival row (its border and status line) is held by the festival button.
+  const row = [border(102, 348, 300, 20)];
   const size = city.festivalSize ?? 0;
   const months = city.festivalMonthsLeft ?? 0;
   if (size) {
     const limit = size === 1 ? 2 : size === 2 ? 3 : 4;
     const first = months > limit ? t(53) : t(34);
     const until = months === 1 ? t(54) : gameText(context, MONTH_NAMES, (months + month) % 12);
-    nodes.push(penLine(context, 102, 352, [{ text: first }, { text: until }], Font.Heading));
+    row.push(penLine(context, 102, 352, [{ text: first }, { text: until }], Font.Heading));
   } else if (city.festivalWaitA && city.festivalWaitB) {
-    nodes.push(centred(102, 352, 300, t(52), Font.Heading));
+    row.push(centred(102, 352, 300, t(52), Font.Heading));
   } else {
-    nodes.push(centred(102, 352, 300, t(16), Font.Heading));
+    row.push(centred(102, 352, 300, t(16), Font.Heading));
   }
   nodes.push(multiline(56, 373, 380, gameText(context, FESTIVAL_MESSAGES, festivalMessageEntry(city)), Font.Heading));
-  return nodes;
+  return { nodes, row };
+}
+
+/** Resolves a list of nodes, node lists and promises of them to one flat node list. */
+async function settle(nodes) {
+  const settled = await Promise.all([nodes].flat(Infinity));
+  return (await Promise.all(settled.flat(Infinity))).flat(Infinity);
 }
 
 /**
@@ -234,19 +241,20 @@ export async function religionPage(context, data) {
     centred(390, 46, 65, t(7), Font.Normal),
     innerPanel(32, 60, 36, 13),
   ];
-  if ((data.mode ?? 0) === 0) {
-    for (let god = 0; god < GOD_COUNT; god += 1) nodes.push(...(await godStatusRow(context, city, data, god)));
-  } else {
-    for (let god = 0; god < GOD_COUNT; god += 1) nodes.push(...godMoodRow(city, god));
+  const godRows = [];
+  for (let god = 0; god < GOD_COUNT; god += 1) {
+    godRows.push(await settle((data.mode ?? 0) === 0 ? await godStatusRow(context, city, data, god) : godMoodRow(city, god)));
   }
   nodes.push(multiline(60, 272, 512, gameText(context, MESSAGES, religionMessageEntry(city)), Font.Normal));
-  nodes.push(...festivalStatus(context, city, data.state?.month ?? 0));
+  const festival = festivalStatus(context, city, data.state?.month ?? 0);
+  nodes.push(...festival.nodes);
   /* The festival row opens the festival window (native ReligionFestivalAction, row 102..402 by 348..368). */
-  nodes.push(place(el("button", { type: "button", class: "plain", onclick: () => data.festivalWindow?.() }),
-    FESTIVAL_ROW.x, FESTIVAL_ROW.y, FESTIVAL_ROW.width, FESTIVAL_ROW.height));
+  nodes.push(hold(place(el("button", { type: "button", class: "plain", onclick: () => data.festivalWindow?.() }),
+    FESTIVAL_ROW.x, FESTIVAL_ROW.y, FESTIVAL_ROW.width, FESTIVAL_ROW.height), ...(await settle(festival.row))));
+  // Each god row is a button holding the row's texts and pictures.
   for (let god = 0; god < GOD_COUNT; god += 1) {
-    nodes.push(place(el("button", { type: "button", class: "plain", "aria-label": gameText(context, GOD_NAMES, god), onclick: () => data.godHelp?.(god) }),
-      GOD_ROW.x, GOD_ROW.y + ROW_STEP * god, GOD_ROW.width, GOD_ROW.height));
+    nodes.push(hold(place(el("button", { type: "button", class: "plain", "aria-label": gameText(context, GOD_NAMES, god), onclick: () => data.godHelp?.(god) }),
+      GOD_ROW.x, GOD_ROW.y + ROW_STEP * god, GOD_ROW.width, GOD_ROW.height), ...godRows[god]));
   }
   return nodes;
 }

@@ -8,7 +8,7 @@ import { runtimeImageUrl } from "../../runtimeImage.js";
 import { changeTaxRate } from "../../../sim/finance.js";
 import { setSalaryRank } from "../../../sim/ratings.js";
 import { salaryPage } from "../../advisors/requestDialogs.js";
-import { el, place } from "../../dom.js";
+import { el, hold, place } from "../../dom.js";
 import {
   BLOCK, WIDTH_BLOCKS, ImageTag, frameTitle, hasRoad, noRoadNode, workersNodes, employmentNodes, innerPanel, sprite,
   text, multiline, gameText,
@@ -335,13 +335,13 @@ async function moneyPage(context, view, spec) {
   if (isMansion) {
     const nodes = frameTitle(context, heightBlocks, group, type);
     nodes.push(await moneyIcon(context), ...await moneyKept(context, view, 106, 2, 48, 47), description(context, view, 103, 143));
-    nodes.push(border(40, 61, 400, 25, false));
-    nodes.push(...await penLine(context, 44, 65, [
+    const salaryLine = await penLine(context, 44, 65, [
       { text: gameText(context, 103, (city.rankClamped ?? 0) + 3) }, { number: city.salary ?? 0 }, { text: gameText(context, 103, 2) },
-    ], "Black"));
-    /* The salary row opens the salary window over the page (RequestOpenSalary from the info window, WindowSalaryFromInfo). */
+    ], "Black");
+    /* The salary row opens the salary window over the page (RequestOpenSalary from the info window, WindowSalaryFromInfo).
+       Its button holds the salary line; the border, wider than the button, stays drawn under it. */
     const open = el("button", { type: "button", class: "plain", "aria-label": gameText(context, 103, (city.rankClamped ?? 0) + 3), onclick: () => { view.salaryOpen = true; view.redraw?.(); } });
-    nodes.push(place(open, SALARY_BUTTON.x, SALARY_BUTTON.y, SALARY_BUTTON.width, SALARY_BUTTON.height));
+    nodes.push(border(40, 61, 400, 25, false), hold(place(open, SALARY_BUTTON.x, SALARY_BUTTON.y, SALARY_BUTTON.width, SALARY_BUTTON.height), ...salaryLine));
     if (view.salaryOpen) {
       const close = () => { view.salaryOpen = false; view.redraw?.(); };
       nodes.push(...await salaryPage(context, { state: view.state, requestActions: {

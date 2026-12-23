@@ -50,3 +50,29 @@ export function place(element, x, y, width, height) {
   if (height !== undefined) element.style.setProperty("--h", height);
   return element;
 }
+
+/**
+ * Puts placed nodes (a row's texts, pictures and borders) inside the button they belong to, keeping where they
+ * are drawn: their positions become relative to the button's corner. Returns the button.
+ * @param {HTMLElement} button placed button
+ * @param {...(Node|null|undefined)} children nodes placed in the same frame as the button
+ * @returns {HTMLElement} the button
+ */
+export function hold(button, ...children) {
+  const left = Number(button.style.getPropertyValue("--x") || 0);
+  const top = Number(button.style.getPropertyValue("--y") || 0);
+  // Only the button's own area takes a press, also where a held drawing reaches past it.
+  button.classList.add("holds");
+  for (const child of children) {
+    if (!child) continue;
+    if (child instanceof HTMLElement && child.style.getPropertyValue("--x") !== "") {
+      // The frame position is kept, so a node drawn again in a later redraw is placed from it once more.
+      child.dataset.frameX ??= child.style.getPropertyValue("--x");
+      child.dataset.frameY ??= child.style.getPropertyValue("--y");
+      child.style.setProperty("--x", Number(child.dataset.frameX) - left);
+      child.style.setProperty("--y", Number(child.dataset.frameY) - top);
+    }
+    button.append(child);
+  }
+  return button;
+}

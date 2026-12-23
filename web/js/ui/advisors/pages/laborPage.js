@@ -3,7 +3,7 @@
  * and wage summary, the column headings and the nine labor categories with their needed and assigned
  * workers and priority marks.
  */
-import { el, place } from "../../dom.js";
+import { el, hold, place } from "../../dom.js";
 import { panel, innerPanel, border, sprite, text, centred, gameText } from "../advisorPage.js";
 import { locateRuntimeImage } from "../../../core/startup.js";
 
@@ -144,7 +144,7 @@ async function runtimePicture(context, id) {
  * @param {string} label accessible name
  * @param {Function} onclick handler run on click
  * @param {number} [focus] generic button focus the hover tooltip rules read (data-tip-focus), 0 for none
- * @returns {HTMLElement} the button placed over the box
+ * @returns {HTMLElement} the button placed on the box; hold() puts the box's drawing inside it
  */
 function clickTarget(x, y, width, height, label, onclick, focus = 0) {
   const node = el("button", { type: "button", "aria-label": label, onclick });
@@ -189,16 +189,16 @@ async function priorityPopup(context, data) {
   for (let rank = 0; rank < RANK_COUNT; rank += 1) {
     const x = RANK_LEFT + rank * RANK_STEP;
     const enabled = rank < limit;
-    nodes.push(border(x, RANK_TOP, RANK_SIZE, RANK_SIZE));
-    nodes.push(centred(x, RANK_LABEL_TOP, RANK_SIZE, t(PopupEntry.FirstRank + rank), "Title"));
-    if (!enabled) nodes.push(place(el("div", { style: COVER_STYLE }), x + 1, RANK_TOP + 1, RANK_SIZE - 2, RANK_SIZE - 2));
-    if (enabled) nodes.push(clickTarget(x, RANK_TOP, RANK_SIZE, RANK_SIZE, `Priority ${rank + 1}`,
-      () => data.laborActions?.setPriority(rank + 1), RANK_FOCUS_FIRST + rank));
+    const square = [border(x, RANK_TOP, RANK_SIZE, RANK_SIZE), centred(x, RANK_LABEL_TOP, RANK_SIZE, t(PopupEntry.FirstRank + rank), "Title")];
+    // An allowed rank is a button holding its square and number; the ranks above the limit are covered.
+    if (enabled) nodes.push(hold(clickTarget(x, RANK_TOP, RANK_SIZE, RANK_SIZE, `Priority ${rank + 1}`,
+      () => data.laborActions?.setPriority(rank + 1), RANK_FOCUS_FIRST + rank), ...square));
+    else nodes.push(...square, place(el("div", { style: COVER_STYLE }), x + 1, RANK_TOP + 1, RANK_SIZE - 2, RANK_SIZE - 2));
   }
-  nodes.push(border(CLEAR_LEFT, CLEAR_TOP, CLEAR_WIDTH, CLEAR_HEIGHT));
-  nodes.push(centred(CLEAR_LEFT, CLEAR_TEXT_TOP, CLEAR_WIDTH, t(PopupEntry.Clear), "Black"));
-  nodes.push(clickTarget(CLEAR_LEFT, CLEAR_TOP, CLEAR_WIDTH, CLEAR_HEIGHT, "Clear priority",
-    () => data.laborActions?.setPriority(0), CLEAR_FOCUS));
+  nodes.push(hold(clickTarget(CLEAR_LEFT, CLEAR_TOP, CLEAR_WIDTH, CLEAR_HEIGHT, "Clear priority",
+    () => data.laborActions?.setPriority(0), CLEAR_FOCUS),
+  border(CLEAR_LEFT, CLEAR_TOP, CLEAR_WIDTH, CLEAR_HEIGHT),
+  centred(CLEAR_LEFT, CLEAR_TEXT_TOP, CLEAR_WIDTH, t(PopupEntry.Clear), "Black")));
   nodes.push(centred(POPUP_LEFT, HINT_TOP, POPUP_WIDTH, gameText(context, HINT_GROUP, HINT_ENTRY), "Black"));
   return nodes;
 }
@@ -232,23 +232,25 @@ export async function laborPage(context, data) {
     text(64, FORECAST_TOP, [t(Entry.WagesForecast), " ", city.wagesForecast ?? 0, DEBEN_SUFFIX]),
     innerPanel(LIST_PANEL_LEFT, LIST_PANEL_TOP, LIST_PANEL_WIDTH, LIST_PANEL_HEIGHT),
   ];
-  laborCategories(city).forEach((category, index) => {
+  for (const [index, category] of laborCategories(city).entries()) {
     const top = categoryRowTop(index);
-    nodes.push(
+    const row = [
       border(CATEGORY_LEFT, top, CATEGORY_WIDTH, CATEGORY_HEIGHT, index === selected),
       clipped(NAME_LEFT, top + 5, NAME_WIDTH, t(index + 1), HEADING_FONT),
       text(NEEDED_LEFT, top + 5, category.demand, HEADING_FONT),
       text(ASSIGNED_LEFT, top + 5, category.allocated, assignedFont(category.allocated, category.demand)),
-    );
+    ];
     if (category.priority !== 0) {
-      nodes.push(
-        sprite(context, ImageTag.Priority, 0, PRIORITY_LEFT, top + 3),
+      row.push(
+        await sprite(context, ImageTag.Priority, 0, PRIORITY_LEFT, top + 3),
         text(PRIORITY_TEXT_LEFT, top + 5, category.priority, HEADING_FONT),
       );
     }
-    if (!popup) nodes.push(clickTarget(CATEGORY_LEFT, top, CATEGORY_WIDTH, CATEGORY_HEIGHT, `Sector ${index + 1}`,
-      () => data.laborActions?.openPriority(index)));
-  });
+    // The sector row is one button holding its border, texts and priority mark; under the popup it is only drawn.
+    if (popup) nodes.push(...row);
+    else nodes.push(hold(clickTarget(CATEGORY_LEFT, top, CATEGORY_WIDTH, CATEGORY_HEIGHT, `Sector ${index + 1}`,
+      () => data.laborActions?.openPriority(index)), ...row));
+  }
   if (popup) nodes.push(...(await priorityPopup(context, data)));
   else nodes.push(...(await wageArrows(context, data)));
   return nodes;

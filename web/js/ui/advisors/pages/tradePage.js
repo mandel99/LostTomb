@@ -4,7 +4,7 @@
  * scroll arrows and scrollbar (UiPlayerListScrollDraw and UiPlayerListScrollClick of ListScrollLive.c), the row
  * buttons that open the resource settings window, and the price filter and empire map buttons at the foot.
  */
-import { el, place } from "../../dom.js";
+import { el, hold, place } from "../../dom.js";
 import { panel, innerPanel, border, sprite, text, centred, centredNumber, gameText, penLine } from "../advisorPage.js";
 import { determineAvailable, supplyFromState } from "../../../sim/resourceSupply.js";
 import { canExportResource, canImportResource, clearUnavailableTradeStatus, TradeMode } from "../../../sim/empireTrade.js";
@@ -331,17 +331,18 @@ export async function tradePage(context, data) {
     const resource = ids[start - 1 + row];
     const top = FIRST_ROW_TOP + row * ROW_STEP;
     const frame = border(LIST.focusX, top - LIST.focusDrop, LIST.focusWidth, LIST.focusHeight, true);
-    nodes.push(
+    const contents = [
       await sprite(context, ImageTag.Resources, resource, LIST.iconX, top - LIST.iconDrop),
       frame,
       text(LIST.nameX, top, gameText(context, RESOURCE_TEXTS, resource),
         city.resourcePermissions?.[resource] === 1 ? Font.Highlight : Font.Heading),
-      ...(filterOn ? priceRow(context, state, resource, top) : await tradeRow(context, state, resource, top)),
-    );
+      ...(await Promise.all(filterOn ? priceRow(context, state, resource, top) : await tradeRow(context, state, resource, top))).flat(Infinity),
+    ];
+    // The row button holds the resource's picture, border and texts.
     const area = el("button", { type: "button", class: "plain", "aria-label": gameText(context, RESOURCE_TEXTS, resource),
       onclick: () => data.tradeActions?.select(row) });
     focusOnHover(area, frame, true);
-    nodes.push(place(area, ROW_BUTTON.x, ROW_BUTTON.y + row * ROW_STEP, ROW_BUTTON.width, ROW_BUTTON.height));
+    nodes.push(hold(place(area, ROW_BUTTON.x, ROW_BUTTON.y + row * ROW_STEP, ROW_BUTTON.width, ROW_BUTTON.height), ...contents));
   }
   const filterFrame = border(FOOT.filterBorderX, FOOT.borderY, FOOT.borderWidth, FOOT.borderHeight);
   const mapFrame = border(FOOT.mapBorderX, FOOT.borderY, FOOT.borderWidth, FOOT.borderHeight);
@@ -350,12 +351,10 @@ export async function tradePage(context, data) {
   focusOnHover(filterArea, filterFrame, false);
   focusOnHover(mapArea, mapFrame, false);
   nodes.push(
-    filterFrame,
-    centred(FOOT.filterTextX, FOOT.textY, FOOT.borderWidth, t(filterOn ? Entry.FilterPrices : Entry.Filter), Font.Normal),
-    mapFrame,
-    centred(FOOT.mapTextX, FOOT.textY, FOOT.borderWidth, t(Entry.EmpireMap), Font.Normal),
-    place(filterArea, FILTER_BUTTON.x, FILTER_BUTTON.y, FILTER_BUTTON.width, FILTER_BUTTON.height),
-    place(mapArea, MAP_BUTTON.x, MAP_BUTTON.y, MAP_BUTTON.width, MAP_BUTTON.height),
+    hold(place(filterArea, FILTER_BUTTON.x, FILTER_BUTTON.y, FILTER_BUTTON.width, FILTER_BUTTON.height), filterFrame,
+      centred(FOOT.filterTextX, FOOT.textY, FOOT.borderWidth, t(filterOn ? Entry.FilterPrices : Entry.Filter), Font.Normal)),
+    hold(place(mapArea, MAP_BUTTON.x, MAP_BUTTON.y, MAP_BUTTON.width, MAP_BUTTON.height), mapFrame,
+      centred(FOOT.mapTextX, FOOT.textY, FOOT.borderWidth, t(Entry.EmpireMap), Font.Normal)),
   );
   return nodes;
 }

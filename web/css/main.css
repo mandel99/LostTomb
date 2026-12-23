@@ -538,9 +538,9 @@ dialog.mission-review > .menu-screen { width: 100%; height: 100%; }
 .native-frame .message-body-end { width: 1px; height: 1px; }
 .native-frame .message-line { width: 0; height: 0; }
 /* The text of an options label lies inside its button and may reach past it; only the button area takes a press. */
-.label-caption { pointer-events: none; }
+.label-caption, button.holds * { pointer-events: none; }
 /* A text placed inside a button keeps the layout of a text outside it: words in one line from the font baseline. */
-.game-textures .native-frame button > [style*="--x"] .glyph-word { display: inline-block; margin-top: calc(-1px * var(--headroom, 0) * var(--px, 1)); }
+.game-textures .native-frame button [style*="--x"] .glyph-word { display: inline-block; margin-top: calc(-1px * var(--headroom, 0) * var(--px, 1)); }
 .native-frame button.message-link { all: unset; cursor: pointer; position: absolute; left: calc(var(--x) * var(--px, 1) * 1px); top: calc(var(--y) * var(--px, 1) * 1px); width: calc(var(--w) * var(--px, 1) * 1px); height: calc(var(--h) * var(--px, 1) * 1px); }
 .native-frame .advisor-column { background-image: var(--piece); background-repeat: repeat-y; background-size: 100% calc(var(--px, 1) * 1px); image-rendering: pixelated; }
 .game-textures .native-frame .border-box.focused.painted { background-image: var(--paint-hover, var(--paint)); }

@@ -5,7 +5,7 @@
  * empire has enough of it.
  */
 import { panel, innerPanel, border, sprite, text, centred, multiline, gameText, penLine } from "../advisorPage.js";
-import { button, el, place } from "../../dom.js";
+import { button, el, hold, place } from "../../dom.js";
 import { messageBox } from "../../dialogs.js";
 import { askPopup, CommonText } from "../../popups.js";
 import { dispatchRows } from "../../../sim/requests.js";
@@ -191,20 +191,21 @@ export async function requestRowClick(context, request, status, actions) {
 }
 
 /**
- * Invisible click area over one of the controls rows that lights its border while hovered.
+ * Button of one of the controls rows, holding the row's border and texts; it lights its border while hovered.
  * @param {{x: number, y: number, width: number, height: number}} box rectangle in window pixels
  * @param {string} label accessible name
  * @param {Function} onclick handler run on click
  * @param {HTMLElement} [frame] border drawn focused while the pointer is over the row
+ * @param {...HTMLElement} contents the row's texts
  * @returns {HTMLElement} the placed button
  */
-function controlsHit(box, label, onclick, frame) {
+function controlsHit(box, label, onclick, frame, ...contents) {
   const node = el("button", { type: "button", class: "plain", "aria-label": label, onclick });
   if (frame) {
     node.addEventListener("pointerenter", () => frame.classList.add("focused"));
     node.addEventListener("pointerleave", () => frame.classList.remove("focused"));
   }
-  return place(node, box.x, box.y, box.width, box.height);
+  return hold(place(node, box.x, box.y, box.width, box.height), frame, ...contents);
 }
 
 /**
@@ -228,20 +229,20 @@ async function politicalControls(context, city, actions) {
     { number: city.festivalEventsCurrentYear ?? 0 }, { text: t(ControlEntry.Stolen) },
   ], HEADING_FONT));
   const donateFrame = border(CONTROLS.donate.x, CONTROLS.donate.y, CONTROLS.donate.width, CONTROLS.donate.height);
-  nodes.push(donateFrame, centred(CONTROLS.donate.x, CONTROLS.donate.labelY, CONTROLS.donate.width, t(ControlEntry.Donate), HEADING_FONT));
-  nodes.push(controlsHit(CONTROLS.hitDonate, t(ControlEntry.Donate), () => actions.openDonate?.(), donateFrame));
+  nodes.push(controlsHit(CONTROLS.hitDonate, t(ControlEntry.Donate), () => actions.openDonate?.(), donateFrame,
+    centred(CONTROLS.donate.x, CONTROLS.donate.labelY, CONTROLS.donate.width, t(ControlEntry.Donate), HEADING_FONT)));
   if (!city.mansionPlaced) {
     nodes.push(text(CONTROLS.noMansion.x, CONTROLS.noMansion.y, t(ControlEntry.NoMansion), HEADING_FONT));
   } else {
     const salaryFrame = border(CONTROLS.salary.x, CONTROLS.salary.y, CONTROLS.salary.width, CONTROLS.salary.height);
-    nodes.push(salaryFrame, ...await penLine(context, CONTROLS.salary.labelX, CONTROLS.salary.y, [
+    const salaryLine = await penLine(context, CONTROLS.salary.labelX, CONTROLS.salary.y, [
       { text: t(ControlEntry.SalaryRank + (city.rankClamped ?? 0)) }, { number: city.salary ?? 0 }, { text: t(ControlEntry.SalaryUnit) },
-    ], HEADING_FONT));
-    nodes.push(controlsHit(CONTROLS.hitSalary, t(ControlEntry.SalaryRank + (city.rankClamped ?? 0)), () => actions.openSalary?.(), salaryFrame));
+    ], HEADING_FONT);
+    nodes.push(controlsHit(CONTROLS.hitSalary, t(ControlEntry.SalaryRank + (city.rankClamped ?? 0)), () => actions.openSalary?.(), salaryFrame, ...salaryLine));
   }
   const giftFrame = border(CONTROLS.gift.x, CONTROLS.gift.y, CONTROLS.gift.width, CONTROLS.gift.height);
-  nodes.push(giftFrame, centred(CONTROLS.gift.x, CONTROLS.gift.labelY, CONTROLS.gift.width, t(ControlEntry.GiftLabel), HEADING_FONT));
-  nodes.push(controlsHit(CONTROLS.hitGift, t(ControlEntry.GiftLabel), () => actions.openGift?.(), giftFrame));
+  nodes.push(controlsHit(CONTROLS.hitGift, t(ControlEntry.GiftLabel), () => actions.openGift?.(), giftFrame,
+    centred(CONTROLS.gift.x, CONTROLS.gift.labelY, CONTROLS.gift.width, t(ControlEntry.GiftLabel), HEADING_FONT)));
   return nodes;
 }
 

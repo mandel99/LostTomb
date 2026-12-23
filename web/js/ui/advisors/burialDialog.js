@@ -5,7 +5,7 @@
  * amount, the "all" row, the two arrows, Send and Back. The sim actions live in js/sim/burialGoods.js; this module
  * only draws and forwards clicks.
  */
-import { el, place } from "../dom.js";
+import { el, hold, place } from "../dom.js";
 import { panel, innerPanel, border, sprite, text, centred, gameText, penLine } from "./advisorPage.js";
 import { runtimeImageUrl } from "../runtimeImage.js";
 import { burialDisplayAmount } from "../../sim/burialGoods.js";
@@ -36,15 +36,16 @@ const DIALOG = Object.freeze({
 });
 
 /**
- * Transparent click area over a native input rectangle; the given nodes switch between two fonts or a focused look
- * while the pointer is over it.
+ * Button on a native input rectangle, holding its border and texts; the border takes the focused look and the
+ * labels the focus font while the pointer is over it.
  * @param {{x: number, y: number, width: number, height: number}} box rectangle in window pixels
  * @param {string} label accessible name
  * @param {Function} onclick handler run on click
- * @param {{frame?: HTMLElement, labels?: HTMLElement[]}} [focus] border drawn focused and labels drawn in the focus font
+ * @param {{frame?: HTMLElement, labels?: HTMLElement[], contents?: HTMLElement[]}} [focus] border drawn focused,
+ *   labels drawn in the focus font and the other texts of the rectangle
  * @returns {HTMLElement} the placed button
  */
-function hitArea(box, label, onclick, { frame, labels = [] } = {}) {
+function hitArea(box, label, onclick, { frame, labels = [], contents = [] } = {}) {
   const node = el("button", { type: "button", class: "plain", "aria-label": label, onclick });
   node.addEventListener("pointerenter", () => {
     frame?.classList.add("focused");
@@ -54,7 +55,7 @@ function hitArea(box, label, onclick, { frame, labels = [] } = {}) {
     frame?.classList.remove("focused");
     labels.forEach((item) => item.setAttribute("data-font", "White"));
   });
-  return place(node, box.x, box.y, box.width, box.height);
+  return hold(place(node, box.x, box.y, box.width, box.height), frame, ...labels, ...contents);
 }
 
 /**
@@ -80,15 +81,15 @@ export async function burialPage(context, data) {
   const allLabel = text(DIALOG.all.labelX, DIALOG.all.labelY, t(Entry.All), "White");
   const moreLabel = text(DIALOG.more.labelX, DIALOG.more.labelY, t(Entry.More), "White");
   const lessLabel = text(DIALOG.less.labelX, DIALOG.less.labelY, t(Entry.Less), "White");
-  nodes.push(allLabel, moreLabel, lessLabel);
-  nodes.push(centred(DIALOG.send.x, DIALOG.send.labelY, DIALOG.send.width, t(Entry.Send), "Black"));
-  nodes.push(centred(DIALOG.back.x, DIALOG.back.labelY, DIALOG.back.width, gameText(context, COMMON_TEXTS, BACK_ENTRY), "Black"));
+  // The arrow labels lie beside their arrow buttons and only change font with them.
+  nodes.push(moreLabel, lessLabel);
   const sendFrame = border(DIALOG.send.x, DIALOG.send.y, DIALOG.send.width, DIALOG.send.height);
   const backFrame = border(DIALOG.back.x, DIALOG.back.y, DIALOG.back.width, DIALOG.back.height);
-  nodes.push(sendFrame, backFrame);
   nodes.push(hitArea(DIALOG.all, t(Entry.All), () => actions.selectAll?.(), { labels: [allLabel] }));
-  nodes.push(hitArea(DIALOG.send, t(Entry.Send), () => actions.send?.(), { frame: sendFrame }));
-  nodes.push(hitArea(DIALOG.back, gameText(context, COMMON_TEXTS, BACK_ENTRY), () => actions.back?.(), { frame: backFrame }));
+  nodes.push(hitArea(DIALOG.send, t(Entry.Send), () => actions.send?.(), { frame: sendFrame,
+    contents: [centred(DIALOG.send.x, DIALOG.send.labelY, DIALOG.send.width, t(Entry.Send), "Black")] }));
+  nodes.push(hitArea(DIALOG.back, gameText(context, COMMON_TEXTS, BACK_ENTRY), () => actions.back?.(), { frame: backFrame,
+    contents: [centred(DIALOG.back.x, DIALOG.back.labelY, DIALOG.back.width, gameText(context, COMMON_TEXTS, BACK_ENTRY), "Black")] }));
   const arrows = [
     { box: DIALOG.more, image: ArrowImage.Up, label: "More", action: () => actions.increase?.(), labels: [moreLabel] },
     { box: DIALOG.less, image: ArrowImage.Down, label: "Less", action: () => actions.decrease?.(), labels: [lessLabel] },

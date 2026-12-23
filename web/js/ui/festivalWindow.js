@@ -5,7 +5,7 @@
  *
  * Coordinates are the original's, in the 640 x 480 area. Right-click and the phone back gesture cancel.
  */
-import { el, place } from "./dom.js";
+import { el, hold, place } from "./dom.js";
 import { nativeWindow } from "./dialogs.js";
 import { tagImageUrl } from "./uiTextures.js";
 import { border, text, centred } from "./advisors/advisorPage.js";
@@ -52,18 +52,19 @@ const SIZE_ROWS = Object.freeze([
 const BUTTON = Object.freeze({ width: 70, height: 24, y: 350, cancelX: 420, okX: 500 });
 
 /**
- * Draws the portrait of a god at its column, with a border on the chosen god.
+ * Draws the portrait of a god at its column.
  * @param {object} context game context with the image tags
  * @param {number} god god id
- * @param {boolean} chosen whether the god is the festival god
- * @returns {Promise<object[]>} the portrait and border nodes
+ * @returns {Promise<HTMLElement>} the portrait
  */
-async function godPortrait(context, god, chosen) {
-  const x = GOD_X + god * GOD_STEP;
+async function godPortrait(context, god) {
   const url = await tagImageUrl(context, GOD_IMAGE_GROUP, GOD_IMAGE_FIRST + god);
-  const nodes = [place(el("img", { alt: "", class: "advisor-sprite", src: url ?? "" }), x, GOD_Y)];
-  if (chosen) nodes.push(border(x - 4, GOD_Y - 4, GOD_BORDER_WIDTH, GOD_BORDER_HEIGHT, true));
-  return nodes;
+  return place(el("img", { alt: "", class: "advisor-sprite", src: url ?? "" }), GOD_X + god * GOD_STEP, GOD_Y);
+}
+
+/** Border around the chosen god's portrait. */
+function chosenBorder(god) {
+  return border(GOD_X + god * GOD_STEP - 4, GOD_Y - 4, GOD_BORDER_WIDTH, GOD_BORDER_HEIGHT, true);
 }
 
 /**
@@ -84,12 +85,11 @@ export async function openFestivalWindow(context, state, onChanged) {
   const city = state.city;
   const portraits = [];
   for (let god = 0; god < GOD_COUNT; god += 1) {
-    portraits.push(await godPortrait(context, god, god === city.festivalGodChoice));
+    portraits.push(await godPortrait(context, god));
   }
   await nativeWindow((redraw, close) => {
     const debt = city.treasury <= FESTIVAL_DEBT_LIMIT;
     const nodes = [place(el("div", { class: "panel" }), PANEL.x, PANEL.y, PANEL.width, PANEL.height)];
-    nodes.push(...portraits.flat());
     const choice = city.festivalGodChoice;
     if (choice >= 0 && choice < GOD_COUNT) {
       nodes.push(centred(PANEL.x, TITLE_Y, PANEL.width, [texts.get(FESTIVAL_GROUP, TITLE_ENTRY + choice)], "Title"));
@@ -98,23 +98,25 @@ export async function openFestivalWindow(context, state, onChanged) {
     for (const row of SIZE_ROWS) {
       const cost = city.festivalCosts[row.size - 1];
       const unaffordable = debt || city.treasury < cost || (row.size === Festival.grand && city.festivalGrandUnavailable);
-      nodes.push(border(ROW_X, row.y, ROW_WIDTH, ROW_HEIGHT, row.size === city.festivalSizeChoice));
-      nodes.push(text(ROW_TEXT_X, row.y + ROW_TEXT_DROP, [texts.get(FESTIVAL_GROUP, row.entry)], "Black"));
-      nodes.push(text(ROW_COST_X, row.y + ROW_TEXT_DROP, [cost], "Black"));
-      nodes.push(place(el("button", {
+      // Each size row is a button holding its border, name and cost.
+      nodes.push(hold(place(el("button", {
         type: "button", class: "plain", disabled: unaffordable,
         onclick: () => {
           if (selectFestivalSize(state, row.size)) redraw();
         },
-      }), ROW_X, row.y, ROW_WIDTH, ROW_HEIGHT));
+      }), ROW_X, row.y, ROW_WIDTH, ROW_HEIGHT),
+      border(ROW_X, row.y, ROW_WIDTH, ROW_HEIGHT, row.size === city.festivalSizeChoice),
+      text(ROW_TEXT_X, row.y + ROW_TEXT_DROP, [texts.get(FESTIVAL_GROUP, row.entry)], "Black"),
+      text(ROW_COST_X, row.y + ROW_TEXT_DROP, [cost], "Black")));
     }
+    // Each god is a button holding its portrait and, when chosen, the border around it.
     for (let god = 0; god < GOD_COUNT; god += 1) {
-      nodes.push(place(el("button", {
+      nodes.push(hold(place(el("button", {
         type: "button", class: "plain", "data-tip-focus": god + 1,
         onclick: () => {
           if (selectFestivalGod(state, god)) redraw();
         },
-      }), GOD_X + god * GOD_STEP, GOD_Y, 80, 80));
+      }), GOD_X + god * GOD_STEP, GOD_Y, 80, 80), portraits[god], god === city.festivalGodChoice ? chosenBorder(god) : null));
     }
     nodes.push(place(el("button", {
       type: "button", class: "plain-text", "data-tip-image": TipImage.Cancel, onclick: () => close(),

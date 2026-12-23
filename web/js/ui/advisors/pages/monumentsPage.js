@@ -4,7 +4,7 @@
  * the scenario with its message, its progress and the highlight of the focused unfinished row. A click on a monument
  * row centres the city on an unfinished monument (MonumentAdvisorGoto).
  */
-import { el, place } from "../../dom.js";
+import { el, hold, place } from "../../dom.js";
 import { panel, innerPanel, border, text, gameText, sprite, penLine } from "../advisorPage.js";
 import { countProvisionKinds, burialRequired, burialDelivered } from "../../../sim/burialGoods.js";
 import { monumentDefinitionOf } from "../../../sim/monumentMenu.js";
@@ -131,20 +131,24 @@ async function provisionRows(context, data, monumentFrames) {
       let nameEntry = resource;
       if (isSpecial(resource) || (ONE_BY_ONE.has(resource) && amount > 1)) nameEntry = resource + SINGLE_NAME_OFFSET;
       const runs = amount !== 0 ? [{ number: amount }] : [{ text: gameText(context, TEXTS, Entry.Complete) }];
-      if (frame) nodes.push(frame);
-      nodes.push(...await penLine(context, PROVISION.amountX, top, [...runs, { text: gameText(context, RESOURCE_NAMES, nameEntry) }], "White"));
+      const texts = await penLine(context, PROVISION.amountX, top, [...runs, { text: gameText(context, RESOURCE_NAMES, nameEntry) }], "White");
       let stock = state.city.resourcesStored?.[resource] ?? 0;
       if (isSingleUnit(resource)) stock = Math.trunc(stock / 100);
       const unit = isSpecial(resource) ? (stock === 1 ? Entry.OnePiece : Entry.Pieces) : Entry.Units;
-      nodes.push(...await penLine(context, PROVISION.stockX, top, [{ number: stock }, { text: gameText(context, TEXTS, unit) }], "White"));
+      texts.push(...await penLine(context, PROVISION.stockX, top, [{ number: stock }, { text: gameText(context, TEXTS, unit) }], "White"));
       if (row < PROVISION_BUTTONS) {
+        // The row's button holds its border and texts.
         const index = row;
         const area = el("button", { type: "button", class: "plain", "aria-label": gameText(context, RESOURCE_NAMES, resource), onclick: () => data.burialActions?.open?.(index) });
         area.addEventListener("pointerenter", () => frame.classList.add("focused"));
         area.addEventListener("pointerleave", () => frame.classList.remove("focused"));
-        nodes.push(place(area, box.x, box.y, box.width, box.height));
+        nodes.push(hold(place(area, box.x, box.y, box.width, box.height), frame, ...texts));
       } else if (frame) {
+        // A later row's border lies in a monument row; that row's button holds it.
+        nodes.push(...texts);
         (monumentFrames[row - PROVISION_BUTTONS] ??= []).push(frame);
+      } else {
+        nodes.push(...texts);
       }
       row += 1;
     }
@@ -290,6 +294,8 @@ export async function monumentsPage(context, data) {
   nodes.push(...await provisionRows(context, data, frames), innerPanel(INNER.x, INNER.y, INNER.width, INNER.height));
   const R = MONUMENT_ROW;
   let row = 0;
+  /** Texts of each monument row, held by the row button drawn on them. */
+  const rowNodes = [];
   for (let slot = 0; slot < MONUMENT_SLOTS; slot += 1) {
     const definition = state.goalDefinitionIds?.[slot] ?? 0;
     if (definition <= 0) continue;
@@ -297,24 +303,23 @@ export async function monumentsPage(context, data) {
     const x = R.x + R.textX;
     const top = R.y + R.step * row;
     const frame = line.highlight ? border(R.x, top, R.width, R.height, true) : null;
-    if (frame) {
-      frame.style.visibility = "hidden";
-      nodes.push(frame);
-    }
+    if (frame) frame.style.visibility = "hidden";
+    const drawn = (rowNodes[row] ??= []);
     const first = [{ text: gameText(context, TEXTS, line.message) }];
     if (line.percent < 100) first.push({ number: line.percent, suffix: "%" }, { text: gameText(context, TEXTS, PERCENT_WORD) });
     if (line.needed !== 0) first.push({ number: Math.trunc(line.needed / 100) });
-    nodes.push(...await penLine(context, x, top + R.firstLineY, first, Font.Heading));
+    drawn.push(...await penLine(context, x, top + R.firstLineY, first, Font.Heading));
     const second = [];
     if (line.detail !== 0) second.push({ text: gameText(context, TEXTS, line.detail) });
     if (line.needed !== 0) {
       second.push({ number: Math.trunc(line.provided / 100) }, { text: gameText(context, TEXTS, line.provided === 100 ? Entry.OnePiece : Entry.Pieces) });
     }
-    if (second.length) nodes.push(...await penLine(context, x, top + R.secondLineY, second, Font.Heading));
+    if (second.length) drawn.push(...await penLine(context, x, top + R.secondLineY, second, Font.Heading));
     if (frame) (frames[row] ??= []).push(frame);
     row += 1;
   }
-  /* The three row buttons always exist; button i goes to the monument of slot i, whichever row shows it. */
+  /* The three row buttons always exist; button i goes to the monument of slot i, whichever row shows it.
+     Each button holds the borders and texts drawn in its row. */
   for (let button = 0; button < MONUMENT_SLOTS; button += 1) {
     const top = R.y + R.step * button;
     const area = el("button", { type: "button", class: "plain", onclick: () => data.monumentGoto?.(button) });
@@ -323,7 +328,7 @@ export async function monumentsPage(context, data) {
       area.addEventListener("pointerenter", () => { if (highlight) frame.style.visibility = "visible"; else frame.classList.add("focused"); });
       area.addEventListener("pointerleave", () => { if (highlight) frame.style.visibility = "hidden"; else frame.classList.remove("focused"); });
     }
-    nodes.push(place(area, R.x, top, R.width, R.height));
+    nodes.push(hold(place(area, R.x, top, R.width, R.height), ...(frames[button] ?? []), ...(rowNodes[button] ?? [])));
   }
   return nodes;
 }
