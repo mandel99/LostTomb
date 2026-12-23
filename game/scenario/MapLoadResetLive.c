@@ -1,11 +1,12 @@
 #include "scenario/MapLoadResetLive.h"
 #include "scenario/PlayerRecord.h"
 #include "core/MemoryFill.h"
+#include "map/GridGeometry.h"
 #include "core/StaticObjects.h"
 #include "runtime/PlatformMeasureSpeed.h"
 /* 004D5980; final native JMP delegates to current-player block clear. */
 void MapLoadResetLive(MapLoadResetContext *c){
-    MemoryFillBytes(c->images,0x32c40,0);
+    MemoryFillBytes(c->images,(uint32_t)(MapGridWidth*MapGridWidth*sizeof(uint32_t)),0);
     MapTerrainShrubToTree(&(MapTerrainRowsContext){c->terrain,c->rowCount,c->rowXStart,c->rowXEnd,c->rowStartOffset});
     FloodplainSettingsInitialize(c->floodSettings);
     if(*c->version<0x91){*c->pending=1;MapRevalidateWaterImages(c->surface);}

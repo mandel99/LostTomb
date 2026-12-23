@@ -272,7 +272,7 @@ static int32_t Bind(WindowsMessageList *l,WindowsStartupHost *h,
         .messages=records->messages,
         /* MM index E209A0: the 0x50 layouts start at E209B8, 0x18 bytes in. */
         .languageMessages=(const MessageLanguageRecord *)(const void *)
-            (h->textCatalog.mediaIndex+0x18),
+            TextCatalogMediaLayouts(&h->textCatalog),
         .languageMessageData=(const uint8_t *)*h->textCatalog.mediaText, /* E36C74 */
         .messageCount=l->pending.messageCount,.scrollPosition=l->pending.scrollLimit,
         .scroll=l->pending.scrollIndex,

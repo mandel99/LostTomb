@@ -7,6 +7,8 @@
 #include "editor/EditorToolIds.h"
 #include "map/OrientationIds.h"
 #include "scenario/PlayerRecord.h"
+/* Footprint byte 0x80: the road on this tile is paved. */
+enum { FootprintPavedRoad = 0x80 };
 
 _Static_assert(sizeof(GhostImageGroup)==8&&sizeof(GhostDrawQueueEntry)==16&&
     sizeof(GhostScreenOffset)==8&&offsetof(GhostMapObject,state)==24,
@@ -68,17 +70,17 @@ static void DrawRoad(const CityBuildingGhostContext *c)
 {
     int32_t tile=*c->selectedTile,image=*c->dirtRoadImage,x,y,base;uint32_t bits;uint8_t invalid=0;
     Project(c,*c->tileX,*c->tileY,&x,&y);y=PvAdd(y,*c->halfHeight);bits=Terrain(c,tile);
-    if((bits&0x10000)||LiveObject(c,tile)) {
+    if((bits&TerrainFlagFloodplain)||LiveObject(c,tile)) {
         image=*c->floodplainImage;
         if(!MapCanPlaceRoadOnCanalObject(c->routes,tile))invalid=1;
         else image=PvAdd(image,MapRoadCanalCrossingImage(tile,PvSub(c->imageIds[tile],image)));
     }
-    bits&=0xeefed77f;
-    if(bits&0x100) {
+    bits&=TerrainMaskNotClear;
+    if(bits&TerrainFlagCanal) {
         image=*c->canalImage;if(!MapCanPlaceRoadUnderCanal(c->map->terrain,c->imageIds,*c->canalImage,*c->orientation,tile))invalid=1;else image=PvAdd(image,(int32_t)c->operations->roadCanalImage.query(c->operations->roadCanalImage.context,tile));
     } else if(bits)invalid=1;
     else {
-        image=(c->propertyFlags[tile]&0x80)?*c->pavedRoadImage:*c->dirtRoadImage;
+        image=(c->propertyFlags[tile]&FootprintPavedRoad)?*c->pavedRoadImage:*c->dirtRoadImage;
         if(!MapTerrainHasAdjacentY(c->map->terrain,*c->selectedTile,TerrainFlagRoad)&&MapTerrainHasAdjacentX(c->map->terrain,*c->selectedTile,TerrainFlagRoad))image=PvAdd(image,1);
     }
     if(Treasury(c)<=-5000)invalid=1;
@@ -247,15 +249,15 @@ static void Building(const CityBuildingGhostContext *c)
         int32_t cell=PvAdd(offsetBase[n],tile);uint32_t bits,blocked;uint8_t test=1;
         if(LiveObject(c,cell)){allInvalid=anyInvalid=1;continue;}
         bits=Terrain(c,cell);
-        if(bits&0x10000){if(seenGround||!canRaise)anyInvalid=1;seenRaised=1;}
+        if(bits&TerrainFlagFloodplain){if(seenGround||!canRaise)anyInvalid=1;seenRaised=1;}
         else {if(seenRaised)anyInvalid=1;seenGround=1;}
-        blocked=bits&0xeefed77f;mode=*c->tool;
-        if(mode==MudTower||mode==BrickTower||mode==Tower)blocked&=0xff3fbfff;
-        if(mode==TriumphalArch||mode==Plaza)blocked&=0xffffffbf;
+        blocked=bits&TerrainMaskNotClear;mode=*c->tool;
+        if(mode==MudTower||mode==BrickTower||mode==Tower)blocked&=~TerrainMaskAnyWall;
+        if(mode==TriumphalArch||mode==Plaza)blocked&=~(uint32_t)TerrainFlagRoad;
         else if(mode==Roadblock)blocked&=8;
         else {
-            if(mode==EditorToolEntryPoint||mode==EditorToolExitPoint||mode==EditorToolEarthquakePoint)blocked&=0xffffffbf;
-            if(mode==EditorToolInvasionPoint){if(*c->invasionPoint<=8)blocked&=0xffffffbf;else test=0;}
+            if(mode==EditorToolEntryPoint||mode==EditorToolExitPoint||mode==EditorToolEarthquakePoint)blocked&=~(uint32_t)TerrainFlagRoad;
+            if(mode==EditorToolInvasionPoint){if(*c->invasionPoint<=8)blocked&=~(uint32_t)TerrainFlagRoad;else test=0;}
             else {if(mode==EditorToolRiverEntry||mode==EditorToolRiverExit)blocked=0;if(mode==EditorToolFishingPoint||mode==EditorToolPredatorPoint||mode==EditorToolHerdPoint||mode==EditorToolLandingPoint)test=0;}
         }
         if(test&&blocked)anyInvalid=1;
@@ -265,7 +267,7 @@ static void Building(const CityBuildingGhostContext *c)
     if(mode==Plaza) {
         if(!(Terrain(c,PvAdd(offsetBase[0],tile))&TerrainFlagRoad))anyInvalid=1;*c->surface->currentTile=tile;if(!MapLastTileIsBuildableForEditor(c->map->terrain,c->surface->heightValues,(int32_t)*c->surface->currentTile))anyInvalid=1;
     }
-    if(*c->tool==Roadblock){uint32_t bits=Terrain(c,PvAdd(offsetBase[0],tile));if(!(bits&0x40)||(bits&0x10000)||c->tileDirection[tile])anyInvalid=1;}
+    if(*c->tool==Roadblock){uint32_t bits=Terrain(c,PvAdd(offsetBase[0],tile));if(!(bits&TerrainFlagRoad)||(bits&TerrainFlagFloodplain)||c->tileDirection[tile])anyInvalid=1;}
     if(Treasury(c)<=-5000)allInvalid=1;
     else if(!anyInvalid) {
         int32_t drawY=PvSub(baseY,*c->halfHeight);mode=*c->tool;
@@ -301,9 +303,9 @@ static void Building(const CityBuildingGhostContext *c)
     }
     for(n=0;n<count;n=PvAdd(n,1)) {
         int32_t xx=PvAdd(x,c->screenOffsets[n].x),yy=PvAdd(baseY,PvSub(c->screenOffsets[n].y,*c->halfHeight)),cell=PvAdd(offsetBase[n],tile);
-        uint32_t bits=Terrain(c,cell),raised=bits&0x10000,blocked,mask=0xfffff863u;
+        uint32_t bits=Terrain(c,cell),raised=bits&TerrainFlagFloodplain,blocked,mask=0xfffff863u;
         if(*c->tool==Plaza){*c->surface->currentTile=cell;if(!MapLastTileIsBuildableForEditor(c->map->terrain,c->surface->heightValues,(int32_t)*c->surface->currentTile))bits=1;}
-        blocked=bits&0xeefed77f;mode=*c->tool;if(mode==EditorToolInvasionPoint||mode==EditorToolEntryPoint||mode==EditorToolExitPoint||mode==EditorToolEarthquakePoint)blocked&=0xffffffbf;
+        blocked=bits&TerrainMaskNotClear;mode=*c->tool;if(mode==EditorToolInvasionPoint||mode==EditorToolEntryPoint||mode==EditorToolExitPoint||mode==EditorToolEarthquakePoint)blocked&=~(uint32_t)TerrainFlagRoad;
         if(c->walkerIds[cell])blocked=1;
         if(!allInvalid&&!blocked&&!LiveObject(c,cell)&&(!raised||canRaise))mask=0x1fe3;
         DrawMask(c,*c->ghostMaskImage,xx,yy,mask);

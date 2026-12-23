@@ -101,22 +101,18 @@ uint8_t MapRingPointIsOutside(const RingOffsetTables *tables,
     int32_t family,int32_t ring,int32_t point)
 {
     uint32_t row=(uint32_t)family-1u,column;
-    const int8_t *bytes;
+    const RingTile *tile;
     if(row<5u){column=(uint32_t)ring-1u;if(column>=5u)column=5u;}
     else{row=5u;column=(uint32_t)ring;if(column>=5u)column=5u;}
     if(!row){
-        static const size_t offsets[6]={
-            offsetof(RingOffsetTables,distance1Tiles),
-            offsetof(RingOffsetTables,distance2Tiles),
-            offsetof(RingOffsetTables,distance3Tiles),
-            offsetof(RingOffsetTables,distance4Tiles),
-            offsetof(RingOffsetTables,distance5Tiles),
-            offsetof(RingOffsetTables,distance6Tiles)};
+        const RingTile *const lists[6]={tables->distance1Tiles,
+            tables->distance2Tiles,tables->distance3Tiles,tables->distance4Tiles,
+            tables->distance5Tiles,tables->distance6Tiles};
         /* Native distance>6 walks subsequent coordinate storage. */
-        bytes=(const int8_t *)tables+offsets[column]+(uint32_t)point*2u;
-    }else bytes=(const int8_t *)buildingRingCoordinates[row-1u][column].tiles+(uint32_t)point*2u;
-    const int32_t px=(int32_t)((uint32_t)x+(uint32_t)bytes[0]);
+        tile=lists[column]+point;
+    }else tile=buildingRingCoordinates[row-1u][column].tiles+point;
+    const int32_t px=(int32_t)((uint32_t)x+(uint32_t)tile->x);
     if(px<-1)return 1;
-    const int32_t py=(int32_t)((uint32_t)y+(uint32_t)bytes[1]);
+    const int32_t py=(int32_t)((uint32_t)y+(uint32_t)tile->y);
     return py<-1 || px>width || py>height;
 }

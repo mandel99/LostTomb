@@ -19,6 +19,8 @@ _Static_assert(sizeof(PyramidTilePlacement)==36 &&
     offsetof(PyramidTilePlacement,anchorTile)==32,
     "native pyramid placement controls EAAE84..EAAEA4");
 
+enum { BuildingUndoCapacity = 525 }; /* records the undo pools hold */
+
 typedef struct MapBuildingUndo {
     const BuildingRecord *live; /* 0x007999D8 */
     BuildingRecord *backup; /* 0x00BA7888 */

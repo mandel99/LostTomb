@@ -6,6 +6,7 @@
 
 #include <string.h>
 #include "map/OrientationIds.h"
+#include "map/EdgeFlags.h"
 
 static bool FarmFaceIsVisible(const MinimapNativeMetrics *context,
     int32_t buildingId)
@@ -13,10 +14,10 @@ static bool FarmFaceIsVisible(const MinimapNativeMetrics *context,
     uint8_t expected;
     if (!BuildingIsFarm(context->buildings, buildingId)) return true;
     switch (*context->viewOrientation) {
-    case OrientationTop: expected = 0x50; break;
-    case OrientationRight: expected = 0x40; break;
-    case OrientationBottom: expected = 0x42; break;
-    case OrientationLeft: expected = 0x52; break;
+    case OrientationTop: expected = EdgeDrawTile | EdgeOffsetY2; break;
+    case OrientationRight: expected = EdgeDrawTile; break;
+    case OrientationBottom: expected = EdgeDrawTile | EdgeOffsetX2; break;
+    case OrientationLeft: expected = EdgeDrawTile | EdgeOffsetX2 | EdgeOffsetY2; break;
     default: return true;
     }
     return context->mapEdge[*context->currentMapCell] == expected;

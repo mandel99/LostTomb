@@ -91,7 +91,7 @@ struct MissionScene {
     SceneEnemyAssets enemyAssets;
     int32_t pyramidStyle,mausoleumSize;
     BuildingInfoPhraseWeightBank phraseBank;
-    int32_t infoWarningState; /* actualE950D8, PE/reset initial0 */
+    int32_t activeWarningCount; /* 0x00E950D8: shown warnings, written by WarningDrawLive */
     CitySoundInitializeContext sound;
     int32_t soundRecords[70][32];
     uint32_t soundTick;
@@ -577,7 +577,7 @@ static void Configure(MissionScene *r)
     r->routeSearch=(RoutingSearchState){.distance=r->routeDistance,.queueItems=r->routeQueue,.landCitizen=(const int8_t *)r->routingCells[0]};
     r->repair.routing=&r->routeSearch;
     r->occupancy=(OccupancyState){.lastOrigin=&r->currentTile,.offsets=(const OccupancyOffset *)(const void *)tables->footprints,
-        .objects=(const uint8_t *const *)(const void *)r->floodWorld.tiles,.buildings=v->buildings};
+        .objects=(const struct FloodTile *const *)(const void *)r->floodWorld.tiles,.buildings=v->buildings};
     r->countsContext=(SceneCounts){.roads=&r->roads,.access=&r->roadAccess,
         .totalBuildings=r->counts.total,.activeBuildings=r->counts.active,
         .serviceTotals=r->counts.servicesTotal,.serviceActives=r->counts.servicesActive,
@@ -775,7 +775,7 @@ void MissionSceneBindBuildingInfoWorld(MissionScene *r,
     ui->currentWindow=r->inputs.windowId;ui->redrawRequested=r->inputs.redrawRequested;
     init->ui=ui;init->models=r->inputs.buildingModels->buildingModels;
     init->editorActive=(const int32_t *)(const void *)&r->editorActive;
-    init->pendingWarningCount=&r->infoWarningState;
+    init->pendingWarningCount=&r->activeWarningCount;
     init->gridStart=&r->geometry.gridStart;
     init->buildingIds=v->buildingIds;init->walkerIds=v->walkerIds;
     init->rubbleTypes=r->saved.destinations[ChunkBuildingTypes];init->canals=v->canalWater;
@@ -1122,7 +1122,7 @@ void MissionSceneBindBriefingHint(MissionScene *r,
 const CityMessageScenarioReset *MissionSceneMessages(const MissionScene *r)
 {return &r->messages;}
 int32_t *MissionSceneWarningCount(MissionScene *r)
-{return r!=NULL?&r->infoWarningState:NULL;}
+{return r!=NULL?&r->activeWarningCount:NULL;}
 
 CityMessageRecord *MissionSceneMessageSwap(MissionScene *r)
 {return r!=NULL?&r->messageSwap:NULL;}

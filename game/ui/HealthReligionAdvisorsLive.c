@@ -1,5 +1,9 @@
 #include "ui/HealthReligionAdvisorsLive.h"
 #include "core/PercentageAdjust.h"
+#include "building/BuildingTypeIds.h"
+
+/* Rows of the service coverage array 0x0078D5F0. */
+enum { CoverageDentist = 8, CoveragePhysician = 10, CoverageMortuary = 11 };
 static int32_t Add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static const CityRecord *Player(const HealthReligionAdvisorLive*c){return &c->players[*c->currentPlayer];}
 static int32_t Px(const HealthReligionAdvisorLive*c,int32_t v){return Add(*c->g.panelX,v);}
@@ -23,7 +27,8 @@ void AdvisorHealthDrawLive(const HealthReligionAdvisorLive*c){
     Multiline(c,56,entry,60,46,0);
     Label(c,56,3,180,94,0);Label(c,56,4,290,94,0);Label(c,56,5,478,94,0);
     d->innerPanel(d->userData,Px(c,32),Py(c,108),36,4,*c->g.originX,*c->g.originY);
-    static const int32_t rows[3][3]={{206,39,10},{49,40,8},{47,42,11}};
+    static const int32_t rows[3][3]={{Physician,39,CoveragePhysician},
+        {Dentist,40,CoverageDentist},{Mortuary,42,CoverageMortuary}};
     for(int32_t i=0;i<3;++i){
         int32_t y=112+i*20,idx=rows[i][2];
         Label(c,56,rows[i][1],40,y,4);Num(c,c->serviceCounts[rows[i][0]],150,y,100,4);
@@ -38,7 +43,7 @@ void AdvisorHealthDrawLive(const HealthReligionAdvisorLive*c){
         Center(c,56,entry,420,y,200,4);
     }
     *c->g.textWidth=0;*c->textHeight=0;
-    Num(c,c->serviceCounts[46],60,194,5,0); /* 7057F4 */
+    Num(c,c->serviceCounts[Apothecary],60,194,5,0); /* 7057F4 */
     Multiline(c,56,59,Add(57,*c->g.textWidth),194,0);
     *c->g.textWidth=0;int32_t n=Player(c)->plagueHouseCount;
     entry=n==0?54:n<3?55:n<6?56:n>8?58:57;
@@ -74,7 +79,7 @@ void AdvisorReligionDrawLive(const HealthReligionAdvisorLive*c){
     *c->religionMode=0;
     for(int32_t i=0;i<5;++i){
         int32_t row=i*40,y=66+row;
-        d->textRect(d->userData,157,i,(const int16_t *)(const void *)(c->godButtons+28*i),Font(c,4),0,0,0,*c->g.originX,*c->g.originY);
+        d->textRect(d->userData,157,i,(const int16_t *)(const void *)&c->godButtons[i].bounds,Font(c,4),0,0,0,*c->g.originX,*c->g.originY);
         if(!*c->religionMode){
             Label(c,187,c->godEnabled[i],100,67+row,4);Label(c,158,i,40,87+row,2);
             if(c->godEnabled[i]){

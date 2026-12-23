@@ -9,6 +9,14 @@
 #include <stddef.h>
 #include "walker/WalkerTypeIds.h"
 #include "ui/MessageIds.h"
+#include "commerce/ResourceIds.h"
+
+enum {
+    DockWarningDelay = 384,      /* ticks between no-dock warnings */
+    TradeFeeHigh = 26,           /* weight 3 from here */
+    TradeFeeMedium = 16,         /* weight 2 from here */
+    ShipImportBalanceStart = 12
+};
 
 static CityRecord *Player(const TraderSpawnContext *c)
 {
@@ -51,7 +59,7 @@ void TraderSpawnUpdate(const TraderSpawnContext *c,
                 if (*c->dockWarningTimer < 1) {
                     *c->eventPopup = 1;
                     o->post(o->userData, MessageNoWorkingDock);
-                    *c->dockWarningTimer = 0x180;
+                    *c->dockWarningTimer = DockWarningDelay;
                 } else {
                     --*c->dockWarningTimer;
                 }
@@ -64,12 +72,12 @@ void TraderSpawnUpdate(const TraderSpawnContext *c,
         } else {
             ++Player(c)->landTradeCities;
         }
-        for (int32_t r = 1; r < 0x24; ++r) {
+        for (int32_t r = 1; r < ResourceStorableEnd; ++r) {
             if ((e->buys[r] != 0 && o->hasTradeLimit(o->userData, city, r) != 0)
                     || (e->sells[r] != 0 && o->hasTradeLimit(o->userData, city, r) != 0)) {
-                const int32_t fee = c->tradeFees[(size_t)e->routeId * 36u + (size_t)r];
+                const int32_t fee = c->tradeFees[(size_t)e->routeId * ResourceStorableEnd + (size_t)r];
                 ++candidates;
-                weight += fee >= 0x1a ? 3 : fee >= 0x10 ? 2 : fee > 0 ? 1 : 0;
+                weight += fee >= TradeFeeHigh ? 3 : fee >= TradeFeeMedium ? 2 : fee > 0 ? 1 : 0;
             }
         }
         if (candidates > 1) {
@@ -101,7 +109,7 @@ void TraderSpawnUpdate(const TraderSpawnContext *c,
             actor = o->createWalker(o->userData, (uint8_t)*c->currentPlayer, TradeShip,
                 *c->riverEntryX, *c->riverEntryY, WalkerDirectionTop);
             w = Walker(c, actor);
-            w->shipImportBalance = 0x0c;
+            w->shipImportBalance = ShipImportBalanceStart;
             w->tradeLoadsHeld = 0;
             w->tradeCityId = (uint8_t)city;
             w->actionState = TradeShipActionWaiting;

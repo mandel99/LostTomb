@@ -212,7 +212,8 @@ int32_t InvasionLaunch(const InvasionLaunchContext *c,
     groups[0] = Split(total - a - b, sizes[0]);
     groups[1] = Split(b, sizes[1]);
     groups[2] = Split(a, sizes[2]);
-    if (kind == Archer) {
+    /* Native 0x004470CE: cmp kind, 0Bh. */
+    if (kind == InvasionNationPersian) {
         x = *c->exitX;
         y = *c->exitY;
         if (x == -1 || y == -1) {

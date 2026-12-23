@@ -25,19 +25,23 @@ uint8_t WalkerEnqueueForBuilding(const WalkerQueueBindings *c,int32_t walkerId,i
     return 1;
 }
 
+/* Text group 66 lines 127..131: the plague risk of a house, none to high. */
+enum { RiskCaptionTextGroup = 66, PlagueRiskNone = 0x7f, PlagueRiskLow,
+    PlagueRiskSome, PlagueRiskMedium, PlagueRiskHigh };
+
 /* 0x004CA6D0 */
 void BuildingSelectValueCaption(const BuildingCaptionBindings *c,int32_t buildingId)
 {
     const BuildingRecord *b = c->buildings+buildingId;
-    int32_t entry=0x7f;
+    int32_t entry=PlagueRiskNone;
     if (b->houseSize!=0) {
         int32_t value=b->housePlagueRisk;
-        if (value>=850) entry=0x83;
-        else if (value>=600) entry=0x82;
-        else if (value>=450) entry=0x81;
-        else if (value>=10) entry=0x80;
+        if (value>=850) entry=PlagueRiskHigh;
+        else if (value>=600) entry=PlagueRiskMedium;
+        else if (value>=450) entry=PlagueRiskSome;
+        else if (value>=10) entry=PlagueRiskLow;
     }
-    TextSelect(c->text,0x42,entry);
+    TextSelect(c->text,RiskCaptionTextGroup,entry);
 }
 
 /* 0x004C58D0 */

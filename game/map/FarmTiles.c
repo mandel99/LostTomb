@@ -1,3 +1,4 @@
+#include "assets/ImageGroups.h"
 #include "map/TerrainFlags.h"
 #include "map/FarmTiles.h"
 #include "building/BuildingTypeIds.h"
@@ -184,7 +185,10 @@ void MapDrawFarm(const FarmTileDrawContext *c,
     crop = FarmCropIndex(type);
     if (crop < 0) return;
     /* The native builds this group table on its stack (0x00488C20). */
-    static const uint16_t cropGroups[10] = {369,463,325,282,322,324,384,384,384,715};
+    static const uint16_t cropGroups[10] = {ImageGroupBarleyCrops,ImageGroupFlaxCrops,
+        ImageGroupGrainCrops,ImageGroupLettuceCrops,ImageGroupPomegranateCrops,
+        ImageGroupChickpeaCrops,ImageGroupFigCrops,ImageGroupFigCrops,ImageGroupFigCrops,
+        ImageGroupHennaCrops};
     const int32_t image = (int32_t)c->groups[cropGroups[crop]].firstImage;
     const int32_t parts = building->farmProgress / 10;
     if (c->isOnFloodplain(c->userData, buildingId) == 0) {

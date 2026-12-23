@@ -1,3 +1,5 @@
+#include "commerce/ResourceIds.h"
+#include "monuments/MausoleumProjection.h"
 #include "map/TerrainFlags.h"
 #include "building/ConstructionCommit.h"
 #include "core/MemoryStrings.h"
@@ -240,9 +242,9 @@ PercentageScaleStatus ConstructionCommit(
     (*c->size)=(uint32_t)footprint;
     switch(tool) {
     case MudGatehouse:case BrickGatehouse:case Gatehouse:case MudGatehouseUp:case BrickGatehouseUp:case GatehouseUp:case TriumphalArch:
-        terrainMask=0xffffffbfu;break;
-    case MudTower:case BrickTower:case Tower:terrainMask=0xff3fbfffu;break;
-    case Roadblock:terrainMask=8;break;
+        terrainMask=~(uint32_t)TerrainFlagRoad;break;
+    case MudTower:case BrickTower:case Tower:terrainMask=~TerrainMaskAnyWall;break;
+    case Roadblock:terrainMask=TerrainFlagBuilding;break;
     case StorageYard:footprint=3;break;
     default:break;
     }
@@ -473,7 +475,7 @@ extraChecks:
 specialResource:
     if((*c->editorMode)==EditorModeGame) {
         uint32_t city=(*c->allocation->currentPlayer);
-        if((int32_t)c->cities[city].resourcesStored[30]<(int32_t)amount) {
+        if((int32_t)c->cities[city].resourcesStored[Sandstone]<(int32_t)amount) {
             CityWarningPost(c->basic->warnings,warning);return PercentageScaleValue;
         }
         (void)WithdrawCity(c,(int32_t)city,Sandstone,(int32_t)amount);
@@ -505,20 +507,25 @@ allocate:
     if(status!=PercentageScaleValue)return status;
     (*c->placementByte)=0;
     kind=tool;
+    /* Building records each monument reserves in one contiguous run. */
+    enum { PyramidParts=0x90, SunTempleParts=100, AbuSimbelParts=0x10,
+        AlexandriaLibraryParts=0x19, CaesareumParts=9, SmallRoyalTombParts=0xa7,
+        MediumRoyalTombParts=0x9e, LargeRoyalTombParts=0x1b5, GrandRoyalTombParts=0x201,
+        LighthouseParts=2 };
     contiguous=0;
     switch(tool) {
     case FortCharioteers:case FortArchers:case FortInfantry:kind=Fort;break;
-    case Pyramid:contiguous=0x90;break;
-    case SunTemple:contiguous=100;skipInitialization=1;break;
-    case AbuSimbel:contiguous=0x10;skipInitialization=1;break;
-    case AlexandriaLibrary:contiguous=0x19;skipInitialization=1;break;
-    case Caesareum:contiguous=9;skipInitialization=1;break;
-    case SmallRoyalTomb:contiguous=0xa7;skipInitialization=1;break;
-    case MediumRoyalTomb:contiguous=0x9e;skipInitialization=1;break;
-    case LargeRoyalTomb:contiguous=0x1b5;skipInitialization=1;break;
-    case GrandRoyalTomb:contiguous=0x201;skipInitialization=1;break;
-    case Lighthouse:contiguous=2;skipInitialization=1;break;
-    case Mausoleum:contiguous=0x74;skipInitialization=1;break;
+    case Pyramid:contiguous=PyramidParts;break;
+    case SunTemple:contiguous=SunTempleParts;skipInitialization=1;break;
+    case AbuSimbel:contiguous=AbuSimbelParts;skipInitialization=1;break;
+    case AlexandriaLibrary:contiguous=AlexandriaLibraryParts;skipInitialization=1;break;
+    case Caesareum:contiguous=CaesareumParts;skipInitialization=1;break;
+    case SmallRoyalTomb:contiguous=SmallRoyalTombParts;skipInitialization=1;break;
+    case MediumRoyalTomb:contiguous=MediumRoyalTombParts;skipInitialization=1;break;
+    case LargeRoyalTomb:contiguous=LargeRoyalTombParts;skipInitialization=1;break;
+    case GrandRoyalTomb:contiguous=GrandRoyalTombParts;skipInitialization=1;break;
+    case Lighthouse:contiguous=LighthouseParts;skipInitialization=1;break;
+    case Mausoleum:contiguous=MausoleumPartCount;skipInitialization=1;break;
     default:break;
     }
     if(tool!=WaterLift)

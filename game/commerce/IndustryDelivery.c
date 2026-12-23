@@ -1,6 +1,7 @@
 /* Raw material deliveries to workshops and monuments. */
 #include "commerce/IndustryDelivery.h"
 #include "commerce/ResourceIds.h"
+#include "map/GridGeometry.h"
 #include "building/BuildingTypeIds.h"
 
 #include "core/PercentageScale.h"
@@ -122,7 +123,7 @@ int32_t IndustryDeliveryDestination(const IndustryDeliveryContext *c,
             bestPending = pending;
         }
         c->candidateBuildings[*c->candidateCount] = id;
-        c->candidateTiles[*c->candidateCount] = *c->mapGridStart + b->roadAccessX + b->roadAccessY * 0xe4;
+        c->candidateTiles[*c->candidateCount] = *c->mapGridStart + b->roadAccessX + b->roadAccessY * MapGridWidth;
         ++*c->candidateCount;
     }
     index = o->nearest(o->userData, walker, c->candidateTiles, *c->candidateCount);
@@ -228,15 +229,15 @@ int32_t StorageYardDispatch(const YardDispatchContext *c,
 {
     const BuildingRecord *y = YardBld(c, yard);
     const BuildingStorageRecord *storage = &c->storages[y->storageId];
-    const uint8_t network = c->roadNetworks[y->roadAccessY * 0xe4 + *c->mapGridStart + y->roadAccessX];
+    const uint8_t network = c->roadNetworks[y->roadAccessY * MapGridWidth + *c->mapGridStart + y->roadAccessX];
     int32_t part;
 
     if (ScaleValueToPercent(y->numWorkers,
-            c->buildingModels[y->buildingType].laborers).value < 0x32) {
+            c->buildingModels[y->buildingType].laborers).value < 50) { /* half staffed */
         return -1;
     }
     if (gather != 0) {
-        for (int32_t r = 1; r < 0x24; ++r) {
+        for (int32_t r = 1; r < ResourceStorableEnd; ++r) {
             int16_t limit;
             if (storage->resourceState[r] != StorageOrderGet || YardStop(c, r) != 0) {
                 continue;
@@ -258,7 +259,7 @@ int32_t StorageYardDispatch(const YardDispatchContext *c,
             const int32_t cap = IndustryCapacity(m->buildingType);
             if (second < first) {
                 if (second + m->destinationPayloadTotal * 100 < cap && PartHolds(c, yard, Chariots)) {
-                    return 0x1c;
+                    return Chariots;
                 }
                 if (first + m->destinationWalkerCount * 100 < cap && PartHolds(c, yard, Weapons)) {
                     return 10;
@@ -268,7 +269,7 @@ int32_t StorageYardDispatch(const YardDispatchContext *c,
                     return 10;
                 }
                 if (second + m->destinationPayloadTotal * 100 < cap && PartHolds(c, yard, Chariots)) {
-                    return 0x1c;
+                    return Chariots;
                 }
             }
         }

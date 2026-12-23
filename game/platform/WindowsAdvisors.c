@@ -2072,8 +2072,10 @@ void WindowsAdvisorsOpen(void *data)
         WindowsDiagnosticLog("LostTomb: advisor window skipped (advisor initialize owners unbound)\n");
         return;
     }
-    /* The message-dialog close branch (window 5) has no owner in this host. */
-    if(*a->currentWindow==WindowMessageDialog) return;
+    /* 0x0040A0E0 opens the advisor directly from window 5; only the
+       not-available branch closes the message dialog first. */
+    if(warningOnly&&*a->currentWindow==WindowMessageDialog&&
+        a->open.closeDialog==NULL) return;
     (void)AdvisorsShowChecked(&a->open);
     if(*a->currentWindow!=WindowAdvisors) {
         char line[160];
@@ -2253,7 +2255,7 @@ static void BindDraw(WindowsAdvisors *a)
             saved->view.metadata;
         a->health.godEnabled=gods;
         a->health.templeEnabled=gods!=NULL?(const int16_t *)(const void *)metadata->templeComplexes:NULL;
-        a->health.godButtons=nativeGodButtons;
+        a->health.godButtons=(const GenericButton *)(const void *)nativeGodButtons;
         a->health.buildingCounts=counts!=NULL?(const int32_t *)(const void *)counts->total:NULL;
         a->health.religionMode=&a->religionMode;
         a->health.wrathBoltImage=GROUP(ImageGroupWrathBolt);a->health.happyAnkhImage=GROUP(ImageGroupHappyAnkh);
@@ -2887,7 +2889,7 @@ static void DialogRequestButtons(void *data)
         .enabledMask=(const uint8_t *)(const void *)&m->phraseCount,
         .selectedPosition=&m->dialogMessage,
         .positions=(const LiveActionPosition *)(const void *)
-            (h->textCatalog.mediaIndex+0x1e),
+            (TextCatalogMediaLayouts(&h->textCatalog)+offsetof(DialogPageControls,x)),
         .font=&a->globals.fonts[0],.focus=a->globals.focus, /* F56F8C, 7056C8 */
         .rect1=&a->dialogRequest[0].bounds,.rect2=&a->dialogRequest[1].bounds,
         .rect3=&a->dialogRequest[2].bounds,.renderer=&renderer};
@@ -2942,8 +2944,9 @@ static void ControlsButton(ImageButtonRecord *b,int16_t width,int16_t height,
     memset(b,0,sizeof(*b));b->width=width;b->height=height;b->trigger=trigger;
     b->imageGroup=group;b->imageOffset=offset;b->enabled=1;
     const uint32_t right=ActionNone;
-    memcpy((uint8_t *)b+16,&action,4);memcpy((uint8_t *)b+20,&right,4);
-    memcpy((uint8_t *)b+28,&parameter,4);
+    memcpy(b->leftAction,&action,sizeof b->leftAction);
+    memcpy(b->rightAction,&right,sizeof b->rightAction);
+    memcpy(b->primaryParameter,&parameter,sizeof b->primaryParameter);
 }
 static void ControlsTables(WindowsAdvisors *a)
 {
@@ -3038,8 +3041,8 @@ static void ControlsDispatch(void *data,uint32_t action)
         uint8_t redraw=0;
         const DialogButtonActions go={
             .page=a->dialogControls.page,
-            .pages=(const uint8_t *)(const void *)a->dialog.layouts,
-            .messages=(const uint8_t *)(const void *)m->queue.messages,
+            .pages=(const DialogPageControls *)(const void *)a->dialog.layouts,
+            .messages=m->queue.messages,
             .currentMessage=*m->queue.shownIndex,
             .currentWindow=a->currentWindow,.redraw=&redraw,.userData=a,
             .problemTile=ControlsProblemTile,.focusTile=MilitaryFocusTile};
@@ -3166,7 +3169,7 @@ static int32_t BindMessageDialog(WindowsAdvisors *a)
     a->dialog=(MessageDialogDrawLiveState){
         /* Native MM index E209A0: a record's type is 0x00E209B8 and its body
            offset 0x00E20A04, so the 0x50 layouts start 0x18 bytes into it. */
-        .layouts=(DialogLayoutRecord *)(void *)(h->textCatalog.mediaIndex+0x18),
+        .layouts=(DialogLayoutRecord *)(void *)TextCatalogMediaLayouts(&h->textCatalog),
         .languageData=(const uint8_t *)*h->textCatalog.mediaText,
         .messages=records->messages,.selectedMessage=records->shownIndex, /* E951E4 */
         .layoutId=&m->dialogMessage,.hasPhrases=&m->hasPhrases,
@@ -3214,7 +3217,7 @@ static int32_t BindMessageDialog(WindowsAdvisors *a)
         .suffixGeneral=suffixSpace,.suffixQuantity=suffixDebens, /* 0x005E03EC " Db" */
         .ops=&a->dialogOps};
     a->messageWindow=(MessageWindowLive){.draw=&a->draw,
-        .definitions=(const MessageDefinitionLive *)(const void *)(h->textCatalog.mediaIndex+0x18),
+        .definitions=(const MessageDefinitionLive *)(const void *)TextCatalogMediaLayouts(&h->textCatalog),
         .blob=(const uint8_t *const volatile *)(const void *)h->textCatalog.mediaText,
         .messages=records->messages,
         .requests=EventManager(a)!=NULL?(const MessageRequestLive *)(const void *)EventManager(a)->events:NULL,
@@ -3227,7 +3230,7 @@ static int32_t BindMessageDialog(WindowsAdvisors *a)
         .eventMode=&m->hasPhrases,.redraw=a->globals.redrawRequest,.state=a->currentWindow,
         .x=&a->dialogX,.y=&a->dialogY,.heading=&a->dialogFontB,.highlight=&a->dialogFontA, /* D3B168 D3B164 */
         .backgroundMode=(int32_t *)(uintptr_t)a->dialog.suppressBackground,.cityId=&a->dialogMonth,
-        .year=&a->dialogYearValue,.argument=(int32_t *)(void *)&m->dialogParameter,
+        .year=&a->dialogYearValue,.argument=(int32_t *)(void *)&m->first, /* D3B170 */
         .textWidth=a->globals.textWidth,.textHeight=h->textInput.drawing.cursorY,
         .scrollY=&a->dialogPadding,.scrollOffset=&a->dialogBodyY,
         .lines=&a->dialogBodyHeight,.linesMinusOne=&a->dialogVisibleLines,

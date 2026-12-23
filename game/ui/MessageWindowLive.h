@@ -1,7 +1,7 @@
 #pragma once
 #include "ui/CityMessageRecord.h"
 #include "ui/WindowDrawOperations.h"
-typedef struct MessageDefinitionLive { int16_t category,subtype; uint8_t reserved[6]; int16_t width,height; uint8_t reserved2[46]; uint32_t media; uint8_t reserved3[4]; uint32_t subtitle; uint8_t reserved4[4]; uint32_t body; } MessageDefinitionLive;
+typedef struct MessageDefinitionLive { int16_t category,subtype; uint8_t reserved[2]; int16_t x,y; int16_t width,height; uint8_t reserved2[46]; uint32_t media; uint8_t reserved3[4]; uint32_t subtitle; uint8_t reserved4[4]; uint32_t body; } MessageDefinitionLive;
 typedef struct MessageRequestLive { uint8_t reserved[48]; int16_t status; uint8_t reserved2[74]; } MessageRequestLive;
 typedef struct MessageWindowLive {
     const WindowDrawOperations *draw;

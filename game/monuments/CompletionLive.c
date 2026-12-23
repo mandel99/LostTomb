@@ -3,10 +3,32 @@
 #include "ui/MessageIds.h"
 #include "building/BuildingStateIds.h"
 #include "scenario/PlayerRecord.h"
+/* Completion message body phrases; the title phrase precedes each. */
+enum {
+    CompletionPhraseBentPyramid = 0x22b,
+    CompletionPhraseMudbrickPyramid = 0x22d,
+    CompletionPhraseSteppedPyramid = 0x229,
+    CompletionPhraseTruePyramid = 0x227,
+    CompletionPhraseMastaba = 0x22f,
+    CompletionPhraseObelisk = 0x233,
+    CompletionPhraseSphinx = 0x231,
+    CompletionPhraseSunTemple = 0x235,
+    CompletionPhraseMausoleum = 0x23f,
+    CompletionPhraseLibrary = 0x237,
+    CompletionPhraseCaesareum = 0x23b,
+    CompletionPhraseLighthouse = 0x23d,
+    CompletionPhraseAbuSimbel = 0x239,
+    CompletionPhraseSmallRoyalTomb = 0x241,
+    CompletionPhraseMediumRoyalTomb = 0x243,
+    CompletionPhraseLargeRoyalTomb = 0x245,
+    CompletionPhraseGrandRoyalTomb = 0x247
+};
+
 /* 0x0046F200 */
 void MonumentCheckCompletionLive(const MonumentCompletionContext *c)
 {
-    static const int16_t pyramidPhrases[5]={0x22b,0x22d,0x229,0x227,0x22f}; /* 0x0046F79C */
+    static const int16_t pyramidPhrases[5]={CompletionPhraseBentPyramid,CompletionPhraseMudbrickPyramid,
+        CompletionPhraseSteppedPyramid,CompletionPhraseTruePyramid,CompletionPhraseMastaba}; /* 0x0046F79C */
     int16_t phrases[15];
     phrases[0]=phrases[1]=phrases[2]=-1;
     for(int32_t id=1;id<4000;++id){
@@ -26,23 +48,23 @@ void MonumentCheckCompletionLive(const MonumentCompletionContext *c)
             id+=(*c->pyramidStyle==5?c->mastabaParts:c->pyramidParts)[b->pyramidSizeVariant]-1;
             continue;
         case SmallObelisk:case LargeObelisk:
-            if(b->pyramidWorkPhase==100 && b->pyramidCompletionShown==0){b->pyramidCompletionShown=1;phrase=0x233;goto setPhrases;}
+            if(b->pyramidWorkPhase==100 && b->pyramidCompletionShown==0){b->pyramidCompletionShown=1;phrase=CompletionPhraseObelisk;goto setPhrases;}
             continue;
         case Sphinx:{
             CityRecord *p=&c->players[*c->currentPlayer];
-            if(p->sphinxStage>=16 && p->sphinxCompletionShown==0){p->sphinxCompletionShown=1;phrase=0x231;goto setPhrases;}
+            if(p->sphinxStage>=16 && p->sphinxCompletionShown==0){p->sphinxCompletionShown=1;phrase=CompletionPhraseSphinx;goto setPhrases;}
             continue;
         }
-        case SunTemple:progress=SunTempleProgress(c->complex,id,0);flag=&b->complexCompletionShown;skip=99;phrase=0x235;break;
-        case Mausoleum:progress=MausoleumProgress(c->complex,id,0);flag=&b->mausoleumCompletionShown;skip=115;phrase=0x23f;break;
-        case AlexandriaLibrary:progress=LibraryProgress(c->library,id,0);flag=&b->complexCompletionShown;skip=24;phrase=0x237;break;
-        case Caesareum:progress=CaesareumProgress(c->caesareum,id,0);flag=&b->complexCompletionShown;skip=8;phrase=0x23b;break;
-        case Lighthouse:progress=LighthouseProgress(c->lighthouse,id,0);flag=&b->complexCompletionShown;skip=1;phrase=0x23d;break;
-        case AbuSimbel:progress=AbuSimbelProgress(c->buildings,id,0);flag=&b->abuSimbelCompletionShown;skip=15;phrase=0x239;break;
-        case SmallRoyalTomb:progress=SmallRoyalTombProgress(c->tombs[0],id,0);flag=&b->royalTombCompletionShown;skip=166;phrase=0x241;tomb=0;break;
-        case MediumRoyalTomb:progress=MediumRoyalTombProgress(c->tombs[1],id,0);flag=&b->royalTombCompletionShown;skip=157;phrase=0x243;tomb=1;break;
-        case LargeRoyalTomb:progress=LargeRoyalTombProgress(c->tombs[2],id,0);flag=&b->royalTombCompletionShown;skip=436;phrase=0x245;tomb=2;break;
-        case GrandRoyalTomb:progress=GrandRoyalTombProgress(c->tombs[3],id,0);flag=&b->royalTombCompletionShown;skip=512;phrase=0x247;tomb=3;break;
+        case SunTemple:progress=SunTempleProgress(c->complex,id,0);flag=&b->complexCompletionShown;skip=99;phrase=CompletionPhraseSunTemple;break;
+        case Mausoleum:progress=MausoleumProgress(c->complex,id,0);flag=&b->mausoleumCompletionShown;skip=115;phrase=CompletionPhraseMausoleum;break;
+        case AlexandriaLibrary:progress=LibraryProgress(c->library,id,0);flag=&b->complexCompletionShown;skip=24;phrase=CompletionPhraseLibrary;break;
+        case Caesareum:progress=CaesareumProgress(c->caesareum,id,0);flag=&b->complexCompletionShown;skip=8;phrase=CompletionPhraseCaesareum;break;
+        case Lighthouse:progress=LighthouseProgress(c->lighthouse,id,0);flag=&b->complexCompletionShown;skip=1;phrase=CompletionPhraseLighthouse;break;
+        case AbuSimbel:progress=AbuSimbelProgress(c->buildings,id,0);flag=&b->abuSimbelCompletionShown;skip=15;phrase=CompletionPhraseAbuSimbel;break;
+        case SmallRoyalTomb:progress=SmallRoyalTombProgress(c->tombs[0],id,0);flag=&b->royalTombCompletionShown;skip=166;phrase=CompletionPhraseSmallRoyalTomb;tomb=0;break;
+        case MediumRoyalTomb:progress=MediumRoyalTombProgress(c->tombs[1],id,0);flag=&b->royalTombCompletionShown;skip=157;phrase=CompletionPhraseMediumRoyalTomb;tomb=1;break;
+        case LargeRoyalTomb:progress=LargeRoyalTombProgress(c->tombs[2],id,0);flag=&b->royalTombCompletionShown;skip=436;phrase=CompletionPhraseLargeRoyalTomb;tomb=2;break;
+        case GrandRoyalTomb:progress=GrandRoyalTombProgress(c->tombs[3],id,0);flag=&b->royalTombCompletionShown;skip=512;phrase=CompletionPhraseGrandRoyalTomb;tomb=3;break;
         default:continue;
         }
         if(progress>=100 && (tomb!=0 || b->serialNumber>=-1) && *flag==0){

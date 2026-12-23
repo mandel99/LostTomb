@@ -115,7 +115,8 @@ void WarningFort(ConstructionWarningState *state,
 void WarningRecruiter(ConstructionWarningState *state,
     int32_t tool)
 {
-    CheckMissingBuilding(state, tool, Recruiter, state->recruiterCount, WarningSoldiersNeedSuppliesWeapons);
+    /* 0x004E3240 tests the weapons stock, not a recruiter count. */
+    CheckMissingBuilding(state, tool, Recruiter, state->weaponsStored, WarningSoldiersNeedSuppliesWeapons);
 }
 
 /* Complete C translation of Pharaoh.exe 0x004E32E0. */

@@ -129,9 +129,9 @@ const InfoNativeGenericButton infoProgramNativeGeneric[68]={
     {{189,139,273,223},ActionWarshipOrder,ActionNone,0,0,0,1,2,0},
     {{274,139,358,223},ActionWarshipOrder,ActionNone,0,0,0,1,3,0},
     {{359,139,443,223},ActionWarshipReturn,ActionNone,0,0,0,1,4,0},
-    /* FESTIVAL 0x005C5448 */
+    /* SALARY 0x005C5448: the mansion's salary button */
     {{40,61,365,86},ActionOpenSalary,ActionNone,0,0,0,1,1,0},
-    /* SALARY 0x005C5188 */
+    /* FESTIVAL 0x005C5188: the festival square's button */
     {{82,154,382,174},ActionHoldFestival,ActionNone,0,0,0,1,1,0},
 };
 

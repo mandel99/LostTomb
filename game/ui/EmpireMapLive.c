@@ -59,7 +59,7 @@ void EmpireMapDrawLive(const EmpireMapLive *c){
         if(o->kind!=EmpireObjectCity||!id)continue;
         c->cityRouteProbe(u,i);
         int32_t width=c->textMeasure(u,*c->editorNames?0x15:0xc3,o->nameId,*c->font);
-        int32_t lx,ly;uint8_t anchor=((const uint8_t *)o)[0x13];
+        int32_t lx,ly;uint8_t anchor=o->textAlign;
         if(anchor==0){lx=Sub(Sx(c,x),width);ly=Add(Sy(c,y),Img(c,id)->height/2);}
         else if(anchor==1){lx=Add(Sx(c,x),Sub(Img(c,id)->width,width)/2);ly=Sub(Sy(c,y),10);}
         else if(anchor==2){lx=Add(Sx(c,x),Img(c,id)->width);ly=Add(Sy(c,y),Img(c,id)->height/2);}

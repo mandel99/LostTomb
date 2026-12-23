@@ -270,6 +270,9 @@ void WalkerRecountPlayerNavalTypes(
     uint8_t *readyWarshipCount);
 void WalkerSaveWarshipSources(
     WalkerRecord *walkers);
+/* Byte stride of the 48-byte animal terrain rows (one per climate, predator
+   rows two per variant) that the prey, predator and hunt-range tables index. */
+enum { AnimalTerrainRowBytes = 0x30 };
 uint8_t AnimalIsAmphibiousClimate(
     uint8_t isPrey, uint8_t climate, int16_t predatorKind,
     const uint8_t *preyTable, const uint8_t *predatorTable);

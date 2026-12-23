@@ -719,7 +719,7 @@ __declspec(noinline) void CityWorkshopStockRebuild(LifecycleContext *c, int32_t 
 /* 0x0045E6C0 */
 __declspec(noinline) void CityWorkshopStockUpdate(LifecycleContext *c)
 {
-    if (((const uint8_t *)(const void *)&c->cities[1])[2] != 0) {
+    if (c->cities[1].playerActive != 0) {
         CityWorkshopStockRebuild(c, 1);
     }
 }

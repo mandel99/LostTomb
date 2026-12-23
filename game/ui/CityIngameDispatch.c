@@ -60,7 +60,7 @@ int32_t CityBuildMenuNextItem(BuildMenuContext *c,
                 } else {
                     const uint32_t other =
                         (uint32_t)*c->selectedCategory * 30u + row;
-                    if (c->types[other] != 0x61) {
+                    if (c->types[other] != SubmenuTempleComplexes) {
                         if (c->enabled[index] != 0) return SignedBits(row);
                     } else {
                         player = &c->supply->players[*c->supply->currentPlayer];
@@ -311,7 +311,7 @@ void CityBuildMenuSetType(const CityBuildSelectionContext *c)
                 case MonumentPharosLighthouse: tool = Lighthouse; break;
                 case MonumentMausoleum: tool = Mausoleum; break;
                 case MonumentObelisk:
-                    tool = Add(definition->size, 0xcf);
+                    tool = Add(definition->size, SmallObelisk);
                     *c->pyramidChoice = selection;
                     *input->tool = tool;
                     goto classify;

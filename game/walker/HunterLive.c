@@ -40,7 +40,7 @@ static void HunterChase(const HunterLive *c, int32_t prey)
     w->destinationY = p->y;
     w->hunterPreyId = (int16_t)prey;
     c->removeRoute(c->userData, id);
-    if (p->actionState == HunterActionReturning) return;
+    if (p->actionState == AnimalActionKilled) return;
     w = CurrentHunter(c);
     p->hunterBuildingId = w->buildingId;
     w->actionState = HunterActionChasing;
@@ -54,7 +54,7 @@ static void HunterCloseIn(const HunterLive *c, int32_t prey)
     w = CurrentHunter(c);
     w->destinationX = p->x;
     w->destinationY = p->y;
-    if (p->actionState == HunterActionReturning) return;
+    if (p->actionState == AnimalActionKilled) return;
     p->hunterBuildingId = w->buildingId;
     dx = w->x > p->x ? w->x - p->x : w->x < p->x ? p->x - w->x : 0;
     *c->distanceX = dx;

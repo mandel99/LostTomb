@@ -52,7 +52,7 @@ int32_t WindowsCityMessagesBind(WindowsCityMessages *m,
         .dialogLineCount = &m->dialogLineCount, .dialogLinkState = &m->dialogLinkState,
         .dialogVisible = &m->dialogVisible, .previousWindowId = &m->previousWindow,
         .layouts = (const CityMessageMediaLayout *)(const void *)
-            (host->textCatalog.mediaIndex + 0x18),
+            TextCatalogMediaLayouts(&host->textCatalog),
         .messages = saved->messages, .shownIndex = saved->shownIndex,
         .event54Popup = &m->popup, .redrawRequested = clock->redraw,
         .currentWindowId = &host->currentWindowId, .richText = richText};
@@ -68,7 +68,7 @@ int32_t WindowsCityMessagesBind(WindowsCityMessages *m,
         /* Native MM index 0x00E209A0: the 80-byte layouts start at 0x00E209B8;
            the media offset 0x00E209F4 is 0x3C into a layout. */
         .layouts = (const CityMessageMediaLayout *)(const void *)
-            (host->textCatalog.mediaIndex + 0x18),
+            TextCatalogMediaLayouts(&host->textCatalog),
         .strings = (const char *const *)(const void *)host->textCatalog.mediaText,
         .files = &m->files, .dialog = &m->dialog};
     m->warnings = (CityWarningContext){

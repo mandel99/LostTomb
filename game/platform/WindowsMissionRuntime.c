@@ -1803,8 +1803,13 @@ int32_t WindowsMissionRuntimeGameFrame(
         }
     }
     /* Native city branch orders camera scrolling before sidebar navigation.
-       Full menu/construction dispatch is a separate pending owner. */
-    if(entryWindow==WindowCity || entryWindow==WindowCitySidebarSlide || entryWindow==WindowCityBuildMenu) {
+       Full menu/construction dispatch is a separate pending owner.
+       Frame 0x004D6B60 polls the tick gate 0x004DDCB0 for every window; the
+       gate refuses a window whose 0x005E1C50 entry is set, and windows 12h/23h
+       unless D3A6C4 (always zero) permits them. Windows reaching this point
+       that tick include the overlay menu and the unit command windows. */
+    if(entryWindow!=WindowCityAlternate && entryWindow!=WindowTooltip &&
+       tickWindowSuppression[entryWindow]==0) {
         RunSimulation(r);
     }
     if(entryWindow==WindowCity || entryWindow==WindowCitySidebarSlide || entryWindow==WindowCityTopMenu || entryWindow==WindowCityBuildMenu) {
@@ -2122,7 +2127,7 @@ int32_t WindowsMissionRuntimeGameFrame(
             .viewOrientation=(const int32_t *)(const void *)saved->view.cityOrientation,
             .overlay=(const uint32_t *)(const void *)MissionSceneCurrentOverlay(r->scene),
             .activeImage=&h->bitmapCurrentGlyph,
-            .fertility=(const uint8_t *)saved->destinations[ChunkMeadow],
+            .fertility=(const uint8_t *)saved->destinations[ChunkMeadow], /* 0x00A5D4CC, the grid 0x004339E0 reads */
             .ops=&r->overlayTileOperations};
         r->overlayTopOperations=(OverlayTopOperations){.userData=r,
             .showsBuilding=OverlayShowsBuilding,.drawWaterTop=OverlayTopWater,

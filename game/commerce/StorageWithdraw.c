@@ -2,6 +2,7 @@
 #include "commerce/StorageWithdraw.h"
 #include "building/BuildingTypeIds.h"
 #include <stddef.h>
+#include "scenario/PlayerRecord.h"
 #include "building/BuildingStateIds.h"
 
 _Static_assert(sizeof(BuildingRecord)==264 &&
@@ -12,8 +13,9 @@ _Static_assert(sizeof(BuildingRecord)==264 &&
     offsetof(BuildingRecord,storedAmount)==60,
     "native storage record fields");
 
-/* The player's record is 0x49D8 bytes, 0x1276 DWORDs, after player 0's. */
-#define PlayerDwords 0x1276u
+/* The context binds player 0's arrays; native adds the player's record. */
+#define Withdrawn(c,player) (CityRecordsOfField((c)->withdrawn,storageSpace)[(uint32_t)(player)].storageSpace)
+#define Stored(c,player) (CityRecordsOfField((c)->stored,resourcesStored)[(uint32_t)(player)].resourcesStored)
 
 int32_t StorageWithdraw(StorageWithdrawContext *c,
     int32_t player,int32_t buildingId,int32_t resource,int32_t amount)
@@ -41,13 +43,13 @@ int32_t StorageWithdraw(StorageWithdrawContext *c,
             remaining-=stock;
             b->storedAmount=0;
             b->subtype=0;
-            c->withdrawn[(uint32_t)player*PlayerDwords+(uint32_t)resource]+=(uint32_t)stock;
-            c->stored[(uint32_t)player*PlayerDwords+(uint32_t)resource]-=(uint32_t)stock;
+            Withdrawn(c,player)[resource]+=(uint32_t)stock;
+            Stored(c,player)[resource]-=(uint32_t)stock;
             more=remaining>0;
         }else{
             b->storedAmount=(int16_t)(stock-remaining);
-            c->withdrawn[(uint32_t)player*PlayerDwords+(uint32_t)resource]+=(uint32_t)remaining;
-            c->stored[(uint32_t)player*PlayerDwords+(uint32_t)resource]-=(uint32_t)remaining;
+            Withdrawn(c,player)[resource]+=(uint32_t)remaining;
+            Stored(c,player)[resource]-=(uint32_t)remaining;
             remaining=0;
         }
         uint32_t image;
@@ -64,7 +66,8 @@ int32_t StorageWithdraw(StorageWithdrawContext *c,
 int32_t StorageWithdrawCity(StorageWithdrawContext *c,
     int32_t player,int32_t resource,int32_t amount)
 {
-    int16_t *const cityCursor=c->cityCursor+(uint32_t)player*(PlayerDwords*2u);
+    int16_t *const cityCursor=&CityRecordsOfField(c->cityCursor,
+        storageCityCursor)[(uint32_t)player].storageCityCursor;
     int32_t cursor=*cityCursor,remaining=amount;
     for(int32_t i=1;i<4000;++i){
         if(remaining<=0) break;

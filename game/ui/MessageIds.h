@@ -9,6 +9,7 @@ typedef enum MessageId {
     MessageFirstPopulationMilestone = 100, /* MM "Population milestone": 100 people */
     MessagePopulationMilestone = 101, /* MM "Population milestone" (500; +1 per milestone) */
     MessageForeignArmyMonthsAway = 113, /* invasion text: foreign or Bedouin army in 1 or 6 months */
+    MessageShipAground = 114, /* MM "Ship aground" */
     MessageAdditionalFunds = 115, /* MM "Out of money!": additional funds granted */
     MessageDebt = 116, /* MM "Debt!" */
     MessageOutOfMoney = 117, /* MM "Out of money!" */

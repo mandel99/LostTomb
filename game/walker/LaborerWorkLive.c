@@ -109,7 +109,7 @@ static void Assign(const LaborerWorkLive *c,int32_t walker,int32_t building,int3
         int32_t storage=o->storageSource(u,building,resource,1);
         if(!storage){w->state=WalkerStateDead;return;}
         w->carrierStockIndex=(uint8_t)resource;w->carriedAmount=0;
-        w->entertainmentBuildingId=(int16_t)storage;w->leadingWalkerId=(int16_t)building;
+        w->entertainmentBuildingId=(int16_t)storage;w->leadingWalkerId=(int16_t)mason; /* native stores the paired mason (native stores the mason id), not the building */
         int16_t x=(int16_t)*c->resultX;w->actionState=LaborerActionGoingToStorage;w->waitTicks=0;
         w->destinationX=x;w->destinationY=(int16_t)*c->resultY;w->roamLength=0;
         o->detachSlot(u,walker);m->leadingWalkerId=(int16_t)walker;return;

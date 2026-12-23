@@ -1,5 +1,6 @@
 #include "ui/EconomyActions.h"
 #include "commerce/TradeIds.h"
+#include "scenario/PlayerRecord.h"
 
 /* Complete hot-C translation of native callback 0x0040C670. */
 void EconomyToggleResourceStep(EconomyState *state)
@@ -12,11 +13,15 @@ void EconomyToggleResourceStep(EconomyState *state)
 
 #include <limits.h>
 
+/* The native indexes tradeState as WORDs across the native player array
+   (CityRecord stride); the index keeps its high bits in EAX. */
+#define PlayerRecordWords ((uint32_t)(sizeof(CityRecord) / sizeof(uint16_t)))
+
 uint32_t EconomyValidateTradeMode(EconomyState *state,
     uint32_t resource)
 {
     uint32_t eax = state->currentPlayer;
-    uint32_t index = eax * 0x24ecu + resource;
+    uint32_t index = eax * PlayerRecordWords + resource;
     uint32_t result;
     uint16_t mode = state->players[eax].tradeState[resource];
     if (mode == TradeStatusImport || mode == TradeStatusImportAsNeeded) {
@@ -29,7 +34,7 @@ uint32_t EconomyValidateTradeMode(EconomyState *state,
         }
         eax = state->currentPlayer;
     }
-    index = eax * 0x24ecu + resource;
+    index = eax * PlayerRecordWords + resource;
     eax = (index & 0xffff0000u) |
         state->players[eax].tradeState[resource];
     mode = (uint16_t)eax;
@@ -38,7 +43,7 @@ uint32_t EconomyValidateTradeMode(EconomyState *state,
         eax = state->canExport(state->userData, (int32_t)resource);
         if (eax == 0u) {
             const uint32_t player = state->currentPlayer;
-            index = player * 0x24ecu + resource;
+            index = player * PlayerRecordWords + resource;
             state->players[player].tradeState[resource] = 0;
             return (index & 0xffffff00u) | 1u;
         }

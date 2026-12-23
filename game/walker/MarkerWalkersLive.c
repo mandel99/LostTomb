@@ -7,6 +7,7 @@
 #include "scenario/PlayerRecord.h"
 #include "walker/TerrainUsageIds.h"
 #include "walker/WalkerStateIds.h"
+#include "scenario/ScenarioMetadata.h"
 
 enum {  GridWidth = 228 };
 
@@ -20,24 +21,19 @@ enum {
     FishingFlagGroup = 713    /* 0x00F571FC */
 };
 
-/* Scenario metadata offsets (0x007848D8 + offset), each point a byte pair. */
-enum {
-    EntryPoint = 0x388,        /* 0x00784C60 */
-    ExitPoint = 0x38C,         /* 0x00784C64 */
-    RiverEntryPoint = 0x390,   /* 0x00784C68 */
-    BoatEntryPoint = 0x3B4,    /* 0x00784C8C */
-    BoatExitPoint = 0x3B8,     /* 0x00784C90 */
-    FishingX = 0x280,          /* 0x00784B58 */
-    FishingY = 0x290,          /* 0x00784B68 */
-    HerdX = 0x260,             /* 0x00784B38 */
-    HerdY = 0x268,             /* 0x00784B40 */
-    PreyX = 0x380,             /* 0x00784C58 */
-    PreyY = 0x390,             /* 0x00784C68 */
-    DisembarkX = 0x474,        /* 0x00784D4C */
-    DisembarkY = 0x480,        /* 0x00784D58 */
-    InvasionX = 0x284,         /* 0x00784B5C */
-    InvasionY = 0x2A4          /* 0x00784B7C */
-};
+_Static_assert(offsetof(ScenarioMetadata, earthquakeX) == 0x388 &&
+    offsetof(ScenarioMetadata, riverEntryX) == 0x3b4 &&
+    offsetof(ScenarioMetadata, fishingPointX) == 0x29c &&
+    offsetof(ScenarioMetadata, shortEntryX) == 0x28c &&
+    offsetof(ScenarioMetadata, wideEntryX) == 0x3e8 &&
+    offsetof(ScenarioMetadata, seaLandingX) == 0x4ec &&
+    offsetof(ScenarioMetadata, invasionPointX) == 0x2e8 &&
+    offsetof(ScenarioMetadata, scenarioFlag) == 0x3d9, "marker scenario points");
+/* The flags read the low byte of each scenario point coordinate. */
+static uint8_t Low(int32_t coordinate)
+{
+    return (uint8_t)coordinate;
+}
 
 static int32_t Group(const int32_t (*groups)[2], int32_t index)
 {
@@ -55,7 +51,7 @@ void WalkerMapFlagActionLive(const MapFlagLive *c)
 {
     const int32_t id = *c->currentWalker;
     WalkerRecord *w = &c->walkers[id];
-    const uint8_t *m = c->scenario;
+    const ScenarioMetadata *m = (const ScenarioMetadata *)(const void *)c->scenario;
     const uint32_t r = w->resourceId;
     int32_t image;
 
@@ -64,34 +60,36 @@ void WalkerMapFlagActionLive(const MapFlagLive *c)
     c->detachFromTile(c->userData, id);
     w = &c->walkers[id];
     if (r == 1) {
-        w->x = m[EntryPoint]; w->y = m[EntryPoint + 2];
+        w->x = Low(m->earthquakeX); w->y = Low(m->earthquakeY);
         image = Group(c->imageGroups, PointFlagGroup);
     } else if (r == 2) {
-        w->x = m[ExitPoint]; w->y = m[ExitPoint + 2];
+        w->x = Low(m->landEntryX); w->y = Low(m->landEntryY);
         image = Group(c->imageGroups, PointFlagGroup) + 2;
     } else if (r == 3) {
-        w->x = m[RiverEntryPoint]; w->y = m[RiverEntryPoint + 2];
+        w->x = Low(m->landExitX); w->y = Low(m->landExitY);
         image = Group(c->imageGroups, PointFlagGroup) + 3;
     } else if (r == 12) {
-        w->x = m[BoatEntryPoint]; w->y = m[BoatEntryPoint + 2];
+        w->x = Low(m->riverEntryX); w->y = Low(m->riverEntryY);
         image = Group(c->imageGroups, PointFlagGroup) + 4;
     } else if (r == 13) {
-        w->x = m[BoatExitPoint]; w->y = m[BoatExitPoint + 2];
+        w->x = Low(m->riverExitX); w->y = Low(m->riverExitY);
         image = Group(c->imageGroups, PointFlagGroup) + 5;
     } else if (r >= 14 && r <= 21) {
-        w->x = m[FishingX + r * 2]; w->y = m[FishingY + r * 2];
+        w->x = Low(m->fishingPointX[r - 14]); w->y = Low(m->fishingPointY[r - 14]);
         image = Group(c->imageGroups, FishingFlagGroup) + 7;
     } else if (r >= 22 && r <= 25) {
-        w->x = m[HerdX + r * 2]; w->y = m[HerdY + r * 2];
+        w->x = Low(m->shortEntryX[r - 22]); w->y = Low(m->shortEntryY[r - 22]);
         image = Group(c->imageGroups, HerdFlagGroup) + 1;
     } else if (r >= 26 && r <= 29) {
-        w->x = m[PreyX + r * 4]; w->y = m[PreyY + r * 4];
+        w->x = Low(m->wideEntryX[r - 26]); w->y = Low(m->wideEntryY[r - 26]);
         image = Group(c->imageGroups, HerdFlagGroup) + 5;
     } else if (r >= 30 && r <= 32) {
-        w->x = m[DisembarkX + r * 4]; w->y = m[DisembarkY + r * 4];
+        w->x = Low(m->seaLandingX[r - 30]); w->y = Low(m->seaLandingY[r - 30]);
         image = Group(c->imageGroups, RiverFlagGroup);
     } else {
-        w->x = m[InvasionX + r * 2]; w->y = m[InvasionY + r * 2];
+        /* Every other subtype reads the invasion rows as natively, out of their
+           range included (subtype 50 is the first invasion point). */
+        w->x = Low(m->invasionPointX[(int32_t)r - 50]); w->y = Low(m->invasionPointY[(int32_t)r - 50]);
         image = (int32_t)r - 50 < 8 ? Group(c->imageGroups, PointFlagGroup) + 1
                                     : Group(c->imageGroups, OtherFlagGroup);
     }
@@ -166,13 +164,8 @@ void WalkerFormationSentryActionLive(const FormationSentryLive *c)
     }
 }
 
-enum { BoatWaiting = 8, BoatSailing = 9, BoatArrived = 10, ScenarioEditorShowsBoats = 0x3D9, /* 0x00784CB1 */
+enum { BoatWaiting = 8, BoatSailing = 9, BoatArrived = 10,
     SailGroup = 422, FlagshipSailGroup = 432, RowGroup = 423, BargeGroup = 424, RaftGroup = 425 };
-
-static int16_t ScenarioWord(const uint8_t *m, int32_t offset)
-{
-    return (int16_t)(m[offset] | m[offset + 1] << 8);
-}
 
 static int32_t NextWait(const RiverBoatLive *c, int16_t trip)
 {
@@ -186,11 +179,11 @@ static int32_t NextWait(const RiverBoatLive *c, int16_t trip)
 void WalkerRiverBoatActionLive(const RiverBoatLive *c)
 {
     WalkerRecord *w = &c->walkers[*c->currentWalker];
-    const uint8_t *m = c->scenario;
+    const ScenarioMetadata *m = (const ScenarioMetadata *)(const void *)c->scenario;
     const int32_t speed = c->walkerTypes[w->type].speed;
 
     w->isBoat = 2;
-    if (ScenarioWord(m, BoatExitPoint) == -1 || ScenarioWord(m, BoatExitPoint + 2) == -1) return;
+    if (m->riverExitX == -1 || m->riverExitY == -1) return;
     w->isGhost = 0;
     w->cartImageId = 0;
     w->terrainUsage = TerrainUsageAny;
@@ -205,8 +198,8 @@ void WalkerRiverBoatActionLive(const RiverBoatLive *c)
                 w->hasSail = 1;
                 *pending = 0;
             }
-            w->destinationX = m[BoatExitPoint];
-            w->destinationY = m[BoatExitPoint + 2];
+            w->destinationX = Low(m->riverExitX);
+            w->destinationY = Low(m->riverExitY);
         }
     } else if (w->actionState == BoatSailing) {
         if (!w->skipNextMove) {
@@ -230,8 +223,8 @@ void WalkerRiverBoatActionLive(const RiverBoatLive *c)
         w->waitTicks = (int16_t)wait;
         c->detachFromTile(c->userData, *c->currentWalker);
         w = &c->walkers[*c->currentWalker];
-        w->x = m[BoatEntryPoint];
-        w->y = m[BoatEntryPoint + 2];
+        w->x = Low(m->riverEntryX);
+        w->y = Low(m->riverEntryY);
         w->gridOffset = *c->gridOrigin + w->x + w->y * GridWidth;
         w->crossCountryX = (int16_t)(w->x * 15);
         w->crossCountryY = (int16_t)(w->y * 15);
@@ -260,5 +253,5 @@ void WalkerRiverBoatActionLive(const RiverBoatLive *c)
     default:
         break;
     }
-    if (*c->editorActive == 1 && m[ScenarioEditorShowsBoats] == 0) w->imageId = 0;
+    if (*c->editorActive == 1 && m->scenarioFlag == 0) w->imageId = 0;
 }

@@ -7,7 +7,8 @@
 #include "ui/MessageIds.h"
 
 
-_Static_assert(offsetof(BuildingRecord, houseDiseaseCountdown)==0xf0 &&
+_Static_assert(offsetof(BuildingRecord, housePlagueDistance)==0xec &&
+    offsetof(BuildingRecord, houseDiseaseState)==0x87 &&
     offsetof(BuildingRecord, housePlagueRisk)==0xfc,
     "native disease fields");
 
@@ -56,7 +57,7 @@ void CityHealthPlagueSpread(DiseaseUpdateContext *c,
         if(left<=right)do{
             id=c->buildingGrid[tile];b=&c->buildings[id];
             if(id!=0&&b->state!=BuildingStateUnused&&b->buildingType>=HouseCrudeHut&&b->buildingType<=HousePalatialEstate&&
-                b->housePopulation!=0&&((const uint8_t *)(const void *)b)[0x87]==0u){
+                b->housePopulation!=0&&b->houseDiseaseState==0u){
                 c->infectHouse(c->userData,id);tile=*c->scanTile;
             }
             column=*c->scanX+1;++tile;*c->scanX=column;*c->scanTile=tile;
@@ -93,7 +94,7 @@ void CityHealthSpreadPlague(DiseaseUpdateContext *c,
             id=c->buildingGrid[tile];b=&c->buildings[id];
             if(id!=0&&b->state!=BuildingStateUnused&&b->houseSize!=0u&&b->housePopulation!=0){
                 dx=column-source->x;if(dx<0)dx=-dx;dy=row-source->y;if(dy<0)dy=-dy;
-                b->houseDiseaseCountdown=dx>dy?dx:dy;
+                b->housePlagueDistance=dx>dy?dx:dy;
             }
         }
         tile+=gap;

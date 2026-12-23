@@ -24,15 +24,18 @@ int32_t CampaignFindMission(const CampaignIndex *index,
 
     for (int32_t candidate = previousIndex + 1;
          candidate < index->count; ++candidate) {
-        const uint8_t *record = index->records[candidate].bytes;
-        if (record[0] != campaignCategory) {
+        const CampaignLink *link = &index->records[candidate].link;
+        /* Native reads mergeCount BYTEs from mergeIds without a clamp. */
+        const uint8_t *mergeIds = index->records[candidate].bytes +
+            offsetof(CampaignLink, mergeIds);
+        if (link->period != campaignCategory) {
             continue;
         }
-        if (record[1] == 0 || record[1] == targetCategory) {
+        if (link->pathId == 0 || link->pathId == targetCategory) {
             return candidate;
         }
-        for (uint32_t alternate = 0; alternate < record[7]; ++alternate) {
-            if (record[alternate + 2] == targetCategory) {
+        for (uint32_t alternate = 0; alternate < link->mergeCount; ++alternate) {
+            if (mergeIds[alternate] == targetCategory) {
                 return candidate;
             }
         }

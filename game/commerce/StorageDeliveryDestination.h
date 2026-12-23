@@ -47,7 +47,9 @@ typedef struct FoodDestinationOperations {
 
 typedef struct FoodDestinationContext {
     StorageDestinationContext base;   /* buildings, policies, workers, candidates */
-    const uint32_t *editorActive;           /* 0x00784BBC */
+    /* editorActive is the platform binding's former name; drop it once
+       that initializer uses kingdomSuppliesGrain. */
+    union { const uint32_t *kingdomSuppliesGrain, *editorActive; }; /* 0x00784BBC */
     const CityRecord *players;                  /* 0x00EA1870 */
     const uint32_t *currentPlayer;          /* 0x00EAAC28 */
     WalkerRecord *walkers;                        /* 0x00BCD5F8, stride 0x184, load WORD +0x74 */

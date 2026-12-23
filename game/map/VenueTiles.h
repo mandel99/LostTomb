@@ -5,7 +5,7 @@
 typedef struct VenueTileContext {
     uint32_t *images;               /* 0x00B7482C */
     uint32_t *terrain;              /* 0x00AF598C */
-    uint16_t *buildingIds;         /* 0x00B4E6FC */
+    int16_t *buildingIds;          /* 0x00B4E6FC */
     uint8_t *buildingFootprints;   /* 0x00B285CC */
     const uint8_t *random;          /* 0x00ACF85C */
     uint8_t *citizenRouting;       /* 0x00EE0C50 */

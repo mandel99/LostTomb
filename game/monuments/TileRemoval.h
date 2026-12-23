@@ -4,6 +4,7 @@
 
 #include <stdint.h>
 #include "building/BuildingRecord.h"
+#include "map/TileAdjacency.h"
 
 typedef void (*RemoveBuildingTileFunction)(
     void *userData, int32_t buildingId, int32_t x, int32_t y);
@@ -43,7 +44,7 @@ typedef struct MonumentTileContext {
 void PyramidStampFootprint(
     const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId, int32_t mapWidth, int32_t mapHeight,
-    int32_t gridStart, const int32_t *farmDisplayTileOffsets,
+    int32_t gridStart, const MapTileAreaOffset (*footprints)[6],
     uint32_t *terrain, int16_t *buildingIds,
     int32_t *mapRingSearchTile);
 

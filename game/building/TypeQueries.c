@@ -1,3 +1,4 @@
+#include "assets/ImageGroups.h"
 #include "building/TypeQueries.h"
 #include "building/FerryLinkIds.h"
 #include "walker/WalkerActionIds.h"
@@ -560,7 +561,7 @@ bool FarmHasWaterAccess(
 /* Complete C translation of Pharaoh.exe 0x00451BC0. */
 int32_t QuarryImageGroup(int32_t resource)
 {
-    return resource == Limestone ? 0x1b7 : 0x133;
+    return resource == Limestone ? ImageGroupLimestoneQuarry : ImageGroupGraniteQuarry;
 }
 
 /* Complete C translation of Pharaoh.exe 0x00474380. The result is AL: every
@@ -1190,13 +1191,14 @@ int32_t BuildingMarketMaxGoodsStock(
     const BuildingRecord *buildings, int32_t buildingId)
 {
     int32_t result = 0;
-    const uint8_t *record;
+    /* The four goods WORDs +0x66..+0x6C follow the no-resource WORD and the
+       eight food slots of marketStock. */
+    enum { MarketGoodsFirst = 9, MarketGoodsLast = 12 };
     if (buildingId < 1 ||
         (buildings[buildingId].buildingType != Bazaar &&
          buildings[buildingId].buildingType != BazaarUp)) return 0;
-    record = (const uint8_t *)&buildings[buildingId];
-    for (int32_t offset = 0x66; offset <= 0x6c; offset += 2) {
-        const int32_t value = *(const int16_t *)(record + offset);
+    for (int32_t slot = MarketGoodsFirst; slot <= MarketGoodsLast; ++slot) {
+        const int32_t value = buildings[buildingId].marketStock[slot];
         if (value > result) result = value;
     }
     return result;

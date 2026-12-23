@@ -27,7 +27,7 @@ int32_t MinimapDrawBuilding(MinimapBuilding *c,int32_t id,int32_t x,int32_t y)
         image=c->height[mode](metricData,id);break;
     case OverlayDamage:
         image=(m->terrain[m->tile]&TerrainMaskRoadCanalWall)!=0?
-            c->terrainDamage(metricData,(int32_t)m->tile):c->height[9](metricData,id);break;
+            c->terrainDamage(metricData,(int32_t)m->tile):c->height[OverlayDamage](metricData,id);break;
     case OverlayWaterCrossings:image=0;break; /*0047D350 is native XOR EAX,EAX; RET*/
     case OverlayDesirability:case OverlayFertility:image=c->height[mode](metricData,(int32_t)m->tile);break;
     case OverlayGrain:case OverlayChickpeas:case OverlayPomegranates:case OverlayFigs:case OverlayMeat:case OverlayGame:case OverlayPottery:case OverlayJewelry:case OverlayLinen:case OverlayBeer: {

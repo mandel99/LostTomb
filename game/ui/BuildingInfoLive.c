@@ -312,11 +312,14 @@ int32_t BuildingInfoLiveHeightClass(const BuildingInfoLiveInitContext *c)
     }
 }
 
+/* Footprint grid 0x00B285CC bit of a plaza or an earthquake tile. */
+enum { FootprintPlazaOrEarthquake = 0x80 };
+
 static int32_t TerrainKind(const BuildingInfoLiveInitContext *c,int32_t grid)
 {
     const uint32_t t=c->terrain[grid];
     if(c->buildingIds[grid]==0&&c->sprites[grid]!=0)return t&TerrainFlagWater?TerrainInfoBridge:TerrainInfoEmptyLand;
-    if(c->bitfields[grid]&0x80u) {
+    if(c->bitfields[grid]&FootprintPlazaOrEarthquake) {
         if(t&TerrainFlagDune)return TerrainInfoSandDunes;
         if(t&TerrainFlagRock)return TerrainInfoEarthquake;
         if(t&TerrainFlagRoad)return TerrainInfoPlaza;
@@ -413,8 +416,7 @@ static void BuildingDetails(const BuildingInfoLiveInitContext *c)
         if(IsGranary(type))access=ops->granaryRoad(ops->userData,b->x,b->y);
         else if(type>=ShrineOsiris&&type<=ShrineGod9)access=ops->nearbyRoad(ops->userData,b->x,b->y);
         else if(type>=TempleComplexOsiris&&type<=TempleComplexBast) {
-            /* Native byte at+AA is the temple-complex orientation overlay. */
-            access=ops->templeRoad(ops->userData,b->x,b->y,((const uint8_t *)b)[0xaa]);
+            access=ops->templeRoad(ops->userData,b->x,b->y,b->industryOrientation);
         } else access=ops->road(ops->userData,b->x,b->y,b->size);
         if(access)ui->window->details.roadAccess=1;
     }

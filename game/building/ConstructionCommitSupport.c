@@ -84,6 +84,8 @@ void MapUndoReleaseReservations(MapBuildingUndo *undo,
         }
     }
     *undo->count = 0;
-    MemoryFillBytes((uint32_t *)(void *)undo->backup, 0x21d68, 0);
-    MemoryFillBytes((uint32_t *)(void *)undo->ids, 0x41a, 0);
+    MemoryFillBytes((uint32_t *)(void *)undo->backup,
+        BuildingUndoCapacity * sizeof(BuildingRecord), 0);
+    MemoryFillBytes((uint32_t *)(void *)undo->ids,
+        BuildingUndoCapacity * sizeof(int16_t), 0);
 }

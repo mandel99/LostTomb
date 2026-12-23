@@ -1,6 +1,7 @@
 #include "rendering/MinimapMetricBindings.h"
 #include "core/PercentageScale.h"
 #include "rendering/OverlayMetrics.h"
+#include "rendering/OverlayIds.h"
 
 #include <string.h>
 
@@ -55,6 +56,8 @@ ONE(CourthouseCoverage,50,BuildingServiceNeedCourthouse)
 static int32_t Tax(void*d,int32_t id){MinimapMetricBindings*c=d;return MinimapTaxIncomeHeight(c->native,id);}
 static int32_t Food(void*data,int32_t id)
 {MinimapMetricBindings*c=data;return OverlayFoodStockHeight(c->native->buildings,c->houseModels,id,*c->foodSupplyAvailable);}
+/* The native metric switch (jump table 0x00439E54) sends overlay 27
+   (desirability) to 0x00433A60 and overlay 28 (fertility) to 0x004339E0. */
 static int32_t Fertility(void*d,int32_t tile){MinimapMetricBindings*c=d;return OverlayFertilityHeight(c->tileMetrics,tile);}
 static int32_t Desirability(void*d,int32_t tile){MinimapMetricBindings*c=d;return OverlayDesirabilityHeight(c->tileMetrics,tile);}
 /* Overlay 29 calls 0x00434A10. */
@@ -68,14 +71,14 @@ static int32_t One(void*d,int32_t id){(void)d;(void)id;return 1;}
 static int32_t Missing(void*d,int32_t id){MinimapMetricBindings*c=d;return MinimapStorageDeliveryMissing(c->native,id);}
 /* Overlay 43 calls 0x00433E00, which reads the house risk +0xFC, and
    overlay 48 calls 0x00433E40 with +0xE8, as their columns 0x2B/0x30 do.
-   The record names of these two risks still follow the health update. */
-static int32_t Malaria(void *data,int32_t id)
+   The pinned names of 0x00433E00/0x00433E40 are swapped against these risks. */
+static int32_t PlagueRisk(void *data,int32_t id)
 {
     MinimapMetricBindings *c=data;const BuildingRecord *b=&c->native->buildings[id];
     const OverlayBuilding o={.houseSize=b->houseSize,.malariaRisk=b->housePlagueRisk};
     return OverlayMalariaHeight(&o);
 }
-static int32_t Disease(void *data,int32_t id)
+static int32_t MalariaRisk(void *data,int32_t id)
 {
     MinimapMetricBindings *c=data;const BuildingRecord *b=&c->native->buildings[id];
     const OverlayBuilding o={.houseSize=b->houseSize,.plagueRisk=b->houseMalariaRisk};
@@ -92,7 +95,7 @@ void MinimapBindNativeMetrics(MinimapBuilding *b,MinimapMetricBindings*c)
     b->height[14]=PavilionCoverage;b->height[15]=SenetHouseCoverage;b->height[16]=ZooCoverage;b->height[17]=EducationCoverage;
     b->height[18]=SchoolCoverage;b->height[19]=LibraryCoverage;b->height[21]=DentistCoverage;b->height[22]=PhysicianCoverage;
     b->height[23]=ApothecaryCoverage;b->height[24]=MortuaryCoverage;b->height[25]=Tax;b->height[26]=Food;
-    b->height[27]=Fertility;b->height[28]=Desirability;b->height[29]=Labor;b->height[30]=One;
-    b->height[31]=Missing;b->height[43]=Malaria;b->height[45]=WaterCoverage;b->height[48]=Disease;
+    b->height[OverlayDesirability]=Desirability;b->height[OverlayFertility]=Fertility;b->height[29]=Labor;b->height[30]=One;
+    b->height[31]=Missing;b->height[OverlayDisease]=PlagueRisk;b->height[45]=WaterCoverage;b->height[OverlayMalaria]=MalariaRisk;
     b->height[49]=Listed;b->height[50]=CourthouseCoverage;b->terrainDamage=TerrainDamage;b->resourceHeight=LocalResource;
 }

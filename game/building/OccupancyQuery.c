@@ -1,3 +1,4 @@
+#include "simulation/FloodSimulation.h"
 #include "map/TerrainFlags.h"
 #include "building/OccupancyQuery.h"
 
@@ -14,8 +15,8 @@ uint32_t RegionHasBlockingTile(OccupancyState *state,
             for (column = 0; (int32_t)column < width; ++column) {
                 const uint32_t tile = origin +
                     state->offsets[row * 6u + column].offset;
-                if ((mask & 0x10000u) != 0u && state->objects[tile] != 0 &&
-                    state->objects[tile][24] == 0u) {
+                if ((mask & TerrainFlagFloodplain) != 0u && state->objects[tile] != 0 &&
+                    state->objects[tile]->isFloodplain == 0u) {
                     return (tile & 0xffffff00u) | 1u;
                 }
                 if ((state->terrain[tile] & mask) != 0u)

@@ -1,3 +1,4 @@
+#include "assets/ImageGroups.h"
 #include "map/SurfaceTiles.h"
 #include "map/TerrainFlags.h"
 #include "map/SurfaceQueries.h"
@@ -38,7 +39,7 @@ void MapSetVegetationImage(MapSurfaceContext *c,uint32_t tile)
         if(fertility>100u)fertility=100u;
         band=fertility/34u;
         if(c->variationTag[tile]!=255u){
-            c->imageIds[tile]=GroupImage(c,0x1fdu)+(c->random[tile]&7u)+band*8u;
+            c->imageIds[tile]=GroupImage(c,ImageGroupTreeVariation)+(c->random[tile]&7u)+band*8u;
             return;
         }
         const int32_t relative=(int32_t)(tile-(uint32_t)c->map->origin);
@@ -46,15 +47,15 @@ void MapSetVegetationImage(MapSurfaceContext *c,uint32_t tile)
         int32_t ring;
         for(ring=3;;--ring)if(MapRingIsWooded(c,x,y,ring) || !ring)break;
         if(ring<2)band<<=4;else{band=48;ring-=2;}
-        c->imageIds[tile]=GroupImage(c,0x1f5u)+(c->random[tile]&7u)+(uint32_t)ring*8u+band;
+        c->imageIds[tile]=GroupImage(c,ImageGroupTrees)+(c->random[tile]&7u)+(uint32_t)ring*8u+band;
         return;
     }
     if(!(flags&TerrainFlagMarshland) || (flags&TerrainFlagOutsideMap) ||
         MapTerrainCountNeighboursWith(c->map->terrain,TerrainFlagMarshland,(int32_t)tile)!=8u)return;
     const int32_t relative=(int32_t)(tile-(uint32_t)c->map->origin);
     const uint8_t bound=MapSweepHasPassed(*c->sweepCountdown,*c->sweepStart,relative%228);
-    if(c->variationTag[tile]==255u)group=bound?0x2d2u:0x211u;
-    else group=bound?0x2d1u:0x1fcu;
+    if(c->variationTag[tile]==255u)group=bound?ImageGroupMarshVegetationBlood:ImageGroupMarshVegetation;
+    else group=bound?ImageGroupFloodplainBlood:ImageGroupFloodplain;
     variant=c->random[tile]&7u;
     c->imageIds[tile]=GroupImage(c,group)+variant;
 }
@@ -123,10 +124,10 @@ void MapSetMeadowImage(MapSurfaceContext *c,int32_t x,int32_t y,int32_t set)
                 uint32_t fertility=c->fertility[tile];if(fertility>100u)fertility=100u;
                 uint32_t second=(uint32_t)X87I32DivideMultiply((int32_t)fertility-1,
                     &fertilityDivisor,&fertilityScale);
-                uint32_t group=0x216u;
-                if(!first && !second){group=0x233u;second=c->random[tile]&7u;}
-                else if(first==2u && !second){group=0x228u;first=0;second=c->random[tile]&7u;}
-                else if(first==2u && second==11u){group=0x227u;first=0;second=c->random[tile]&7u;}
+                uint32_t group=ImageGroupMeadow;
+                if(!first && !second){group=ImageGroupMeadowBare;second=c->random[tile]&7u;}
+                else if(first==2u && !second){group=ImageGroupMeadowEdge;first=0;second=c->random[tile]&7u;}
+                else if(first==2u && second==11u){group=ImageGroupMeadowCorner;first=0;second=c->random[tile]&7u;}
                 c->imageIds[tile]=GroupImage(c,group)+first*12u+second;
                 c->propertyFlags[tile]&=0xf0u;c->edgeFlags[tile]|=0x40u;c->canalWater[tile]=0;
             }

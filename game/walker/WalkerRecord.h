@@ -141,7 +141,7 @@ typedef struct WalkerRecord {
     union { uint8_t reserved17[0x13c - 0x134];
         /* tiles a soldier crossed since its legion was ordered to march */
         struct { int32_t marchTilesMoved;
-            union { uint8_t paceTicks[4]; int32_t hunterBuildingId; }; }; };
+            union { int32_t paceTicks; int32_t hunterBuildingId; }; }; };
     /* a marching soldier's last tile (0x004B6A40 seeds it) */
     union { int32_t movementSpeed, marchLastX; };
     union { uint8_t paceBytes[0x0c];

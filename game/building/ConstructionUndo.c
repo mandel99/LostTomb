@@ -9,8 +9,8 @@ uint32_t ConstructionBackupMap(const ConstructionUndoContext *c)
     const int32_t tool=*c->currentTool;
     *c->undoReady=0;*c->buildingUndo->available=1;*c->undoTicks=0;
     *c->undoCursor=0;*c->buildingUndo->count=0;*c->savedTool=tool;
-    MemoryFillBytes((uint32_t *)(void *)c->buildingUndo->backup,0x21d68,0);
-    MemoryFillBytes((uint32_t *)(void *)c->buildingUndo->ids,0x41a,0);
+    MemoryFillBytes((uint32_t *)(void *)c->buildingUndo->backup,BuildingUndoCapacity*sizeof(BuildingRecord),0);
+    MemoryFillBytes((uint32_t *)(void *)c->buildingUndo->ids,BuildingUndoCapacity*sizeof(int16_t),0);
     for(int32_t id=1;id<4000;++id){
         const uint8_t state=c->buildingUndo->live[id].state;
         if(state==BuildingStateUndo){*c->buildingUndo->available=0;return 0;}

@@ -10,8 +10,8 @@
 #include "scenario/PlayerRecord.h"
 
 enum {
-    
-    CanalBuilding = 0x8a,
+    /* Canal images: the second set of this many follows the first. */
+    CanalImageSetSize = 0x30,
     QueueSize = 1000,
     FillSteps = 0xcb10,
     Grid = 0xe4,
@@ -46,7 +46,7 @@ void CanalFloodFill(FloodCanalContext *c, int32_t tile)
     if ((c->terrain[tile] & TerrainFlagCanal) == 0) {
         return;
     }
-    threshold = *c->canalImageBase + 0x30;
+    threshold = *c->canalImageBase + CanalImageSetSize;
     MemoryFillBytes((uint32_t *)(void *)c->queue, 4000, 0);
     *c->queueHead = 0;
     *c->queueTail = 0;
@@ -55,10 +55,10 @@ void CanalFloodFill(FloodCanalContext *c, int32_t tile)
             const int32_t id = c->buildingIds[tile];
             int32_t next = -1;
 
-            if ((id == 0 || c->buildings[id].buildingType == CanalBuilding) &&
+            if ((id == 0 || c->buildings[id].buildingType == Roadblock) &&
                     threshold <= (int32_t)c->tileImages[tile] &&
                     (c->footprintFlags[tile] & 0x80) == 0) {
-                c->tileImages[tile] -= 0x30;
+                c->tileImages[tile] -= CanalImageSetSize;
             }
             c->visited[tile] = 1;
             for (int32_t k = 0; k < 4; ++k) {

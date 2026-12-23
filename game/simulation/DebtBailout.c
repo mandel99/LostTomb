@@ -8,6 +8,12 @@
 #include "core/PercentageAdjust.h"
 #include "ui/MessageIds.h"
 
+/* Invasion item value 3 and the follow-up texts of a called-off invasion:
+   one past the announcement texts 0xb4 (other kinds) and 0xaa (kind 3) of
+   EventAnnouncementText. */
+enum { InvasionKindThree = 3, InvasionCalledOffText = 0xb5,
+    InvasionKindThreeCalledOffText = 0xab };
+
 static CityRecord *Player(const DebtBailoutState *s)
 {
     return s->players + *s->currentPlayer;
@@ -65,7 +71,8 @@ void CityDebtBailoutTick(const DebtBailoutState *s,
             e->yearValue = 0;
             e->yearMin = -1;
             e->yearMax = -1;
-            o->scheduleFollowup(o->userData, e, e->id, (int16_t)(kind != 3 ? 0xb5 : 0xab));
+            o->scheduleFollowup(o->userData, e, e->id, (int16_t)(kind != InvasionKindThree ?
+                InvasionCalledOffText : InvasionKindThreeCalledOffText));
             o->calledOff(o->userData, e);
             e->month = 0x0c;
         }

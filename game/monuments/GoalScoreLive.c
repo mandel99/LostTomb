@@ -39,7 +39,7 @@ long double MonumentGoalScoreLive(const MonumentGoalScoreLiveState *c,
                     if(!(uint8_t)PyramidReadyForCompletion(c->pyramidCompletion,building)) incomplete=1;
                     percent=report.percent;break;
                 }
-                case 1: percent=((const uint8_t *)record)[0x55]; /* 799A2D - 7999D8 */
+                case 1: percent=record->pyramidWorkPhase;
                     if(percent<100) incomplete=1;break;
                 case 2: {
                     int32_t stage=c->players[*c->currentPlayer].sphinxStage;

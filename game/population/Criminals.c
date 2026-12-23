@@ -15,7 +15,7 @@
 #include "walker/WalkerStateIds.h"
 
 enum {
-    Thief = 0x17, Robber = 0x18
+    Thief = Criminal, Robber = TombRobber
 };
 
 static BuildingRecord *Building(CriminalContext *c, int32_t id)
@@ -100,9 +100,12 @@ uint8_t CriminalsRobbersHaveTarget(CriminalContext *c)
 {
     /* Jump table 0x00469E18 for resources 0..0x1D; 0 = valuable. */
     static const uint8_t ignored[30] = { 0,1,1,1,1,1,1,0,1,0,1,1,0,1,0,1,0,0,0,0,1,1,0,0,0,0,1,0,1,0 };
-    const uint8_t kind = (*c->scenario)[4];
+    /* 0x00469D50 selects the mission's line of text group 307 first and
+       then reads the mission kind letter at index 4 of that text. */
+    enum { MissionKindTextGroup = 307, MissionKindLetter = 4 };
     int32_t r;
-    c->selectText(c->user, 0x133, *c->robberWarning);
+    c->selectText(c->user, MissionKindTextGroup, *c->robberWarning);
+    const uint8_t kind = (*c->currentText)[MissionKindLetter];
     if (kind == 'A' || kind == 'V') {
         int32_t id;
         for (id = 1; id <= *c->highestBuilding; ++id) {

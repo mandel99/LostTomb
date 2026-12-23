@@ -42,7 +42,7 @@ int32_t PyramidEffectiveTileStage(
         }
         return 2;
     }
-    if ((((const uint8_t *)&building->monumentStage)[3] & mask) != 0u)
+    if ((building->pyramidPrepMask & mask) != 0u)
         return (int32_t)stage;
     --stage;
     return stage == 3u ? 2 : (int32_t)stage;

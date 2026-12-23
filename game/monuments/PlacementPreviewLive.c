@@ -12,7 +12,14 @@ _Static_assert(offsetof(ProjectionRecord,preservedWord2)==8 &&
 static int32_t Add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t Sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
 static int32_t Mul(int32_t a,int32_t b){return (int32_t)((uint32_t)a*(uint32_t)b);}
-static int32_t Word(const ProjectionRecord *r,int32_t offset){int32_t v;memcpy(&v,(const uint8_t*)r+offset,4);return v;}
+static int32_t PartX(const ProjectionRecord *r){return (int32_t)r->mapX;}
+static int32_t PartY(const ProjectionRecord *r){return (int32_t)r->mapY;}
+static int32_t PartSize(const ProjectionRecord *r){return (int32_t)r->preservedWord2;}
+/* Native indexes the four per-orientation steps and scales by view. */
+static int32_t OrientationStep(const ProjectionRecord *r,int32_t orientation){
+    int32_t v;memcpy(&v,(const uint8_t *)&r->differenceStep+(size_t)orientation*sizeof(v),sizeof(v));return v;}
+static int32_t OrientationScale(const ProjectionRecord *r,int32_t orientation){
+    int32_t v;memcpy(&v,(const uint8_t *)&r->sumScale+(size_t)orientation*sizeof(v),sizeof(v));return v;}
 static void Project(const PlacementPreviewLive *c,int32_t x,int32_t y,int32_t *px,int32_t *py){
     CityViewTileToPixel(c->view,c->projection,&c->geometry->bounds,x,y,px,py);
 }
@@ -23,7 +30,7 @@ static void DrawMask(const PlacementPreviewLive *c,int32_t x,int32_t y,uint32_t 
     (void)ImageDrawMasked(c->draw,*c->maskImage,x,y,mask);
 }
 static int32_t BaseCell(const PlacementPreviewLive *c,const ProjectionRecord *r,int32_t bx,int32_t by){
-    return Add(Add(*c->origin,Mul(Add(Word(r,4),by),228)),Add(Word(r,0),bx));
+    return Add(Add(*c->origin,Mul(Add(PartY(r),by),228)),Add(PartX(r),bx));
 }
 static void PreviewParts(const PlacementPreviewLive *c,void *object,const int32_t *specialPart,
     const ProjectionRecord *parts,int32_t count,const int32_t *indices){
@@ -41,13 +48,13 @@ static void PreviewParts(const PlacementPreviewLive *c,void *object,const int32_
             if(c->accept(object,c->terrain[BaseCell(c,r,bx,by)-1],i))neighbor=true;
             if(c->accept(object,c->terrain[BaseCell(c,r,bx,by)+1],i))neighbor=true;
         }
-        int32_t x0=Add(Word(r,0),bx), y0=Add(Word(r,4),by);
+        int32_t x0=Add(PartX(r),bx), y0=Add(PartY(r),by);
         *c->scratchCell=Add(Add(*c->origin,Mul(y0,228)),x0);
-        for(int32_t row=0;row<Word(r,8);++row){
+        for(int32_t row=0;row<PartSize(r);++row){
             int32_t y=Add(y0,row);
-            for(int32_t col=0;col<Word(r,8);++col){
-                int32_t sx=Add(Word(r,20+orientation*4),px);
-                int32_t sy=Add(Add(Word(r,36+orientation*4),*c->tileHeight),py);
+            for(int32_t col=0;col<PartSize(r);++col){
+                int32_t sx=Add(OrientationStep(r,orientation),px);
+                int32_t sy=Add(Add(OrientationScale(r,orientation),*c->tileHeight),py);
                 if(Outside(c,Add(Add(*c->mapX,col),x0),Add(y,*c->mapY)))continue;
                 uint32_t terrain=c->terrain[Add(c->cellOffsets[row*6+col][0],*c->scratchCell)];
                 bool accepted=c->accept(object,terrain,i)!=0;
@@ -55,9 +62,9 @@ static void PreviewParts(const PlacementPreviewLive *c,void *object,const int32_
                 int32_t idx=0,n;
                 switch(*c->orientation){
                 case OrientationTop: idx=indices[row+col*6];break;
-                case OrientationRight: n=Word(r,8);idx=indices[n-col+row*6-1];sx=Add(sx,Mul(n-1,width));sy=Sub(sy,Mul(n-1,height));break;
-                case OrientationBottom: n=Word(r,8);idx=indices[n*7-col*6-row-7];sy=Sub(sy,Mul(Mul(n-1,height),2));break;
-                case OrientationLeft: n=Word(r,8);idx=indices[col+(n-row-1)*6];sx=Sub(sx,Mul(n-1,width));sy=Sub(sy,Mul(n-1,height));break;
+                case OrientationRight: n=PartSize(r);idx=indices[n-col+row*6-1];sx=Add(sx,Mul(n-1,width));sy=Sub(sy,Mul(n-1,height));break;
+                case OrientationBottom: n=PartSize(r);idx=indices[n*7-col*6-row-7];sy=Sub(sy,Mul(Mul(n-1,height),2));break;
+                case OrientationLeft: n=PartSize(r);idx=indices[col+(n-row-1)*6];sx=Sub(sx,Mul(n-1,width));sy=Sub(sy,Mul(n-1,height));break;
                 default:break;
                 }
                 DrawMask(c,Add(c->pixelOffsets[idx][0],sx),Add(Sub(c->pixelOffsets[idx][1],*c->tileHeight),sy),mask);

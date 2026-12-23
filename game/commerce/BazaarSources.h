@@ -20,7 +20,9 @@ typedef struct BazaarSourceContext {
     const int32_t *storageCount;        /* 0x0078D788 */
     const CityRecord *players;              /* 0x00EA1870 */
     const uint32_t *currentPlayer;      /* 0x00EAAC28 */
-    const uint32_t *editorActive;       /* 0x00784BBC */
+    /* editorActive is the platform binding's former name; drop it once
+       that initializer uses kingdomSuppliesGrain. */
+    union { const uint32_t *kingdomSuppliesGrain, *editorActive; }; /* 0x00784BBC */
     int32_t *distanceX, *distanceY;    /* 0x00D3B4FC/0x00D3B4F8 */
     const int32_t *mapGridStart;       /* 0x00BCA2D8 */
     int32_t *counts;                     /* 0x0096E644, [27] */

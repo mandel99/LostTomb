@@ -4,6 +4,7 @@
 #include <string.h>
 #include <stddef.h>
 #include "walker/WalkerStateIds.h"
+#include "walker/RecordQueries.h"
 _Static_assert(offsetof(WalkerRecord, type) == 0xa, "type");
 _Static_assert(offsetof(WalkerRecord, state) == 0xe, "state");
 _Static_assert(offsetof(WalkerRecord, actionState) == 0x38, "action");
@@ -19,7 +20,7 @@ void WalkerSearchTarget(const WalkerTargetSearchContext *c, int32_t id)
     if ((uint8_t)WalkerTypeIsDangerousAnimal(w->type) == 0 ||
         w->state == WalkerStateUnused || w->actionState == AnimalActionKilled || w->actionState == WalkerActionDying) return;
     index = *c->scenarioIndex + (int32_t)(*c->scenarioMode & 0xffu) * 2;
-    memcpy(&distance, c->rangeTable + index * 0x30, sizeof(distance));
+    memcpy(&distance, c->rangeTable + index * AnimalTerrainRowBytes, sizeof(distance));
     target = MapSpiralCallbackSearch(c->search, w->x, w->y,
         &foundX, &foundY, (int32_t)(distance << 1), (uint32_t)id, c->targetPredicate);
     if (target != 0) {

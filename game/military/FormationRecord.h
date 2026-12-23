@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include <string.h>
 
 enum { LegionWalkerCount = 16 };
 
@@ -74,3 +75,15 @@ typedef struct FormationRecord {
     uint8_t reserved2[2];
     int32_t targetFormationId;
 } FormationRecord;
+
+/* Member slot `index` of a roster walk. Native loops run to the BYTE
+   memberCount without the 16-slot clamp, so higher indexes read on past
+   memberIds at its WORD stride. */
+static inline int16_t FormationMemberAt(const FormationRecord *formation,
+    int32_t index)
+{
+    int16_t walker;
+    memcpy(&walker, (const uint8_t *)formation->memberIds +
+        (size_t)index * sizeof(walker), sizeof(walker));
+    return walker;
+}

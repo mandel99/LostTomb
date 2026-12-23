@@ -44,8 +44,9 @@ void ScenarioPlayerCustomInit(
     CityRecord *const player =
         context->players + 1;
 
+    /* Both player records. */
     MemoryFillBytes((uint32_t *)(void *)context->players,
-        0x93b0, 0);
+        2u * (uint32_t)sizeof(CityRecord), 0);
     NativeFlagFromByte(context->derivedFlag,
         player->unusedOwnerFlag);
     *context->playerBankHeader = 0;

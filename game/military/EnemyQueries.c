@@ -27,8 +27,8 @@ enum {
 /* Complete C translation of Pharaoh.exe 0x004B9F90. */
 void SetEnemiesFleeing(const EnemyQueryContext *c)
 {
-    int32_t *const leftCell = (int32_t *)((uint8_t *)c->enemiesToLeave +
-        *c->currentPlayer * sizeof(CityRecord));
+    int32_t *const leftCell = &CityRecordsOfField(c->enemiesToLeave,
+        enemiesToLeave)[*c->currentPlayer].enemiesToLeave;
     int32_t left = *leftCell, first = 0;
     if (left <= 0)
         return;

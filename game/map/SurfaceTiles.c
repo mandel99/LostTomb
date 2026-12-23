@@ -1,3 +1,4 @@
+#include "assets/ImageGroups.h"
 #include "map/SurfaceTiles.h"
 #include "map/TerrainFlags.h"
 #include "building/BuildingTypeIds.h"
@@ -8,7 +9,7 @@ _Static_assert(sizeof(void *)!=4 || offsetof(FloodTile,isFloodplain)==24,
     "native flood object flag is BYTE+18");
 
 static const int32_t neighbors[8]={-228,-227,1,229,228,227,-1,-229};
-static uint32_t ImageGroup(const MapSurfaceContext *c,uint32_t group)
+static uint32_t GroupFirstImage(const MapSurfaceContext *c,uint32_t group)
 {return c->groups[group].firstImage;}
 
 /* Complete typed reuse of Unit01117, native0047C140. */
@@ -51,7 +52,8 @@ int32_t MapEmptyRectangleFits(MapSurfaceContext *c,
         if(c->floodTiles[tile] && !c->floodTiles[tile]->isFloodplain)return 0;
         if(flags&TerrainFlagFloodplain){if(seenDry)return 0;seenFlood=1;}
         else{if(seenFlood)return 0;seenDry=1;}
-        flags&=allowFloodplain ? 0xfefed77fu : 0xfeffd77fu;
+        flags&=allowFloodplain ? (TerrainMaskNotClear|TerrainFlagMonumentSite) :
+            (TerrainMaskNotClearOrFloodplain|TerrainFlagMonumentSite);
         if(flags || c->blockedGrid[tile])return 0;
         if(requiredImage && c->imageIds[tile]!=(uint32_t)requiredImage-1u)return 0;
     }
@@ -109,7 +111,7 @@ static void RedrawFloodplain(MapSurfaceContext *c,int32_t tile)
     if(MapAdjacentFlagsCount(c->adjacent)){
         const MapImageContext image={c->adjacent,*c->orientation,c->selection};
         (void)MapImageContextMatch(&image,c->floodplainEdges,26,-1,0);
-        group=0x210;variant=c->selection->orientationOffset+0x30u;
+        group=ImageGroupFloodplainEdge;variant=c->selection->orientationOffset+0x30u;
     }else{
         const uint32_t fertility=c->fertility[tile];
         variant=(uint32_t)X87FloodplainFertility(fertility);
@@ -119,25 +121,25 @@ static void RedrawFloodplain(MapSurfaceContext *c,int32_t tile)
             variant|=0x80u;
         }
         const uint32_t random=c->random[tile];
-        if((int32_t)variant<11){group=0x21f;variant+=(random%3u)*12u;}
-        else if((int32_t)variant>=0x80){group=0x231;variant&=0x7fu;}
+        if((int32_t)variant<11){group=ImageGroupFloodplainLow;variant+=(random%3u)*12u;}
+        else if((int32_t)variant>=0x80){group=ImageGroupFloodplainFull;variant&=0x7fu;}
         else if(!(c->map->terrain[tile]&TerrainFlagMonumentSite) && NeighborsBlocked(c,tile)){
-            group=0x225;variant=random%12u;
+            group=ImageGroupFloodplainBlocked;variant=random%12u;
         }else{
-            group=0x226;variant=random%12u;
+            group=ImageGroupFloodplainPlain;variant=random%12u;
             for(int32_t i=0;i<8;++i){
                 const int32_t at=tile+neighbors[i];
                 uint32_t fertilityN=c->fertility[at];
                 if(fertilityN>100u)fertilityN=100u;
-                if(X87IntegerRatio((int32_t)fertilityN,8)!=11){group=0x229;break;}
+                if(X87IntegerRatio((int32_t)fertilityN,8)!=11){group=ImageGroupFloodplainShore;break;}
                 const uint32_t flags=c->map->terrain[at];
-                if((flags&(TerrainFlagTree|TerrainFlagMeadow|TerrainFlagFloodplain)) || (!(flags&TerrainFlagMonumentSite) && NeighborsBlocked(c,at))){group=0x229;break;}
+                if((flags&(TerrainFlagTree|TerrainFlagMeadow|TerrainFlagFloodplain)) || (!(flags&TerrainFlagMonumentSite) && NeighborsBlocked(c,at))){group=ImageGroupFloodplainShore;break;}
             }
         }
     }
     if(c->map->terrain[tile]&TerrainFlagRoad)
         variant=(uint32_t)MapRoadCanalCrossingImage((uint32_t)tile,(int32_t)variant);
-    c->imageIds[tile]=ImageGroup(c,group)+variant;
+    c->imageIds[tile]=GroupFirstImage(c,group)+variant;
 }
 
 /* Complete typed reuse of MenuDragTerrainGraph, native004767D0. */
@@ -178,14 +180,14 @@ void MapRefreshEmptyRegion(MapSurfaceContext *c,
                 if((flags&TerrainMaskNotClear) || c->imageIds[tile])continue;
                 if(!phase){
                     const uint32_t random=c->random[tile];if(random&0xf0u)continue;
-                    image=ImageGroup(c,(c->propertyFlags[tile]&0x20u)?0x1f8u:0x1fbu)+(random&7u);
+                    image=GroupFirstImage(c,(c->propertyFlags[tile]&0x20u)?ImageGroupEmptyGroundFlagged:ImageGroupEmptyGround)+(random&7u);
                 }else{
-                    const uint32_t group=(c->propertyFlags[tile]&0x20u)?0x1f8u:0x1fbu;
+                    const uint32_t group=(c->propertyFlags[tile]&0x20u)?ImageGroupEmptyGroundFlagged:ImageGroupEmptyGround;
                     if(MapEmptyRectangleFits(c,x,y,4,4,0xffff,1,1)){size=4;image=0x2a;}
                     else if(MapEmptyRectangleFits(c,x,y,3,3,0xffff,1,1)){size=3;image=0x18u+(c->random[tile]&1u)*9u;}
                     else if(MapEmptyRectangleFits(c,x,y,2,2,0xffff,1,1)){size=2;image=8u+(c->random[tile]&3u)*4u;}
                     else image=c->random[tile]&7u;
-                    image+=ImageGroup(c,group);
+                    image+=GroupFirstImage(c,group);
                 }
                 MapPlaceRegionImages(c,building,x,y,size,size,image,objectFlags);
             }

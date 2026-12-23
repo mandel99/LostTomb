@@ -130,21 +130,21 @@ void MessageDialogBack(const DialogButtonActions *c)
     *c->redraw = 1;
 }
 
+/* The page subtype whose go-to button locates the message's problem. */
+enum { DialogPageProblem = 7, DialogMapCells = 228 * 228 };
+
 /* Complete C translation of Pharaoh.exe 0x004E2380: centre the city on the
-   message's tile; a page of type 7 asks the problem group (+0) first. */
+   message's tile; a problem page asks the problem group (parameter1) first. */
 void MessageDialogGoTo(const DialogButtonActions *c)
 {
-    int16_t type;
-    int32_t tile, group;
-    const uint8_t *const message = c->messages + (uint32_t)c->currentMessage * 0x30u;
-    memcpy(&type, c->pages + (uint32_t)*c->page * 0x50u + 2u, 2);
-    memcpy(&tile, message + 4, 4);
-    if (type == 7) {
-        memcpy(&group, message, 4);
+    const CityMessageRecord *const message = &c->messages[c->currentMessage];
+    int32_t tile = (int32_t)message->parameter2;
+    if (c->pages[*c->page].subtype == DialogPageProblem) {
+        const int32_t group = (int32_t)message->parameter1;
         const int32_t problem = c->problemTile(c->userData, group);
         if (problem > 0) tile = problem;
     }
-    if (tile > 0 && tile < 0xcb10) c->focusTile(c->userData, tile);
+    if (tile > 0 && tile < DialogMapCells) c->focusTile(c->userData, tile);
     *c->currentWindow = WindowCity;
     *c->redraw = 1;
 }

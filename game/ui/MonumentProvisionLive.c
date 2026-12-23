@@ -71,7 +71,7 @@ static MonumentLine LocalMonumentLine(const MonumentProvisionLive *c,int slot,in
     int32_t progress;
     switch(subkind){
         case MonumentSphinx:progress=Mul(Player(c)->sphinxStage,100)/16;break;
-        case MonumentObelisk:progress=((const uint8_t *)&c->buildings[building])[0x55];break;
+        case MonumentObelisk:progress=c->buildings[building].pyramidWorkPhase;break;
         case MonumentSunTemple:progress=SunTempleProgress(c->complex,building,0);break;
         case MonumentPharosLighthouse:progress=LighthouseProgress(c->lighthouse,building,0);break;
         case MonumentAlexandriaLibrary:progress=LibraryProgress(c->library,building,0);break;

@@ -49,7 +49,7 @@ void CityLaborRebuildDemand(const CityLaborContext *c)
         int32_t group=c->properties[building->buildingType].laborCategory;
         if(group==0 && (uint8_t)BuildingIsFloodplainFarm(
                 c->industry,(int32_t)id)!=0) group=-1;
-        ((uint8_t *)building)[0x42]=(uint8_t)(uint32_t)group;
+        building->laborCategory=(uint8_t)(uint32_t)group;
         if(group<0) continue;
         if(group==3 && BuildingFlag38(building)!=0) continue;
         if((group==0 || group==1) && BuildingResourceIsPermitted(

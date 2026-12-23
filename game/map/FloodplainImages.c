@@ -40,7 +40,7 @@ void MapSetFloodplainImage(MapSurfaceContext *c,int32_t x,int32_t y,int32_t set)
                     if(instance){
                         anchor=(uint32_t)instance->gridOffset;height=(uint32_t)c->meadowValue[anchor];variant=(uint32_t)X87I32MultiplyPair((int32_t)height,&bankFirstScale,&bankSecondScale);
                         parity=(uint32_t)c->random[anchor]&1u;variant=(variant&~1u)|parity;
-                        definition=instance->list;sprite+=(uint32_t)definition->native04+variant*6u;
+                        definition=instance->list;sprite+=(uint32_t)definition->recedePasses+variant*6u; /* the recede stage picks the bank image */
                     }
                     if(water){base=(uint32_t)c->groups[ImageGroupFloodplainEdge].firstImage;variant=sprite-base;if((int32_t)variant>=60&&(int32_t)variant<=83)sprite+=(uint32_t)c->groups[ImageGroupFloodplainEdgeBlood].firstImage-base-60u;}
                     byteSecondary=(uint32_t)c->propertyFlags[index];byteMark=(uint32_t)c->edgeFlags[index];

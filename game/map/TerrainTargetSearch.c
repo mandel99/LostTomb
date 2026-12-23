@@ -1,12 +1,13 @@
 #include "map/TerrainFlags.h"
 #include "map/TerrainTargetSearch.h"
 #include "map/TileAdjacency.h"
+#include "walker/WalkerTypeIds.h"
 /* 0x00486810 */
 uint32_t MapFindTerrainTargetRegion(const TerrainTargetSearch *c,int32_t x,int32_t y,uint32_t reserved,uint32_t mask,int32_t minX,int32_t minY,int32_t maxX,int32_t maxY)
 {
     (void)reserved; /* Native does not read argument three. */
     uint8_t *available=mask==TerrainFlagMarshland?c->reedsFound:c->treesFound;
-    uint8_t rejected=mask==TerrainFlagMarshland?0x5a:0x4b;
+    uint8_t rejected=mask==TerrainFlagMarshland?ReedGathererWalker:Lumberjack;
     if(!*available) return 0;
     int32_t count=0,selection=0;
     for(int32_t row=minY;row<maxY;++row) {

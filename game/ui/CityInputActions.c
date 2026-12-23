@@ -117,7 +117,7 @@ static uint32_t SelectShip(const CitySelectionContext *c,
 {
     if(warship){*c->selectedWarship=id;*c->warshipActive=1;}
     else {*c->selectedTransport=id;*c->transportActive=1;}
-    *c->redraw=1;*c->currentWindow=(uint8_t)(warship?WindowWarshipCommand:0x1f);
+    *c->redraw=1;*c->currentWindow=(uint8_t)(warship?WindowWarshipCommand:WindowTransportCommand);
     return 1;
 }
 

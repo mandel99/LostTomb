@@ -270,10 +270,8 @@ void MausoleumRepositionPart(MausoleumImageContext *c,int32_t id)
     b->x=(int16_t)x;b->y=(int16_t)y;
     b->gridOffset=(int32_t)((uint32_t)c->surface->map->origin+
         (uint32_t)y*228u+(uint32_t)x);
-    /* Native004E0C50 views the building buffer from +4, at stride264:
-     * its x/y WORDs at +2/+4 are the building's +6/+8 fields. */
-    const void *const workTiles=(const uint8_t *)c->surface->buildings+4;
-    (void)MausoleumGetWorkTile(workTiles,id,&x,&y);
+    /* Native 0x004E0C50 reads the part's own x/y WORDs (0x007999DE/E0). */
+    (void)MausoleumGetWorkTile(c->surface->buildings,id,&x,&y);
     b->roadAccessX=(int16_t)x;b->roadAccessY=(int16_t)y;
     int32_t worker=b->monumentWorkerId;
     if(worker!=0){
@@ -293,6 +291,8 @@ void MausoleumRepositionPart(MausoleumImageContext *c,int32_t id)
             c->linkTile(c->movementUserData!=NULL?
                 c->movementUserData:c->userData,worker);
             if(type==StoneMason && w->actionState==StonemasonActionWaiting){
+                /* Native 0x004DFF5E indexes the current walker 0x00D056F8,
+                 * not the part's worker. */
                 const int32_t related=c->walkers[*c->currentWalkerId].leadingWalkerId;
                 if(related!=0){
                     w=&c->walkers[related];

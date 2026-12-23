@@ -19,7 +19,7 @@ typedef struct ConstructionWarningState {
     int32_t bandstandCount;
     int32_t pavilionCount;
     int32_t fortCount;
-    int32_t recruiterCount;
+    int32_t weaponsStored; /* signed player weapons stock 0x004E3240 tests */
     int32_t mapOrigin;
     const int32_t *buildingRequiredWorkers;
     const uint32_t *terrain;

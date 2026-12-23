@@ -1,3 +1,4 @@
+#include "building/BuildingTypeIds.h"
 #include "building/NearbyService.h"
 static int32_t ReadService(const BuildingRecord *b)
 {
@@ -26,7 +27,7 @@ int32_t BuildingReduceNearbyServiceValue(const NearbyServiceContext *c,int32_t x
                 BuildingRecord *b=&c->buildings[id];
                 int32_t value=ReadService(b);
                 if(value>*c->maximum)*c->maximum=value;
-                int16_t next=(int16_t)((uint32_t)value-(uint32_t)c->models[0xa7].serviceReduction);
+                int16_t next=(int16_t)((uint32_t)value-(uint32_t)c->models[Firehouse].serviceReduction);
                 WriteService(b,next);
                 if(next<0)WriteService(b,0);
                 if(id>0&&b->houseSize&&b->housePopulation>0)++count;

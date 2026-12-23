@@ -157,19 +157,19 @@ void WalkerContactChain(const WalkerContactContext *c,int32_t id,int32_t candida
                 }
                 const uint8_t ownKind=a->type;
                 if(ownKind==Criminal&&t->type==DeliveryMan&&t->resourceId==Gold){
-                    a->actionState=CriminalActionUnseenTheft;a->waitTicks=0;t->state=2;
+                    a->actionState=CriminalActionUnseenTheft;a->waitTicks=0;t->state=WalkerStateDead;
                     CityRecord *p=&c->players[*c->currentPlayer];
                     p->walkerContactCounter+=1u;return;
                 }
                 if(ownKind==DeliveryMan&&a->resourceId==Gold&&t->type==Criminal){t->actionState=CriminalActionUnseenTheft;t->waitTicks=0;a->state=WalkerStateDead;return;}
-                if(ownKind==Herbalist&&t->type==PlaguedCitizen){t->state=2;return;}
+                if(ownKind==Herbalist&&t->type==PlaguedCitizen){t->state=WalkerStateDead;return;}
                 if(ownKind==PlaguedCitizen&&t->type==Herbalist){a->state=WalkerStateDead;return;}
                 CityRecord *p=&c->players[*c->currentPlayer];
                 if(p->templeComplexPlaced!=0){
                     if(BuildingGroupIndex(c->buildings,p->templeComplexBuildingId)==Bast){
                         p=&c->players[*c->currentPlayer];
                         if(TempleUpgradePresent(c->buildings,p->templeComplexBuildingId,1)){
-                            if(a->type==Priest&&BuildingGroupIndex(c->buildings,a->buildingId)==Bast){if(t->type==PlaguedCitizen){t->state=2;return;}}
+                            if(a->type==Priest&&BuildingGroupIndex(c->buildings,a->buildingId)==Bast){if(t->type==PlaguedCitizen){t->state=WalkerStateDead;return;}}
                             if(a->type==PlaguedCitizen&&t->type==Priest){if(BuildingGroupIndex(c->buildings,t->buildingId)==Bast){a->state=WalkerStateDead;return;}}
                         }
                     }

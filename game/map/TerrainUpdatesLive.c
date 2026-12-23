@@ -18,7 +18,7 @@ int32_t MapReduceWallAndBuildingValues(WallServiceLive *c,int32_t x,int32_t y){
     if(y1>=*c->height)y1=*c->height-1;
     *c->y=y0;*c->tile=*c->origin+228*y0+x0;
     if(y0>y1)return 0;
-    int32_t reduction=c->models[0x51].serviceReduction;
+    int32_t reduction=c->models[ArchitectPost].serviceReduction;
     const int32_t advance=x0-x1+227;
     do{
         *c->x=x0;
@@ -29,7 +29,7 @@ int32_t MapReduceWallAndBuildingValues(WallServiceLive *c,int32_t x,int32_t y){
                 BuildingRecord *b=&c->buildings[id];
                 maximum=*c->maximum;int16_t v=DamageRiskOf(b);
                 if(v>maximum){maximum=v;*c->maximum=v;}
-                reduction=c->models[0x51].serviceReduction;
+                reduction=c->models[ArchitectPost].serviceReduction;
                 v=(int16_t)((uint16_t)v-(uint16_t)reduction);SetDamageRisk(b,v);if(v<0)SetDamageRisk(b,0);
                 if(b->houseSize&&b->housePopulation>0)n++;
             }else if(c->terrain[t]&TerrainFlagWall){

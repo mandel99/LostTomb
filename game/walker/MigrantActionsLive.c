@@ -129,9 +129,10 @@ static int32_t HouseCapacity(const MigrantActionContext *c, int32_t house)
     return b->houseIsMerged != 0 ? people * 4 : people;
 }
 
+_Static_assert(offsetof(BuildingRecord, houseDiseaseState) == 0x87, "house disease state");
 static uint8_t PlagueFlag(const BuildingRecord *b)
 {
-    return ((const uint8_t *)b)[0x87];
+    return b->houseDiseaseState;
 }
 
 /* Reduce the arriving group to the free room; an empty house becomes a hut. */

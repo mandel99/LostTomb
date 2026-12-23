@@ -5,7 +5,7 @@
 #include "core/PercentageScale.h"
 #include "commerce/ResourceIds.h"
 #include "commerce/TradeIds.h"
-#include "walker/WalkerMotionIds.h"
+#include "ui/ScrollDirectionIds.h"
 #include "building/BuildingRecord.h"
 
 /* Complete one-callee C translation of Pharaoh.exe 0x0045CE90. */
@@ -225,7 +225,7 @@ void StorageOrdersScroll(uint32_t direction, int32_t displayMode,
 {
     int32_t visibleRows;
 
-    if (direction == WalkerDirectionTop) {
+    if (direction == ScrollUp) {
         --*scroll;
         if (*scroll < 1) {
             *scroll = 1;

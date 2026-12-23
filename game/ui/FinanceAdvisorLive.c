@@ -7,12 +7,6 @@ static const CityRecord *Player(const FinanceAdvisorLive *c)
 {
     return &c->players[*c->currentPlayer];
 }
-static uint32_t Rd(const FinanceAdvisorLive *c, unsigned off)
-{
-    const uint8_t *p=(const uint8_t *)(const void *)Player(c)+off;
-    return (uint32_t)p[0] | ((uint32_t)p[1]<<8) |
-           ((uint32_t)p[2]<<16) | ((uint32_t)p[3]<<24);
-}
 static int32_t Add(int32_t a, int32_t b) { return (int32_t)((uint32_t)a+(uint32_t)b); }
 static int32_t Px(const FinanceAdvisorLive *c,int32_t x) { return Add(*c->g.panelX,x); }
 static int32_t Py(const FinanceAdvisorLive *c,int32_t y) { return Add(*c->g.panelY,y); }
@@ -35,41 +29,48 @@ static void Lines(FinanceAdvisorLive *c,int y)
     c->draw->line(c->draw->userData,Px(c,0x118),Py(c,y),Px(c,0x15e),Py(c,y),0);
     c->draw->line(c->draw->userData,Px(c,0x1a4),Py(c,y),Px(c,0x1ea),Py(c,y),0);
 }
-/* Text entry, row y, and the previous-year and current-year fields. */
-static const struct {uint16_t entry,y,left,right;} rows[]={
-    {8,0x8c,offsetof(CityRecord,taxesPreviousYear),
-        offsetof(CityRecord,taxesCurrentYear)},
-    {9,0x9b,offsetof(CityRecord,tradeIncomePreviousYear),
-        offsetof(CityRecord,tradeIncomeCurrentYear)},
-    {0x14,0xaa,offsetof(CityRecord,carriedIncomePreviousYear),
-        offsetof(CityRecord,carriedIncomeCurrentYear)},
-    {0x18,0xb9,offsetof(CityRecord,goldIncomePreviousYear),
-        offsetof(CityRecord,goldIncomeCurrentYear)},
-    {0xa,0xcb,offsetof(CityRecord,incomePreviousYear),
-        offsetof(CityRecord,incomeCurrentYear)},
-    {0xb,0xe3,offsetof(CityRecord,tradeExpensePreviousYear),
-        offsetof(CityRecord,tradeExpenseCurrentYear)},
-    {0xc,0xf2,offsetof(CityRecord,wagesPreviousYear),
-        offsetof(CityRecord,wagesExpenseCurrentYear)},
-    {0xd,0x101,offsetof(CityRecord,constructionPreviousYear),
-        offsetof(CityRecord,constructionCurrentYear)},
-    {0xe,0x110,offsetof(CityRecord,interestPreviousYear),
-        offsetof(CityRecord,interestExpenseCurrentYear)},
-    {0xf,0x11f,offsetof(CityRecord,salaryPreviousYear),
-        offsetof(CityRecord,salaryExpenseCurrentYear)},
-    {0x10,0x12e,offsetof(CityRecord,sundriesPreviousYear),
-        offsetof(CityRecord,sundriesCurrentYear)},
-    {0x15,0x13d,offsetof(CityRecord,tributeDue),
-        offsetof(CityRecord,provisionalTribute)},
-    {0x16,0x14c,offsetof(CityRecord,specialExpensesPreviousYear),
-        offsetof(CityRecord,specialExpensesCurrentYear)},
-    {0x11,0x15e,offsetof(CityRecord,expensesPreviousYear),
-        offsetof(CityRecord,expensesCurrentYear)},
-    {0x12,0x175,offsetof(CityRecord,netPreviousYear),
-        offsetof(CityRecord,netCurrentYear)},
-    {0x13,0x18c,offsetof(CityRecord,treasuryCopy),
-        offsetof(CityRecord,balanceCurrentYear)}
+/* Text entry and row y. */
+static const struct {uint16_t entry,y;} rows[]={
+    {8,0x8c},
+    {9,0x9b},
+    {0x14,0xaa},
+    {0x18,0xb9},
+    {0xa,0xcb},
+    {0xb,0xe3},
+    {0xc,0xf2},
+    {0xd,0x101},
+    {0xe,0x110},
+    {0xf,0x11f},
+    {0x10,0x12e},
+    {0x15,0x13d},
+    {0x16,0x14c},
+    {0x11,0x15e},
+    {0x12,0x175},
+    {0x13,0x18c}
 };
+/* The previous-year and current-year fields of a row, read as it is drawn. */
+static void RowValues(const CityRecord *p,unsigned row,int32_t *left,int32_t *right)
+{
+    switch(row) {
+    case 0:*left=(int32_t)p->taxesPreviousYear;*right=(int32_t)p->taxesCurrentYear;break;
+    case 1:*left=(int32_t)p->tradeIncomePreviousYear;*right=(int32_t)p->tradeIncomeCurrentYear;break;
+    case 2:*left=(int32_t)p->carriedIncomePreviousYear;*right=(int32_t)p->carriedIncomeCurrentYear;break;
+    case 3:*left=(int32_t)p->goldIncomePreviousYear;*right=(int32_t)p->goldIncomeCurrentYear;break;
+    case 4:*left=(int32_t)p->incomePreviousYear;*right=(int32_t)p->incomeCurrentYear;break;
+    case 5:*left=(int32_t)p->tradeExpensePreviousYear;*right=(int32_t)p->tradeExpenseCurrentYear;break;
+    case 6:*left=(int32_t)p->wagesPreviousYear;*right=(int32_t)p->wagesExpenseCurrentYear;break;
+    case 7:*left=(int32_t)p->constructionPreviousYear;*right=(int32_t)p->constructionCurrentYear;break;
+    case 8:*left=(int32_t)p->interestPreviousYear;*right=(int32_t)p->interestExpenseCurrentYear;break;
+    case 9:*left=(int32_t)p->salaryPreviousYear;*right=(int32_t)p->salaryExpenseCurrentYear;break;
+    case 10:*left=(int32_t)p->sundriesPreviousYear;*right=(int32_t)p->sundriesCurrentYear;break;
+    case 11:*left=(int32_t)p->tributeDue;*right=(int32_t)p->provisionalTribute;break;
+    case 12:*left=(int32_t)p->specialExpensesPreviousYear;*right=(int32_t)p->specialExpensesCurrentYear;break;
+    case 13:*left=(int32_t)p->expensesPreviousYear;*right=(int32_t)p->expensesCurrentYear;break;
+    case 14:*left=(int32_t)p->netPreviousYear;*right=(int32_t)p->netCurrentYear;break;
+    case 15:*left=(int32_t)p->treasuryCopy;*right=(int32_t)p->balanceCurrentYear;break;
+    default:*left=0;*right=0;break;
+    }
+}
 void FinanceAdvisorDrawLive(FinanceAdvisorLive *c)
 {
     int32_t tax=*c->taxRate;
@@ -121,7 +122,10 @@ void FinanceAdvisorDrawLive(FinanceAdvisorLive *c)
         Text(c,rows[i].entry,0x50,rows[i].y,FontNormal);
         if(rows[i].entry==0xe)
             Number(c,tax,c->percentText,Add(0x50,*c->g.textWidth),rows[i].y,FontNormal);
-        Number(c,(int32_t)Rd(c,rows[i].left),c->spaceText,0x122,rows[i].y,FontNormal);
-        Number(c,(int32_t)Rd(c,rows[i].right),c->spaceText,0x1ae,rows[i].y,FontNormal);
+        int32_t left,right;
+        RowValues(Player(c),i,&left,&right);
+        Number(c,left,c->spaceText,0x122,rows[i].y,FontNormal);
+        RowValues(Player(c),i,&left,&right);
+        Number(c,right,c->spaceText,0x1ae,rows[i].y,FontNormal);
     }
 }

@@ -7,9 +7,10 @@
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingStateIds.h"
 #include "building/BuildingTypeIds.h"
+#include "map/GridGeometry.h"
 
 enum {
-     Meeting = 0x59, Crops = 0x5d, MaxMeetings = 499, GridWidth = 228
+     Meeting = NativeMeeting, Crops = NativeCrops, MaxMeetings = 499
 };
 
 static BuildingRecord *Building(NativeSettlementContext *c, int32_t id)
@@ -49,8 +50,8 @@ static void ConvertTile(NativeSettlementContext *c, int32_t offset, int32_t x, i
     } else if (type == Meeting) {
         CityRecord *p;
         c->buildingIds[offset + 1] = (int16_t)id;
-        c->buildingIds[offset + GridWidth] = (int16_t)id;
-        c->buildingIds[offset + GridWidth + 1] = (int16_t)id;
+        c->buildingIds[offset + MapGridWidth] = (int16_t)id;
+        c->buildingIds[offset + MapGridWidth + 1] = (int16_t)id;
         b->houseSentiment = 100;
         if (*c->mapEditorMode == EditorModeGame)
             c->landMark(c->user, b->x, b->y, 2, 6);

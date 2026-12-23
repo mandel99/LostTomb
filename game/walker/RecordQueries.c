@@ -1017,9 +1017,11 @@ int32_t TradeShipDockActivity(
         const int32_t queuedId = dock->dockWalkerIds[slot];
         if (queuedId == 0 || walkers[queuedId].state != WalkerStateAlive) continue;
         switch (walkers[queuedId].actionState) {
-            case TradeShipActionToDock: case TradeShipActionToWaitingPoint: case 14: case 15:
+            case DockerActionWaitingToUnload: case DockerActionToImportYard:
+            case DockerActionReturning: case DockerActionUnloadingAtYard:
                 return 1;
-            case TradeShipActionDocked: case TradeShipActionAtWaitingPoint: case TradeShipActionLeaving: case 16:
+            case DockerActionWaitingToLoad: case DockerActionToExportYard:
+            case DockerActionToShip: case DockerActionLoadingAtYard:
                 return 2;
             default:
                 break;
@@ -1268,7 +1270,7 @@ void EnemyWarshipLeave(
         return;
     }
     if (current->direction == WalkerDirectionLost || current->direction == WalkerDirectionArrived) {
-        current->state = 2;
+        current->state = WalkerStateDead;
     }
 }
 
@@ -1390,7 +1392,7 @@ void WalkerRecountPlayerNavalTypes(
         if (walker->state == WalkerStateUnused || walker->owner != currentPlayer) continue;
         if (walker->type == Warship) {
             ++*warshipCount;
-            if (((const uint8_t *)walker)[2] != 0) ++*readyWarshipCount;
+            if (walker->kingdomService != 0) ++*readyWarshipCount;
         } else if (walker->type == Transport) {
             ++*transportShipCount;
         }
@@ -1415,9 +1417,9 @@ uint8_t AnimalIsAmphibiousClimate(
     uint8_t isPrey, uint8_t climate, int16_t predatorKind,
     const uint8_t *preyTable, const uint8_t *predatorTable)
 {
-    if (isPrey != 0) return preyTable[(uint32_t)climate * 0x30u];
+    if (isPrey != 0) return preyTable[(uint32_t)climate * AnimalTerrainRowBytes];
     return predatorTable[
-        ((int32_t)predatorKind + (int32_t)climate * 2) * 0x30];
+        ((int32_t)predatorKind + (int32_t)climate * 2) * AnimalTerrainRowBytes];
 }
 
 /* Complete C translation of Pharaoh.exe 0x0043EEB0. */

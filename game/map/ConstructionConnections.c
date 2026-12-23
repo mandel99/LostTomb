@@ -2,6 +2,7 @@
 #include "building/ConstructionCommitSupport.h"
 #include "core/MemoryStrings.h"
 #include "map/OrientationIds.h"
+#include "building/BuildingTypeIds.h"
 
 static int32_t Add32(int32_t a,int32_t b)
 {return (int32_t)((uint32_t)a+(uint32_t)b);}
@@ -43,7 +44,7 @@ uint32_t ConstructionPlanConnection(
     int32_t x1,int32_t y1,int32_t x2,int32_t y2)
 {
     MapSurfaceContext *s=c->footprint->surface;
-    const uint32_t baseCost=(uint32_t)c->models[8].cost;
+    const uint32_t baseCost=(uint32_t)c->models[IrrigationDitch].cost;
     *c->previewCost=0;*c->startStatus=0;*c->endStatus=0;
     MemoryCopyForwardWords64(c->backup->savedTerrain,s->map->terrain,0x32c40);
     MemoryCopyForwardWords64(c->backup->savedBytes[0],c->cleared,0xcb10);
@@ -58,7 +59,7 @@ uint32_t ConstructionPlanConnection(
     if(*c->startStatus==-1 || *c->endStatus==-1 ||
        (*c->startStatus==1 && *c->endStatus==1 && distance<=2))return 0;
     if(distance==0) {
-        *c->previewCost=(uint32_t)c->models[90].cost;
+        *c->previewCost=(uint32_t)c->models[WaterLift].cost;
         return 1;
     }
     if(!MapConstructionDistances(c->routes,x1,y1,1))return 0;
@@ -82,8 +83,8 @@ uint32_t ConstructionPlanConnection(
     (void)MapPlaceRoutedBuilding(c->walk,
         Add32(x1,c->endpoints[start][0]),Add32(y1,c->endpoints[start][1]),
         Add32(x2,c->endpoints[end][0]),Add32(y2,c->endpoints[end][1]),1);
-    if(*c->startStatus==1)*c->previewCost+=(uint32_t)c->models[90].cost;
-    if(*c->endStatus==1)*c->previewCost+=(uint32_t)c->models[90].cost;
+    if(*c->startStatus==1)*c->previewCost+=(uint32_t)c->models[WaterLift].cost;
+    if(*c->endStatus==1)*c->previewCost+=(uint32_t)c->models[WaterLift].cost;
     if(best!=0)*c->previewCost+=(uint32_t)best*baseCost;
     return 1;
 }

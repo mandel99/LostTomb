@@ -10,7 +10,7 @@ uint8_t BuildingSpecialRoadNearby(const SpecialRoadBindings *c,int32_t id)
 {
     const BuildingRecord *b=&c->buildings[id];
     int16_t t=b->buildingType;
-    if (!((t>=0x3c && t<=TempleBast) || t==Mortuary || t==Pyramid || t==Mausoleum || t==SmallRoyalTomb || t==MediumRoyalTomb || t==LargeRoyalTomb || t==GrandRoyalTomb)) return 0;
+    if (!((t>=TempleOsiris && t<=TempleBast) || t==Mortuary || t==Pyramid || t==Mausoleum || t==SmallRoyalTomb || t==MediumRoyalTomb || t==LargeRoyalTomb || t==GrandRoyalTomb)) return 0;
     return (uint8_t)(MapRoadExistsWithinDistance(c->roads,b->roadAccessX,b->roadAccessY,1,6)!=0);
 }
 

@@ -599,7 +599,7 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
         .commitState=&m->commitState,.editorMode=&m->editorMode,
         .selectedCell=(const uint32_t *)(const void *)cells->anchorTile,
         .spentPapyrus=&m->spent[0],.spentGranite=&m->spent[1],.spentSandstone=&m->spent[2],
-        .dockCount=(const int32_t *)(const void *)&counts->total[75],
+        .dockCount=(const int32_t *)&counts->total[Dock],
         .warshipWharfCount=shared->dockCount,
         .legionCount=saved->destinations[ChunkLegionCount],
         .recruiterCount=(uint32_t *)(uintptr_t)&counts->total[95],.ferryLandingOk=&m->ferryLandingOk,

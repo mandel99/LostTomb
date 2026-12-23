@@ -4,6 +4,8 @@
 
 #include "building/TypeQueries.h"
 
+struct FloodTile;
+
 typedef struct OccupancyOffset {
     uint32_t offset;
     uint32_t unused;
@@ -14,7 +16,7 @@ typedef struct OccupancyState {
     uint32_t *lastOrigin;                    /* 0x00BC9768, the scene's one scan cell */
     const OccupancyOffset *offsets;    /* 0x005CC8C0 */
     const uint32_t *terrain;                  /* 0x00AF598C */
-    const uint8_t *const *objects;            /* 0x00D05720 */
+    const struct FloodTile *const *objects;   /* 0x00D05720, flood tile per cell */
     const BuildingRecord *buildings; /* 0x007999D8 */
 } OccupancyState;
 

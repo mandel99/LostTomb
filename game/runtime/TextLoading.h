@@ -49,6 +49,14 @@ typedef struct TextCatalog {
     void **mediaText;                    /* 0x00E36C74 */
 } TextCatalog;
 
+/* The MM index holds a 0x18-byte header, then the 80-byte message layouts
+   (0x00E209B8). */
+enum { MediaIndexHeaderBytes = 0x18 };
+static inline uint8_t *TextCatalogMediaLayouts(const TextCatalog *catalog)
+{
+    return catalog->mediaIndex + MediaIndexHeaderBytes;
+}
+
 /* Host storage for the catalog cells. */
 typedef struct TextCatalogStorage {
     uint8_t primaryHeader[TextPrimaryHeaderBytes];

@@ -22,8 +22,8 @@ void CityWarningPost(CityWarningContext *c,int32_t message)
     const int16_t width=r->boxWidth;
     r->boxWidth=width<=100?200:width<=200?300:width<=300?400:460;
     r->time=(int32_t)*c->time;
-    uint8_t *const text=(uint8_t *)(void *)c->warnings+slot*sizeof(*r)+18u;
-    MemoryFillBytes((uint32_t *)(void *)text,100,0);
+    uint8_t *const text=(uint8_t *)(void *)r->text;
+    MemoryFillBytes((uint32_t *)(void *)text,CityWarningTextBytes,0);
     /* Possible original bug: no100-byte cap after the fixed100-byte clear.
        Keep native copy length; the resource/caller must supply valid storage. */
     MemoryCopyForward((const uint8_t *)c->selection->current,text,r->textLength);

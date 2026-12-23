@@ -73,7 +73,7 @@ static int32_t Inventory(const BuildingRecord *b, int32_t slot)
 
 static int HasRoad(const BuildingRecord *b)
 {
-    return ((const uint8_t *)b)[0x44] != 0;
+    return b->hasRoadAccess != 0;
 }
 
 int32_t MarketFindStorageDestination(MarketStorageSearchContext *c,

@@ -27,7 +27,7 @@ static uint32_t AdjustTax(const CityTaxContext *c,uint32_t weighted)
         c->difficultyScales[*c->difficulty]);
 }
 static int32_t BonusPresent(const BuildingRecord *house)
-{ return ((const uint8_t *)house)[0x88]!=0; }
+{ return house->houseTaxBonus!=0; }
 static void AddHistory(BuildingRecord *house,uint32_t value)
 {
     house->houseTaxIncome=(int32_t)((uint32_t)house->houseTaxIncome+value);

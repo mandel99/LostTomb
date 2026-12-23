@@ -1,6 +1,8 @@
 #include "rendering/OverlayTiles.h"
 #include "walker/WalkerActionIds.h"
 #include "map/TerrainFlags.h"
+#include "map/EdgeFlags.h"
+#include "assets/ImageGroups.h"
 #include "walker/WalkerTypeIds.h"
 #include "building/BuildingTypeIds.h"
 #include "building/ModelTypes.h"
@@ -70,15 +72,13 @@ const int32_t *const overlayBuildingTypes[52]={
     overlayTypes48,overlayTypes49,overlayTypes50,NULL};
 
 enum {
-    GroupMeadow = 0x1fb,
-    GroupProblem = 0x205,
-    GroupDesirability = 0x22a,
-    GroupDesirabilityHouse = 0x22b,
-    GroupWaterTile = 0x22c,
-    GroupWaterHouse = 0x22d,
-    GroupStatusIcons = 0x113,
-    GroupLevelShades = 0x21e,
-    };
+    /* Footprint byte bits 0..3: the building size. */
+    FootprintSizeMask = 0xfu,
+    /* Shipwright boatOrder: order kind in bits 12..15, walker type in 0..11;
+       kind 0x1000 builds a boat a wharf needs, 0x2000 a queued order. */
+    BoatOrderKindMask = 0xf000u, BoatOrderTypeMask = 0x0fffu,
+    BoatOrderKindNeeded = 0x1000u
+};
 
 static BuildingRecord *Bld(const OverlayTileContext *c, int32_t id)
 {
@@ -129,7 +129,7 @@ static int FootprintAnchor(const OverlayTileContext *c, uint32_t footprint,
 static void DrawMapImage(const OverlayTileContext *c, int32_t x, int32_t y,
     int top, int always)
 {
-    uint32_t footprint = c->footprints[Cell(c)] & 0xfu;
+    uint32_t footprint = c->footprints[Cell(c)] & FootprintSizeMask;
 
     *c->activeImage = c->images[Cell(c)];
     if (!FootprintAnchor(c, footprint, &x, &y) && !always)
@@ -160,10 +160,10 @@ static const TileOffset *TileOffsets(const OverlayTileContext *c,
 static int32_t WaterBuildingImage(const OverlayTileContext *c, uint8_t house,
     uint8_t houseWater, uint32_t highBits, uint32_t compareBits)
 {
-    int32_t image = GroupBase(c, house != 0 ? GroupWaterHouse : GroupWaterTile);
+    int32_t image = GroupBase(c, house != 0 ? ImageGroupWaterServiceHouse : ImageGroupWaterServiceTiles);
 
-    if ((highBits & 0x2000u) == 0 && (house == 0 || houseWater == 0)) {
-        if (compareBits == 0x80u)
+    if ((highBits & TerrainFlagWellAccess) == 0 && (house == 0 || houseWater == 0)) {
+        if (compareBits == TerrainFlagGroundwater)
             image += 1;
     } else {
         image += 2;
@@ -173,7 +173,7 @@ static int32_t WaterBuildingImage(const OverlayTileContext *c, uint8_t house,
 
 static int32_t WaterTileImage(const OverlayTileContext *c, uint32_t terrain)
 {
-    int32_t image = GroupBase(c, GroupWaterTile);
+    int32_t image = GroupBase(c, ImageGroupWaterServiceTiles);
 
     if ((terrain & TerrainFlagWellAccess) != 0)
         return image + 2;
@@ -195,7 +195,7 @@ static void DrawWaterHouseTiles(OverlayTileContext *c, int32_t x, int32_t y,
         OverlayDrawBuildingProblems(c, id, x, y, 0);
         return;
     }
-    offsets = TileOffsets(c, c->footprints[Cell(c)] & 0xfu, &count, &single);
+    offsets = TileOffsets(c, c->footprints[Cell(c)] & FootprintSizeMask, &count, &single);
     image = WaterBuildingImage(c, b->houseSize, b->houseWaterService, highBits, compareBits);
     for (int32_t i = 0; i < count; ++i) {
         if (top)
@@ -211,7 +211,7 @@ void OverlayDrawWaterGround(OverlayTileContext *c, int32_t x, int32_t y)
 
     if ((terrain & (TerrainMaskObstacle|TerrainFlagRoad|TerrainFlagCanal|TerrainFlagAccessRamp)) != 0) {
         if ((terrain & TerrainFlagBuilding) != 0) {
-            *c->activeImage = (uint32_t)GroupBase(c, GroupProblem);
+            *c->activeImage = (uint32_t)GroupBase(c, ImageGroupOverlayFootprints);
             OverlayDrawBuildingProblems(c, c->buildingIds[Cell(c)], x, y, 0);
         } else {
             DrawMapImage(c, x, y, 0, 0);
@@ -223,7 +223,7 @@ void OverlayDrawWaterGround(OverlayTileContext *c, int32_t x, int32_t y)
         return;
     }
     if ((terrain & TerrainFlagWall) != 0) {
-        *c->activeImage = (uint32_t)((c->random[Cell(c)] & 7) + GroupBase(c, GroupMeadow));
+        *c->activeImage = (uint32_t)((c->random[Cell(c)] & 7) + GroupBase(c, ImageGroupEmptyGround));
     } else if ((terrain & TerrainFlagBuilding) != 0) {
         if (c->ops->showsBuilding(c->ops->userData, c->buildingIds[Cell(c)]) == 0)
             OverlayDrawWaterBuilding(c, x, y, terrain & TerrainMaskGroundwaterWellAccess, 0);
@@ -262,12 +262,12 @@ void OverlayDrawWaterTop(OverlayTileContext *c, int32_t x, int32_t y)
 void OverlayDrawIrrigationGround(OverlayTileContext *c, int32_t x, int32_t y)
 {
     if ((c->terrain[Cell(c)] & TerrainMaskMonumentRock) == TerrainMaskMonumentRock) {
-        uint32_t footprint = c->footprints[Cell(c)] & 0xfu;
+        uint32_t footprint = c->footprints[Cell(c)] & FootprintSizeMask;
         TileOffset single;
         const TileOffset *offsets;
         int32_t count;
 
-        *c->activeImage = (uint32_t)GroupBase(c, GroupWaterTile);
+        *c->activeImage = (uint32_t)GroupBase(c, ImageGroupWaterServiceTiles);
         offsets = TileOffsets(c, footprint == 1 || footprint == 2 ? footprint : 0, &count,
             &single);
         for (int32_t i = 0; i < count; ++i)
@@ -303,7 +303,7 @@ static int ListedServiceType(int32_t type)
 }
 
 /* Returns 1 when the walker/storage checks mark the building (+0xC3), with
-   `flags` updated for the 0x100 case. */
+   `flags` updated for the ProblemServiceIdle case. */
 static int ServiceProblem(OverlayTileContext *c, int32_t *idSlot, BuildingRecord *b,
     uint32_t *flags)
 {
@@ -324,14 +324,14 @@ static int ServiceProblem(OverlayTileContext *c, int32_t *idSlot, BuildingRecord
     if (type == Shipwright) {
         uint16_t boat = (uint16_t)b->boatOrder;
 
-        if ((boat & 0xf000u) == 0) {
+        if ((boat & BoatOrderKindMask) == 0) {
             if (o->wharfNeedsBoat(o->userData, idSlot) == 0)
                 return 0;
-        } else if ((boat & 0xf000u) == 0x1000u && (boat & 0xfffu) == 0x19u) {
+        } else if ((boat & BoatOrderKindMask) == BoatOrderKindNeeded && (boat & BoatOrderTypeMask) == FishingBoat) {
             return 0;
         }
     }
-    *flags |= 0x100u;
+    *flags |= ProblemServiceIdle;
     return 1;
 }
 
@@ -349,9 +349,9 @@ void OverlayUpdateBuildingProblems(OverlayTileContext *c, int32_t building)
         return;
     flags = 0;
     if (b->damageRisk > 800)
-        flags = 1;
+        flags = ProblemCollapseRisk;
     if (b->fireRisk > 800)
-        flags |= 2;
+        flags |= ProblemFireRisk;
     b->problemOverlayFlags = (int32_t)flags;
     if (b->houseSize == 0) {
         int32_t workers;
@@ -365,42 +365,42 @@ void OverlayUpdateBuildingProblems(OverlayTileContext *c, int32_t building)
             return;
         if (o->resourceIsPermitted(o->userData, building) == 0) {
             if (b->laborShare < 1 && o->isFloodplainFarm(o->userData, building) == 0)
-                flags |= 0x1000u;
+                flags |= ProblemNoLaborAccess;
             else if (b->numWorkers == 0)
-                flags |= 0x200u;
+                flags |= ProblemNoWorkers;
             else if (workers > b->numWorkers)
-                flags |= 0x400u;
+                flags |= ProblemFewWorkers;
         } else {
-            flags |= 0x800u;
+            flags |= ProblemResourceRestricted;
         }
         b->problemOverlayFlags = (int32_t)flags;
     } else if (b->state != BuildingStateUnused) {
         int16_t population = b->housePopulation;
 
         if (population == 0)
-            flags |= 8u;
+            flags |= ProblemEmptyHouse;
         else if (b->housePlagueDistance != 0 && b->housePlagueDistance < 3)
-            flags |= 0x10u;
+            flags |= ProblemPlagueNearby;
         b->problemOverlayFlags = (int32_t)flags;
-        if (b->houseDiseaseState == 1) {
-            flags |= 0x20u;
-        } else if (b->houseDiseaseState == 2) {
-            flags |= 0x2000u;
+        if (b->houseDiseaseState == HouseDiseasePlague) {
+            flags |= ProblemPlague;
+        } else if (b->houseDiseaseState == HouseDiseaseFrogs) {
+            flags |= ProblemFrogs;
         } else if (b->housePlagueRisk > 800) {
             if (population == 0)
                 goto finish;
-            flags |= 4u;
+            flags |= ProblemPlagueRisk;
         }
         b->problemOverlayFlags = (int32_t)flags;
         if (population == 0)
             goto finish;
         if (b->houseCrimeRisk > 800)
-            flags |= 0x40u;
+            flags |= ProblemCrimeRisk;
         b->problemOverlayFlags = (int32_t)flags;
         o->updateEvolveText(o->userData, building);
         b = Bld(c, building);
         if (b->houseEvolveText <= 0x1d || b->houseEvolveText == 0x48 || b->houseEvolveText == 0x46)
-            flags |= 0x80u;
+            flags |= ProblemHouseNeeds;
         b->problemOverlayFlags = (int32_t)flags;
     }
 finish:
@@ -448,7 +448,7 @@ static void DrawProblemEdges(OverlayTileContext *c, int32_t building, uint32_t f
         }
     }
     for (int32_t i = 0; i < count; ++i) {
-        *c->activeImage = (uint32_t)(GroupBase(c, GroupProblem) + kinds[i] + variant);
+        *c->activeImage = (uint32_t)(GroupBase(c, ImageGroupOverlayFootprints) + kinds[i] + variant);
         if (houseRecord->houseSize != 0)
             *c->activeImage += 4;
         Draw(c, (int32_t)*c->activeImage, offsets[i].x + x, offsets[i].y + y);
@@ -514,7 +514,7 @@ static void DrawComplexEdges(OverlayTileContext *c, const BuildingRecord *b)
 
             c->ops->tileToPixel(c->ops->userData, row * step + baseX,
                 column * step + baseY, &px, &py);
-            *c->activeImage = (uint32_t)(GroupBase(c, GroupProblem) + kind);
+            *c->activeImage = (uint32_t)(GroupBase(c, ImageGroupOverlayFootprints) + kind);
             Draw(c, (int32_t)*c->activeImage, px, py);
         }
     }
@@ -540,7 +540,7 @@ void OverlayDrawBuildingProblems(OverlayTileContext *c, int32_t building,
     type = b->buildingType;
     if (type == FestivalSquare || flagged)
         goto mapImage;
-    footprint = c->footprints[Cell(c)] & 0xfu;
+    footprint = c->footprints[Cell(c)] & FootprintSizeMask;
     if ((type == Booth || type == Bandstand || type == Pavilion) && (c->terrain[Cell(c)] & (TerrainFlagGarden|TerrainFlagRoad)) != 0) {
         DrawMapImage(c, x, y, 0, 1);
         return;
@@ -558,7 +558,7 @@ void OverlayDrawBuildingProblems(OverlayTileContext *c, int32_t building,
             x -= 120;
         }
         for (int32_t i = 0; i < 9; ++i) {
-            *c->activeImage = (uint32_t)(GroupBase(c, GroupProblem) + kinds[i]);
+            *c->activeImage = (uint32_t)(GroupBase(c, ImageGroupOverlayFootprints) + kinds[i]);
             if (b->houseSize != 0)
                 *c->activeImage += 4;
             Draw(c, (int32_t)*c->activeImage, x + c->sizeOffsets[1][i].x,
@@ -584,11 +584,11 @@ void OverlayDrawBuildingProblems(OverlayTileContext *c, int32_t building,
             Draw(c, (int32_t)*c->activeImage, x, y);
             return;
         }
-        *c->activeImage = (uint32_t)(GroupBase(c, GroupProblem) + variant);
+        *c->activeImage = (uint32_t)(GroupBase(c, ImageGroupOverlayFootprints) + variant);
     } else if (*c->overlay == OverlayProblems && b->problemFlag != 0) {
         *c->activeImage = c->images[Cell(c)] + (uint32_t)variant;
     } else {
-        *c->activeImage = (uint32_t)(GroupBase(c, GroupProblem) + 4 + variant);
+        *c->activeImage = (uint32_t)(GroupBase(c, ImageGroupOverlayFootprints) + 4 + variant);
     }
     Draw(c, (int32_t)*c->activeImage, x, y);
     return;
@@ -607,10 +607,10 @@ void OverlayDrawDesirability(OverlayTileContext *c, int32_t x, int32_t y,
                  : OverlayDrawImageForward;
 
     if ((terrain & (TerrainMaskObstacle|TerrainFlagRoad|TerrainFlagCanal|TerrainFlagAccessRamp)) == 0 || (terrain & TerrainFlagBuilding) != 0) {
-        int32_t group = GroupDesirability, level = 0, id;
+        int32_t group = ImageGroupDesirabilityTiles, level = 0, id;
 
         if ((terrain & TerrainFlagWall) != 0) {
-            *c->activeImage = (uint32_t)((c->random[Cell(c)] & 7) + GroupBase(c, GroupMeadow));
+            *c->activeImage = (uint32_t)((c->random[Cell(c)] & 7) + GroupBase(c, ImageGroupEmptyGround));
             paint(c, (int32_t)*c->activeImage, x, y);
             return;
         }
@@ -621,11 +621,11 @@ void OverlayDrawDesirability(OverlayTileContext *c, int32_t x, int32_t y,
         }
         id = c->buildingIds[Cell(c)];
         if (id != 0 && Bld(c, id)->houseSize != 0)
-            group = GroupDesirabilityHouse;
+            group = ImageGroupDesirabilityHouse;
         if (value > -11)
-            level = value < 0x46 ? value / 10 + 2 : 9;
+            level = value < 70 ? value / 10 + 2 : 9;
         paint(c, GroupBase(c, group) + level, x, y);
-    } else if ((c->edges[Cell(c)] & 0x40u) != 0) {
+    } else if ((c->edges[Cell(c)] & EdgeDrawTile) != 0) {
         DrawMapImage(c, x, y, top != 0, 0);
     }
 }
@@ -658,12 +658,12 @@ void OverlayDrawGoodsGround(OverlayTileContext *c, int32_t x, int32_t y,
     int32_t level;
 
     if ((terrain & (TerrainMaskObstacle|TerrainFlagRoad|TerrainFlagAccessRamp)) != 0 && (terrain & TerrainFlagBuilding) == 0) {
-        if ((c->edges[Cell(c)] & 0x40u) != 0)
+        if ((c->edges[Cell(c)] & EdgeDrawTile) != 0)
             DrawMapImage(c, x, y, 0, 0);
         return;
     }
     if ((terrain & TerrainMaskCanalWall) != 0) {
-        *c->activeImage = (uint32_t)((c->random[Cell(c)] & 7) + GroupBase(c, GroupMeadow));
+        *c->activeImage = (uint32_t)((c->random[Cell(c)] & 7) + GroupBase(c, ImageGroupEmptyGround));
         Draw(c, (int32_t)*c->activeImage, x, y);
         return;
     }
@@ -702,13 +702,13 @@ void OverlayDrawGoodsGround(OverlayTileContext *c, int32_t x, int32_t y,
     if (level > 9)
         level = 9;
 drawLevel:
-    *c->activeImage = (uint32_t)(GroupBase(c, GroupLevelShades) + level);
+    *c->activeImage = (uint32_t)(GroupBase(c, ImageGroupOverlayLevelShades) + level);
     Draw(c, (int32_t)*c->activeImage, x, y);
 }
 
 static int32_t FertilityLevel(uint8_t value)
 {
-    return value < 0x5a ? value / 10 + 1 : 9;
+    return value < 90 ? value / 10 + 1 : 9;
 }
 
 static void DrawFertility(OverlayTileContext *c, int32_t x, int32_t y, int top)
@@ -717,11 +717,11 @@ static void DrawFertility(OverlayTileContext *c, int32_t x, int32_t y, int top)
     const uint32_t terrain = c->terrain[Cell(c)];
 
     if (value != 0) {
-        *c->activeImage = (uint32_t)(GroupBase(c, GroupLevelShades) + FertilityLevel(value));
+        *c->activeImage = (uint32_t)(GroupBase(c, ImageGroupOverlayLevelShades) + FertilityLevel(value));
     } else if ((terrain & (TerrainMaskObstacle|TerrainFlagRoad|TerrainFlagAccessRamp)) == 0 || (terrain & TerrainFlagBuilding) != 0) {
         *c->activeImage = c->images[Cell(c)];
     } else {
-        if ((c->edges[Cell(c)] & 0x40u) != 0)
+        if ((c->edges[Cell(c)] & EdgeDrawTile) != 0)
             DrawMapImage(c, x, y, top, 0);
         return;
     }
@@ -755,30 +755,30 @@ void OverlayDrawBuildingStatusTop(OverlayTileContext *c, int32_t building,
     if (Bld(c, linked)->problemOverlayFlags == 0)
         return;
     /* The native reads the footprint (0x00B285CC) only past this check. */
-    footprint = (int32_t)(c->footprints[Cell(c)] & 0xfu);
+    footprint = (int32_t)(c->footprints[Cell(c)] & FootprintSizeMask);
     DrawMapImage(c, x, y, 1, 0);
     if (b->houseSize == 0) {
         if (b->buildingType == Granary) {
             c->ops->drawStorageGoods(c->ops->userData, building, (int32_t)Cell(c), x, y);
         } else if (c->ops->isFarm(c->ops->userData, building) != 0) {
-            if ((c->edges[Cell(c)] & 0x40u) != 0)
+            if ((c->edges[Cell(c)] & EdgeDrawTile) != 0)
                 c->ops->drawFarmCrops(c->ops->userData, building,
                     (int32_t)c->scan->tileX[2] + x + 2, y - (int32_t)c->scan->tileY[2], 1);
         } else {
             const int16_t type = Bld(c, linked)->buildingType;
             if (type >= TempleComplexOsiris && type <= TempleComplexBast) {
-                if (footprint == 0 || (c->edges[Cell(c)] & 0x40u) == 0)
+                if (footprint == 0 || (c->edges[Cell(c)] & EdgeDrawTile) == 0)
                     return;
                 owner = linked;
             }
         }
     }
-    iconX = (int32_t)c->scan->tileX[3] * footprint + x + 0x12;
+    iconX = (int32_t)c->scan->tileX[3] * footprint + x + 18;
     iconY = (int32_t)c->scan->tileY[3] * footprint + y - 2;
-    for (int32_t i = 0; i < 0x0e; ++i) {
+    for (int32_t i = 0; i < ProblemFlagCount; ++i) {
         if ((Bld(c, owner)->problemOverlayFlags & (1 << i)) != 0) {
-            Draw(c, GroupBase(c, GroupStatusIcons) + (i == 0x0c ? 9 : i), iconX, iconY);
-            iconY -= 0x0e;
+            Draw(c, GroupBase(c, ImageGroupOverlayStatusIcons) + (i == ProblemNoLaborAccessBit ? ProblemNoWorkersBit : i), iconX, iconY);
+            iconY -= 14;
         }
     }
 }

@@ -37,9 +37,11 @@ void FormationSetEnemyDestination(const LegionNativeContext *c,
     int32_t formationId)
 {
     FormationRecord *f = &c->formations[formationId];
-    const uint32_t player = *c->currentPlayer * (uint32_t)sizeof(CityRecord);
-    const int32_t meetingX = *(const int32_t *)((const uint8_t *)c->playerMeetingX + player);
-    const int32_t meetingY = *(const int32_t *)((const uint8_t *)c->playerMeetingY + player);
+    const uint32_t player = *c->currentPlayer;
+    const int32_t meetingX = ConstCityRecordsOfField(c->playerMeetingX,
+        meetingPointX)[player].meetingPointX;
+    const int32_t meetingY = ConstCityRecordsOfField(c->playerMeetingY,
+        meetingPointY)[player].meetingPointY;
     int32_t bestId = 0, best = EnemyStartDistance;
     c->buildRouting(c->userData, f->x, f->y, RouteAnyTile, RouteAnyTile);
     for (int32_t id = 1; id < BuildingRecordCount; ++id) {

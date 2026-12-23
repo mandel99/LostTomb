@@ -27,7 +27,7 @@ uint32_t MapAdjacentRoadCount(const ConstructionRouteQueries *c,
     static const int32_t delta[4]={-228,1,228,-1};
     uint32_t flags[4];
     for(int32_t i=0;i<4;++i) flags[i]=c->terrain[tile+(uint32_t)delta[i]];
-    for(int32_t i=0;i<4;++i) c->roadFlags[i*2]=flags[i]&UINT32_C(0x08000040);
+    for(int32_t i=0;i<4;++i) c->roadFlags[i*2]=flags[i]&(uint32_t)(TerrainFlagRoad|TerrainFlagSubmergedRoad);
     for(int32_t i=0;i<4;++i){
         if(flags[i]&8u){
             const int32_t id=c->buildingIds[tile+(uint32_t)delta[i]];

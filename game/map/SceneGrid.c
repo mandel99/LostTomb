@@ -37,7 +37,7 @@ void MapTerrainShrubToTree(const MapTerrainRowsContext *c)
         remaining = (uint32_t)c->rowXEnd[row] - (uint32_t)c->rowXStart[row];
         tile = c->terrain + c->rowStartOffset[row];
         do {
-            if ((*tile & 0x10u) != 0) *tile = (*tile & ~0x10u) | 1u;
+            if ((*tile & TerrainFlagShrub) != 0) *tile = (*tile & ~(uint32_t)TerrainFlagShrub) | TerrainFlagTree;
             ++tile;
         } while (--remaining != 0);
     }

@@ -51,15 +51,27 @@ static void WriteU32(ScenarioEvent *event, size_t offset, uint32_t value)
     memcpy((uint8_t *)event + offset, &value, sizeof(value));
 }
 
+static void ClearValue(ScenarioValue *value)
+{
+    value->value = -1;
+    value->fixed = -1;
+    value->min = -1;
+    value->max = -1;
+}
+
 /* Complete C translation of Pharaoh.exe 0x00448960. */
 ScenarioEvent *EditorEventInitialize(
     ScenarioEvent *event)
 {
-    size_t offset;
-    for (offset = 0x04; offset <= 0x22; offset += 2)
-        WriteI16(event, offset, -1);
-    for (offset = 0x58; offset <= 0x5e; offset += 2)
-        WriteI16(event, offset, -1);
+    _Static_assert(offsetof(ScenarioEvent, item) == 0x04 &&
+        offsetof(ScenarioEvent, route) == 0x1c &&
+        offsetof(ScenarioEvent, invasion) == 0x58,
+        "native event value WORDs 0x04..0x22 and 0x58..0x5e");
+    ClearValue(&event->item);
+    ClearValue(&event->amount);
+    ClearValue(&event->year);
+    ClearValue(&event->route);
+    ClearValue(&event->invasion);
     EditorEventReset(event);
     return event;
 }

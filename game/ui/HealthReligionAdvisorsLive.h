@@ -1,6 +1,7 @@
 #pragma once
 #include "ui/WindowDrawOperations.h"
 #include "scenario/PlayerRecord.h"
+#include "ui/GenericButtonInput.h"
 typedef struct HealthReligionAdvisorLive {
     const WindowDrawOperations *draw;
     WindowGlobals g;
@@ -16,7 +17,7 @@ typedef struct HealthReligionAdvisorLive {
     void (*multiline)(void *,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,uint16_t,int32_t,int32_t); /* 0x004D6160 */
     const int16_t *godEnabled; /* 0x007848E2, 5 */
     const int16_t *templeEnabled; /* 0x00784DB0, 5 (7848E2+0x4ce) */
-    const uint8_t *godButtons; /* 0x005C59E8, 28-byte stride */
+    const GenericButton *godButtons; /* 0x005C59E8 */
     const int32_t *buildingCounts; /* 0x00705AF0 */
     volatile int32_t *religionMode; /* 0x00EADD44 */
     const volatile int32_t *wrathBoltImage,*happyAnkhImage; /* 0x00F56794, 0x00F56464 */

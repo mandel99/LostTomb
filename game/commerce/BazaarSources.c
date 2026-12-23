@@ -73,7 +73,7 @@ void BazaarFindSources(const BazaarSourceContext *c,
         }
         kind = source->buildingType;
         if (kind == Granary || kind == GranaryUp) {
-            if (*c->editorActive != 0 || source->hasRoadAccess == 0 || source->distanceFromEntry <= 0
+            if (*c->kingdomSuppliesGrain != 0 || source->hasRoadAccess == 0 || source->distanceFromEntry <= 0
                     || source->roadNetworkId != target->roadNetworkId || !Nearby(c, source, target)) {
                 continue;
             }

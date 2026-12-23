@@ -285,8 +285,8 @@ static int32_t StartShipAction(const NavalContext *c, int32_t enemy, int32_t eva
     int32_t id = *c->currentWalkerId, percent;
     WalkerRecord *s;
     if (enemy) {
-        int32_t *ticks = (int32_t *)((uint8_t *)c->enemyShipTicks +
-            *c->currentPlayer * sizeof(CityRecord));
+        int32_t *ticks = &CityRecordsOfField(c->enemyShipTicks,
+            enemiesInCity)[*c->currentPlayer].enemiesInCity;
         ++*ticks;
     }
     s = &c->walkers[id];

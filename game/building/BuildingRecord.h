@@ -4,6 +4,19 @@
 
 enum { BuildingRecordSize = 0x108 };
 enum { BuildingRecordCount = 4000 };
+/* houseDiseaseState: 1 marks a plague house, 2 a house hit by frogs. */
+enum HouseDiseaseState { HouseDiseaseNone = 0, HouseDiseasePlague = 1, HouseDiseaseFrogs = 2 };
+/* problemOverlayFlags: bit i draws status icon i (0x00435E70), except
+   ProblemNoLaborAccess, which reuses the ProblemNoWorkers icon. */
+enum ProblemOverlayFlag {
+    ProblemCollapseRisk = 0x1, ProblemFireRisk = 0x2, ProblemPlagueRisk = 0x4,
+    ProblemEmptyHouse = 0x8, ProblemPlagueNearby = 0x10, ProblemPlague = 0x20,
+    ProblemCrimeRisk = 0x40, ProblemHouseNeeds = 0x80, ProblemServiceIdle = 0x100,
+    ProblemNoWorkers = 0x200, ProblemFewWorkers = 0x400,
+    ProblemResourceRestricted = 0x800, /* 0x00459240 returned non-zero */
+    ProblemNoLaborAccess = 0x1000, ProblemFrogs = 0x2000,
+    ProblemFlagCount = 14, ProblemNoLaborAccessBit = 12, ProblemNoWorkersBit = 9
+};
 
 /* One building of the native array 0x007999D8. Members that share bytes are
    used by different building types. */
@@ -70,6 +83,8 @@ typedef struct BuildingRecord {
             uint8_t isFireProof;
             uint8_t spawnWaitRandom; /* low nibble + 10 is a new criminal's wait */
         };
+        /* Temples: a nonzero WORD at +0x4A makes the priest (0x00494030) die. */
+        struct { uint8_t templeReserved[6]; int16_t templePriestBlocked; };
     };
     uint8_t taxCollectorService;
     uint8_t reserved8;
@@ -137,11 +152,15 @@ typedef struct BuildingRecord {
                 int32_t royalTombRemainingWork[3]; };
         struct {
         union { int32_t originY; uint32_t pyramidTransientImage;
+            uint32_t pyramidRampLinkBuildingId; /* 0x004EF550: the part whose ramps this part draws */
             /* House access levels the service overlays and tooltips read. */
             struct { uint8_t houseBoothAccess, houseBandstandAccess, housePhysicianAccess,
                 housePavilionAccess; }; };
         union {
             uint8_t reserved11[0x84 - 0x70];
+            /* Screen and tile origin a linked pyramid part draws its ramps at. */
+            struct { int32_t pyramidRampLinkDrawX, pyramidRampLinkDrawY,
+                pyramidRampLinkX, pyramidRampLinkY; };
             struct { uint32_t mausoleumOrientation; uint8_t mausoleumReserved[0x10]; };
             /* House service coverage the overlays 0x00433ED0 and 0x00434400 read. */
             struct { uint8_t houseCourthouseAccess, houseSenetAccess, houseSchoolAccess,

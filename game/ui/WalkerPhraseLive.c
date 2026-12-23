@@ -25,6 +25,8 @@ _Static_assert(sizeof(ScenarioEvent)==124 && sizeof(LaborCategory)==20,
 #define Counter(w) ((w)->phraseCounter)
 #define Message(w) ((w)->phraseId)
 #define Group(w) ((w)->phraseGroup)
+/* 0x0053C100 zero-extends serviceMetric before its 500/600/800 tests,
+   so those native branches can never be taken; they are kept as written. */
 #define Amount(w) ((w)->serviceMetric)
 
 static volatile CityRecord *Player(const WalkerPhraseContext *c)
@@ -187,9 +189,8 @@ static int32_t AdjustedQuota(const WalkerPhraseContext *c,int32_t value)
 static uint16_t TradeState(const volatile CityRecord *p,int32_t resource)
 {
     /* Original reads this WORD before its resource-domain guard. */
-    const uintptr_t at=(uintptr_t)p+offsetof(CityRecord,tradeStatus)+
-        (uint32_t)resource*2u;
-    return *(const volatile uint16_t *)at;
+    const volatile int16_t *const states=p->tradeStatus;
+    return (uint16_t)states[resource];
 }
 
 /* Whole107/114-instruction existing StorageTrade C; all quota adjustment is

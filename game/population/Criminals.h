@@ -15,8 +15,8 @@ typedef struct CriminalContext {
     const CityRecord *players;          /* 0x00EA1870 */
     const uint32_t *currentPlayer;  /* 0x00EAAC28 */
     int32_t *tick;                   /* 0x00978D80 */
-    const uint8_t *const *scenario;  /* 0x00E20768, kind BYTE +4 */
-    const int8_t *robberWarning;    /* 0x00E38EA8 */
+    const uint8_t *const *currentText; /* 0x00E20768, the selected text */
+    const int8_t *robberWarning;    /* 0x00E38EA8, the mission id */
     const int32_t *resources;        /* 0x00784E7C, 35 DWORD amounts */
     const int32_t *roadX;           /* 0x00D3B4E4 */
     const int32_t *roadY;           /* 0x00D3B4E0 */
@@ -34,7 +34,7 @@ void CriminalsUpdate(CriminalContext *c);
    The crime counter reset keeps the native index after the scan (highest + 1). */
 void CriminalsSpawnWorst(CriminalContext *c, int32_t count);
 /* 0x00469D50: whether tomb robbers have a target: an unrobbed tomb building in
-   scenario kinds 'A'/'V', or a stocked valuable resource. Only AL is defined. */
+   missions whose text 307 line has 'A'/'V' at index 4, or a stocked valuable resource. Only AL is defined. */
 uint8_t CriminalsRobbersHaveTarget(CriminalContext *c);
 /* 0x00469E40: spawn walker 0x17 (thief) or 0x18 (tomb robber) for a house. */
 void CriminalsSpawn(CriminalContext *c, int32_t buildingId, uint8_t robber);

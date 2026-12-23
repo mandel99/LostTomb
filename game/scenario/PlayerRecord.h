@@ -462,6 +462,14 @@ typedef struct CityRecord {
     int32_t sphinxStageBeforeDelete;
 } CityRecord;
 
+/* The player records whose first `field` a context pointer addresses;
+   native reaches the per-player globals at the record stride. */
+#define CityRecordsOfField(pointer, field) \
+    ((CityRecord *)(void *)((uint8_t *)(pointer) - offsetof(CityRecord, field)))
+#define ConstCityRecordsOfField(pointer, field) \
+    ((const CityRecord *)(const void *)((const uint8_t *)(pointer) - \
+        offsetof(CityRecord, field)))
+
 _Static_assert(
     offsetof(CityRecord, playerActive) == 0x2 &&
     offsetof(CityRecord, unusedOwnerFlag) == 0x3 &&

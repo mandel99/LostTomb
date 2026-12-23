@@ -1,6 +1,7 @@
 /* Pyramid entry tile and mausoleum part chain placement. */
 #include "monuments/MonumentPlacement.h"
 #include "building/BuildingTypeIds.h"
+#include "map/GridGeometry.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -12,10 +13,11 @@ _Static_assert(offsetof(BuildingRecord, pyramidSizeVariant) == 0x54 &&
 
 enum {
     
-    PyramidEntry = 0xd7,
-    MausoleumPart = 0xde,
-    MausoleumParts = 0x74,
-    Grid = 0xe4
+    PyramidEntry = PyramidEntryTile,
+    MausoleumPart = Mausoleum,
+    MausoleumParts = 116,
+    Grid = MapGridWidth,
+    PrepAllCorners = 0x0f /* one levelling bit per corner */
 };
 
 /* 0x004F5F10: the entry tile of a pyramid's root, relative to the map diamond. */
@@ -164,7 +166,7 @@ static void InitPyramidPart(PyramidPartsContext *c, BuildingRecord *b, int32_t p
     b->pyramidTargetLayers = LayoutLayers(c, variant, part);
     b->pyramidRamp1Height = 0;
     b->pyramidRamp2Height = 0;
-    b->pyramidPrepMask = 0x0f;
+    b->pyramidPrepMask = PrepAllCorners;
     b->pyramidWorkerXA = 0;
     b->pyramidWorkerYA = 0;
     b->pyramidWorkerXB = 0;
@@ -188,7 +190,9 @@ static void Stamp(PyramidPartsContext *c, int32_t id)
 {
     const PyramidConstructionContext *p = c->entry->pyramid;
     PyramidStampFootprint(p->summary->buildings, id, *p->mapWidth, *p->mapHeight,
-        *p->gridStart, c->farmDisplayTileOffsets, c->terrain, c->buildingIds, c->markCursor);
+        *p->gridStart,
+        (const MapTileAreaOffset (*)[6])(const void *)c->farmDisplayTileOffsets,
+        c->terrain, c->buildingIds, c->markCursor);
 }
 
 /* 0x004EE780: initialise the root, register it, allocate the remaining parts

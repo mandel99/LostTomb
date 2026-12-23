@@ -2,6 +2,9 @@
 
 #include <stddef.h>
 
+_Static_assert(offsetof(BuildingRecord, houseWaterService)==0x77,
+    "native house water service");
+
 static int32_t AddI32(int32_t a,int32_t b)
 {return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t SubI32(int32_t a,int32_t b)
@@ -28,7 +31,7 @@ int32_t MapHousesWaterInRadius(
                     const int32_t id=c->buildingIds[tile];
                     if(id>0 && c->buildings[id].houseSize!=0) {
                         ++occupied;
-                        if(((const uint8_t *)&c->buildings[id])[0x77]==0)
+                        if(c->buildings[id].houseWaterService==0)
                             return 0;
                     }
                     ++*c->resultX;++tile;

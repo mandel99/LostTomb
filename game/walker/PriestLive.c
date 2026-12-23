@@ -9,7 +9,8 @@
 
 enum {  RoamLength = 384,  
     AnimationFrames = 12,
-    Directions = 8, TempleBlockedOffset = 0x4A };
+    Directions = 8 };
+_Static_assert(offsetof(BuildingRecord, templePriestBlocked) == 0x4a, "temple priest gate");
 
 /* Walk and corpse image groups per god index (jump table 0x00494190). */
 static const int16_t priestGroups[5][2] = {
@@ -26,7 +27,7 @@ void WalkerPriestActionLive(const PriestLive *c)
     w->terrainUsage = TerrainUsageRoads;
     w->useCrossCountry = 0;
     w->maxRoamLength = RoamLength;
-    memcpy(&blocked, (const uint8_t *)b + TempleBlockedOffset, sizeof blocked);
+    blocked = b->templePriestBlocked;
     if (b->state != BuildingStateInUse || blocked != 0 || b->walkerId != id) {
         w->state = WalkerStateDead;
         return;

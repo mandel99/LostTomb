@@ -37,7 +37,7 @@ void EventScheduleFollowup(const EventFollowupContext *c,
         return;
     }
     id = e->id;
-    memcpy(e, templateEvent, 0x7c);
+    memcpy(e, templateEvent, sizeof(*e));
     e->id = id;
     o->reset(o->userData, e);
     e->flags = EventFlagFollowUp;

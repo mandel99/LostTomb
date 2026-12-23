@@ -35,7 +35,7 @@ _Static_assert(offsetof(WalkerRecord,formationId)==0x11c,"ferry path ID");
 _Static_assert(offsetof(WalkerRecord,unusedCombatCell)==0x124,"ship construction state");
 _Static_assert(offsetof(WalkerRecord,hitPoints)==0x128 && offsetof(WalkerRecord,maximumHitPoints)==0x12c,"ship hit points");
 _Static_assert(offsetof(WalkerRecord,nameId)==0x70 && offsetof(WalkerRecord,nameGroup)==0x98,"priest name");
-_Static_assert(offsetof(WalkerRecord,carriedGoods)==0x9c && offsetof(WalkerRecord,buyerAmounts)==0xbc,"buyer arrays");
+_Static_assert(offsetof(WalkerRecord,carriedGoods)==0x9c && offsetof(WalkerRecord,buyerSources)==0xac && offsetof(WalkerRecord,buyerAmounts)==0xbc,"buyer arrays");
 _Static_assert(offsetof(WalkerRecord,carrierStockIndex)==0x7a,"requested resource");
 static CityRecord *Player(const WalkerGenerationLiveState *c){
     return c->players+*c->currentPlayer;
@@ -360,8 +360,8 @@ static void MarketBuyer(WalkerGenerationLiveState *c,int32_t id,int16_t *slot,in
     int32_t w=Spawn(c,b,BazaarBuyer,0,false);*slot=(int16_t)w;WalkerRecord *v=&c->walkers[w];
     v->actionState=MarketBuyerActionToSource;v->buildingId=(int16_t)id;v->entertainmentBuildingId=(int16_t)dest;
     for(int i=0;i<4;i++){v->carriedGoods[i]=items[i]; /* native +9c */
-        /* Native clears the two following arrays, +ac and +bc. */
-        for(int j=0;j<4;j++)((uint8_t *)v)[0xac+4*i+j]=0;
+        /* Native clears the two following arrays too. */
+        v->buyerSources[i]=0;
         v->buyerAmounts[i]=0;}
     BuildingRecord *target=&c->buildings[dest];
     if(!MapHasRoadAccess(c->road,target->x,target->y,target->size)&&!MapHasRoadAccess(c->road,target->x,target->y,3)){

@@ -5,15 +5,18 @@
 #include "ui/BitmapFont.h"
 #include "ui/MessageDialogLive.h"
 #include "ui/RichText.h"
+#include "ui/CityMessageRecord.h"
 
 typedef struct DialogPageControls {
     int16_t type, subtype;
-    uint8_t reserved[6];
+    uint8_t reserved[2];
+    int16_t x, y; /* read by 0x004C5BF0 */
     int16_t width, height;
     uint8_t reserved2[66];
 } DialogPageControls;
 _Static_assert(sizeof(DialogPageControls)==80,"native page stride");
-_Static_assert(offsetof(DialogPageControls,width)==10,"native page width");
+_Static_assert(offsetof(DialogPageControls,x)==6 &&
+    offsetof(DialogPageControls,width)==10,"native page position and width");
 _Static_assert(offsetof(DialogPageControls,height)==12,"native page height");
 
 typedef struct DialogControlsLive {
@@ -69,8 +72,8 @@ typedef struct DialogButtonActions {
     const int32_t *historyScroll;  /* 0x00D3AAE4, entry count-1 */
     int32_t *drag;                  /* 0x00D3B138 */
     int32_t *linkState;            /* 0x00D3B12C */
-    const uint8_t *pages;           /* 0x00E209B8, 0x50-byte page records */
-    const uint8_t *messages;        /* 0x00E95228, 0x30-byte city messages */
+    const DialogPageControls *pages; /* 0x00E209B8 */
+    const CityMessageRecord *messages; /* 0x00E95228 */
     int32_t currentMessage;        /* 0x00E951E4 */
     uint8_t *currentWindow;        /* 0x00E38DDA */
     uint8_t *redraw;                /* 0x00E38DCA */

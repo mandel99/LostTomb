@@ -5,8 +5,7 @@
 #include "walker/WalkerTypeIds.h"
 #include <stddef.h>
 #include "walker/TerrainUsageIds.h"
-_Static_assert(offsetof(WalkerRecord,paceBytes)==0x140,"walker fields");
-static void Store32(uint8_t *p,uint32_t v) {for(unsigned i=0;i<4;i++) p[i]=(uint8_t)(v>>(i*8));}
+_Static_assert(offsetof(WalkerRecord,framesPerImage)==0x144 && offsetof(WalkerRecord,frameTick)==0x148,"walker fields");
 static void AdvanceRandomPair(const RandomGeneratorContext *c) {
     RandomGeneratorValues *r=c->values;
     c->pool[*c->poolIndex]=r->random1_7Bit;
@@ -25,14 +24,14 @@ uint32_t WalkerRandomDestinationLive(const RandomDestinationContext *c,int32_t i
     WalkerRecord *w=&c->walkers[id];
     RandomGeneratorValues *r=c->random.values;
     w->actionState=(uint8_t)action;
-    if(action==HerdAnimalActionGrazingAlt) Store32(w->paceBytes+4,11);
+    if(action==HerdAnimalActionGrazingAlt) w->framesPerImage=11;
     AdvanceRandomPair(&c->random);
     uint32_t a=r->seed1;
     uint32_t result = 0; /* every path assigns it; silences C4701 */
     if(action!=HerdAnimalActionGrazingAlt) {
         result=r->random1_15Bit/100;
         w->waitTicks=(int16_t)(r->random1_15Bit%100+250);
-        Store32(w->paceBytes+4,12);
+        w->framesPerImage=12;
     } else {
         /* Original EXE tables 005E4E80 / 005E4EA0. */
         static const int32_t offsets[8]={-228,-227,1,229,228,227,-1,-229};
@@ -52,7 +51,7 @@ uint32_t WalkerRandomDestinationLive(const RandomDestinationContext *c,int32_t i
             else {w->destinationX=(int16_t)x;w->destinationY=(int16_t)y;result=((uint32_t)found&0xffff0000u)|(uint16_t)y;}
         }
     }
-    Store32(w->paceBytes+8,0);return result;
+    w->frameTick=0;return result;
 }
 #include "walker/CrossCountrySetup.h"
 #include "walker/WalkerStateIds.h"

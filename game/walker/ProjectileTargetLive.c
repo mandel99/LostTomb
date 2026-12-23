@@ -1,8 +1,11 @@
 #include "walker/ProjectileTargetLive.h"
 #include <stddef.h>
 #include "walker/WalkerStateIds.h"
+#include "walker/WalkerMotionIds.h"
 _Static_assert(offsetof(WalkerRecord, x)==0x14 &&
     offsetof(WalkerRecord, y)==0x16 &&
+    offsetof(WalkerRecord, actionState)==0x38 &&
+    offsetof(WalkerRecord, hasLegionAboard)==0x130 &&
     sizeof(WalkerRecord)==0x184, "walker layout");
 /* 0x0049A0D4: native switch selector, extracted verbatim. */
 static const uint8_t targetCase[110] = {
@@ -24,13 +27,13 @@ int32_t WalkerSelectProjectileTarget(const ProjectileTargetLive *c,
     int32_t best = 0, priority = 0;
     for (int32_t i=1; i<WalkerRecordCount; ++i) {
         const WalkerRecord *w = &c->walkers[i];
-        if (w->state != WalkerStateAlive || ((const uint8_t *)w)[0x38] == 4) continue;
+        if (w->state != WalkerStateAlive || w->actionState == WalkerActionDying) continue;
         const uint8_t branch = w->type < 110 ? targetCase[w->type] : 4;
         int32_t rank;
         switch (branch) {
         case 0: continue;
         case 1: rank=50; break;
-        case 2: rank=((const uint8_t *)w)[0x130] ? 40 : 20; break;
+        case 2: rank=w->hasLegionAboard ? 40 : 20; break;
         case 3: rank=30; break;
         default: if (!allowCivilian) continue; rank=10; break;
         }

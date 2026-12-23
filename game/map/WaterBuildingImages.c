@@ -1,9 +1,23 @@
 #include "map/TerrainFlags.h"
+#include "map/EdgeFlags.h"
 #include "map/WaterBuildingImages.h"
 #include "map/SurfaceQueries.h"
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
 #include "map/OrientationIds.h"
+
+enum {
+    /* Footprint byte (0x00B285CC): a 2x2 water building sets bit 0 and clears
+       bits 1..4; a larger one sets bit 1 and clears bit 4 only. */
+    FootprintSmall = 0x01u, FootprintLarge = 0x02u,
+    FootprintSmallClearBits = 0x1eu, FootprintMarker = 0x10u,
+    WaterSupplyDesirableLevel = 30,
+    /* Canal image offsets: a second set of 48 follows the first. */
+    CanalImageSetSize = 48,
+    CanalRoadAxisA = 0x0f, CanalRoadAxisB = 0x10,
+    CanalRoadAxisABuildable = 0x2a, CanalRoadAxisBBuildable = 0x2b,
+    CanalRoadJunction = 0x24, CanalRoadNone = 1
+};
 
 _Static_assert(sizeof(MapSquareCell)==8,
     "native footprint matrix cell stride");
@@ -46,14 +60,14 @@ static void MapBuildingTilesAddWater(BuildingFootprintMap *map,
             map->buildingIds[tile] = buildingId;
             if (size == 2)
                 map->propertyFlags[tile] =
-                    (map->propertyFlags[tile] & 0xe1u) | 1u;
+                    (map->propertyFlags[tile] & ~FootprintSmallClearBits) | FootprintSmall;
             else
                 map->propertyFlags[tile] =
-                    (map->propertyFlags[tile] & 0xefu) | 2u;
+                    (map->propertyFlags[tile] & ~FootprintMarker) | FootprintLarge;
             map->imageIds[tile] = imageId;
             map->tileStates[tile] = cell->imageOffset;
             if (column == accessX && row == accessY)
-                map->tileStates[tile] |= 0x40u;
+                map->tileStates[tile] |= EdgeDrawTile;
         }
     }
 }
@@ -157,7 +171,7 @@ void WaterSupplyUpdateImage(WaterSupplyImageContext *c, int32_t buildingId)
         b->y, 2, TerrainFlagGroundwater) != 0);
     if (b->numWorkers != 0 && b->farmWaterAccess != 0) {
         const uint32_t image = (uint32_t)*c->imageBase +
-            (c->desirability[b->gridOffset] < 0x1e ? 0u : 2u);
+            (c->desirability[b->gridOffset] < WaterSupplyDesirableLevel ? 0u : 2u);
         MapPlaceSurfaceSquare(c->surface, (uint16_t)buildingId, b->x, b->y, 2, 2,
             image, TerrainFlagBuilding);
     }
@@ -170,23 +184,23 @@ uint8_t MapCanalWithRoadImage(const uint32_t *tileImages,
 {
     int32_t index = (int32_t)tileImages[offset] - *canalImageBase;
 
-    if (index >= 0x30) {
-        index -= 0x30;
+    if (index >= CanalImageSetSize) {
+        index -= CanalImageSetSize;
     }
     switch (index) {
     case 0x00: case 0x07: case 0x09: case 0x0f: case 0x11: case 0x13:
     case 0x2a: case 0x2c: case 0x2e:
         return MapTileIsBuildableForEditorAt(terrain, heightValues, offset) != 0 ?
-            0x2a : 0x0f;
+            CanalRoadAxisABuildable : CanalRoadAxisA;
     case 0x01: case 0x06: case 0x08: case 0x10: case 0x12: case 0x14:
     case 0x2b: case 0x2d: case 0x2f:
         return MapTileIsBuildableForEditorAt(terrain, heightValues, offset) != 0 ?
-            0x2b : 0x10;
+            CanalRoadAxisBBuildable : CanalRoadAxisB;
     case 0x15: case 0x1c: case 0x1e: case 0x24: case 0x26: case 0x28:
-        return 0x24;
+        return CanalRoadJunction;
     case 0x16: case 0x1b: case 0x1d: case 0x25: case 0x27: case 0x29:
-        return 0x10;
+        return CanalRoadAxisB;
     default:
-        return 1;
+        return CanalRoadNone;
     }
 }

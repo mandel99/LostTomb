@@ -33,7 +33,7 @@ void MapBindVenueTiles(VenueTileContext *c,
 {
     c->images=s->imageIds;
     c->terrain=s->map->terrain;
-    c->buildingIds=(uint16_t *)(void *)s->buildingIds;
+    c->buildingIds=s->buildingIds;
     c->buildingFootprints=s->propertyFlags;
     c->random=s->random;
     c->edges=s->edgeFlags;
@@ -101,7 +101,7 @@ void MapAddVenuePlazaTiles(VenueTileContext *context,
 
             oldTerrain = context->terrain[offset];
             terrain = (oldTerrain & (TerrainMaskKeptOnClear|TerrainFlagRoad)) | TerrainFlagBuilding;
-            context->buildingIds[offset] = buildingId;
+            context->buildingIds[offset] = (int16_t)buildingId;
             context->terrain[offset] = terrain;
             context->buildingFootprints[offset] &= 0x60u;
 

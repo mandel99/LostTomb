@@ -1,6 +1,7 @@
 /* Pyramid construction: site levelling, block placement and ramps. */
 #include "monuments/PyramidConstruction.h"
 #include "building/BuildingTypeIds.h"
+#include "map/TerrainFlags.h"
 
 #include "monuments/PyramidTileQuery.h"
 #include "monuments/PyramidWorkQueries.h"
@@ -14,7 +15,7 @@ enum {
     PrepDone = 0x0f,
     Far = 99999,
     Grid = 0xe4,
-    LevelledTerrain = 0x10000008
+    LevelledTerrain = TerrainFlagMonumentSite | TerrainFlagBuilding
 };
 
 static BuildingRecord *Bld(PyramidConstructionContext *c, int32_t id)

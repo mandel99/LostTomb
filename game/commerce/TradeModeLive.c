@@ -1,7 +1,8 @@
 #include "commerce/TradeModeLive.h"
 #include "commerce/TradeIds.h"
 #include "scenario/PlayerRecord.h"
-static uint32_t NativeIndex(int32_t player,int32_t resource){return (uint32_t)player*0x24ecu+(uint32_t)resource;}
+/* The native WORD index of tradeStatus[resource] for the player, live in EAX. */
+static uint32_t NativeIndex(int32_t player,int32_t resource){return (uint32_t)player*(uint32_t)(sizeof(CityRecord)/sizeof(int16_t))+(uint32_t)resource;}
 /* 0x005599C0 */
 uint32_t TradeDisableUnavailableMode(const TradeModeContext *c,int32_t resource)
 {

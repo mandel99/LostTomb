@@ -1,6 +1,7 @@
 #include "scenario/SavedGameInitialize.h"
 
 #include <string.h>
+#include "map/GridGeometry.h"
 #include "map/OrientationIds.h"
 
 static void RunStep(SavedGameInitializeContext *c,
@@ -22,7 +23,7 @@ static void RunRange(SavedGameInitializeContext *c,
 void SavedGameInitialize(SavedGameInitializeContext *c)
 {
     const SavedGameInitializeOperations *const ops = c->operations;
-    memset(c->mapImageGrid, 0, 0x32c40);
+    memset(c->mapImageGrid, 0, (size_t)MapGridWidth * MapGridWidth * sizeof(uint32_t));
     *c->currentClimate = *c->scenarioClimate;
     c->geometry->width = c->scenarioGeometry->width;
     c->geometry->height = c->scenarioGeometry->height;

@@ -141,8 +141,7 @@ void InfoAdvisorButtons(const InfoAdvisorButtonsContext *c,
     type=Selected(c)->buildingType;
     if(type>=HouseCrudeHut&&type<=HousePalatialEstate) {
         Supply(c,out);
-        /* The high byte of houseEvolveWord is the house overlay at +85. */
-        kind=((const uint8_t *)(const void *)Selected(c))[0x85];
+        kind=Selected(c)->houseEvolveText;
         if(kind<30)kind+=30;
         kind=kind>=68?6:BuildingAdvisorOptionCategory(kind);
         if(kind!=0)out[kind]=1;
@@ -255,7 +254,7 @@ void InfoWalkerSelectionVoice(
     }
     image-=201u;state->walkerPortrait=SignedBits(image);
     if(SignedBits(image)<0)return;
-    const int32_t voice=((const int8_t *)(const void *)&p->walkers[actor])[0x7d];
+    const int32_t voice=(int8_t)p->walkers[actor].phraseId;
     state->walkerPhrase=voice;
     InfoWalkerVoiceVariant(c->voice,SignedBits(image),voice);
 }

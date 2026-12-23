@@ -36,8 +36,21 @@ typedef enum LegionRecruitType {
 
 /* The invading nation kind of an invasion launch: 12 lands Egyptian
    infantry, archers and chariots from Egyptian transports, 13 sends
-   Bedouin infantry in a mob. */
+   Bedouin infantry in a mob. 0..11 are the scenario enemy (0x007848FC),
+   indexing the enemy sprite-library names at 0x005DEF84. */
 typedef enum InvasionNation {
+    InvasionNationHyksos = 0,
+    InvasionNationSeaPeoples = 1,
+    InvasionNationHittite = 2,
+    InvasionNationMitanni = 3,
+    InvasionNationKushite = 4,
+    InvasionNationLibyan = 5,
+    InvasionNationNubian = 6,
+    InvasionNationCanaanite = 7,
+    InvasionNationAssyrian = 8,
+    InvasionNationRoman = 9,
+    InvasionNationPhoenician = 10,
+    InvasionNationPersian = 11,
     InvasionNationEgyptian = 12,
     InvasionNationBedouin = 13
 } InvasionNation;

@@ -9,6 +9,7 @@
 #include "platform/WindowsSimulationKingdomAccess.h"
 #include "platform/WindowsSimulationTombOverlay.h"
 #include "walker/WalkerMotionIds.h"
+#include "commerce/ResourceIds.h"
 #include "building/BuildingTypeIds.h"
 #include "platform/WindowsTimedWindow.h"
 #include "platform/WindowsNativeCells.h"
@@ -818,11 +819,16 @@ static void *Saved(const WindowsSimulation *s, enum SavedChunk chunk)
     return s->saved->destinations[chunk];
 }
 
-/* 0x00978D98..0x00978D9B: the last four bytes of the saved vegetation rates
-   0x00978D88. */
+/* The saved vegetation rates 0x00978D88: four rates, then the four found
+   flags 0x00978D98..0x00978D9B. */
+typedef struct SavedVegetationRates { int32_t rates[4]; uint8_t found[4]; } SavedVegetationRates;
+_Static_assert(sizeof(SavedVegetationRates) == 20, "native vegetation rates");
+/* Slots of the saved message counters 0x00E95174. */
+enum { MessageCountFire = 1, MessageCountCollapse = 2, MessageCountBlocked = 4,
+    MessageCountDockWarningTimer = 10 };
 static uint8_t *VegetationFound(const WindowsSimulation *s, int32_t index)
 {
-    return (uint8_t *)Saved(s, ChunkVegetationRates) + 16 + index;
+    return &((SavedVegetationRates *)Saved(s, ChunkVegetationRates))->found[index];
 }
 
 /* Native 0x005DA44C: nine (labor category, priority weight) pairs. */
@@ -1919,9 +1925,9 @@ static int32_t TraderWalker(void *data, uint8_t owner, int32_t type, int32_t x, 
 static int TradersStep(WindowsSimulation *s)
 {
     const int16_t *river = &s->saved->view.metadata->riverEntryX;
-    /* 0x00705C1C = total building count 0x00705AF0 [75]. */
+    /* 0x00705C1C, the total dock count. */
     const int32_t *docks = (const int32_t *)(const void *)
-        &MissionSceneCounts(s->scene)->total[75];
+        &MissionSceneCounts(s->scene)->total[Dock];
     const int32_t *limits = Saved(s, ChunkTradeLimits);
     if (!s->messagesBound || !s->namesOk || river == NULL || limits == NULL
             || s->walkerCreate.walkers == NULL || s->walkerCreate.random == NULL) return 0;
@@ -1929,9 +1935,9 @@ static int TradersStep(WindowsSimulation *s)
         .players = s->saved->view.players,
         .currentPlayer = s->tick.currentPlayer,
         .populationMarker = (const int32_t *)(const void *)
-            &MissionSceneCounts(s->scene)->servicesTotal[19], /* 0x0078D728 */
+            &MissionSceneCounts(s->scene)->servicesTotal[LuxuryGoods], /* 0x0078D728, jewelers */
         .cities = s->saved->view.empireCities, .tradeFees = limits,
-        .dockCount = docks, .dockWarningTimer = &((int32_t *)Saved(s, ChunkMessageCounts))[10], /* 0x00E9519C */
+        .dockCount = docks, .dockWarningTimer = &((int32_t *)Saved(s, ChunkMessageCounts))[MessageCountDockWarningTimer], /* 0x00E9519C */
         .eventPopup = &s->g.eventPopup, .riverEntryX = river, .riverEntryY = river + 1,
         .walkers = s->saved->view.walkers};
     const TraderSpawnOperations o = {.userData = s, .countLuxuryKinds = TraderLuxury,
@@ -5096,7 +5102,7 @@ static void Bind(WindowsSimulation *s)
             .players=players,.currentPlayer=currentPlayer,
             .tick=&criminalTick,
             /* 0x00E20768 is the selected text pointer; 0x00E38EA8 the mission id. */
-            .scenario=(const uint8_t *const *)(const void *)&s->host->textSelection.current,
+            .currentText=(const uint8_t *const *)(const void *)&s->host->textSelection.current,
             .robberWarning=&s->host->settings.missionId,
             .resources=&s->saved->view.metadata->monumentStoredAmounts[1],
             .roadX=access->resultX,.roadY=access->resultY,
@@ -5316,8 +5322,8 @@ static void Bind(WindowsSimulation *s)
             l->messageFlag=MissionSceneMessages(s->scene)->postedOnce;
             l->fireMessageCooldown=&((int32_t *)Saved(s, ChunkMessageDelays))[1];     /* 0x00E95128 */
             l->collapseMessageCooldown=&((int32_t *)Saved(s, ChunkMessageDelays))[2]; /* 0x00E9512C */
-            l->fireCount=(int32_t *)Saved(s, ChunkMessageCounts) + 1;
-            l->collapseCount=(int32_t *)Saved(s, ChunkMessageCounts) + 2;
+            l->fireCount=(int32_t *)Saved(s, ChunkMessageCounts) + MessageCountFire;
+            l->collapseCount=(int32_t *)Saved(s, ChunkMessageCounts) + MessageCountCollapse;
         }
         s->evolve=(HouseEvolveContext){.buildings=v->buildings,
             .houseId=s->imageRefresh.houseId,
@@ -7931,7 +7937,7 @@ static void BindTradeShip(WindowsSimulation *s, const int32_t (*groups)[2])
     if (counts == NULL || s->fishingWater.walkers == NULL) return;
     s->shipWater = s->fishingWater;
     s->shipWater.currentPlayer = s->tick.currentPlayer;
-    s->shipWater.dockCount = (const int32_t *)(const void *)&counts->total[75];                      /* 0x00705C1C */
+    s->shipWater.dockCount = (const int32_t *)&counts->total[Dock];                      /* 0x00705C1C */
     s->shipWater.players = v->players;
     s->tradeShip = (TradeShipLive){.userData = s, .melee = WalkerMelee,
         .corpseTick = GathererWait, .move = GathererMove, .detachSlot = WalkerDetachSlot,
@@ -7942,7 +7948,7 @@ static void BindTradeShip(WindowsSimulation *s, const int32_t (*groups)[2])
         .currentWalker = s->walkerCycle.currentWalker,
         .resultX = surface->areaX, .resultY = surface->areaY, .walkerHeads = v->walkerIds,
         .riverExitX = SCENARIO_CELL(s, riverExitX), .riverExitY = SCENARIO_CELL(s, riverExitY),
-        .eventPopup = &s->g.eventPopup, .blockedMessages = &((int32_t *)Saved(s, ChunkMessageCounts))[4], /* 0x00E95184 */
+        .eventPopup = &s->g.eventPopup, .blockedMessages = &((int32_t *)Saved(s, ChunkMessageCounts))[MessageCountBlocked], /* 0x00E95184 */
         .orientation = surface->orientation, .imageDirection = &s->g.walkerDirection,
         .imageGroups = groups,
         .walkerTypes = s->host->figureModels,

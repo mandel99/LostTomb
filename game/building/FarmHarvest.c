@@ -1,3 +1,4 @@
+#include "simulation/FloodStateIds.h"
 #include "building/FarmHarvest.h"
 #include "building/BuildingTypeIds.h"
 #include "building/BuildingStateIds.h"
@@ -5,11 +6,11 @@
 #include "walker/WalkerTypeIds.h"
 
 enum {
-    FloodImminent = 1,
     WalkerOnFerry = 6,
     WalkerWaitForFerry = 7,
-    WarningBuildGranary = 0xcc,
-    WarningBuildGranaries = 0xcd
+    /* City warnings 204/205 (0x004E2970), absent from WarningIds.h. */
+    WarningBuildGranary = 204,
+    WarningBuildGranaries = 205
 };
 
 /* Pharaoh.exe 0x00488400: the loads a farm delivers on harvest day. */
@@ -41,7 +42,7 @@ int32_t FarmHarvestLoads(
     floodplain = context->operations.isOnFloodplain(
         context->userData, buildingId);
     if (floodplain) {
-        if (context->floodState != FloodImminent) return 0;
+        if (context->floodState != FloodStateImminent) return 0;
     } else if (!context->cropHarvestEnabled[crop] || context->day != 0) {
         return 0;
     }

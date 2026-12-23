@@ -219,7 +219,13 @@ int32_t TombArtisanFindLampTask(MonumentLaborerContext *c, int32_t walkerId)
 
 enum {
     
-    MausoleumDone = 0xffff
+    MausoleumDone = 0xffff,
+    /* Part descriptor DWORD 0x005E2AE4: kind, root block, subtile pair. */
+    MausoleumDescriptorKindMask = 0xff,
+    MausoleumDescriptorBlockMask = 0xf00,
+    MausoleumDescriptorSubtileMask = 0xf000,
+    /* Root complexProgressFlags: one done bit per root block. */
+    MausoleumBlockDoneMask = 0xf0
 };
 
 
@@ -261,17 +267,18 @@ uint8_t MausoleumCheckWorkForWalker(MonumentLaborerContext *c,
             }
         }
     }
-    if (isO && ((bits & 0xf0u) == 0xf0u || bit0 == 0)) {
+    if (isO && ((bits & MausoleumBlockDoneMask) == MausoleumBlockDoneMask ||
+        bit0 == 0)) {
         return 0;
     }
     desc = c->mausoleumParts[b->subtype * 13];
-    switch (desc & 0xffu) {
+    switch (desc & MausoleumDescriptorKindMask) {
     case 0: case 1: case 2: case 3: case 0xb: case 0xd:
         return 0;
     default:
         break;
     }
-    mask = desc & 0xf00u;
+    mask = desc & MausoleumDescriptorBlockMask;
     if (mask == 0 || b->monumentStage < 1 || bit1 != 0) {
         goto finalCheck;
     }
@@ -338,7 +345,7 @@ uint8_t MausoleumCheckWorkForWalker(MonumentLaborerContext *c,
     if (isQ) {
         const int32_t v = c->buildings[target].monumentStage;
         uint32_t low, high;
-        switch (desc & 0xf000u) {
+        switch (desc & MausoleumDescriptorSubtileMask) {
         case 0x1000: low = 0x03; high = 0x0300; break;
         case 0x2000: low = 0x0c; high = 0x0c00; break;
         case 0x4000: low = 0x30; high = 0x3000; break;
@@ -357,7 +364,8 @@ uint8_t MausoleumCheckWorkForWalker(MonumentLaborerContext *c,
         return 0;
     }
     if (assign != 0) {
-        MausoleumSend(c, b, w, walkerId, 9);
+        /* Carpenter and stonemason both use action 9. */
+        MausoleumSend(c, b, w, walkerId, CarpenterActionGoingToSite);
     }
     return 1;
 
@@ -375,7 +383,7 @@ finalCheck:
         return 0;
     }
     if (assign != 0) {
-        MausoleumSend(c, b, w, walkerId, 0x1b);
+        MausoleumSend(c, b, w, walkerId, LaborerActionReturningToMausoleum);
     }
     return 1;
 }

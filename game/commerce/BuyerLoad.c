@@ -29,8 +29,8 @@ static int IsStockpiled(const BuyerLoadContext *c,int32_t resource)
 {
     int32_t flag;
     /* Native default resource -1 reads the DWORD immediately before the array. */
-    const uint8_t *p=(const uint8_t *)&c->players[*c->currentPlayer];
-    memcpy(&flag,p+offsetof(CityRecord,resourceStockpiled)+resource*4,sizeof flag);
+    const int32_t *stockpiled=c->players[*c->currentPlayer].resourceStockpiled;
+    memcpy(&flag,(const uint8_t *)stockpiled+resource*(int32_t)sizeof flag,sizeof flag);
     return flag!=0;
 }
 static uint32_t Spawn(const BuyerLoadContext *c,int32_t resource,int32_t loads,

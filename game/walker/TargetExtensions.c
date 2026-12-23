@@ -95,7 +95,7 @@ uint32_t PyramidRetargetWorker(const PyramidRetargetLive *c,int32_t walker)
     WalkerRecord *w=&c->walkers[walker];
     int32_t id=w->entertainmentBuildingId;
     BuildingRecord *b=&c->buildings[id];
-    uint32_t eax=(uint32_t)id*264u;
+    uint32_t eax=(uint32_t)id*(uint32_t)sizeof(BuildingRecord);
     if(b->buildingType!=Pyramid||b->pyramidWorkPhase<=1) return eax&0xffffff00u;
     int32_t x,y=walker;
     eax=c->findLevelTileEax(c->pyramid,id-b->subtype,&x,&y,1);

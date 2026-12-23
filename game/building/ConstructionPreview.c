@@ -70,8 +70,8 @@ PercentageScaleStatus ConstructionPreview(
         if(*p->legionCount>=6)return PercentageScaleValue;
         (void)ConstructionFootprintIsFree(p->footprint,3,x2,y2,UINT32_MAX,1);break;
     case DistributionCenter:if(c->cities[*allocation->currentPlayer].distributionCenterPlaced)break;goto draw;
-    case TriumphalArch:width=3;mask=0xffffffbf;goto draw;
-    case MudGatehouse:case BrickGatehouse:case MudGatehouseUp:case BrickGatehouseUp:width=2;mask=0xffffffbf;goto draw;
+    case TriumphalArch:width=3;mask=~(uint32_t)TerrainFlagRoad;goto draw;
+    case MudGatehouse:case BrickGatehouse:case MudGatehouseUp:case BrickGatehouseUp:width=2;mask=~(uint32_t)TerrainFlagRoad;goto draw;
     case TempleComplexOsiris:case TempleComplexRa:case TempleComplexPtah:case TempleComplexSeth:case TempleComplexBast:case TempleComplexGod5:case TempleComplexGod6:case TempleComplexGod7:case TempleComplexGod8:case TempleComplexGod9:
         (void)ConstructionFootprintIsFree(p->footprint,3,x2,y2,UINT32_MAX,1);break;
     case StorageYard:case StorageYardUp:width=3;goto draw;
@@ -143,8 +143,8 @@ PercentageScaleStatus ConstructionPreview(
     case BrickWall:ConstructionPlaceWallStrip(p->walls,1,x1,y1,x2,y2,TerrainMaskBrickWall);goto scale;
     case Wall:ConstructionPlaceWallStrip(p->walls,1,x1,y1,x2,y2,TerrainMaskStoneWall);goto scale;
     case Gatehouse:case GatehouseUp:GatehouseMarkConstruction(p->footprint,x2,y2,*allocation->rotation);break;
-    case SmallObelisk:width=3;mask=0xffffffbf;goto draw;
-    case LargeObelisk:width=5;mask=0xffffffbf;goto draw;
+    case SmallObelisk:width=3;mask=~(uint32_t)TerrainFlagRoad;goto draw;
+    case LargeObelisk:width=5;mask=~(uint32_t)TerrainFlagRoad;goto draw;
     case FestivalSquare:(void)EntertainmentBuildFestivalSquare(p->entertainment,1,x2,y2);goto scale;
     case Sphinx:(void)ConstructionFootprintIsFree(p->footprint,6,x2,y2,UINT32_MAX,1);break;
     case SunTemple:case Mausoleum:case AlexandriaLibrary:case Caesareum:case Lighthouse:case SmallRoyalTomb:case AbuSimbel:case MediumRoyalTomb:case LargeRoyalTomb:case GrandRoyalTomb:break;
@@ -173,7 +173,7 @@ PercentageScaleStatus ConstructionPreview(
         }
         if(p->requirements->road) {
             if(!AreaQuery(c,x2,y2,1,0,TerrainFlagRoad,1))return PercentageScaleValue;
-            allow=0;mask=0xffffffbf;width=*p->size;goto draw;
+            allow=0;mask=~(uint32_t)TerrainFlagRoad;width=*p->size;goto draw;
         }
         if(p->requirements->floodplainCount) {
             if(!FloodplainCount(c,x2,y2,(int32_t)*p->size,p->requirements->floodplainCount))

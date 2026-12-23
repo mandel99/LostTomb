@@ -46,10 +46,8 @@ void FormationLegionsDispatchToRequest(
             f->orderX=*c->cityX;
             f->orderY=*c->cityY;
             for(int32_t i=0;i<f->memberCount;++i){
-                int16_t walker;
                 /* Original BYTE count is not capped at the16 roster slots. */
-                memcpy(&walker,(const uint8_t *)legions->formations+
-                    (size_t)id*144+8+(size_t)i*2,sizeof(walker));
+                const int16_t walker=FormationMemberAt(f,i);
                 if(walker<=0) continue;
                 WalkerRecord *const w=&legions->walkers[walker];
                 if(w->state!=WalkerStateAlive || w->actionState==WalkerActionDying) continue;

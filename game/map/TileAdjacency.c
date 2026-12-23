@@ -1,6 +1,7 @@
 #include "map/TileAdjacency.h"
 #include "map/TerrainFlags.h"
 #include "building/BuildingTypeIds.h"
+#include "monuments/MonumentObjects.h"
 #include "walker/WalkerMotionIds.h"
 
 static const int32_t neighbor[8] = {-228,-227,1,229,228,227,-1,-229};
@@ -155,8 +156,7 @@ int32_t MapRoyalTombRockVariant(MapRockVariantContext *c,
         if (b->buildingType==AbuSimbel) {s[i]=1;continue;}
         if (b->buildingType!=SmallRoyalTomb && b->buildingType!=MediumRoyalTomb &&
             b->buildingType!=LargeRoyalTomb && b->buildingType!=GrandRoyalTomb) continue;
-        /* Native DWORD+68 is shared with the originX record overlay. */
-        if (b->originX==18) continue;
+        if (b->royalTombChamberKind==TombChamberEntrance) continue;
         const int32_t root=(int32_t)((uint32_t)id-(uint32_t)(int32_t)b->subtype);
         if (c->buildings[root].monumentStage==1) s[i]=1;
     }

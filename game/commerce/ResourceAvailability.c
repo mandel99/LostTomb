@@ -5,16 +5,16 @@
 static int32_t RawMaterial(int32_t resource)
 {
     switch (resource) {
-    case Meat: return 0x09;
-    case Straw: return 0x01;
-    case Weapons: return 0x1d;
-    case Pottery: return 0x0b;
-    case Beer: return 0x0e;
-    case Linen: return 0x10;
-    case LuxuryGoods: return 0x12;
-    case Papyrus: return 0x16;
-    case Chariots: return 0x14;
-    case Paint: return 0x20;
+    case Meat: return Straw;
+    case Straw: return Grain;
+    case Weapons: return Copper;
+    case Pottery: return Clay;
+    case Beer: return Barley;
+    case Linen: return Flax;
+    case LuxuryGoods: return Gems;
+    case Papyrus: return Reeds;
+    case Chariots: return Wood;
+    case Paint: return Henna;
     default: return resource;
     }
 }

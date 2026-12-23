@@ -7,10 +7,6 @@
 #include <stddef.h>
 #include "walker/WalkerStateIds.h"
 _Static_assert(sizeof(WalkerRecord)==0x184 && sizeof(BuildingRecord)==0x108,"native records");
-static uint8_t *Bytes(void *p){return (uint8_t *)p;}
-static int32_t Get32(const uint8_t *p){return (int32_t)((uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24));}
-static void Put32(uint8_t *p,int32_t v){for(unsigned i=0;i<4;i++)p[i]=(uint8_t)((uint32_t)v>>(8*i));}
-static int16_t Get16(const uint8_t *p){return (int16_t)((uint16_t)p[0]|((uint16_t)p[1]<<8));}
 static void Turn(uint8_t *p){*p=(uint8_t)(*p+2);if(*p>6)*p=0;}
 static int32_t Probe(WalkerNavigationLive2 *c,BuildingRecord *b,uint8_t dir,int32_t n){
     int32_t x=b->x,y=b->y;
@@ -42,19 +38,19 @@ int32_t WalkerFindNearestEnemyCandidate(WalkerNavigationLive2 *c,int32_t x,int32
         int32_t target=c->formations[group].targetFormationId;
         if(target>0&&w->formationIndex!=target)continue; /* native type pointer +0x56 = record +0x60 */
         if(d>radius)continue;
-        if(Get16((const uint8_t *)&w->targetedByWalkerId)!=0)d=(int32_t)((uint32_t)d*2u);
+        if(w->targetedByWalkerId!=0)d=(int32_t)((uint32_t)d*2u);
         if(d<*c->bestDistance){*c->bestDistance=d;best=i;}
     }
     return best;
 }
-static int32_t Tick(WalkerRecord *w){int32_t n=(int32_t)((uint32_t)Get32(w->paceTicks)+1u);Put32(w->paceTicks,n);return n;}
+static int32_t Tick(WalkerRecord *w){w->paceTicks=(int32_t)((uint32_t)w->paceTicks+1u);return w->paceTicks;}
 void WalkerUpdateBoatSpeed(WalkerNavigationLive2 *c,int32_t id,int32_t timed){
     WalkerRecord *w=&c->walkers[id];
     if(w->x==w->destinationX&&w->y==w->destinationY&&w->direction==WalkerDirectionArrived)return;
     switch(w->movementPhase){
     case 0:{
         if(timed){
-            if(Tick(w)>=c->models[w->type].activeMoveCallLimit){Put32(w->paceTicks,0);w->movementPhase=2;return;}
+            if(Tick(w)>=c->models[w->type].activeMoveCallLimit){w->paceTicks=0;w->movementPhase=2;return;}
             if(w->previousDirection!=w->direction)w->marchTilesMoved=0;
             if(w->x!=w->shipLandingX||w->y!=w->shipLandingY){w->shipLandingX=w->x;w->shipLandingY=w->y;w->marchTilesMoved=(int32_t)((uint32_t)w->marchTilesMoved+1u);}
             if(w->marchTilesMoved>=c->models[w->type].fastRunTileLimit){c->move(c->userData,id,c->models[w->type].speed);return;}
@@ -62,8 +58,8 @@ void WalkerUpdateBoatSpeed(WalkerNavigationLive2 *c,int32_t id,int32_t timed){
         int32_t speed=(int32_t)((uint32_t)c->models[w->type].speed*2u);c->move(c->userData,id,speed>=18?18:speed);return;}
     case 1:
         c->move(c->userData,id,AdjustByPercentage(c->models[w->type].speed,40));
-        if(Tick(w)>=200){Put32(w->paceTicks,0);w->movementPhase=0;}return;
-    case 2:if(Tick(w)>=200){Put32(w->paceTicks,0);w->movementPhase=1;}return;
+        if(Tick(w)>=200){w->paceTicks=0;w->movementPhase=0;}return;
+    case 2:if(Tick(w)>=200){w->paceTicks=0;w->movementPhase=1;}return;
     default:return;
     }
 }

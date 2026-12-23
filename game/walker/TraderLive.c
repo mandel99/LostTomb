@@ -8,6 +8,10 @@
 #include "walker/TerrainUsageIds.h"
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
+#include "map/TerrainFlags.h"
+#include "commerce/EmpireQueries.h"
+#include "assets/ImageGroups.h"
+#include "ui/MessageIds.h"
 _Static_assert(offsetof(WalkerRecord,entertainmentBuildingId)==0x5e &&
     offsetof(WalkerRecord,isGhost)==0x65 && offsetof(WalkerRecord,reserved8)==0x6e &&
     offsetof(WalkerRecord,terrainUsage)==0x72 &&
@@ -15,11 +19,11 @@ _Static_assert(offsetof(WalkerRecord,entertainmentBuildingId)==0x5e &&
     offsetof(WalkerRecord,retryCount)==0x154 &&
     offsetof(WalkerRecord,cartImageId)==0x180 &&
     offsetof(BuildingRecord,roadAccessX)==0x26 &&
-    offsetof(BuildingRecord,numWorkers)==0x40, "trader layout");
+    offsetof(BuildingRecord,numWorkers)==0x40 &&
+    sizeof(EmpireCityRecord)==0x6a && offsetof(EmpireCityRecord,routeId)==4, "trader layout");
 
 enum {  
     RouteReached = 8, RouteFinished = 9, RouteLost = 10,
-    TraderStride = 106, TraderRoute = 4,
     /* caravan, type 19 */
     CaravanGroup = 597, CaravanCorpseGroup = 598, /* 0x00F56E5C, 0x00F56E64 */
     /* native trader, type 58 */
@@ -44,7 +48,8 @@ static void LeaveCity(const TraderWalkerLive *c, WalkerRecord *w)
 
 static void CountTraded(const TraderWalkerLive *c, int32_t trader, int32_t resource)
 {
-    ++c->routeTraded[resource + c->traders[trader * TraderStride + TraderRoute] * 36];
+    const EmpireCityRecord *cities = (const EmpireCityRecord *)(const void *)c->traders;
+    ++c->routeTraded[resource + cities[trader].routeId * EmpireResourceCount];
 }
 
 static void GoToFoundYard(const TraderWalkerLive *c, WalkerRecord *w,
@@ -357,10 +362,12 @@ _Static_assert(offsetof(WalkerRecord,dockWaitTicks)==0x7b &&
     offsetof(BuildingRecord,dockBusyTicks)==0xa7 &&
     offsetof(BuildingRecord,farmProgress)==0x54, "trade ship layout");
 
-enum { BlockedShipMessage = 0x72, DockSlots = 10,
-    ShipMoveGroup = 162, ShipCorpseGroup = 163, ShipIdleGroup = 164,       /* 0x00F560C4..D4 */
-    ShipSweptMoveGroup = 708, ShipSweptCorpseGroup = 709, ShipSweptIdleGroup = 710, /* 0x00F571D4..E4 */
-    ShipSunkGroup = 588 /* 0x00F56E14 */ };
+enum { BlockedShipMessage = MessageShipAground, DockSlots = 10,
+    ShipMoveGroup = ImageGroupTradeShipSail, ShipCorpseGroup = ImageGroupTradeShipSink,
+    ShipIdleGroup = ImageGroupTradeShipIdle,       /* 0x00F560C4..D4 */
+    ShipSweptMoveGroup = ImageGroupTradeShipSailSwept, ShipSweptCorpseGroup = ImageGroupTradeShipSinkSwept,
+    ShipSweptIdleGroup = ImageGroupTradeShipIdleSwept, /* 0x00F571D4..E4 */
+    ShipSunkGroup = ImageGroupSinkingShip /* 0x00F56E14 */ };
 
 static WalkerRecord *Ship(const TradeShipLive *c)
 {
@@ -618,9 +625,10 @@ _Static_assert(offsetof(BuildingRecord,dockWalkerIds)==0xae &&
     offsetof(BuildingRecord,buildingType)==0x10 &&
     offsetof(WalkerRecord,buildingId)==0x5a, "dock pusher layout");
 
-enum {   DockUpgraded = 0x4c,
-    DockRiver = 0xc0, StorageYardType = 0x48, StorageYardSpaceType = 0xc1, Navigable = 0x40,
-    DockGroup = 165, DockCorpseGroup = 166 /* 0x00F560DC, 0x00F560E4 */ };
+enum {
+    StorageYardType = StorageYard, StorageYardSpaceType = StorageYardUp,
+    Navigable = TerrainFlagRoad,
+    DockGroup = ImageGroupDockerWalk, DockCorpseGroup = ImageGroupDockerCorpse /* 0x00F560DC, 0x00F560E4 */ };
 
 static WalkerRecord *Pusher(const DockPusherLive *c)
 {
@@ -778,8 +786,8 @@ void WalkerDockPusherActionLive(const DockPusherLive *c) /* 0x00494F70 */
     w->cartImageId = 0;
     w->isGhost = 0;
     if (dock->state != BuildingStateInUse) w->state = WalkerStateDead;
-    if (dock->buildingType != Dock && dock->buildingType != DockUpgraded &&
-        dock->buildingType != DockRiver) w->state = WalkerStateDead;
+    if (dock->buildingType != Dock && dock->buildingType != FishingWharf &&
+        dock->buildingType != DockUp) w->state = WalkerStateDead;
     if (dock->dockBusyTicks != 0) --dock->dockBusyTicks;
     if (dock->boatWalkerId != 0) {
         const WalkerRecord *Ship = &c->walkers[dock->boatWalkerId];

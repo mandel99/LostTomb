@@ -118,7 +118,7 @@ void BuildingInfoActionsNextPhrase(
         /* old-1 clears F55BA3; old8 clears F55BAC. The typed16-byte bank
            retains both neighboring DWORDs and exposes their actual bytes. */
         volatile uint8_t *const bank = (volatile uint8_t *)c->phraseBank;
-        bank[4 + old] = 0;
+        bank[offsetof(BuildingInfoPhraseWeightBank, weights) + old] = 0;
         uint8_t candidate = 0;
         for (uint8_t index = 0; index < 8; ++index) {
             /* Native compares a BYTE weight to the candidate INDEX. */

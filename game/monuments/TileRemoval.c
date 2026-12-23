@@ -6,7 +6,7 @@
 void PyramidStampFootprint(
     const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId, int32_t mapWidth, int32_t mapHeight,
-    int32_t gridStart, const int32_t *farmDisplayTileOffsets,
+    int32_t gridStart, const MapTileAreaOffset (*footprints)[6],
     uint32_t *terrain, int16_t *buildingIds,
     int32_t *mapRingSearchTile)
 {
@@ -25,7 +25,7 @@ void PyramidStampFootprint(
     for (row = 0; row < size; ++row) {
         for (column = 0; column < size; ++column) {
             const int32_t tile = base +
-                farmDisplayTileOffsets[row * 12u + column * 2u];
+                (int32_t)footprints[row][column].gridOffset;
             terrain[tile] |= (TerrainFlagBuilding|TerrainFlagMonumentSite);
             buildingIds[tile] = (int16_t)buildingId;
         }

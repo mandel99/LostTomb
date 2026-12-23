@@ -54,10 +54,10 @@ void FormationCalculateFigures(const FormationCountContext *c)
             c->models[walker->type].maximumDamage);
         formation->damageTotal=(uint16_t)(
             formation->damageTotal+walker->damage);
-        if(((const uint8_t *)walker)[0x63]!=1)
+        if(walker->formationAtRest!=1)
             formation->isAtFort=0;
         for(int32_t slot=0;slot<16;++slot) if(formation->memberIds[slot]==0){
-            ((uint8_t *)walker)[0x62]=(uint8_t)slot;
+            walker->indexInFormation=(uint8_t)slot;
             formation->memberIds[slot]=(int16_t)id;
             break;
         }
@@ -87,9 +87,7 @@ void FormationCalculateFigures(const FormationCountContext *c)
             formation->allMembersInPlace=1;
             for(int32_t i=0;i<formation->memberCount;++i){
                 /* Native count is not clamped to the16 roster slots. */
-                int16_t walker;
-                memcpy(&walker,(const uint8_t *)formation->memberIds+
-                    (size_t)i*sizeof(walker),sizeof(walker));
+                const int16_t walker=FormationMemberAt(formation,i);
                 if(walker!=0 && c->walkers[walker].direction!=WalkerDirectionArrived)
                     formation->allMembersInPlace=0;
             }
@@ -128,6 +126,6 @@ void FormationCalculateFigures(const FormationCountContext *c)
         if(c->eventFlags[i]==0) continue;
         const int32_t event=c->eventIds[i];
         if(event>=0 && event<*c->eventCount)
-            ((uint8_t *)&c->events[event])[50]=0;
+            c->events[event].isActive=0;
     }
 }

@@ -2,16 +2,18 @@
 #include "rendering/OverlayIds.h"
 #include "core/PercentageScale.h"
 #include "building/ModelTypes.h"
+#include "building/BuildingTypeIds.h"
 #include "building/TypeQueries.h"
 
 #include <string.h>
 #include "commerce/ResourceIds.h"
 #include "map/OrientationIds.h"
+#include "map/EdgeFlags.h"
 
 enum {
     HouseRiskPlague = 0, HouseRiskMalaria = 1, HouseRiskCrime = 2,
-    TempleFirst = 0x41,
-    TempleLast = 0x45,
+    TempleFirst = TempleComplexOsiris,
+    TempleLast = TempleComplexBast,
     StyleService = 0,
     StyleRisk = 1,
     StyleWater = 2
@@ -39,7 +41,7 @@ static void Capture(const OverlayColumnContext *c)
 }
 
 /* 0x00435290/0x004353A0: a farm shows the column on its one corner tile of
-   the view orientation; temples 0x41..0x45 move it to their part offset. */
+   the view orientation; temple complexes move it to their part offset. */
 static void RiskColumn(const OverlayColumnContext *c, int32_t building, int32_t x,
     int32_t y, int fire)
 {
@@ -48,10 +50,10 @@ static void RiskColumn(const OverlayColumnContext *c, int32_t building, int32_t 
     if (c->isFarm(c->userData, building) != 0) {
         const uint32_t edge = c->edges[*c->tile];
         const int32_t orientation = *c->orientation;
-        if (orientation == OrientationTop) { if (edge != 0x50) return; }
-        else if (orientation == OrientationRight) { if (edge != 0x40) return; }
-        else if (orientation == OrientationBottom) { if (edge != 0x42) return; }
-        else if (orientation == OrientationLeft) { if (edge != 0x52) return; }
+        if (orientation == OrientationTop) { if (edge != (EdgeDrawTile | EdgeOffsetY2)) return; }
+        else if (orientation == OrientationRight) { if (edge != (EdgeDrawTile)) return; }
+        else if (orientation == OrientationBottom) { if (edge != (EdgeDrawTile | EdgeOffsetX2)) return; }
+        else if (orientation == OrientationLeft) { if (edge != (EdgeDrawTile | EdgeOffsetX2 | EdgeOffsetY2)) return; }
     }
     const int32_t height = (fire ? b->fireRisk : b->damageRisk) / 100;
     int32_t pixelX = x, pixelY = y;
@@ -71,6 +73,9 @@ void OverlayDrawDamageColumn(const OverlayColumnContext *c, int32_t building,
 { RiskColumn(c, building, x, y, 0); }
 
 /* House risks: DWORD / 100; crime calls 0x004361A0, the others 0x00436180. */
+/* The pinned names of 0x004354B0/0x00435510 are swapped: 0x004354B0 draws the
+   plague risk +0xFC for overlay 43 (disease), 0x00435510 the malaria risk +0xE8
+   for overlay 48 (call sites 0x0043A699/0x0043A6AE). */
 static void HouseRisk(const OverlayColumnContext *c, int32_t building, int32_t x,
     int32_t y, int32_t kind)
 {

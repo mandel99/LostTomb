@@ -1,3 +1,4 @@
+#include "building/BuildingTypeIds.h"
 #include "map/TerrainFlags.h"
 #include "religion/GodEffects.h"
 
@@ -13,8 +14,7 @@
 
 enum {
     ActionCreated = 8,
-    TutorialPlague = 6,
-    PyramidBuilding = 0xb7
+    TutorialPlague = 6
 };
 
 
@@ -179,7 +179,7 @@ int32_t PyramidProgressBand(GodEffectContext *c)
     }
     for (int32_t id = 1; id <= *c->highestBuildingId; ++id) {
         const BuildingRecord *b = &c->buildings[id];
-        if (b->state == BuildingStateInUse && b->buildingType == PyramidBuilding &&
+        if (b->state == BuildingStateInUse && b->buildingType == Pyramid &&
             best < (int32_t)b->pyramidSizeVariant) {
             bestId = id;
             best = b->pyramidSizeVariant;

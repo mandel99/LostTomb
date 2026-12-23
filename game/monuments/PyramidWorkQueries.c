@@ -11,7 +11,7 @@ uint8_t PyramidPieceHasPendingWork(
 {
     const BuildingRecord *building = &buildings[buildingId];
     const uint32_t row = building->pyramidWorkRow;
-    const uint32_t height = (uint8_t)building->monumentStage;
+    const uint32_t height = building->pyramidTargetLayers;
     uint32_t columns;
     if (row >= height) return 0;
     if (pyramidStyle == 1u) {
@@ -35,7 +35,6 @@ int32_t PyramidAvailableWorkerSlot(
 {
     const BuildingRecord *building = &buildings[buildingId];
     const uint32_t variant = building->pyramidSizeVariant;
-    const uint8_t *stageBytes = (const uint8_t *)&building->monumentStage;
     int32_t index;
     int32_t position;
     if (pyramidStyle == 5u) return 0;
@@ -51,10 +50,10 @@ int32_t PyramidAvailableWorkerSlot(
         if (descriptor->part != building->subtype) continue;
         if (descriptor->firstWorkerThreshold > 0 &&
             descriptor->firstWorkerThreshold <= position &&
-            stageBytes[1] == 0u) return 1;
+            building->pyramidRamp1Height == 0u) return 1;
         if (descriptor->secondWorkerThreshold <= 0 ||
             position < descriptor->secondWorkerThreshold ||
-            stageBytes[2] != 0u) return 0;
+            building->pyramidRamp2Height != 0u) return 0;
         return 2;
     }
     return 0;

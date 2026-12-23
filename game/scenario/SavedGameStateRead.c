@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "map/GridGeometry.h"
 #include "building/BuildingStateIds.h"
 
 _Static_assert(sizeof(MonumentSpotAnimation) == 24,
@@ -88,7 +89,7 @@ void SavedGameStateRead(SavedGameReadContext *c,
     if (c->chunkIo->fileVersion < 0x7f) Upgrade(c, SaveStepWalkerFields);
     version = c->chunkIo->fileVersion;
     if (c->chunkIo->fileVersion < 0x80)
-        memset(c->serviceVisitGrid, 0, 0x32c40);
+        memset(c->serviceVisitGrid, 0, (size_t)MapGridWidth * MapGridWidth * sizeof(uint32_t));
     if (version < 0x81) Upgrade(c, SaveStepMessageTexts);
     Upgrade(c, SaveStepWalkerNames);
     version = c->chunkIo->fileVersion;

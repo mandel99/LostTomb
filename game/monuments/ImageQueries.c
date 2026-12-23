@@ -7,6 +7,15 @@ static uint32_t Group(const MonumentQueryContext *c,int32_t id)
 static void Load(MonumentQueryContext *c,const char *name,int32_t slot)
 {(void)SpriteLibraryLoadFile(c->libraries,name,slot);}
 
+/* Sprite-library slots the monument queries load into. */
+enum {
+    LibraryScriptSlotFirst = 20,
+    LibraryScriptSlotSecond = 21,
+    LibraryScriptSlotThird = 22,
+    LibraryScriptSlotFourth = 23,
+    AbuSimbelScriptSlot = 26
+};
+
 /* 00401800: part kind and orientation precede the load; stage follows it. */
 uint32_t AbuSimbelQueryImage(MonumentQueryContext *c,
     int32_t id,uint32_t *flags)
@@ -16,7 +25,7 @@ uint32_t AbuSimbelQueryImage(MonumentQueryContext *c,
     const uint32_t view=(uint32_t)(*c->surface->orientation/2);
     const int side=view==0 || view==3;
     *flags=0;
-    Load(c,"AbuSimbel",26);
+    Load(c,"AbuSimbel",AbuSimbelScriptSlot);
     if (kind>=AbuSimbelCliffFirst && kind<=AbuSimbelCliffLast) {
         static const uint16_t groups[7][4]={
             {ImageGroupAbuSimbelCliffCornerFirst,ImageGroupAbuSimbelCliffCornerThird,ImageGroupAbuSimbelCliffCornerFourth,ImageGroupAbuSimbelCliffCornerSecond},{ImageGroupAbuSimbelCliffCornerThird,ImageGroupAbuSimbelCliffCornerFourth,ImageGroupAbuSimbelCliffCornerSecond,ImageGroupAbuSimbelCliffCornerFirst},{ImageGroupAbuSimbelCliffCornerSecond,ImageGroupAbuSimbelCliffCornerFirst,ImageGroupAbuSimbelCliffCornerThird,ImageGroupAbuSimbelCliffCornerFourth},
@@ -75,7 +84,7 @@ uint32_t LibraryQueryImage(MonumentQueryContext *c,
       else {
         script = "LibMainb5";
       }
-      Load(c,script,0x15);
+      Load(c,script,LibraryScriptSlotSecond);
       return (view & 1) + (int32_t)Group(c,ImageGroupLibraryHall);
     }
     break;
@@ -117,7 +126,7 @@ LoadMainC5:
 LoadMainA5:
                   script = "LibMaina5";
 LoadMainA:
-                  Load(c,script,0x14);
+                  Load(c,script,LibraryScriptSlotFirst);
                   return (view & 1) + (int32_t)Group(c,ImageGroupLibraryFront);
                 }
                 if ((int)view < 2) goto LoadMainA4;
@@ -151,7 +160,7 @@ LoadMainC2:
 LoadMainC1:
     script = "LibMainc1";
 LoadMainC:
-    Load(c,script,0x16);
+    Load(c,script,LibraryScriptSlotThird);
     return (view & 1) + (int32_t)Group(c,ImageGroupLibraryFrontPlain);
   case 2:
     if (stage < 2) {
@@ -240,14 +249,14 @@ LoadMainA1:
     else {
       script = "LibExtra2";
       if (0x14 < stage) {
-        Load(c,"LibExtra2",0x17);
+        Load(c,"LibExtra2",LibraryScriptSlotFourth);
         if ((int)view < 2) {
           return (int32_t)Group(c,ImageGroupLibraryGroundLarge);
         }
         goto ExtraThirdPart;
       }
     }
-    Load(c,script,0x17);
+    Load(c,script,LibraryScriptSlotFourth);
     if ((int)view < 2) {
       stage = (int32_t)Group(c,ImageGroupMonumentGround);
       *flags = 1;
@@ -268,14 +277,14 @@ ExtraThirdPart:
     else {
       script = "LibExtra2";
       if (0x14 < stage) {
-        Load(c,"LibExtra2",0x17);
+        Load(c,"LibExtra2",LibraryScriptSlotFourth);
         if ((int)view < 2) {
           return (int32_t)Group(c,ImageGroupLibraryGroundLarge);
         }
         goto ExtraFourthPart;
       }
     }
-    Load(c,script,0x17);
+    Load(c,script,LibraryScriptSlotFourth);
     if ((int)view < 2) {
       stage = (int32_t)Group(c,ImageGroupMonumentGround);
       *flags = 1;
@@ -299,14 +308,14 @@ ExtraFourthPart:
     else {
       script = "LibExtra2";
       if (0x14 < stage) {
-        Load(c,"LibExtra2",0x17);
+        Load(c,"LibExtra2",LibraryScriptSlotFourth);
         if ((int)view < 2) {
           return (int32_t)Group(c,ImageGroupLibraryGroundMedium);
         }
         goto ExtraFifthPart;
       }
     }
-    Load(c,script,0x17);
+    Load(c,script,LibraryScriptSlotFourth);
     if (1 < (int)view) {
 ExtraFifthPart:
       return (view & 1) + (int32_t)Group(c,ImageGroupLibrarySideFourth);
@@ -319,7 +328,7 @@ ExtraFifthPart:
     }
     if (0xf < stage) {
       if (stage < 0x14) {
-        Load(c,"LibExtra",0x17);
+        Load(c,"LibExtra",LibraryScriptSlotFourth);
         if ((int)view < 2) {
           stage = (int32_t)Group(c,ImageGroupMonumentGround);
           *flags = 1;
@@ -327,7 +336,7 @@ ExtraFifthPart:
         }
       }
       else if (stage < 0x15) {
-        Load(c,"LibExtra2",0x17);
+        Load(c,"LibExtra2",LibraryScriptSlotFourth);
         if ((int)view < 2) {
           stage = (int32_t)Group(c,ImageGroupMonumentGround);
           *flags = 1;
@@ -335,7 +344,7 @@ ExtraFifthPart:
         }
       }
       else {
-        Load(c,"LibExtra2",0x17);
+        Load(c,"LibExtra2",LibraryScriptSlotFourth);
         if ((int)view < 2) {
           return (int32_t)Group(c,ImageGroupLibraryGroundMedium);
         }
@@ -355,13 +364,13 @@ ExtraSixthPart:
       return stage;
     }
     if (0x13 < stage) {
-      Load(c,"LibExtra2",0x17);
+      Load(c,"LibExtra2",LibraryScriptSlotFourth);
       if ((int)view < 2) {
         return (int32_t)Group(c,ImageGroupLibraryGroundSmall);
       }
       return (view & 1) + (int32_t)Group(c,ImageGroupLibraryGateSecond);
     }
-    Load(c,"LibExtra",0x17);
+    Load(c,"LibExtra",LibraryScriptSlotFourth);
     if ((int)view < 2) {
       stage = (int32_t)Group(c,ImageGroupMonumentGround);
       *flags = 1;
@@ -380,13 +389,13 @@ ExtraSeventhPart:
       return stage;
     }
     if (0x13 < stage) {
-      Load(c,"LibExtra2",0x17);
+      Load(c,"LibExtra2",LibraryScriptSlotFourth);
       if ((int)view < 2) {
         return (int32_t)Group(c,ImageGroupLibraryGroundSmall);
       }
       return (view & 1) + (int32_t)Group(c,ImageGroupLibraryGateFirst);
     }
-    Load(c,"LibExtra",0x17);
+    Load(c,"LibExtra",LibraryScriptSlotFourth);
     if ((int)view < 2) {
       stage = (int32_t)Group(c,ImageGroupMonumentGround);
       *flags = 1;
@@ -410,14 +419,14 @@ ExtraEighthPart:
     else {
       script = "LibExtra2";
       if (0x14 < stage) {
-        Load(c,"LibExtra2",0x17);
+        Load(c,"LibExtra2",LibraryScriptSlotFourth);
         if ((int)view < 2) {
           return (int32_t)Group(c,ImageGroupLibraryGroundTiny);
         }
         goto ExtraNinthPart;
       }
     }
-    Load(c,script,0x17);
+    Load(c,script,LibraryScriptSlotFourth);
     if ((int)view < 2) {
       stage = (int32_t)Group(c,ImageGroupMonumentGround);
       *flags = 1;
@@ -467,14 +476,14 @@ ExtraTenthPart:
     else {
       script = "LibExtra2";
       if (0x14 < stage) {
-        Load(c,"LibExtra2",0x17);
+        Load(c,"LibExtra2",LibraryScriptSlotFourth);
         if ((int)view < 2) {
           return (int32_t)Group(c,ImageGroupLibraryGroundTiny);
         }
         goto ExtraTwelfthPart;
       }
     }
-    Load(c,script,0x17);
+    Load(c,script,LibraryScriptSlotFourth);
     if ((int)view < 2) {
       stage = (int32_t)Group(c,ImageGroupMonumentGround);
       *flags = 1;
@@ -494,7 +503,7 @@ ExtraTwelfthPart:
       else {
         script = "LibExtra2";
       }
-      Load(c,script,0x17);
+      Load(c,script,LibraryScriptSlotFourth);
       if (1 < (int)view) {
 ExtraThirteenthPartBack:
         return (view & 1) + (int32_t)Group(c,ImageGroupLibrarySideFifthLate);
@@ -515,7 +524,7 @@ ExtraThirteenthPartFront:
       else {
         script = "LibExtra2";
       }
-      Load(c,script,0x17);
+      Load(c,script,LibraryScriptSlotFourth);
       if ((int)view < 2) goto ExtraThirteenthPartBack;
       goto ExtraThirteenthPartFront;
     }
@@ -532,14 +541,14 @@ ExtraThirteenthPartFront:
       else {
         script = "LibExtra2";
         if (0x14 < stage) {
-          Load(c,"LibExtra2",0x17);
+          Load(c,"LibExtra2",LibraryScriptSlotFourth);
           if (1 < (int)view) {
             return (int32_t)Group(c,ImageGroupLibraryGroundTiny);
           }
           goto ExtraTwelfthPart;
         }
       }
-      Load(c,script,0x17);
+      Load(c,script,LibraryScriptSlotFourth);
       if ((int)view < 2) {
         return (view & 1) + (int32_t)Group(c,ImageGroupLibrarySideFirst);
       }
@@ -558,14 +567,14 @@ ExtraThirteenthPartFront:
       else {
         script = "LibExtra2";
         if (0x14 < stage) {
-          Load(c,"LibExtra2",0x17);
+          Load(c,"LibExtra2",LibraryScriptSlotFourth);
           if (1 < (int)view) {
             return (int32_t)Group(c,ImageGroupLibraryGroundTiny);
           }
           return (view & 1) + (int32_t)Group(c,ImageGroupLibrarySideSecond);
         }
       }
-      Load(c,script,0x17);
+      Load(c,script,LibraryScriptSlotFourth);
       if ((int)view < 2) goto ExtraNinthPart;
       goto EmptyLot;
     }
@@ -608,14 +617,14 @@ ExtraEighteenthPart:
       else {
         script = "LibExtra2";
         if (0x14 < stage) {
-          Load(c,"LibExtra2",0x17);
+          Load(c,"LibExtra2",LibraryScriptSlotFourth);
           if (1 < (int)view) {
             return (int32_t)Group(c,ImageGroupLibraryGroundMedium);
           }
           goto ExtraSixthPart;
         }
       }
-      Load(c,script,0x17);
+      Load(c,script,LibraryScriptSlotFourth);
       if ((int)view < 2) {
         return (view & 1) + (int32_t)Group(c,ImageGroupLibrarySideThird);
       }
@@ -634,14 +643,14 @@ ExtraEighteenthPart:
       else {
         script = "LibExtra2";
         if (0x14 < stage) {
-          Load(c,"LibExtra2",0x17);
+          Load(c,"LibExtra2",LibraryScriptSlotFourth);
           if (1 < (int)view) {
             return (int32_t)Group(c,ImageGroupLibraryGroundMedium);
           }
           goto ExtraFifthPart;
         }
       }
-      Load(c,script,0x17);
+      Load(c,script,LibraryScriptSlotFourth);
       if ((int)view < 2) {
         return (view & 1) + (int32_t)Group(c,ImageGroupLibrarySideFourth);
       }
@@ -661,14 +670,14 @@ ExtraEighteenthPart:
       else {
         script = "LibExtra2";
         if (0x14 < stage) {
-          Load(c,"LibExtra2",0x17);
+          Load(c,"LibExtra2",LibraryScriptSlotFourth);
           if (1 < (int)view) {
             return (int32_t)Group(c,ImageGroupLibraryGroundLarge);
           }
           goto ExtraFourthPart;
         }
       }
-      Load(c,script,0x17);
+      Load(c,script,LibraryScriptSlotFourth);
       if ((int)view < 2) {
         return (view & 1) + (int32_t)Group(c,ImageGroupLibraryCornerFirst);
       }
@@ -688,14 +697,14 @@ ExtraEighteenthPart:
       else {
         script = "LibExtra2";
         if (0x14 < stage) {
-          Load(c,"LibExtra2",0x17);
+          Load(c,"LibExtra2",LibraryScriptSlotFourth);
           if (1 < (int)view) {
             return (int32_t)Group(c,ImageGroupLibraryGroundLarge);
           }
           goto ExtraThirdPart;
         }
       }
-      Load(c,script,0x17);
+      Load(c,script,LibraryScriptSlotFourth);
       if ((int)view < 2) {
         return (view & 1) + (int32_t)Group(c,ImageGroupLibraryCornerSecond);
       }
@@ -709,13 +718,13 @@ ExtraEighteenthPart:
     }
     if (0xf < stage) {
       if (0x13 < stage) {
-        Load(c,"LibExtra2",0x17);
+        Load(c,"LibExtra2",LibraryScriptSlotFourth);
         if (1 < (int)view) {
           return (int32_t)Group(c,ImageGroupLibraryGroundSmall);
         }
         return (view & 1) + (int32_t)Group(c,ImageGroupLibraryGateFirst);
       }
-      Load(c,"LibExtra",0x17);
+      Load(c,"LibExtra",LibraryScriptSlotFourth);
       if ((int)view < 2) goto ExtraEighthPart;
     }
 EmptyLot:
@@ -729,13 +738,13 @@ EmptyLot:
     }
     if (0xf < stage) {
       if (0x13 < stage) {
-        Load(c,"LibExtra2",0x17);
+        Load(c,"LibExtra2",LibraryScriptSlotFourth);
         if (1 < (int)view) {
           return (int32_t)Group(c,ImageGroupLibraryGroundSmall);
         }
         return (view & 1) + (int32_t)Group(c,ImageGroupLibraryGateSecond);
       }
-      Load(c,"LibExtra",0x17);
+      Load(c,"LibExtra",LibraryScriptSlotFourth);
       if (1 < (int)view) goto EmptyLot;
       goto ExtraSeventhPart;
     }
