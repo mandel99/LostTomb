@@ -159,16 +159,16 @@ const CAPTION = Object.freeze({ x: 11, y: 31, width: 117, text: [6, 4], overlayG
 const CATEGORY_PICTURE = Object.freeze({ x: 11, y: 211 });
 /**
  * Mission hint strip under the top bar (WarningDrawLive): a small label of 29 blocks in style 1 at x - 229, its caps
- * at x - 228 and x + 200 and the centred text 4 pixels down, 460 pixels wide. Its text group is 62. The warning x is
+ * at x - 228 and x + 200 and the centred text 4 pixels down (less the 3-pixel glyph offset), 460 pixels wide. Its text group is 62. The warning x is
  * (screen width - 180) / 2 (CityWarningClearAll), so the strip starts 319 pixels left of the screen centre.
  */
-const HINT = Object.freeze({ centreOffset: 319, y: 30, width: 464, height: 20, labelStyle: 1, capGroup: 403, cap: 16, capX: [1, 429], capY: 2, textY: -7, textWidth: 460, group: 62 });
+const HINT = Object.freeze({ centreOffset: 319, y: 30, width: 464, height: 20, labelStyle: 1, capGroup: 403, cap: 16, capX: [1, 429], capY: 2, textY: 1, textWidth: 460, group: 62 });
 /**
  * "Game paused" banner (CityMissionStatus): an outer panel of 28 by 3 blocks, 448 by 48 pixels, centred in the
  * city view (840 pixels of the 1024 layout, the screen less 184) at y 40, with its text (group 13, entry 2) centred 18 pixels below the panel top (native y 58, less
  * the 3-pixel glyph offset). While the game is paused the hint strip moves 70 pixels down (WarningDrawLive).
  */
-const PAUSED = Object.freeze({ viewWidth: 840, width: 448, height: 48, y: 40, textY: 6, group: 13, entry: 2, hintShift: 70 });
+const PAUSED = Object.freeze({ viewWidth: 840, width: 448, height: 48, y: 40, textY: 15, group: 13, entry: 2, hintShift: 70 });
 /** Message count drawn over the messages button: native y 453 less the 3-pixel glyph offset (see TOP_TEXT_Y). */
 const MESSAGE_COUNT = Object.freeze({ x: 47, y: 450, width: 32 });
 /** The count is drawn in white with a black shadow one pixel up-left (SidebarDrawMessageCount). */
@@ -431,9 +431,11 @@ export async function buildCityChrome(root, context, map, city) {
     closeMenu();
     event.stopPropagation();
     event.preventDefault();
-    const swallow = (click) => { click.stopPropagation(); click.preventDefault(); };
-    addEventListener("click", swallow, { capture: true, once: true });
-    setTimeout(() => removeEventListener("click", swallow, { capture: true }), 600);
+    // A right release over the dropdown window only closes the menu too (InputDispatchPartial, WindowCityTopMenu).
+    const follower = event.button === 2 ? "contextmenu" : "click";
+    const swallow = (next) => { next.stopPropagation(); next.preventDefault(); };
+    addEventListener(follower, swallow, { capture: true, once: true });
+    setTimeout(() => removeEventListener(follower, swallow, { capture: true }), 600);
   }, { capture: true, signal: city.signal });
   addEventListener("contextmenu", (event) => {
     if (!openMenu) return;
@@ -684,11 +686,11 @@ export async function buildCityChrome(root, context, map, city) {
   };
   /**
    * The banner belongs to the mission status, which the frame draws only for the city window itself: the build
-   * popup is a window of its own, so the banner is gone while it is open (the hint strip stays shifted).
+   * popup and an open dropdown are windows of their own, so the banner is gone while one is open (the hint strip stays shifted).
    * @returns {void}
    */
   const showPausedBanner = () => {
-    pausedBanner.hidden = !gamePaused || popup !== null;
+    pausedBanner.hidden = !gamePaused || popup !== null || openMenu !== null;
   };
 
   /**
@@ -725,6 +727,7 @@ export async function buildCityChrome(root, context, map, city) {
     messageCount.hidden = countHidden;
     messageShadow.hidden = countHidden;
     // The mission status is drawn only in the city view itself (CityDrawMissionStatus).
+    showPausedBanner();
     void missionLine.show(countHidden ? null : city.missionStatus?.() ?? null);
   };
   // A window opening or closing (a dialog added to the page or shown, the overlay menu or the build popup in the city

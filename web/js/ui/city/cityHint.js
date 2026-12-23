@@ -3,18 +3,14 @@
  * text number of group 62 from the mission, the tutorial flags, the active building counts and the monument goal.
  * The text group and the drawing live in cityChrome.js; this module only chooses the entry.
  */
+import { BuildingType } from "../../sim/buildMenu.js";
 
 /** Text group of the mission hints (the native TextSelect group). */
 export const HINT_GROUP = 62;
 
-/** Building type of the mission 0 rule that needs no Booth (native activeBuildings[167]). */
-const BOOTH_TYPE = 167;
-/** Building type of the mission 0 rule that needs no Juggler School (native activeBuildings[81]). */
-const JUGGLER_SCHOOL_TYPE = 81;
-/** Building type of the mission 2 rule that needs no Temple-related building (native activeBuildings[206]). */
-const MISSION2_TYPE_A = 206;
-/** Building type of the mission 2 rule that needs no building of the second kind (native activeBuildings[46]). */
-const MISSION2_TYPE_B = 46;
+/** Building types whose first building ends a hint: the firehouse and the architect of the first mission, the physician
+ * and the apothecary of the third. */
+const { Firehouse, ArchitectPost, Physician, Apothecary } = BuildingType;
 
 /**
  * Counts the active buildings of a type, treating a missing entry as none.
@@ -39,8 +35,8 @@ export function tutorialHintEntry(h) {
   const active = h.activeBuildings;
   switch (h.missionId) {
     case 0:
-      if (on(0) && activeCount(active, BOOTH_TYPE) < 1) return 17;
-      if (on(3) && activeCount(active, JUGGLER_SCHOOL_TYPE) < 1) return 18;
+      if (on(0) && activeCount(active, Firehouse) < 1) return 17;
+      if (on(3) && activeCount(active, ArchitectPost) < 1) return 18;
       if (on(2)) return 20;
       if (on(1)) return 19;
       return 21;
@@ -49,7 +45,7 @@ export function tutorialHintEntry(h) {
       if (on(4)) return 23;
       return 24;
     case 2:
-      if (on(6) && activeCount(active, MISSION2_TYPE_A) < 1 && activeCount(active, MISSION2_TYPE_B) < 1) return 25;
+      if (on(6) && activeCount(active, Physician) < 1 && activeCount(active, Apothecary) < 1) return 25;
       if (on(9)) return 26;
       if (on(7)) return 27;
       return 28;

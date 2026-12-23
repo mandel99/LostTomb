@@ -21,6 +21,8 @@ import { isWallType, paintWallStrip } from "./wallPlacement.js";
 import { setConstructionMarks } from "./waterLiftConnection.js";
 import { floodLookup, waterOrientationSize2, waterOrientationSize3 } from "./waterLifts.js";
 
+/** Effect sound slot of a demolition (SoundEffectInitialization.c, the dig sound). */
+const DEMOLITION_SOUND = 2;
 /** Tiles between a marked footprint and the edge of the map. */
 const EDGE_TILES = 3;
 /** Recruiters a city may have before the preview marks no more. */
@@ -140,6 +142,17 @@ export function paintPreview(session, state, grids, type, from, to, options) {
   } else if (isWallType(type)) paintWallStrip(grids, state, type, from, to, options.models);
   else if (isPaintType(type)) paintRectangle(grids, state, context, type, from, to);
   else paintRoute(state, grids, type, from, to, context);
+}
+
+/**
+ * Asks for the demolition sound of a clear land drag, once per frame while buildings are marked (native ConstructionDemolish
+ * requests it for every building of every preview; the sound player drops a request while the file is still playing).
+ * @param {{marked: Array<Object>} | null} session preview session
+ * @param {Object} state city state with the soundEffect hook
+ * @returns {void}
+ */
+export function requestPreviewSound(session, state) {
+  if (session?.marked?.length) state.soundEffect?.(state, DEMOLITION_SOUND);
 }
 
 /**

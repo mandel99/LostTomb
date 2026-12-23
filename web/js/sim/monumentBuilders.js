@@ -36,7 +36,7 @@ import { PyramidStyle, pyramidPartCount } from "./pyramidPlacement.js";
 import { partHasPendingWork, isHalfLayer } from "./pyramidProgress.js";
 import { advancePyramidBlock } from "./pyramidWork.js";
 import { pyramidReleaseEntryTile } from "./demolitionParts.js";
-import { updatePyramidPart } from "./pyramidImages.js";
+import { refreshPyramidStrip, updatePyramidPart } from "./pyramidImages.js";
 import { pyramidAvailableWorkerSlot, buildPyramidRamp } from "./pyramidCrew.js";
 import { pyramidRampEntries } from "./pyramidRampTable.js";
 import { PYRAMID_ENTRY_ENTRIES, MASTABA_ENTRY_ENTRIES } from "./pyramidEntranceTables.js";
@@ -597,6 +597,8 @@ function stonemasonGoToSite(state, walker) {
       walker.actionState = StonemasonAction.working;
       walker.waitTicks = 0;
     } else {
+      // The mason stands off the site: the complex temple ground of its pyramid is marked again.
+      refreshPyramidStrip(state, walker.entertainmentBuildingId);
       walker.actionState = StonemasonAction.goingHome;
     }
   } else if (walker.direction === WalkerDirection.lost || walker.direction === WalkerDirection.reroute) {

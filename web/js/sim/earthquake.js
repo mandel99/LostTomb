@@ -55,7 +55,7 @@ export function earthquakeBreakTile(state, x, y) {
   const orientation = state.cityOrientation ?? 0;
   setFaultImage(grids, context, orientation, tile % MAP_SIDE, Math.floor(tile / MAP_SIDE), OPEN_FAULT);
   refreshGardenImages(grids, context, orientation);
-  refreshRoadImages(context, grids, orientation);
+  refreshRoadImages(context, grids, orientation, state);
   refreshPavedImages(grids, context, orientation, state.buildings, BuildingType.Roadblock);
   updateCitizenRect(state, x - 1, y - 1, x + 1, y + 1, 1);
   updateNoncitizenRect(state, x - 1, y - 1, x + 1, y + 1);

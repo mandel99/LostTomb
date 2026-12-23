@@ -27,8 +27,6 @@ import { PICTURE_BUTTONS, PICTURE_WINDOW_TOP, isStone, pictureWindowNodes, remem
 const MONTHS_GROUP = 25;
 /** Pixels per layout block. */
 const BLOCK = 16;
-/** Left inset of the body and the date line inside the box (native text column). */
-const INSET_X = 25;
 /** The body text is as wide as the body frame less 16 pixels (MessageDialogDrawLive.c Rich: bodyWidth * 16 - 16). */
 const BODY_TEXT_TRIM = 16;
 /** The body text starts 8 pixels inside the body frame; its lines are 16 pixels apart. */
@@ -99,6 +97,8 @@ const SCROLL = Object.freeze({ arrowHeight: 26, trackInset: 46, trackTop: 26, th
 const LINK = Object.freeze({ padX: 2, top: -1, height: 14 });
 /** Pixels between a wrapped subtitle and the body frame below it (MessageDialogDrawLive.c). */
 const SUBTITLE_GAP = 4;
+/** Pixels the subtitle ends before the right edge of the box (subtitleWidth in MessageDialogDrawLive.c). */
+const SUBTITLE_INSET = 16;
 /** Pixels the body frame keeps below a picture (MessageDialogDrawLive.c ExtendImage). */
 const PICTURE_GAP = 8;
 /** Image group of the message pictures (ImageGroupTradePanel, the base MessageDialogDrawLive.c is bound to), the second trade-panel group, and the first picture number that belongs to it. */
@@ -338,7 +338,7 @@ async function dialogParts(context, layout, date, texts, actions, state = null, 
   // The wrapped subtitle is 16 pixels a line; it can push the body frame down.
   let subtitleHeight = 0;
   if (layout.subtitleX > 0) {
-    const starts = await context.fonts.lineStarts(splitWords(texts.subtitle.trim()), GameFont.Small, layout.boxWidth * BLOCK - layout.subtitleX - INSET_X);
+    const starts = await context.fonts.lineStarts(splitWords(texts.subtitle.trim()), GameFont.Black, layout.boxWidth * BLOCK - layout.subtitleX - SUBTITLE_INSET);
     subtitleHeight = (starts.size + 1) * BODY_LINE;
   }
   // Message pictures: runtime image (group base + number - 1), as MessageDialogDrawLive.c draws image and secondImage.
@@ -447,7 +447,7 @@ function dialogNodes(context, layout, date, texts, parts, record) {
     nodes.push(text(left + layout.titleX, top + layout.titleY, texts.title, "Title"));
   }
   if (layout.subtitleX > 0) {
-    nodes.push(multiline(left + layout.subtitleX, top + layout.subtitleY, width - layout.subtitleX - INSET_X, texts.subtitle, "Small"));
+    nodes.push(multiline(left + layout.subtitleX, top + layout.subtitleY, width - layout.subtitleX - SUBTITLE_INSET, texts.subtitle, "Black"));
   }
   // The body frame: from 16 pixels in, as wide as the box less two blocks, as tall as what is left under the title.
   const isMessage = layout.type === TYPE_MESSAGE;

@@ -17,7 +17,7 @@ import { bindRouteStatistics } from "./routeStatistics.js";
 import { createCriminalConfig } from "./criminalConfig.js";
 import { createRandomGenerator } from "./random.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
-import { BuildingState } from "./cityState.js";
+import { BuildingState, MESSAGE_COUNT_COLLAPSE, MESSAGE_COUNT_FIRE } from "./cityState.js";
 import { decodeFormations } from "./military/formations.js";
 import { createSoldierCombatHooks } from "./military/combat.js";
 import { createProjectileHooks, PROJECTILE_IMAGE_GROUPS } from "./military/projectiles.js";
@@ -140,8 +140,11 @@ export const STORAGE_GET_AMOUNT_OFFSET = 124;
 /** Resource slots of one storage record. */
 export const STORAGE_RESOURCE_COUNT = 36;
 
-/** Field indexes of the building model row (BuildingModelRecord): laborers. */
+/** Columns of the building model row (BuildingModelRecord): laborers, the fire and damage risk of a pass and the walker cost. */
 const BUILDING_MODEL_LABORERS = 5;
+const BUILDING_MODEL_FIRE_RISK = 6;
+const BUILDING_MODEL_DAMAGE_RISK = 7;
+const BUILDING_MODEL_WALKER_COST = 8;
 /** Column of the service reduction in a building model row (BuildingModelRecord serviceReduction, the tenth field). */
 const BUILDING_MODEL_SERVICE_REDUCTION = 9;
 /** Field indexes of the house model row (HouseModel): foodTypes, crimeGrowth and taxMultiplier. */
@@ -645,17 +648,47 @@ export function imageGroupBasesOf(groupBase) {
 
 /**
  * Tables of a building model: the laborers by building type, the building models read by industry.js,
- * buildingProblems.js and serviceProvision.js (the laborers and service reduction columns; the other columns are not
- * read yet) and the house models.
+ * buildingProblems.js, serviceProvision.js, fire.js and walkerSpawn.js (the laborers, fire and damage risk, walker cost
+ * and service reduction columns) and the house models.
  * @param {{buildings: Array, houses: Array}} buildingModel parsed building model
  * @returns {{laborersByType: Map<number, number>, buildingModels: Object, houseModels: Array}} the tables
  */
 function buildingTablesOf(buildingModel) {
   const modelRows = buildingModel.buildings.filter((row) => row.typeId !== null);
   const laborersByType = new Map(modelRows.map((row) => [row.typeId, row.fields[BUILDING_MODEL_LABORERS] ?? 0]));
-  const buildingModels = Object.fromEntries(modelRows.map((row) => [row.typeId,
-    { laborers: laborersByType.get(row.typeId), serviceReduction: row.fields[BUILDING_MODEL_SERVICE_REDUCTION] ?? 0 }]));
+  const buildingModels = Object.fromEntries(modelRows.map((row) => [row.typeId, {
+    laborers: laborersByType.get(row.typeId),
+    fireRiskIncrement: row.fields[BUILDING_MODEL_FIRE_RISK] ?? 0,
+    damageRiskIncrement: row.fields[BUILDING_MODEL_DAMAGE_RISK] ?? 0,
+    walkerCost: row.fields[BUILDING_MODEL_WALKER_COST] ?? 0,
+    serviceReduction: row.fields[BUILDING_MODEL_SERVICE_REDUCTION] ?? 0,
+  }]));
   return { laborersByType, buildingModels, houseModels: houseModelsOf(buildingModel.houses) };
+}
+
+/** Message delay slots of the fire and collapse popups (fireMessageCooldown and collapseMessageCooldown). */
+const DELAY_FIRE = 1;
+const DELAY_COLLAPSE = 2;
+
+/**
+ * Message state of the fires and collapses (the message cells of the native LifecycleContext): the popup cooldowns are
+ * slots of the saved message delays, which the month end counts down, and the counts come from the saved message counts.
+ * @param {Object} state city state with messageDelays and the optional cityMessages
+ * @param {{data: Uint8Array}|undefined} counts message counts section
+ * @returns {Object} the disaster state of fire.js
+ */
+function disasterStateOf(state, counts) {
+  return {
+    lastFire: 0,
+    lastCollapse: 0,
+    fireCount: sectionInt32(counts, MESSAGE_COUNT_FIRE * 4),
+    collapseCount: sectionInt32(counts, MESSAGE_COUNT_COLLAPSE * 4),
+    get fireCooldown() { return state.messageDelays[DELAY_FIRE]; },
+    set fireCooldown(months) { state.messageDelays[DELAY_FIRE] = months; },
+    get collapseCooldown() { return state.messageDelays[DELAY_COLLAPSE]; },
+    set collapseCooldown(months) { state.messageDelays[DELAY_COLLAPSE] = months; },
+    set messageFlag(posted) { if (state.cityMessages) state.cityMessages.postedOnce = posted; },
+  };
 }
 
 /**
@@ -746,6 +779,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
     }
   }
   state.difficulty = difficulty;
+  // The climate byte of the scenario (native metadata difficultyLevel) that the fires, the malaria and the trade phrases read.
+  state.climate = info.climate ?? 0;
   state.warningMode = missionId;
   state.missionId = missionId;
   state.tutorialFlags = Array.from(sections.tutorialFlags?.data ?? []);
@@ -922,9 +957,12 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   state.deleteWalker = deleteWalker;
   // SoundEffectRequest of a demolition, a collapse and a fire: the host plays the slots after the tick (ui/effectSound.js).
   state.soundEffect = requestEffectSound;
+  state.disaster = disasterStateOf(state, sections.messageCounts);
   state.fireHooks = {
     ...createFireHooks(),
     sound: requestEffectSound,
+    // CityMessagePost of PostDisaster: the message carries the building type and its tile.
+    postDisaster: (st, message, type, tile) => { if (st.cityMessages) publish(st, message, { argument0: type, argument1: tile }); },
     // BuildingSpawnDust of a collapse, and CityUndoVenueRemove of a burnt venue's main part (BuildingDestroyByFire).
     dust: (st, x, y, size, collapse) => spawnDust(st, x, y, size, collapse),
     // BuildingReleaseLinks of a burnt or collapsed building.

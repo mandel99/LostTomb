@@ -736,7 +736,7 @@ function heldLink(walker, held) {
 /**
  * The route step of a walker. The walker keeps the route found at the start of its way (native route slot) and follows its
  * stored facings; a new route is searched when it has none, stands elsewhere than the route expects, has a new
- * destination or used up its steps. The step is committed by commitRouteStep after the terrain check. Kinds without a
+ * destination or used up its steps; a boat follows its route to the end instead. The step is committed by commitRouteStep after the terrain check. Kinds without a
  * native search use the web shortest route.
  * @param {Object} walker walker record fields (gridOffset, destinationGridOffset, terrainUsage)
  * @param {Object} grids city grids
@@ -748,7 +748,8 @@ function nextRouteFacing(walker, grids, kind, state) {
   const usage = walker.terrainUsage ? walker.terrainUsage : undefined;
   const destination = walker.destinationGridOffset;
   let held = heldRoutes.get(walker);
-  const usable = held && held.destination === destination && held.cell === walker.gridOffset && held.index < held.path.length;
+  // A boat keeps the route of its slot to the end, also when its destination changed (WalkerUpdateRouteDirection).
+  const usable = held && (walker.isBoat || (held.destination === destination && held.cell === walker.gridOffset && held.index < held.path.length));
   if (!usable) {
     const path = walker.isBoat && boatRouteHook
       ? boatRouteHook(state ?? { grids }, walker)
@@ -842,7 +843,8 @@ export function routeTick(walker, grids, kind = RouteKind.citizen, state = null)
 function routeStepOnce(walker, grids, kind, owner) {
   if (advanceProgress(walker)) {
     if (owner) provideServiceVisit(owner, walker);
-    if (walker.gridOffset === walker.destinationGridOffset) {
+    const boatRoute = walker.isBoat ? heldRoutes.get(walker) : undefined;
+    if (boatRoute ? boatRoute.index >= boatRoute.path.length : walker.gridOffset === walker.destinationGridOffset) {
       heldRoutes.delete(walker);
       walker.direction = WalkerDirection.arrived;
       return false;

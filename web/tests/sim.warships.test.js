@@ -116,7 +116,7 @@ test("a transport at the boat cadence crosses water tiles over several ticks, no
   const state = makeState();
   state.walkerTypes[TRANSPORT_SHIP_TYPE].speed = 18;
   const ship = placeShip(state, 1, TRANSPORT_SHIP_TYPE, 2, 2, {
-    buildingId: 1, actionState: TransportShipAction.moving, destinationX: 30, destinationY: 2,
+    buildingId: 1, actionState: TransportShipAction.moving, destinationX: 30, destinationY: 2, progressOnTile: 15,
   });
   for (let tick = 0; tick < 10; tick += 1) updateTransportShip(state, state.walkers[ship]);
   const moved = state.walkers[ship].x - 2;

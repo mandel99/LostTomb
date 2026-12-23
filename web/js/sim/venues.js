@@ -570,7 +570,7 @@ export function undoVenueRemove(state, main, kind, options = {}) {
       rubbleTypes.set(cell, kind);
       const at = gridTileOf(cell);
       if ((flags & TERRAIN_ROAD) !== 0) {
-        const image = roadImage(context, grids, at.x, at.y, { orientation });
+        const image = roadImage(context, grids, at.x, at.y, { orientation, floodObjects: inactiveFloodTiles(state) });
         if (image !== 0) grids.images[cell] = image;
       } else if (options.pavedRefreshPending) {
         grids.images[cell] = emptyGroundImage(grids, at.x, at.y, context);

@@ -70,7 +70,7 @@ let fieldQueue = null;
 let fieldDeferred = null;
 let fieldGeneration = 0;
 
-/** Remaining water route per ship, keyed by the walker record. */
+/** Water route each ship holds (the web counterpart of its route slot), keyed by the walker record: {facings, index}. */
 const routes = new WeakMap();
 
 /**
@@ -407,33 +407,6 @@ function backtrackWater(grids, goal, random, mode) {
 }
 
 /**
- * Returns the remaining route of a ship to its destination, reusing the cached route while the ship keeps to it.
- * @param {Object} state city state with grids and rng
- * @param {Object} walker ship walker record (x, y, destinationX, destinationY)
- * @returns {number[]|null} remaining grid indices, or null when the destination cannot be reached by water
- */
-function remainingRoute(state, walker) {
-  const grids = state.grids;
-  const cached = routes.get(walker);
-  if (cached && cached.destX === walker.destinationX && cached.destY === walker.destinationY
-    && cached.cells.length > 0 && isAdjacent(grids, walker, cached.cells[0])) {
-    return cached.cells;
-  }
-  const cells = findWaterRoute(grids, walker.x, walker.y, walker.destinationX, walker.destinationY,
-    {
-      random: state.rng?.values?.random1_7Bit ?? 0,
-      /* A boat with isBoat 2 (the river boats) fills the field over the eight neighbours and routes by the tile random. */
-      ...(walker.isBoat === RIVER_BOAT_KIND ? { eightFrom: { x: walker.x, y: walker.y }, mode: 1 } : {}),
-      directionalBias: walker.type === WARSHIP_TYPE_ID
-        && (walker.actionState === WARSHIP_MOVING_TO_ATTACK || walker.shipOrder === WARSHIP_ATTACK_ORDER)
-        ? (walker.fastRunTileLimit ?? 0) : undefined,
-    });
-  if (!cells) return null;
-  routes.set(walker, { destX: walker.destinationX, destY: walker.destinationY, cells });
-  return cells;
-}
-
-/**
  * Facings of the water route of a boat walker that moves with the walker route tick (native
  * WalkerRouteToDestinationLive boat branch, read by the fishing boats through GathererMove): the route of
  * findWaterRoute with the options of the boat, turned into one facing per step. The flood fill from the flood point
@@ -465,61 +438,57 @@ export function boatRouteDirections(state, walker) {
 setBoatRouteHook(boatRouteDirections);
 
 /**
- * Tells whether a walker stands next to a grid tile (eight neighbours).
- * @param {{x: number, y: number}} walker walker record
- * @param {number} cell grid index of the tile
- * @returns {boolean} true when the tile is adjacent to the walker
- */
-function isAdjacent(grids, walker, cell) {
-  const { x: cx, y: cy } = pointOf(grids, cell);
-  return Math.max(Math.abs(cx - walker.x), Math.abs(cy - walker.y)) === 1;
-}
-
-/**
  * Moves a ship one tile along its water route (native ShipMoved): the ship stands still on arrival, is lost when no
  * water route exists, and otherwise steps to the next water tile.
  * @param {Object} state city state with the terrain grid (state.grids)
  * @param {Object} walker ship walker record with its destination
- * @returns {number} the facing of the step (WalkerDirection 0 to 7), arrived, or lost
+ * @returns {number} the facing of the step (WalkerDirection 0 to 7), arrived, lost, or reroute before a closed tile
  */
 export function stepShipOnWater(state, walker) {
-  const step = peekShipStep(state, walker);
-  if (step.cell >= 0) enterShipCell(state, walker, step.cell);
-  return step.facing;
+  const facing = nextShipFacing(state, walker);
+  if (facing < STEP_CELLS.length) moveShipTile(state, walker, facing);
+  return facing;
 }
 
 /**
- * Looks at the next water tile of a ship without moving it (native WalkerRouteStep: the facing is chosen at the tile
- * end, the tile is entered later at the middle of the tile).
+ * Chooses the facing of a ship at the end of a tile (native WalkerRouteToDestinationLive, WalkerUpdateRouteDirection and the
+ * boat branch of WalkerCheckNextTerrainLive). A ship follows the route it holds to its end, also when its destination
+ * changed meanwhile; only a ship without a route searches one. A tile that is no open water any more turns the ship away.
  * @param {Object} state city state with the terrain grid (state.grids)
  * @param {Object} walker ship walker record with its destination
- * @returns {{facing: number, cell: number}} the facing (WalkerDirection 0 to 7, arrived or lost) and the grid index of
- *   the next water tile, or -1 when the ship does not enter a tile
+ * @returns {number} the facing (WalkerDirection 0 to 7, whose step is counted), or arrived, lost or reroute
  */
-export function peekShipStep(state, walker) {
-  if (walker.x === walker.destinationX && walker.y === walker.destinationY) {
-    return { facing: WalkerDirection.arrived, cell: -1 };
+export function nextShipFacing(state, walker) {
+  let route = routes.get(walker);
+  if (!route) {
+    if (walker.x === walker.destinationX && walker.y === walker.destinationY) return WalkerDirection.arrived;
+    const facings = boatRouteDirections(state, walker);
+    if (!facings) return WalkerDirection.lost;
+    route = { facings, index: 0 };
+    routes.set(walker, route);
   }
-  const cells = remainingRoute(state, walker);
-  if (!cells || cells.length === 0) return { facing: WalkerDirection.lost, cell: -1 };
-  const next = cells[0];
-  const { x: nx, y: ny } = pointOf(state.grids, next);
-  return { facing: generalDirection(walker.x, walker.y, nx, ny), cell: next };
+  if (route.index >= route.facings.length) {
+    routes.delete(walker);
+    return WalkerDirection.arrived;
+  }
+  const facing = route.facings[route.index];
+  const next = cellOf(state.grids, walker.x, walker.y) + STEP_CELLS[facing];
+  if ((state.grids.terrain[next] & TERRAIN_WATER) === 0 || waterRoutingValue(state.grids, next) < 0) return WalkerDirection.reroute;
+  route.index += 1;
+  return facing;
 }
 
 /**
- * Enters the water tile that peekShipStep returned: the ship stands on it, and its grid offset is the city grid start
- * plus the tile index.
+ * Moves a ship onto the next tile of its facing (native WalkerMoveToNextTile): it leaves the tile chain of the old tile and
+ * joins the new one; its grid offset is the city grid start plus the tile index.
  * @param {Object} state city state with the terrain grid and gridStart
  * @param {Object} walker ship walker record, updated in place
- * @param {number} cell grid index of the tile (the first cell of the remaining route)
+ * @param {number} facing WalkerDirection 0 to 7
  * @returns {void}
  */
-export function enterShipCell(state, walker, cell) {
-  const cells = remainingRoute(state, walker);
-  if (cells && cells[0] === cell) cells.shift();
+export function moveShipTile(state, walker, facing) {
+  const cell = cellOf(state.grids, walker.x, walker.y) + STEP_CELLS[facing];
   const { x, y } = pointOf(state.grids, cell);
-  // The native walker move (WalkerMoveTicks) leaves the tile chain of the old tile and joins the new one.
   const chain = ensureTileChain(state);
   if (chain) detachFromTile(chain, walker);
   walker.x = x;
@@ -529,7 +498,7 @@ export function enterShipCell(state, walker, cell) {
 }
 
 /**
- * Drops the cached water route of a ship, so that its next step routes again (native WalkerDetachSlot and the
+ * Drops the water route a ship holds, so that its next step routes again (native WalkerDetachSlot and the
  * removeRoute of the ship actions).
  * @param {Object} walker ship walker record
  * @returns {void}

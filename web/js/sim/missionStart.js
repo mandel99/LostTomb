@@ -71,6 +71,25 @@ export function normalizeOpenPlay(sections) {
 }
 
 /**
+ * Writes the mission and the campaign position of a mission start into the sections of its package file. The missions of
+ * the package hold no mission id of their own (the byte is 0 in each), so the native ScenarioStartMission puts the
+ * settings cells and the replay kind back after the load, and CampaignMissionLoad keeps the chosen difficulty; every
+ * mission rule and every later save reads these chunks.
+ * @param {Object} sections parsed sections of the started mission (changed in place)
+ * @param {{missionId: number, period: number, link: number, previousLink: number, kind: number}} run the mission run
+ * @param {number} difficulty the chosen difficulty (0 very easy to 4 very hard)
+ * @returns {void}
+ */
+export function storeMissionPosition(sections, run, difficulty) {
+  const bytes = { missionId: run.missionId, campaign: run.period, campaignLink: run.link, previousCampaignLink: run.previousLink, gameIsReplay: run.kind };
+  for (const [name, value] of Object.entries(bytes)) {
+    if (sections[name]?.data?.length) sections[name].data[0] = value & BYTE;
+  }
+  // The difficulty chunk is a 32-bit word; its values fit the low byte.
+  if (sections.difficulty?.data?.length) sections.difficulty.data.fill(0).fill(difficulty, 0, 1);
+}
+
+/**
  * Applies the campaign start to the player of a freshly loaded mission (ScenarioStartMission, not custom).
  * @param {Object} state city state with city, scenarioMetadata, missionId, tutorialFlags and menuFlags
  * @param {{difficulty: number, personalSavingsLastMission: number}} settings the difficulty and the savings carried over

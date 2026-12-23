@@ -18,7 +18,7 @@ import { captureUndoBuilding, finishConstruction } from "./undoArming.js";
 import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting, refreshCitizenRoutingOfGrid } from "./routingGrids.js";
 import { buildFloodDepth } from "./floodDepth.js";
 import { recordPlacedBuilding } from "./buildingLinks.js";
-import { refreshEmptyGround, refreshGardenImages, refreshMarshImages, refreshMeadowImages, refreshWaterShoreImages, placeSurfaceSquare } from "./surfaceImages.js";
+import { refreshEmptyGround, refreshGardenImages, refreshMarshImages, refreshMeadowImages, refreshSurroundingEmpty, refreshWaterShoreImages, placeSurfaceSquare } from "./surfaceImages.js";
 import { refreshFloodplainImages } from "./floodplainImages.js";
 import { refreshPavedImages, refreshRubbleImages } from "./surfaceLoadPasses.js";
 import { BuildingType, BuildMenuRow } from "./buildMenu.js";
@@ -58,7 +58,7 @@ import { enemyNearBuildingSite } from "./enemyNearSite.js";
 import { spawnDisplacedWalker } from "./migration.js";
 import {
   bridgeCountOccupants, bridgeMarkOrRemove, dropUndo, isMonumentType, needsComplexConfirmation, pyramidClearComplexTemple,
-  pyramidDeleteEntryTile,
+  pyramidDeleteEntryTile, clearComplexTempleStrip, pyramidEntryTile,
 } from "./demolitionParts.js";
 import { PERCENTAGE_SCALE_OK } from "./percentage.js";
 import { buildVenue, isVenueType, venueEntryGuardSize, postVenueSchoolWarnings } from "./venues.js";
@@ -1107,6 +1107,7 @@ export function canClearTile(grids, x, y) {
  * @returns {void}
  */
 export function refreshRoadRegion(grids, context, left, top, right, bottom, state = null) {
+  const floodObjects = state ? inactiveFloodTiles(state) : undefined;
   for (let y = Math.max(0, top); y <= Math.min(MAP_SIDE - 1, bottom); y++) {
     for (let x = Math.max(0, left); x <= Math.min(MAP_SIDE - 1, right); x++) {
       const index = gridIndex(x, y);
@@ -1115,7 +1116,7 @@ export function refreshRoadRegion(grids, context, left, top, right, bottom, stat
       if (grids.buildingIds[index] !== 0) continue;
       const image = (grids.terrain[index] & TERRAIN_CANAL) !== 0
         ? bridgeImageAt(grids, state, context, index)
-        : roadImage(context, grids, x, y, { orientation: grids.orientation ?? 0 });
+        : roadImage(context, grids, x, y, { orientation: grids.orientation ?? 0, floodObjects });
       if (image !== 0) grids.images[index] = image;
       grids.edges[index] |= DRAW_TILE_FLAG;
     }
@@ -1368,8 +1369,8 @@ function refreshClearedArea(grids, state, rect, radius, context = {}) {
  * Paints the preview of a clear land drag on the grids (native ConstructionDemolish with preview set): each clearable
  * tile loses its content and the rectangle is drawn again; each building the tool may take, the monuments, forts and
  * temple complexes included, is marked deleted with its part chain, which draws it red. Water stays. Of the native side
- * effects the storage, repair and ferry releases, the displaced people and the pyramid's complex temple are left to the
- * commit, because the caller puts back only the grids and the marked records.
+ * effects the storage, repair and ferry releases and the displaced people are left to the commit, because the caller puts
+ * back only the grids and the marked records.
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain, canalWater }
  * @param {Object} state city state with buildings
  * @param {{x: number, y: number}} from first corner in grid tiles
@@ -1403,6 +1404,7 @@ export function paintClearLand(grids, state, from, to, context = {}) {
         (record.buildingType === BuildingType.AlexandriaLibrary || record.buildingType === BuildingType.SunTemple);
       if ((masked & (TERRAIN_BUILDING | TERRAIN_MONUMENT_FLOOR)) !== 0 || siteBuilding) {
         if (!record || PRESERVED_DEMOLITION_TYPES.has(record.buildingType) || record.state === BuildingState.DeletedByPlayer) continue;
+        if (record.buildingType === BuildingType.Pyramid) paintComplexTempleClear(grids, state, id, mark, context);
         mark(record);
         for (const link of ["prevPartBuildingId", "nextPartBuildingId"]) {
           let node = id;
@@ -1430,6 +1432,39 @@ export function paintClearLand(grids, state, from, to, context = {}) {
 }
 
 /**
+ * Paints the demolition of the parts beside a pyramid (native PyramidClearComplexTemple and PyramidUpdateAuxiliaryReservation):
+ * its complex temple buildings and its entry tile are marked, the rest of the temple strip drops to plain ground and is
+ * drawn again.
+ * @param {Object} grids grid object of the preview
+ * @param {Object} state city state
+ * @param {number} id pyramid part under the rectangle
+ * @param {(record: Object) => void} mark marks a record deleted
+ * @param {{roadContext?: object | null}} context game context for the images
+ * @returns {void}
+ */
+function paintComplexTempleClear(grids, state, id, mark, context) {
+  const strip = clearComplexTempleStrip(state, id, grids, (buildingId) => mark(state.buildings[buildingId]));
+  if (strip && strip.terminal !== 0) {
+    const surface = context?.roadContext ?? null;
+    const orientation = grids.orientation ?? 0;
+    const lists = state.flood?.lists ?? state.floodLists;
+    const sweep = sweepOfState(state);
+    const endX = strip.terminal % MAP_SIDE;
+    const rect = { left: strip.x, top: strip.y, right: endX + 2, bottom: Math.trunc(strip.terminal / MAP_SIDE) + 2 };
+    refreshEmptyGround(grids, surface, orientation, lists, state,
+      { left: rect.left - 1, top: rect.top - 1, right: rect.right + 1, bottom: rect.bottom + 1 });
+    refreshSurroundingEmpty(grids, strip.x, strip.y, endX - strip.x + 2, surface, orientation, lists, state);
+    refreshMeadowImages(grids, surface, rect);
+    refreshFloodplainImages(grids, surface, lists, sweep, rect);
+    refreshWaterShoreImages(grids, surface, orientation, lists, rect, sweep);
+    refreshMarshImages(grids, surface, orientation, rect, sweep);
+    refreshRubbleImages(grids, surface, rect);
+  }
+  const entry = pyramidEntryTile(state, id, grids);
+  if (entry !== 0) mark(state.buildings[entry]);
+}
+
+/**
  * Takes the water of a cleared canal tile: its water byte is cleared and the neighbours that ran into it turn back
  * (native canal branch of ConstructionDemolish).
  * @param {Object} grids grid object with canalWater
@@ -1449,7 +1484,7 @@ function clearCanalWater(grids, index) {
 /**
  * Count of a demolition preview (native ConstructionDemolish with preview set): each building that clear land may take
  * counts once, the monuments, forts and temple complexes included, and each canal or other clearable tile counts; water
- * does not count. Not ported: the complex temple segment and entry tile that a native pyramid preview adds.
+ * does not count. A pyramid also counts the buildings of its complex temple and its entry tile.
  * @param {Object} grids grid object { buildingIds, terrain }
  * @param {Object} state city state with buildings
  * @param {number} x1 first corner column
@@ -1479,6 +1514,18 @@ export function demolitionPreviewCount(grids, state, x1, y1, x2, y2) {
         const record = state?.buildings?.[id];
         if (!id || !record || PRESERVED_DEMOLITION_TYPES.has(type) || record.state === BuildingState.DeletedByPlayer || seen.has(id)) continue;
         seen.add(id);
+        if (type === BuildingType.Pyramid) {
+          // The strip is cleared on a copy of the terrain, so counting changes nothing.
+          clearComplexTempleStrip(state, id, { terrain: grids.terrain.slice(), buildingIds: grids.buildingIds }, (buildingId) => {
+            seen.add(buildingId);
+            count++;
+          });
+          const entry = pyramidEntryTile(state, id, grids);
+          if (entry !== 0) {
+            seen.add(entry);
+            count++;
+          }
+        }
         // The native preview marks the part chain deleted too, so its other parts do not count again.
         for (const link of ["prevPartBuildingId", "nextPartBuildingId"]) {
           let node = id;

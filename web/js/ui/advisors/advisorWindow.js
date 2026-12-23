@@ -361,8 +361,6 @@ export async function openAdvisors(context, data, advisor) {
     openPriority: (category) => { data.laborPopup = openLaborPriority(data.state ?? {}, category); void show(); },
     /** Sets the popup sector's priority (0 clears it), closes the popup and redraws the page. */
     setPriority: (value) => { setLaborPriority(data.state ?? {}, data.laborPopup?.category ?? 0, value); data.laborPopup = null; void show(); },
-    /** Closes the priority popup without a change. */
-    closePriority: () => { data.laborPopup = null; void show(); },
     /** Raises or lowers the wage rate by one step and redraws the page. */
     changeWage: (step) => { changeWageRate(data.state ?? {}, step); void show(); },
   };
@@ -556,7 +554,7 @@ export async function openAdvisors(context, data, advisor) {
   /* A right-click inside the donate or gift window returns to the request page instead of closing the advisors. */
   const onContextMenu = (event) => {
     if (!event.target.closest?.(".advisors-window")) return;
-    if (!data.requestDialog && !data.burialDialog && data.settingsResource === null && data.godHelpShown === null && data.summaryAdviceShown === null) {
+    if (!data.requestDialog && !data.burialDialog && !data.laborPopup && data.settingsResource === null && data.godHelpShown === null && data.summaryAdviceShown === null) {
       /* A right click on the advisors closes them and turns the price view off (native input: right click -> city). */
       if (data.state?.city) data.state.city.resourceListFilter = 0;
       return;
@@ -568,6 +566,8 @@ export async function openAdvisors(context, data, advisor) {
       data.burialDialog = false;
     }
     data.requestDialog = null;
+    /* A right click in the labor priority window returns to the labor page (native input: right click -> window 7). */
+    data.laborPopup = null;
     /* A right click in the resource settings window returns to the trade page (native input: right click -> window 7). */
     data.settingsResource = null;
     /* A right click in the god help returns to the religion page (native input: right click -> window 7). */

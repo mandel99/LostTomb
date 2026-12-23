@@ -9,6 +9,7 @@
  * - The models, campaign and tables that follow draw nothing; the window is cleared to black before
  *   the intro (WindowsStartupHostFinishLoading). There is no progress bar.
  */
+import { canvasUrl } from "../../assets/pictureEncoder.js";
 import { el, render } from "../dom.js";
 import { applyUiTextures, trackUiScale } from "../uiTextures.js";
 import { installClickSound } from "../clickSound.js";
@@ -31,7 +32,7 @@ async function pictureUrl(context, location, urls) {
   const { width, height, data } = await context.sprites.decode(location.library, location.imageIndex);
   const canvas = new OffscreenCanvas(width, height);
   canvas.getContext("2d").putImageData(new ImageData(data, width, height), 0, 0);
-  const url = URL.createObjectURL(await canvas.convertToBlob({ type: "image/png" }));
+  const url = await canvasUrl(canvas);
   urls.set(key, url);
   return url;
 }

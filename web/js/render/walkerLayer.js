@@ -190,9 +190,9 @@ export function isDrawableWalker(walker) {
 }
 
 /**
- * Returns a figure image with its sprite offsets, starting the load on first use. The image is returned
- * once both its bitmap and its library record are decoded; until then null is returned, and the renderer's
- * onImageReady is called when it arrives.
+ * Returns a figure image with its sprite offsets. A picture whose library is in memory (preloadWalkerSprites opens the
+ * figure libraries) is decoded on its first use, so a figure never misses a frame. Otherwise the load starts, null is
+ * returned until the picture is decoded, and the renderer's onImageReady is called when it arrives.
  * @param {{sprites: Object, runtimeImages: Array, onImageReady: (Function|null), disposed: boolean}} renderer city renderer
  * @param {number} imageId runtime image id of the walker record
  * @returns {{bitmap: ImageBitmap, offsetX: number, offsetY: number} | null} the sprite, or null while loading
@@ -211,6 +211,20 @@ export function walkerSprite(renderer, imageId) {
   if (!location) {
     record.state = SpriteState.failed;
     return null;
+  }
+  let now = null;
+  try {
+    now = renderer.sprites.bitmapNow?.(location.library, location.imageIndex) ?? null;
+  } catch {
+    // An image without a size cannot be decoded; the native draws nothing for it.
+    record.state = SpriteState.failed;
+    return null;
+  }
+  if (now) {
+    const { animation, width, height } = now.record;
+    record.sprite = { bitmap: now.bitmap, offsetX: animation.offsetX, offsetY: animation.offsetY, width, height };
+    record.state = SpriteState.ready;
+    return record.sprite;
   }
   record.ready = Promise.all([
     renderer.sprites.library(location.library),
@@ -523,6 +537,16 @@ export function drawWalkers(ctx, renderer, state, drawn = new Set(), shown = nul
   }
 }
 
+/**
+ * Names of the loaded figure libraries: the main, second main, ambient, Egyptian and enemy sprites. They are the
+ * libraries after the first one that carry no system images (skip 0).
+ * @param {Array<{name: string, count: number, skip: number}>} runtimeImages runtime image table
+ * @returns {string[]} library names
+ */
+export function figureLibraries(runtimeImages) {
+  return runtimeImages.filter((entry, slot) => slot > 0 && entry.count > 0 && entry.skip === 0).map((entry) => entry.name);
+}
+
 /** Number of cart resource ids whose cart groups are preloaded (resource ids start at 0 for the default cart). */
 const CART_RESOURCE_COUNT = 40;
 /** Images in a cart group (three load classes of eight images). */
@@ -530,13 +554,15 @@ const CART_GROUP_IMAGES = 24;
 
 /**
  * Decodes every figure picture the city can show before the view opens (the native loading step holds all walker images):
- * the walk groups of the walker table, the groups of the walkers alive now, and the cart groups.
+ * the walk groups of the walker table, the groups of the walkers alive now, and the cart groups. The figure libraries
+ * are read into memory first, so every other picture (grazing, fighting, dying, new walker types) is decoded on first use.
  * @param {Object} renderer the city renderer
  * @param {Array<Object>} walkers walker records of the loaded city
  * @param {number} orientation city orientation
  * @returns {Promise<void>} resolves when all pictures are decoded
  */
 export async function preloadWalkerSprites(renderer, walkers, orientation) {
+  await Promise.all(figureLibraries(renderer.runtimeImages).map((name) => renderer.sprites.open?.(name)?.catch(() => {})));
   const groups = new Map();
   for (const entry of Object.values(walkerImageGroups)) groups.set(entry.group, entry.frames * entry.directions);
   for (const walker of walkers ?? []) {

@@ -426,7 +426,8 @@ function floodplainRoadImage(context, grids, x, y, orientation) {
 
 /**
  * Runtime image id of the road drawn on a tile from its neighbours (native MapSetRoadImage). A road is paved
- * when the tile is buildable, otherwise dirt. Floodplain tiles take the floodplain branch (floodplainRoadImage).
+ * when the tile is buildable, otherwise dirt. Floodplain tiles and the tiles of a flood object that is no floodplain take
+ * the floodplain branch (floodplainRoadImage).
  * Tiles with a building or a canal take no road image here (the canal case is bridgeImageAt), and neither do tiles
  * whose group is not loaded.
  * The animation frame is always 0, because every road row has one frame.
@@ -434,7 +435,8 @@ function floodplainRoadImage(context, grids, x, y, orientation) {
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
  * @param {number} x tile column
  * @param {number} y tile row
- * @param {{orientation?: number}} [options] surface orientation (default 0)
+ * @param {{orientation?: number, floodObjects?: Set<number>}} [options] surface orientation (default 0) and the grid indexes
+ *   of the flood objects that are no floodplain (farmTypes.js inactiveFloodTiles)
  * @returns {number} runtime image id, or 0 when the tile takes no road image
  */
 export function roadImage(context, grids, x, y, options = {}) {
@@ -445,7 +447,7 @@ export function roadImage(context, grids, x, y, options = {}) {
   const terrain = grids.terrain[index];
   const forcePaved = context?.forcePavedRoads === true;
   if (!forcePaved && (terrain & TERRAIN_CANAL) !== 0) return 0;
-  if (!forcePaved && (terrain & TERRAIN_FLOODPLAIN) !== 0) {
+  if (!forcePaved && ((terrain & TERRAIN_FLOODPLAIN) !== 0 || options.floodObjects?.has(index))) {
     return floodplainRoadImage(context, grids, x, y, options.orientation ?? 0);
   }
   const paved = forcePaved || isBuildableTile(context, grids, index);

@@ -34,7 +34,7 @@ function makeState(houses, overrides = {}) {
   return {
     buildings, highestBuildingId: houses.length, mapWidth: 40, mapHeight: 40, mapOrigin: 0,
     grids: { buildingIds, random: [] },
-    city: { healthRating: 50 }, month: 3, difficulty: 1,
+    city: { healthRating: 50 }, month: 3, climate: 1,
     rng: { advance: () => ({ seed1: 0, random1_15Bit: 0 }) },
     houseModels: [{ diseaseRisk: 10, malariaRisk: 20 }],
     ...overrides,

@@ -88,56 +88,41 @@ function bytesOf(values, ArrayType) {
   return new Uint8Array(typed.buffer, typed.byteOffset, typed.byteLength).slice();
 }
 
+/** Field entries of each layout, listed once. */
+const layoutEntries = new WeakMap();
+
 /**
- * Writes the changed fields of one record over the section bytes. The stored values are decoded first from `baseView`, so two
- * fields that alias the same bytes cannot overwrite each other with a stale value.
+ * Writes the changed fields of one record over the section bytes. Each live value is compared with the value stored in the
+ * unmodified bytes, so two fields that alias the same bytes cannot overwrite each other with a stale value.
  * @param {DataView} view bytes being written
  * @param {number} at record start
  * @param {Object} layout named field layout (offset, type, optional count, stride and fields)
  * @param {Object} record live record
- * @param {Object} base the same record decoded from the unmodified bytes
+ * @param {DataView} original the unmodified bytes
  * @returns {void}
  */
-function overlayRecord(view, at, layout, record, base) {
-  for (const [name, spec] of Object.entries(layout)) {
+function overlayRecord(view, at, layout, record, original) {
+  let entries = layoutEntries.get(layout);
+  if (!entries) layoutEntries.set(layout, entries = Object.entries(layout));
+  for (let e = 0; e < entries.length; e += 1) {
+    const name = entries[e][0];
+    const spec = entries[e][1];
     if (spec.group) continue;
     const live = record[name];
     if (live === undefined || live === null) continue;
     if (spec.fields) {
       for (let i = 0; i < spec.count; i += 1) {
-        if (live[i]) overlayRecord(view, at + spec.offset + i * spec.stride, spec.fields, live[i], base[name][i]);
+        if (live[i]) overlayRecord(view, at + spec.offset + i * spec.stride, spec.fields, live[i], original);
       }
     } else if (spec.count) {
       const size = ELEMENT_BYTES[spec.type];
       for (let i = 0; i < spec.count; i += 1) {
-        if (live[i] !== undefined && live[i] !== base[name][i]) writeValue(view, at + i * size, spec, live[i]);
+        if (live[i] !== undefined && live[i] !== readStored(original, at + i * size, spec)) writeValue(view, at + i * size, spec, live[i]);
       }
-    } else if (live !== base[name]) {
+    } else if (live !== readStored(original, at, spec)) {
       writeValue(view, at, spec, live);
     }
   }
-}
-
-/**
- * Decodes one record of a layout (like decodeRecord in cityState.js, but for any value type the layouts use).
- * @param {DataView} view bytes
- * @param {number} at record start
- * @param {Object} layout named field layout
- * @returns {Object} the stored values by field name
- */
-function decodeStored(view, at, layout) {
-  const out = {};
-  for (const [name, spec] of Object.entries(layout)) {
-    if (spec.group) continue;
-    if (spec.fields) {
-      out[name] = Array.from({ length: spec.count }, (_, i) => decodeStored(view, at + spec.offset + i * spec.stride, spec.fields));
-    } else if (spec.count) {
-      out[name] = Array.from({ length: spec.count }, (_, i) => readStored(view, at + i * ELEMENT_BYTES[spec.type], spec));
-    } else {
-      out[name] = readStored(view, at, spec);
-    }
-  }
-  return out;
 }
 
 /**
@@ -177,7 +162,7 @@ function overlayTable(bytes, records, stride, capacity, layout, prepare = (recor
     const record = records[index];
     if (!record) continue;
     const at = index * stride;
-    overlayRecord(view, at, layout, prepare(record, index), decodeStored(original, at, layout));
+    overlayRecord(view, at, layout, prepare(record, index), original);
   }
   return bytes;
 }
@@ -351,7 +336,7 @@ function encodeEmpireRoutes(ctx) {
   for (const route of routes) {
     const at = route.index * ROUTE_BYTES;
     if (route.index >= ROUTE_CAPACITY) continue;
-    overlayRecord(view, at, EMPIRE_ROUTE_LAYOUT, route, decodeStored(original, at, EMPIRE_ROUTE_LAYOUT));
+    overlayRecord(view, at, EMPIRE_ROUTE_LAYOUT, route, original);
     for (let p = 0; p < Math.min(route.points.length, POINT_CAPACITY); p += 1) {
       const pointAt = at + ROUTE.points + p * POINT_BYTES;
       const stored = { x: view.getInt16(pointAt, true), y: view.getInt16(pointAt + 2, true) };

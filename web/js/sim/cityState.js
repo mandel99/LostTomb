@@ -120,6 +120,8 @@ export const CityField = Object.freeze({
   /** Four-by-two venue show counts, flat: [row * 2] shows (booth, bandstand, pavilion, senet house). */
   venueShows: { offset: 17248, type: ValueType.I32, count: 8 },
   monumentRatingReset: { offset: 17468, type: ValueType.I32 },
+  /** Gold the mines delivered to the palace over the whole game (CityRecord goldDelivered; workshopInput.js). */
+  goldDelivered: { offset: 17120, type: ValueType.I32 },
   prosperityTrend: { offset: 17124, type: ValueType.I32 },
   initialRank: { offset: 17484, type: ValueType.I32 },
   /** Running countdown that locks the salary window (CityRecord countdownValue). */
@@ -1021,13 +1023,38 @@ export function linkRecordAliases(record, layout) {
   for (const link of layoutAliases(layout)) {
     const own = Object.getOwnPropertyDescriptor(record, link.alias);
     if (own && own.get) continue;
-    const accessors = aliasAccessors(link);
+    const descriptor = aliasDescriptor(link);
     if (own && own.value !== undefined) {
       const held = link.kind === "element" ? record[link.primary]?.[link.index] : record[link.primary];
-      if (held === undefined || held === 0) accessors.set.call(record, own.value);
+      if (held === undefined || held === 0) descriptor.set.call(record, own.value);
     }
-    Object.defineProperty(record, link.alias, { ...accessors, enumerable: true, configurable: true });
+    Object.defineProperty(record, link.alias, descriptor);
   }
+  return record;
+}
+
+/**
+ * Property descriptor of one alias link, built once and shared by every record of the layout.
+ * @param {Object} link a link of layoutAliases
+ * @returns {PropertyDescriptor} enumerable accessor descriptor
+ */
+function aliasDescriptor(link) {
+  link.descriptor ??= { ...aliasAccessors(link), enumerable: true, configurable: true };
+  return link.descriptor;
+}
+
+/**
+ * Links the union aliases of a record that was just decoded from its bytes. Every alias was read from the bytes of its
+ * primary field, so no value has to be carried over.
+ * @param {Object} record freshly decoded record
+ * @param {Object} layout named field layout of the record
+ * @returns {Object} the same record
+ */
+function linkDecodedAliases(record, layout) {
+  for (const [name, spec] of Object.entries(layout)) {
+    if (spec.group) linkGroup(record, name, spec.group);
+  }
+  for (const link of layoutAliases(layout)) Object.defineProperty(record, link.alias, aliasDescriptor(link));
   return record;
 }
 
@@ -1059,17 +1086,24 @@ function linkGroup(record, name, members) {
   if (held) record[name] = held;
 }
 
+/** Field entries of each layout, listed once. */
+const layoutEntries = new WeakMap();
+
 /**
  * Decodes the named fields of one record. A spec with `fields` and `stride` (and `count`) decodes
  * an array of sub-records, each read with `fields` relative to its own start (used for LaborCategory).
  * @param {DataView} view section view
  * @param {number} at record start in the view
  * @param {Object<string,{offset:number,type?:string,count?:number,stride?:number,fields?:Object}>} layout named field layout
+ * @param {Object} [out] object that receives the fields
  * @returns {Object<string,number|number[]|Object[]>} plain object with one entry per field
  */
-export function decodeRecord(view, at, layout) {
-  const out = {};
-  for (const [name, spec] of Object.entries(layout)) {
+export function decodeRecord(view, at, layout, out = {}) {
+  let entries = layoutEntries.get(layout);
+  if (!entries) layoutEntries.set(layout, entries = Object.entries(layout));
+  for (let e = 0; e < entries.length; e += 1) {
+    const name = entries[e][0];
+    const spec = entries[e][1];
     if (spec.group) continue;
     if (spec.fields) {
       out[name] = Array.from({ length: spec.count }, (_, i) => decodeRecord(view, at + spec.offset + i * spec.stride, spec.fields));
@@ -1211,7 +1245,7 @@ function decodeTable(section, stride, capacity, layout) {
   const view = viewOf(section);
   if (!view) return [];
   const count = Math.min(capacity, Math.floor(view.byteLength / stride));
-  return Array.from({ length: count }, (_, i) => linkRecordAliases({ id: i, ...decodeRecord(view, i * stride, layout) }, layout));
+  return Array.from({ length: count }, (_, i) => linkDecodedAliases(decodeRecord(view, i * stride, layout, { id: i }), layout));
 }
 
 /** Saved vegetation rates (native ChunkVegetationRates): land base, water base, land extra and water extra. */

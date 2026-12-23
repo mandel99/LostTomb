@@ -348,6 +348,19 @@ export function refreshComplexTempleSegment(state, root, context) {
 }
 
 /**
+ * Refreshes the complex temple ground of the pyramid a part belongs to (native PyramidQueueSurfaceRefresh followed at once by
+ * PyramidPublishSurfaceQueue); any other building is ignored.
+ * @param {Object} state city state with grids and buildings
+ * @param {number} partId record id of a pyramid part
+ * @returns {void}
+ */
+export function refreshPyramidStrip(state, partId) {
+  const part = state.buildings[partId];
+  if (part?.buildingType !== BuildingType.Pyramid) return;
+  refreshComplexTempleSegment(state, state.buildings[partId - part.subtype], imageContextOf(state));
+}
+
+/**
  * Updates the pictures of every part of a monument (native PyramidRefreshPartImages) with the city's view turn.
  * @param {Object} state city state with grids, buildings and pyramidStyle
  * @param {number} root record id of the root part

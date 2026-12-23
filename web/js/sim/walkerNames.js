@@ -3,7 +3,9 @@
  * The 41 name counters are the saved chunks of SavedSceneNameCounter (game/scenario/SavedSceneStorage.c, NameChunk): slot 40 down to 20 are
  * the citizen to fireman chunks, slot 19 down to 4 the architect to bedouin chunks, slot 3 down to 0 the four extra enemy chunks.
  * The new-game setup draws every counter from the C runtime rand (ScenarioWalkerNameInit, game/scenario/ScenarioNewGameSetup.c).
+ * A loaded game repairs the name groups of its walkers (SavedWalkerNamesRepair, game/scenario/SavedWalkerNames.c).
  */
+import { BuildingType, buildingGroupIndex } from "./buildMenu.js";
 import { crtRandomNext } from "./random.js";
 
 /** Name counters of a saved game. */
@@ -125,5 +127,74 @@ export function setWalkerName(walker, counters, formations) {
     }
   } else {
     walker.nameGroup = NAME_GROUP_UNNAMED;
+  }
+}
+
+/** Walker types the repair treats apart (Priest, TombRobber and FestivalPriest); a tomb robber counts as a laborer name. */
+const PRIEST = 27;
+const TOMB_ROBBER = 24;
+const FESTIVAL_PRIEST = 91;
+/** First name group of the priests, one per god, and the names of each. */
+const PRIEST_GROUP_FIRST = 266;
+const SHORT_NAME_COUNT = 16;
+/** Walker type whose walker a festival priest stands for, by the type of its building; any other building gives a scribe. */
+const FESTIVAL_SCRIBE = 40;
+const FESTIVAL_WALKERS = new Map();
+for (const [replacement, names] of [
+  [16, ["Bandstand", "Conservatory"]],
+  [15, ["Booth", "SenetHouse", "JugglerSchool", "Zoo"]],
+  [17, ["Pavilion", "DanceSchool"]],
+  [29, ["ScribalSchool", "Library"]],
+  [PRIEST, ["TempleOsiris", "TempleRa", "TemplePtah", "TempleSeth", "TempleBast", "TempleComplexOsiris", "TempleComplexRa",
+    "TempleComplexPtah", "TempleComplexSeth", "TempleComplexBast", "TempleGod5", "TempleComplexGod5"]],
+]) for (const name of names) FESTIVAL_WALKERS.set(BuildingType[name], replacement);
+
+/**
+ * Finds the name group of a walker type and the names of the group, for the repair.
+ * @param {Object} state city state with buildings and formations
+ * @param {Object} walker walker record
+ * @param {number} type walker type whose names apply
+ * @returns {[number, number] | null} name group and name count, or null for a priest without a temple, who stays as he is
+ */
+function repairedGroup(state, walker, type) {
+  if (type === PRIEST) {
+    const god = buildingGroupIndex(state.buildings[walker.buildingId]);
+    return god < 0 ? null : [PRIEST_GROUP_FIRST + god, SHORT_NAME_COUNT];
+  }
+  if (ENEMY_SOLDIER_TYPES.has(type)) {
+    const enemyType = state.formations?.[walker.formationIndex]?.enemyType ?? 0;
+    if (enemyType >= ENEMY_GROUPS.length) return [NAME_NONE, 0];
+    return [ENEMY_GROUPS[enemyType], enemyType === ENEMY_TYPE_LONG_NAMES ? ENEMY_NAME_COUNT_LONG : ENEMY_NAME_COUNT];
+  }
+  if (type === TOMB_ROBBER) return [NameGroup.laborer, SHORT_NAME_COUNT];
+  return NAMED_TYPES.get(type) ?? [NAME_GROUP_UNNAMED, 0];
+}
+
+/**
+ * Repairs the names of a loaded game (SavedWalkerNamesRepair): every walker record gets the name group of its type again, a
+ * festival priest the walker type he stands for, and a counter past the names of its group restarts.
+ * @param {{walkers: Array<Object>, buildings: Array<Object>, formations?: Array<Object>, walkerNames?: number[]}} state city state
+ * @returns {void}
+ */
+export function repairWalkerNames(state) {
+  const counters = state.walkerNames;
+  for (let id = 1; id < state.walkers.length; id += 1) {
+    const walker = state.walkers[id];
+    if (!walker) continue;
+    let { type } = walker;
+    if (type === FESTIVAL_PRIEST) {
+      type = FESTIVAL_WALKERS.get(state.buildings[walker.buildingId]?.buildingType) ?? FESTIVAL_SCRIBE;
+      walker.resourceId = type;
+    }
+    const found = repairedGroup(state, walker, type);
+    if (!found) continue;
+    const [group, count] = found;
+    walker.nameGroup = group;
+    if (group === NAME_GROUP_UNNAMED) {
+      walker.nameId = NAME_NONE;
+    } else if (group >= 0 && counters) {
+      const slot = group >= NameGroup.enemyExtraFirst ? NameGroup.enemyExtraLast - group : GROUP_SLOT_BASE - group;
+      if (counters[slot] >= count) counters[slot] = 0;
+    }
   }
 }

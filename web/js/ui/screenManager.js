@@ -37,6 +37,8 @@ export class ScreenManager {
     this.#context = context;
     addEventListener("contextmenu", (event) => {
       if (event.target.closest?.("input, textarea")) return;
+      // A window, a menu or the city map that answered the right click itself has cancelled the event.
+      if (event.defaultPrevented) return;
       event.preventDefault();
       // A long press on a touch screen also opens the context menu; only the mouse's right button steps back.
       if (event.pointerType && event.pointerType !== "mouse") return;

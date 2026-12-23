@@ -2,6 +2,7 @@
  * Loads sprite libraries (.sg3 + .555) from the game folder on demand and turns
  * single images into blob URLs for HTML/CSS or into ImageBitmaps for the canvas.
  */
+import { canvasUrl } from "./pictureEncoder.js";
 import { parseSg3, decodeSg3Layer, pixelFileName, SG3_LAYER } from "./sg3.js";
 
 const DATA_FOLDER = "Data";
@@ -14,6 +15,9 @@ export class SpriteCache {
   #pixelFiles = new Map();
   #urls = new Map();
   #decoded = new Map();
+  /** Parsed libraries and pixel files that have arrived, by name (bitmapNow reads them without waiting). */
+  #loadedLibraries = new Map();
+  #loadedPixels = new Map();
 
   constructor(gameFolder) {
     this.#folder = gameFolder;
@@ -22,7 +26,11 @@ export class SpriteCache {
   /** Parses a library index such as "Pharaoh_Unloaded" once and caches it. */
   async library(name) {
     if (!this.#libraries.has(name)) {
-      const load = this.#folder.readBytes(`${DATA_FOLDER}/${name}.sg3`).then(parseSg3);
+      const load = this.#folder.readBytes(`${DATA_FOLDER}/${name}.sg3`).then((bytes) => {
+        const sg3 = parseSg3(bytes);
+        this.#loadedLibraries.set(name, sg3);
+        return sg3;
+      });
       this.#libraries.set(name, load);
     }
     return this.#libraries.get(name);
@@ -31,7 +39,10 @@ export class SpriteCache {
   /** Reads a .555 pixel file once and caches it. */
   async #pixels(fileName) {
     if (!this.#pixelFiles.has(fileName)) {
-      this.#pixelFiles.set(fileName, this.#folder.readBytes(`${DATA_FOLDER}/${fileName}`));
+      this.#pixelFiles.set(fileName, this.#folder.readBytes(`${DATA_FOLDER}/${fileName}`).then((bytes) => {
+        this.#loadedPixels.set(fileName, bytes);
+        return bytes;
+      }));
     }
     return this.#pixelFiles.get(fileName);
   }
@@ -77,6 +88,33 @@ export class SpriteCache {
     return createImageBitmap(new ImageData(data, width, height));
   }
 
+  /**
+   * Reads a library and its own pixel file into memory, so bitmapNow can serve its pictures.
+   * @param {string} libraryName sprite library name
+   * @returns {Promise<void>} resolves when both files are in memory
+   */
+  async open(libraryName) {
+    await Promise.all([this.library(libraryName), this.#pixels(pixelFileName({ images: [{}] }, 0, `${libraryName}.sg3`))]);
+  }
+
+  /**
+   * Decodes one image at once when its library and pixel file are already in memory (see open), as the native draws
+   * straight from its loaded libraries.
+   * @param {string} libraryName sprite library name
+   * @param {number} imageIndex 0-based image index
+   * @returns {{bitmap: ImageBitmap, record: Object} | null} the picture and its library record, or null when a file is not in memory
+   */
+  bitmapNow(libraryName, imageIndex) {
+    const sg3 = this.#loadedLibraries.get(libraryName);
+    if (!sg3?.images[imageIndex]) return null;
+    const pixels = this.#loadedPixels.get(pixelFileName(sg3, imageIndex, `${libraryName}.sg3`));
+    if (!pixels) return null;
+    const { width, height, data } = decodeSg3Layer(sg3, imageIndex, pixels, SG3_LAYER.full);
+    const canvas = new OffscreenCanvas(width, height);
+    canvas.getContext("2d").putImageData(new ImageData(data, width, height), 0, 0);
+    return { bitmap: canvas.transferToImageBitmap(), record: sg3.images[imageIndex] };
+  }
+
   /** Returns a cached PNG blob URL of a group image, usable in <img> or CSS. */
   async groupUrl(libraryName, group, offset = 0) {
     const key = `${libraryName}/${group}/${offset}`;
@@ -98,6 +136,6 @@ export class SpriteCache {
     const { width, height, data } = await this.decode(libraryName, imageIndex);
     const canvas = new OffscreenCanvas(width, height);
     canvas.getContext("2d").putImageData(new ImageData(data, width, height), 0, 0);
-    return URL.createObjectURL(await canvas.convertToBlob({ type: "image/png" }));
+    return canvasUrl(canvas);
   }
 }

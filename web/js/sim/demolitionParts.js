@@ -189,6 +189,46 @@ export function demolitionQuestion(grids, state, x1, y1, x2, y2) {
 }
 
 /**
+ * Clears the complex temple strip of a pyramid on the given grids (native PyramidMapSegmentUpdate with its clear mode, from
+ * the complex temple offset of the root): each block hands the building on its first tile to `onBuilding` or drops back to
+ * plain ground.
+ * @param {Object} state city state with buildings, pyramidStyle, mapWidth and mapHeight
+ * @param {number} id pyramid part
+ * @param {{terrain: Uint32Array, buildingIds: ArrayLike<number>}} grids grids to clear
+ * @param {(buildingId: number) => void} onBuilding receives each building of the strip
+ * @returns {{x: number, y: number, terminal: number} | null} the first tile and the grid index of the last block (0 when the
+ *   strip does not reach the water), or null when the pyramid has no complex temple
+ */
+export function clearComplexTempleStrip(state, id, grids, onBuilding) {
+  const part = state.buildings[id];
+  if (part?.buildingType !== BuildingType.Pyramid) return null;
+  const root = state.buildings[id - (part.subtype ?? 0)];
+  const size = root?.pyramidSizeVariant ?? 0;
+  if (!pyramidHasComplexTemple(state.pyramidStyle ?? 0, size)) return null;
+  const tile = root.gridOffset + PYRAMID_COMPLEX_TEMPLE_OFFSETS[size];
+  const x = tile % MAP_SIDE;
+  const y = Math.trunc(tile / MAP_SIDE);
+  const terminal = segmentUpdate(grids, x, y, SegmentUpdateMode.clear, 0, mapGridGeometry(state.mapWidth, state.mapHeight), onBuilding);
+  return { x, y, terminal };
+}
+
+/**
+ * Finds the entry tile building of a pyramid (native PyramidUpdateAuxiliaryReservation, the lookup).
+ * @param {Object} state city state with buildings and pyramidStyle
+ * @param {number} id pyramid part
+ * @param {{buildingIds: ArrayLike<number>}} grids city grids
+ * @returns {number} the building id, or 0 without an entry tile
+ */
+export function pyramidEntryTile(state, id, grids) {
+  const part = state.buildings[id];
+  const root = state.buildings[id - (part?.subtype ?? 0)];
+  if (!root) return 0;
+  const offsets = state.pyramidStyle === MASTABA_STYLE ? AUXILIARY_OFFSETS_MASTABA : AUXILIARY_OFFSETS_REGULAR;
+  const child = grids.buildingIds[root.gridOffset + (offsets[root.pyramidSizeVariant ?? 0] ?? 0)] ?? 0;
+  return child !== 0 && state.buildings[child]?.buildingType === BuildingType.PyramidEntryTile ? child : 0;
+}
+
+/**
  * Removes the complex temple segment of a demolished pyramid (native PyramidClearComplexTemple with the clear mode of
  * PyramidMapSegmentUpdate): from the complex temple offset of the root, each segment block either deletes the building on
  * its first tile or drops back to plain ground. The picture refreshes that follow are left to the caller.
@@ -197,20 +237,13 @@ export function demolitionQuestion(grids, state, x1, y1, x2, y2) {
  * @returns {number} the buildings the segment deleted (added to the native placed count)
  */
 export function pyramidClearComplexTemple(state, id) {
-  const part = state.buildings[id];
-  if (part?.buildingType !== BuildingType.Pyramid) return 0;
-  const root = state.buildings[id - (part.subtype ?? 0)];
-  const size = root?.pyramidSizeVariant ?? 0;
-  if (!pyramidHasComplexTemple(state.pyramidStyle ?? 0, size)) return 0;
-  const tile = root.gridOffset + PYRAMID_COMPLEX_TEMPLE_OFFSETS[size];
   let deleted = 0;
   const onBuilding = (buildingId) => {
     captureUndoBuilding(state, buildingId);
     deleted++;
     state.buildings[buildingId].state = BuildingState.DeletedByPlayer;
   };
-  segmentUpdate(state.grids, tile % MAP_SIDE, Math.trunc(tile / MAP_SIDE), SegmentUpdateMode.clear, 0,
-    mapGridGeometry(state.mapWidth, state.mapHeight), onBuilding);
+  clearComplexTempleStrip(state, id, state.grids, onBuilding);
   return deleted;
 }
 
@@ -221,12 +254,8 @@ export function pyramidClearComplexTemple(state, id) {
  * @returns {number} 1 when the entry tile was deleted (added to the native placed count), else 0
  */
 export function pyramidDeleteEntryTile(state, id) {
-  const part = state.buildings[id];
-  const root = state.buildings[id - (part?.subtype ?? 0)];
-  if (!root) return 0;
-  const offsets = state.pyramidStyle === MASTABA_STYLE ? AUXILIARY_OFFSETS_MASTABA : AUXILIARY_OFFSETS_REGULAR;
-  const child = state.grids.buildingIds[root.gridOffset + (offsets[root.pyramidSizeVariant ?? 0] ?? 0)] ?? 0;
-  if (child === 0 || state.buildings[child]?.buildingType !== BuildingType.PyramidEntryTile) return 0;
+  const child = pyramidEntryTile(state, id, state.grids);
+  if (child === 0) return 0;
   captureUndoBuilding(state, child);
   state.buildings[child].state = BuildingState.DeletedByPlayer;
   return 1;
@@ -240,12 +269,8 @@ export function pyramidDeleteEntryTile(state, id) {
  * @returns {void}
  */
 export function pyramidReleaseEntryTile(state, id) {
-  const part = state.buildings[id];
-  const root = state.buildings[id - (part?.subtype ?? 0)];
-  if (!root) return;
-  const offsets = state.pyramidStyle === MASTABA_STYLE ? AUXILIARY_OFFSETS_MASTABA : AUXILIARY_OFFSETS_REGULAR;
-  const child = state.grids.buildingIds[root.gridOffset + (offsets[root.pyramidSizeVariant ?? 0] ?? 0)] ?? 0;
-  if (child === 0 || state.buildings[child]?.buildingType !== BuildingType.PyramidEntryTile) return;
+  const child = pyramidEntryTile(state, id, state.grids);
+  if (child === 0) return;
   state.buildings[child].state = BuildingState.Undo;
 }
 

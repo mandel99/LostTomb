@@ -219,3 +219,35 @@ test("the eight-neighbour fill of a river boat reaches the destination and a blo
   grids.terrain[gridIndex(4, CHANNEL_Y - 1)] = 0;
   assert.equal(findWaterRoute(grids, 4, CHANNEL_Y, 9, CHANNEL_Y, { eightFrom: { x: 4, y: CHANNEL_Y } }), null, "a source with a land neighbour is blocked");
 });
+
+test("a ship follows the route it holds to its end when its destination changes, then routes again", () => {
+  const state = makeHarbour();
+  const ship = makeShip({ destinationX: CHANNEL_FIRST_X + 2 });
+  assert.equal(stepShipOnWater(state, ship), WalkerDirection.right);
+  ship.destinationX = CHANNEL_FIRST_X;
+  assert.equal(stepShipOnWater(state, ship), WalkerDirection.right);
+  assert.equal(stepShipOnWater(state, ship), WalkerDirection.arrived);
+  assert.equal(ship.x, CHANNEL_FIRST_X + 2);
+  assert.equal(stepShipOnWater(state, ship), WalkerDirection.left);
+});
+
+test("a ship turns away from a tile that is no open water any more", () => {
+  const state = makeHarbour();
+  const ship = makeShip({ destinationX: CHANNEL_FIRST_X + 4 });
+  assert.equal(stepShipOnWater(state, ship), WalkerDirection.right);
+  state.grids.terrain[gridIndex(CHANNEL_FIRST_X + 2, CHANNEL_Y)] = 0;
+  assert.equal(stepShipOnWater(state, ship), WalkerDirection.reroute);
+  assert.equal(ship.x, CHANNEL_FIRST_X + 1);
+});
+
+test("a trade ship keeps its route when its destination changes on the way", () => {
+  const state = makeHarbour();
+  const ship = makeShip({ actionState: TradeShipAction.toWaitingPoint, destinationX: CHANNEL_FIRST_X + 3 });
+  state.walkers.push(ship);
+  let guard = 0;
+  while (ship.x === CHANNEL_FIRST_X && guard++ < 200) updateTradeShip(state, ship);
+  ship.destinationX = CHANNEL_FIRST_X;
+  while (ship.actionState === TradeShipAction.toWaitingPoint && guard++ < 500) updateTradeShip(state, ship);
+  assert.equal(ship.x, CHANNEL_FIRST_X + 3);
+  assert.equal(ship.actionState, TradeShipAction.atWaitingPoint);
+});

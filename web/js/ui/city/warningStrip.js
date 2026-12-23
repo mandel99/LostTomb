@@ -33,8 +33,8 @@ const BOX_WIDTHS = Object.freeze([[100, 200], [200, 300], [300, 400]]);
 const WIDEST_BOX = 460;
 /** Caps of a box narrower than the widest one: image tag, picture, top, and lefts from the box and from its right end. */
 const CAP = Object.freeze({ group: 403, picture: 15, top: 2, left: 1, fromRight: 31 });
-/** Text top inside the label, as the hint strip places it. */
-const TEXT_TOP = -7;
+/** Text top inside the label: 4 pixels down (WarningDrawLive) less the 3-pixel glyph offset. */
+const TEXT_TOP = 1;
 
 /**
  * Box width of a warning for the width of its text (CityWarningPost).

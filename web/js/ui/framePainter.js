@@ -4,6 +4,7 @@
  * Original owners: game/ui/PanelFrame.c (PanelFrameDraw, InnerPanelFrameDraw),
  * game/ui/LabelText.c (LargeLabelDrawAnimated) and game/ui/MenuButtonFrame.c (MenuButtonFrameDraw).
  */
+import { canvasUrl } from "../assets/pictureEncoder.js";
 import { locateTagImage } from "../core/startup.js";
 import { PAINT_PENDING } from "./paintGate.js";
 
@@ -106,7 +107,7 @@ async function drawPicture(context, tag, width, height, pieces) {
   const graphics = canvas.getContext("2d");
   const bitmaps = await Promise.all(pieces.map(([offset]) => tileBitmap(context, start.library, start.imageIndex + offset)));
   pieces.forEach(([, x, y], index) => graphics.drawImage(bitmaps[index], x, y));
-  return URL.createObjectURL(await canvas.convertToBlob({ type: "image/png" }));
+  return canvasUrl(canvas);
 }
 
 /** Paints and caches frame pictures by kind and size. */

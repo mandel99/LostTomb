@@ -59,3 +59,15 @@ test("a fort asks the fort question and a bridge with a walker on it stays", () 
     assert.equal(grids.terrain[gridIndex(x, 50)] & 64, 0);
   }
 });
+
+test("the preview of a pyramid counts its complex temple and its entry tile without changing the map", () => {
+  const { grids, state } = cityWithBuilding(BuildingType.Pyramid);
+  Object.assign(state, { pyramidStyle: 4, mapWidth: 180, mapHeight: 180 });
+  const root = 60 * MAP_SIDE + 60;
+  Object.assign(state.buildings[1], { subtype: 0, pyramidSizeVariant: 0, gridOffset: root });
+  state.buildings[2] = { id: 2, state: BuildingState.InUse, buildingType: BuildingType.PyramidEntryTile };
+  grids.buildingIds[root + 1368] = 2;
+  const before = grids.terrain.slice();
+  assert.equal(demolitionPreviewCount(grids, state, 40, 40, 41, 41), 2);
+  assert.deepEqual(grids.terrain, before);
+});

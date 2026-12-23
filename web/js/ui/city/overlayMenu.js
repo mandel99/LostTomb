@@ -174,9 +174,11 @@ export function openOverlayMenu(context, anchorElement) {
     host.append(menu);
 
     addEventListener("pointerdown", onOutside, true);
-    tagImageUrl(context, ARROW_TAG, 0).then((url) => {
+    tagImageUrl(context, ARROW_TAG, 0).then(async (url) => {
       if (!url) return;
       arrow.src = url;
+      await arrow.decode().catch(() => null);
+      arrow.style.width = `calc(${arrow.naturalWidth} * var(--px) * 1px)`;
       arrow.hidden = false;
     });
   });

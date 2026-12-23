@@ -12,6 +12,7 @@
 import { BuildingType } from "./buildMenu.js";
 import { MAP_SIDE, gridTileOfMap } from "../render/cityGeometry.js";
 import { roadImage } from "./buildingImages.js";
+import { inactiveFloodTiles } from "./farmTypes.js";
 import {
   refreshDuneImages, refreshEmptyGround, refreshFaultImages, refreshGardenImages, refreshMarshImages, refreshMeadowImages,
   refreshRockImages, refreshTreeImages, refreshWaterShoreImages,
@@ -26,9 +27,10 @@ import { refreshIrrigationDitches } from "./irrigationDitchImages.js";
 import { refreshChannelRegion } from "./imageRefresh.js";
 import { refreshRotatedBuildingImages } from "./rotatedBuildings.js";
 
-/** Terrain bits of a road and of a submerged road (the native road flags; see construction.js). */
+/** Terrain bit of a road (TerrainFlagRoad). */
 const TERRAIN_ROAD = 64;
-const TERRAIN_SUBMERGED_ROAD = 134217728;
+/** Terrain bit of a building tile (TerrainFlagBuilding), which the road pass skips. */
+const TERRAIN_BUILDING = 8;
 
 /**
  * Runs the surface image passes in the native MapRefreshAllTiles order (fault, rock, tree, garden, empty ground,
@@ -70,7 +72,7 @@ export function refreshSurfaceImages(context, state, grids, orientation, options
   refreshFloodplainImages(grids, context, lists, sweep);
   refreshWaterShoreImages(grids, context, orientation, lists, null, sweep);
   refreshRubbleImages(grids, context);
-  refreshRoadImages(context, grids, orientation);
+  refreshRoadImages(context, grids, orientation, state);
   refreshPavedImages(grids, context, orientation, state.buildings, BuildingType.Roadblock);
   refreshIrrigationDitches(grids, context);
   // MapRefreshAllTiles ends with the channel pass over the whole map (MapRefreshChannelRegion).
@@ -94,17 +96,19 @@ function withoutFlagTiles(state, grids, pass) {
 }
 
 /**
- * Rewrites the image of every road tile without a building from its neighbours (native MapRefreshRoads).
+ * Rewrites the image of every road tile without water and building from its neighbours (native MapRefreshRoads).
  * @param {object} context game context with imageTags and runtimeImages
  * @param {object} grids the city grids (the map renderer)
  * @param {number} orientation the native city orientation (0, 2, 4 or 6)
+ * @param {Object | null} [state] city state whose flood objects that are no floodplain take the floodplain pictures
  * @returns {void}
  */
-export function refreshRoadImages(context, grids, orientation) {
+export function refreshRoadImages(context, grids, orientation, state = null) {
+  const floodObjects = state ? inactiveFloodTiles(state) : undefined;
   forEachRectTile(grids, (index, x, y) => {
-    if ((grids.terrain[index] & (TERRAIN_ROAD | TERRAIN_SUBMERGED_ROAD)) === 0) return;
+    if ((grids.terrain[index] & TERRAIN_ROAD) === 0 || (grids.terrain[index] & (TERRAIN_WATER | TERRAIN_BUILDING)) !== 0) return;
     if (grids.buildingIds[index] !== 0) return;
-    const image = roadImage(context, grids, x, y, { orientation });
+    const image = roadImage(context, grids, x, y, { orientation, floodObjects });
     if (image !== 0) grids.images[index] = image;
   });
 }

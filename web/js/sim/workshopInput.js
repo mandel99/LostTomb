@@ -7,9 +7,18 @@
  * A workshop keeps its primary input in `subtype` (the input model id) and its secondary input in
  * `secondaryResourceModel`; the stocks are `storedAmount` and `secondaryInputStock`.
  */
-import { BuildingType } from "./buildMenu.js";
+import { BuildingType, ResourceId } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
 import { workshopCapacity } from "./cityPhasesB.js";
+import { TUTORIAL_GODS, setTutorialFlag, tutorialIsDue } from "./tutorialFlags.js";
+
+/** Building types that store the treasury funds (native BuildingStoresTreasuryFunds). */
+const TREASURY_TYPES = new Set([
+  BuildingType.VillagePalace, BuildingType.TownPalace, BuildingType.TaxCollector, BuildingType.TaxCollectorUp,
+  BuildingType.Courthouse, BuildingType.VillagePalaceUp, BuildingType.TownPalaceUp, BuildingType.CityPalace,
+]);
+/** Gold the city must have received for the gods tutorial. */
+const TUTORIAL_GOLD_AMOUNT = 500;
 
 /** Input model ids per resource (WorkshopResourceModel). Resources without a model are absent. */
 export const WORKSHOP_INPUT_MODEL = Object.freeze({
@@ -82,7 +91,25 @@ export function workshopHasInput(building, resource) {
 }
 
 /**
- * Delivers a load into a workshop input (native BuildingWorkshopAddInput for non-gold resources).
+ * Pays delivered gold into the treasury (the gold branch of native BuildingWorkshopAddInput): the treasury, the gold
+ * delivered so far and the gold income of the year grow by the load, and 500 gold set the gods tutorial of its mission.
+ * @param {Object} state city state with city, missionId, scenarioMode and tutorialFlags
+ * @param {Object} building receiving building record
+ * @param {number} amount gold delivered
+ * @returns {number} the amount taken, 0 when the building stores no treasury funds
+ */
+function deliverGold(state, building, amount) {
+  if (!TREASURY_TYPES.has(building.buildingType)) return 0;
+  const city = state.city;
+  city.treasury = (city.treasury + amount) | 0;
+  city.goldDelivered = ((city.goldDelivered ?? 0) + amount) | 0;
+  city.goldIncomeCurrentYear = ((city.goldIncomeCurrentYear ?? 0) + amount) >>> 0;
+  if (tutorialIsDue(state, TUTORIAL_GODS) && city.goldDelivered >= TUTORIAL_GOLD_AMOUNT) setTutorialFlag(state, TUTORIAL_GODS);
+  return amount;
+}
+
+/**
+ * Delivers a load into a workshop input (native BuildingWorkshopAddInput). Gold goes to the treasury.
  * @param {Object} state city state with buildings
  * @param {number} buildingId workshop building id
  * @param {number} amount load to deliver
@@ -92,6 +119,7 @@ export function workshopHasInput(building, resource) {
 export function addWorkshopInput(state, buildingId, amount, resource) {
   const building = state.buildings[buildingId];
   if (!building || buildingId <= 0 || !workshopTypeAcceptsInput(building.buildingType)) return 0;
+  if (resource === ResourceId.Gold) return deliverGold(state, building, amount);
   const model = workshopInputModel(resource);
   const capacity = workshopCapacity(building.buildingType);
   if (building.subtype === model) return addStock(building, "storedAmount", amount, capacity);

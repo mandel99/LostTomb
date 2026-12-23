@@ -181,10 +181,6 @@ async function priorityPopup(context, data) {
   const frame = panel(POPUP_LEFT, POPUP_TOP, POPUP_WIDTH / 16, POPUP_HEIGHT / 16);
   // The popup is its own native window for the hover tooltips (WindowLaborPriority).
   frame.dataset.tipPopup = "laborPriority";
-  frame.addEventListener("contextmenu", (event) => {
-    event.preventDefault();
-    data.laborActions?.closePriority();
-  });
   const nodes = [frame, centred(POPUP_LEFT, POPUP_TITLE_TOP, POPUP_WIDTH, t(PopupEntry.Title), "Title")];
   for (let rank = 0; rank < RANK_COUNT; rank += 1) {
     const x = RANK_LEFT + rank * RANK_STEP;

@@ -33,12 +33,12 @@ const GRID_STRIDE = 228;
 /** Terrain flags used by the malaria search (TerrainFlags.h: Marshland, Water). */
 const TERRAIN_MARSHLAND = 262144;
 const TERRAIN_WATER = 4;
-/** Malaria tuning: base bonus, the bonus on the hard setting and the difficulty ids (Disease.c, HouseHealth.c). */
+/** Malaria tuning: base bonus, the bonus of the last climate and the climates of the scenario (Disease.c, HouseHealth.c). */
 const MALARIA_BONUS_BASE = 16;
 const MALARIA_BONUS_HARD = 8;
 const MALARIA_DIVISOR_HARD = 2;
-const DIFFICULTY_EASY = 0;
-const DIFFICULTY_HARD = 2;
+const CLIMATE_SHORT_ROAD = 0;
+const CLIMATE_LOW_MALARIA = 2;
 const HEALTH_REFERENCE = 50;
 const WATER_REFERENCE = 55;
 /** Houses in the plague range are the house types from the crude hut to the palatial estate. */
@@ -244,7 +244,7 @@ function distanceTo(b, x, y) {
  * difficulty. With `recalculate` the distances are searched again; otherwise the stored distances are used.
  * The nearest-terrain search comes from `state.diseaseHooks.nearestTerrain(state, x, y, flag, radius)` which returns
  * `{x, y}` or null; the search radius is `state.diseaseHooks.searchRadius(state)` or the larger map side.
- * @param {Object} state city state with buildings, houseModels, city, difficulty, rng
+ * @param {Object} state city state with buildings, houseModels, city, climate, rng
  * @param {number} id house id
  * @param {boolean} recalculate true to search the water and marsh distances again
  * @returns {void}
@@ -275,9 +275,9 @@ export function updateHouseHealth(state, id, recalculate) {
     water = b.marshDistance;
     road = b.waterDistance;
   }
-  if (state.difficulty === DIFFICULTY_EASY) {
+  if (state.climate === CLIMATE_SHORT_ROAD) {
     road = 1;
-  } else if (state.difficulty === DIFFICULTY_HARD) {
+  } else if (state.climate === CLIMATE_LOW_MALARIA) {
     bonus = MALARIA_BONUS_HARD;
     divisor = MALARIA_DIVISOR_HARD;
   }

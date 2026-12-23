@@ -27,7 +27,7 @@ import { committedAnchors, dragPreview, isDragType } from "../../sim/constructio
 import { commitCanal } from "../../sim/canalPlacement.js";
 import { commitSurfacePaint, isPaintType } from "../../sim/surfacePaint.js";
 import { planWaterLiftConnection, setConstructionMarks } from "../../sim/waterLiftConnection.js";
-import { isPaintedTool, markPreview, openPreview, paintPreview, previewCost, restorePreview } from "../../sim/constructionPreview.js";
+import { isPaintedTool, markPreview, openPreview, paintPreview, previewCost, requestPreviewSound, restorePreview } from "../../sim/constructionPreview.js";
 import { canalImageBases } from "../../sim/canalRouting.js";
 import { placeWaterBridge } from "../../sim/waterBridges.js";
 import { isWallType, placeWallStrip } from "../../sim/wallPlacement.js";
@@ -82,7 +82,7 @@ import { handleOutcome } from "../outcomeFlow.js";
 import { missionRunOf } from "../../sim/missionEnd.js";
 import { dueMissionSave, SaveWord } from "../../sim/missionAutosave.js";
 import { crtRandom } from "../../sim/gods.js";
-import { applyMissionRecords, carriedSavings, normalizeOpenPlay, startCampaignMission } from "../../sim/missionStart.js";
+import { applyMissionRecords, carriedSavings, normalizeOpenPlay, startCampaignMission, storeMissionPosition } from "../../sim/missionStart.js";
 import { ticksDue } from "../../sim/speed.js";
 import { createAnimationSource } from "../../render/animationSource.js";
 import { parseScenarioFile, parseSaveGame, scenarioInfo } from "../../assets/saveFile.js";
@@ -119,7 +119,7 @@ import { installTooltips } from "../tooltip/tooltips.js";
 import { createCitySource } from "../tooltip/citySource.js";
 import { cityHintEntry } from "../city/cityHint.js";
 import { openMissionReview } from "./briefingScreen.js";
-import { BuildMenuRow, buildMenuRows, countBuildMenuItems, sidebarCategoryEnabled, BuildingType, BuildMenuGroup, SIDEBAR_CATEGORY_ORDER } from "../../sim/buildMenu.js";
+import { BuildMenuRow, buildMenuRows, countBuildMenuItems, sidebarCategoryEnabled, BuildingType, BuildMenuGroup, MONUMENT_TUTORIAL_MISSION, SIDEBAR_CATEGORY_ORDER } from "../../sim/buildMenu.js";
 import { monumentMenuTool } from "../../sim/monumentMenu.js";
 import { loadSphinxStageLibraries } from "../../sim/sphinxWork.js";
 import { canProduceResource, canProducePotentially, supplyFromState } from "../../sim/resourceSupply.js";
@@ -501,7 +501,12 @@ export const cityScreen = {
       parsed = newGameFromMap(parsed, { difficulty: context.settings?.difficulty ?? 2, playerName: context.settings?.playerName ?? "" });
     }
     // A mission or map start (not a loaded save) ends with the open-play normalization of ScenarioStartMission.
-    if (params.mapPath || params.campaignLink !== undefined) normalizeOpenPlay(parsed.sections);
+    // Missions start from the briefing or from the single mission list; both run ScenarioStartMission.
+    const missionStart = params.missionIndex !== undefined;
+    if (params.mapPath || missionStart) normalizeOpenPlay(parsed.sections);
+    if (missionStart) {
+      storeMissionPosition(parsed.sections, missionRunOf({ params, sections: parsed.sections, campaign: context.campaign }), context.settings?.difficulty ?? 2);
+    }
     const info = scenarioInfo(parsed);
     context.game = { parsed, info, params };
     const state = createCityState(parsed);
@@ -528,10 +533,15 @@ export const cityScreen = {
     };
     // The sound of an animal selected in the walker window plays at once, not after the next tick.
     context.playWalkerSounds = () => playWalkerSounds(state, this.map, context.effects, context.settings);
+    /** True from the click that opens an info window until that window is closed. */
+    let infoShown = false;
     /** Opens the info window of the building on `tile`, if there is one. */
     const showBuildingInfo = (tile) => {
+      // The native window is current from the click on; here its pictures may still load, and no second one may open meanwhile.
+      if (infoShown) return;
+      infoShown = true;
       const placement = { mouseY: pointerY, orientation: this.map.viewTurn, renderer: this.map };
-      void openTileInfo(context, { state, info, parsed }, tile, placement);
+      void openTileInfo(context, { state, info, parsed }, tile, placement).finally(() => { infoShown = false; });
     };
     // Scenario, model and building tables that the daily, monthly and yearly city steps read.
     attachHostConfig(state, {
@@ -541,7 +551,7 @@ export const cityScreen = {
       scenarioText: (group, entry) => context.texts.getUntrimmed(group, entry),
     });
     // The record upgrades of an older file (SavedGameStateRead), then the repairs that end every native load (SavedGameInitialize).
-    upgradeLoadedRecords(state, parsed.version);
+    upgradeLoadedRecords(state, parsed.version, context.settings);
     repairLoadedState(state, parsed.version);
     // The host clock that seeds the C runtime random of the herd reactions (native sampled timeGetTime).
     state.hostClock = { milliseconds: () => Math.trunc(performance.now()) >>> 0 };
@@ -554,9 +564,9 @@ export const cityScreen = {
       context.settings.campaign = context.missionRun.period;
       context.settings.isCustomScenario = context.missionRun.isCustom ? 1 : 0;
     }
-    if (params.campaignLink !== undefined) {
-      // A new mission is saved after its first tick (CampaignStart, CampaignContinue).
-      state.city.cityStateWord = SaveWord.newMission;
+    // A new mission of a campaign is saved after its first tick (CampaignStart, CampaignContinue).
+    if (params.campaignLink !== undefined) state.city.cityStateWord = SaveWord.newMission;
+    if (missionStart) {
       startCampaignMission(state, {
         difficulty: context.settings?.difficulty ?? 2, personalSavingsLastMission: carriedSavings(context, params.missionIndex),
       });
@@ -592,6 +602,7 @@ export const cityScreen = {
     /** Runs a menu row or sidebar button of the original city window. */
     const buildMenu = {
       missionId: new Int8Array(parsed.sections.missionId?.data ?? [0])[0] ?? 0,
+      finalMissionId: MONUMENT_TUTORIAL_MISSION,
       isCustomScenario: (parsed.sections.isCustomScenario?.data?.[0] ?? 0) !== 0,
       allowedBuildings: info.allowedBuildingSlots ?? [],
       // The live flags: a tutorial rule set in play unlocks its buildings at once (TutorialSetFlag, BuildMenuUpdate).
@@ -910,7 +921,10 @@ export const cityScreen = {
         if (!constructionBegin(state, construction.type)) return false;
         /** Whether the tool was accepted, for the vibration of a touch placement. */
         let accepted = true;
+        /** The tile that alerts the herds, as in dragEnd. */
+        let alertTile = mapTileOfGrid(tile.x, tile.y, state.gridStart ?? 0);
         const models = buildMenu.models;
+        beginConstructionCommit(state);
         if (construction.type === BuildingType.Road || construction.type === BuildingType.ClearLand) {
           // Roads and cleared areas run from the first tap to the second.
           if (!construction.roadStart) {
@@ -925,17 +939,16 @@ export const cityScreen = {
           // A wall tap lays a one-tile strip (native ConstructionCommit with the first and last tile equal).
           accepted = placeWallStrip(this.map, state, construction.type, tile.x, tile.y, tile.x, tile.y, models).finished;
         } else {
-          accepted = construction.placeAt(tile, tile) !== null;
+          alertTile = construction.placeAt(tile, tile);
+          accepted = alertTile !== null;
         }
-        // Native ConstructionLive: the surface images are refreshed after each construction.
-        refreshSurfaceImages(context, state, this.map, this.map.orientation, { keepFlags: true });
+        construction.finishCommit(accepted ? alertTile : null);
         construction.hover(tile);
-        this.chrome.update();
         this.redraw();
         return accepted;
       },
       /**
-       * Commits a tool that lays a ditch, paints a rectangle or places one building at the released tile.
+       * Commits a tool that lays housing, a bridge or a ditch, paints a rectangle or places one building at the released tile.
        * @param {{x: number, y: number}} from pressed cell
        * @param {{x: number, y: number}} to cell under the pointer
        * @returns {{x: number, y: number} | null} the map tile that alerts the herds, null when nothing was committed
@@ -950,6 +963,14 @@ export const cityScreen = {
         }
         if (isPaintType(type)) {
           return commitSurfacePaint(this.map, state, context, type, from, to, models) ? mapTileOfGrid(to.x, to.y, gridStart) : null;
+        }
+        if (type === BuildingType.HouseCrudeHut) {
+          // Native ConstructionFinish passes the pressed cell (the drag's endX and endY, which ConstructionBegin sets and
+          // the drag keeps) first and the cell under the pointer (startX and startY) second.
+          return commitHousing(this.map, state, context, from.x, from.y, to.x, to.y, models).finished ? mapTileOfGrid(to.x, to.y, gridStart) : null;
+        }
+        if (type === BuildingType.SmallBridge || type === BuildingType.LargeBridge) {
+          return placeWaterBridge(this.map, state, type, to.x, to.y, models).placed ? mapTileOfGrid(to.x, to.y, gridStart) : null;
         }
         const image = buildingImage(context, type, { orientation: this.map.orientation, random: Math.trunc(Math.random() * 256) });
         const spec = type === BuildingType.Pyramid ? pyramidSpecOf(state) : null;
@@ -1057,21 +1078,15 @@ export const cityScreen = {
         // drag, or the tile of the placed building; null when the commit returned before its finish label.
         const gridStart = state.gridStart ?? 0;
         let alertTile = null;
-        if (type === BuildingType.HouseCrudeHut) {
-          // Native ConstructionFinish passes the pressed cell (the drag's endX and endY, which ConstructionBegin sets and
-          // the drag keeps) first and the cell under the pointer (startX and startY) second.
-          const result = commitHousing(this.map, state, context, from.x, from.y, to.x, to.y, models);
-          if (result.finished) alertTile = mapTileOfGrid(to.x, to.y, gridStart);
-        } else if (type === BuildingType.ClearLand) {
+        if (type === BuildingType.ClearLand) {
           commitClearLand(from, to);
           alertTile = mapTileOfGrid(to.x, to.y, gridStart);
         } else if (type === BuildingType.Road) {
           if (commitRoad(this.map, state, from, to, committedAnchors(preview), models, context)) {
             alertTile = mapTileOfGrid(to.x, to.y, gridStart);
           }
-        } else if (type === BuildingType.SmallBridge || type === BuildingType.LargeBridge) {
-          if (placeWaterBridge(this.map, state, type, to.x, to.y, models).placed) alertTile = mapTileOfGrid(to.x, to.y, gridStart);
-        } else if (type === BuildingType.IrrigationDitch || isPaintType(type) || !isDragType(type)) {
+        } else if (type === BuildingType.HouseCrudeHut || type === BuildingType.IrrigationDitch || type === BuildingType.SmallBridge || type === BuildingType.LargeBridge
+          || isPaintType(type) || !isDragType(type)) {
           alertTile = construction.placeAt(from, to);
         } else if (isWallType(type)) {
           if (placeWallStrip(this.map, state, type, from.x, from.y, to.x, to.y, models).finished) {
@@ -1086,8 +1101,16 @@ export const cityScreen = {
             if (building) alertTile = { x: building.x, y: building.y };
           }
         }
-        // Native ConstructionCommit finish label: the citizen, noncitizen and wall routing are built again over the whole
-        // map, then the monument slots follow the monuments on the map.
+        construction.finishCommit(alertTile);
+        return alertTile !== null;
+      },
+      /**
+       * Ends a commit (native ConstructionCommit finish label): the citizen, noncitizen and wall routing are built again over
+       * the whole map, then the monument slots follow the monuments on the map.
+       * @param {{x: number, y: number} | null} alertTile map tile that alerts the herds, null when nothing was committed
+       * @returns {void}
+       */
+      finishCommit: (alertTile) => {
         if (state.grids?.citizenRouting) {
           buildCitizenRouting(state);
           buildNoncitizenRouting(state);
@@ -1099,7 +1122,6 @@ export const cityScreen = {
         refreshSurfaceImages(context, state, this.map, this.map.orientation, { keepFlags: true });
         this.chrome.update();
         this.redraw();
-        return alertTile !== null;
       },
       /** Drops a drag that the pointer cancelled. */
       dragCancel: () => {
@@ -1321,8 +1343,8 @@ export const cityScreen = {
     Object.defineProperty(this.map, "height", { get: () => info.mapHeight, configurable: true });
     // The god statuses of the save pick the god picture of a new gatehouse (native GatehouseUpdateMap).
     state.godStatus ??= info.godStatus ?? null;
-    // A campaign mission takes over the monuments of the last one (MissionRecordsApply).
-    if (params.campaignLink !== undefined) {
+    // A mission takes over the monuments of the last one (MissionRecordsApply).
+    if (missionStart) {
       applyMissionRecords(context, {
         state, grids: this.map, models: buildMenu.models, missionId: params.missionIndex,
         imageOf: (type) => buildingImage(context, type, { orientation: this.map.orientation, random: 0 }),
@@ -1678,6 +1700,7 @@ export const cityScreen = {
       }
       this.chrome.drawWarnings(state, Boolean(construction.legion || construction.ship));
       // Sound effects of the ticks and of the player's actions (a demolition plays at once, also while paused).
+      requestPreviewSound(construction.painted, state);
       playEffectSounds(state, context.effects, context.settings);
       // The cursor block of the game frame (GameFrameUpdateCursor): an open dialog stands for another window.
       const legion = construction.legion;

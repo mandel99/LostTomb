@@ -36,7 +36,7 @@ const PART_CHAIN_LIMIT = 525;
 /** Building records scanned (BuildingRecordCount). */
 const BUILDING_LIMIT = 4000;
 /** Difficulty of the hard setting, which adds fire risk and speeds up ruin spread. */
-const DIFFICULTY_HARD = 2;
+const FIRE_CLIMATE = 2;
 const HARD_FIRE_BONUS = 3;
 /** Tutorial flag indices (fire, collapse). */
 const TUTORIAL_FIRE = 0;
@@ -331,7 +331,7 @@ function burnsAsComplex(type) {
  * Updates the fire and damage risks of every building for one pass and starts the fires and collapses (phase 44,
  * BuildingUpdateRisks). A building burns when its fire risk passes the limit and collapses when its damage risk
  * reaches the limit. Frozen houses are skipped.
- * @param {Object} state city state with city, buildings, buildingModels, grids.random, rng, difficulty, disaster
+ * @param {Object} state city state with city, buildings, buildingModels, grids.random, rng, climate, disaster
  * @returns {void}
  */
 export function updateFire(state) {
@@ -371,7 +371,7 @@ export function updateFire(state) {
 
 /**
  * Adds the fire risk of one pass to a building (the fire part of BuildingUpdateRisks).
- * @param {Object} state city state with difficulty
+ * @param {Object} state city state with climate
  * @param {Object} b building record
  * @param {Object} model building model with fireRiskIncrement
  * @param {number} factor random factor 1..5
@@ -380,7 +380,7 @@ export function updateFire(state) {
 function updateFireRisk(state, b, model, factor) {
   const increment = model.fireRiskIncrement ?? 0;
   if (b.houseSize === 0) {
-    if (state.difficulty === DIFFICULTY_HARD && increment !== 0) b.fireRisk = int16(b.fireRisk + HARD_FIRE_BONUS);
+    if (state.climate === FIRE_CLIMATE && increment !== 0) b.fireRisk = int16(b.fireRisk + HARD_FIRE_BONUS);
     b.fireRisk = int16(b.fireRisk + int16(increment) * factor);
     if (increment === 0) b.fireRisk = 0;
   } else if (b.housePopulation < 1) {
@@ -467,7 +467,7 @@ function collapseBuilding(state, id, b) {
  * Ages the burning ruins and lets their fire spread to a neighbour (phase 43, FireManagerProcessBurningBuildings).
  * A ruin is cleared when its timer reaches 33. Plague ruins do not spread. The fire spreads to the neighbour in the
  * spread direction, or else to the next neighbour clockwise and counter-clockwise, on the spread schedule.
- * @param {Object} state city state with buildings, grids, difficulty, rng, highestBuildingId and burning
+ * @param {Object} state city state with buildings, grids, climate, rng, highestBuildingId and burning
  * @returns {void}
  */
 export function updateBurningRuins(state) {
@@ -496,7 +496,7 @@ export function updateBurningRuins(state) {
     burning.list[slot] = id;
     burning.total += 1;
     burning.count = slot + 1 > BURNING_LIST_MAX ? BURNING_LIST_MAX : slot + 1;
-    const period = state.difficulty === DIFFICULTY_HARD ? timer & 3 : timer & 7;
+    const period = state.climate === FIRE_CLIMATE ? timer & 3 : timer & 7;
     if (period !== 0) continue;
     const values = state.rng.advance();
     if ((b.spawnWaitRandom & 3) !== (values.seed1 & 3)) continue;

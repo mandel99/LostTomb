@@ -25,7 +25,7 @@ import { WalkerDirection, DIRECTION_COUNT, PROGRESS_PER_TILE, PROGRESS_MOVE_TILE
 import { WalkerState, BuildingState } from "./cityState.js";
 import { scaleValueToPercent, PERCENTAGE_SCALE_OK, adjustByPercentage } from "./percentage.js";
 import { attachToTile, ensureTileChain } from "./tileChain.js";
-import { peekShipStep, enterShipCell, detachShipRoute } from "./shipRouting.js";
+import { nextShipFacing, moveShipTile, detachShipRoute } from "./shipRouting.js";
 import { waterTileNextTo, roadAccessTile } from "./ferryLanding.js";
 import { dockOrderRank, shipFindBestDock, enqueueShip } from "./shipyardQueue.js";
 import { createProjectile, ProjectileType, unitTargetDirection, projectilePathClear } from "./military/projectiles.js";
@@ -222,7 +222,7 @@ function shipExitPoint(state) {
 
 /**
  * Advances a ship by progress steps (native WalkerRouteTicksLive). Each step adds one progress unit. At the end of a tile
- * the ship chooses its facing (a route end stops it); at the middle of the tile it enters the next water tile.
+ * the ship chooses its facing (a route end stops it); at the middle of the tile it enters the next water tile of that facing.
  * @param {Object} state city state with the terrain grid and gridStart
  * @param {Object} walker ship walker record, updated in place
  * @param {number} ticks progress steps to take
@@ -233,17 +233,12 @@ function advanceShip(state, walker, ticks) {
     walker.progressOnTile = (walker.progressOnTile ?? 0) + 1;
     if (walker.progressOnTile >= PROGRESS_PER_TILE) {
       walker.progressOnTile = PROGRESS_PER_TILE;
-      const choice = peekShipStep(state, walker);
-      walker.direction = choice.facing;
-      if (choice.facing >= DIRECTION_COUNT) break;
-      walker.previousDirection = choice.facing;
+      walker.direction = nextShipFacing(state, walker);
+      if (walker.direction >= DIRECTION_COUNT) break;
+      walker.previousDirection = walker.direction;
       walker.progressOnTile = 0;
     }
-    if (walker.progressOnTile === PROGRESS_MOVE_TILE) {
-      const next = peekShipStep(state, walker);
-      if (next.cell >= 0) enterShipCell(state, walker, next.cell);
-      if (walker.x === walker.destinationX && walker.y === walker.destinationY) walker.direction = WalkerDirection.arrived;
-    }
+    if (walker.progressOnTile === PROGRESS_MOVE_TILE && walker.direction < DIRECTION_COUNT) moveShipTile(state, walker, walker.direction);
   }
   return walker.direction;
 }

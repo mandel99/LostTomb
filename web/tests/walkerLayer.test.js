@@ -15,6 +15,7 @@ import {
   isTallFigure,
   progressOffset,
   walkerSprite,
+  preloadWalkerSprites,
   drawWalkers,
   ballistaRaise,
   drawHighTileWalkers,
@@ -168,6 +169,36 @@ test("sprites load once and drawWalkers draws them after they arrive", async () 
   assert.equal(drawn[0][0], bitmap);
   // Facing 0, progress 0: offset (2 + 2, 10 - 1), then minus the sprite offsets (3, 4).
   assert.deepEqual(drawn[0].slice(1), [100 + 4 - 3, 50 + 9 - 4]);
+});
+
+test("a figure picture of an opened library is drawn on its first frame, not one frame later", async () => {
+  const opened = new Set();
+  const drawn = [];
+  const record = { animation: { offsetX: 0, offsetY: 0 }, width: 8, height: 9 };
+  const renderer = {
+    disposed: false, viewTurn: Orientation.top, orientation: 0, imageTags: [],
+    runtimeImages: [
+      { name: "ui", count: 5, first: 1, last: 5, skip: 0 },
+      { name: "figures", count: 200, first: 6, last: 205, skip: 0 },
+      { name: "ground", count: 5, first: 206, last: 210, skip: 200 },
+    ],
+    sprites: {
+      open: async (name) => { opened.add(name); },
+      bitmapNow: (library, index) => (opened.has(library) ? { bitmap: { library, index }, record } : null),
+      library: async () => ({ images: [] }),
+      bitmap: async () => null,
+    },
+    tileCentre: () => ({ sx: 0, sy: 0 }),
+  };
+  const ctx = { drawImage: (bitmap) => drawn.push(bitmap) };
+  // An ostrich waits hidden at the load, then grazes with a picture no preload list names.
+  const ostrich = walker({ type: 69, imageId: 0 });
+  await preloadWalkerSprites(renderer, [ostrich], 0);
+  assert.deepEqual([...opened], ["figures"]);
+  ostrich.imageId = 150;
+  ostrich.type = 0;
+  drawWalkers(ctx, renderer, { walkers: [ostrich] });
+  assert.deepEqual(drawn, [{ library: "figures", index: 144 }]);
 });
 
 test("the high layer draws the walkers of a tile whose height timer runs, ghosts included", async () => {

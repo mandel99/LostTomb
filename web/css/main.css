@@ -177,8 +177,9 @@ html, body {
 /* The city windows (building info, advisors, messages) and the overlay menu are windows of their own; the frame draws the banner only for the city. */
 body:has(dialog.city-window[open]) .city-screen .city-paused,
 body:has(.city-overlay-menu) .city-screen .city-paused { display: none; }
-.city-paused .centred { position: absolute; left: 0; white-space: nowrap; text-align: center; }
-.city-hint .centred { top: calc(4px * var(--px)); white-space: nowrap; text-align: center; }
+.city-paused .centred { position: absolute; left: 0; white-space: nowrap; text-align: center; line-height: 0; }
+.city-hint .centred { top: calc(4px * var(--px)); white-space: nowrap; text-align: center; line-height: 0; }
+.city-paused .glyph-word, .city-hint .glyph-word { vertical-align: top; margin-top: calc(-1px * var(--headroom, 0) * var(--px, 1)); }
 /* Build popup: label strips 20 pixels high, 24 apart, ending 4 pixels left of the sidebar (x 838); the text 8 pixels
    in and the cost 77 pixels from the right end; the monument strips end 9 pixels left of the sidebar with the text 32
    pixels in, and the temple upgrade names start at the strip (CityBuildPopupDrawForeground). */
@@ -208,8 +209,9 @@ body:has(.city-overlay-menu) .city-screen .city-paused { display: none; }
   height: calc(20px * var(--px)); padding: 0 0 0 calc(8px * var(--px));
   background: #c8a060 no-repeat 0 0 / 100% 100%; white-space: nowrap;
 }
-/* Overlay labels sit 9 game pixels higher than the strip's text line, measured against the native menu rows. */
-.city-overlay-menu button .glyph-word, .city-overlay-sub button .glyph-word { position: relative; top: calc(-9px * var(--px)); }
+/* Overlay labels start at the top of their strip at every scale, like the native menu rows. */
+.city-overlay-menu button { line-height: 0; }
+.city-overlay-menu button .glyph-word, .city-overlay-sub button .glyph-word { vertical-align: top; margin-top: calc(-1px * var(--headroom, 0) * var(--px, 1)); }
 .city-overlay-sub {
   position: absolute; z-index: 4; top: 0; right: calc(var(--sub-left) * var(--px) * 1px);
   display: grid; row-gap: calc((var(--step) - 20) * var(--px) * 1px);

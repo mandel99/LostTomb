@@ -4,6 +4,7 @@
  * drawn once into a small picture; words stay separate inline images, so the browser still wraps
  * lines and the layout stays responsive. The text itself is kept as the element's accessible name.
  */
+import { canvasUrl } from "../assets/pictureEncoder.js";
 import { locateTagImage } from "../core/startup.js";
 import { TEXT_PENDING } from "./paintGate.js";
 
@@ -243,7 +244,7 @@ export class GameFonts {
         const canvas = new OffscreenCanvas(Math.max(1, width), height);
         const graphics = canvas.getContext("2d");
         for (const [image, left] of images) graphics.putImageData(new ImageData(image.data, image.width, image.height), left, 0);
-        const url = URL.createObjectURL(await canvas.convertToBlob({ type: "image/png" }));
+        const url = await canvasUrl(canvas);
         const picture = new Image();
         picture.src = url;
         await picture.decode().catch(() => null);
@@ -344,7 +345,7 @@ export class GameFonts {
             graphics.drawImage(bitmap, originX + x + shift, originY - lift + shift);
           }
         }
-        const url = URL.createObjectURL(await canvas.convertToBlob({ type: "image/png" }));
+        const url = await canvasUrl(canvas);
         const picture = new Image();
         picture.src = url;
         await picture.decode().catch(() => null);

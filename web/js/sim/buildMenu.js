@@ -411,6 +411,8 @@ export const BUILD_MENU_ITEMS = 30;
 export const BUILD_MENU_GROUPS = 38;
 /** Last mission with tutorial menu rules (native TutorialLastMission). */
 export const TUTORIAL_LAST_MISSION = 10;
+/** Mission whose monuments and guilds wait for the bricks tutorial (native finalMissionId of the menu tables). */
+export const MONUMENT_TUTORIAL_MISSION = 4;
 /** Index of the flag that unlocks the final mission (native tutorialFlags[13]). */
 export const TUTORIAL_UNLOCK_FLAG = 13;
 

@@ -11,6 +11,8 @@
 import { MessageId, PHRASE_COUNT, PHRASE_MISSING, publish } from "./cityMessages.js";
 import { AllowedBuilding, TUTORIAL_RULES } from "./buildMenu.js";
 
+/** Rule index of the gods tutorial, set by the first delivered gold of its mission (BuildingWorkshopAddInput). */
+export const TUTORIAL_GODS = 4;
 /** Rule index of the plague tutorial (native TutorialPlague). */
 export const TUTORIAL_PLAGUE = 6;
 /** Rule index of the pottery stored tutorial (native TutorialPotteryStored). */

@@ -4,6 +4,7 @@
  * once into small sheets and handed to CSS as `border-image` sources, so the layout stays
  * responsive while the look comes from the game files.
  */
+import { canvasUrl } from "../assets/pictureEncoder.js";
 import { locateTagImage } from "../core/startup.js";
 import { GameFonts, useGameFonts } from "./gameFont.js";
 import { FramePainter, useFramePainter } from "./framePainter.js";
@@ -98,7 +99,7 @@ async function composeSheet(context, tag, layout, baseOffset = 0) {
     });
     y += rowHeights[rowIndex];
   });
-  return URL.createObjectURL(await canvas.convertToBlob({ type: "image/png" }));
+  return canvasUrl(canvas);
 }
 
 /** CSS custom properties set on the document root, with the sheet each one is built from. */

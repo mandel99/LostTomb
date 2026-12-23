@@ -53,3 +53,22 @@ test("the surface refresh of a loaded map runs the road pass", () => {
   refreshSurfaceImages(syntheticContext(), {}, grids, 0);
   assert.notEqual(grids.images[gridIndex(42, 40)], STALE_EDITOR_IMAGE);
 });
+
+test("a road on a flood object that is no floodplain takes the floodplain road picture", () => {
+  const context = syntheticContext();
+  const grids = gridsWithRoad();
+  const index = gridIndex(42, 40);
+  const plain = roadImage(context, grids, 42, 40, { orientation: 0 });
+  const onObject = roadImage(context, grids, 42, 40, { orientation: 0, floodObjects: new Set([index]) });
+  assert.notEqual(onObject, plain);
+  grids.terrain[index] |= 65536;
+  assert.equal(roadImage(context, grids, 42, 40, { orientation: 0 }), onObject);
+});
+
+test("the road pass leaves bridges over water alone", () => {
+  const grids = gridsWithRoad();
+  const index = gridIndex(43, 40);
+  grids.terrain[index] |= 4;
+  refreshRoadImages(syntheticContext(), grids, 0);
+  assert.equal(grids.images[index], STALE_EDITOR_IMAGE);
+});

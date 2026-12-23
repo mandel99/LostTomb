@@ -1231,11 +1231,20 @@ function loadPyramidSled(state, walker, tile, yard) {
   walker.animationFrame = 0;
 }
 
+/** Worker claim test of a monument part by its building type, for the partner wait. */
+const PARTNER_CLAIMS = new Map([
+  [BuildingType.Pyramid, pyramidWorkerClaimActive],
+  [BuildingType.SunTemple, sunTempleWorkerActive],
+  [BuildingType.AlexandriaLibrary, libraryWorkerActive],
+  [BuildingType.Caesareum, caesareumWorkerActive],
+  [BuildingType.Lighthouse, lighthouseWorkerActive],
+  [BuildingType.Mausoleum, mausoleumWorkerActive],
+]);
+
 /**
- * Tells whether the mason a laborer is paired with still works on its part (native LaborerPartnerIsWorking, pyramid case; a
- * laborer reaches this wait only on a pyramid, every other kind goes idle as in the native default). A pyramid whose claim is
- * not active takes the next waiting mason; with none the laborer goes idle when the part has no blocks left (the native test
- * reads the part record, as in the C source).
+ * Tells whether the mason a laborer is paired with still works on its part (native LaborerPartnerIsWorking). The mason may
+ * have moved on to another monument by then; any other building idles the laborer. A part whose claim is not active takes the
+ * next waiting mason; with none the laborer goes idle when the part has no blocks left. A mausoleum idles it at once.
  * @param {Object} state city state with buildings, walkers and grids
  * @param {Object} walker laborer walker record
  * @returns {boolean} true while the partner works
@@ -1248,11 +1257,16 @@ function partnerIsWorking(state, walker) {
   }
   const partId = buildingAtCell(state, state.walkers[masonId].destinationGridOffset);
   const part = state.buildings[partId];
-  if (!part || part.buildingType !== BuildingType.Pyramid) {
+  const workerActive = PARTNER_CLAIMS.get(part?.buildingType);
+  if (!workerActive) {
     walker.actionState = LaborerAction.idle;
     return false;
   }
-  if (pyramidWorkerClaimActive(state, partId)) return true;
+  if (workerActive(state, partId)) return true;
+  if (part.buildingType === BuildingType.Mausoleum) {
+    walker.actionState = LaborerAction.idle;
+    return false;
+  }
   const newMason = findWaitingMason(state, partId, true);
   if (newMason !== 0) {
     walker.leadingWalkerId = newMason;

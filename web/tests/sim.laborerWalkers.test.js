@@ -7,6 +7,7 @@ import { WalkerDirection } from "../js/sim/walkers.js";
 import { LABORER_TYPE, LaborerAction, WALKER_UPDATES, findLaborerWork, haulActionFor, updateLaborer } from "../js/sim/laborerWalkers.js";
 import { LaborerImageGroup } from "../js/sim/walkerImages.js";
 import { MonumentKind, createMonumentSite } from "../js/sim/monuments.js";
+import { BuildingType } from "../js/sim/buildMenu.js";
 
 /**
  * Builds a city state with one work camp (building 1) and a pyramid site (building 2) that still needs stone.
@@ -141,4 +142,18 @@ test("a farm walk whose farm is gone looks for monument work", () => {
   const walker = makeLaborer({ actionState: LaborerAction.goingToFarm, laborerSiteId: 9 });
   updateLaborer(state, walker);
   assert.equal(walker.actionState, LaborerAction.haulingToPyramid);
+});
+
+test("a laborer keeps waiting for a mason that moved on to a complex with blocks left, and idles at a mausoleum", () => {
+  for (const [buildingType, action] of [[BuildingType.AlexandriaLibrary, LaborerAction.waitingForTeam], [BuildingType.Mausoleum, LaborerAction.idle]]) {
+    const state = makeState();
+    Object.assign(state.buildings[2], { buildingType, subtype: 0, pyramidWorkerId: 0, monumentRemainingBlocks: 5 });
+    const cells = 228 * 228;
+    state.grids = { terrain: new Uint32Array(cells), buildingIds: new Int16Array(cells) };
+    state.grids.buildingIds[500] = 2;
+    state.walkers.push(makeLaborer({ actionState: LaborerAction.waitingForTeam, leadingWalkerId: 2 }),
+      { id: 2, type: 82, state: WalkerState.Alive, actionState: 8, destinationGridOffset: 500 });
+    updateLaborer(state, state.walkers[1]);
+    assert.equal(state.walkers[1].actionState, action);
+  }
 });
