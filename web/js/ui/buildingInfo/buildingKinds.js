@@ -70,7 +70,10 @@ const INDUSTRY_TYPES = new Set([
   BuildingType.StoneQuarry, BuildingType.ClayPit, BuildingType.GoldMine, BuildingType.GemstoneMine,
   BuildingType.Brewery, BuildingType.Weaver, BuildingType.Weaponsmith, BuildingType.CarpentersGuild,
   BuildingType.BricklayersGuild, BuildingType.StonemasonsGuild, BuildingType.BarleyFarm, BuildingType.GrainFarm,
-  BuildingType.LettuceFarm, BuildingType.FlaxFarm, BuildingType.WaterSupply,
+  BuildingType.LettuceFarm, BuildingType.FlaxFarm, BuildingType.WaterSupply, BuildingType.HennaFarm,
+  BuildingType.LimestoneQuarry, BuildingType.GraniteQuarry, BuildingType.SandstoneQuarry, BuildingType.CopperMine,
+  BuildingType.HuntingLodge, BuildingType.CattleRanch, BuildingType.ReedGatherer, BuildingType.WorkCamp,
+  BuildingType.ArtisansGuild, BuildingType.WaterLift, BuildingType.Well,
 ]);
 
 /** Storage kinds: bazaars, granaries and storage yards (orders windows). */
@@ -123,7 +126,7 @@ export function buildingKind(type) {
  */
 export function windowHeightBlocks(type) {
   if (SHRINE_TYPES.has(type)) return HeightBlocks.Shrine;
-  if (INDUSTRY_TYPES.has(type) && FARM_TYPES.has(type)) return HeightBlocks.Farm;
+  if (FARM_TYPES.has(type)) return HeightBlocks.Farm;
   if (CLASS_ONE_TYPES.has(type)) return HeightBlocks.Mid;
   if (CLASS_TWO_TYPES.has(type)) return HeightBlocks.Two;
   if (type === BuildingType.Bandstand) return HeightBlocks.Three;
@@ -131,5 +134,8 @@ export function windowHeightBlocks(type) {
   return HeightBlocks.Default;
 }
 
-/** Crop farm types (height class 5 when the building is a farm). */
-const FARM_TYPES = new Set([BuildingType.BarleyFarm, BuildingType.GrainFarm, BuildingType.LettuceFarm, BuildingType.FlaxFarm]);
+/** Farm types (BuildingTypeIsFarm), whose window takes height class 5. */
+const FARM_TYPES = new Set([
+  BuildingType.BarleyFarm, BuildingType.FlaxFarm, BuildingType.GrainFarm, BuildingType.LettuceFarm, BuildingType.PomegranatesFarm,
+  BuildingType.ChickpeasFarm, BuildingType.FigFarm, BuildingType.HennaFarm,
+]);

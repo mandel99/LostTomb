@@ -102,7 +102,7 @@ function onFloodplain(state, building) {
  * @param {Object} building farm record
  * @returns {number} the quality from 0 to 99
  */
-function farmQuality(state, building) {
+export function farmQuality(state, building) {
   let score = areaQuality(state, building.x, building.y);
   if (building.waterAccessState && CROP_FARMS.has(building.buildingType)) {
     score += onFloodplain(state, building) ? WATER_BONUS_FLOODPLAIN : WATER_BONUS_DRY;
