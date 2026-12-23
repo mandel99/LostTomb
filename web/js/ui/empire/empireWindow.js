@@ -249,21 +249,28 @@ export function namePlacement(object, sx, sy) {
   return { left: sx + w / 2, top: sy + h + NAME_BELOW, transform: "translate(-50%, 0)" };
 }
 
+/** Pixels around an object picture that still pick it (EmpireHitTesting.c HitPadding). */
+const HIT_PADDING = 8;
+/** A left press picks an object only nearer than this to its centre (NearbyDistance). */
+const NEARBY_DISTANCE = 30;
+
 /**
- * The city object under a world point, the one whose picture contains it and is nearest its centre.
- * @param {object[]} objects decoded objects
+ * The object a left press picks (EmpireFindNearestTarget, FindObject): of every object whose picture, widened by
+ * HIT_PADDING on each side, holds the point, the first one with the smallest distance to its centre, the larger
+ * of the two axis distances, below NEARBY_DISTANCE. Objects of every kind take part.
+ * @param {object[]} objects decoded objects, in record order
  * @param {{x: number, y: number}} world point in world coordinates
- * @returns {object|null} the city object or null
+ * @returns {object|null} the picked object or null
  */
-export function cityAt(objects, world) {
+export function objectAt(objects, world) {
   let best = null;
-  let bestDistance = Infinity;
+  let bestDistance = NEARBY_DISTANCE;
   for (const object of objects) {
-    if (object.kind !== EmpireObjectKind.City) continue;
-    const inside = world.x >= object.x && world.x < object.x + object.imageWidth
-      && world.y >= object.y && world.y < object.y + object.imageHeight;
-    if (!inside) continue;
-    const distance = Math.hypot(world.x - (object.x + object.imageWidth / 2), world.y - (object.y + object.imageHeight / 2));
+    if (world.x < object.x - HIT_PADDING || world.x >= object.x + object.imageWidth + HIT_PADDING
+      || world.y < object.y - HIT_PADDING || world.y >= object.y + object.imageHeight + HIT_PADDING) continue;
+    const centreX = object.x + Math.trunc(object.imageWidth / 2);
+    const centreY = object.y + Math.trunc(object.imageHeight / 2);
+    const distance = Math.max(Math.abs(world.x - centreX), Math.abs(world.y - centreY));
     if (distance < bestDistance) {
       best = object;
       bestDistance = distance;
@@ -382,6 +389,8 @@ function tradePanel(view) {
   const { texts, objects, limits, traded, pictures, state, onOpenRoute } = view;
   const city = view.selected >= 0 ? objects[view.selected] : null;
   if (!city) return [centred(0, HINT_TOP, HINT_WIDTH, texts(TRADE_TEXTS, Entry.Hint))];
+  // A picked object that is not a city draws nothing in the panel (EmpireWindowDrawInfoPanel).
+  if (city.kind !== EmpireObjectKind.City) return [];
   if (!isTradingCity(city.cityType)) {
     const hint = HINT_BY_TYPE[city.cityType] ?? 0;
     return [centred(CENTRE_LEFT, CENTRE_TOP, CENTRE_WIDTH, texts(TRADE_TEXTS, hint))];
@@ -648,8 +657,8 @@ export async function openEmpire(context, { state, info, parsed } = {}) {
     const rect = view.canvas.getBoundingClientRect();
     const scale = rect.width / VIEW_WIDTH || 1;
     const world = { x: (clientX - rect.left) / scale + view.scroll.x, y: (clientY - rect.top) / scale + view.scroll.y };
-    const city = cityAt(view.objects, world);
-    view.selected = city ? city.index : -1;
+    const picked = objectAt(view.objects, world);
+    view.selected = picked ? picked.index : -1;
     void costLineNodes(context, view).then((line) => {
       view.costLine = line;
       redraw?.();
@@ -701,11 +710,22 @@ export async function openEmpire(context, { state, info, parsed } = {}) {
     viewport.style.overflow = "hidden";
     place(view.canvas, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     place(view.labels, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+    // The names are drawn over the map; a press on one still reaches the map below, which picks by position.
+    view.labels.style.pointerEvents = "none";
     paintScene(view);
     const screen = [...borderNodes(pictures.border), viewport, ...cityTitle(view), ...tradePanel(view),
       ...windowButtons(pictures.buttons, done, showTradeAdvisor)].filter(Boolean);
     // The screen-sized content is placed from the frame's centre, so its origin is the frame's negative offset.
-    return [place(el("div", { class: "empire-screen" }, screen), -FRAME_LEFT, -FRAME_TOP)];
+    const content = el("div", { class: "empire-screen" }, screen);
+    // A right press clears the selection and leaves the window open; only the exit button closes it.
+    content.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      view.selected = -1;
+      view.costLine = null;
+      redraw?.();
+    });
+    return [place(content, -FRAME_LEFT, -FRAME_TOP)];
   };
 
   await nativeWindow((again, done) => {

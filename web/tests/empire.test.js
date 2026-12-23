@@ -10,7 +10,7 @@ import {
   hasTradeLimit, isTradingCity, openTradeRoute, tradeRoutePopup, rebuildRoutePath, raTradeValues, readEmpire, routeIsOpen,
 } from "../js/sim/empire.js";
 import {
-  cityAt, clampScroll, displayedAmount, namePlacement, routeDrawn, tradeRowResources,
+  clampScroll, objectAt, displayedAmount, namePlacement, routeDrawn, tradeRowResources,
 } from "../js/ui/empire/empireWindow.js";
 
 const SAVE_PATH = "Save/00000000.sav";
@@ -174,12 +174,15 @@ test("city names anchor to their picture", () => {
   assert.equal(namePlacement({ ...city, textAlign: 0 }, 10, 10).transform, "translate(-100%, 0)");
 });
 
-test("city hit test finds the city under the pointer", () => {
+test("a left press picks the nearest object around the pointer", () => {
   const objects = decodeEmpireObjects(joinBytes([
     objectRecord({ kind: EmpireObjectKind.City, x: 100, y: 100, imageWidth: 40, imageHeight: 30 }),
   ]));
-  assert.equal(cityAt(objects, { x: 110, y: 110 })?.index, 0);
-  assert.equal(cityAt(objects, { x: 10, y: 10 }), null);
+  assert.equal(objectAt(objects, { x: 110, y: 110 })?.index, 0);
+  // The picture widened by eight pixels still picks it.
+  assert.equal(objectAt(objects, { x: 93, y: 112 })?.index, 0);
+  assert.equal(objectAt(objects, { x: 91, y: 112 }), null);
+  assert.equal(objectAt(objects, { x: 10, y: 10 }), null);
 });
 
 test("routes draw only when open and rebuilt", () => {
