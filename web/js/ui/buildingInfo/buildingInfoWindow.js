@@ -6,10 +6,9 @@
  */
 import { nativeWindow } from "../dialogs.js";
 import { el, place } from "../dom.js";
-import { findRoadAccess } from "../../sim/walkerSpawn.js";
 import { gridIndex } from "../../render/cityGeometry.js";
 import { BuildingKind, HeightBlocks, buildingKind, windowHeightBlocks } from "./buildingKinds.js";
-import { BLOCK, ImageTag, HelpCloseOffset, windowImageButton } from "./buildingInfoPage.js";
+import { BLOCK, ImageTag, HelpCloseOffset, windowImageButton, hasRoadAccessAt } from "./buildingInfoPage.js";
 import { advisorButtonNodes } from "./advisorButtons.js";
 import { openAdvisors } from "../advisors/advisorWindow.js";
 import { housePage } from "./pages/housePage.js";
@@ -18,6 +17,8 @@ import { industryPage } from "./pages/industryPage.js";
 import { storagePage, storedRows, storageHeightBlocks, isGranary } from "./pages/storagePage.js";
 import { monumentsPage } from "./pages/monumentsPage.js";
 import { genericPage } from "./pages/genericPage.js";
+import { contentPage } from "./pages/contentPage.js";
+import { harborPage } from "./pages/harborPage.js";
 import { templePage } from "./pages/templePage.js";
 import { terrainPage, terrainHeightBlocks, TerrainInfo } from "./pages/terrainPage.js";
 import { terrainKindOf, TERRAIN_KEEP } from "./terrainKind.js";
@@ -36,6 +37,8 @@ const PAGES = Object.freeze({
   [BuildingKind.Storage]: storagePage,
   [BuildingKind.Monument]: monumentsPage,
   [BuildingKind.Temple]: templePage,
+  [BuildingKind.Content]: contentPage,
+  [BuildingKind.Harbor]: harborPage,
   [BuildingKind.Generic]: genericPage,
 });
 
@@ -66,18 +69,6 @@ const POINTER_SPLIT = 396;
  */
 export function laborersOf(state, type) {
   return state?.laborConfig?.laborersOf?.(type) ?? 0;
-}
-
-/**
- * True when a road lies within the walker access radius of the footprint (the road access the native window
- * recomputes from the map, not the stored flag, which only industries and granaries keep up to date).
- * @param {object} state city state with the grids and map origin
- * @param {{x: number, y: number, size?: number}} footprint tile and footprint size
- * @returns {boolean} true when there is road access
- */
-export function hasRoadAccessAt(state, footprint) {
-  if (!state?.grids?.terrain) return false;
-  return findRoadAccess(state.grids, { x: footprint.x, y: footprint.y, size: footprint.size ?? 1 }, state.mapOrigin ?? 0) !== null;
 }
 
 /**
@@ -190,6 +181,9 @@ export async function openBuildingInfo(context, data, buildingId, placement = {}
     allocated: false,
     helpId: null,
     heightBlocks: windowHeightBlocks(type),
+    /* Rubble grid entry of the building tile (details.rubbleType of BuildingInfoLive), named by the burning ruin page;
+       a burning ruin covers its one tile, so its grid offset is the clicked tile. */
+    rubbleType: rubbleTypeAt(data, building.gridOffset ?? (data.state.mapOrigin ?? 0) + gridIndex(building.x, building.y)),
   };
   if (kind === BuildingKind.Storage && !isGranary(type)) view.heightBlocks = storageHeightBlocks(storedRows(building).length);
   return showWindow(context, view, PAGES[kind], placement);
@@ -203,6 +197,16 @@ export async function openBuildingInfo(context, data, buildingId, placement = {}
  */
 function savedRubbleType(parsed, index) {
   return parsed?.sections?.buildingTypes?.data?.[index] ?? 0;
+}
+
+/**
+ * Rubble type of a grid tile: the type recorded when the city cleared it, else the saved building type grid entry.
+ * @param {{state: object, parsed?: object}} data city state and parsed save
+ * @param {number} index grid index of the tile
+ * @returns {number} building type, 0 when none is recorded
+ */
+function rubbleTypeAt(data, index) {
+  return data.state.rubbleTypes?.get(index) ?? savedRubbleType(data.parsed, index);
 }
 
 /**
@@ -236,7 +240,7 @@ export async function openTerrainInfo(context, data, tile, placement = {}) {
     heightBlocks: terrainHeightBlocks(terrainKind),
     terrainKind,
     canalWater: (data.state.grids?.canalWater?.[index] ?? 0) !== 0,
-    rubbleType: data.state.rubbleTypes?.get(index) ?? savedRubbleType(data.parsed, index),
+    rubbleType: rubbleTypeAt(data, index),
     walkers,
     climate: data.info?.climate ?? 0,
     orientation: placement.orientation ?? 0,

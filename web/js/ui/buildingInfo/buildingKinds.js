@@ -3,6 +3,8 @@
  * per-kind files: houses, services, industry, storage and the monuments page). Pure module.
  */
 import { BuildingType } from "../../sim/buildMenu.js";
+import { isContentType } from "./pages/contentPage.js";
+import { isHarborType } from "./pages/harborPage.js";
 
 /** Kinds of building info page. */
 export const BuildingKind = Object.freeze({
@@ -12,6 +14,8 @@ export const BuildingKind = Object.freeze({
   Storage: "storage",
   Monument: "monument",
   Temple: "temple",
+  Content: "content",
+  Harbor: "harbor",
   Generic: "generic",
 });
 
@@ -110,6 +114,8 @@ function isGodBuildingType(type) {
  */
 export function buildingKind(type) {
   if (type >= BuildingType.HouseCrudeHut && type <= BuildingType.HousePalatialEstate) return BuildingKind.House;
+  if (isContentType(type)) return BuildingKind.Content;
+  if (isHarborType(type)) return BuildingKind.Harbor;
   if (MONUMENT_TYPES.has(type)) return BuildingKind.Monument;
   if (isGodBuildingType(type)) return BuildingKind.Temple;
   if (SERVICE_TYPES.has(type)) return BuildingKind.Service;

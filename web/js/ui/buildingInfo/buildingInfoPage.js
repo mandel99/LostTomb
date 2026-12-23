@@ -6,6 +6,7 @@ import { panel, innerPanel, sprite, text, centred, multiline, gameText } from ".
 import { el, place } from "../dom.js";
 import { imageButton as tagImageButton } from "../uiTextures.js";
 import { GameFont } from "../gameFont.js";
+import { findRoadAccess } from "../../sim/walkerSpawn.js";
 
 export { panel, innerPanel, sprite, text, centred, multiline, gameText };
 
@@ -210,4 +211,16 @@ export async function windowImageButton(context, spec, label, onclick) {
   // The native draw puts the image's left edge at the record's x; the record's width is only the click area.
   node.style.justifyContent = "flex-start";
   return place(node, spec.x, spec.y, spec.width, spec.height);
+}
+
+/**
+ * True when a road lies within the walker access radius of the footprint (the road access the native window
+ * recomputes from the map, not the stored flag, which only industries and granaries keep up to date).
+ * @param {object} state city state with the grids and map origin
+ * @param {{x: number, y: number, size?: number}} footprint tile and footprint size
+ * @returns {boolean} true when there is road access
+ */
+export function hasRoadAccessAt(state, footprint) {
+  if (!state?.grids?.terrain) return false;
+  return findRoadAccess(state.grids, { x: footprint.x, y: footprint.y, size: footprint.size ?? 1 }, state.mapOrigin ?? 0) !== null;
 }
