@@ -58,7 +58,7 @@ async function ratingColumn(context, x, bottom, length, cap) {
   return nodes;
 }
 
-/** Message of the selected rating: [title entry, detail entry, message entry, centred] (switch at 004F770C). */
+/** Message of the selected rating: [title entry, detail entry, message entry, centred]. */
 function explanation(city) {
   switch (city.selectedRating ?? 0) {
     case 1: return [1, -1, city.cultureRating > PERFECT_RATING ? 65 : (city.cultureExplanation ?? 0) + 9, false];

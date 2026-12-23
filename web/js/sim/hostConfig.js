@@ -861,8 +861,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
      move speeds (the model speed column) and the runtime base image of the soldier image groups. */
   state.soldierHooks = {
     ...createSoldierCombatHooks(), ...createProjectileHooks(), ...createPlayerSoldierHooks(), updateSoldierStrength,
-    /* Slot release and tile chain of the soldier walkers (native WalkerDetachSlotLink, WalkerDetachFromTile 004B5420,
-       WalkerAttachToTile 004B52F0, WalkerRefreshTileOrdinal). */
+    /* Slot release and tile chain of the soldier walkers (native WalkerDetachSlotLink, WalkerDetachFromTile,
+       WalkerAttachToTile, WalkerRefreshTileOrdinal). */
     detachSlot: detachRouteSlot,
     detachTile: (host, walker) => { const chain = ensureTileChain(host); if (chain) detachFromTile(chain, walker); },
     leaveTile: (host, walker) => { const chain = ensureTileChain(host); if (chain) detachFromTile(chain, walker); },

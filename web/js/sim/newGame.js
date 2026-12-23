@@ -26,11 +26,11 @@ import { MESSAGE_RECORD_SIZE, MESSAGE_PHRASES_AT, MESSAGE_CAPACITY } from "./cit
 const PLAYER_INDEX = 1;
 /** Saved chunk word of each value type the setup writes. */
 const WORD_BYTES = 4;
-/** Percent of the funds by difficulty (native 005D1960: DifficultyPercentages). */
+/** Percent of the funds by difficulty (native DifficultyPercentages). */
 export const DIFFICULTY_PERCENTAGES = Object.freeze([200, 100, 100, 100, 75]);
-/** Starting kingdom favor by difficulty (native 005D1988). */
+/** Starting kingdom favor by difficulty. */
 export const STARTING_FAVOR = Object.freeze([70, 60, 50, 50, 40]);
-/** Salary by clamped rank (native 005D0320). */
+/** Salary by clamped rank. */
 export const SALARY_BY_RANK = Object.freeze([0, 2, 5, 8, 12, 20, 30, 40, 60, 80, 100]);
 /** Highest rank the salary table holds (ScenarioStartMission clamps the rank to it). */
 export const MAX_RANK = 10;
@@ -146,7 +146,7 @@ const EmpireCityStart = Object.freeze({
 });
 /** Bytes of an empire slot of the empire slot chunk (its first two words are the scroll position). */
 const SLOT_BYTES = 32;
-/** Empire map content and insets (native 005D2A10..005D2A20: content width/height, horizontal, top and bottom inset). */
+/** Empire map content and insets (content width/height, horizontal, top and bottom inset). */
 const EMPIRE_BOUNDS = Object.freeze({ width: 1200, height: 1600, horizontalInset: 16, topInset: 16, bottomInset: 130 });
 /** Window size the scroll clamp uses when the caller gives none (the web screen). */
 const DEFAULT_RENDER = Object.freeze({ width: 1024, height: 768 });
