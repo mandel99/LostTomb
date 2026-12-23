@@ -327,7 +327,7 @@ export class Minimap {
     const { renderer } = this;
     if (renderer.canvas) {
       const corner = cornerCell(renderer.camera, renderer.viewTurn, renderer.canvas.width, renderer.canvas.height);
-      return { row: Math.floor(corner.row) & ~1, column: Math.floor(corner.column) };
+      return { row: Math.floor(corner.row) & ~1, rawRow: Math.floor(corner.row), column: Math.floor(corner.column) };
     }
     return projectedCell(Math.floor(renderer.camera.x), Math.floor(renderer.camera.y), renderer.viewTurn);
   }
@@ -381,7 +381,8 @@ export class Minimap {
     for (let row = 0; row < rows; row++) {
       const shift = row & 1 ? -1 : 0;
       for (let col = 0; col < columns; col++) {
-        const tile = this.#tileAt(frame, col, row);
+        const tile = this.#cellAt(frame, col, row);
+        if (tile === undefined) continue;
         const colour = tile < 0 ? MinimapColour.black : this.#tileColourAt(tile, state, renderer);
         if (colour === null) continue;
         for (let dx = 0; dx < 2; dx++) {
@@ -419,8 +420,13 @@ export class Minimap {
         const x = col * 2 + shift;
         const scanX = frame.x + col;
         const scanY = frame.y + row;
-        const tile = this.#tileAt(frame, col, row);
-        if (tile < 0) continue;
+        const tile = this.#cellAt(frame, col, row);
+        if (tile === undefined) continue;
+        if (tile < 0) {
+          // An unmapped projection position is black in Minimap.c (cell value -1 reads as an out-of-range tile).
+          this.#blit(image, this.pictures.black[0], x, row, true);
+          continue;
+        }
         const flags = renderer.terrain ? renderer.terrain[tile] : 0;
         if ((flags & Bit.outsideMap) || scanX < bounds.minColumn || scanY < bounds.minRow || scanX > bounds.maxColumn || scanY > lastRow) {
           this.#blit(image, this.pictures.black[0], x, row, true);
@@ -592,7 +598,8 @@ export class Minimap {
     const width = this.canvas.width;
     const height = this.canvas.height;
     const left = Math.max(0, (frame.camera.column - frame.x) * 2);
-    const top = frame.camera.row - frame.y;
+    // MinimapDraw subtracts the unmasked cameraY from the origin, so the rectangle keeps an odd camera row.
+    const top = (frame.camera.rawRow ?? frame.camera.row) - frame.y;
     const right = Math.min(width - 1, left + widthTiles * 2 - 1);
     const bottom = Math.min(Math.min(height, rows) - 1, top + heightTiles - 1);
     const data = image.data;
@@ -625,6 +632,21 @@ export class Minimap {
     const scanX = frame.x + col;
     const scanY = frame.y + row;
     if (scanX < 0 || scanX >= PROJECTION_COLUMNS || scanY < 0 || scanY >= PROJECTION_ROWS) return -1;
+    return frame.projection.cells[scanY * PROJECTION_COLUMNS + scanX];
+  }
+
+  /**
+   * Reads the projected cell under one box cell. Returns undefined outside the projection (Minimap.c draws nothing
+   * there), -1 for a projection position no map tile reaches (drawn black), otherwise the map index.
+   * @param {object} frame origin and projection from #buildFrame
+   * @param {number} col box cell column
+   * @param {number} row box pixel row
+   * @returns {number|undefined} map index, -1 for an unmapped position, or undefined outside the projection
+   */
+  #cellAt(frame, col, row) {
+    const scanX = frame.x + col;
+    const scanY = frame.y + row;
+    if (scanX < 0 || scanX >= PROJECTION_COLUMNS || scanY < 0 || scanY >= PROJECTION_ROWS) return undefined;
     return frame.projection.cells[scanY * PROJECTION_COLUMNS + scanX];
   }
 

@@ -595,6 +595,21 @@ export function ferryLandingAt(state, x, y, view) {
 }
 
 /**
+ * Cancels a ferry link under way when the construction is cancelled (native ConstructionCancelLive): a first landing
+ * just placed is deleted by the player, and a waiting first landing only returns the link stage to none.
+ * @param {Object} state city state with buildings and ferryLink
+ * @returns {void}
+ */
+export function cancelFerryLink(state) {
+  const link = state.ferryLink;
+  if (link.ferryState === FerryLink.firstPlaced) {
+    link.ferryState = FerryLink.none;
+    state.buildings[link.firstFerry].state = BuildingState.DeletedByPlayer;
+  }
+  if (link.ferryState === FerryLink.existingFirst) link.ferryState = FerryLink.none;
+}
+
+/**
  * The link step of the landing preview on an existing landing (native ConstructionPreview, FerryLanding case). With no
  * landing placed, a landing that waits for its partner becomes the first landing (stage existingFirst). With a first
  * landing placed, a waiting landing whose route to the first is valid is linked to it at once, and the link stage

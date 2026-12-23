@@ -401,5 +401,8 @@ export async function openMessage(context, state, index) {
     frame.append(...dialogNodes(context, layout, date, texts, parts, record));
     return [frame];
   }, null, "city-window messages-window");
+  // MessageDialogCloseLive: the video flag is cleared (the port plays no video) and the queue category resets to 0.
+  state.cityMessages.showVideo = false;
+  state.cityMessages.category = 0;
   return outcome;
 }

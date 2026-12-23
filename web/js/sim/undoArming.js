@@ -12,6 +12,7 @@
  * undo restore (undoRestore.js) reads them.
  */
 import { BuildingState } from "./cityState.js";
+import { BuildingType } from "./buildMenu.js";
 
 /** Entries of the undo id table (native 525 words). */
 export const UNDO_ID_SLOTS = 525;
@@ -67,6 +68,19 @@ export function backupConstruction(state, tool) {
   }
   undo.saved = saveGrids(state.grids);
   return true;
+}
+
+/**
+ * Gate of ConstructionBegin (game/ui/ConstructionInput.c): the undo backup runs for every tool except a ferry landing
+ * with no ferry link under way, which starts the drag without a backup.
+ * @param {Object} state city state with buildings and ferryLink
+ * @param {number} tool the construction tool (building type) of the press
+ * @returns {boolean} true when the construction starts (the backup succeeded or was skipped)
+ */
+export function constructionBegin(state, tool) {
+  const ferryState = state.ferryLink?.ferryState ?? 0;
+  if (ferryState === 0 && tool === BuildingType.FerryLanding) return true;
+  return backupConstruction(state, tool);
 }
 
 /**

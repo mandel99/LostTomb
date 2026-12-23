@@ -520,6 +520,21 @@ export function pyramidFindPlace(grids, selectedTile, spec) {
 }
 
 /**
+ * Anchor of a pyramid under the cursor (native CityViewMouseSelect and PyramidPreviewUpdate): the cursor tile, unless a
+ * diamond ring search finds a site that passes first. Without a pyramid spec the cursor tile stays the anchor.
+ * @param {{terrain: ArrayLike<number>}} grids grid object with the terrain flag words
+ * @param {number} x cursor column
+ * @param {number} y cursor row
+ * @param {Object | null} spec pyramid placement spec, or null when the tool is not a pyramid
+ * @returns {{x: number, y: number}} the anchor tile
+ */
+export function pyramidMouseAnchor(grids, x, y, spec) {
+  if (!spec) return { x, y };
+  const found = pyramidFindPlace(grids, MAP_SIDE * y + x, spec);
+  return found ? { x: found.x, y: found.y } : { x, y };
+}
+
+/**
  * Tiles a pyramid covers at an anchor for the placement preview: each part is a 2x2 block at its preview cell (native
  * Draw of the preview). Tiles off the map are skipped, and a tile is listed once.
  * @param {number} anchorX anchor column

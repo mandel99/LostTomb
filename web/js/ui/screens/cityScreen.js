@@ -18,7 +18,7 @@ import { demolitionQuestion, DemolitionPopup } from "../../sim/demolitionParts.j
 import { commitHousing } from "../../sim/housingConstruction.js";
 import { rebuildMonumentSlots } from "../../sim/monumentSlots.js";
 import { beginConstructionCommit } from "../../sim/constructionWarnings.js";
-import { backupConstruction } from "../../sim/undoArming.js";
+import { constructionBegin } from "../../sim/undoArming.js";
 import { canUndo, sidebarUndo } from "../../sim/undoRestore.js";
 import { committedAnchors, dragPreview } from "../../sim/constructionDrag.js";
 import { canalImageBases } from "../../sim/canalRouting.js";
@@ -26,7 +26,7 @@ import { placeWaterBridge } from "../../sim/waterBridges.js";
 import { isWallType, placeWallStrip } from "../../sim/wallPlacement.js";
 import { loadGhostMask, drawGhost, drawGhostCost, loadCostFont } from "../../render/constructionGhost.js";
 import { drawSphinxGhost } from "../../render/sphinxGhost.js";
-import { pyramidSpecOf } from "../../sim/pyramidPlacement.js";
+import { pyramidSpecOf, pyramidMouseAnchor } from "../../sim/pyramidPlacement.js";
 import { monumentLiftAt } from "../../render/monumentStages.js";
 import { drawMonumentStages } from "../../render/monumentDraw.js";
 import { drawFarmCrops } from "../../render/farmCrops.js";
@@ -48,7 +48,7 @@ import { drawSunTempleGhost } from "../../render/sunTempleGhost.js";
 import { drawPyramidGhost } from "../../render/pyramidGhost.js";
 import { drawBridgeGhost, isBridgeGhostType } from "../../render/bridgeGhost.js";
 import { drawFerryGhost, ferryCrossingLength } from "../../render/ferryGhost.js";
-import { ferryLandingPreview } from "../../sim/ferry.js";
+import { ferryLandingPreview, cancelFerryLink } from "../../sim/ferry.js";
 import { drawMonumentPartsGhost, isMonumentPartsGhostType } from "../../render/monumentPartsGhost.js";
 import { drawFortGhost, isFortType } from "../../render/fortGhost.js";
 import { isVenueType } from "../../sim/venues.js";
@@ -604,6 +604,8 @@ export const cityScreen = {
       },
       /** Leaves the construction mode. */
       cancel: () => {
+        // Native ConstructionCancelLive: a ferry link under way is dropped with the tool.
+        if (state.ferryLink) cancelFerryLink(state);
         construction.legion = null;
         construction.ship = null;
         construction.type = null;
@@ -657,10 +659,12 @@ export const cityScreen = {
           return;
         }
         if (construction.type === BuildingType.Pyramid && spec) {
-          // Native PyramidDrawPreviewLive: the sample masks of every part, the complex temple segment and the strip.
+          // Native PyramidPreviewUpdate: a ring search moves the anchor to the first site that fits; then
+          // PyramidDrawPreviewLive draws the sample masks of every part, the complex temple segment and the strip.
+          const anchor = pyramidMouseAnchor(grids, tile.x, tile.y, spec);
           construction.ghost = {
-            tiles: [], valid: canPlace(grids, construction.type, tile.x, tile.y, state, buildMenu.models).ok,
-            anchor: tile, pyramid: spec,
+            tiles: [], valid: canPlace(grids, construction.type, anchor.x, anchor.y, state, buildMenu.models).ok,
+            anchor, pyramid: spec,
           };
           this.redraw();
           return;
@@ -766,7 +770,7 @@ export const cityScreen = {
         }
         construction.hover(tile);
         // Native ConstructionBegin: the undo backup runs at the first tile of a construction (a road's second tap commits).
-        if (!construction.roadStart) backupConstruction(state, construction.type);
+        if (!construction.roadStart && !constructionBegin(state, construction.type)) return;
         const models = buildMenu.models;
         if (construction.type === BuildingType.Road || construction.type === BuildingType.ClearLand) {
           // Roads and cleared areas run from the first tap to the second.
@@ -784,7 +788,9 @@ export const cityScreen = {
         } else {
           const type = construction.type;
           const image = buildingImage(context, type, { orientation: this.map.orientation, random: Math.trunc(Math.random() * 256) });
-          placeBuilding(this.map, state, type, tile.x, tile.y, { ...models, [type]: { ...models[type], image } });
+          const spec = type === BuildingType.Pyramid ? pyramidSpecOf(state) : null;
+          const at = pyramidMouseAnchor(this.map, tile.x, tile.y, spec);
+          placeBuilding(this.map, state, type, at.x, at.y, { ...models, [type]: { ...models[type], image } });
         }
         // Native ConstructionLive: the surface images are refreshed after each construction.
         refreshSurfaceImages(context, state, this.map, this.map.orientation);
@@ -796,7 +802,7 @@ export const cityScreen = {
       drawing: () => construction.type !== null,
       /** Starts a drag at `tile`, the tile where the button or finger went down. */
       dragStart: (tile) => {
-        if (construction.type !== null) backupConstruction(state, construction.type);
+        if (construction.type !== null && !constructionBegin(state, construction.type)) return;
         construction.roadStart = null;
         construction.dragFrom = tile ?? null;
         construction.dragTo = tile ?? null;

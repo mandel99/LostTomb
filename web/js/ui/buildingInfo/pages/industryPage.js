@@ -7,7 +7,7 @@ import { BuildingType, ResourceId as RES } from "../../../sim/buildMenu.js";
 import { scaleValueToPercent } from "../../../sim/percentage.js";
 import { FARM_HARVEST_MONTHS } from "../../../sim/industry.js";
 import { CROP_ROW, onFloodplain } from "../../../sim/farmTypes.js";
-import { farmQuality } from "../../../sim/foodSupply.js";
+import { farmQuality, CROP_FARMS } from "../../../sim/foodSupply.js";
 import { housesWaterInRadius } from "../../../render/animationSource.js";
 import { penLine } from "../../advisors/advisorPage.js";
 import {
@@ -43,10 +43,11 @@ const DESCRIPTION_ENTRY = 1;
 const DESCRIPTION_BOTTOM = 113;
 /** Production text entries: "Production is " (2) and " complete." (3). */
 const PRODUCTION_BEFORE = 2;
+/** Stored-amount label entry of a stock line (TextStored). */
+const STORED_ENTRY = 2;
 const PRODUCTION_AFTER = 3;
 /** Number suffixes: the percent sign (industry percentSuffix) and the blank of the stock count (employeeSuffix). */
 const PERCENT_SUFFIX = "%";
-const STOCK_SUFFIX = " ";
 /** State entries of the producers and workshops: halted (4), no workers (5), staffed from 6 by the worker share. */
 const HALTED_ENTRY = 4;
 const NO_WORKERS_ENTRY = 5;
@@ -325,8 +326,10 @@ async function farmCrop(context, view, group) {
       { text: gameText(context, MONTH_GROUP, month) },
     ], "Black"));
   }
-  const entry = (view.building.farmWaterAccess ?? 0) !== 0 ? WATER_ACCESS_ENTRY : NO_WATER_ACCESS_ENTRY;
-  nodes.push(...await penLine(context, TEXT_X, bottom - WATER_BOTTOM, [{ text: gameText(context, FARM_TEXT_GROUP, entry) }], "Black"));
+  if (CROP_FARMS.has(view.building.buildingType)) {
+    const entry = (view.building.farmWaterAccess ?? 0) !== 0 ? WATER_ACCESS_ENTRY : NO_WATER_ACCESS_ENTRY;
+    nodes.push(...await penLine(context, TEXT_X, bottom - WATER_BOTTOM, [{ text: gameText(context, FARM_TEXT_GROUP, entry) }], "Black"));
+  }
   return nodes;
 }
 
@@ -383,11 +386,9 @@ async function farmPage(context, view, spec) {
  */
 async function rawPage(context, view, spec) {
   const nodes = await title(context, view, spec);
-  const runs = spec.showsStock
-    ? [{ text: gameText(context, spec.group, PRODUCTION_BEFORE) }, { number: view.building.storedAmount ?? 0, suffix: STOCK_SUFFIX },
-      { text: gameText(context, spec.group, PRODUCTION_AFTER) }]
-    : productionRuns(context, spec.group, progress(view.building, PRODUCER_SCALE));
-  nodes.push(...await penLine(context, TEXT_X, PRODUCER_LINE_Y, runs, "Black"));
+  if (spec.showsStock) nodes.push(...await stock(context, spec.resource, spec.group, STORED_ENTRY, STOCK_FIRST,
+    PRODUCER_LINE_Y, view.building.storedAmount ?? 0));
+  else nodes.push(...await penLine(context, TEXT_X, PRODUCER_LINE_Y, productionRuns(context, spec.group, progress(view.building, PRODUCER_SCALE)), "Black"));
   nodes.push(producerState(context, view, spec.group, spec.resource, false, PRODUCER_STATE_Y));
   nodes.push(...await workersNodes(context, view), description(context, view, spec.group));
   return nodes;

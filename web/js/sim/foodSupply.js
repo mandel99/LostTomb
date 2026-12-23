@@ -21,7 +21,7 @@ const BUILDING_LIMIT = 4000;
 /** Farm side of the footprint: a farm covers 3 by 3 tiles. */
 const FARM_SIDE = 3;
 /** Crop farms whose water access adds to the quality (BuildingIsCropFarm). */
-const CROP_FARMS = new Set([BuildingType.BarleyFarm, BuildingType.FlaxFarm, BuildingType.GrainFarm, BuildingType.LettuceFarm,
+export const CROP_FARMS = new Set([BuildingType.BarleyFarm, BuildingType.FlaxFarm, BuildingType.GrainFarm, BuildingType.LettuceFarm,
   BuildingType.PomegranatesFarm, BuildingType.ChickpeasFarm, BuildingType.FigFarm, BuildingType.HennaFarm]);
 /** Food farms counted by the supply (BuildingIsFoodFarm). */
 const FOOD_FARMS = new Set([BuildingType.GrainFarm, BuildingType.LettuceFarm, BuildingType.PomegranatesFarm,
