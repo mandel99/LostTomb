@@ -13,6 +13,7 @@ import { imageButton } from "../uiTextures.js";
 import { listScrollbar } from "../scrollbar.js";
 import { parseScenarioFile, scenarioInfo, scenarioRating } from "../../assets/saveFile.js";
 import { parseMapDescription } from "../../assets/mapDescription.js";
+import { compareFileNames } from "../../core/profiles.js";
 import { scenarioFactLines } from "../scenarioFacts.js";
 import { individualMissionEntries, loadCampaignMissionInfo } from "../../sim/campaign.js";
 
@@ -90,10 +91,11 @@ function textAt(text, x, y, { width, font, wrap } = {}) {
   return place(element, x, y - TEXT_DROP, width ?? wrap);
 }
 
-/** Lists custom maps by file name (sorted by name). */
+/** Lists custom maps by file name in the order of the game (MapSelectionLoad). */
 async function customMapEntries(gameFolder) {
   const files = await gameFolder.list(MAPS_FOLDER, MAP_EXTENSION);
-  return files.map((file) => ({ kind: "custom", name: file.slice(0, -MAP_EXTENSION.length) }));
+  const names = files.map((file) => file.slice(0, -MAP_EXTENSION.length)).sort(compareFileNames);
+  return names.map((name) => ({ kind: "custom", name }));
 }
 
 /** Loads a custom map's scenario info and its optional description text file. */

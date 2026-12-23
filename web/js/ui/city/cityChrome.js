@@ -191,6 +191,11 @@ const BUILDING_NAME_GROUP = 28;
 /** Pixels per label column and the columns added to the name columns for the popup strip (CityLabelDrawAnimatedUi). */
 const LABEL_COLUMN_PIXELS = 16;
 const POPUP_EXTRA_COLUMNS = 7;
+/** Text groups of the monument names and of the temple complex upgrades in the build popup. */
+const MONUMENT_NAME_GROUP = 198;
+const UPGRADE_NAME_GROUP = 189;
+/** Monument strips: 18 columns wide, 9 pixels left of the sidebar, the text 32 pixels in (CityBuildPopupDrawForeground). */
+const MONUMENT_STRIP = Object.freeze({ width: 288, edge: 9, textIn: 32 });
 /** Money suffix after a cost ("Db", the native popup postfix). */
 const MONEY_POSTFIX = "Db";
 
@@ -769,18 +774,20 @@ export async function buildCityChrome(root, context, map, city) {
     showPausedBanner();
   };
   /**
-   * Shows the build popup left of the sidebar with `rows` ({ text: [group, entry], cost }); `choose(row)`
-   * runs for a picked row. A press outside it closes it.
+   * Shows the build popup left of the sidebar with `rows` ({ row, text: [group, entry], cost }); `choose(row)`
+   * runs for a picked row. A press outside it closes it. `count` is the number of items of the group, which places the
+   * popup; an item the popup leaves out (a monument that names an earlier goal again) keeps its row empty.
    */
-  const openBuildPopup = (rows, choose) => {
+  const openBuildPopup = (rows, choose, count = rows.length) => {
     closeBuildPopup();
     if (rows.length === 0) return;
-    const top = BUILD_POPUP_TOPS[Math.min(rows.length, BUILD_POPUP_TOPS.length - 1)] + BUILD_POPUP_ROW_TOP;
+    const top = BUILD_POPUP_TOPS[Math.min(count, BUILD_POPUP_TOPS.length - 1)] + BUILD_POPUP_ROW_TOP;
     popup = el("div", { class: "city-build-popup", role: "menu" },
       rows.map((row) => {
         const item = el("button", { type: "button", role: "menuitem" },
           el("span", { "data-font": "Black", class: "centred popup-name" }, texts.get(...row.text)),
           el("span", { "data-font": "Black", class: "cost" }, row.cost ? `${row.cost}${MONEY_POSTFIX}` : ""));
+        item.style.gridRow = String((row.row ?? 0) + 1);
         // The focused row is drawn with the green font (tag 636), the others with the normal one.
         const font = (name) => item.querySelectorAll("[data-font]").forEach((span) => (span.dataset.font = name));
         item.addEventListener("pointerenter", () => font("Green"));
@@ -795,7 +802,15 @@ export async function buildCityChrome(root, context, map, city) {
     popup.querySelectorAll(".popup-name").forEach((name) => name.style.setProperty("--w", POPUP_TEXT_WIDTH));
     popup.style.setProperty("--top", top);
     popup.style.setProperty("--step", BUILD_POPUP_ROW_STEP);
-    if (popupStripWidth !== null && rows.every((row) => row.text[0] === BUILDING_NAME_GROUP)) popup.style.setProperty("--strip", popupStripWidth);
+    const group = rows[0].text[0];
+    if (group === MONUMENT_NAME_GROUP) {
+      popup.style.setProperty("--strip", MONUMENT_STRIP.width);
+      popup.style.setProperty("--edge", MONUMENT_STRIP.edge);
+      popup.style.setProperty("--text-in", MONUMENT_STRIP.textIn);
+    } else if (popupStripWidth !== null && (group === BUILDING_NAME_GROUP || group === UPGRADE_NAME_GROUP)) {
+      popup.style.setProperty("--strip", popupStripWidth);
+      if (group === UPGRADE_NAME_GROUP) popup.style.setProperty("--text-in", 0);
+    }
     root.append(popup);
     showPausedBanner();
   };

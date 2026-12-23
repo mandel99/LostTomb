@@ -4,8 +4,8 @@
  * of the three squares when a tile is blocked, a sphinx already stands or the treasury is at its credit limit.
  * The second native draw of each picture as an isometric top (DrawTop) is part of the full layer that drawFootprintImage
  * draws. Open: the native top context copies the tint word once when the construction scene is built, so the top may be
- * drawn untinted; the web tints the whole picture. Not ported: the diamond map border test, which the web port replaces
- * by the map margin its placement check uses (construction.js).
+ * drawn untinted; the web tints the whole picture. The map border test is keepsEdgeMargin of
+ * surfaceBounds.js, which follows the playable diamond once the map size is known.
  */
 import { gridIndex } from "./cityGeometry.js";
 import { keepsEdgeMargin } from "../sim/surfaceBounds.js";

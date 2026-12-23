@@ -89,7 +89,7 @@ export function gardenTileAllowed(grids, state, x, y, objects = nonFloodplainObj
  * @param {{x: number, y: number}} to second corner
  * @returns {number} the native placed count
  */
-function paintRectangle(grids, state, context, type, from, to) {
+export function paintRectangle(grids, state, context, type, from, to) {
   const plaza = type === BuildingType.Plaza;
   const objects = nonFloodplainObjects(state);
   let count = 0;

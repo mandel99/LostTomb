@@ -35,6 +35,7 @@ import { pyramidOfComplex } from "../../sim/pyramidPlacement.js";
 import { storageOrdersVisibleRows } from "../../sim/storage.js";
 import { walkerSpeechPath } from "./walkerPhrase.js";
 import { phraseMemory, updateWalkerPhrase } from "../../sim/walkerPhraseChoice.js";
+import { playBuildingSound } from "../buildingSound.js";
 import { requestWalkerSound } from "../../sim/walkerSoundRequests.js";
 import { SpeechPlayer } from "../../assets/media.js";
 import { WARSHIP_TYPE } from "../../sim/warships.js";
@@ -262,6 +263,7 @@ export async function openBuildingInfo(context, data, clickedId, placement = {})
        a burning ruin covers its one tile, so its grid offset is the clicked tile. */
     rubbleType: rubbleTypeAt(data, building.gridOffset ?? (state.mapOrigin ?? 0) + gridIndex(building.x, building.y)),
   };
+  playBuildingSound(context, building);
   return showWindow(context, view, PAGES[buildingKind(type)], placement);
 }
 

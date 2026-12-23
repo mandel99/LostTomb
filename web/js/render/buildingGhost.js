@@ -106,10 +106,11 @@ const UNIQUE_FIELDS = new Map([
   [BuildingType.MilitaryAcademy, "militaryAcademyPlaced"],
 ]);
 /**
- * Tools whose native table names the empty picture group 0. What the original shows for them is not known, so a free site
- * keeps the green masks.
+ * Tools whose native table names picture group 0. No library fills that group (the first library's groups start at 1), so
+ * its first image is 0 and the table offset is the runtime image itself: the plain system picture 26 for the mud and brick
+ * walls, and image 0, which ImageDraw refuses, for the mud tower.
  */
-const NO_PICTURE = new Set([BuildingType.MudWall, BuildingType.BrickWall, BuildingType.MudTower]);
+const GROUP_ZERO_PICTURES = new Map([[BuildingType.MudWall, 26], [BuildingType.BrickWall, 26], [BuildingType.MudTower, 0]]);
 /** Towers, storage yards and obelisks, which the site or picture rules treat apart. */
 const TOWERS = new Set([BuildingType.MudTower, BuildingType.BrickTower, BuildingType.Tower]);
 const YARDS = new Set([BuildingType.StorageYard, BuildingType.StorageYardUp]);
@@ -131,16 +132,6 @@ export function toolStartRotation(type, orientation) {
     case BuildingType.TriumphalArch: return 1;
     default: return 0;
   }
-}
-
-/**
- * Whether a tile counts as buildable ground (native MapLastTileIsBuildableForEditor, which refuses floodplain).
- * @param {Object} grids grid object with terrain and the height grid
- * @param {number} index grid index
- * @returns {boolean} true for buildable ground
- */
-function buildable(grids, index) {
-  return (grids.terrain[index] & TERRAIN_FLOODPLAIN) === 0 && isBuildableTile(null, grids, index);
 }
 
 /**
@@ -210,14 +201,14 @@ export function buildingGhostSite(state, grids, anchor, type, view) {
   }
   const first = tiles[0];
   const ground = grids.terrain[first] ?? 0;
-  if (type === BuildingType.Plaza && ((ground & TERRAIN_ROAD) === 0 || !buildable(grids, first))) blocked = true;
+  if (type === BuildingType.Plaza && ((ground & TERRAIN_ROAD) === 0 || !isBuildableTile(null, grids, first))) blocked = true;
   if (type === BuildingType.Roadblock && ((ground & TERRAIN_ROAD) === 0 || (ground & TERRAIN_FLOODPLAIN) !== 0
     || (grids.tileDirection?.[first] ?? 0) !== 0)) blocked = true;
   if ((state.city?.treasury ?? 0) <= CREDIT_LIMIT) refused = true;
   const cells = tiles.map((index) => {
     const terrain = grids.terrain[index] ?? 0;
     if (refused || flooded.has(index) || (walkers?.[index] ?? 0) !== 0) return false;
-    if (type === BuildingType.Plaza && !buildable(grids, index)) return false;
+    if (type === BuildingType.Plaza && !isBuildableTile(null, grids, index)) return false;
     return (terrain & ~TERRAIN_NOT_CLEAR_BITS) === 0 && ((terrain & TERRAIN_FLOODPLAIN) === 0 || onFloodplain);
   });
   return { fits: !refused && !blocked, cells };
@@ -301,9 +292,9 @@ export function canalWithRoadOffset(grids, index, base) {
   if (offset >= DRY_CANAL) offset -= DRY_CANAL;
   switch (offset) {
     case 0: case 7: case 9: case 15: case 17: case 19: case 42: case 44: case 46:
-      return buildable(grids, index) ? 42 : 15;
+      return isBuildableTile(null, grids, index) ? 42 : 15;
     case 1: case 6: case 8: case 16: case 18: case 20: case 43: case 45: case 47:
-      return buildable(grids, index) ? 43 : 16;
+      return isBuildableTile(null, grids, index) ? 43 : 16;
     case 21: case 28: case 30: case 36: case 38: case 40: return 36;
     case 22: case 27: case 29: case 37: case 39: case 41: return 16;
     default: return 1;
@@ -321,19 +312,23 @@ function reachesOutside(state, tile) {
 }
 
 /**
- * Preview of the irrigation ditch tool on its tile (native DrawWell before a drag starts): the dry canal picture that
- * joins its neighbours, or the present picture of a plaza road.
+ * Preview of the irrigation ditch tool on its tile (native DrawWell): the dry canal picture that joins its neighbours, or
+ * the present picture of a plaza road. During a drag the ditch is laid on the grids already, so the cost of the drag
+ * decides instead of the tile.
  * @param {Object} state city state
  * @param {Object} grids city grids with imageBases
  * @param {{x: number, y: number}} tile cursor tile (grid coordinates)
  * @param {(group: number) => number | null} first first runtime image of a group
+ * @param {number | null} [dragCost] cost of the drag under way, null without one
  * @returns {number | null} the picture, or null when the tile refuses a canal
  */
-export function ditchGhostImage(state, grids, tile, first) {
+export function ditchGhostImage(state, grids, tile, first, dragCost = null) {
   const index = gridIndex(tile.x, tile.y);
   const terrain = grids.terrain[index] ?? 0;
   const road = (terrain & TERRAIN_ROAD) !== 0;
-  if (road ? !canPlaceCanalOnRoad(grids, state, index)
+  if (dragCost !== null) {
+    if (dragCost === 0) return null;
+  } else if (road ? !canPlaceCanalOnRoad(grids, state, index)
     : (terrain & ~TERRAIN_NOT_CLEAR_BITS) !== 0 || inactiveFloodTiles(state).has(index)) return null;
   if ((state.city?.treasury ?? 0) <= CREDIT_LIMIT || reachesOutside(state, tile)) return null;
   const base = first(Group.Canal);
@@ -353,13 +348,14 @@ export function ditchGhostImage(state, grids, tile, first) {
  * @param {Object} grids city grids (images, terrain, footprints, imageBases, orientation)
  * @param {{x: number, y: number}} anchor top-left tile of the footprint (grid coordinates)
  * @param {number} type building type
+ * @param {number | null} [dragCost] cost of the drag under way, null without one
  * @returns {void}
  */
-export function drawBuildingGhost(ctx, renderer, state, grids, anchor, type) {
+export function drawBuildingGhost(ctx, renderer, state, grids, anchor, type, dragCost = null) {
   const first = (group) => renderer.groupRuntimeId(group);
   if (type === BuildingType.Road || type === BuildingType.IrrigationDitch) {
     const { sx, sy } = renderer.tileCentre(anchor.x, anchor.y);
-    const image = type === BuildingType.Road ? roadGhostImage(state, grids, anchor, first) : ditchGhostImage(state, grids, anchor, first);
+    const image = type === BuildingType.Road ? roadGhostImage(state, grids, anchor, first) : ditchGhostImage(state, grids, anchor, first, dragCost);
     if (image === null) return void drawMaskDiamond(ctx, sx, sy, false);
     renderer.tint = VALID_TINT;
     renderer.drawFootprintImage(image, sx - CORNER_X, sy - CORNER_Y);
@@ -376,8 +372,10 @@ export function drawBuildingGhost(ctx, renderer, state, grids, anchor, type) {
     site.cells.forEach((valid, i) => drawMaskDiamond(ctx, sx + PIXEL_OFFSETS[i][0], sy + PIXEL_OFFSETS[i][1], valid));
     return;
   }
-  if (NO_PICTURE.has(type)) {
-    site.cells.forEach((valid, i) => drawMaskDiamond(ctx, sx + PIXEL_OFFSETS[i][0], sy + PIXEL_OFFSETS[i][1], valid));
+  const plain = GROUP_ZERO_PICTURES.get(type);
+  if (plain !== undefined) {
+    // A square system picture is copied as it is (native ImageDrawSquare24), without the valid tint.
+    if (plain !== 0) renderer.drawPlainImage(plain, sx - CORNER_X, sy - CORNER_Y);
     return;
   }
   const image = buildingGhostImage(first, state, grids, cursor, type);

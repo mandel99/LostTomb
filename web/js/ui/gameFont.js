@@ -378,7 +378,8 @@ export class GameFonts {
 
   /**
    * Pen advance of a text drawn in a font (BitmapTextDrawNative): glyph width plus the font gap, the font space
-   * for a space. A drawn run that follows another starts at the advance of the run before it.
+   * for a space and for a character without a glyph. A drawn run that follows another starts at the advance of the run
+   * before it.
    * @param {string} text text to advance over
    * @param {number} tag font image tag
    * @returns {Promise<number>} advance in game pixels
@@ -388,8 +389,8 @@ export class GameFonts {
     if (!font) return 0;
     let width = 0;
     for (const character of text) {
-      if (character === " ") width += font.metrics.space;
-      else width += (font.glyphs.get(glyphOf(character))?.width ?? 0) + font.metrics.gap;
+      const image = font.glyphs.get(glyphOf(character));
+      width += image ? image.width + font.metrics.gap : font.metrics.space;
     }
     return width;
   }

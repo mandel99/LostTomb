@@ -15,6 +15,17 @@ const OFFSCREEN_VOLUME_DIVISOR = 4;
 const DEFAULT_VOLUME = 100;
 
 /**
+ * Stereo position of a sound on the screen (native WalkerSoundPanPosition).
+ * @param {number} x place across the view in canvas pixels
+ * @param {number} width width of the view
+ * @returns {number} pan from -1 (left) to 1 (right)
+ */
+export function screenPan(x, width) {
+  const pan = Math.trunc((PAN_RANGE / width) * x);
+  return Math.min(1, Math.max(-1, (pan - PAN_MIDDLE) / PAN_MIDDLE));
+}
+
+/**
  * Decides how one walker sound request plays (native WalkerSoundPlay after the sound and variant checks).
  * @param {{type: number, sound: number, variant: number}} request the request with the screen position of the walker
  * @param {{sx: number, sy: number}} screen the walker's place in canvas pixels
@@ -31,12 +42,11 @@ export function planWalkerSound(request, screen, view, settings) {
   }
   const path = walkerSoundFile(request.sound, request.variant);
   if (!path) return null;
-  const pan = Math.trunc((PAN_RANGE / view.width) * screen.sx);
   const volume = (settings?.soundEffectsVolume ?? DEFAULT_VOLUME) / DEFAULT_VOLUME;
   return {
     path,
     volume: quiet ? volume / OFFSCREEN_VOLUME_DIVISOR : volume,
-    pan: Math.min(1, Math.max(-1, (pan - PAN_MIDDLE) / PAN_MIDDLE)),
+    pan: screenPan(screen.sx, view.width),
   };
 }
 

@@ -6,6 +6,7 @@
  * WindowsStartupHostPlayIntro (see `introVideoPath`).
  */
 import { parseSettings, SETTINGS_BYTES } from "../assets/settingsFile.js";
+import { parseSettingsIni } from "../assets/settingsIni.js";
 import { parseCampaign } from "../assets/campaignFile.js";
 import { parseBuildingModel, parseFigureModel } from "../assets/modelFiles.js";
 import { parseEventMessages, parseReasonPhrases, REASON_ROW_COUNT } from "../assets/eventMessages.js";
@@ -224,15 +225,31 @@ function defaultSettings() {
   return Object.assign(parseSettings(new ArrayBuffer(SETTINGS_BYTES)), DEFAULT_SETTINGS);
 }
 
-/** Reads Pharaoh.inf (optional: the defaults apply when it is missing) and applies the RAM speed rule. */
-async function loadSettingsStep(context) {
-  const bytes = await context.gameFolder.tryReadBytes("Pharaoh.inf");
-  const settings = bytes ? parseSettings(bytes) : defaultSettings();
-  if (settings.ram < MINIMUM_RAM_FOR_DEFAULT_SPEED) {
-    settings.gameSpeed = 100;
-    settings.scrollSpeed = 100;
+/**
+ * Settings of a start (SettingsLoad): the defaults with the memory of Pharaoh.ini, which sets the default speeds, then the
+ * stored settings in their place, and the memory and processor values of Pharaoh.ini again.
+ * @param {?ArrayBuffer} stored Pharaoh.inf, or null when it is missing
+ * @param {?ArrayBuffer} ini Pharaoh.ini, or null when it is missing
+ * @returns {Object} the settings
+ */
+export function startSettings(stored, ini) {
+  const machine = ini ? parseSettingsIni(ini) : {};
+  let settings;
+  if (stored) settings = parseSettings(stored);
+  else {
+    settings = Object.assign(defaultSettings(), machine);
+    if (settings.ram < MINIMUM_RAM_FOR_DEFAULT_SPEED) {
+      settings.gameSpeed = 100;
+      settings.scrollSpeed = 100;
+    }
   }
-  context.settings = settings;
+  return Object.assign(settings, machine, { checkCd: 1, paused: 0 });
+}
+
+/** Reads Pharaoh.inf and Pharaoh.ini (both optional). */
+async function loadSettingsStep(context) {
+  const { gameFolder } = context;
+  context.settings = startSettings(await gameFolder.tryReadBytes("Pharaoh.inf"), await gameFolder.tryReadBytes("Pharaoh.ini"));
 }
 
 /** Loads Pharaoh_Text.eng and Pharaoh_MM.eng (both required) and creates the sprite cache. */

@@ -366,14 +366,15 @@ function tileHeight(context, grids, index) {
 }
 
 /**
- * Tells whether a tile counts as buildable for road and canal images (native MapLastTileIsBuildableForEditor): a height
- * above 4, or a height of at least 1 with the buildable terrain bit.
+ * Tells whether a tile counts as buildable for road, plaza and canal images (native MapLastTileIsBuildableForEditor): not
+ * on the floodplain, and a height above 4, or a height of at least 1 with the buildable terrain bit.
  * @param {{heights?: Uint8Array | number[]} | null} context image context with the optional tile heights
  * @param {{terrain: Uint32Array}} grids grid object with the terrain flags
  * @param {number} index grid index of the tile
  * @returns {boolean} true when the tile is buildable
  */
 export function isBuildableTile(context, grids, index) {
+  if ((grids.terrain[index] & TERRAIN_FLOODPLAIN) !== 0) return false;
   const height = tileHeight(context, grids, index);
   return height > 4 || (height >= 1 && (grids.terrain[index] & TERRAIN_BUILDABLE_BIT) !== 0);
 }
@@ -447,9 +448,7 @@ export function roadImage(context, grids, x, y, options = {}) {
   if (!forcePaved && (terrain & TERRAIN_FLOODPLAIN) !== 0) {
     return floodplainRoadImage(context, grids, x, y, options.orientation ?? 0);
   }
-  const height = tileHeight(context, grids, index);
-  const buildable = height > 4 || (height >= 1 && ((terrain & TERRAIN_BUILDABLE_BIT) !== 0));
-  const paved = forcePaved || buildable;
+  const paved = forcePaved || isBuildableTile(context, grids, index);
   const rows = paved ? PAVED_ROAD_ROWS : DIRT_ROAD_ROWS;
   const row = matchRoadRow(rows, neighbourRoadFlags(grids, x, y));
   if (row === null) return 0;

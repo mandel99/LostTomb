@@ -6,12 +6,12 @@
 import { BuildingType, ResourceId } from "../../../sim/buildMenu.js";
 import { WalkerState } from "../../../sim/cityState.js";
 import { ServiceRoamerAction } from "../../../sim/walkerTypes/serviceRoamers.js";
-import { storageyardResourceAmount, storageyardSpaceInfo } from "../../../sim/storage.js";
+import { storageOrdersVisibleRows, storageyardResourceAmount, storageyardSpaceInfo } from "../../../sim/storage.js";
 import {
   BLOCK, WIDTH_BLOCKS, centred, innerPanel, multiline, resourceImage, gameText, frameTitle, hasRoad, noRoadNode, employmentNodes,
 } from "../buildingInfoPage.js";
 import { border, hitArea, penLine, runText } from "../../advisors/advisorPage.js";
-import { availableLists, ordersPage } from "../storageOrdersWindow.js";
+import { DEFAULT_DISPLAY_MODE, availableLists, ordersPage, storageOrdersKey } from "../storageOrdersWindow.js";
 
 /** Text groups of the three pages, the resource names and the amount words. */
 const BAZAAR_GROUP = 97;
@@ -349,6 +349,11 @@ async function yardPage(context, view) {
   const space = storageyardSpaceInfo(state, buildingId);
   if (space !== 0) nodes.push(description(context, YARD_GROUP, space === 1 ? YardText.Full : YardText.NearlyFull, heightBlocks * BLOCK - YARD.spaceUp));
   nodes.push(...specialOrdersButton(context, view, YARD_GROUP, YardText.SpecialOrders));
+  /* The arrow and page keys change the first order row behind the stock view too (WindowProcedureKeys.c). */
+  view.onKey = (key) => {
+    const visible = storageOrdersVisibleRows(context.settings?.displayMode || DEFAULT_DISPLAY_MODE);
+    storageOrdersKey(state.buildings[buildingId], key, { ordersShown: false, visible, count: availableLists(state).resources.length });
+  };
   return nodes;
 }
 

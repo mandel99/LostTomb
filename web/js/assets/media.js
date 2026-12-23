@@ -31,38 +31,73 @@ export async function playSound(gameFolder, path, volume = 1) {
   await audio.play().catch(() => {});
 }
 
-/** Single background-music channel that switches tracks smoothly. */
-export class MusicPlayer {
+/**
+ * One streamed sound channel (native DigitalSoundStream): a new track replaces the one playing, the volume moves from 0 to 1,
+ * and a missing file leaves the channel silent. Subclasses only add how a channel is used.
+ */
+class SoundStream {
   #gameFolder;
   #audio = new Audio();
   #currentPath = null;
+  /** Path that is still being read, so the channel counts as playing meanwhile. */
+  #pendingPath = null;
+  /** Files that the game folder does not have, so a request repeated every frame does not search again. */
+  #missing = new Set();
 
   constructor(gameFolder) {
     this.#gameFolder = gameFolder;
-    this.#audio.loop = true;
   }
 
   /** Volume from 0 to 1. */
+  get volume() {
+    return this.#audio.volume;
+  }
+
   set volume(value) {
     this.#audio.volume = Math.min(1, Math.max(0, value));
   }
 
-  /** Starts a track unless it is already playing; missing files are ignored. */
-  async play(path) {
-    if (path === this.#currentPath) return;
-    const url = await mediaUrl(this.#gameFolder, path);
-    if (!url) return;
-    this.#currentPath = path;
-    this.#audio.src = url;
-    await this.#audio.play().catch(() => {});
+  /** Whether a track plays or is being read (native DigitalSoundStreamIsPlaying). */
+  get playing() {
+    return this.#pendingPath !== null || (this.#currentPath !== null && !this.#audio.paused && !this.#audio.ended);
   }
 
-  /** Stops the music. */
+  /**
+   * Starts a track unless it is already playing; missing files are ignored.
+   * @param {string} path path inside the game folder
+   * @param {{loop?: boolean}} [options] whether the track repeats until it is stopped
+   * @returns {Promise<void>} resolves when the track started
+   */
+  async play(path, { loop = true } = {}) {
+    if (this.playing && path === (this.#pendingPath ?? this.#currentPath)) return;
+    if (this.#missing.has(path)) return;
+    this.#pendingPath = path;
+    const url = await mediaUrl(this.#gameFolder, path);
+    // Another track was asked for, or the channel was stopped, while the file was read.
+    if (this.#pendingPath !== path) return;
+    if (!url) {
+      this.#pendingPath = null;
+      this.#missing.add(path);
+      return;
+    }
+    this.#currentPath = path;
+    this.#audio.loop = loop;
+    this.#audio.src = url;
+    const started = this.#audio.play();
+    this.#pendingPath = null;
+    await started?.catch(() => {});
+  }
+
+  /** Stops the track. */
   stop() {
     this.#audio.pause();
     this.#currentPath = null;
+    this.#pendingPath = null;
   }
 }
+
+/** The background-music channel (native stream 0): the menu theme, the city music and the battle track. */
+export class MusicPlayer extends SoundStream {}
 
 /** Single speech channel (the mission speeches): a new speech replaces the one playing. */
 export class SpeechPlayer {
@@ -88,41 +123,8 @@ export class SpeechPlayer {
   }
 }
 
-/**
- * Ambient loop on its own channel, used for the locust swarm (stream 2 of the native city ambience). A new track
- * replaces the one playing; `stop()` silences it.
- */
-export class AmbientLoop {
-  #gameFolder;
-  #audio = new Audio();
-  #currentPath = null;
-
-  constructor(gameFolder) {
-    this.#gameFolder = gameFolder;
-  }
-
-  /** Volume from 0 to 1. */
-  set volume(value) {
-    this.#audio.volume = Math.min(1, Math.max(0, value));
-  }
-
-  /** Starts a track, looping; a track already playing is left alone and missing files are ignored. */
-  async play(path) {
-    if (path === this.#currentPath) return;
-    const url = await mediaUrl(this.#gameFolder, path);
-    if (!url) return;
-    this.#currentPath = path;
-    this.#audio.loop = true;
-    this.#audio.src = url;
-    await this.#audio.play().catch(() => {});
-  }
-
-  /** Stops the track. */
-  stop() {
-    this.#audio.pause();
-    this.#currentPath = null;
-  }
-}
+/** The city ambience channel (native stream 2), also used by the locust, frog and hailstorm tracks. */
+export class AmbientLoop extends SoundStream {}
 
 /**
  * Interface sound effects through the shared Web Audio output, decoded once so a click sounds without

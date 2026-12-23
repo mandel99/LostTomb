@@ -6,6 +6,7 @@
 import { el, render, button, place } from "../dom.js";
 import { familyPopup, Popup } from "../popups.js";
 import { imageButton } from "../uiTextures.js";
+import { applyTextInputRules } from "../textInputRules.js";
 import { MenuImage, setMenuBackground } from "../menuImages.js";
 import { trimPlayerName, profileExists, createFamily, listProfiles } from "../../core/profiles.js";
 
@@ -22,6 +23,8 @@ const NAME_COUNT = 42;
 
 /** Longest family name: PlayerNameCapacity (32) minus the terminating zero. */
 const MAX_NAME_LENGTH = 31;
+/** Width of the name in game pixels that takes no more characters (native text field 1). */
+const NAME_WIDTH = 104;
 
 /** Accepts the typed name: creates the family or reacts like PlayerProfileAcceptNew. */
 async function acceptName(context, typed) {
@@ -95,6 +98,7 @@ export const nameInputScreen = {
     const shown = el("span", { class: "typed-name", "data-font": "White" });
     const showName = () => (shown.textContent = input.value);
     input.addEventListener("input", showName);
+    const rules = applyTextInputRules(input, { maxLength: MAX_NAME_LENGTH, width: NAME_WIDTH, fonts: context.fonts });
     const accept = () => acceptName(context, input.value);
     const choices = el("div", { class: "name-choices-layer" });
 
@@ -107,6 +111,7 @@ export const nameInputScreen = {
       const choose = (name) => {
         input.value = name;
         showName();
+        void rules.measure();
         render(choices, nameChoices(texts, name, choose, close));
       };
       render(choices, nameChoices(texts, input.value, choose, close));

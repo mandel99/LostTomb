@@ -20,6 +20,7 @@ import { inSurfaceDiamond, surfaceBoundsOf } from "./surfaceBounds.js";
 import { walkerTileSet } from "./freeTileSearch.js";
 import { areaHasEntryPoint } from "./entryPoints.js";
 import { finishConstruction } from "./undoArming.js";
+import { refreshWallRegion } from "./imageRefresh.js";
 
 export { areaHasEntryPoint };
 
@@ -247,6 +248,26 @@ export function wallPreview(grids, state, type, x1, y1, x2, y2, models) {
     return { x: tile.x, y: tile.y, valid: tile.valid };
   });
   return { anchors: cells, cells, cost: changed * plan.unit - credit, routed: true };
+}
+
+/**
+ * Paints the wall strip of a drag on the grids without charging it (native ConstructionPlaceWallStrip, mode 1): every
+ * free tile takes the wall bits, then the wall images around the strip are drawn.
+ * @param {Object} grids grid object { images, terrain, footprints, edges, ... }
+ * @param {Object} state city state for the flood, entry point and walker checks and the map size
+ * @param {number} type BuildingType of the wall tool
+ * @param {{x: number, y: number}} from pressed cell in grid tiles
+ * @param {{x: number, y: number}} to cell under the pointer in grid tiles
+ * @param {{[type: number]: {cost?: number}}} models building models by BuildingType
+ * @returns {void}
+ */
+export function paintWallStrip(grids, state, type, from, to, models) {
+  const plan = planWallStrip(grids, state, type, from.x, from.y, to.x, to.y, models);
+  if (plan === null) return;
+  for (const tile of plan.tiles) if (tile.free) setWallTile(grids, tile.index, plan.mask);
+  const { x1, y1, x2, y2 } = plan.strip;
+  const corner = mapTileOfGrid(x1, y1, state.gridStart ?? 0);
+  refreshWallRegion(state, corner.x, corner.y, Math.max(x2 - x1, y2 - y1) + 3, grids);
 }
 
 /**

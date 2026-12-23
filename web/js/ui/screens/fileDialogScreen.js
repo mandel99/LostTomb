@@ -11,6 +11,11 @@ import { MenuImage, setMenuBackground } from "../menuImages.js";
 import { imageButton } from "../uiTextures.js";
 import { listScrollbar } from "../scrollbar.js";
 import { listSavedGames, familyFolder } from "../../core/profiles.js";
+import { applyTextInputRules } from "../textInputRules.js";
+
+/** Longest saved-game name and the width in game pixels that takes no more characters (native text field 2). */
+const MAX_NAME_LENGTH = 32;
+const NAME_WIDTH = 280;
 
 const SAVE_EXTENSION = ".sav";
 
@@ -92,6 +97,7 @@ export const fileDialogScreen = {
     const showName = () => (shown.textContent = input.value);
     input.addEventListener("input", showName);
     showName();
+    const rules = applyTextInputRules(input, { maxLength: MAX_NAME_LENGTH, width: NAME_WIDTH, fonts: context.fonts });
 
     const title = place(el("h1", {}, texts.get(...TITLES[mode])), 160, 50 - TITLE_DROP, 304);
     /** Shows the red "file missing" title for a while (the dialog's error countdown). */
@@ -141,6 +147,7 @@ export const fileDialogScreen = {
         row.addEventListener("click", () => {
           input.value = name;
           showName();
+          void rules.measure();
         });
         row.addEventListener("dblclick", confirm);
         return el("div", {}, place(row, 0, -ROW_DROP));

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { storageVisibleResourceCount, storageOrdersVisibleRows } from "../js/sim/storage.js";
 import {
-  orderResources, scrollStorageOrders, drawnFirstRow, toggleFirstRow, thumbPercent, trackFirstRow, nextStorageOrder, StorageOrder, OrdersKind,
+  orderResources, scrollStorageOrders, drawnFirstRow, toggleFirstRow, thumbPercent, trackFirstRow, nextStorageOrder, StorageOrder, OrdersKind, storageOrdersKey,
 } from "../js/ui/buildingInfo/storageOrdersWindow.js";
 
 /** Display mode ids of the native DisplayMode values. */
@@ -88,4 +88,20 @@ test("a track press sets the first row by its share of the span", () => {
   assert.equal(trackFirstRow(0, 15, 30), 1);
   assert.equal(trackFirstRow(112, 15, 30), 8);
   assert.equal(trackFirstRow(1000, 15, 30), 16);
+});
+
+test("the scroll keys move the first order row, and an arrow over the stock view swaps rows 1 and 16", () => {
+  const yard = { firstResourceRow: 1 };
+  const stock = { ordersShown: false, visible: 10, count: 30 };
+  assert.equal(storageOrdersKey(yard, "ArrowDown", stock), true);
+  assert.equal(yard.firstResourceRow, 16);
+  storageOrdersKey(yard, "ArrowUp", stock);
+  assert.equal(yard.firstResourceRow, 1);
+  storageOrdersKey(yard, "PageDown", stock);
+  assert.equal(yard.firstResourceRow, 11);
+  storageOrdersKey(yard, "ArrowDown", stock);
+  assert.equal(yard.firstResourceRow, 11);
+  storageOrdersKey(yard, "ArrowDown", { ...stock, ordersShown: true });
+  assert.equal(yard.firstResourceRow, 12);
+  assert.equal(storageOrdersKey(yard, "x", stock), false);
 });

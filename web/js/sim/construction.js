@@ -196,6 +196,8 @@ export { TERRAIN_KEPT_ON_CLEAR };
 
 /** Footprint byte bits kept when a cleared tile is republished (native propertyFlags bits 4 to 6). */
 const FOOTPRINT_KEPT_ON_CLEAR = 112;
+/** Footprint byte bits kept on a tile the clear land preview clears (native mask of the preview, with the plaza bit). */
+const FOOTPRINT_KEPT_ON_CLEAR_PREVIEW = 240;
 
 /** Footprint byte bits kept when a demolished building's tiles are cleared (the top three bits). */
 const FOOTPRINT_KEPT_ON_DEMOLISH = 224;
@@ -1283,15 +1285,7 @@ export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
       if (masked === 0) continue;
       if (widens) radius = DEMOLITION_RADIUS;
       grids.terrain[index] = (flags & TERRAIN_KEPT_ON_CLEAR) >>> 0;
-      if ((masked & TERRAIN_CANAL) !== 0 && grids.canalWater) {
-        // Native canal branch: the water byte is cleared and the neighbours that ran into this tile turn back.
-        const water = grids.canalWater;
-        water[index] = 0;
-        if (water[index - MAP_SIDE] === 5) water[index - MAP_SIDE] = 1;
-        if (water[index + 1] === 6) water[index + 1] = 2;
-        if (water[index + MAP_SIDE] === 5) water[index + MAP_SIDE] = 3;
-        if (water[index - 1] === 6) water[index - 1] = 4;
-      }
+      if ((masked & TERRAIN_CANAL) !== 0) clearCanalWater(grids, index);
       if ((masked & TERRAIN_CANAL) === 0) {
         grids.footprints[index] &= FOOTPRINT_KEPT_ON_CLEAR;
         grids.edges[index] |= DRAW_TILE_FLAG;
@@ -1300,9 +1294,36 @@ export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
       count++;
     }
   }
-  // Native ConstructionDemolish refresh order: the empty ground of the rectangle, the groundwater around it, meadow,
-  // marshland and floodplain, then channels and roads, rubble, gardens and paved squares, venues, walls and the shore.
-  const rect = { left, top, right, bottom };
+  refreshClearedArea(grids, state, { left, top, right, bottom }, radius, context);
+  // Native ConstructionDemolish tail: the water, citizen, noncitizen and wall routing are built again over the map.
+  if (grids.floodDepth) buildFloodDepth(state);
+  if (grids.citizenRouting) buildCitizenRouting(state);
+  else refreshCitizenRoutingOfGrid(state, left - 1, top - 1, right + 1, bottom + 1);
+  if (grids.noncitizenRouting) buildNoncitizenRouting(state);
+  if (grids.wallRouting) buildWallRouting(state);
+  // A demolition run after a question is not charged (native DemolitionConfirm* call ConstructionDemolish alone).
+  if (context?.charge === false) return 0;
+  const unit = context?.models?.[BuildingType.ClearLand]?.cost ?? 0;
+  const cost = count * unit;
+  state.placementCost = cost;
+  processConstruction(state, cost);
+  return cost;
+}
+
+/**
+ * Draws a cleared rectangle again (the refresh passes of native ConstructionDemolish in their order): the empty ground of
+ * the rectangle, the groundwater around it, meadow, marshland and floodplain, then channels and roads, rubble, gardens and
+ * paved squares, venues, walls and the shore.
+ * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
+ * @param {Object} state city state
+ * @param {{left: number, top: number, right: number, bottom: number}} rect cleared rectangle in grid tiles
+ * @param {number} radius tiles around the rectangle whose groundwater is drawn again, 0 for none (the native preview)
+ * @param {{roadContext?: object | null, republishVenues?: (state: Object) => void}} [context] game context for the images
+ *   and the venue pass
+ * @returns {void}
+ */
+function refreshClearedArea(grids, state, rect, radius, context = {}) {
+  const { left, top, right, bottom } = rect;
   const surface = context?.roadContext ?? null;
   const orientation = grids.orientation ?? 0;
   const sweep = sweepOfState(state);
@@ -1328,19 +1349,88 @@ export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
   context?.republishVenues?.(state);
   refreshWallRegion(state, topLeft.x, topLeft.y, Math.max(bottomRight.x - topLeft.x + 1, bottomRight.y - topLeft.y + 1) + 2, grids);
   refreshWaterShoreImages(grids, surface, orientation, state.flood?.lists, rect, sweep);
-  // Native ConstructionDemolish tail: the water, citizen, noncitizen and wall routing are built again over the map.
-  if (grids.floodDepth) buildFloodDepth(state);
-  if (grids.citizenRouting) buildCitizenRouting(state);
-  else refreshCitizenRoutingOfGrid(state, left - 1, top - 1, right + 1, bottom + 1);
-  if (grids.noncitizenRouting) buildNoncitizenRouting(state);
-  if (grids.wallRouting) buildWallRouting(state);
-  // A demolition run after a question is not charged (native DemolitionConfirm* call ConstructionDemolish alone).
-  if (context?.charge === false) return 0;
-  const unit = context?.models?.[BuildingType.ClearLand]?.cost ?? 0;
-  const cost = count * unit;
-  state.placementCost = cost;
-  processConstruction(state, cost);
-  return cost;
+}
+
+/**
+ * Paints the preview of a clear land drag on the grids (native ConstructionDemolish with preview set): each clearable
+ * tile loses its content and the rectangle is drawn again; each building the tool may take, the monuments, forts and
+ * temple complexes included, is marked deleted with its part chain, which draws it red. Water stays. Of the native side
+ * effects the storage, repair and ferry releases, the displaced people and the pyramid's complex temple are left to the
+ * commit, because the caller puts back only the grids and the marked records.
+ * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain, canalWater }
+ * @param {Object} state city state with buildings
+ * @param {{x: number, y: number}} from first corner in grid tiles
+ * @param {{x: number, y: number}} to second corner in grid tiles
+ * @param {{roadContext?: object | null, republishVenues?: (state: Object) => void}} [context] game context for the images
+ *   and the venue pass
+ * @returns {Array<{record: Object, state: number, demolitionMarked: boolean | undefined}>} the marked records with the
+ *   values they had
+ */
+export function paintClearLand(grids, state, from, to, context = {}) {
+  const left = Math.max(0, Math.min(from.x, to.x));
+  const right = Math.min(MAP_SIDE - 1, Math.max(from.x, to.x));
+  const top = Math.max(0, Math.min(from.y, to.y));
+  const bottom = Math.min(MAP_SIDE - 1, Math.max(from.y, to.y));
+  const marked = [];
+  /** Marks one record deleted and keeps the values it had. */
+  const mark = (record) => {
+    marked.push({ record, state: record.state, demolitionMarked: record.demolitionMarked });
+    record.state = BuildingState.DeletedByPlayer;
+    record.demolitionMarked = true;
+  };
+  for (let y = top; y <= bottom; y++) {
+    for (let x = left; x <= right; x++) {
+      const index = gridIndex(x, y);
+      const flags = grids.terrain[index];
+      const masked = (flags & ~TERRAIN_NOT_CLEAR_BITS) >>> 0;
+      if ((masked & (TERRAIN_ROCK | TERRAIN_ELEVATION | TERRAIN_MARSHLAND | TERRAIN_DUNE)) !== 0) continue;
+      const id = grids.buildingIds[index];
+      const record = id ? state.buildings?.[id] : null;
+      const siteBuilding = record && (flags & TERRAIN_MONUMENT_SITE) !== 0 &&
+        (record.buildingType === BuildingType.AlexandriaLibrary || record.buildingType === BuildingType.SunTemple);
+      if ((masked & (TERRAIN_BUILDING | TERRAIN_MONUMENT_FLOOR)) !== 0 || siteBuilding) {
+        if (!record || PRESERVED_DEMOLITION_TYPES.has(record.buildingType) || record.state === BuildingState.DeletedByPlayer) continue;
+        mark(record);
+        for (const link of ["prevPartBuildingId", "nextPartBuildingId"]) {
+          let node = id;
+          for (let step = 0; step < MAX_PART_CHAIN; step++) {
+            node = state.buildings[node]?.[link] ?? 0;
+            const part = node > 0 ? state.buildings[node] : null;
+            if (!part) break;
+            mark(part);
+          }
+        }
+        continue;
+      }
+      if ((masked & TERRAIN_CANAL) !== 0) {
+        grids.terrain[index] = (flags & TERRAIN_KEPT_ON_CLEAR) >>> 0;
+        clearCanalWater(grids, index);
+      } else if (masked !== 0 && (masked & TERRAIN_WATER) === 0) {
+        grids.terrain[index] = (flags & TERRAIN_KEPT_ON_CLEAR) >>> 0;
+        grids.footprints[index] &= FOOTPRINT_KEPT_ON_CLEAR_PREVIEW;
+        grids.edges[index] |= DRAW_TILE_FLAG;
+      }
+    }
+  }
+  refreshClearedArea(grids, state, { left, top, right, bottom }, 0, context);
+  return marked;
+}
+
+/**
+ * Takes the water of a cleared canal tile: its water byte is cleared and the neighbours that ran into it turn back
+ * (native canal branch of ConstructionDemolish).
+ * @param {Object} grids grid object with canalWater
+ * @param {number} index grid index of the tile
+ * @returns {void}
+ */
+function clearCanalWater(grids, index) {
+  const water = grids.canalWater;
+  if (!water) return;
+  water[index] = 0;
+  if (water[index - MAP_SIDE] === 5) water[index - MAP_SIDE] = 1;
+  if (water[index + 1] === 6) water[index + 1] = 2;
+  if (water[index + MAP_SIDE] === 5) water[index + MAP_SIDE] = 3;
+  if (water[index - 1] === 6) water[index - 1] = 4;
 }
 
 /**

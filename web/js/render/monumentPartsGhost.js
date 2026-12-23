@@ -13,6 +13,7 @@ import { drawMaskDiamond } from "./constructionGhost.js";
 import { PIXEL_OFFSETS } from "./sphinxGhost.js";
 import { sunTemplePartOffset } from "./sunTempleGhost.js";
 import { BuildingType } from "../sim/buildMenu.js";
+import { gridSizeReachesOutside } from "../sim/mapGeometry.js";
 import { MONUMENT_MARGIN, monumentDefinition, royalTombTileIsAllowed } from "../sim/monumentPlacement.js";
 
 /** Horizontal and vertical pixel steps of the view shift of a larger part (native tileHalfWidth plus one, tileHalfHeight). */
@@ -66,9 +67,11 @@ export function partTilePlacement(row, col, size, viewTurn) {
  * @param {Object} grids city grids with the terrain flags
  * @param {{x: number, y: number}} anchor cursor tile (grid coordinates)
  * @param {number} type monument building type
+ * @param {Object | null} [geometry] playable diamond of the map (monumentSiteGeometry); the tiles that reach its edge are
+ *   skipped, without it the tiles near the edge of the whole grid
  * @returns {void}
  */
-export function drawMonumentPartsGhost(ctx, renderer, grids, anchor, type) {
+export function drawMonumentPartsGhost(ctx, renderer, grids, anchor, type, geometry = null) {
   const def = monumentDefinition(type);
   if (!def) return;
   const { sx, sy } = renderer.tileCentre(anchor.x, anchor.y);
@@ -87,7 +90,9 @@ export function drawMonumentPartsGhost(ctx, renderer, grids, anchor, type) {
       for (let col = 0; col < part.size; col++) {
         const tx = x0 + col;
         const ty = y0 + row;
-        if (tx < MONUMENT_MARGIN || ty < MONUMENT_MARGIN || tx >= last || ty >= last) continue;
+        if (geometry !== null) {
+          if (gridSizeReachesOutside(geometry, tx, ty, MONUMENT_MARGIN)) continue;
+        } else if (tx < MONUMENT_MARGIN || ty < MONUMENT_MARGIN || tx >= last || ty >= last) continue;
         const accepted = accept(grids.terrain[gridIndex(tx, ty)] ?? 0, index) && (index !== special || neighbour);
         const place = partTilePlacement(row, col, part.size, renderer.viewTurn);
         const pixel = PIXEL_OFFSETS[place.index];

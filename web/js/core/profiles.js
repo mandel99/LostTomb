@@ -20,7 +20,22 @@ export async function listProfiles(gameFolder) {
   const files = await gameFolder.list(SAVE_FOLDER, PROFILE_EXTENSION);
   return files
     .map((file) => file.slice(0, -PROFILE_EXTENSION.length))
-    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+    .sort(compareFileNames);
+}
+
+/**
+ * File name order of the game (FileListCompareCaseInsensitive): the characters are compared by their codes, with the
+ * English capitals taken as small letters.
+ * @param {string} a first name
+ * @param {string} b second name
+ * @returns {number} below zero, zero or above zero like Array.sort
+ */
+export function compareFileNames(a, b) {
+  const small = (name) => name.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+  const first = small(a);
+  const second = small(b);
+  if (first === second) return 0;
+  return first < second ? -1 : 1;
 }
 
 /** Path of a family's profile record. */
@@ -57,10 +72,10 @@ export async function createFamily(gameFolder, name) {
   return profile;
 }
 
-/** Lists a family's saved games (file names without extension). */
+/** Lists a family's saved games (file names without extension) in the order of the file window (FileSelectorInitialize). */
 export async function listSavedGames(gameFolder, name) {
   const files = await gameFolder.list(familyFolder(name), SAVE_EXTENSION);
-  return files.map((file) => file.slice(0, -SAVE_EXTENSION.length));
+  return files.map((file) => file.slice(0, -SAVE_EXTENSION.length)).sort(compareFileNames);
 }
 
 /** Deletes a family: its record, every saved game and then its folder (PlayerSelectionConfirmDelete). */

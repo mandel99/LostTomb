@@ -48,6 +48,18 @@ function cellTable(orientation) {
 }
 
 /**
+ * Map tile of a projected cell (the native city cell table).
+ * @param {number} row projected row
+ * @param {number} column projected column
+ * @param {number} orientation one of Orientation
+ * @returns {number} grid index of the tile, or -1 when the cell is outside the table or holds no tile
+ */
+export function cellTile(row, column, orientation) {
+  if (row < 0 || row >= PROJECTION_ROWS || column < 0 || column >= PROJECTION_COLUMNS) return -1;
+  return cellTable(orientation)[row * PROJECTION_COLUMNS + column];
+}
+
+/**
  * Computes the native view limits for an orientation: a projected cell is valid when it holds a map tile that is
  * not outside the city. Columns are probed along the row PROBE_ROW, rows along the column PROBE_COLUMN.
  * @param {number} orientation one of Orientation

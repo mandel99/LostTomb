@@ -27,6 +27,7 @@ import { committedAnchors, dragPreview, isDragType } from "../../sim/constructio
 import { commitCanal } from "../../sim/canalPlacement.js";
 import { commitSurfacePaint, isPaintType } from "../../sim/surfacePaint.js";
 import { planWaterLiftConnection, setConstructionMarks } from "../../sim/waterLiftConnection.js";
+import { isPaintedTool, markPreview, openPreview, paintPreview, previewCost, restorePreview } from "../../sim/constructionPreview.js";
 import { canalImageBases } from "../../sim/canalRouting.js";
 import { placeWaterBridge } from "../../sim/waterBridges.js";
 import { isWallType, placeWallStrip } from "../../sim/wallPlacement.js";
@@ -78,7 +79,9 @@ import { reloadDifficultyModels } from "../../core/startup.js";
 import { sectionDword } from "../../assets/saveFile.js";
 import { groupRuntimeId } from "../../sim/buildingImages.js";
 import { handleOutcome } from "../outcomeFlow.js";
-import { RunKind, missionRunOf, replaySavePath } from "../../sim/missionEnd.js";
+import { missionRunOf } from "../../sim/missionEnd.js";
+import { dueMissionSave, SaveWord } from "../../sim/missionAutosave.js";
+import { crtRandom } from "../../sim/gods.js";
 import { applyMissionRecords, carriedSavings, normalizeOpenPlay, startCampaignMission } from "../../sim/missionStart.js";
 import { ticksDue } from "../../sim/speed.js";
 import { createAnimationSource } from "../../render/animationSource.js";
@@ -109,6 +112,7 @@ import { walkerMatchesOverlay } from "../../render/minimapWalkers.js";
 import { openOverlayMenu } from "../city/overlayMenu.js";
 import { newGameFromMap } from "../../sim/newGame.js";
 import { saveSettings } from "../../core/settings.js";
+import { saveProfile } from "../../core/profiles.js";
 import { buildCityChrome } from "../city/cityChrome.js";
 import { missionStatus } from "../city/missionStatus.js";
 import { installTooltips } from "../tooltip/tooltips.js";
@@ -121,6 +125,9 @@ import { loadSphinxStageLibraries } from "../../sim/sphinxWork.js";
 import { canProduceResource, canProducePotentially, supplyFromState } from "../../sim/resourceSupply.js";
 import { monumentGuildRequired } from "../../sim/monumentDemand.js";
 import { playWalkerSounds } from "../walkerSound.js";
+import { middleTiles } from "../ambientSound.js";
+import { CityMusic } from "../cityMusic.js";
+import { playTileSound } from "../tileSound.js";
 import { playEffectSounds } from "../effectSound.js";
 import { initializeHerds, spawnFishingPointFish, spawnRiverEffects } from "../../sim/mapStartWalkers.js";
 import { buildNativeSettlements } from "../../sim/nativeSettlements.js";
@@ -182,8 +189,6 @@ function sectionNumber(parsed, name) {
   return data.length >= 2 ? view.getInt16(0, true) : view.getInt8(0);
 }
 
-/** Pixels the view moves per arrow key press (game pixels). */
-const KEY_SCROLL = 60;
 
 /** Game pixels per CSS pixel of the map: the city interface scale (--city-px). */
 function cityScale() {
@@ -317,25 +322,28 @@ function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpeed = ()
     event.preventDefault();
     tools.rightClick?.(tileOf(event));
   }, { signal });
+  /** Arrow keys pressed since the scroll last looked (native keyScroll cells). */
+  const pressedKeys = new Set();
   addEventListener("keydown", (event) => {
     if (document.querySelector("dialog[open]")) return;
-    const move = { ArrowLeft: [-KEY_SCROLL, 0], ArrowRight: [KEY_SCROLL, 0], ArrowUp: [0, -KEY_SCROLL], ArrowDown: [0, KEY_SCROLL] }[event.key];
-    if (!move) return;
+    if (!SCROLL_KEYS.has(event.key)) return;
     event.preventDefault();
-    map.scrollBy(...move);
-    redraw();
+    pressedKeys.add(event.key);
   }, { signal });
-  startEdgeScroll(map, redraw, signal, scrollSpeed);
+  startEdgeScroll(map, redraw, signal, scrollSpeed, pressedKeys);
   return redraw;
 }
 
 /** Scroll speed of the settings when none is stored (the default settings value). */
 const DEFAULT_SCROLL_SPEED = 70;
-/** Projected camera cell in game pixels: one column across, one row down (half a tile). */
+/** One scroll step in game pixels: one column across and four rows down (CameraScrollApply with the large vertical step). */
 const CAMERA_COLUMN_PIXELS = 60;
-const CAMERA_ROW_PIXELS = 15;
-/** Camera moves of the eight scroll directions (WalkerDirection order top, top right, ... top left) in cells. */
+const CAMERA_ROW_PIXELS = 4 * 15;
+/** Camera moves of the eight scroll directions (WalkerDirection order top, top right, ... top left) in steps. */
 const SCROLL_MOVES = Object.freeze([[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]]);
+/** Keys that scroll the city. */
+const SCROLL_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
+const NO_KEYS = new Set();
 /** Direction that scrolls nothing (WalkerDirectionArrived). */
 const NO_SCROLL = 8;
 
@@ -365,13 +373,14 @@ function scrollGateOpen(gate, speed, now) {
  * @param {number} y cursor y in game pixels
  * @param {number} width screen width in game pixels
  * @param {number} height screen height in game pixels
+ * @param {Set<string>} [keys] arrow keys pressed, which count as their edges
  * @returns {number} the direction (0 top, clockwise to 7 top left) or NO_SCROLL
  */
-export function edgeScrollDirection(x, y, width, height) {
-  const west = x < 1;
-  const east = x >= width - 1;
-  const north = y < 1;
-  const south = y >= height - 1;
+export function edgeScrollDirection(x, y, width, height, keys = NO_KEYS) {
+  const west = x < 1 || keys.has("ArrowLeft");
+  const east = x >= width - 1 || keys.has("ArrowRight");
+  const north = y < 1 || keys.has("ArrowUp");
+  const south = y >= height - 1 || keys.has("ArrowDown");
   if (west && north) return 7;
   if (west && south) return 5;
   if (east && north) return 1;
@@ -390,9 +399,10 @@ export function edgeScrollDirection(x, y, width, height) {
  * @param {Function} redraw redraws the view
  * @param {AbortSignal} signal ends the polling
  * @param {Function} scrollSpeed returns the scroll speed of the settings
+ * @param {Set<string>} keys arrow keys pressed since the last open gate, emptied by it
  * @returns {void}
  */
-function startEdgeScroll(map, redraw, signal, scrollSpeed) {
+function startEdgeScroll(map, redraw, signal, scrollSpeed, keys) {
   const cursor = { x: -1, y: -1, active: false };
   const gate = { last: performance.now() };
   addEventListener("pointermove", (event) => {
@@ -417,11 +427,18 @@ function startEdgeScroll(map, redraw, signal, scrollSpeed) {
   const poll = (now) => {
     if (signal.aborted) return;
     requestAnimationFrame(poll);
-    if (!cursor.active || document.querySelector("dialog[open]")) return;
+    if (document.querySelector("dialog[open]")) return;
     if (!scrollGateOpen(gate, scrollSpeed() ?? DEFAULT_SCROLL_SPEED, now)) return;
     const scale = cityScale();
-    const direction = edgeScrollDirection(cursor.x / scale, cursor.y / scale, innerWidth / scale, innerHeight / scale);
-    if (direction === NO_SCROLL) return;
+    const width = innerWidth / scale;
+    const height = innerHeight / scale;
+    // Without a mouse on the page only the keys scroll.
+    const direction = cursor.active ? edgeScrollDirection(cursor.x / scale, cursor.y / scale, width, height, keys)
+      : edgeScrollDirection(width / 2, height / 2, width, height, keys);
+    keys.clear();
+    // While the view scrolls the city stands still and its ambience fades (native cityScrollRequested).
+    map.scrolling = direction !== NO_SCROLL;
+    if (!map.scrolling) return;
     const [dx, dy] = SCROLL_MOVES[direction];
     map.scrollBy(dx * CAMERA_COLUMN_PIXELS, dy * CAMERA_ROW_PIXELS);
     redraw();
@@ -488,7 +505,15 @@ export const cityScreen = {
     context.state = state;
     // Campaign starts take the difficulty values and the carried savings (ScenarioStartMission); the run says how the player came.
     context.missionRun = missionRunOf({ params, sections: parsed.sections, campaign: context.campaign });
+    if (context.settings) {
+      // A loaded game and a mission start set the settings cells the simulation reads (the save chunks share those cells).
+      context.settings.missionId = state.missionId ?? context.missionRun.missionId;
+      context.settings.campaign = context.missionRun.period;
+      context.settings.isCustomScenario = context.missionRun.isCustom ? 1 : 0;
+    }
     if (params.campaignLink !== undefined) {
+      // A new mission is saved after its first tick (CampaignStart, CampaignContinue).
+      state.city.cityStateWord = SaveWord.newMission;
       startCampaignMission(state, {
         difficulty: context.settings?.difficulty ?? 2, personalSavingsLastMission: carriedSavings(context, params.missionIndex),
       });
@@ -555,7 +580,7 @@ export const cityScreen = {
      */
     const commitClearLand = (from, to) => {
       const options = {
-        models: buildMenu.models, roadContext: context, groundImage: (grids, x, y) => groundImage(grids, x, y, context),
+        models: buildMenu.models, context, roadContext: context, groundImage: (grids, x, y) => groundImage(grids, x, y, context),
         republishVenues: (s) => republishVenueTiles(context, s, this.map, this.map.orientation),
       };
       const question = demolitionQuestion(this.map, state, from.x, from.y, to.x, to.y);
@@ -566,9 +591,16 @@ export const cityScreen = {
       const unit = buildMenu.models?.[BuildingType.ClearLand]?.cost ?? 0;
       state.placementCost = demolitionPreviewCount(this.map, state, from.x, from.y, to.x, to.y) * unit;
       processConstruction(state, state.placementCost);
+      // The native preview stays on the map under the question; the ticks wait, so nothing reads the marked records.
+      const asked = openPreview(state.undoTimer?.saved ?? null);
+      paintPreview(asked, state, this.map, BuildingType.ClearLand, from, to, options);
+      construction.asking = true;
       const key = { [DemolitionPopup.monument]: "sensitive", [DemolitionPopup.templeComplex]: "classes",
         [DemolitionPopup.fort]: "pair", [DemolitionPopup.bridge]: "line" }[question];
-      familyPopup(context, question, { ask: true }).then((yes) => {
+      familyPopup(context, question, { ask: true }).finally(() => {
+        restorePreview(asked, this.map);
+        construction.asking = false;
+      }).then((yes) => {
         clearLandArea(this.map, state, from.x, from.y, to.x, to.y, { ...options, charge: false, answers: { [key]: yes ? 1 : -1 } });
         rebuildMonumentSlots(state);
         refreshSurfaceImages(context, state, this.map, this.map.orientation, { keepFlags: true });
@@ -593,7 +625,7 @@ export const cityScreen = {
           if (choice.sphinx) loadSphinxStageLibraries(context, 1);
           construction.start(choice.tool);
         } else construction.start(row.type);
-      });
+      }, countBuildMenuItems(buildMenu, category));
     };
 
     /**
@@ -613,8 +645,20 @@ export const cityScreen = {
       dragFrom: null,
       dragTo: null,
       preview: null,
+      /** Preview painted into the map by the drag under way (constructionPreview.js), else null. */
+      painted: null,
+      /** Whether a clear land question is open over its painted preview; the city does not tick meanwhile. */
+      asking: false,
+      /** Ends the drag under way without a commit: the map gets its own tiles back. */
+      dropDrag: () => {
+        restorePreview(construction.painted, this.map);
+        construction.painted = null;
+        construction.dragFrom = null;
+        construction.preview = null;
+      },
       /** Starts placing buildings of `type`. */
       start: (type) => {
+        construction.dropDrag();
         construction.type = type;
         // The simulation reads the selected tool (native buildingTool) for the clear land undo.
         state.buildingTool = type;
@@ -622,11 +666,26 @@ export const cityScreen = {
         state.buildRotation = toolStartRotation(type, state.cityOrientation ?? 0);
         construction.ghost = null;
         construction.roadStart = null;
+        // Native CityBuildMenuSetType: a picked tool frees the footprint the M key froze.
+        construction.locked = false;
+      },
+      /** Whether the M key froze the footprint (native selectionLocked): the tool stays on its last tile. */
+      locked: false,
+      /**
+       * Tile the construction works on (native anchorTile of CityViewMouseSelect): the one under the pointer, or the last
+       * one while the footprint is frozen.
+       * @param {{x: number, y: number}|null} tile tile under the pointer
+       * @returns {{x: number, y: number}|null} the tile to use
+       */
+      anchorOf: (tile) => {
+        if (!construction.locked || construction.type === null) return tile;
+        return (construction.dragFrom ? construction.dragTo : construction.pointerTile) ?? tile;
       },
       /** Leaves the construction mode. */
       cancel: () => {
         // Native ConstructionCancelLive: a ferry link under way is dropped with the tool.
         if (state.ferryLink) cancelFerryLink(state);
+        construction.dropDrag();
         construction.legion = null;
         construction.ship = null;
         construction.type = null;
@@ -644,7 +703,8 @@ export const cityScreen = {
         if (!busy && tile) void showBuildingInfo(tile);
       },
       /** Moves the preview to `tile`. */
-      hover: (tile) => {
+      hover: (pointed) => {
+        const tile = construction.anchorOf(pointed);
         construction.pointerTile = tile ?? null;
         if (construction.type === null || !tile) return;
         const grids = this.map;
@@ -774,7 +834,8 @@ export const cityScreen = {
         this.redraw();
       },
       /** Places the building on `tile`. */
-      tap: (tile) => {
+      tap: (pointed) => {
+        const tile = construction.legion || construction.ship ? pointed : construction.anchorOf(pointed);
         // The legion command window (native WindowLegionCommand): a map click gives the active company its target and
         // returns to the city, as a click off the map does.
         if (construction.legion) {
@@ -801,8 +862,9 @@ export const cityScreen = {
           return void showBuildingInfo(tile);
         }
         construction.hover(tile);
-        // Native ConstructionBegin: the undo backup runs at the first tile of a construction (a road's second tap commits).
-        if (!construction.roadStart && !constructionBegin(state, construction.type)) return;
+        // Native ConstructionBegin: the undo backup runs at the press. The city ticks between the two taps of a road, so the
+        // second tap makes its own backup.
+        if (!constructionBegin(state, construction.type)) return;
         const models = buildMenu.models;
         if (construction.type === BuildingType.Road || construction.type === BuildingType.ClearLand) {
           // Roads and cleared areas run from the first tap to the second.
@@ -847,41 +909,84 @@ export const cityScreen = {
         const spec = type === BuildingType.Pyramid ? pyramidSpecOf(state) : null;
         const at = footprintCornerOf(type, pyramidMouseAnchor(this.map, to.x, to.y, spec), this.map.viewTurn);
         const placed = placeBuilding(this.map, state, type, at.x, at.y, { ...models, [type]: { ...models[type], image } }, from);
+        // Native ConstructionCommit: an accepted site frees the footprint.
+        if (placed?.ok) construction.locked = false;
         const building = placed?.ok ? state.buildings[placed.id] : null;
         return building ? { x: building.x, y: building.y } : null;
       },
       /** Whether a press-and-drag builds: a building type is chosen. */
       drawing: () => construction.type !== null,
       /** Starts a drag at `tile`, the tile where the button or finger went down. */
-      dragStart: (tile) => {
+      dragStart: (pointed) => {
+        const tile = construction.anchorOf(pointed);
         if (construction.type !== null && !constructionBegin(state, construction.type)) return;
         construction.roadStart = null;
         construction.dragFrom = tile ?? null;
         construction.dragTo = tile ?? null;
+        // A ferry landing with no link under way makes no backup (constructionBegin), so its preview only sets marks.
+        const backed = construction.type !== BuildingType.FerryLanding || (state.ferryLink?.ferryState ?? 0) !== 0;
+        construction.painted = openPreview(backed ? state.undoTimer?.saved ?? null : null);
+        construction.paintedAt = "";
+      },
+      /** Tile of the last painted preview, to paint once per tile. */
+      paintedAt: "",
+      /**
+       * Turns the view during a drag: the turned map is rebuilt from its own tiles, then the drag goes on from a new backup.
+       * @param {() => void} turn turns the view and rebuilds the map
+       * @returns {void}
+       */
+      turnDuringDrag: (turn) => {
+        if (!construction.dragFrom) return turn();
+        restorePreview(construction.painted, this.map);
+        turn();
+        if (constructionBegin(state, construction.type) && construction.painted?.saved) construction.painted = openPreview(state.undoTimer.saved);
+        construction.paintedAt = "";
+        construction.dragMove(construction.dragTo);
+        return undefined;
       },
       /** Shows the preview of the drag from its start to `tile`: the cells, their validity and the cost. */
-      dragMove: (tile) => {
+      dragMove: (pointed) => {
+        const tile = construction.anchorOf(pointed);
         if (construction.type === null || !construction.dragFrom || !tile) return;
         construction.dragTo = tile;
         const from = construction.dragFrom;
         this.map.imageBases ??= canalImageBases(context);
+        const at = `${tile.x},${tile.y}`;
+        if (construction.paintedAt === at) return;
+        construction.paintedAt = at;
+        const viewTurn = this.map.viewTurn;
+        restorePreview(construction.painted, this.map);
         if (!isDragType(construction.type)) {
-          // Native CityConstructionDrag: the ghost follows the pointer with the cost of the tool beside it.
+          // Native CityConstructionDrag: the ghost follows the pointer with the cost of the tool beside it, and an accepted
+          // site shows its tiles as cleared land instead of the ghost.
           construction.preview = null;
           construction.hover(tile);
           if (!construction.ghost) return;
           if (construction.type === BuildMenuRow.WaterLiftTool) {
             const plan = planWaterLiftConnection(this.map, state, from.x, from.y, tile.x, tile.y, buildMenu.models);
             setConstructionMarks(this.map, plan.marks);
-            construction.ghost.cost = plan.cost;
-          } else construction.ghost.cost = buildMenu.models?.[construction.type]?.cost ?? 0;
+            construction.painted.dirty = true;
+            construction.ghost.cost = previewCost(state, plan.cost);
+          } else {
+            const cost = buildMenu.models?.[construction.type]?.cost ?? 0;
+            if (markPreview(construction.painted, state, this.map, construction.type, tile, viewTurn)) construction.ghost = { anchor: tile, hidden: true };
+            construction.ghost.cost = previewCost(state, cost);
+          }
           this.redraw();
           return;
         }
         const preview = dragPreview(this.map, state, construction.type, from.x, from.y, tile.x, tile.y, buildMenu.models);
         construction.preview = preview;
-        construction.ghost = { tiles: [], valid: true, cells: preview.cells, cost: preview.cost };
-        if (isBridgeGhostType(construction.type)) Object.assign(construction.ghost, { anchor: tile, bridge: construction.type });
+        // Native order: the preview is painted into the map, then the ghost of the pointer tile is judged on the painted map.
+        if (isPaintedTool(construction.type)) {
+          paintPreview(construction.painted, state, this.map, construction.type, from, tile, {
+            models: buildMenu.models, context, republishVenues: (s) => republishVenueTiles(context, s, this.map, this.map.orientation),
+          });
+        } else if (construction.type === BuildingType.HouseCrudeHut) {
+          markPreview(construction.painted, state, this.map, construction.type, tile, viewTurn, preview.cells);
+        }
+        construction.hover(tile);
+        if (construction.ghost) construction.ghost.cost = previewCost(state, preview.cost);
         this.redraw();
       },
       /** Ends the drag at `tile` and places the valid part of the preview. */
@@ -892,11 +997,10 @@ export const cityScreen = {
         const type = construction.type;
         const from = construction.dragFrom;
         const to = construction.dragTo ?? from;
-        construction.dragFrom = null;
-        construction.preview = null;
+        // The commit starts from the map without the preview (native: every commit restores the backup first).
+        construction.dropDrag();
         construction.ghost = null;
         if (type === null || (!preview && isDragType(type))) return void this.redraw();
-        if (type === BuildMenuRow.WaterLiftTool) setConstructionMarks(this.map);
         const models = buildMenu.models;
         // Native ConstructionCommit clears the posted-warning flag first.
         beginConstructionCommit(state);
@@ -928,6 +1032,7 @@ export const cityScreen = {
           for (const anchor of committedAnchors(preview)) {
             const image = buildingImage(context, type, { orientation: this.map.orientation, random: Math.trunc(Math.random() * 256) });
             const placed = placeBuilding(this.map, state, type, anchor.x, anchor.y, { ...models, [type]: { ...models[type], image } });
+            if (placed?.ok) construction.locked = false;
             const building = placed?.ok ? state.buildings[placed.id] : null;
             if (building) alertTile = { x: building.x, y: building.y };
           }
@@ -948,9 +1053,7 @@ export const cityScreen = {
       },
       /** Drops a drag that the pointer cancelled. */
       dragCancel: () => {
-        if (construction.type === BuildMenuRow.WaterLiftTool) setConstructionMarks(this.map);
-        construction.dragFrom = null;
-        construction.preview = null;
+        construction.dropDrag();
         construction.ghost = null;
         this.redraw?.();
       },
@@ -974,7 +1077,10 @@ export const cityScreen = {
         // Native CityBuildingGhost Building: R changes the rotation of a tool that started with one between 1 and 2.
         state.buildRotation = state.buildRotation === 1 ? 2 : 1;
       } else return;
-      if (construction.ghost?.anchor) construction.hover(construction.pointerTile ?? construction.ghost.anchor);
+      if (construction.dragFrom) {
+        construction.paintedAt = "";
+        construction.dragMove(construction.dragTo);
+      } else if (construction.ghost?.anchor) construction.hover(construction.pointerTile ?? construction.ghost.anchor);
     };
     construction.twoFingerTap = pressRotate;
     addEventListener("keydown", (event) => {
@@ -988,10 +1094,15 @@ export const cityScreen = {
      * Opens the saved-game dialog over the running game: the dialog is a screen of its own, so the live game goes
      * into memory and a cancelled or finished dialog returns to it as the game loaded from those bytes.
      */
-    const openFileDialog = (mode) => context.screens.show("file-dialog", {
-      mode, returnTo: "city", save,
-      returnParams: { saveBytes: serializeLiveSaveGame({ parsed, state, grids: this.map, cameraCell }) },
-    });
+    const openFileDialog = (mode) => {
+      // The saved game holds the map without the preview of a drag under way; an open clear land question blocks the dialog.
+      if (construction.asking) return undefined;
+      construction.dropDrag();
+      return context.screens.show("file-dialog", {
+        mode, returnTo: "city", save,
+        returnParams: { saveBytes: serializeLiveSaveGame({ parsed, state, grids: this.map, cameraCell }) },
+      });
+    };
 
     /*
      * The original switches to a window at once, so the next click already goes to it. The web windows draw their
@@ -1037,18 +1148,20 @@ export const cityScreen = {
       if (windowOpening) return undefined;
       switch (action) {
         case "buildMenu": return openBuildMenu(parameter);
-        case "overlay": return void openOverlayMenu(context, document.activeElement, this.overlay).then((overlay) => {
+        case "overlay": return void openOverlayMenu(context, document.activeElement).then((overlay) => {
           if (overlay === null || overlay === undefined) return;
+          // Native OverlayMenuSelectRow: the "None" row keeps the overlay it clears for the space key, any other forgets it.
+          previousOverlay = overlay === OVERLAYS.None ? this.overlay : OVERLAYS.None;
           applyOverlay(overlay);
         });
-        case "rotate": return rotateCityView(this.map, parameter, () => this.redraw(), (bridgeTurn) => {
+        case "rotate": return construction.turnDuringDrag(() => rotateCityView(this.map, parameter, () => this.redraw(), (bridgeTurn) => {
           // The simulation's map updates (pyramid parts) read the turned view.
           state.viewTurn = this.map.viewTurn;
           refreshRotatedImages(context, state, this.map, this.map.orientation, bridgeTurn);
           // Native CityRotation: the wall routing is rebuilt, then CityRotationRepairSentries moves sentries off marked tiles.
           if (state.grids?.wallRouting) buildWallRouting(state);
           repairSentries(state);
-        }, () => postCityWarning(state, WARNING_ORIENTATION, this.map.orientation));
+        }, () => postCityWarning(state, WARNING_ORIENTATION, this.map.orientation)));
         case "empire": return openWindow(() => openEmpire(context, { state, info, parsed }));
         case "undo":
           // Native CitySidebarUndo: the last road, wall or bridge comes back and the view redraws.
@@ -1243,7 +1356,7 @@ export const cityScreen = {
     installTooltips(context).attachCity(tooltipSource);
     controller.signal.addEventListener("abort", () => context.tooltips.detachCity(tooltipSource));
     // "Go to site of event" in a message dialog centres the view on the event tile.
-    context.goToTile = (tile) => { this.map.setCamera(tile.x, tile.y); this.redraw(); };
+    context.goToTile = (tile) => { this.map.focusTile(tile.x, tile.y); this.redraw(); };
     /** Whether the city window itself is in front: no dialog, popup, menu or command window. */
     const cityInFront = () => !document.querySelector("dialog[open], .city-build-popup, .city-overlay-menu") && !this.chrome.menuOpen()
       && !construction.legion && !construction.ship;
@@ -1269,8 +1382,7 @@ export const cityScreen = {
       construction.legion = null;
       const tile = bookmarkTile(state, slot);
       if (!tile) return;
-      this.map.setCamera(tile.x, tile.y);
-      this.map.settleView();
+      this.map.focusTile(tile.x, tile.y);
       this.redraw();
     }, { signal: controller.signal });
     // The row passes of the renderer draw the walkers in the native order (bases, walkers, animations, walkers; with an
@@ -1302,7 +1414,7 @@ export const cityScreen = {
       else if (construction.ghost?.bridge) drawBridgeGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.bridge);
       else if (construction.ghost?.pyramid) drawPyramidGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.pyramid);
       else if (construction.ghost?.monumentParts) {
-        drawMonumentPartsGhost(ctx, renderer, state.grids, construction.ghost.anchor, construction.ghost.monumentParts);
+        drawMonumentPartsGhost(ctx, renderer, state.grids, construction.ghost.anchor, construction.ghost.monumentParts, monumentSiteGeometry(state));
       } else if (construction.ghost?.sunTemple) drawSunTempleGhost(ctx, renderer, state.grids, construction.ghost.anchor, construction.ghost.sunTemple, monumentSiteGeometry(state));
       else if (construction.ghost?.water) drawWaterGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.water);
       else if (construction.ghost?.statue) drawStatueGhost(ctx, renderer, state, construction.ghost.anchor, construction.ghost.statue);
@@ -1312,7 +1424,10 @@ export const cityScreen = {
       } else if (construction.ghost?.temple) {
         drawTempleComplexGhost(renderer, construction.ghost.anchor, renderer.viewTurn * 2, state.buildRotation ?? 0);
       }
-      else if (construction.ghost?.building) drawBuildingGhost(ctx, renderer, state, renderer, construction.ghost.anchor, construction.ghost.building);
+      else if (construction.ghost?.building) {
+        drawBuildingGhost(ctx, renderer, state, renderer, construction.ghost.anchor, construction.ghost.building,
+          construction.dragFrom ? construction.ghost.cost ?? 0 : null);
+      }
       else drawGhost(ctx, renderer, construction.ghost);
       drawGhostCost(ctx, renderer, construction.ghost, { anchor: construction.pointerTile, treasury: state.city?.treasury ?? 0 });
     };
@@ -1357,8 +1472,13 @@ export const cityScreen = {
     // The [ key slows the game and ] speeds it up while the city window is in front (WM_CHAR, HotkeyChangeGameSpeed).
     addEventListener("keydown", (event) => {
       if ((event.key !== "[" && event.key !== "]") || event.ctrlKey || event.altKey || event.metaKey) return;
-      if (document.querySelector("dialog[open]") || event.target?.closest?.("input, textarea") || construction.legion || construction.ship) return;
+      if (!cityInFront() || event.target?.closest?.("input, textarea")) return;
       if (context.settings) adjustGameSpeed(context.settings, event.key === "[" ? Adjust.Down : Adjust.Up);
+    }, { signal: controller.signal });
+    // The M key freezes the footprint of the tool on its tile, or frees it (WM_CHAR, placementToggle), whatever the window.
+    addEventListener("keydown", (event) => {
+      if ((event.key !== "m" && event.key !== "M") || event.ctrlKey || event.altKey || event.metaKey) return;
+      if (!context.settings?.editorActive) construction.locked = !construction.locked;
     }, { signal: controller.signal });
     // The general keys of the city window (WindowProcedureKeys.c GeneralKey): the space swaps the overlay with the previous
     // one, a letter toggles its overlay (CityHotkeyToggleOverlay), a digit or sign opens its advisor (CityHotkeyShowAdvisor)
@@ -1368,6 +1488,9 @@ export const cityScreen = {
       if (document.querySelector("dialog[open], .city-build-popup, .city-overlay-menu")) return;
       if (event.target?.closest?.("input, textarea")) return;
       const key = event.key;
+      // Only a key that types a character reaches the native handler (WM_CHAR); an arrow or a shift key does not. Escape
+      // does too, but its character goes to the quit question that its key press opened.
+      if (key.length !== 1 && key !== "Enter" && key !== "Backspace" && key !== "Tab") return;
       // A command window keeps the keys for its legion or ship; an inactive ship window leaves them to the city.
       if (construction.legion) {
         construction.legion = legionCommandKey(state, construction.legion.formationId, key);
@@ -1428,8 +1551,38 @@ export const cityScreen = {
     let shownTutorialFlags = (state.tutorialFlags ?? []).join(",");
     const buildItemCounts = () => SIDEBAR_CATEGORY_ORDER.map((category) => countBuildMenuItems(buildMenu, category));
     let shownItemCounts = buildItemCounts();
+    /** Writes the save that is due after a tick (MissionAutosave); a family run keeps its path in the family record. */
+    const autosaveMission = () => {
+      if (!context.playerName) return;
+      const due = dueMissionSave(state.city, {
+        kind: context.missionRun.kind, autosave: context.settings?.autosave ?? 0, playerName: context.playerName,
+      });
+      if (!due) return;
+      const written = save(due.path);
+      const { profile } = context;
+      if (due.family && profile) profile.savedGamePath = due.path;
+      written.then(() => (due.family && profile ? saveProfile(gameFolder, context.playerName, profile) : undefined))
+        .catch((error) => console.error("Mission autosave failed", error));
+    };
+    /** Music, ambience and tile sounds of one frame (MissionMusicFrame, WindowsSimulationAmbientFrame and -Stream). */
+    const playCitySounds = (now) => {
+      const { settings } = context;
+      const random = () => crtRandom(state);
+      const cityWindow = cityInFront();
+      context.cityMusic ??= new CityMusic(context.musicTable, state.missionId ?? 0);
+      context.cityMusic.setMission(state.missionId ?? 0);
+      context.cityMusic.frame({ player: context.music, city: state.city, settings, random, now, cityWindow });
+      if (cityWindow) playTileSound(state, this.map, random, context.effects, settings);
+      const dialog = [...document.querySelectorAll("dialog[open]")].at(-1);
+      context.ambient?.sync(state, settings, {
+        scrolling: Boolean(this.map.scrolling),
+        listening: dialog ? dialog.classList.contains("building-info-window") || dialog.querySelector(".message-dialog") !== null : cityWindow,
+        tiles: () => middleTiles(this.map, state.buildings),
+      });
+    };
     const step = (now) => {
       if (controller.signal.aborted) return;
+      playCitySounds(now);
       // The marker of the ship under command (native selectedTransport, selectedWarship and their active cells).
       const command = construction.ship;
       state.selectedTransport = command?.window === UnitWindow.transport ? command.id : 0;
@@ -1438,18 +1591,15 @@ export const cityScreen = {
       state.selectedWarshipActive = Boolean(state.selectedWarship && command.active);
       // The tick gate (GameTickGatePoll) also holds while a top menu is open and while a construction is dragged.
       if (document.querySelector("dialog[open]") || state.gamePaused || outcomeActions.busy || this.chrome.menuOpen()
-        || construction.dragFrom) lastTick = now;
-      else if (ticksDue({ lastTickMs: lastTick, nowMs: now, gameSpeed: context.settings?.gameSpeed ?? 100 }).count > 0) {
+        || construction.dragFrom || construction.asking) lastTick = now;
+      else if (!this.map.scrolling && ticksDue({ lastTickMs: lastTick, nowMs: now, gameSpeed: context.settings?.gameSpeed ?? 100 }).count > 0) {
         const due = ticksDue({ lastTickMs: lastTick, nowMs: now, gameSpeed: context.settings?.gameSpeed ?? 100 });
         lastTick = due.lastTickMs;
-        // The first tick of a family mission writes its replay save (the autosave of the mission start).
-        if (!outcomeActions.replaySaved && params.campaignLink !== undefined && context.missionRun.kind === RunKind.family && context.playerName) {
-          outcomeActions.replaySaved = true;
-          void save(replaySavePath(context.playerName)).catch((error) => console.error("Replay save failed", error));
-        }
         // The native loop polls the tick gate far more often than once per browser frame: run the ticks that fell due.
-        for (let tick = 0; tick < due.count && !outcomeActions.busy; tick++) advanceTick(state);
-        context.ambient?.sync(state, context.settings);
+        for (let tick = 0; tick < due.count && !outcomeActions.busy; tick++) {
+          advanceTick(state);
+          autosaveMission();
+        }
         playWalkerSounds(state, this.map, context.effects, context.settings);
         processQueue(state);
         // Water and building animations step with the game frames, then the view is drawn again.
@@ -1528,6 +1678,7 @@ export const cityScreen = {
   /** Stops watching the canvas size and the page events of the interface. */
   unmount() {
     this.controller?.abort();
+    this.context?.ambient?.stop();
     selectCursor(CursorSelector.normal);
     this.minimap?.dispose();
     this.map?.dispose();

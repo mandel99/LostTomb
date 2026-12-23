@@ -100,7 +100,7 @@ const TRACK_SHORT_BLOCKS = 16;
 const TRACK_TALL_BLOCKS = 24;
 const TRACK_SHORT_PANEL = 27;
 /** Display mode the page is laid out for when the settings name none (1024 x 768). */
-const DEFAULT_DISPLAY_MODE = 3;
+export const DEFAULT_DISPLAY_MODE = 3;
 
 /**
  * Orders view kind of a building type.
@@ -225,6 +225,34 @@ export function scrollStorageOrders(first, up, visible, count) {
   if (up) return first - 1 < 1 ? 1 : first - 1;
   const next = first + 1;
   return count < visible - 1 + next ? count - visible + 1 : next;
+}
+
+/** The other first row the arrow keys give a yard whose orders are not shown (native BuildingToggleOrdersView). */
+const TOGGLED_FIRST_ROW = 16;
+/** Rows each scroll key moves the orders by; a page key moves by the visible rows. */
+const SCROLL_KEYS = Object.freeze({ ArrowUp: { up: true, page: false }, ArrowDown: { up: false, page: false },
+  PageUp: { up: true, page: true }, PageDown: { up: false, page: true } });
+
+/**
+ * Moves the first order row of a storage yard for an arrow or page key (native VerticalArrow and PageKey). While the
+ * window shows the stock an arrow key swaps a first row of 1 with 16 and changes no other one; a page key scrolls in
+ * both views.
+ * @param {{firstResourceRow?: number}} building the storage yard; its first row is changed
+ * @param {string} key pressed key
+ * @param {{ordersShown: boolean, visible: number, count: number}} view whether the orders are shown, visible rows and resources
+ * @returns {boolean} true when the key belongs to the orders
+ */
+export function storageOrdersKey(building, key, { ordersShown, visible, count }) {
+  const scroll = SCROLL_KEYS[key];
+  if (!scroll) return false;
+  if (!ordersShown && !scroll.page) {
+    if (building.firstResourceRow === 1) building.firstResourceRow = TOGGLED_FIRST_ROW;
+    else if (building.firstResourceRow === TOGGLED_FIRST_ROW) building.firstResourceRow = 1;
+    return true;
+  }
+  const steps = scroll.page ? visible : 1;
+  for (let i = 0; i < steps; i += 1) building.firstResourceRow = scrollStorageOrders(building.firstResourceRow ?? 0, scroll.up, visible, count);
+  return true;
 }
 
 /**
@@ -511,11 +539,7 @@ export async function ordersPage(context, view) {
   }
   /* The arrow and page keys scroll the orders of a storage yard (WindowProcedureKeys.c, VerticalArrow and PageKey). */
   view.onKey = yard ? (key) => {
-    const steps = { ArrowUp: 1, ArrowDown: 1, PageUp: visible, PageDown: visible }[key];
-    if (steps === undefined) return;
-    const up = key === "ArrowUp" || key === "PageUp";
-    for (let i = 0; i < steps; i += 1) building.firstResourceRow = scrollStorageOrders(building.firstResourceRow ?? 0, up, visible, count);
-    redraw();
+    if (storageOrdersKey(building, key, { ordersShown: true, visible, count })) redraw();
   } : null;
   if (yard && visible < count) nodes.push(...await scrollColumn(context, { blocks, visible, count, building, redraw }));
   return nodes;

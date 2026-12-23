@@ -2,7 +2,8 @@
  * Overlay selection menu of the city sidebar: the column of ten rows that opens from the "Select a city overlay
  * report" button (native window 8: the draw through UiBuildMenuLabels, the input WindowsCityUiOverlayMenuInput, the row
  * table of WindowsCityUi.c and the choice rules of CityIngameDispatch.c). A row with a submenu opens its items
- * beside it on hover; a click on a row picks it or closes the menu.
+ * beside it on hover and keeps them for half a second after the pointer left the menu; a click on a row picks it or
+ * closes the menu.
  */
 import { el } from "../dom.js";
 import { tagImageUrl } from "../uiTextures.js";
@@ -20,6 +21,9 @@ const ROW = Object.freeze({ top: 74, step: 24, height: 20, width: 160, right: 19
 const SUBMENU_LEFT = 178;
 const ARROW_LEFT = 15;
 const ARROW_TOP = 6;
+
+/** Milliseconds the submenu stays open while no row has the pointer (OverlayMenuHandleSubmenu). */
+const SUBMENU_LINGER_MS = 500;
 
 /** The ten rows of the menu (overlayMenuRows): the overlay each row shows. */
 const ROWS = Object.freeze([
@@ -65,15 +69,15 @@ export function submenuItems(submenuId) {
  * on a menu row, a right click, a touch outside it or Escape) resolves with null, which means no change.
  * @param {{texts: {get: (group: number, entry: number) => string}}} context game context with the text groups
  * @param {HTMLElement} anchorElement the overlay button in the sidebar; the menu opens in its city screen
- * @param {number} currentOverlay overlay now active; its row and submenu item are marked and its submenu opens
  * @returns {Promise<number | null>} chosen overlay id, or null
  */
-export function openOverlayMenu(context, anchorElement, currentOverlay) {
+export function openOverlayMenu(context, anchorElement) {
   return new Promise((resolve) => {
     const host = anchorElement?.closest?.(".city-screen") ?? anchorElement?.parentElement ?? document.body;
     const texts = context.texts;
     let openRow = -1;
     let openList = null;
+    let lingerTimer = 0;
     const rows = [];
     /** Submenu arrow, shown beside the open row once its picture has loaded. */
     const arrow = el("img", { class: "city-overlay-arrow sprite", alt: "", hidden: true });
@@ -81,6 +85,7 @@ export function openOverlayMenu(context, anchorElement, currentOverlay) {
     /** Removes the menu, its listeners, and resolves. */
     const finish = (overlay) => {
       removeEventListener("pointerdown", onOutside, true);
+      clearTimeout(lingerTimer);
       menu.remove();
       resolve(overlay);
     };
@@ -101,23 +106,37 @@ export function openOverlayMenu(context, anchorElement, currentOverlay) {
       if (right || event.pointerType === "touch") finish(null);
     };
     /* Escape is not the menu's: the native key procedure answers it with the quit question over the menu. */
+    /** Closes the open submenu with its arrow. */
+    const closeSubmenu = () => {
+      openList?.remove();
+      arrow.remove();
+      menu.classList.remove("submenu-open");
+      openList = null;
+      openRow = -1;
+    };
+    /** Keeps the submenu while a row has the pointer; a mouse that leaves the rows closes it after a while. */
+    const linger = (button) => {
+      button.addEventListener("pointerenter", () => clearTimeout(lingerTimer));
+      button.addEventListener("pointerleave", (event) => {
+        // A lifted finger leaves its row too, and the submenu it opened waits for the next tap.
+        if (event.pointerType === "touch") return;
+        clearTimeout(lingerTimer);
+        lingerTimer = setTimeout(closeSubmenu, SUBMENU_LINGER_MS);
+      });
+    };
     /** Opens the submenu of a row, closing the one that was open. */
     const openSubmenu = (rowIndex) => {
       if (openRow === rowIndex) return;
-      openList?.remove();
-      openList = null;
-      openRow = rowIndex;
+      closeSubmenu();
       const submenu = ROW_SUBMENU[rowIndex];
-      if (submenu === 0) {
-        openRow = -1;
-        return;
-      }
+      if (submenu === 0) return;
+      openRow = rowIndex;
+      menu.classList.add("submenu-open");
       const items = submenuItems(submenu).map((overlay) => {
-        const item = el("button", { type: "button", role: "menuitem", "data-font": "Black", "data-overlay": overlay,
-          class: overlay === currentOverlay ? "current" : "" }, texts.get(OVERLAY_TEXT_GROUP, overlay));
+        const item = el("button", { type: "button", role: "menuitem", "data-font": "Black", "data-overlay": overlay },
+          texts.get(OVERLAY_TEXT_GROUP, overlay));
         centreLabel(item);
-        item.addEventListener("pointerenter", () => setFont(item, "Green"));
-        item.addEventListener("pointerleave", () => setFont(item, "Black"));
+        linger(item);
         item.addEventListener("click", (event) => {
           event.stopPropagation();
           finish(overlay);
@@ -129,22 +148,14 @@ export function openOverlayMenu(context, anchorElement, currentOverlay) {
     };
 
     const menuRows = ROWS.map((overlay, index) => {
-      const button = el("button", { type: "button", role: "menuitem", "data-font": "Black", "data-overlay": overlay,
-        class: overlay === currentOverlay ? "current" : "" }, texts.get(OVERLAY_TEXT_GROUP, overlay));
-      button.addEventListener("pointerenter", () => {
-        setFont(button, "Green");
-        if (ROW_SUBMENU[index] !== 0) openSubmenu(index);
-        else {
-          // The submenu closes with its arrow.
-          openList?.remove();
-          arrow.remove();
-          openList = null;
-          openRow = -1;
-        }
-      });
-      button.addEventListener("pointerleave", () => setFont(button, "Black"));
+      const button = el("button", { type: "button", role: "menuitem", "data-font": "Black", "data-overlay": overlay },
+        texts.get(OVERLAY_TEXT_GROUP, overlay));
+      button.addEventListener("pointerenter", () => openSubmenu(index));
+      linger(button);
       button.addEventListener("click", (event) => {
         event.stopPropagation();
+        // A finger cannot hover: its tap opens the submenu of the row instead of closing the menu.
+        if (event.pointerType === "touch" && ROW_SUBMENU[index] !== 0) return void openSubmenu(index);
         finish(pickedRowOverlay(overlay));
       });
       centreLabel(button);
@@ -162,10 +173,6 @@ export function openOverlayMenu(context, anchorElement, currentOverlay) {
     menu.style.setProperty("--arrow-top", ARROW_TOP);
     host.append(menu);
 
-    // The current overlay opens its submenu, as the native menu does when its row has focus.
-    const current = ROWS.findIndex((overlay) => overlay === currentOverlay);
-    const submenuRow = current >= 0 ? current : ROWS.findIndex((_, index) => submenuItems(ROW_SUBMENU[index]).includes(currentOverlay));
-    if (submenuRow >= 0) openSubmenu(submenuRow);
     addEventListener("pointerdown", onOutside, true);
     tagImageUrl(context, ARROW_TAG, 0).then((url) => {
       if (!url) return;
@@ -183,14 +190,4 @@ export function openOverlayMenu(context, anchorElement, currentOverlay) {
 function centreLabel(item) {
   item.style.textAlign = "center";
   item.style.paddingLeft = "0";
-}
-
-/**
- * Sets the font of a menu item's text spans (the focused item is green, as the build popup).
- * @param {HTMLElement} item menu item button
- * @param {string} font font name of the text
- * @returns {void}
- */
-function setFont(item, font) {
-  item.dataset.font = font;
 }
