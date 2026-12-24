@@ -97,7 +97,7 @@ struct MissionScene {
     uint32_t soundTick;
     SceneRecords records;
     uint32_t derivedFlag,statePair[2];
-    int32_t routeReset[12996],constructionSize,anchorX,anchorY,transportCount,highestStorage;
+    int32_t routeReset[12996],constructionSize,transportCount,highestStorage;
     CityMessageProblemState messageProblem;
     SceneRouting routing;
     uint8_t routingCells[4][SceneTiles],regions[SceneTiles],shades[SceneTiles];
@@ -233,6 +233,10 @@ static void BindLive(MissionScene *r)
     const MissionSceneProgramContext *p=r->inputs.program;
     ScenarioMetadata *const meta=v->metadata;
     const int32_t player=*v->currentPlayer;
+    /* 0x004D5BC0 stores the anchor in the player's festival square cells
+       0x00EA6010/14, read by the festival and undo code. */
+    r->records.anchorX=&v->players[player].festivalSquareX;
+    r->records.anchorY=&v->players[player].festivalSquareY;
     r->scenarioMode=*(const int32_t *)(const void *)meta;
     r->map.terrain=v->terrain;
     r->surface.imageIds=v->images;r->surface.propertyFlags=v->properties;
@@ -552,7 +556,7 @@ static void Configure(MissionScene *r)
     r->records=(SceneRecords){.grid=&r->grid,.rowXStart=r->rowXStart,.rowXEnd=r->rowXEnd,.rowStartOffset=r->rowStart,
         .firstGardenImage=(const int32_t *)(const void *)&in->groups[ImageGroupGarden].firstImage,.derivedFlag=&r->derivedFlag,
         .statePairFirst=&r->statePair[0],.statePairSecond=&r->statePair[1],.routeResetValues=r->routeReset,
-        .highestStorage=&r->highestStorage,.anchorX=&r->anchorX,.anchorY=&r->anchorY,.activeTransportCount=&r->transportCount,
+        .highestStorage=&r->highestStorage,.activeTransportCount=&r->transportCount,
         .buildingProperties=p->buildingProperties,.constructionSize=&r->constructionSize,
         .addBuildingToMap=Construction,.constructionUserData=r,.messageProblems=&r->messageProblem,
         .getTick=in->getTime,.clockUserData=in->clockUserData,.view=&r->view,
