@@ -216,7 +216,7 @@ function stampBuildingId(state, id, x, y, side) {
  * Puts a saved record back on the map and in the city (native CityUndoRestoreBuilding): the farm, temple complex,
  * upgraded gatehouse or plain square, the boat and house resets, the storage, ferry and repair slots, the city-wide
  * places of palaces, mansions, the recruiter, academy and distribution center, the ferry link, the sphinx stage, the
- * monument goal slots and the temple complex flags; the record is in use again.
+ * warship wharf count, the monument goal slots and the temple complex flags; the record is in use again.
  * @param {Object} state city state
  * @param {number} id building record id
  * @returns {void}
@@ -282,6 +282,8 @@ function restoreBuilding(state, id) {
   } else if (type === BuildingType.Sphinx) {
     city.sphinxStage = city.sphinxStageBeforeDelete ?? 0;
     monumentRegister(state, id);
+  } else if (type === BuildingType.WarshipWharf) {
+    if (state.warshipWharfCount !== undefined) state.warshipWharfCount += 1;
   } else if (REGISTER_TYPES.has(type)) {
     monumentRegister(state, id);
   } else if (isComplex) {

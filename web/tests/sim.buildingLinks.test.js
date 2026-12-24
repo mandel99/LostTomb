@@ -92,3 +92,30 @@ test("a freed roadblock redraws the road of its tile (MapRefreshRoadRegion)", ()
   releaseBuildingLinks(state, 2);
   assert.equal(state.grids.edges[index] & 64, 64, "the road tile is marked for drawing again");
 });
+
+test("a warship wharf raises the wharf count when placed and lowers it when its links are released", () => {
+  const state = cityWith(BuildingType.WarshipWharf);
+  state.warshipWharfCount = 5;
+  recordPlacedBuilding(state, 2);
+  assert.equal(state.warshipWharfCount, 6);
+  releaseBuildingLinks(state, 2);
+  assert.equal(state.warshipWharfCount, 5);
+  const plain = cityWith(BuildingType.WarshipWharf);
+  recordPlacedBuilding(plain, 2);
+  releaseBuildingLinks(plain, 2);
+  assert.equal(plain.warshipWharfCount, undefined, "a state without the count keeps none");
+});
+
+test("a released fort clears its legion and places the other legions at their first soldier on the map", () => {
+  const state = cityWith(BuildingType.Fort);
+  state.buildings[2].formationId = 1;
+  const legion = (fields) => ({ state: 1, isLegion: 1, missileAttackTimeout: 0, x: 5, y: 5, standardWalkerId: 0, memberIds: new Array(16).fill(0), ...fields });
+  state.formations = Array.from({ length: 50 }, () => ({ state: 0, isLegion: 0, memberIds: new Array(16).fill(0) }));
+  state.formations[1] = legion({ walkerType: 12 });
+  state.formations[2] = legion({ walkerType: 11 });
+  state.formations[2].memberIds[0] = 3;
+  state.walkers = [null, null, null, { id: 3, state: 1, actionState: 12, x: 40, y: 41 }];
+  releaseBuildingLinks(state, 2);
+  assert.equal(state.formations[1].state, 0, "the legion of the fort is cleared");
+  assert.deepEqual([state.formations[2].x, state.formations[2].y], [40, 41], "the legion totals run after the clear");
+});

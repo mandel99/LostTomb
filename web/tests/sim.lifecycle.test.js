@@ -189,3 +189,15 @@ test("a lighthouse tower part leaves rock and a royal tomb part leaves monument 
   assert.equal(state.grids.buildingIds[tomb], 0);
   assert.equal(state.grids.terrain[tomb], 536870914, "a tomb part other than the shaft leaves monument rock");
 });
+
+test("a rubble house without people still has the population counted again, and a rubble record keeps its tiles", () => {
+  const state = stateWith([
+    record(3, { state: BuildingState.Rubble, houseSize: 2, housePopulation: 0, x: 20, y: 20 }),
+    record(4, { state: BuildingState.Rubble, size: 1, x: 30, y: 30 }),
+  ]);
+  own(state.grids, 4, 30, 30, 1);
+  assert.equal(stepLifecycle(state, null), 2);
+  assert.deepEqual(state.removed, [0], "the native call runs for an empty house too and the plain record removes nobody");
+  assert.equal(state.grids.buildingIds[gridIndex(30, 30)], 4, "the native lifecycle only deletes a rubble record");
+  assert.equal(state.grids.images[gridIndex(30, 30)], 77);
+});

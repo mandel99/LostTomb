@@ -61,3 +61,16 @@ test("a loaded game lists the granaries of the supply before the first supply st
   assert.equal(state.granarySupply.candidateCount, 1);
   assert.equal(state.granarySupply.candidateIds[0], 1);
 });
+
+test("a loaded game starts the warship wharf count from the wharves in use (BuildingCountActiveWarshipWharves)", () => {
+  const wharf = (id, state) => ({ id, state, buildingType: BuildingType.WarshipWharf, x: 10 + id, y: 10 });
+  const state = {
+    mapWidth: 100, mapHeight: 100, invasionPoints: [], walkers: [null], storages: [null], city: {}, foodConfig: {},
+    buildings: [null, wharf(1, 1), wharf(2, 6), wharf(3, 1), { id: 4, state: 1, buildingType: BuildingType.Dock, x: 30, y: 30 }, wharf(5, 3)],
+  };
+  repairLoadedState(state, null);
+  assert.equal(state.warshipWharfCount, 2, "only the wharves in use count: not the demolished one, the created one or the dock");
+  state.highestBuildingId = 2;
+  repairLoadedState(state, null);
+  assert.equal(state.warshipWharfCount, 1, "the count stops at the highest record id");
+});

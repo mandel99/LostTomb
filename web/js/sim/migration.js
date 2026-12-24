@@ -200,8 +200,9 @@ export function removeFromCensus(state, ages, people) {
   const pool = state.rng.pool;
   let cursor = state.rng.poolIndex;
   let misses = 0;
-  let remaining = people;
-  while (remaining > 0 && misses < AGE_BUCKET_COUNT) {
+  // The native count is unsigned: a negative count empties the census.
+  let remaining = people >>> 0;
+  while (remaining !== 0 && misses < AGE_BUCKET_COUNT) {
     const age = pool[cursor] & AGE_MASK;
     if (ages[age] > 0) {
       ages[age] -= 1;
@@ -214,7 +215,7 @@ export function removeFromCensus(state, ages, people) {
   }
   cursor = 10;
   misses = 0;
-  while (remaining > 0 && misses < AGE_BUCKET_COUNT) {
+  while (remaining !== 0 && misses < AGE_BUCKET_COUNT) {
     if (ages[cursor] > 0) {
       ages[cursor] -= 1;
       remaining -= 1;

@@ -261,12 +261,32 @@ export function countedDocks(state) {
 }
 
 /**
- * Counts the warship wharves for the wharf limit. The native counter goes up with the placement and down only when the
- * lifecycle releases the record (ConstructionLoad.c, BuildingReleaseLinks), so a demolished wharf counts until then.
- * @param {Object | null} state city state with the buildings records, or null
- * @returns {number} the number of warship wharf records not yet released
+ * Counts the warship wharves in use (native BuildingCountActiveWarshipWharves), the value the warship wharf count takes
+ * when a city is loaded.
+ * @param {Object | null} state city state with the buildings records and highestBuildingId, or null
+ * @returns {number} the number of warship wharf records in use
+ */
+export function countActiveWarshipWharves(state) {
+  const buildings = state?.buildings ?? [];
+  const highest = Math.min(state?.highestBuildingId ?? buildings.length - 1, buildings.length - 1);
+  let count = 0;
+  for (let id = 1; id <= highest; id++) {
+    const record = buildings[id];
+    if (record && record.state === BuildingState.InUse && record.buildingType === BuildingType.WarshipWharf) count++;
+  }
+  return count;
+}
+
+/**
+ * Warship wharf count of the wharf limit (native warshipWharfCount). A loaded city starts with its wharves in use
+ * (loadRepairs.js); the count goes up with a placement and an undone removal, and down only when the links of a record
+ * are released (buildingLinks.js), so a demolished wharf counts until then. A state without the count (a city built by
+ * hand) counts the records not yet released.
+ * @param {Object | null} state city state with warshipWharfCount, or with the buildings records, or null
+ * @returns {number} the count
  */
 function warshipWharfCount(state) {
+  if (state?.warshipWharfCount !== undefined) return state.warshipWharfCount;
   let count = 0;
   for (const record of state?.buildings ?? []) {
     if (record && record.buildingType === BuildingType.WarshipWharf && record.state !== BuildingState.Unused) count++;

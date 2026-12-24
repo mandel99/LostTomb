@@ -109,6 +109,16 @@ test("census add and remove keep the total and stop when no people are left", ()
   assert.equal(sumAges(ages), 0);
 });
 
+test("a negative count empties the census, as the unsigned native count does", () => {
+  const state = makeState();
+  const ages = new Array(AGE_COUNT).fill(0);
+  addToCensus(state, ages, 25);
+  removeFromCensus(state, ages, 0);
+  assert.equal(sumAges(ages), 25);
+  removeFromCensus(state, ages, -1);
+  assert.equal(sumAges(ages), 0);
+});
+
 test("overcrowding sends the excess out as a homeless walker", () => {
   const state = makeState({ buildings: [undefined, makeHouse(5, 5, { housePopulation: 6, subtype: 0 })] });
   stepHousingCapacity(state);

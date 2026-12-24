@@ -216,10 +216,10 @@ export function freeRecord(state, id) {
 }
 
 /**
- * Runs one lifecycle step over every building record in index order. A created record becomes in use. A record
- * in use with a house population is skipped. Player-deleted and rubble records lose their remaining tiles to the
- * ground image; a rubble house first removes its people through state.fireHooks.removePeople. Game-deleted records
- * are freed without touching the grids. Each freed record is reset to the unused state.
+ * Runs one lifecycle step over every building record in index order. A created record becomes in use. A house in use
+ * is skipped. Player-deleted and undone records lose their tiles to the ground image; a rubble house removes its
+ * people through state.fireHooks.removePeople. Rubble and game-deleted records are freed without touching the grids.
+ * Each freed record is reset to the unused state.
  * @param {Object} state city state with grids, buildings and optional fireHooks
  * @param {{imageTags?: Array, runtimeImages?: Array} | null} [context] game context for the land and water images
  * @returns {number} the count of freed records
@@ -250,10 +250,9 @@ export function stepLifecycle(state, context = null) {
       freeRecord(state, id);
       freed++;
     } else if (record.state === BuildingState.Rubble) {
-      if (record.houseSize !== 0 && record.housePopulation !== 0) {
-        state.fireHooks?.removePeople?.(state, record.housePopulation);
-      }
-      clearOwnedTiles(grids, id, record, ground, state.gridStart, null, null);
+      // Native BuildingUpdateLifecycle: a rubble house takes its people out of the census, also when it holds none (the
+      // population is counted again); the tiles were cleared when the record became rubble.
+      if (record.houseSize !== 0) state.fireHooks?.removePeople?.(state, record.housePopulation);
       freeRecord(state, id);
       freed++;
     } else if (record.state === BuildingState.DeletedByGame) {

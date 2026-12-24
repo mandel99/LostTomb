@@ -10,6 +10,7 @@
 import { noteSlotOwner } from "./routeSlotTable.js";
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
+import { countActiveWarshipWharves } from "./constructionRequirements.js";
 import { rebuildDestinationCounters } from "./destinationCounters.js";
 import { updateExportKeep } from "./exportKeep.js";
 import { isFarmType } from "./farmTypes.js";
@@ -177,6 +178,8 @@ export function repairLoadedState(state, fileVersion) {
   state.city.tutorialActiveA = 1;
   state.city.tutorialActiveB = 1;
   rebuildDestinationCounters(state);
+  // Native SavedGameInitialize: the warship wharf count starts from the wharves in use.
+  state.warshipWharfCount = countActiveWarshipWharves(state);
   findFestivalSquareAnchor(state);
   repairGranaries(state);
   if (state.scenarioMode) state.tutorialCounter = 0;

@@ -127,6 +127,17 @@ test("charge engaging: with no enemy a soldier off its spot goes back to deploye
   assert.equal(onSpot.walkers[1].animationFrame, 0);
 });
 
+test("charge engaging: an archer without a target reads the range to walker record 0, as the native does", () => {
+  const corner = makeState([soldier(SOLDIER_TYPES.archer, 3, 3, SoldierAction.chargeEngaging)], { orderX: 3, orderY: 3 });
+  assert.equal(playerSoldierCombatTick(corner, corner.walkers[1]), true, "tile (0, 0) is within the missile range");
+  assert.equal(corner.walkers[1].actionState, SoldierAction.chargeEngaging);
+  assert.equal(corner.thrown.length, 0, "nothing is thrown without a target");
+  const inland = makeState([soldier(SOLDIER_TYPES.archer, 10, 10, SoldierAction.chargeEngaging)]);
+  assert.equal(playerSoldierCombatTick(inland, inland.walkers[1]), false);
+  const infantry = makeState([soldier(SOLDIER_TYPES.infantry, 3, 3, SoldierAction.chargeEngaging)], { orderX: 3, orderY: 3 });
+  assert.equal(playerSoldierCombatTick(infantry, infantry.walkers[1]), false, "only the ranged types measure a range");
+});
+
 test("charge engaging: a soldier far from its spot returns to deployed and drops its target", () => {
   const state = makeState([soldier(12, 30, 30, SoldierAction.chargeEngaging)]);
   state.walkers[1].targetWalkerId = 0;

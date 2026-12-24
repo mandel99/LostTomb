@@ -13,6 +13,7 @@
 import { BuildingType } from "./buildMenu.js";
 import { reloadObeliskLibrary } from "./monumentLibraries.js";
 import { deleteWalker } from "./walkerDelete.js";
+import { updateLegionPlaces } from "./fortLegion.js";
 import { ferryQueuesRelease } from "./ferry.js";
 import { followLink } from "./fire.js";
 import { templeComplexAreaClear } from "./templeComplexClear.js";
@@ -58,8 +59,9 @@ function currentCity(state) {
 /**
  * Records a new building in the city record (the creating branches of native BuildingConstructionAddToMap): the
  * distribution center, mansion, palace, military academy and recruiter flags and places. A new dock also raises the dock
- * count of the building counts at once, so the limit of ten docks holds before the next count step.
- * @param {Object} state city state with buildings, the city record and the optional totalBuildings
+ * count of the building counts at once, so the limit of ten docks holds before the next count step, and a new warship
+ * wharf raises the warship wharf count of the loaded city.
+ * @param {Object} state city state with buildings, the city record and the optional totalBuildings and warshipWharfCount
  * @param {number} id building record id
  * @returns {void}
  */
@@ -85,6 +87,8 @@ export function recordPlacedBuilding(state, id) {
     Object.assign(city, { recruiterBuildingId: id, recruiterX: b.x, recruiterY: b.y, recruiterGridOffset: b.gridOffset });
   } else if (type === BuildingType.Dock || type === BuildingType.DockUp) {
     if (state.totalBuildings) state.totalBuildings[BuildingType.Dock] = (state.totalBuildings[BuildingType.Dock] ?? 0) + 1;
+  } else if (type === BuildingType.WarshipWharf) {
+    if (state.warshipWharfCount !== undefined) state.warshipWharfCount += 1;
   }
 }
 
@@ -107,7 +111,7 @@ function monumentUnlink(state, id) {
 }
 
 /**
- * Clears a formation and deletes its standard bearer (native FormationClear).
+ * Clears a formation and deletes its standard bearer, then places the remaining legions again (native FormationClear).
  * @param {Object} state city state with formations and walkers
  * @param {number} formationId formation id
  * @returns {void}
@@ -121,6 +125,8 @@ function formationClear(state, formationId) {
     if (typeof formation[key] === "number") formation[key] = 0;
     else if (Array.isArray(formation[key])) formation[key].fill(0);
   }
+  // Native FormationCalculateLegionTotals: the other legions take the place of their first soldier on the map.
+  if (state.walkers) updateLegionPlaces(state);
 }
 
 /**
@@ -189,6 +195,8 @@ export function releaseBuildingLinks(state, id) {
     if ((b.subtype ?? 0) === UNLINK_PART.get(type)) state.surfaceRefresh?.(state);
   } else if (type === BuildingType.Roadblock || type === BuildingType.PyramidEntryTile) {
     refreshRoadblockTile(state, b);
+  } else if (type === BuildingType.WarshipWharf) {
+    if (state.warshipWharfCount !== undefined) state.warshipWharfCount -= 1;
   } else if (COMPLEX_RELEASE_TYPES.has(type)) {
     city.templeComplexPlaced = 0;
     city.templeComplexUpgrades = 0;

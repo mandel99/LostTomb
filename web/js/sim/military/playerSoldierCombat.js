@@ -469,7 +469,8 @@ function chargeEngagingTick(state, walker, formation, speed) {
     }
     detachSlot(state, walker);
   }
-  const inRange = target !== 0 && inMissileRange(state, walker, walkerAt(state, target));
+  // Without a target the native measures the range to walker record 0 (tile 0, 0); only the image reads that flag.
+  const inRange = inMissileRange(state, walker, walkerAt(state, target));
   if (target !== 0) pursueTarget(state, walker, formation, target, speed, inRange, true);
   return inRange;
 }

@@ -125,3 +125,29 @@ test("a demolition with the clear land tool is undone: the record and its tiles 
   assert.equal(grids.terrain[gridIndex(11, 11)], 8);
   assert.equal(state.city.treasury, 1000);
 });
+
+test("an undone demolition of a warship wharf raises the wharf count that its release lowered", () => {
+  const grids = emptyGrids();
+  const state = makeState(grids);
+  state.warshipWharfCount = 3;
+  state.buildings = [{ id: 0, state: 0 }, { id: 1, state: 1, buildingType: BuildingType.WarshipWharf, size: 3, x: 10, y: 10, gridOffset: gridIndex(10, 10), boatWalkerId: 9 }];
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 3; col++) {
+      const index = gridIndex(10 + col, 10 + row);
+      grids.buildingIds[index] = 1;
+      grids.terrain[index] = 8;
+      grids.footprints[index] = 2;
+      grids.edges[index] = row * 8 + col;
+    }
+  }
+  backupConstruction(state, BuildingType.ClearLand);
+  captureUndoBuilding(state, 1);
+  state.buildings[1].state = BuildingState.DeletedByPlayer;
+  state.buildingTool = BuildingType.ClearLand;
+  assert.equal(state.warshipWharfCount, 3, "a demolished wharf counts until the lifecycle releases it");
+  stepLifecycle(state, { groundImage: () => 0 });
+  assert.equal(state.warshipWharfCount, 2);
+  assert.equal(performUndo(state), true);
+  assert.equal(state.warshipWharfCount, 3);
+  assert.equal(state.buildings[1].boatWalkerId, 0, "the wharf comes back without its boat");
+});
