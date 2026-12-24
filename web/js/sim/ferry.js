@@ -593,22 +593,28 @@ export function ferryLandingCorner(x, y, view) {
 }
 
 /**
- * Whether the square whose cursor tile is (x, y) holds one whole ferry landing (native MapFerryLandingAt).
+ * Result of ferryLandingAt when the square reaches past the map edge (native 999). It is true to the callers, which all
+ * test for zero, as in the original.
+ */
+export const LANDING_OFF_MAP = 999;
+
+/**
+ * Whether the square whose cursor tile is (x, y) holds one whole ferry landing (native MapIsFerryLandingAtOffset).
  * @param {Object} state city state with grids, buildings, gridStart, mapWidth and mapHeight
  * @param {number} x cursor column
  * @param {number} y cursor row
  * @param {number} view view orientation, a WalkerDirection value
- * @returns {boolean} true on a landing
+ * @returns {number} 1 on a landing, 0 elsewhere, LANDING_OFF_MAP when the square is not inside the map
  */
 export function ferryLandingAt(state, x, y, view) {
   const at = ferryLandingCorner(x, y, view);
   const map = mapTileOfGrid(at.x, at.y, state.gridStart ?? 0);
-  if (map.x < 0 || map.y < 0 || map.x + 1 >= (state.mapWidth ?? 0) || map.y + 1 >= (state.mapHeight ?? 0)) return false;
+  if (map.x < 0 || map.y < 0 || map.x + 1 >= (state.mapWidth ?? 0) || map.y + 1 >= (state.mapHeight ?? 0)) return LANDING_OFF_MAP;
   const ids = state.grids.buildingIds;
   const tile = gridIndex(at.x, at.y);
   const id = ids[tile];
-  if (!id || state.buildings?.[id]?.buildingType !== BuildingType.FerryLanding) return false;
-  return ids[tile + 1] === id && ids[tile + MAP_SIDE] === id && ids[tile + MAP_SIDE + 1] === id;
+  if (!id || state.buildings?.[id]?.buildingType !== BuildingType.FerryLanding) return 0;
+  return ids[tile + 1] === id && ids[tile + MAP_SIDE] === id && ids[tile + MAP_SIDE + 1] === id ? 1 : 0;
 }
 
 /**
@@ -631,6 +637,8 @@ export function cancelFerryLink(state) {
  * landing placed, a landing that waits for its partner becomes the first landing (stage existingFirst). With a first
  * landing placed, a waiting landing whose route to the first is valid is linked to it at once, and the link stage
  * returns to none (ConstructionFerryLandingPlaced, which also takes an undo copy of the first landing).
+ * At the map edge the landing test is true for any tile (LANDING_OFF_MAP): the record of the cursor tile decides, and
+ * empty ground (the empty record 0, link 0) refuses the link.
  * @param {Object} state city state with grids, buildings, ferryLink, gridStart, mapWidth and mapHeight
  * @param {number} x cursor column (grid)
  * @param {number} y cursor row (grid)
@@ -645,7 +653,7 @@ export function ferryLandingPreview(state, x, y, radius, view) {
   const buildings = state.buildings;
   const id = state.grids.buildingIds[gridIndex(x, y)];
   if (link.ferryState === FerryLink.none) {
-    if (buildings[id].linkedFerryBuildingId >= 0) return false;
+    if ((buildings[id]?.linkedFerryBuildingId ?? 0) >= 0) return false;
     link.ferryState = FerryLink.existingFirst;
     link.firstFerry = id;
     return true;
@@ -653,7 +661,7 @@ export function ferryLandingPreview(state, x, y, radius, view) {
   if (link.ferryState !== FerryLink.firstPlaced) return null;
   const sourceId = link.firstFerry;
   const source = buildings[sourceId];
-  if (buildings[id].linkedFerryBuildingId >= 0) return false;
+  if ((buildings[id]?.linkedFerryBuildingId ?? 0) >= 0) return false;
   const sourceOrientation = ((source.industryOrientation ?? 0) * 2 + 4) & 7;
   const targetOrientation = (buildings[id].industryOrientation ?? 0) * 2;
   const at = gridTileOfMap(source.x, source.y, state.gridStart ?? 0);

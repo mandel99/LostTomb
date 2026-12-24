@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MAP_SIDE, Orientation } from "../js/render/cityGeometry.js";
-import { clampCamera, cornerCell, settleCamera, terrainOnMap, viewBounds } from "../js/render/cameraBounds.js";
+import { clampCamera, cornerCell, settleCamera, terrainOnMap, viewBounds, widenedBounds } from "../js/render/cameraBounds.js";
 
 const WIDTH = 640;
 const HEIGHT = 480;
@@ -73,4 +73,14 @@ test("a view of an odd height stops on an even row at the bottom edge", () => {
   const view = { widthTiles: 14, heightTiles: 49 };
   const clamped = clampCamera({ x: 900, y: 900 }, Orientation.top, b, WIDTH, HEIGHT, view);
   assert.ok(Math.abs(cornerCell(clamped, Orientation.top, WIDTH, HEIGHT).row - (b.maxRow - 50)) < 1e-9);
+});
+
+test("the wider editor limits add two columns left, three right and five rows, the first row even", () => {
+  assert.deepEqual(widenedBounds({ minRow: 40, maxRow: 200, minColumn: 10, maxColumn: 90 }),
+    { minRow: 34, maxRow: 205, minColumn: 8, maxColumn: 93 });
+  assert.equal(widenedBounds({ minRow: 2, maxRow: 200, minColumn: 1, maxColumn: 90 }).minRow, 0);
+  const b = widenedBounds({ minRow: 40, maxRow: 200, minColumn: 10, maxColumn: 90 });
+  const corner = cornerCell(clampCamera({ x: 900, y: 900 }, Orientation.top, b, WIDTH, HEIGHT, VIEW), Orientation.top, WIDTH, HEIGHT);
+  // Row 205 less the 50 rows of the view is 155, which the mask turns into 154.
+  assert.ok(Math.abs(corner.row - 154) < 1e-9);
 });

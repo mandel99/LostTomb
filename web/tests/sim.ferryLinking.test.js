@@ -7,7 +7,7 @@ import {
   linkFerryLanding, ferryRouteIsValid, spawnFerryBoat, boardFerryPassengers, unloadFerryPassengers,
   ferryPassengerCount, enqueueFerryPassenger, FERRY_BOAT_TYPE, FerryAction, PassengerAction, FerryLink,
   ferryLandingArrival, FerryArrival, findFerryOnRoute, ferryQueueSize, FERRY_QUEUE_CAPACITY,
-  ferryRadiusCovers, ferryLandingPreview,
+  ferryRadiusCovers, ferryLandingPreview, ferryLandingAt, LANDING_OFF_MAP,
 } from "../js/sim/ferry.js";
 import { routeCellsTo } from "../js/sim/walkers.js";
 import { waterTileNextTo, roadAccessTile } from "../js/sim/ferryLanding.js";
@@ -308,4 +308,13 @@ test("a boat spawned while all 49 boat paths are in use gets path 0", () => {
   assert.ok(boat > 0);
   assert.equal(state.walkers[boat].formationId, 0);
   assert.equal(state.ferryPaths.length, 50);
+});
+
+test("the landing test past the map edge is true, and empty ground there refuses the link", () => {
+  const state = Object.assign(makeState(makeGrids([])), { gridStart: 0, mapWidth: MAP_SIDE, mapHeight: MAP_SIDE });
+  assert.equal(ferryLandingAt(state, 60, 60, 0), 0);
+  assert.equal(ferryLandingAt(state, MAP_SIDE - 1, 60, 0), LANDING_OFF_MAP);
+  assert.equal(ferryLandingPreview(state, 60, 60, 5, 0), null);
+  assert.equal(ferryLandingPreview(state, MAP_SIDE - 1, 60, 5, 0), false);
+  assert.equal(state.ferryLink.ferryState, FerryLink.none);
 });

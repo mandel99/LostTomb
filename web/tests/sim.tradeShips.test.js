@@ -31,7 +31,10 @@ function makeSeaState({ docks = 1, entry = true } = {}) {
   routes[SEA_ROUTE] = { kind: EmpireRouteKind.Sea };
   const buildings = [null];
   for (let i = 0; i < docks; i += 1) buildings.push({ state: BuildingState.InUse, buildingType: BuildingType.Dock });
+  const totalBuildings = [];
+  totalBuildings[BuildingType.Dock] = docks;
   return {
+    totalBuildings,
     city: {
       kingdomEntryX: 3, kingdomEntryY: 4, landTraderCooldown: 0, seaTraderCooldown: 0, raNoTradeMonths: 0,
       riverEntryX: entry ? 2 : -1, riverEntryY: entry ? 2 : -1, riverExitX: 0, riverExitY: 0,

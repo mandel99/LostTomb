@@ -108,3 +108,15 @@ test("the city screen builds the routing grids after the map images of the load 
   assert.ok(images > 0 && routes > images);
   assert.ok(source.indexOf("state.grids = this.map") < routes);
 });
+
+test("a water lift costs -6 along the even axis of the view and -4 along the odd one", () => {
+  const state = fixture({ 30: 8 });
+  state.grids.buildingIds[30] = 1;
+  state.buildings = [null, { state: 1, buildingType: BuildingType.WaterLift, orientation: 0 }];
+  state.mapOrientation = 0;
+  assert.equal(citizenCostAt(state, 30), -6);
+  state.buildings[1].orientation = 1;
+  assert.equal(citizenCostAt(state, 30), -4);
+  state.mapOrientation = 2;
+  assert.equal(citizenCostAt(state, 30), -6);
+});

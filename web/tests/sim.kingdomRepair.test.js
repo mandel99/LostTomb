@@ -2,7 +2,9 @@
 // finder tile of js/sim/buildingAccess.js.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clearFirstBlocker } from "../js/sim/kingdomAccess.js";
+import { clearFirstBlocker, removeHighestBuilding } from "../js/sim/kingdomAccess.js";
+import { BuildingType } from "../js/sim/buildMenu.js";
+import { BuildingState } from "../js/sim/cityState.js";
 import { positionFinderTile } from "../js/sim/buildingAccess.js";
 import { TERRAIN_ROAD } from "../js/sim/roadNetworks.js";
 import { DRAW_TILE_FLAG, TERRAIN_KEPT_ON_CLEAR } from "../js/sim/construction.js";
@@ -40,4 +42,18 @@ test("a source with no repairable neighbour clears nothing", () => {
 
 test("a position finder tile is origin plus row times the map side plus column", () => {
   assert.equal(positionFinderTile(3, 10, 2), 3 + 2 * MAP_SIDE + 10);
+});
+
+test("the last resort of the repair takes the newest building up to the highest building id", () => {
+  const size = MAP_SIDE * MAP_SIDE;
+  const record = (id, serialNumber) => ({
+    id, serialNumber, state: BuildingState.InUse, buildingType: BuildingType.Firehouse, size: 1, prevPartBuildingId: 0, nextPartBuildingId: 0, x: id * 10, y: 5, gridOffset: gridIndex(id * 10, 5),
+  });
+  const buildings = [{ state: BuildingState.Unused }, record(1, 3), record(2, 9), record(3, 12)];
+  const grids = {
+    terrain: new Uint32Array(size), buildingIds: new Uint16Array(size), edges: new Uint8Array(size), footprints: new Uint8Array(size),
+    images: new Uint32Array(size), random: new Uint8Array(size),
+  };
+  removeHighestBuilding({ buildings, grids, highestBuildingId: 2, city: {}, walkers: [], mapWidth: MAP_SIDE, mapHeight: MAP_SIDE });
+  assert.deepEqual(buildings.map((b) => b.state === BuildingState.Rubble), [false, false, true, false]);
 });

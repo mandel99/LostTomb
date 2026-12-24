@@ -32,7 +32,7 @@ import { publish } from "./cityMessages.js";
 import { citizenRoutingClass } from "./roadNetworks.js";
 import { MAP_SIDE } from "../render/cityGeometry.js";
 import { DRAW_TILE_FLAG, TERRAIN_KEPT_ON_CLEAR } from "./construction.js";
-import { refreshCanalImage } from "./canalRouting.js";
+import { refreshChannelRegion } from "./imageRefresh.js";
 import { refreshIrrigationDitches } from "./irrigationDitchImages.js";
 import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting, updateCitizenRect, updateNoncitizenRect } from "./routingGrids.js";
 import { clearBuildingRect, complexClearParts } from "./destruction.js";
@@ -106,8 +106,8 @@ function updateHouse(state, house, distance, pending) {
   const road = roadNear(state, house.x, house.y, house.size, HOUSE_ROAD_DISTANCE);
   if (road < 0) {
     house.distanceFromEntry = 0;
-    house.accessFailureTicks = ((house.accessFailureTicks ?? 0) + 1) % 65536;
-    if (house.accessFailureTicks > HOUSE_FAILURE_LIMIT) {
+    house.accessFailureTicks = ((house.accessFailureTicks ?? 0) + 1) & 65535;
+    if (((house.accessFailureTicks << 16) >> 16) > HOUSE_FAILURE_LIMIT) {
       if (house.housePopulation !== 0) {
         // Native displaceHouse of the host: CitySpawnDisplacedPopulation for the current player.
         spawnDisplacedWalker(state, state.currentPlayer ?? 0, house.x, house.y, house.housePopulation);
@@ -123,8 +123,8 @@ function updateHouse(state, house, distance, pending) {
     const empty = house.buildingType === BuildingType.HouseCrudeHut && house.housePopulation === 0;
     const timer = house.accessFailureTicks ?? 0;
     if (timer === 0 && (empty || pending.tile === 0)) pending.tile = house.gridOffset;
-    house.accessFailureTicks = timer + 1;
-    if (house.accessFailureTicks > EMPTY_HOUSE_FAILURE_LIMIT) {
+    house.accessFailureTicks = (timer + 1) & 65535;
+    if (((house.accessFailureTicks << 16) >> 16) > EMPTY_HOUSE_FAILURE_LIMIT) {
       house.accessFailureTicks = 0;
       if (empty) house.state = BuildingState.Undo;
     }
@@ -145,8 +145,6 @@ const POSITION_FINDER_KINDS = Object.freeze([
 const REPAIRABLE_TERRAIN = 32 | 256 | 16384;
 /** Footprint bits kept by the repair, the high nibble (native footprints &= 240). */
 const FOOTPRINT_KEPT_ON_REPAIR = 240;
-/** Canal terrain flag (native TerrainFlagCanal), used by the channel refresh. */
-const TERRAIN_CANAL = 256;
 /** Grid index steps to the four neighbours: north, east, south, west (native routing delta table). */
 const ROUTE_DELTAS = Object.freeze([-MAP_SIDE, 1, MAP_SIDE, -1]);
 
@@ -161,6 +159,7 @@ const ROUTE_DELTAS = Object.freeze([-MAP_SIDE, 1, MAP_SIDE, -1]);
  */
 export function clearFirstBlocker(grids, source) {
   const terrain = grids.terrain;
+  countRouteSearch();
   const seen = new Uint8Array(terrain.length);
   const queue = [source];
   seen[source] = 1;
@@ -196,9 +195,7 @@ function refreshRepairedSurface(state) {
   buildWallRouting(state);
   const context = state.lifecycleContext ?? null;
   refreshIrrigationDitches(grids, context);
-  for (let index = 0; index < grids.terrain.length; index += 1) {
-    if ((grids.terrain[index] & TERRAIN_CANAL) !== 0) refreshCanalImage(grids, state, context, index);
-  }
+  refreshChannelRegion(state, 0, 0, (state.mapWidth ?? MAP_SIDE) - 1, (state.mapHeight ?? MAP_SIDE) - 1);
   refreshEmptyGround(grids, context, state.cityOrientation ?? 0, state.flood?.lists ?? state.floodLists, state);
   refreshMeadowImages(grids, context);
   refreshGardenImages(grids, context, state.cityOrientation ?? 0);
@@ -394,7 +391,8 @@ export function removeHighestBuilding(state) {
   const buildings = state.buildings;
   let chosen = 0;
   let best = 0;
-  for (let i = 1; i < buildings.length; i += 1) {
+  const highest = Math.min(state.highestBuildingId ?? buildings.length - 1, buildings.length - 1);
+  for (let i = 1; i <= highest; i += 1) {
     const b = buildings[i];
     if (!b) continue;
     const live = b.state === BuildingState.InUse || b.state === BuildingState.Created;

@@ -420,6 +420,13 @@ export const editorScreen = {
         minimap.showAll = context.minimapShowAll;
         return void this.redraw();
       }
+      // Alt+D lets the view pass the edge of the map from the next camera move on, whatever window is in front.
+      if (event.altKey && !event.ctrlKey && event.code === "KeyD") {
+        event.preventDefault();
+        context.wideCameraBounds = !map.wideBounds;
+        map.wideBounds = context.wideCameraBounds;
+        return void this.redraw();
+      }
       if (!inFront() || event.target?.closest?.("input, textarea")) return undefined;
       const part = { PageDown: 1, PageUp: 2, Home: 0 }[event.key];
       if (part !== undefined) {
@@ -440,6 +447,7 @@ export const editorScreen = {
     addEventListener("keyup", (event) => event.key === "Control" && tools.setImmediate(false), { signal });
     addEventListener("blur", () => tools.setImmediate(false), { signal });
     minimap.showAll = context.minimapShowAll ?? false;
+    map.wideBounds = context.wideCameraBounds ?? false;
 
     const drawnWalkers = new Set();
     const walkerBases = new Map();

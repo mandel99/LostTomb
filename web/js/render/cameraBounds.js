@@ -87,6 +87,26 @@ export function viewBounds(orientation, isOnMap) {
   return { minRow, maxRow, minColumn, maxColumn };
 }
 
+/** Cells the wider limits of the editor add on each side of the map (native CityViewCheckCameraBoundaries). */
+const WIDE_LEFT = 2;
+const WIDE_RIGHT = 3;
+const WIDE_ROWS = 5;
+
+/**
+ * Limits of the editor once Alt+D widens them, so the view reaches past the edge of the map. The first row stays even, as
+ * the cameraY mask leaves it, and not below row 0, where the native mask makes a negative row a huge one.
+ * @param {{minRow: number, maxRow: number, minColumn: number, maxColumn: number}} bounds limits from viewBounds
+ * @returns {{minRow: number, maxRow: number, minColumn: number, maxColumn: number}} the wider limits
+ */
+export function widenedBounds(bounds) {
+  return {
+    minRow: Math.max(0, (bounds.minRow - WIDE_ROWS) & ~1),
+    maxRow: bounds.maxRow + WIDE_ROWS,
+    minColumn: Math.max(0, bounds.minColumn - WIDE_LEFT),
+    maxColumn: bounds.maxColumn + WIDE_RIGHT,
+  };
+}
+
 /**
  * Builds the isOnMap test of a terrain grid: a grid index is on the map unless its terrain has the outside bit.
  * @param {Uint32Array|null} terrain terrain flags per grid index, or null before a city is loaded

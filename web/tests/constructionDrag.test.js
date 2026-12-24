@@ -171,3 +171,16 @@ function recordingContext(calls) {
     },
   });
 }
+
+test("a laid road draws the groundwater ground around it again", () => {
+  const grids = { ...emptyGrids(), random: new Uint8Array(MAP_SIDE * MAP_SIDE), fertility: new Uint8Array(MAP_SIDE * MAP_SIDE) };
+  const groundwater = 128;
+  const beside = gridIndex(53, 50);
+  const far = gridIndex(90, 50);
+  for (const index of [beside, far]) { grids.terrain[index] = groundwater; grids.images[index] = 1; }
+  const imageTags = Array.from({ length: 1000 }, (_, imageIndex) => ({ library: "lib", imageIndex }));
+  const runtimeImages = [{ name: "lib", first: 5000, count: 1000, last: 5999, skip: 0 }];
+  placeRoadTiles(grids, emptyState(100), [{ x: 50, y: 50 }], MODELS, { imageTags, runtimeImages });
+  assert.ok(grids.images[beside] >= 5000, "the ground beside the road takes a new picture");
+  assert.equal(grids.images[far], 1, "ground out of reach keeps its picture");
+});

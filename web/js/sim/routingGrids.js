@@ -12,7 +12,7 @@
  * floodplain edge image; a building tile without a building record is cleared to plain ground and keeps its previous
  * citizen cost, as the native does. The noncitizen grid (state.grids.noncitizenRouting) is in this file too. The water
  * routing grid is floodDepth.js.
- * The water-lift cost uses the building orientation as stored by the web port.
+ * The water-lift cost tells the axis of the lift in the view: only a canal that comes from that axis crosses it (constructionDrag.js).
  */
 import { MAP_SIDE, mapTileOfGrid } from "../render/cityGeometry.js";
 import { BuildingType } from "./buildMenu.js";
@@ -64,8 +64,8 @@ const COST_OPEN = 4;
 const COST_MONUMENT_SITE = 5;
 const COST_FORT_GROUND = 6;
 const COST_FESTIVAL = 4;
-const COST_WATER_LIFT_EVEN = -4;
-const COST_WATER_LIFT_ODD = -6;
+const COST_WATER_LIFT_EVEN = -6;
+const COST_WATER_LIFT_ODD = -4;
 /** Citizen cost of a flood tile whose edge image is a crossing piece (native 251 as a signed byte). */
 const COST_FLOOD_CROSSING = -5;
 /** Floodplain edge image offsets below which a flood tile is open ground (native image < 48). */

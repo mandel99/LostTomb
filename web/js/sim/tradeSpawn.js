@@ -16,11 +16,11 @@ import { createWalkerRecord } from "./walkerSpawn.js";
 import { createTraderRecord } from "./traderRecords.js";
 import { TraderType, TradeCaravanAction } from "./walkerTypes/traders.js";
 import { WalkerDirection } from "./walkers.js";
-import { BuildingState } from "./cityState.js";
 import { MessageId, publish } from "./cityMessages.js";
-import { BuildingType, ResourceId } from "./buildMenu.js";
+import { ResourceId } from "./buildMenu.js";
 import { TradeMode } from "./empireTrade.js";
 import { luxurySlotOfName } from "./empireCulture.js";
+import { countedDocks } from "./constructionRequirements.js";
 import { SHIP_IMPORT_BALANCE, SHIP_SPAWN_WAIT, TRADE_SHIP_TYPE, TradeShipAction } from "./walkerTypes/tradeShips.js";
 
 /** Fee thresholds of the weight (TraderSpawn.c: 26 for three, 16 for two, above zero for one). */
@@ -154,20 +154,6 @@ function hasRiverEntry(state) {
     && !(entry.riverEntryX === -1 && entry.riverEntryY === -1);
 }
 
-/**
- * Counts the docks in use (TraderSpawn.c dockCount).
- * @param {{buildings?: Array<Object>}} state city state
- * @returns {number} the number of docks that are in use
- */
-function countDocks(state) {
-  let count = 0;
-  for (const building of state.buildings ?? []) {
-    if (!building || building.state !== BuildingState.InUse) continue;
-    if (building.buildingType === BuildingType.Dock || building.buildingType === BuildingType.DockUp) count += 1;
-  }
-  return count;
-}
-
 /** Luxury slots of the culture table (native LuxuryKindCount). */
 const LUXURY_KIND_COUNT = 16;
 /** Service count slot of the jewelers (SceneCounts.c ServiceSlot): a city with one counts its own luxury kind. */
@@ -214,7 +200,7 @@ export function spawnTradeCaravans(state) {
   entry.landTradeCities = 0;
   entry.seaTradeCities = 0;
   const ra = raTradeValues(state);
-  const docks = countDocks(state);
+  const docks = countedDocks(state);
   for (const { id, city } of empireCityList(empire)) {
     if (!city.isOpen) continue;
     const sea = empire.routes[city.routeId]?.kind === EmpireRouteKind.Sea;

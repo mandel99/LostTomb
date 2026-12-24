@@ -45,7 +45,9 @@ function stateWithDocks(docks) {
   for (let id = 1; id <= docks; id++) {
     buildings.push({ id, state: BuildingState.InUse, buildingType: BuildingType.Dock });
   }
-  return { buildings, city: { treasury: 0 } };
+  const totalBuildings = [];
+  totalBuildings[BuildingType.Dock] = docks;
+  return { buildings, totalBuildings, city: { treasury: 0 } };
 }
 
 test("farms need meadow or floodplain beside them", () => {
@@ -124,4 +126,15 @@ test("canPlace reports a requirement refusal with its warning and passes once th
   assert.equal(refused.warning, SiteWarning.farmsOnMeadow);
   setTerrain(grids, ANCHOR_X + ADJACENT, ANCHOR_Y, TERRAIN_MEADOW);
   assert.deepEqual(canPlace(grids, BuildingType.GrainFarm, ANCHOR_X, ANCHOR_Y), { ok: true, reason: null, warning: null });
+});
+
+test("the dock limit reads the count of the last count step, not the live records", () => {
+  const grids = emptyGrids();
+  setTerrain(grids, ANCHOR_X, ANCHOR_Y, TERRAIN_WATER);
+  const state = stateWithDocks(MAX_ACTIVE_DOCKS);
+  state.totalBuildings[BuildingType.Dock] = MAX_ACTIVE_DOCKS - 1;
+  assert.notEqual(checkPlacement(grids, state, BuildingType.Dock, ANCHOR_X, ANCHOR_Y).warning, SiteWarning.maxDocks);
+  state.totalBuildings[BuildingType.Dock] = MAX_ACTIVE_DOCKS;
+  state.buildings.length = 1;
+  assert.equal(checkPlacement(grids, state, BuildingType.Dock, ANCHOR_X, ANCHOR_Y).warning, SiteWarning.maxDocks);
 });

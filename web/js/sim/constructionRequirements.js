@@ -250,27 +250,13 @@ function touchesWater(grids, x, y, size) {
 }
 
 /**
- * Counts the docks in use, for the active dock limit.
- * @param {Object | null} state city state with the buildings records, or null
- * @returns {number} the number of dock records in use
+ * Dock count of the last building count step, for the active dock limit and the sea traders (native dockCount, the dock
+ * slot of CityRebuildBuildingCounts). Docks placed or lost since that step are not in it.
+ * @param {Object | null} state city state with totalBuildings (countActiveBuildings), or null
+ * @returns {number} the counted docks, 0 before the first count
  */
-function activeDockCount(state) {
-  return countInUse(state, LIMITED_DOCK_TYPES);
-}
-
-/**
- * Counts the building records in use of the given types.
- * @param {Object | null} state city state with the buildings records, or null
- * @param {Set<number>} types building types to count
- * @returns {number} the number of records in use
- */
-function countInUse(state, types) {
-  if (!state?.buildings) return 0;
-  let count = 0;
-  for (const record of state.buildings) {
-    if (record && types.has(record.buildingType) && record.state === BuildingState.InUse) count++;
-  }
-  return count;
+export function countedDocks(state) {
+  return state?.totalBuildings?.[BuildingType.Dock] ?? 0;
 }
 
 /**
@@ -293,7 +279,7 @@ function warshipWharfCount(state) {
  * its warning key. The waterside buildings follow the native commit order: the dock limit, the water search cost, the
  * open water connection, then the warship wharf limit.
  * @param {Object} map grid object { images, buildingIds, footprints, edges, terrain }
- * @param {Object | null} state city state (buildings records) for the dock limit; null skips that limit
+ * @param {Object | null} state city state (totalBuildings) for the dock limit; null skips that limit
  * @param {number} type BuildingType value
  * @param {number} x placement column
  * @param {number} y placement row
@@ -309,7 +295,7 @@ export function checkPlacement(map, state, type, x, y, models = null, orientatio
     return { ok: checkMonumentSite(map, type, x, y, state?.cityOrientation ?? orientation, monumentSiteGeometry(state)).ok, warning: null };
   }
   if (DOCK_TYPES.has(type)) {
-    if (LIMITED_DOCK_TYPES.has(type) && activeDockCount(state) >= MAX_ACTIVE_DOCKS) {
+    if (LIMITED_DOCK_TYPES.has(type) && countedDocks(state) >= MAX_ACTIVE_DOCKS) {
       return { ok: false, warning: SiteWarning.maxDocks };
     }
     if (waterCost !== 0) return { ok: false, warning: SiteWarning.scoutAlongRiver };

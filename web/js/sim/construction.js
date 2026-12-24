@@ -303,6 +303,8 @@ export const BUILDING_ON_FLOODPLAIN = new Set([
 /** Terrain bits that block a road tile: trees, rocks, water, buildings, walls and canals. */
 /** Footprint byte bits a road tile keeps (native propertyFlags &= 239). */
 const ROAD_CLEARED_FOOTPRINT_BITS = 239;
+/** Side of the block redrawn around a laid road tile (native SetTile). */
+const ROAD_BLOCK_SIDE = 3;
 export const ROAD_BLOCKING_TERRAIN = 1 | 2 | 4 | 8 | 256 | 16384 | 4194304 | 8388608;
 
 /** Warning ids of the commit opening (WarningIds.h): out of credit and too close to enemy troops. */
@@ -1164,7 +1166,7 @@ export function placeRoadLine(grids, state, x0, y0, x1, y1, models, context = nu
 export function placeRoadTiles(grids, state, route, models, context = null) {
   const unit = models?.[BuildingType.Road]?.cost ?? 0;
   let laid = 0;
-  let touched = 0;
+  const touched = [];
   let skipped = 0;
   let left = MAP_SIDE;
   let top = MAP_SIDE;
@@ -1179,13 +1181,18 @@ export function placeRoadTiles(grids, state, route, models, context = null) {
     if ((grids.terrain[index] & TERRAIN_ROAD) === 0) laid++;
     grids.terrain[index] = (grids.terrain[index] | TERRAIN_ROAD) >>> 0;
     if (grids.footprints) grids.footprints[index] &= ROAD_CLEARED_FOOTPRINT_BITS;
-    touched++;
+    touched.push({ x, y });
     left = Math.min(left, x);
     top = Math.min(top, y);
     right = Math.max(right, x);
     bottom = Math.max(bottom, y);
   }
-  if (touched > 0) refreshRoadRegion(grids, context, left - 1, top - 1, right + 1, bottom + 1, state);
+  if (touched.length > 0) refreshRoadRegion(grids, context, left - 1, top - 1, right + 1, bottom + 1, state);
+  // Native MapSetRoadTile ends with the empty ground around its block: the groundwater pictures depend on the road beside them.
+  // Their picture reads the terrain only, so one pass per tile after the walk gives the result of the native pass within it.
+  for (const { x, y } of touched) {
+    refreshSurroundingEmpty(grids, x - 1, y - 1, ROAD_BLOCK_SIDE, context, grids.orientation ?? 0, state?.flood?.lists, state);
+  }
   const cost = laid * unit;
   processConstruction(state, cost);
   // Native GameUndoFinishBuild after the commit: the road can be undone for 500 ticks.

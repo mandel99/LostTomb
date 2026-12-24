@@ -2,8 +2,8 @@
 // GraphicsRefresh.c.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyHailFlash, applyHailNoise, cityFrameFrozen, isHailSpeck } from "../js/render/hailEffect.js";
-import { effectArea, flashTable, levelTable } from "../js/ui/hailCovers.js";
+import { applyHailFlash, applyHailNoise, cityFrameFrozen, flashLevel, isHailSpeck } from "../js/render/hailEffect.js";
+import { effectArea, flashTable, hailCovers, levelTable, plainLevels } from "../js/ui/hailCovers.js";
 import { HeldWindow, TickWindow } from "../js/ui/tickWindows.js";
 
 /**
@@ -23,7 +23,7 @@ test("the filter of a flash gives the grey of the canvas effect for every red an
       const pixel = new Uint8ClampedArray([red, 77, blue, 255]);
       const brightness = steps.map((value) => applyHailFlash(pixel, { advance: () => ({ random1_15Bit: value }) }));
       const mean = eightBit((eightBit(discrete(levelTable(), red / 255)) + eightBit(discrete(levelTable(), blue / 255))) / 2);
-      assert.equal(Math.round(discrete(flashTable(brightness), mean) * 31), pixel[0] >> 3, `red ${red} blue ${blue}`);
+      assert.equal(Math.round(discrete(flashTable(brightness.reduce((levels, step) => levels.map((level) => flashLevel(level, step)), plainLevels())), mean) * 31), pixel[0] >> 3, `red ${red} blue ${blue}`);
     }
   }
 });
@@ -47,4 +47,40 @@ test("only a dialog stands on the frozen city frame", () => {
   for (const id of [TickWindow.City, HeldWindow.CityTopMenu, TickWindow.CityBuildMenu, TickWindow.CityOverlayMenu, TickWindow.LegionCommand]) {
     assert.ok(!cityFrameFrozen(id));
   }
+});
+
+/** Stands in for the page: elements with children and attributes, one open popup with one button. */
+function pageStub() {
+  const element = (name) => ({
+    name, attributes: {}, children: [], style: {}, classList: { add() {}, remove() {} },
+    setAttribute(key, value) { this.attributes[key] = value; },
+    append(...nodes) { this.children.push(...nodes); },
+    remove() {},
+  });
+  const box = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
+  const popup = {
+    ...element("dialog"), getClientRects: () => [1], getBoundingClientRect: () => box(100, 100, 480, 160),
+    querySelectorAll: () => [{ getBoundingClientRect: () => box(200, 220, 30, 20) }],
+  };
+  const body = element("body");
+  return { document: { createElementNS: (_, name) => element(name), querySelectorAll: () => [popup], body }, body, box };
+}
+
+test("an open popup keeps the grey of its panel over the flashes and draws its buttons again", (t) => {
+  const { document, body, box } = pageStub();
+  const before = globalThis.document;
+  globalThis.document = document;
+  t.after(() => { if (before === undefined) delete globalThis.document; else globalThis.document = before; });
+  const covers = hailCovers({ getBoundingClientRect: () => box(0, 0, 800, 600) }, () => 1);
+  /** Tables of the last filter: the red function of each table step after the level cut. */
+  const tables = () => body.children.at(-1).children[0].children.filter((node) => node.name === "feComponentTransfer").slice(1)
+    .map((node) => node.children[0].attributes.tableValues.split(" ").map((value) => Math.round(value * 31)));
+  covers.flash(5);
+  assert.deepEqual(tables().map((table) => table[20]), [15]);
+  covers.redrawButtons();
+  covers.flash(3);
+  assert.deepEqual(tables().map((table) => table[20]), [18, 13], "the panel adds up, the button starts again");
+  covers.clear();
+  covers.flash(1);
+  assert.deepEqual(tables().map((table) => table[20]), [11]);
 });

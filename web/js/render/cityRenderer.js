@@ -44,7 +44,7 @@ import {
   unrotateTile,
   visibleDiagonalRange,
 } from "./cityGeometry.js";
-import { VIEW_TOP, cameraForCorner, clampCamera, cornerCell, settleCamera, terrainOnMap, viewBounds } from "./cameraBounds.js";
+import { VIEW_TOP, cameraForCorner, clampCamera, cornerCell, settleCamera, terrainOnMap, viewBounds, widenedBounds } from "./cameraBounds.js";
 import { countSlotDue, passesFor } from "./animationClock.js";
 import { cheatSession } from "../sim/cheatSession.js";
 
@@ -364,6 +364,8 @@ const EVEN_ROW_MASK = 65534;
 export class CityRenderer {
   /** Cached native view bounds with the orientation and terrain they were computed for. */
   #boundsKey = null;
+  /** Whether the editor view may pass the edge of the map (native extraCameraBounds, Alt+D). */
+  wideBounds = false;
   /** Canvas size of the last draw; a new size starts from an empty view. */
   #drawnSize = { width: 0, height: 0 };
   /**
@@ -681,7 +683,7 @@ export class CityRenderer {
         bounds: viewBounds(this.viewTurn, terrainOnMap(this.terrain)),
       };
     }
-    return this.#boundsKey.bounds;
+    return this.wideBounds ? widenedBounds(this.#boundsKey.bounds) : this.#boundsKey.bounds;
   }
 
   /**

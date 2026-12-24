@@ -69,6 +69,9 @@ import { WARNING_ORIENTATION, WARNING_NOT_AVAILABLE, clearCityWarnings, postCity
 import { commandsLocked } from "../../sim/military/legionOrders.js";
 import { legionCommandKey, shipKey } from "../../sim/military/unitCommandOrders.js";
 import { refreshFloodTiles, refreshRoadImages, refreshRotatedImages, refreshSurfaceImages, refreshSweepImages, refreshWaterImages } from "../../sim/rotationImages.js";
+import { countActiveBuildings } from "../../sim/cultureCoverage.js";
+import { updateRoadNetworks } from "../../sim/roadNetworks.js";
+import { updateKingdomAccess } from "../../sim/kingdomAccess.js";
 import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting, ensureRoutingGrids } from "../../sim/routingGrids.js";
 import { repairSentries } from "../../sim/military/towerSentry.js";
 import { LegionCommandMode, fighterAtTile, legionMapInput } from "../../sim/military/legionTarget.js";
@@ -99,7 +102,7 @@ import {
   openDisplayOptions, openSoundOptions, openSpeedOptions, openDifficultyOptions, openGameOptions, prepareOptionWindows,
   leaveGameOptions,
 } from "../optionsDialogs.js";
-import { TickWindow, cityWindowId, windowHoldsTicks } from "../tickWindows.js";
+import { HeldWindow, TickWindow, cityWindowId, windowHoldsTicks } from "../tickWindows.js";
 import { confirmQuit, familyPopup } from "../popups.js";
 
 import { drawGatehouseAnnex } from "../../render/gatehouseAnnex.js";
@@ -298,7 +301,9 @@ export function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpe
    */
   const drawHail = () => {
     const effect = hailEffectOf(state?.hailstormCountdown ?? 0, hailWindow());
-    if (hailShown !== "none") covers.clear();
+    // An open popup keeps the grey of its panel and draws only its buttons again; the game options window draws its panel too.
+    if (hailShown === "flash" && effect === "flash" && state.currentWindowId === HeldWindow.Popup) covers.redrawButtons();
+    else if (hailShown !== "none") covers.clear();
     hailShown = effect;
     if (effect === "none" || !state.rng || canvas.width === 0 || canvas.height === 0) return;
     hailDrawnAt = performance.now();
@@ -1475,10 +1480,15 @@ export const cityScreen = {
     // The channel pass of that refresh needs the canal group and the image context: without them the canals of a save stay blank.
     this.map.imageBases = canalImageBases(context);
     state.evolveContext = { imageContext: context };
+    // Native SavedGameInitialize step InitBuildingCounts, before the pictures: the dock limit and the traders read the counts.
+    countActiveBuildings(state);
     rebuildMapImages(context, state, this.map, this.map.orientation);
     // Native SavedGameInitialize steps InitWaterRoutes to InitWallRoutes: the routing grids stand before the first tick, so a
     // road can be dragged while the game is still paused.
     ensureRoutingGrids(state);
+    // Steps InitRoadNetwork and InitKingdomAccess: the road networks and the access of every building.
+    updateRoadNetworks(state);
+    updateKingdomAccess(state);
     // Native SavedGameInitialize step InitMonumentSlots: the goal slots follow the monuments on the map.
     rebuildMonumentSlots(state);
     // The map sweep of the river of blood rewrites the water and marsh images at its front (native CityTickPhase).

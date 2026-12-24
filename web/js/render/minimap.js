@@ -13,6 +13,9 @@ import { buildingTypeOverlayTileIndex, OVERLAYS } from "./overlays.js";
 import { LandKind, minimapWalkerLandKind, minimapWalkerOtherKind, minimapWalkerShipKind } from "./minimapWalkers.js";
 
 /** Native terrain bits that TerrainFlag does not name (game/map/TerrainFlags.h), as bit shifts. */
+/** Columns and rows the frame of the view loses under the wider camera limits of the editor (Minimap.c editorView). */
+const WIDE_FRAME_COLUMNS = 2;
+const WIDE_FRAME_ROWS = 6;
 /** Smallest map image value that counts as a valid tile for the projection extents (CityValidImageGridMinimum). */
 const VALID_IMAGE_MINIMUM = 6;
 const Bit = Object.freeze({
@@ -622,7 +625,11 @@ export class Minimap {
    * @returns {void}
    */
   #paintViewRect(image, frame, columns, rows) {
-    const { widthTiles, heightTiles } = this.renderer.viewport ?? this.viewport;
+    const viewport = this.renderer.viewport ?? this.viewport;
+    // The wider limits of the editor (Alt+D) draw a smaller frame: two columns and six rows less.
+    const wide = this.renderer.wideBounds === true;
+    const widthTiles = viewport.widthTiles - (wide ? WIDE_FRAME_COLUMNS : 0);
+    const heightTiles = viewport.heightTiles - (wide ? WIDE_FRAME_ROWS : 0);
     const width = this.canvas.width;
     const height = this.canvas.height;
     const left = Math.max(0, (frame.camera.column - frame.x) * 2) + LEFT_OVERFLOW;
