@@ -549,7 +549,8 @@ static void Configure(MissionScene *r)
         .healthRecomputeDistances=&r->healthPending,.warshipWharfCount=&r->warshipWharves,
         .scenarioMode=&r->scenarioMode,.tutorialCounter=&r->customValue};
     r->monumentAssets=(SceneMonumentAssets){.libraries=in->libraries,.missionId=&in->settings->missionId,
-        .scenarioName="Nubt",.pyramidStyle=&r->pyramidStyle,.extraScriptMonument=(int32_t *)(void *)&r->phraseBank.extraScriptMonument,.mausoleumSize=&r->mausoleumSize};
+        .scenarioName=r->saved.view.metadata->title, /* 0x00784914, compared at 0x0053D972 */
+        .pyramidStyle=&r->pyramidStyle,.extraScriptMonument=(int32_t *)(void *)&r->phraseBank.extraScriptMonument,.mausoleumSize=&r->mausoleumSize};
     r->enemyAssets=(SceneEnemyAssets){.libraries=in->libraries,.enemyModels=in->figureModels->enemyModels,.figureModels=in->figureModels->figureModels};
     r->sound=(CitySoundInitializeContext){r->soundRecords,&r->soundTick,in->clockUserData,in->getTime};
     r->assets=(SceneAssetBindings){in->settings,in->buildingModels,in->figureModels,in->taxModel,&r->monumentAssets,&r->enemyAssets,&r->sound};
