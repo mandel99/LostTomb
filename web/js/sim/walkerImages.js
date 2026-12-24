@@ -178,6 +178,11 @@ export const MIGRANT_CORPSE_OFFSETS = Object.freeze([
   6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
 ]);
 
+/** Cart offset of each facing as x and y (the native cartOffsets table of the cart pushers, the traders and the emigrant). */
+export const CART_OFFSETS = Object.freeze([
+  [13, -7], [18, -1], [12, 7], [0, 11], [-13, 6], [-18, -1], [-13, -7], [0, -12],
+]);
+
 /** Action state of a dying walker (WalkerActionDying in WalkerActionIds.h). */
 const WALKER_ACTION_DYING = 4;
 

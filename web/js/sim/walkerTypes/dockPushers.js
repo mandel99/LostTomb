@@ -24,7 +24,7 @@ import { mapTileGridIndex } from "../../render/cityGeometry.js";
 import { routeStep, setDead } from "./common.js";
 import { TradeShipAction, TRADE_SHIP_TYPE } from "./tradeShips.js";
 import { traderRecordOf } from "../traderRecords.js";
-import { cartSpriteGroup, STONE_RESOURCES, MIGRANT_CORPSE_OFFSETS, walkerImageFacing } from "../walkerImages.js";
+import { cartSpriteGroup, STONE_RESOURCES, MIGRANT_CORPSE_OFFSETS, CART_OFFSETS, walkerImageFacing } from "../walkerImages.js";
 import { corpseWaitTick, meleeTick } from "../military/combat.js";
 import { TerrainUsage } from "../routeSearch.js";
 import {
@@ -60,7 +60,6 @@ const FERRY_WAIT_TICKS = 100;
 const EMPTY_CART_GROUP = 116;
 const EMPTY_STONE_CART_GROUP = 145;
 /** Cart offset of each image facing (native warehouseCartOffsets: x and y). */
-const CART_OFFSETS = Object.freeze([[13, -7], [18, -1], [12, 7], [0, 11], [-13, 6], [-18, -1], [-13, -7], [0, -12]]);
 
 /** Image group of the dock worker (TraderLive.c DockGroup 165, ported in walkerImages.js). */
 export const DOCK_PUSHER_IMAGE_GROUP = 165;

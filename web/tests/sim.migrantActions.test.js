@@ -7,6 +7,7 @@ import { WalkerDirection } from "../js/sim/walkers.js";
 
 const ACTION_START = 8;
 const ACTION_WALKING = 9;
+const ACTION_ENTERING = 10;
 const ACTION_LEAVING = 11;
 const GRID_ROW = 228;
 const KINGDOM_EXIT_X = 3;
@@ -134,4 +135,22 @@ test("a migrant in open water swims, and one on land shows its walk or corpse pi
   state.grids.tileDirection[cell] = 1;
   updateHomeless(state, onBridge);
   assert.equal(onBridge.imageGroup, 52);
+});
+
+test("an emigrant heading for the kingdom entry keeps the far-side cart offsets, and a drowning migrant shows no cart", () => {
+  const state = makeState(1, [null, makeHouse(1)]);
+  state.orientation = 0;
+  const emigrant = makeWalker(1, ACTION_ENTERING, { direction: 2, cartOffsetX: 0, cartOffsetY: 0 });
+  updateEmigrant(state, emigrant);
+  // Facing 2 turned to the far side is facing 6 of the native cartOffsets table.
+  assert.deepEqual([emigrant.cartOffsetX, emigrant.cartOffsetY], [-13, -7]);
+  const waiting = makeWalker(2, ACTION_START, { direction: 2, cartOffsetX: 1, cartOffsetY: 1 });
+  updateEmigrant(state, waiting);
+  assert.deepEqual([waiting.cartOffsetX, waiting.cartOffsetY], [1, 1]);
+  state.grids = { terrain: new Uint32Array(GRID_ROW * GRID_ROW), tileDirection: new Uint8Array(GRID_ROW * GRID_ROW) };
+  const cell = GRID_ROW + 1;
+  state.grids.terrain[cell] = 4;
+  const drowning = makeWalker(3, 4, { gridOffset: cell, x: 1, y: 1, direction: 2, waitTicks: 2, cartImageId: 9 });
+  updateHomeless(state, drowning);
+  assert.equal(drowning.cartImageId, 0);
 });

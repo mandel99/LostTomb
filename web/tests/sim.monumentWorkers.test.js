@@ -9,7 +9,9 @@ import { PyramidStyle } from "../js/sim/pyramidPlacement.js";
 import { updateWalkers } from "../js/sim/walkers.js";
 import { MasonWalkerType } from "../js/sim/monumentWorkers.js";
 import { spawnWalkers as stepMonumentWork } from "../js/sim/walkerSpawn.js";
-import { assignPyramidWorker } from "../js/sim/monumentBuilders.js";
+import {
+  assignPyramidWorker, updateBricklayerWalker, updateCarpenterWalker, updateStonemasonWalker,
+} from "../js/sim/monumentBuilders.js";
 import { BricklayerAction, CarpenterAction, StonemasonAction } from "../js/sim/pyramidWorkerSelection.js";
 
 /** Grid side used by the road search (the map grid is 228 tiles wide). */
@@ -218,6 +220,28 @@ test("a dispatched carpenter walks to the pyramid, builds the ramp of its part a
   runTicks(state, 800);
   assert.ok(part.pyramidRamp1Height > 0 || part.pyramidRamp2Height > 0, "a ramp height is set");
   assert.equal(part.pyramidWorkerId, 0, "the claim is released");
+});
+
+test("a bricklayer and a stone mason start their tick without a negative wait, the carpenter keeps it (native)", () => {
+  const ON_FERRY = 6;
+  const ROADS_ONLY = 1;
+  const cases = [
+    [BuildingType.BricklayersGuild, MasonWalkerType.bricklayer, updateBricklayerWalker, 0],
+    [BuildingType.StonemasonsGuild, MasonWalkerType.stoneMason, updateStonemasonWalker, 0],
+    [BuildingType.CarpentersGuild, MasonWalkerType.carpenter, updateCarpenterWalker, -5],
+  ];
+  for (const [guildType, type, update, wait] of cases) {
+    const state = makeState(0, guildType);
+    const walker = {
+      id: 1, state: WalkerState.Alive, type, buildingId: GUILD_ID, actionState: ON_FERRY, waitTicks: -5, animationFrame: 0,
+      direction: 0, monumentWalkMode: 0, terrainUsage: 0, isGhost: 0,
+    };
+    state.walkers[1] = walker;
+    update(state, walker);
+    assert.equal(walker.waitTicks, wait);
+    assert.equal(walker.terrainUsage, ROADS_ONLY);
+    assert.equal(walker.animationFrame, 1);
+  }
 });
 
 test("a guild below its walker count clears its spawn delay, also when the carpenter lacks its stock", () => {

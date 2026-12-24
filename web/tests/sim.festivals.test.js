@@ -119,6 +119,30 @@ test("celebrants spawn on a staffed building in use that has road access", () =>
   assert.equal(state.buildings[2].walkerId, 1);
 });
 
+test("without a free walker record the celebrant values go to walker record 0 and the name counter still advances", () => {
+  const state = makeState();
+  state.buildings.push({
+    id: 2, state: BuildingState.InUse, buildingType: 60, x: 10, y: 10, size: 1, player: 0,
+    numWorkers: 5, houseSize: 0, housePopulation: 0, walkerId: 7, prevPartBuildingId: 0,
+  });
+  state.grids = { terrain: new Uint8Array(GRID_SIZE * GRID_SIZE) };
+  state.grids.terrain[10 * GRID_SIZE + 11] = ROAD_FLAG;
+  state.mapOrigin = 0;
+  state.activeBuildings = [];
+  state.activeBuildings[60] = 1;
+  // The walker table holds record 0 only, so the native WalkerCreate result is 0 and is used untested.
+  assert.equal(spawnCelebrants(state, 10), 0);
+  assert.equal(state.buildings[2].walkerId, 0);
+  const record = state.walkers[0];
+  assert.equal(record.state, WalkerState.Unused);
+  assert.equal(record.actionState, FestivalPriestAction.created);
+  assert.equal(record.buildingId, 2);
+  assert.equal(record.waitTicks, 0);
+  assert.equal(record.resourceId, celebrantVariantOf(60));
+  assert.equal(record.nameId, 0);
+  assert.equal(state.celebrantCounters.reduce((sum, value) => sum + value, 0), 1);
+});
+
 test("no celebrant is created without road access", () => {
   const state = makeState();
   state.buildings.push({

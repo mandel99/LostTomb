@@ -24,7 +24,9 @@ import { buyerShop, marketTraderStock, sendBuyerHome } from "./bazaar.js";
 import { createWalkerRecord } from "./walkerSpawn.js";
 import { buildingOf, storageDeliver, storageRecordOf, STORAGE_POLICY_GET } from "./storage.js";
 import { addWorkshopInput } from "./workshopInput.js";
-import { WalkerTypeNumber, cartImageFor, STONE_RESOURCES, walkerImageFacing, MIGRANT_CORPSE_OFFSETS } from "./walkerImages.js";
+import {
+  WalkerTypeNumber, cartImageFor, STONE_RESOURCES, walkerImageFacing, MIGRANT_CORPSE_OFFSETS, CART_OFFSETS,
+} from "./walkerImages.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { BuildingType } from "./buildMenu.js";
 import { meleeTick, corpseWaitTick } from "./military/combat.js";
@@ -74,10 +76,6 @@ const LOAD_WAIT_TICKS = 4;
 /** Image groups of the empty cart and of the empty stone cart (native ImageGroupResourceCart and ImageGroupBricklayerCorpse). */
 const EMPTY_CART_GROUP = 116;
 const EMPTY_STONE_CART_GROUP = 145;
-/** Walk-image offset of each facing for the cart (the native cartOffsets table: x and y per facing). */
-const CART_OFFSETS = Object.freeze([
-  [13, -7], [18, -1], [12, 7], [0, 11], [-13, 6], [-18, -1], [-13, -7], [0, -12],
-]);
 /** Facing offset that turns the cart to the far side for the stone resources. */
 const CART_REVERSE_FACINGS = DIRECTION_COUNT / 2;
 

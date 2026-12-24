@@ -31,6 +31,7 @@ import { abuSimbelFindWork, abuSimbelWork } from "./abuSimbelWorkers.js";
 import { BuildingType } from "./buildMenu.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { moveAtTypeSpeed, removeHeldRoute, roamTick, WalkerDirection } from "./walkers.js";
+import { TerrainUsage } from "./routeSearch.js";
 import { findRoadWithin } from "./walkerTypes/common.js";
 import { PyramidStyle, pyramidPartCount } from "./pyramidPlacement.js";
 import { partHasPendingWork, isHalfLayer } from "./pyramidProgress.js";
@@ -379,17 +380,17 @@ function carpenterWorkTick(state, partId, walker) {
 }
 
 /**
- * The shared start of a builder tick: the animation frame, the roam limit and the checks of the guild. A builder whose guild
- * is gone ends where it stands.
+ * The shared start of a builder tick: the animation frame, the road terrain usage, the roam limit and the checks of the
+ * guild. A builder whose guild is gone ends where it stands.
  * @param {Object} state city state with buildings
  * @param {Object} walker builder record
  * @param {number} guildType building type of the builder's guild
  * @returns {Object|null} the guild record, or null when the walker was ended
  */
 function startBuilderTick(state, walker, guildType) {
-  if (walker.waitTicks < 0) walker.waitTicks = 0;
   walker.animationFrame += 1;
   if (walker.animationFrame >= FRAME_COUNT) walker.animationFrame = 0;
+  walker.terrainUsage = TerrainUsage.roads;
   walker.useCrossCountry = 0;
   walker.maxRoamLength = MAX_ROAM;
   const home = state.buildings[walker.buildingId];
@@ -471,7 +472,8 @@ function isPyramidSiteTile(state, walker, gridOffset) {
 }
 
 /**
- * Corpse step of a dying builder: the walker is removed at once (no corpse animation here).
+ * Corpse step of a dying builder: the corpse wait runs, and when it ends the walker the guild's walker count is lowered
+ * (native StonemasonDies, BricklayerDies and the carpenter's LeaveGuild).
  * @param {Object} state city state
  * @param {Object} walker builder record
  * @returns {void}
@@ -491,11 +493,12 @@ function dyingBuilder(state, walker) {
  * @returns {void}
  */
 export function updateStonemasonWalker(state, walker) {
+  // The stone mason and the bricklayer start their tick without a negative wait; the native carpenter has no such step.
+  if (walker.waitTicks < 0) walker.waitTicks = 0;
+  walker.isGhost = 0;
   const home = startBuilderTick(state, walker, BuildingType.StonemasonsGuild);
   if (!home) return;
   let started = false;
-  walker.isGhost = 0;
-  walker.terrainUsage = 1;
   if (walker.monumentWalkMode > 0) {
     const monument = state.buildings[walker.monumentToBuilding];
     if (!monument || monument.buildingType !== BuildingType.Pyramid || monument.state === 0) {
@@ -566,7 +569,7 @@ function isWaitingComplexType(type) {
 function stonemasonGoToSite(state, walker) {
   const gridOffset = walker.destinationGridOffset;
   const tile = state.grids.buildingIds[gridOffset];
-  walker.terrainUsage = 7;
+  walker.terrainUsage = TerrainUsage.roadsOrSite;
   moveToDestination(state, walker);
   if (walker.direction === WalkerDirection.arrived) {
     if (tile !== 0) {
@@ -748,10 +751,10 @@ function stonemasonGoHome(state, walker, home) {
  * @returns {void}
  */
 export function updateBricklayerWalker(state, walker) {
+  if (walker.waitTicks < 0) walker.waitTicks = 0;
   const home = startBuilderTick(state, walker, BuildingType.BricklayersGuild);
   if (!home) return;
   let started = false;
-  walker.terrainUsage = 1;
   switch (walker.actionState) {
     case Motion.dying: dyingBuilder(state, walker); break;
     case Motion.fighting: meleeTick(state, walker); break;
@@ -764,7 +767,7 @@ export function updateBricklayerWalker(state, walker) {
       });
       break;
     case BricklayerAction.goingHome: {
-      walker.terrainUsage = 3;
+      walker.terrainUsage = TerrainUsage.preferRoads;
       moveToDestination(state, walker);
       if (walker.direction === WalkerDirection.arrived || walker.direction === WalkerDirection.lost) endBuilder(state, walker);
       else if (walker.direction === WalkerDirection.reroute) removeHeldRoute(walker);
@@ -809,7 +812,7 @@ export function updateBricklayerWalker(state, walker) {
  * @returns {void}
  */
 function bricklayerGoToSite(state, walker) {
-  walker.terrainUsage = 3;
+  walker.terrainUsage = TerrainUsage.preferRoads;
   moveToDestination(state, walker);
   if (walker.direction === WalkerDirection.arrived) {
     const tile = state.grids.buildingIds[walker.destinationGridOffset];
@@ -890,7 +893,6 @@ function bricklayerWork(state, walker, home) {
 export function updateCarpenterWalker(state, walker) {
   const home = startBuilderTick(state, walker, BuildingType.CarpentersGuild);
   if (!home) return;
-  walker.terrainUsage = 1;
   switch (walker.actionState) {
     case Motion.dying: dyingBuilder(state, walker); break;
     case Motion.fighting:
@@ -972,7 +974,7 @@ function carpenterGoToSite(state, walker) {
   walker.isGhost = 0;
   const walkSite = tile !== 0 && (state.buildings[tile].buildingType === BuildingType.Mausoleum
     || state.buildings[tile].buildingType === BuildingType.SunTemple || isWaitingComplexType(state.buildings[tile].buildingType));
-  walker.terrainUsage = walkSite ? 7 : 3;
+  walker.terrainUsage = walkSite ? TerrainUsage.roadsOrSite : TerrainUsage.preferRoads;
   moveToDestination(state, walker);
   if (walker.direction === WalkerDirection.arrived) {
     if (tile && state.buildings[tile].buildingType === BuildingType.Pyramid) {
@@ -1075,7 +1077,7 @@ function carpenterWork(state, walker, home) {
  */
 function carpenterWalkBack(state, walker, rejoin) {
   walker.isGhost = 0;
-  walker.terrainUsage = 7;
+  walker.terrainUsage = TerrainUsage.roadsOrSite;
   moveToDestination(state, walker);
   if (rejoin && walker.direction === WalkerDirection.arrived) {
     walker.actionState = CarpenterAction.roaming;

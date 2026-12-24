@@ -19,7 +19,7 @@ import { advanceCrossCountry } from "./pyramidLevelling.js";
 import { setCrossCountry } from "./military/projectiles.js";
 import { detachRouteSlot } from "./walkerRouteSlots.js";
 import { sweepHasPassed, sweepOfState } from "./mapSweep.js";
-import { MIGRANT_CORPSE_OFFSETS } from "./walkerImages.js";
+import { MIGRANT_CORPSE_OFFSETS, CART_OFFSETS } from "./walkerImages.js";
 import {
   MigrantAction, addDisplacedToCensus, changeCityPopulation, gridOffsetOf, houseCapacity, isHouseType,
   isPlagued, joinHouse, limitWalkerGroup, num, roadNear,
@@ -121,7 +121,7 @@ function inWater(state, walker) {
 
 /**
  * Image tail of the migrants (native SwimImage, DrownImage, CorpseImage, WalkImage): the facing comes from the direction
- * alone.
+ * alone. A drowning or swimming migrant shows no cart.
  * @param {Object} state city state with the orientation and the map sweep
  * @param {Object} walker walker record
  * @param {boolean} water whether the walker stood in open water at the start of the tick
@@ -134,11 +134,14 @@ function migrantImage(state, walker, water, groups) {
   if (walker.actionState === WalkerAction.dying) {
     if (!water) {
       setImage(walker, groups.corpse, MIGRANT_CORPSE_OFFSETS[Math.trunc(waited / 2) & (MIGRANT_CORPSE_OFFSETS.length - 1)]);
-    } else if (waited < DROWN_TICKS) {
-      setImage(walker, sweepHasPassed(sweepOfState(state), walker.x) ? WaterImages.drownSwept : WaterImages.drown,
-        Math.trunc(waited / 3) + Math.trunc(facing / DIRECTION_COUNT));
     } else {
-      setImage(walker, WaterImages.sunk, Math.min(waited - DROWN_TICKS, SUNK_FRAMES - 1));
+      if (waited < DROWN_TICKS) {
+        setImage(walker, sweepHasPassed(sweepOfState(state), walker.x) ? WaterImages.drownSwept : WaterImages.drown,
+          Math.trunc(waited / 3) + Math.trunc(facing / DIRECTION_COUNT));
+      } else {
+        setImage(walker, WaterImages.sunk, Math.min(waited - DROWN_TICKS, SUNK_FRAMES - 1));
+      }
+      walker.cartImageId = 0;
     }
   } else if (water) {
     setImage(walker, sweepHasPassed(sweepOfState(state), walker.x) ? WaterImages.swimSwept : WaterImages.swim,
@@ -361,6 +364,12 @@ export function updateEmigrant(state, walker) {
   const water = inWater(state, walker);
   actEmigrant(state, walker);
   migrantImage(state, walker, water, MigrantImages.emigrant);
+  if (walker.actionState === MigrantAction.entering) {
+    // On its way to the kingdom entry the native emigrant keeps the cart offsets of the far side of its facing.
+    let far = rawImageFacing(walker, state) + DIRECTION_COUNT / 2;
+    if (far >= DIRECTION_COUNT) far -= DIRECTION_COUNT;
+    [walker.cartOffsetX, walker.cartOffsetY] = CART_OFFSETS[far];
+  }
 }
 
 /**

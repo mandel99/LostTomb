@@ -13,7 +13,7 @@
  * The trade system is state.tradeHooks: yardSearch(state, walker, resourceCity, region) returns a storage yard id or
  * 0, storageCanExport, storageCanImport, tradeExport and tradeImport(state, walker, yardId, city) return a resource id
  * (0 for none), and recordBought and recordSold count the goods. Without the hooks a caravan leaves the city and a native trader leaves when it finds no yard.
- * The cart of the native trader uses the cart offsets of cargoWalkers.js (CART_OFFSETS).
+ * The cart of the native trader uses the cart offsets of walkerImages.js (CART_OFFSETS).
  */
 import { BuildingState, WalkerState } from "../cityState.js";
 import { WalkerDirection, followChainStep, removeHeldRoute } from "../walkers.js";
@@ -21,6 +21,7 @@ import { buildingOf } from "../storage.js";
 import { setDead, setImage, routeStep, imageFacing, advanceAnimation } from "./common.js";
 import { CORPSE_FRAMES } from "./herdAnimals.js";
 import { TerrainUsage } from "../routeSearch.js";
+import { CART_OFFSETS } from "../walkerImages.js";
 import { donkeyLeader } from "../warships.js";
 import { meleeTick, corpseWaitTick } from "../military/combat.js";
 
@@ -60,10 +61,6 @@ const FERRY_WAIT_TICKS = 100;
 const RETRY_LIMIT = 100;
 /** Goods a native trader takes on each trade (NativeTrade adds three loads). */
 const NATIVE_LOADS = 3;
-/** Cart offsets per facing (the native cartOffsets table, the same as cargoWalkers.js CART_OFFSETS). */
-const CART_OFFSETS = Object.freeze([
-  [13, -7], [18, -1], [12, 7], [0, 11], [-13, 6], [-18, -1], [-13, -7], [0, -12],
-]);
 /** Trade hook defaults. */
 const NO_TRADE = 0;
 

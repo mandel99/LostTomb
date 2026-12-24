@@ -70,8 +70,6 @@ const TEMPLE_TYPES = Object.freeze([
   BuildingType.TempleBast, BuildingType.TempleComplexOsiris, BuildingType.TempleComplexRa, BuildingType.TempleComplexPtah,
   BuildingType.TempleComplexSeth, BuildingType.TempleComplexBast, BuildingType.TempleGod5, BuildingType.TempleComplexGod5,
 ]);
-/** Walker roam length of a celebrant (the festival priest walker uses the same long roam). */
-const CELEBRANT_ROAM = 384;
 const NO_SQUARE = Object.freeze({ x: -1, y: -1 });
 
 /**
@@ -213,7 +211,8 @@ export function nextCelebrantName(counters, sequence) {
 /**
  * Creates one celebrant on a building with road access (native UniqueBuildingSpawnCelebrant). The celebrant takes
  * the variant of its home building (resourceId) and the next name of that variant's sequence; it walks to the
- * festival square from its home building.
+ * festival square from its home building. The native does not test the new walker id: without a free walker record
+ * the building's walker link becomes 0, the celebrant values go to walker record 0 and the name counter still advances.
  * @param {Object} state city state with grids, walkers and mapOrigin
  * @param {Object} building building record that gets the celebrant
  * @returns {number} the walker id, or 0 when no road or no free walker slot
@@ -223,22 +222,26 @@ export function spawnCelebrant(state, building) {
   if (!road) return 0;
   const walkerId = createWalkerRecord(state, {
     type: FESTIVAL_PRIEST_TYPE, x: road.x, y: road.y, direction: 0, owner: building.player ?? 0,
-    maxRoamLength: CELEBRANT_ROAM,
+    maxRoamLength: 0,
   });
-  if (walkerId === 0) return 0;
-  const walker = state.walkers[walkerId];
-  walker.actionState = FestivalPriestAction.created;
-  walker.buildingId = building.id;
-  walker.waitTicks = 0;
   building.walkerId = walkerId;
+  const walker = state.walkers[walkerId];
   const variant = celebrantVariantOf(building.buildingType);
-  walker.resourceId = variant;
+  if (walker) {
+    walker.actionState = FestivalPriestAction.created;
+    walker.buildingId = building.id;
+    walker.waitTicks = 0;
+    walker.resourceId = variant;
+  }
   state.celebrantCounters ??= new Array(CELEBRANT_SLOTS).fill(0);
   let sequence = CELEBRANT_SEQUENCE[variant];
   if (variant === CELEBRANT_VARIANT.temple) {
     sequence = TEMPLE_SEQUENCE[buildingGroupIndex(building)];
   }
-  if (sequence) Object.assign(walker, nextCelebrantName(state.celebrantCounters, sequence));
+  if (sequence) {
+    const name = nextCelebrantName(state.celebrantCounters, sequence);
+    if (walker) Object.assign(walker, name);
+  }
   return walkerId;
 }
 

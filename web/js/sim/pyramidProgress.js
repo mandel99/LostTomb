@@ -500,7 +500,7 @@ function removeHurriedWalker(state, walker) {
  * smallest remaining work in state.pyramidSpeedupActive (native pyramidHurryFlag, the active byte) and
  * state.pyramidSpeedupCountdown (native pyramidHurryParts, the speedup countdown cell).
  * @param {Object} state city state with buildings, walkers and pyramidStyle
- * @param {number} months months the hurry lasts (1 for a minor blessing, 2 for a major blessing at band 1)
+ * @param {number} months months the hurry lasts (1 for a minor blessing; a major blessing gives 2 at band 2 and 1 otherwise)
  * @param {function(Object, number): boolean} isReady whether a pyramid is ready to be finished (pyramidReadyForCompletion of
  *   monumentScore.js, passed in because that module builds on this one)
  * @returns {void}
