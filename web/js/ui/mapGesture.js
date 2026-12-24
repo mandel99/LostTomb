@@ -307,7 +307,7 @@ function createTouchGesture({ drawing, dragTool = () => true, tileAt = () => nul
       const actions = [{ kind: "capture", id: e.id }];
       if (touches.size > 1) {
         // The first finger's movement before the second one came counts against a two-finger tap.
-        multi = { fingers: Math.max(multi?.fingers ?? 0, touches.size), moved: multi?.moved ?? moved, centre: centre() };
+        multi = { fingers: Math.max(multi?.fingers ?? 0, touches.size), moved: multi?.moved ?? moved, before: multi?.before ?? moved, time: multi?.time ?? e.time, centre: centre() };
         if (press?.building) press.paused = true;
         else press = null;
         pan = centre();
@@ -374,7 +374,10 @@ function createTouchGesture({ drawing, dragTool = () => true, tileAt = () => nul
       press = null;
       multi = null;
       const actions = done ? finish(done, e) : [];
-      if (!done?.building && fingers && fingers.moved < TOUCH_TAP_DISTANCE) {
+      // A drag under way counts only the movement since the second finger came, and only a quick tap whose drag was not committed.
+      const tapMoved = fingers ? fingers.moved - (done?.building ? fingers.before : 0) : Infinity;
+      const uncommitted = !done?.building || (actions[0]?.kind === "dragCancel" && e.time - fingers.time <= TAP_TIME);
+      if (uncommitted && tapMoved < TOUCH_TAP_DISTANCE) {
         // Two fingers tapped together are the right mouse button at their centre; three turn the building being placed.
         if (fingers.fingers === 2) actions.push({ kind: "twoFingerTap", tile: tileAt(fingers.centre.x, fingers.centre.y) });
         else if (fingers.fingers === 3) actions.push({ kind: "threeFingerTap" });

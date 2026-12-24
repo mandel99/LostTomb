@@ -302,3 +302,13 @@ test("placed and refused placements vibrate differently, other results not at al
   assert.notDeepEqual(placementVibration(true), placementVibration(false));
   assert.equal(placementVibration(undefined), null);
 });
+
+test("a two-finger tap during a drag cancels the drag and reports the right click", () => {
+  const g = createMapGesture({ drawing: () => true, dragTool: () => true, tileAt: (x, y) => ({ x, y }) });
+  g.down({ id: 1, type: "touch", x: 10, y: 10, time: 0, tile: { x: 1, y: 1 } });
+  g.move({ id: 1, type: "touch", x: 80, y: 10, time: 50, tile: { x: 3, y: 1 } });
+  g.down({ id: 2, type: "touch", x: 120, y: 10, time: 60, tile: null });
+  g.up({ id: 2, type: "touch", x: 120, y: 10, time: 100, tile: null });
+  const actions = g.up({ id: 1, type: "touch", x: 80, y: 10, time: 110, tile: { x: 3, y: 1 } });
+  assert.deepEqual(actions.map((a) => a.kind), ["dragCancel", "twoFingerTap"]);
+});
