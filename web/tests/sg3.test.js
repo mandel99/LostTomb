@@ -88,3 +88,16 @@ test("resolves the pixel file names of internal and external images", { skip }, 
     assert.equal(pixelFileName(sg3, external, SG3_NAME), bitmap.replace(/\.[^.]+$/, ".555"));
   }
 });
+
+test("a linked image is mirrored one column to the right, as the native mirrored blit", () => {
+  const plain = { width: 2, height: 1, offset: 1, kind: SG3_KIND.plain, isExternal: false, hasLinkedVariant: false, linkedImageOffset: 0 };
+  const sg3 = { images: [plain, { ...plain, hasLinkedVariant: true, linkedImageOffset: -1 }] };
+  const pixels = new Uint8Array([31, 0, 0, 0, 0, 0]);
+  const source = decodeSg3Image(sg3, 0, pixels.buffer);
+  const mirrored = decodeSg3Image(sg3, 1, pixels.buffer);
+  const pixel = (image, x) => [...image.data.slice(x * 4, x * 4 + 4)];
+  assert.equal(mirrored.width, 3);
+  assert.deepEqual(pixel(mirrored, 0), [0, 0, 0, 0]);
+  assert.deepEqual(pixel(mirrored, 2), pixel(source, 0));
+  assert.deepEqual(pixel(mirrored, 1), pixel(source, 1));
+});

@@ -16,7 +16,7 @@
  */
 import { WalkerState } from "../sim/cityState.js";
 import { locateRuntimeImage } from "../core/startup.js";
-import { Orientation } from "./cityGeometry.js";
+import { DIAMOND_LEFT, Orientation } from "./cityGeometry.js";
 import { SG3_LAYER } from "../assets/sg3.js";
 import { walkerImage, walkerImageGroups, cartSpriteGroup, WALKER_ANIMATION_FRAMES, WALKER_DIRECTION_COUNT } from "../sim/walkerImages.js";
 import { groupRuntimeId } from "../sim/buildingImages.js";
@@ -42,6 +42,8 @@ export const PROGRESS_STEPS = 16;
 /** Figure x and y base offsets inside its tile, in pixels, before the progress offset is added. */
 export const FIGURE_PIXEL_X = 2;
 export const FIGURE_BASE_Y = 10;
+/** Half of the 58-pixel tile width, the native tileHalfWidth a figure is shifted by from the tile's left edge. */
+const VIEWPORT_HALF_WIDTH = 29;
 /** Base y of a tall figure, and its extra lift while it walks on a road. */
 export const TALL_FIGURE_BASE_Y = 12;
 export const ROAD_RAISE_Y = 5;
@@ -165,7 +167,8 @@ function baseY(walker) {
 
 /**
  * Top-left canvas position at which to draw a figure image.
- * The tile centre is shifted by the native tile half-size, so the figure offset is taken from the centre.
+ * The native takes the figure offset from the tile's origin plus half of the tile size; the half width is one pixel less
+ * than the drawn centre.
  * @param {{sx: number, sy: number}} centre canvas centre of the walker's tile (TILE_HALF_* are already included)
  * @param {{x: number, y: number}} offset figure offset from figureOffset
  * @param {{offsetX: number, offsetY: number}} sprite sprite offsets of the figure image
@@ -173,7 +176,7 @@ function baseY(walker) {
  */
 export function figureTopLeft(centre, offset, sprite) {
   return {
-    left: centre.sx + offset.x - sprite.offsetX,
+    left: centre.sx - DIAMOND_LEFT + VIEWPORT_HALF_WIDTH + offset.x - sprite.offsetX,
     top: centre.sy + offset.y - sprite.offsetY,
   };
 }
@@ -390,7 +393,7 @@ export function drawFigure(ctx, renderer, state, walker, baseCache, centreOverri
   const drawAt = (picture, x, y) => ctx.drawImage(picture.bitmap, Math.round(x), Math.round(y));
   const drawCart = (x, y) => ctx.drawImage(cart.bitmap, Math.round(x), Math.round(y));
   // Native cartX and cartY: the figure base without its own sprite offset, the cart's sprite offset and the raise.
-  const cartX = centre.sx + offset.x - FIGURE_PIXEL_X - cart.offsetX;
+  const cartX = centre.sx - DIAMOND_LEFT + VIEWPORT_HALF_WIDTH + offset.x - FIGURE_PIXEL_X - cart.offsetX;
   const cartY = centre.sy + offset.y - CART_RAISE_Y - cart.offsetY;
   const offsetX = walker.cartOffsetX ?? 0;
   const offsetY = walker.cartOffsetY ?? 0;

@@ -255,6 +255,8 @@ const YARD_SIDE = 3;
 const YARD_CELLS = Object.freeze([[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]]);
 /** Image group of an empty storage bay (native ImageGroupStorageYardSpace). */
 const GROUP_YARD_SPACE = 352;
+/** Image group of the pyramid entry tile (native ImageGroupPyramidEntryTile in ConstructionLoad). */
+const GROUP_PYRAMID_ENTRY = 497;
 /**
  * Tools whose site stays on the pointer tile in every view: the native commit skips the turn of the footprint for the two
  * stone gatehouses, and it finishes the venues and the painted tools before the turn.
@@ -956,7 +958,7 @@ export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y
   }));
   if (ids && ids.entryId !== 0) {
     stamps.push({
-      size: 1, tiles: [plan.entry], id: ids.entryId, image: models?.[BuildingType.PyramidEntryTile]?.image ?? 0,
+      size: 1, tiles: [plan.entry], id: ids.entryId, image: groupRuntimeId(drawContext, GROUP_PYRAMID_ENTRY) ?? 0,
     });
   }
   if (type === BuildingType.StorageYard || type === BuildingType.StorageYardUp) {

@@ -192,9 +192,12 @@ export async function resourceSettingsPage(context, data) {
   const below = (await tradePage(context, { state })).flat();
   for (const node of below) node.inert = true;
   city.resourceSettingsSeen = 1;
+  const frame = panel(L.panelX, L.panelY, L.panelWidth, L.panelHeight);
+  // The panel is its own native window for the hover tooltips (WindowResourceSettings), which shows none.
+  frame.dataset.tipPopup = "resourceSettings";
   const nodes = [
     ...below,
-    panel(L.panelX, L.panelY, L.panelWidth, L.panelHeight),
+    frame,
     await sprite(context, RESOURCE_TAG, resource, L.iconX, L.iconY),
     text(L.nameX, L.nameY, gameText(context, RESOURCE_TEXTS, resource), Font.Title),
     ...await penLine(context, L.lineX, L.industryY, industryRuns(state, resource, t), Font.Normal),

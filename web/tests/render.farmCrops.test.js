@@ -41,7 +41,7 @@ test("a meadow farm draws five crop parts in the native order, four progress ste
   drawFarmCrops(renderer, cityWith({ buildingType: BuildingType.GrainFarm, farmProgress: 600 }, false), 1, 100, 200);
   const base = 325 * 1000;
   assert.deepEqual(renderer.draws.map((d) => d.image - base), [5, 0, 2, 0, 0]);
-  assert.deepEqual(renderer.draws.map((d) => [d.x, d.y]), [[40, 220], [160, 220], [70, 235], [130, 235], [100, 250]]);
+  assert.deepEqual(renderer.draws.map((d) => [d.x, d.y]), [[42, 220], [158, 220], [71, 235], [129, 235], [100, 250]]);
 });
 
 test("a staffed floodplain farm with a young crop draws its tending laborer on the middle part", () => {
@@ -54,7 +54,7 @@ test("a staffed floodplain farm with a young crop draws its tending laborer on t
   assert.equal(crops.length, 9);
   assert.equal(laborer.length, 1);
   assert.equal(laborer[0].image, 158 * 1000 + 1);
-  assert.deepEqual([laborer[0].x, laborer[0].y], [130, 260]);
+  assert.deepEqual([laborer[0].x, laborer[0].y], [129, 260]);
 });
 
 test("a floodplain farm whose region holds water draws nothing", () => {

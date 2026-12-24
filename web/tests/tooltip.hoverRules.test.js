@@ -77,6 +77,8 @@ test("labor priority, donate and festival windows", () => {
   const memory = createHoverMemory();
   assert.equal(resolveHover({ mode: 2, nowMs: 1000, window: TooltipWindow.LaborPriority, focus: 1 }, memory).textId, 94);
   assert.equal(resolveHover({ mode: 2, nowMs: 1000, window: TooltipWindow.LaborPriority, focus: 5 }, memory).textId, 95);
+  // The resource settings panel is no window of the hover rules: the trade list below it gives no tooltip.
+  assert.equal(resolveHover({ mode: 2, nowMs: 1000, window: TooltipWindow.ResourceSettings, advisor: TooltipAdvisor.Trade, focus: 1 }, createHoverMemory()), null);
   assert.equal(resolveHover({ mode: 2, nowMs: 1000, window: TooltipWindow.Donate, focus: 4 }, memory).textId, 102);
   const festival = { mode: 2, nowMs: 1000, window: TooltipWindow.Festival, festivalCounts: [0, 1, 0, 0, 0] };
   assert.equal(resolveHover({ ...festival, imageFocus: 12 }, memory).textId, 115);

@@ -161,6 +161,9 @@ const CLIFF_MASK = 2 | 536870912;
 /** Rows the top pass scans below the view once it drew a pyramid part or an Abu Simbel part, less the usual four (CityDrawTop). */
 const PYRAMID_EXTRA_ROWS = 28;
 const ABU_SIMBEL_EXTRA_ROWS = 76;
+/** Rows below the view that the native top pass still scans, and the rounding error allowed in the camera row. */
+const TOP_ROWS_BELOW = 9;
+const ROW_TOLERANCE = 0.001;
 /** House disease markers of the normal view (CityTop DrawBase): the image group by disease state and the place on the tile. */
 const HOUSE_DISEASE_GROUPS = Object.freeze({ 1: 366, 2: 742 });
 const HOUSE_DISEASE_OFFSET = Object.freeze({ dx: 18, dy: -32 });
@@ -1060,9 +1063,9 @@ export class CityRenderer {
     const baseA = Math.round(cam.a);
     const baseB = Math.round(cam.b);
     const range = visibleDiagonalRange(width, height);
-    // The raised plateau tops of a monument rock stand TOMB_PLATEAU_LIFT rows above tiles that lie below the view.
-    const lowest = range.maxSum;
-    if (pass === PassKind.top) range.maxSum += Math.ceil(TOMB_PLATEAU_LIFT / TILE_HALF_HEIGHT);
+    // The native top pass ends at a fixed row below the view: a cliff or plateau top that starts lower is left out.
+    const lowest = pass === PassKind.top ? this.#lastTopRow(width, height, baseA, baseB) : range.maxSum;
+    range.maxSum = lowest;
     const overlayTop = pass === PassKind.top && this.overlayTop !== null;
     for (let sum = range.minSum; sum <= range.maxSum; sum++) {
       // Native CityDrawOverlayTop row order: the walkers of the row, then its tops and columns, then its animations.
@@ -1101,6 +1104,22 @@ export class CityRenderer {
         this.#drawRowWalkers(sum, range, baseA, baseB, cam, false);
       }
     }
+  }
+
+  /**
+   * Last row of the native top pass (CityDrawTop and CityDrawOverlayTop scan the view height and TOP_ROWS_BELOW rows below it),
+   * as a diagonal sum relative to the camera tile. While the view is dragged between two rows the lower one counts.
+   * @param {number} width canvas width
+   * @param {number} height canvas height
+   * @param {number} baseA camera cell in the first projected axis
+   * @param {number} baseB camera cell in the second projected axis
+   * @returns {number} the last diagonal sum of the pass
+   */
+  #lastTopRow(width, height, baseA, baseB) {
+    const corner = cornerCell(this.camera, this.viewTurn, width, height);
+    const base = unrotateTile(baseA, baseB, this.viewTurn);
+    const first = Math.ceil(corner.row - ROW_TOLERANCE);
+    return first + this.viewport.heightTiles + TOP_ROWS_BELOW - projectedCell(base.x, base.y, this.viewTurn).row;
   }
 
   /**

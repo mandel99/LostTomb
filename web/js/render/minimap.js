@@ -147,6 +147,13 @@ const ROAD_VENUES = new Set([30, 31, 33, 209]);
 /** Ruin tint word of a building under a ruin timer (native MinimapDrawBuilding tint, a 5-6-5 mask) and the plain draw type that applies it. */
 const RUIN_TINT = 63587;
 const PLAIN_DRAW_TYPE = 0;
+/**
+ * Pixel columns of the canvas left of the minimap box: the native raw pair copies are not clipped, so the odd rows put
+ * their first pixel one column left of the box (and leave the last column of the box unpainted).
+ */
+const LEFT_OVERFLOW = 1;
+/** Pixels the click box starts left of the drawn box: MinimapSidebarClick takes the sidebar edge + 8, SidebarDrawMinimap draws at + 13. */
+const CLICK_BOX_SHIFT = 5;
 /** Offset of the city defenses wall picture inside the overlay group (MinimapDraw). */
 const OVERLAY_WALL = 5;
 /** Terrain bits of the plain, brick and stone walls (TerrainMaskAnyWall). */
@@ -194,7 +201,7 @@ export class Minimap {
   #frame = null;
 
   /**
-   * @param {HTMLCanvasElement} canvas minimap canvas, drawn at its own pixel size (146 by 111 in the sidebar)
+   * @param {HTMLCanvasElement} canvas minimap canvas, one column wider than the box (147 by 111 in the sidebar), see LEFT_OVERFLOW
    * @param {import("./cityRenderer.js").CityRenderer} renderer renderer whose loaded city is shown
    */
   constructor(canvas, renderer) {
@@ -260,7 +267,7 @@ export class Minimap {
   draw() {
     const { renderer } = this;
     if (!renderer.images) return;
-    const columns = Math.floor(this.canvas.width / 2);
+    const columns = Math.floor((this.canvas.width - LEFT_OVERFLOW) / 2);
     const rows = this.canvas.height;
     const frame = this.#buildFrame(columns, rows);
     this.#frame = frame;
@@ -363,7 +370,7 @@ export class Minimap {
 
   /**
    * Writes one colour per box pixel: walkers over buildings over terrain, as Minimap.c layers them. Odd rows
-   * shift one pixel left, the native phase; pixels left of the box are not written.
+   * shift one pixel left, the native phase.
    * @param {ImageData} image pixel buffer of the whole canvas
    * @param {object} frame origin and projection from #buildFrame
    * @param {number} columns box width in projected cells
@@ -386,7 +393,7 @@ export class Minimap {
         const colour = tile < 0 ? MinimapColour.black : this.#tileColourAt(tile, state, renderer);
         if (colour === null) continue;
         for (let dx = 0; dx < 2; dx++) {
-          const px = col * 2 + shift + dx;
+          const px = col * 2 + shift + dx + LEFT_OVERFLOW;
           if (px < 0 || px >= width) continue;
           const p = (row * width + px) * 4;
           data[p] = (colour >> 16) & 255;
@@ -471,7 +478,7 @@ export class Minimap {
     else if (first === LandKind.animal) colour = MinimapColour.black;
     const width = this.canvas.width;
     for (let dx = 0; dx < 2; dx++) {
-      const px = x + dx;
+      const px = x + dx + LEFT_OVERFLOW;
       if (px < 0 || px >= width || y < 0 || y >= this.canvas.height) continue;
       const p = (y * width + px) * 4;
       image.data[p] = (colour >> 16) & 255;
@@ -557,9 +564,9 @@ export class Minimap {
    * Copies a picture into the buffer with its top-left at (x, y); transparent pixels keep the buffer.
    * @param {ImageData} image pixel buffer of the whole canvas
    * @param {{width: number, height: number, data: Uint8ClampedArray}|null} picture picture to copy
-   * @param {number} x left pixel
+   * @param {number} x left pixel inside the box
    * @param {number} y top pixel
-   * @param {boolean} raw true for the pixel-pair copy of the native minimap (the green channel is the 5-bit value shifted into 6 bits)
+   * @param {boolean} raw true for the unclipped pixel-pair copy of the native minimap (the green channel is the 5-bit value shifted into 6 bits)
    * @param {number} [tint] 5-6-5 mask ANDed over each drawn pixel (the native mask blit of a plain picture), 0 for none
    * @returns {void}
    */
@@ -569,9 +576,9 @@ export class Minimap {
     const height = this.canvas.height;
     for (let row = 0; row < picture.height; row++) {
       for (let col = 0; col < picture.width; col++) {
-        const px = x + col;
+        const px = x + col + LEFT_OVERFLOW;
         const py = y + row;
-        if (px < 0 || py < 0 || px >= width || py >= height) continue;
+        if (px < (raw ? 0 : LEFT_OVERFLOW) || py < 0 || px >= width || py >= height) continue;
         const source = (row * picture.width + col) * 4;
         if (picture.data[source + 3] === 0) continue;
         const target = (py * width + px) * 4;
@@ -597,7 +604,7 @@ export class Minimap {
     const { widthTiles, heightTiles } = this.renderer.viewport ?? this.viewport;
     const width = this.canvas.width;
     const height = this.canvas.height;
-    const left = Math.max(0, (frame.camera.column - frame.x) * 2);
+    const left = Math.max(0, (frame.camera.column - frame.x) * 2) + LEFT_OVERFLOW;
     // MinimapDraw subtracts the unmasked cameraY from the origin, so the rectangle keeps an odd camera row.
     const top = (frame.camera.rawRow ?? frame.camera.row) - frame.y;
     const right = Math.min(width - 1, left + widthTiles * 2 - 1);
@@ -681,7 +688,7 @@ export class Minimap {
   #pick(event) {
     if (!this.pickCallback || !this.renderer.images || !this.#frame) return;
     const rect = this.canvas.getBoundingClientRect();
-    const px = Math.floor(((event.clientX - rect.left) / rect.width) * this.canvas.width);
+    const px = Math.floor(((event.clientX - rect.left) / rect.width) * this.canvas.width) - LEFT_OVERFLOW + CLICK_BOX_SHIFT;
     const py = Math.floor(((event.clientY - rect.top) / rect.height) * this.canvas.height);
     const shift = py & 1 ? -1 : 0;
     const tile = this.#tileAt(this.#frame, Math.floor((px - shift) / 2), py);

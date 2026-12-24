@@ -6,7 +6,7 @@
 
 /** Windows the hover rules know (WindowIds.h). */
 export const TooltipWindow = Object.freeze({
-  City: "city", Advisors: "advisors", LaborPriority: "laborPriority", Donate: "donate", Festival: "festival",
+  City: "city", Advisors: "advisors", LaborPriority: "laborPriority", ResourceSettings: "resourceSettings", Donate: "donate", Festival: "festival",
   HoldFestival: "holdFestival", BuildingInfo: "buildingInfo", FileDialog: "fileDialog", MapFileDialog: "mapFileDialog",
   WorldMap: "worldMap", EditorEmpireMap: "editorEmpireMap", MessageList: "messageList", MessageDialog: "messageDialog",
   EditorTradePrices: "editorTradePrices",

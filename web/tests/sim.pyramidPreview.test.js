@@ -1,5 +1,6 @@
 // Tests for the pyramid preview port (js/sim/pyramidPlacement.js): the complex-temple segment walk, the diamond ring
 // search, the quarter turn of the city orientation, and the pyramid wiring into canPlace and placeBuilding.
+import { groupRuntimeId } from "../js/sim/buildingImages.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -190,4 +191,24 @@ test("placeBuilding writes a record and footprint for every pyramid part and the
   assert.equal(state.buildings[entryId].buildingType, BuildingType.PyramidEntryTile);
   assert.equal(state.buildings[entryId].subtype, result.id);
   assert.equal(grids.buildingIds[gridIndex(plan.entry.x, plan.entry.y)], entryId);
+});
+
+test("the pyramid entry tile takes its own image group, not a model image", () => {
+  const grids = emptyGrids();
+  const imageTags = Array.from({ length: 1000 }, (_, i) => ({ library: "L", imageIndex: i }));
+  const spriteSlotContext = { imageTags, runtimeImages: [{ name: "L", first: 0, skip: 0, count: 1000, last: 999 }] };
+  const state = emptyState({ pyramidStyle: PyramidStyle.pyramid, pyramidSize: 0, spriteSlotContext });
+  const result = placeBuilding(grids, state, BuildingType.Pyramid, 30, 30, { [BuildingType.Pyramid]: { cost: 0 } });
+  assert.equal(result.ok, true);
+  const { entry } = pyramidPartPlan(30, 30, { style: PyramidStyle.pyramid, size: 0 });
+  assert.equal(grids.images[gridIndex(entry.x, entry.y)], groupRuntimeId(spriteSlotContext, 497));
+});
+
+test("the part plan covers the preview tiles in every map column", () => {
+  // Columns past the middle of the grid once moved to the next row, so a small mastaba left the map.
+  for (const x of [40, 113, 114, 124, 180]) {
+    const spec = { style: PyramidStyle.mastaba, size: 0, orientation: 0, sampleCount: PYRAMID_PREVIEW_SAMPLES };
+    const tiles = pyramidPartPlan(x, 114, spec).parts.flatMap((part) => part.tiles);
+    assert.deepEqual(tiles, pyramidFootprintTiles(x, 114, spec));
+  }
 });

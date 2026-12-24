@@ -66,7 +66,7 @@ import { WARNING_ORIENTATION, WARNING_NOT_AVAILABLE, clearCityWarnings, postCity
 import { commandsLocked } from "../../sim/military/legionOrders.js";
 import { legionCommandKey, shipKey } from "../../sim/military/unitCommandOrders.js";
 import { refreshRoadImages, refreshRotatedImages, refreshSurfaceImages, refreshSweepImages, refreshWaterImages } from "../../sim/rotationImages.js";
-import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting } from "../../sim/routingGrids.js";
+import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting, ensureRoutingGrids } from "../../sim/routingGrids.js";
 import { repairSentries } from "../../sim/military/towerSentry.js";
 import { LegionCommandMode, fighterAtTile, legionMapInput } from "../../sim/military/legionTarget.js";
 import { CursorSelector, CursorWindow, frameCursorSelector, selectCursor } from "../gameCursor.js";
@@ -1383,6 +1383,9 @@ export const cityScreen = {
     this.map.imageBases = canalImageBases(context);
     state.evolveContext = { imageContext: context };
     rebuildMapImages(context, state, this.map, this.map.orientation);
+    // Native SavedGameInitialize steps InitWaterRoutes to InitWallRoutes: the routing grids stand before the first tick, so a
+    // road can be dragged while the game is still paused.
+    ensureRoutingGrids(state);
     // Native SavedGameInitialize step InitMonumentSlots: the goal slots follow the monuments on the map.
     rebuildMonumentSlots(state);
     // The map sweep of the river of blood rewrites the water and marsh images at its front (native CityTickPhase).

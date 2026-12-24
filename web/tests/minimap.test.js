@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { Minimap, MinimapColour, WalkerKind, tileColour } from "../js/render/minimap.js";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
 
-const BOX = { width: 146, height: 111 };
+/** Canvas of the minimap: the native 146 by 111 box and one overflow column on its left. */
+const BOX = { width: 147, height: 111 };
 
 /** @returns {object} a 2D context stand-in that records what Minimap draws */
 function fakeContext(width, height) {
@@ -76,7 +77,7 @@ test("draw paints the box with the native size and no stroke (the view rectangle
   assert.equal(ctx.strokes.length, 0);
 });
 
-test("a hostile walker colours its tile's two pixels and a click on them reports that tile", () => {
+test("a hostile walker colours its tile's two pixels and a click five pixels left of them, in the native click box, reports that tile", () => {
   const { canvas, ctx, listeners } = fakeCanvas();
   const renderer = fakeRenderer();
   const tile = gridIndex(114, 114);
@@ -89,7 +90,7 @@ test("a hostile walker colours its tile's two pixels and a click on them reports
   const picked = [];
   minimap.onPick((t) => picked.push(t));
   const px = hits[0] % BOX.width, py = Math.floor(hits[0] / BOX.width);
-  listeners[0]({ clientX: px + 0.5, clientY: py + 0.5 });
+  listeners[0]({ clientX: px - 5 + 0.5, clientY: py + 0.5 });
   assert.deepEqual(picked, [{ x: 114, y: 114 }]);
   minimap.dispose();
   assert.equal(listeners.length, 0);

@@ -168,7 +168,7 @@ html, body {
 .sprite-button > img[style*="--w"] { max-width: none; width: calc(var(--w) * var(--px) * 1px); height: calc(var(--h) * var(--px) * 1px); }
 .sprite-button:disabled { cursor: default; }
 .sprite-button:focus-visible { outline: 2px solid #ffd070; }
-.city-minimap { image-rendering: pixelated; background: #000; }
+.city-minimap { image-rendering: pixelated; }
 /* Sidebar texts centred in their width (SidebarDrawCaption, SidebarDrawMessageCount): words sit on the native rows. */
 .city-sidebar-frame .centred-text { text-align: left; white-space: nowrap; padding-left: calc(var(--text-x) * var(--px) * 1px); }
 .city-sidebar-frame .glyph-word { vertical-align: top; margin-top: calc(-1px * var(--headroom, 0) * var(--px, 1)); }

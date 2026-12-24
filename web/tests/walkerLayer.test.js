@@ -122,7 +122,8 @@ test("tall figures on a road are raised", () => {
 test("sprite offsets shift the top-left corner", () => {
   const centre = { sx: 400, sy: 300 };
   const corner = figureTopLeft(centre, { x: 4, y: 9 }, { offsetX: 6, offsetY: 20 });
-  assert.deepEqual(corner, { left: 400 + 4 - 6, top: 300 + 9 - 20 });
+  // The native half tile width is 29, one pixel less than the distance from the tile's edge to its drawn centre.
+  assert.deepEqual(corner, { left: 400 - 1 + 4 - 6, top: 300 + 9 - 20 });
 });
 
 test("only alive walkers with an image are drawable", () => {
@@ -168,7 +169,7 @@ test("sprites load once and drawWalkers draws them after they arrive", async () 
   assert.equal(drawn.length, 1);
   assert.equal(drawn[0][0], bitmap);
   // Facing 0, progress 0: offset (2 + 2, 10 - 1), then minus the sprite offsets (3, 4).
-  assert.deepEqual(drawn[0].slice(1), [100 + 4 - 3, 50 + 9 - 4]);
+  assert.deepEqual(drawn[0].slice(1), [100 - 1 + 4 - 3, 50 + 9 - 4]);
 });
 
 test("a figure picture of an opened library is drawn on its first frame, not one frame later", async () => {
@@ -239,8 +240,8 @@ test("a turned view subtracts the native orientation from the facing, not the qu
   drawWalkers(ctx, renderer, state);
   await new Promise((resolve) => setTimeout(resolve, 0));
   drawWalkers(ctx, renderer, state);
-  // Direction 2 seen from orientation 2 faces the top: step (2, -1) on the base (2, 10).
-  assert.deepEqual(drawn[0].slice(1), [4, 9]);
+  // Direction 2 seen from orientation 2 faces the top: step (2, -1) on the base (2, 10), one pixel left of the drawn centre.
+  assert.deepEqual(drawn[0].slice(1), [3, 9]);
 });
 
 test("a javelin of a ballista starts above the machine", () => {

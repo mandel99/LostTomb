@@ -651,7 +651,7 @@ export function pyramidPartPlan(x, y, spec) {
   const count = pyramidPartCount(spec.style, spec.size);
   for (let part = 0; part < count; part++) {
     const linear = center + pyramidPieceOffset(spec.style, part);
-    const row = Math.round(linear / MAP_SIDE);
+    const row = Math.floor(linear / MAP_SIDE);
     const column = linear - row * MAP_SIDE;
     const layout = pyramidPartLayout(spec.style, spec.size, part);
     const tiles = PART_FOOTPRINT.map(([dx, dy]) => ({ x: column + dx, y: row + dy }))

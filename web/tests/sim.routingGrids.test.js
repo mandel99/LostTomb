@@ -1,7 +1,10 @@
 // Tests for the native citizen routing grid (js/sim/routingGrids.js): the cost of open, road, blocked and building tiles.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildCitizenRouting, citizenCostAt } from "../js/sim/routingGrids.js";
+import { readFileSync } from "node:fs";
+import { buildCitizenRouting, citizenCostAt, ensureRoutingGrids } from "../js/sim/routingGrids.js";
+import { dragPreview } from "../js/sim/constructionDrag.js";
+import { BuildingType } from "../js/sim/buildMenu.js";
 import { MAP_SIDE } from "../js/render/cityGeometry.js";
 
 /** Terrain flags of the fixtures (native TerrainFlags.h). */
@@ -84,4 +87,24 @@ test("a building tile without a record is cleared and keeps its citizen cost", (
   assert.equal(state.grids.edges[30], 64);
   assert.equal(state.grids.footprints[30], 240);
   assert.equal(state.buildingsWithoutIdCleared, 1);
+});
+
+test("a road drag is routed before the first tick once the load built the routing grids", () => {
+  const state = fixture({});
+  state.grids.images = new Uint32Array(MAP_SIDE * MAP_SIDE);
+  state.grids.edges = new Uint8Array(MAP_SIDE * MAP_SIDE);
+  state.grids.footprints = new Uint8Array(MAP_SIDE * MAP_SIDE);
+  const models = { [BuildingType.Road]: { cost: 4 } };
+  assert.equal(ensureRoutingGrids(state), true);
+  const preview = dragPreview(state.grids, state, BuildingType.Road, 114, 100, 114, 104, models);
+  assert.equal(preview.routed, true);
+  assert.equal(preview.cost, 20, "five tiles");
+});
+
+test("the city screen builds the routing grids after the map images of the load (SavedGameInitialize order)", () => {
+  const source = readFileSync(new URL("../js/ui/screens/cityScreen.js", import.meta.url), "utf8");
+  const images = source.indexOf("rebuildMapImages(context, state, this.map");
+  const routes = source.indexOf("ensureRoutingGrids(state);");
+  assert.ok(images > 0 && routes > images);
+  assert.ok(source.indexOf("state.grids = this.map") < routes);
 });

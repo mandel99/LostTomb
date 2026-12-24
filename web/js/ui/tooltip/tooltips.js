@@ -36,7 +36,7 @@ const DIALOG_WINDOWS = Object.freeze([
   ["empire-window", TooltipWindow.WorldMap],
 ]);
 /** Popups drawn inside a window that count as windows of their own for the hover rules (data-tip-popup values). */
-const POPUP_WINDOWS = Object.freeze({ laborPriority: TooltipWindow.LaborPriority });
+const POPUP_WINDOWS = Object.freeze({ laborPriority: TooltipWindow.LaborPriority, resourceSettings: TooltipWindow.ResourceSettings });
 /** Text group of the resource names, whose entry names the resource of an empire trade hover (TextSelect 23). */
 const RESOURCE_TEXT_GROUP = 23;
 /** Luxury goods resource and the text entry its bought side shows (ActiveTooltipLive: 38). */

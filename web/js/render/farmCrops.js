@@ -25,8 +25,8 @@ const GROUP_LABORER_TEND = 158;
 const GROUP_LABORER_HARVEST = 159;
 /** Farm progress maximum (the native farmMaxProgress 2000). */
 const FARM_MAX_PROGRESS = 2000;
-/** Tile metrics of the city view: half width, half height and height in pixels. */
-const TILE_HALF_WIDTH = 30;
+/** Tile metrics of the city view: half of the 58-pixel tile width, half height and height in pixels. */
+const TILE_HALF_WIDTH = 29;
 const TILE_HALF_HEIGHT = 15;
 const TILE_HEIGHT = 30;
 /** Map row stride of the city grids. */

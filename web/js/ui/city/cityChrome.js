@@ -153,7 +153,7 @@ const START_CATEGORY = 11;
 /** Category picture shown under the advisors (SidebarDrawCategory offsets by category). */
 const CATEGORY_PICTURES = Object.freeze([0, 1, 9, 5, 10, 4, 7, 11, 3, 8, 6, 12, 2]);
 /** Minimap area and the caption above it (SidebarDrawMinimap, SidebarDrawCaption). */
-const MINIMAP = Object.freeze({ x: 13, y: 59, width: 146, height: 111 });
+const MINIMAP = Object.freeze({ x: 12, y: 59, width: 147, height: 111 });
 /** Caption above the minimap: native y 34 less the 3-pixel glyph offset of the word pictures (see TOP_TEXT_Y). */
 const CAPTION = Object.freeze({ x: 11, y: 31, width: 117, text: [6, 4], overlayGroup: 14 });
 const CATEGORY_PICTURE = Object.freeze({ x: 11, y: 211 });

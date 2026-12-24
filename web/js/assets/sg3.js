@@ -358,18 +358,20 @@ export function decodeSg3Layer(sg3, imageIndex, pixelData, layer = SG3_LAYER.ful
 }
 
 /**
- * Flips decoded RGBA pixels left to right (the mirrored blit of ImageDraw.c).
+ * Flips decoded RGBA pixels left to right as the native mirrored blit draws them (ImageBlitCompressedMirrored): each row
+ * starts one pixel right of the image, so the result is one column wider and its first column stays empty.
  * @param {{width: number, height: number, data: Uint8ClampedArray}} image decoded image
  * @returns {{width: number, height: number, data: Uint8ClampedArray}} the mirrored image
  */
 function mirrorHorizontally(image) {
   const { width, height, data } = image;
   const from = new Uint32Array(data.buffer, data.byteOffset, width * height);
-  const to = new Uint32Array(width * height);
-  for (let row = 0; row < width * height; row += width) {
-    for (let x = 0; x < width; x++) to[row + width - 1 - x] = from[row + x];
+  const wide = width + 1;
+  const to = new Uint32Array(wide * height);
+  for (let row = 0; row < height; row++) {
+    for (let x = 0; x < width; x++) to[row * wide + width - x] = from[row * width + x];
   }
-  return { width, height, data: new Uint8ClampedArray(to.buffer) };
+  return { width: wide, height, data: new Uint8ClampedArray(to.buffer) };
 }
 
 /** Replaces the extension of a file name (or appends it) with `.555`. */
