@@ -164,8 +164,33 @@ export function isoPoint(dx, dy, camA, camB) {
 }
 
 /**
- * Finds the map tile under a canvas pixel. Diamonds tile the plane, and each covers a unit square in rotated
- * tile space, so rounding the fractional rotated tile picks the tile.
+ * Lattice cell under a pixel (native LocalCityViewPixelsToGridOffset): the pixel falls in a block of half a tile by half a
+ * tile, and the remainders tell on which side of the diagonal it lies, so the pixels of the edges go where the original
+ * puts them. Even rows hold the diamonds centred on odd half widths, odd rows those centred on even ones.
+ * @param {number} x whole pixels right of the left end of a diamond of an even row
+ * @param {number} y whole pixels below the centre of that diamond
+ * @returns {{row: number, column: number}} projected row and column from that diamond, which is cell 0, 0
+ */
+export function pixelCell(x, y) {
+  let row = Math.floor(y / TILE_HALF_HEIGHT);
+  const wide = Math.floor(x / TILE_HALF_WIDTH);
+  const down = y - row * TILE_HALF_HEIGHT;
+  const right = Math.floor((x - wide * TILE_HALF_WIDTH) / 2);
+  let column = Math.floor(wide / 2);
+  const rowOdd = (row & 1) !== 0;
+  const wideOdd = (wide & 1) !== 0;
+  if (rowOdd === wideOdd) {
+    if (right < down) row += 1;
+    else if (wideOdd && rowOdd) column += 1;
+  } else if (down + right >= TILE_HALF_HEIGHT - 1) {
+    row += 1;
+    if (wideOdd && !rowOdd) column += 1;
+  }
+  return { row, column };
+}
+
+/**
+ * Finds the map tile under a canvas pixel.
  * @param {number} px canvas x in pixels
  * @param {number} py canvas y in pixels
  * @param {number} canvasWidth canvas width in pixels
@@ -176,8 +201,13 @@ export function isoPoint(dx, dy, camA, camB) {
  */
 export function screenToTile(px, py, canvasWidth, canvasHeight, camera, orientation) {
   const cam = rotateTile(camera.x, camera.y, orientation);
-  const p = isoPoint(px - canvasWidth / 2, py - canvasHeight / 2, cam.a, cam.b);
-  const map = unrotateTile(Math.round(p.a), Math.round(p.b), orientation);
+  const origin = { a: Math.round(cam.a), b: Math.round(cam.b) };
+  const centre = isoOffset(origin.a, origin.b, cam.a, cam.b);
+  const left = Math.round(canvasWidth / 2 + centre.dx) - TILE_HALF_WIDTH;
+  const { row, column } = pixelCell(Math.floor(px) - left, Math.floor(py) - Math.round(canvasHeight / 2 + centre.dy));
+  // Half widths from the first diamond's centre to the found one: an odd row starts half a tile to the left.
+  const half = column * 2 - (row & 1);
+  const map = unrotateTile(origin.a + (row + half) / 2, origin.b + (row - half) / 2, orientation);
   return insideMap(map.x, map.y) ? map : null;
 }
 

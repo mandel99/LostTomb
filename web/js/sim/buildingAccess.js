@@ -53,14 +53,15 @@ function mapTile(x, y) {
 }
 
 /**
- * Sun temple access tile (native SunTempleAccessTile): the offset depends on the size class of the part's table row.
+ * Sun temple access tile (native SunTempleAccessTile): the offset depends on the kind of the part's table row
+ * (the native part view starts at the kind field, which its C type names size).
  * @param {ReadonlyArray<Object>} buildings building records by id
  * @param {number} id sun temple part id
  * @returns {{x: number, y: number}} the access tile
  */
 export function sunTempleAccessTile(buildings, id) {
   const b = buildings[id];
-  switch (SUN_TEMPLE_PARTS[b.subtype]?.size) {
+  switch (SUN_TEMPLE_PARTS[b.subtype]?.kind) {
     case 0: return mapTile(b.x + 2, b.y + 5);
     case 1: return mapTile(b.x + 1, b.y + 2);
     case 2: return mapTile(b.x + 1, b.y + 1);

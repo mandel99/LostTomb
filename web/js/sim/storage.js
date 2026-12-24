@@ -283,6 +283,22 @@ export function storageImageLevel(amount) {
 }
 
 /**
+ * Image of a storage bay when a map is loaded (native ConstructionPlaceStorageYard, not creating): the pile of the bay's
+ * resource at the level of its stock, or the empty space image when the bay has no resource.
+ * @param {Object} context game context with imageTags and runtimeImages
+ * @param {Object} bay storage bay record (subtype and storedAmount)
+ * @returns {number} runtime image id, or 0 when the group is not loaded
+ */
+export function loadedBayImage(context, bay) {
+  const resource = bay.subtype ?? 0;
+  if (resource === 0) return groupRuntimeId(context, GROUP_YARD_SPACE) ?? 0;
+  const late = resource >= LATE_PILE_FIRST_RESOURCE;
+  const base = groupRuntimeId(context, late ? GROUP_YARD_GOODS_LATE : GROUP_YARD_GOODS);
+  if (base === null) return 0;
+  return base + (resource - (late ? LATE_PILE_FIRST_RESOURCE : 1)) * PILE_IMAGES_PER_RESOURCE + storageImageLevel(bay.storedAmount ?? 0);
+}
+
+/**
  * Writes the image of a bay tile into the images grid (native tileImages write of CityUndoStorageDeliver,
  * StorageWithdraw and StorageRemoveLoads): the pile of the resource at the level of the stock, or the empty space image
  * when the bay holds nothing. Nothing is written without the images grid or the image context of the host.

@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { displayModeOf, needsConfirmation } from "../js/ui/displayMode.js";
+import { windowOrigin } from "../js/ui/buildingInfo/buildingInfoWindow.js";
 import { encodeScreenshot } from "../js/ui/screenCapture.js";
 
 test("settings without a display mode use the large screen", () => {
@@ -29,4 +30,11 @@ test("a screenshot is a bottom-up RGB565 bitmap with colour masks", () => {
   assert.deepEqual([54, 58, 62].map((at) => view.getUint32(at, true)), [63488, 2016, 31]);
   assert.deepEqual([66, 68, 70].map((at) => view.getUint16(at, true)), [65535, 0, 2081]);
   assert.deepEqual([74, 76, 78].map((at) => view.getUint16(at, true)), [63488, 2016, 31]);
+});
+
+test("the info window stands where each screen height puts it", () => {
+  assert.deepEqual(windowOrigin(16, { mouseY: 100 }, 480), { x: 8, y: 32 });
+  assert.deepEqual(windowOrigin(16, { mouseY: 312 }, 600), { x: 68, y: 336 });
+  assert.deepEqual(windowOrigin(16, { mouseY: 313, panelPositionMode: 1 }, 600), { x: 128, y: 32 });
+  assert.deepEqual(windowOrigin(22, { mouseY: 396 }, 768), { x: 188, y: 408 });
 });

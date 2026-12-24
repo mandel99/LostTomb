@@ -87,7 +87,9 @@ test("the army view reads and writes the invasion event, and the slot is created
   assert.equal(events[0].invasionFormationCount, 2);
   assert.equal(invasionArmy(events, 1), null);
   assert.equal(invasionArmy(events, 140).ignoreSoldiers, 0);
-  assert.equal(events[140].type, 2);
+  invasionArmy(events, 140).formationCount = 3;
+  assert.equal(invasionArmy(events, 140).formationCount, 3);
+  assert.equal(events.length, 1, "the reserved slot does not extend the counted events");
 });
 
 test("the army tick start resets the invasion events or clears the ignore flag without enemy figures", () => {

@@ -45,16 +45,22 @@ const PYRAMID_LIBRARY = new Map([
   [PyramidStyle.stepped, "STEPPED_PYRAMID"], [PyramidStyle.mastaba, "MASTABA"],
 ]);
 
+/** Scenario title whose extra library is always the mausoleum. */
+const MAUSOLEUM_TITLE = "The Glory of Ptolemy";
+
 /**
  * Extra monument library of the scenario goals (native SceneLoadExtraLibrary with ScenarioGetExtraScriptMonument): the
  * first of the two goals that is a sphinx, obelisk, sun temple or mausoleum picks it; without one it is the sphinx.
  * The floor and foundation pictures of the mausoleum are in this library.
+ * A scenario with the forced title takes the mausoleum whatever its goals are.
  * @param {ArrayLike<number>} goalDefinitionIds goal definition ids of the scenario
+ * @param {string} [title] scenario title of the metadata
  * @returns {string} library name
  */
-function extraLibraryOfGoals(goalDefinitionIds) {
+function extraLibraryOfGoals(goalDefinitionIds, title) {
   let kind = ExtraKind.sphinx;
-  for (let slot = 0; slot < EXTRA_GOALS; slot++) {
+  if (title === MAUSOLEUM_TITLE) kind = ExtraKind.mausoleum;
+  else for (let slot = 0; slot < EXTRA_GOALS; slot++) {
     const id = goalDefinitionIds[slot] ?? 0;
     const definition = id === 0 ? null : monumentDefinitionOf(id);
     if (definition?.kind === KIND_MONUMENT && definition.subkind <= ExtraKind.mausoleum) {
@@ -97,10 +103,11 @@ export function reloadObeliskLibrary(state, slot) {
  * Lists the sprite libraries that the goals of a scenario load after the era set (native SceneLoadExtraLibrary, then
  * SceneLoadObeliskLibraries): the extra library, and the first stage of the obelisk of each goal slot.
  * @param {ArrayLike<number>} goalDefinitionIds goal definition ids of the scenario
+ * @param {string} [title] scenario title of the metadata
  * @returns {Array<[number, string]>} slot and library name pairs
  */
-export function goalMonumentLibraries(goalDefinitionIds) {
-  const list = [[EXTRA_SLOT, extraLibraryOfGoals(goalDefinitionIds)]];
+export function goalMonumentLibraries(goalDefinitionIds, title) {
+  const list = [[EXTRA_SLOT, extraLibraryOfGoals(goalDefinitionIds, title)]];
   for (let slot = 0; slot < OBELISK_GOALS; slot++) {
     const name = goalObeliskLibrary(goalDefinitionIds, slot);
     if (name !== null) list.push([OBELISK_FIRST_SLOT + slot, name]);
@@ -177,7 +184,7 @@ export function sceneMonumentLibraries(scene) {
  * @returns {Promise<void>} resolves when every library of the scene is in its slot
  */
 export async function loadSceneMonumentLibraries(context, scene) {
-  for (const [slot, name] of [...sceneMonumentLibraries(scene), ...goalMonumentLibraries(scene.goalDefinitionIds ?? [])]) {
+  for (const [slot, name] of [...sceneMonumentLibraries(scene), ...goalMonumentLibraries(scene.goalDefinitionIds ?? [], scene.title)]) {
     const entry = context.runtimeImages?.[slot];
     if (!entry || entry.count === 0 || entry.name.toLowerCase() === name.toLowerCase()) continue;
     const present = await context.gameFolder.has(`Data/${name}.sg3`);

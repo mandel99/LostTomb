@@ -6,8 +6,17 @@
  * canvas here. It draws from the random generator of the city, as the native does.
  */
 
+import { HeldWindow, TickWindow } from "../ui/tickWindows.js";
+
 /** Ticks of the hailstorm countdown between two lightning flashes (native HailstormRefreshPeriod). */
 export const HAIL_FLASH_PERIOD = 136;
+/** Milliseconds between two frames of the hail (native GraphicsRefreshIntervalMs). */
+export const HAIL_FRAME_MS = 50;
+/** Windows that draw the hail over the city (native WindowDrawsSidebarBackground); the others only show the flashes. */
+const HAIL_WINDOWS = new Set([
+  TickWindow.City, HeldWindow.CityTopMenu, TickWindow.LegionCommand, TickWindow.TransportCommand, TickWindow.WarshipCommand,
+  TickWindow.FortLegionCommand,
+]);
 /** Frames of one flash: the first fade step and the eight steps after it (native HailstormFadeStepCount). */
 export const HAIL_FLASH_FRAMES = 9;
 /** Pixels between two specks of a row, as a mask (native 127). */
@@ -21,11 +30,13 @@ const CHANNEL_MAX = 31;
 /**
  * Tells what the hailstorm draws over a frame.
  * @param {number} countdown state.hailstormCountdown
+ * @param {number} [windowId] window in front of the city (native currentWindowId): the message dialog shows no effect
  * @returns {"none" | "flash" | "hail"} the effect of the frame
  */
-export function hailEffectOf(countdown) {
-  if (!(countdown > 0)) return "none";
-  return countdown % HAIL_FLASH_PERIOD === 0 ? "flash" : "hail";
+export function hailEffectOf(countdown, windowId = TickWindow.City) {
+  if (!(countdown > 0) || windowId === HeldWindow.MessageDialog) return "none";
+  if (countdown % HAIL_FLASH_PERIOD === 0) return "flash";
+  return HAIL_WINDOWS.has(windowId) ? "hail" : "none";
 }
 
 /**

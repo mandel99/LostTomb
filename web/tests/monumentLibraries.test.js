@@ -53,6 +53,7 @@ test("the goals load the extra library and the obelisk stages", () => {
   assert.deepEqual(goalMonumentLibraries([0, 0, 0]), [[9, "SPHINX_EXTRA"]]);
   assert.deepEqual(goalMonumentLibraries([lighthouse, mausoleumLarge, 0]), [[9, "MAUSOLEUM2_EXTRA"]]);
   assert.deepEqual(goalMonumentLibraries([sunTemple, sphinx, 0]), [[9, "SUN_TEMPLE_EXTRA"]]);
+  assert.deepEqual(goalMonumentLibraries([sunTemple, mausoleumLarge, 0], "The Glory of Ptolemy"), [[9, "MAUSOLEUM2_EXTRA"]]);
   assert.deepEqual(goalMonumentLibraries([lighthouse, sphinx, mausoleumLarge]), [[9, "SPHINX_EXTRA"]]);
   assert.deepEqual(goalMonumentLibraries([largeObelisk, 0, smallObelisk]),
     [[9, "OBELISK_EXTRA"], [5, "Obelisk5x5a"], [7, "Obelisk3x3a"]]);

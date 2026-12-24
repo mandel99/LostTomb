@@ -56,8 +56,12 @@ export async function openCheatWindow(context, state, pointer) {
       cheatSession.enabled = false;
       close(true);
     };
-    queueMicrotask(() => input.focus({ preventScroll: true }));
-    requestAnimationFrame(() => input.focus({ preventScroll: true }));
+    /** Gives the field the keys as soon as the drawn window shows it; a hidden field takes no focus. */
+    const takeKeys = () => {
+      input.focus({ preventScroll: true });
+      if (document.activeElement !== input && input.isConnected) requestAnimationFrame(takeKeys);
+    };
+    requestAnimationFrame(takeKeys);
     // A right click does nothing here.
     const blocker = (event) => {
       event.preventDefault();

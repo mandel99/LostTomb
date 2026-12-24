@@ -6,6 +6,7 @@
  */
 import { nativeWindow } from "../dialogs.js";
 import { el, place } from "../dom.js";
+import { cityScreenSize } from "../uiTextures.js";
 import { gridIndex } from "../../render/cityGeometry.js";
 import { BuildingKind, HeightBlocks, buildingKind, windowHeightBlocks } from "./buildingKinds.js";
 import { BLOCK, ImageTag, HelpCloseOffset, windowImageButton, hasRoadAccessAt } from "./buildingInfoPage.js";
@@ -72,15 +73,16 @@ const BOTTOM_BUTTONS_UP = 40;
 const HELP_BUTTON = Object.freeze({ x: 14, y: 0, width: 27, height: 27 });
 const CLOSE_BUTTON = Object.freeze({ x: 424, y: 3, width: 24, height: 24 });
 
-/** Screen origin of the 640 x 480 modal frame on the 1024 x 768 screen (the frame is centred). */
-const FRAME_ORIGIN = Object.freeze({ x: 192, y: 144 });
-/** PositionWindow for a 768 pixel display: x 188 (248 with the panel on the right), bottom 760 or top 32. */
-const WINDOW_X = 188;
-const WINDOW_X_PANEL = 248;
+/**
+ * Places of the window by the screen height (PositionWindow): x, x with the panel on the right, the window's bottom and the
+ * pointer height below which the window goes to the top. The smallest screen always has the window at the top.
+ */
+const WINDOW_PLACES = Object.freeze({
+  480: { x: 8, panelX: 68, bottom: 0, split: -Infinity },
+  600: { x: 68, panelX: 128, bottom: 592, split: 312 },
+  768: { x: 188, panelX: 248, bottom: 760, split: 396 },
+});
 const WINDOW_TOP = 32;
-const WINDOW_BOTTOM = 760;
-/** Pointer heights at or above this value put the window at the top of the screen (PositionWindow). */
-const POINTER_SPLIT = 396;
 
 /**
  * Laborers a building type employs, from the labor configuration of the city state (the building model rows
@@ -98,13 +100,13 @@ export function laborersOf(state, type) {
  * else the top; the panel position mode moves the window to the right.
  * @param {number} heightBlocks window height in blocks
  * @param {{mouseY?: number, panelPositionMode?: number}} [placement] pointer height and panel mode
+ * @param {number} [screenHeight] height of the screen of the display mode
  * @returns {{x: number, y: number}} window origin in screen pixels
  */
-export function windowOrigin(heightBlocks, placement = {}) {
-  const mouseY = placement.mouseY ?? 0;
-  const y = mouseY <= POINTER_SPLIT ? WINDOW_BOTTOM - heightBlocks * BLOCK : WINDOW_TOP;
-  const x = placement.panelPositionMode === 1 ? WINDOW_X_PANEL : WINDOW_X;
-  return { x, y };
+export function windowOrigin(heightBlocks, placement = {}, screenHeight = cityScreenSize.height) {
+  const spot = WINDOW_PLACES[screenHeight];
+  const y = (placement.mouseY ?? 0) <= spot.split ? spot.bottom - heightBlocks * BLOCK : WINDOW_TOP;
+  return { x: placement.panelPositionMode === 1 ? spot.panelX : spot.x, y };
 }
 
 /**
@@ -115,7 +117,7 @@ export function windowOrigin(heightBlocks, placement = {}) {
  * @returns {object} the body node
  */
 function windowBody(nodes, origin) {
-  return place(el("div", { class: "building-info-body" }, ...nodes), origin.x - FRAME_ORIGIN.x, origin.y - FRAME_ORIGIN.y);
+  return place(el("div", { class: "building-info-body" }, ...nodes), origin.x - cityScreenSize.left, origin.y - cityScreenSize.top);
 }
 
 /**

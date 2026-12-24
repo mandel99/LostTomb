@@ -6,7 +6,7 @@
  */
 import { el, place } from "../dom.js";
 import { nativeWindow } from "../dialogs.js";
-import { tagImageUrl } from "../uiTextures.js";
+import { cityScreenSize, tagImageUrl } from "../uiTextures.js";
 import { locateRuntimeImage } from "../../core/startup.js";
 import { border, centred, gameText, hitArea, multiline, penLine, runText, text } from "../advisors/advisorPage.js";
 import { openAdvisors, Advisor } from "../advisors/advisorWindow.js";
@@ -29,19 +29,39 @@ import { empireCityImage, refreshEmpireCityDimensions, refreshEmpireObjectImages
 import { groupRuntimeId } from "../../sim/buildingImages.js";
 import { tradeRouteOpenedWindow } from "./tradeRouteOpened.js";
 
-/** The screen the window fills (EmpireWindowDraw* use the screen size), the 640 x 480 frame centred on it, and the map's content size (the native world content values). */
-const SCREEN_WIDTH = 1024;
-const SCREEN_HEIGHT = 768;
-const FRAME_LEFT = (SCREEN_WIDTH - 640) / 2;
-const FRAME_TOP = (SCREEN_HEIGHT - 480) / 2;
+/** The map's content size (the native world content values). */
 const CONTENT_WIDTH = 1200;
 const CONTENT_HEIGHT = 1600;
 /** Viewport insets: 16 pixels on the left, top and right; the bottom leaves room for the trade panel. */
 const INSET_X = 16;
 const INSET_Y = 16;
 const INSET_BOTTOM = 130;
-const VIEW_WIDTH = SCREEN_WIDTH - 2 * INSET_X;
-const VIEW_HEIGHT = SCREEN_HEIGHT - INSET_Y - INSET_BOTTOM;
+/**
+ * Layout of the window on the screen of the display mode, which the window fills (EmpireWindowDraw* use the screen size):
+ * the screen, the window area centred on it, the map view and the parts of the trade panel. Read when a part is placed.
+ */
+const LAYOUT = Object.freeze({
+  /** @returns {number} screen width */
+  get width() { return cityScreenSize.width; },
+  /** @returns {number} screen height */
+  get height() { return cityScreenSize.height; },
+  /** @returns {number} width of the map view */
+  get viewWidth() { return cityScreenSize.width - 2 * INSET_X; },
+  /** @returns {number} height of the map view */
+  get viewHeight() { return cityScreenSize.height - INSET_Y - INSET_BOTTOM; },
+  /** @returns {number} left edge of the trade panel */
+  get panelLeft() { return (cityScreenSize.width - PANEL_WIDTH) / 2; },
+  /** @returns {number} top edge of the trade panel */
+  get panelTop() { return cityScreenSize.height - 108; },
+  /** @returns {number} top of the hint without a selection */
+  get hintTop() { return cityScreenSize.height - 76; },
+  /** @returns {number} left edge of the line of a city without trade */
+  get centreLeft() { return (cityScreenSize.width - CENTRE_WIDTH) / 2; },
+  /** @returns {number} top of that line */
+  get centreTop() { return cityScreenSize.height - 46; },
+  /** @returns {number} top of the open route button's hit area (worldOpenRoute) */
+  get routeHitTop() { return cityScreenSize.height - 37; },
+});
 /** Pointer travel in pixels that turns a press into a drag. */
 const DRAG_THRESHOLD = 4;
 /** Image tags (image groups) of the window. */
@@ -76,9 +96,6 @@ const LABEL_COLOUR = 43786;
 const TRADE_TEXTS = 47;
 const CITY_NAMES = 195;
 const CLASSICAL_CITY_NAMES = 21;
-/** Window area used by the native borders and the title (640 x 480). */
-const WINDOW_WIDTH = SCREEN_WIDTH;
-const WINDOW_HEIGHT = SCREEN_HEIGHT;
 const LABEL_TEXTS = 196;
 /** Trade panel text entries (group 47). */
 const Entry = Object.freeze({
@@ -100,13 +117,9 @@ const SCROLL_STEP = 20;
 const FIRST_RESOURCE = 1;
 const LAST_RESOURCE = 35;
 /** Trade panel layout in area pixels (the native positions for the 640 x 480 area). */
-const PANEL_LEFT = (SCREEN_WIDTH - 500) / 2;
-const PANEL_TOP = SCREEN_HEIGHT - 108;
-const HINT_TOP = SCREEN_HEIGHT - 76;
+const PANEL_WIDTH = 500;
 const HINT_WIDTH = 640;
-const CENTRE_LEFT = (SCREEN_WIDTH - 240) / 2;
 const CENTRE_WIDTH = 240;
-const CENTRE_TOP = SCREEN_HEIGHT - 46;
 const DIVIDER_OFFSET = 240;
 const DIVIDER_TOP = 15;
 const DIVIDER_HEIGHT = 76;
@@ -145,8 +158,7 @@ const ROUTE_LIMIT = 50;
 const TRADED_LEFT = 18;
 const SEPARATOR_LEFT = 16;
 const LIMIT_LEFT = 10;
-/** The open route button's hit area is 23 pixels high and starts 37 pixels above the bottom (worldOpenRoute). */
-const ROUTE_HIT_TOP = SCREEN_HEIGHT - 37;
+/** Height of the open route button's hit area (worldOpenRoute). */
 const ROUTE_HIT_HEIGHT = 23;
 /** Map name and label placement. */
 const LABEL_WIDTH = 90;
@@ -521,7 +533,7 @@ async function costLineNodes(context, view, city) {
     const entry = view.routes[city.routeId]?.kind === EmpireRouteKind.Land ? Entry.LandRoute : Entry.SeaRoute;
     runs.push({ text: view.texts(TRADE_TEXTS, entry) });
   }
-  return penLine(context, PANEL_LEFT + COST_LEFT, PANEL_TOP + COST_TOP, runs, "Black");
+  return penLine(context, LAYOUT.panelLeft + COST_LEFT, LAYOUT.panelTop + COST_TOP, runs, "Black");
 }
 
 /**
@@ -536,8 +548,8 @@ function openSlots(view, city, buying) {
   const ra = raTradeValues(view.state);
   return tradeRowResources(city, view.limits, buying, ra).map((resource, index) => ({
     resource,
-    x: PANEL_LEFT + (buying ? BUY_COLUMN_OFFSET : 0) + (index % 2) * COLUMN_STEP,
-    y: PANEL_TOP + OPEN_ROW_TOP + Math.trunc(index / 2) * ROW_STEP,
+    x: LAYOUT.panelLeft + (buying ? BUY_COLUMN_OFFSET : 0) + (index % 2) * COLUMN_STEP,
+    y: LAYOUT.panelTop + OPEN_ROW_TOP + Math.trunc(index / 2) * ROW_STEP,
     limit: adjustedLimit(city, view.limits, resource, ra),
     traded: view.traded[city.routeId]?.[resource] ?? 0,
     amounts: buying || !(city.sold.includes(resource) && city.bought.includes(resource)),
@@ -605,20 +617,20 @@ function tradePanel(view) {
   const { texts, objects, limits, pictures, state, onOpenRoute } = view;
   const city = view.selected >= 0 ? objects[view.selected] : null;
   if (!city && view.markerEvent) {
-    return [multiline((SCREEN_WIDTH - ROUTE_INFO_WIDTH) / 2, SCREEN_HEIGHT - ROUTE_INFO_FROM_BOTTOM, ROUTE_INFO_WIDTH,
+    return [multiline((LAYOUT.width - ROUTE_INFO_WIDTH) / 2, LAYOUT.height - ROUTE_INFO_FROM_BOTTOM, ROUTE_INFO_WIDTH,
       texts(TRADE_TEXTS, routeInfoEntry(view.markerEvent)))];
   }
-  if (!city) return [centred(0, HINT_TOP, HINT_WIDTH, texts(TRADE_TEXTS, Entry.Hint))];
+  if (!city) return [centred(cityScreenSize.left, LAYOUT.hintTop, HINT_WIDTH, texts(TRADE_TEXTS, Entry.Hint))];
   // A picked object that is not a city draws nothing in the panel (EmpireWindowDrawInfoPanel).
   if (city.kind !== EmpireObjectKind.City) return [];
   if (!isTradingCity(city.cityType)) {
     const hint = HINT_BY_TYPE[city.cityType] ?? 0;
-    return [centred(CENTRE_LEFT, CENTRE_TOP, CENTRE_WIDTH, texts(TRADE_TEXTS, hint))];
+    return [centred(LAYOUT.centreLeft, LAYOUT.centreTop, CENTRE_WIDTH, texts(TRADE_TEXTS, hint))];
   }
   const ra = raTradeValues(state);
   const nodes = [];
-  const x = PANEL_LEFT;
-  const y = PANEL_TOP;
+  const x = LAYOUT.panelLeft;
+  const y = LAYOUT.panelTop;
   if (!city.isOpen) {
     nodes.push(text(x + CLOSED_TEXT_LEFT, y + CLOSED_SELL_TEXT, texts(TRADE_TEXTS, Entry.SellsHeader)));
     nodes.push(text(x + CLOSED_TEXT_LEFT, y + CLOSED_BUY_TEXT, texts(TRADE_TEXTS, Entry.BuysHeader)));
@@ -635,7 +647,7 @@ function tradePanel(view) {
       }
     }
     const frame = border(x + BUTTON_LEFT, y + BUTTON_TOP, BUTTON_WIDTH, BUTTON_HEIGHT);
-    const route = hitArea(x + BUTTON_LEFT, ROUTE_HIT_TOP, BUTTON_WIDTH, ROUTE_HIT_HEIGHT, () => onOpenRoute?.(city.index), frame);
+    const route = hitArea(x + BUTTON_LEFT, LAYOUT.routeHitTop, BUTTON_WIDTH, ROUTE_HIT_HEIGHT, () => onOpenRoute?.(city.index), frame);
     route.setAttribute("aria-label", `${city.costToOpen}`);
     nodes.push(frame, ...view.penNodes, route);
     return nodes;
@@ -676,14 +688,14 @@ function runPositions(length, tile) {
  */
 function borderNodes(borders) {
   const piece = (role, x, y) => picture(borders[role], x, y);
-  const bandRows = BAND_ROWS.map((row) => WINDOW_HEIGHT - row);
-  const runRows = [0, ...HORIZONTAL_ROWS.map((row) => WINDOW_HEIGHT - row)];
-  const edgeRows = [...Array.from({ length: Math.floor(WINDOW_HEIGHT / RUN_TILE) }, (_, i) => EDGE + i * RUN_TILE),
-    WINDOW_HEIGHT - RUN_TILE];
-  const right = WINDOW_WIDTH - EDGE;
+  const bandRows = BAND_ROWS.map((row) => LAYOUT.height - row);
+  const runRows = [0, ...HORIZONTAL_ROWS.map((row) => LAYOUT.height - row)];
+  const edgeRows = [...Array.from({ length: Math.floor(LAYOUT.height / RUN_TILE) }, (_, i) => EDGE + i * RUN_TILE),
+    LAYOUT.height - RUN_TILE];
+  const right = LAYOUT.width - EDGE;
   const nodes = [];
-  for (const x of runPositions(WINDOW_WIDTH, BAND_TILE)) for (const y of bandRows) nodes.push(piece(BorderPiece.Band, x, y));
-  for (const x of runPositions(WINDOW_WIDTH, RUN_TILE)) for (const y of runRows) nodes.push(piece(BorderPiece.Horizontal, x, y));
+  for (const x of runPositions(LAYOUT.width, BAND_TILE)) for (const y of bandRows) nodes.push(piece(BorderPiece.Band, x, y));
+  for (const x of runPositions(LAYOUT.width, RUN_TILE)) for (const y of runRows) nodes.push(piece(BorderPiece.Horizontal, x, y));
   for (const y of edgeRows) nodes.push(piece(BorderPiece.Vertical, 0, y), piece(BorderPiece.Vertical, right, y));
   for (const y of runRows) nodes.push(piece(BorderPiece.Corner, 0, y), piece(BorderPiece.Corner, right, y));
   return nodes;
@@ -697,8 +709,8 @@ function borderNodes(borders) {
 function cityTitle(view) {
   const city = view.selected >= 0 ? view.objects[view.selected] : null;
   if (!city || city.kind !== EmpireObjectKind.City) return [];
-  const left = (WINDOW_WIDTH - NAME_WIDTH) / 2;
-  return [centred(left, WINDOW_HEIGHT - NAME_FROM_BOTTOM, NAME_WIDTH, view.texts(view.cityNames, city.nameId), "Title")];
+  const left = (LAYOUT.width - NAME_WIDTH) / 2;
+  return [centred(left, LAYOUT.height - NAME_FROM_BOTTOM, NAME_WIDTH, view.texts(view.cityNames, city.nameId), "Title")];
 }
 
 /**
@@ -726,7 +738,7 @@ function labelNode(label, x, y, colour) {
 function paintScene(view, names = true) {
   const { canvas, labels, scroll, pictures, objects, texts } = view;
   const ctx = canvas.getContext("2d");
-  ctx.clearRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+  ctx.clearRect(0, 0, LAYOUT.viewWidth, LAYOUT.viewHeight);
   if (pictures.background) ctx.drawImage(pictures.background, -scroll.x, -scroll.y);
   const nodes = [];
   for (const object of objects) {
@@ -764,7 +776,7 @@ function paintScene(view, names = true) {
 function paintRoutes(view) {
   const { overlay, scroll, pictures, objects, routes } = view;
   const ctx = overlay.getContext("2d");
-  ctx.clearRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+  ctx.clearRect(0, 0, LAYOUT.viewWidth, LAYOUT.viewHeight);
   for (const route of routes) {
     if (!pictures.dots || !routeDrawn(route, objects)) continue;
     for (const p of route.path) ctx.drawImage(pictures.dots, p.x - scroll.x, p.y - scroll.y);
@@ -819,9 +831,9 @@ function windowButtons(pictures, actions) {
     return place(node, x, y, size, size);
   };
   return [
-    make(pictures[0], "Help", TipImage.Help, actions.help, HELP_BUTTON.left, SCREEN_HEIGHT - 44, HELP_BUTTON.size),
-    make(pictures[1], "Exit", TipImage.Exit, actions.exit, SCREEN_WIDTH - EXIT_BUTTON.inset, SCREEN_HEIGHT - 44, EXIT_BUTTON.size),
-    make(pictures[2], "Trade advisor", TipImage.Commerce, actions.commerce, COMMERCE_BUTTON.left, SCREEN_HEIGHT - COMMERCE_BUTTON.bottom, COMMERCE_BUTTON.size),
+    make(pictures[0], "Help", TipImage.Help, actions.help, HELP_BUTTON.left, LAYOUT.height - 44, HELP_BUTTON.size),
+    make(pictures[1], "Exit", TipImage.Exit, actions.exit, LAYOUT.width - EXIT_BUTTON.inset, LAYOUT.height - 44, EXIT_BUTTON.size),
+    make(pictures[2], "Trade advisor", TipImage.Commerce, actions.commerce, COMMERCE_BUTTON.left, LAYOUT.height - COMMERCE_BUTTON.bottom, COMMERCE_BUTTON.size),
   ];
 }
 
@@ -943,8 +955,8 @@ export async function openEmpire(context, { state, info, parsed } = {}) {
     const sea = empire.routes[city.routeId]?.kind === EmpireRouteKind.Sea;
     if (await tradeRouteOpenedWindow(context, sea) === "advisor") showTradeAdvisor();
   };
-  empire.scroll.x = clampScroll(empire.scroll.x, CONTENT_WIDTH, VIEW_WIDTH);
-  empire.scroll.y = clampScroll(empire.scroll.y, CONTENT_HEIGHT, VIEW_HEIGHT);
+  empire.scroll.x = clampScroll(empire.scroll.x, CONTENT_WIDTH, LAYOUT.viewWidth);
+  empire.scroll.y = clampScroll(empire.scroll.y, CONTENT_HEIGHT, LAYOUT.viewHeight);
   const texts = (group, entry) => gameText(context, group, entry);
   const cityNames = context.settings?.classicalNames ? CLASSICAL_CITY_NAMES : CITY_NAMES;
   const nameWidths = new Map();
@@ -993,10 +1005,10 @@ export async function openEmpire(context, { state, info, parsed } = {}) {
    */
   const pickAt = (clientX, clientY) => {
     const rect = view.canvas.getBoundingClientRect();
-    const scale = rect.width / VIEW_WIDTH || 1;
+    const scale = rect.width / LAYOUT.viewWidth || 1;
     const x = Math.trunc((clientX - rect.left) / scale);
     const y = Math.trunc((clientY - rect.top) / scale);
-    if (x < 0 || y < 0 || x >= VIEW_WIDTH - INSET_X || y >= VIEW_HEIGHT - INSET_Y) return;
+    if (x < 0 || y < 0 || x >= LAYOUT.viewWidth - INSET_X || y >= LAYOUT.viewHeight - INSET_Y) return;
     const { object, marker } = nearestTarget(view.objects, view.markers, { x, y }, view.scroll);
     empire.selected = object ? object.index : -1;
     view.markerEvent = marker?.event ?? null;
@@ -1014,8 +1026,8 @@ export async function openEmpire(context, { state, info, parsed } = {}) {
    * @param {number} y new top
    */
   const scrollTo = (x, y) => {
-    view.scroll.x = clampScroll(x, CONTENT_WIDTH, VIEW_WIDTH);
-    view.scroll.y = clampScroll(y, CONTENT_HEIGHT, VIEW_HEIGHT);
+    view.scroll.x = clampScroll(x, CONTENT_WIDTH, LAYOUT.viewWidth);
+    view.scroll.y = clampScroll(y, CONTENT_HEIGHT, LAYOUT.viewHeight);
     paintAll();
   };
 
@@ -1024,7 +1036,7 @@ export async function openEmpire(context, { state, info, parsed } = {}) {
    * @returns {HTMLCanvasElement} the canvas
    */
   const mapCanvas = () => {
-    const canvas = el("canvas", { class: "empire-canvas", width: VIEW_WIDTH, height: VIEW_HEIGHT });
+    const canvas = el("canvas", { class: "empire-canvas", width: LAYOUT.viewWidth, height: LAYOUT.viewHeight });
     canvas.style.touchAction = "none";
     let press = NO_PRESS;
     let dragged = false;
@@ -1036,7 +1048,7 @@ export async function openEmpire(context, { state, info, parsed } = {}) {
     });
     canvas.addEventListener("pointermove", (event) => {
       if (!press) return;
-      const scale = canvas.getBoundingClientRect().width / VIEW_WIDTH || 1;
+      const scale = canvas.getBoundingClientRect().width / LAYOUT.viewWidth || 1;
       const dx = event.clientX - press.x;
       const dy = event.clientY - press.y;
       if (!dragged && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
@@ -1060,12 +1072,12 @@ export async function openEmpire(context, { state, info, parsed } = {}) {
   const build = (done) => {
     view.canvas = mapCanvas();
     view.labels = el("div", { class: "empire-labels" });
-    view.overlay = el("canvas", { class: "empire-canvas", width: VIEW_WIDTH, height: VIEW_HEIGHT });
+    view.overlay = el("canvas", { class: "empire-canvas", width: LAYOUT.viewWidth, height: LAYOUT.viewHeight });
     const viewport = el("div", { class: "empire-viewport" }, view.canvas, view.labels, view.overlay);
-    place(viewport, INSET_X, INSET_Y, VIEW_WIDTH, VIEW_HEIGHT);
+    place(viewport, INSET_X, INSET_Y, LAYOUT.viewWidth, LAYOUT.viewHeight);
     viewport.style.overflow = "hidden";
     // The names and routes are drawn over the map; a press on one still reaches the map below, which picks by position.
-    for (const layer of [view.canvas, view.labels, view.overlay]) place(layer, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+    for (const layer of [view.canvas, view.labels, view.overlay]) place(layer, 0, 0, LAYOUT.viewWidth, LAYOUT.viewHeight);
     for (const layer of [view.labels, view.overlay]) layer.style.pointerEvents = "none";
     paintAll();
     const screen = [...borderNodes(pictures.border), viewport, ...cityTitle(view), ...tradePanel(view),
@@ -1078,7 +1090,7 @@ export async function openEmpire(context, { state, info, parsed } = {}) {
     const content = el("div", { class: "empire-screen" }, screen);
     // A right press clears the selection; its release leaves the map, which the dialog does on the same event.
     content.addEventListener("contextmenu", () => { empire.selected = -1; });
-    return [place(content, -FRAME_LEFT, -FRAME_TOP)];
+    return [place(content, -cityScreenSize.left, -cityScreenSize.top)];
   };
 
   const controller = new AbortController();
@@ -1094,6 +1106,15 @@ export async function openEmpire(context, { state, info, parsed } = {}) {
   }, { signal });
   addEventListener("keyup", (event) => keys.delete(event.key), { signal });
   addEventListener("blur", () => keys.clear(), { signal });
+  // Another display mode lays the window out again.
+  let laidOutFor = LAYOUT.height;
+  addEventListener("resize", () => {
+    if (laidOutFor === LAYOUT.height) return;
+    laidOutFor = LAYOUT.height;
+    view.scroll.x = clampScroll(view.scroll.x, CONTENT_WIDTH, LAYOUT.viewWidth);
+    view.scroll.y = clampScroll(view.scroll.y, CONTENT_HEIGHT, LAYOUT.viewHeight);
+    redraw?.();
+  }, { signal });
   const clock = new SpriteClock();
   /**
    * One frame of the map: the animation counter, the banners, the armies and the scrolling.

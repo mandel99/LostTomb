@@ -1,0 +1,56 @@
+// Tests for the building images of a map load (js/sim/savedGameImages.js), translated from ConstructionLoad.c.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { rebuildMapImages, ruinImage } from "../js/sim/savedGameImages.js";
+import { loadedBayImage } from "../js/sim/storage.js";
+import { placeFarmGround } from "../js/sim/farmOperations.js";
+import { BuildingType } from "../js/sim/buildMenu.js";
+
+/** Context whose native group g starts at runtime image (g - 1) * 100. */
+const context = {
+  imageTags: Array.from({ length: 900 }, (_, index) => ({ library: "lib", imageIndex: index * 100 })),
+  runtimeImages: [{ name: "lib", first: 0, count: 90000, last: 89999, skip: 0 }],
+};
+const base = (group) => (group - 1) * 100;
+
+test("a ruin takes the picture of a small house or one of four by its tile", () => {
+  assert.equal(ruinImage(context, { houseSize: 1, subtype: 1 }, 3), base(532));
+  assert.equal(ruinImage(context, { houseSize: 1, subtype: 2 }, 6), base(533) + 18);
+  assert.equal(ruinImage(context, { houseSize: 0, subtype: 0 }, 1), base(533) + 9);
+});
+
+test("a bay keeps the pile of its resource even when it is empty", () => {
+  assert.equal(loadedBayImage(context, { subtype: 0, storedAmount: 0 }), base(352));
+  assert.equal(loadedBayImage(context, { subtype: 1, storedAmount: 0 }), base(353));
+  assert.equal(loadedBayImage(context, { subtype: 3, storedAmount: 400 }), base(353) + 8 + 3);
+  assert.equal(loadedBayImage(context, { subtype: 32, storedAmount: 200 }), base(714) + 4 + 1);
+});
+
+test("a cattle ranch places its square and a load publishes yards, forts and obelisks", () => {
+  const cells = 228 * 228;
+  const grids = {
+    terrain: new Uint32Array(cells), buildingIds: new Uint16Array(cells), footprints: new Uint8Array(cells), images: new Uint32Array(cells),
+    edges: new Uint8Array(cells), random: new Uint8Array(cells), canalWater: new Uint8Array(cells), meadow: new Uint8Array(cells), elevation: new Uint8Array(cells), orientation: 0,
+  };
+  const record = (id, buildingType, x, y, size, more = {}) => ({ id, state: 1, buildingType, x, y, size, gridOffset: y * 228 + x, nextPartBuildingId: 0, prevPartBuildingId: 0, ...more });
+  const buildings = [null, record(1, BuildingType.CattleRanch, 20, 20, 3), record(2, BuildingType.StorageYard, 30, 30, 1, { nextPartBuildingId: 3 }),
+    record(3, BuildingType.StorageRoom, 31, 30, 1, { prevPartBuildingId: 2, subtype: 1, storedAmount: 300 }),
+    record(4, BuildingType.FortArchers, 40, 40, 3, { nextPartBuildingId: 5 }), record(5, BuildingType.FortGround, 43, 39, 4, { prevPartBuildingId: 4 }),
+    record(6, BuildingType.SmallObelisk, 50, 50, 3, { subtype: 1, pyramidWorkPhase: 66 })];
+  for (const building of buildings.slice(1)) {
+    for (let row = 0; row < building.size; row += 1) for (let column = 0; column < building.size; column += 1) {
+      grids.buildingIds[(building.y + row) * 228 + building.x + column] = building.id;
+      grids.terrain[(building.y + row) * 228 + building.x + column] = 8;
+    }
+  }
+  const state = { buildings, grids, gridStart: 0, mapOrigin: 0, mapWidth: 100, mapHeight: 100, evolveContext: { imageContext: context }, city: {}, walkers: [] };
+  placeFarmGround(state, 1);
+  assert.equal(grids.images[22 * 228 + 22], base(374));
+  rebuildMapImages(context, state, grids, 0);
+  assert.equal(grids.images[21 * 228 + 21], base(374));
+  assert.equal(grids.images[30 * 228 + 30], base(351));
+  assert.equal(grids.images[30 * 228 + 31], base(353) + 2);
+  assert.equal(grids.images[42 * 228 + 42], base(335));
+  assert.equal(grids.images[39 * 228 + 46], base(335) + 1);
+  assert.equal(grids.images[52 * 228 + 52], base(565));
+});

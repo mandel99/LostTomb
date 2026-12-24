@@ -8,6 +8,7 @@ import {
   royalTombWorkUnit, spendTombSpot, tombWantsGoods, TOMB_LOAD_AMOUNT, TOMB_SPOT_COST,
 } from "../js/sim/royalTombProgress.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
+import { ROYAL_TOMB_PART_DATA } from "../js/sim/royalTombPartData.js";
 
 /**
  * Building records for a tomb test: a main part at index 10 and parts after it, all with the given neighbour list.
@@ -154,4 +155,23 @@ test("work on a part at stage 0 takes nothing", () => {
   buildings[10].royalTombRemainingWork = [1, 0, 0];
   assert.equal(royalTombWorkUnit(buildings, 10, 1, { victoryGoalsReached: () => false, progressOf: () => 0 }), null);
   assert.equal(buildings[10].royalTombRemainingWork[0], 1);
+});
+
+test("the part tables list neighbours as signed offsets inside the tomb, so opening a chamber never leaves the records", () => {
+  const sizes = {
+    small: BuildingType.SmallRoyalTomb, medium: BuildingType.MediumRoyalTomb,
+    large: BuildingType.LargeRoyalTomb, grand: BuildingType.GrandRoyalTomb,
+  };
+  for (const [name, type] of Object.entries(sizes)) {
+    const count = ROYAL_TOMB_PART_COUNTS[type];
+    const { neighbours } = ROYAL_TOMB_PART_DATA[name];
+    assert.equal(neighbours.length, count * RoyalTombStage.neighbours);
+    assert.ok(neighbours.every((offset) => offset >= -1 && offset < count), name);
+    const buildings = tombRecords(count, Array.from(neighbours.slice(0, RoyalTombStage.neighbours)));
+    buildings[10].royalTombProgress = RoyalTombStage.opensNeighbours - 1;
+    buildings[10].tombCanTakeWorkers = 1;
+    advanceRoyalTombPart(buildings, 10, count, { victoryGoalsReached: () => false, progressOf: () => 0 });
+    assert.equal(buildings[11].tombCanTakeWorkers, 1);
+    assert.equal(buildings[11].royalTombProgress, 1);
+  }
 });

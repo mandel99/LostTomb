@@ -9,6 +9,7 @@
  * animalSpots) and game/walker/RecordQueries.c (FormationAllocateGroup).
  */
 import { createWalkerRecord } from "./walkerSpawn.js";
+import { deleteWalker } from "./walkerDelete.js";
 import { advanceRandom, createCrtRandom, crtRandomNext } from "./random.js";
 import { animalTerrainAllowed, scenarioClimate, predatorVariant } from "./animalTerrain.js";
 import { allocateInvasionFormation } from "./military/invasionLaunch.js";
@@ -119,6 +120,26 @@ const PIXELS_PER_TILE = 15;
 const SEAGULLS_PROGRESS_MASK = 7;
 
 /**
+ * Replaces the boats and pieces of flotsam of the river with the twenty new ones that wait at the river entry (the river
+ * half of the native FloodSpawnEffectsLive).
+ * @param {Object} state city state with walkers
+ * @param {number} x column of the river entry
+ * @param {number} y row of the river entry
+ * @returns {void}
+ */
+export function releaseRiverBoats(state, x, y) {
+  for (let id = 1; id < state.walkers.length; id += 1) {
+    if (state.walkers[id]?.state && state.walkers[id].type === FLOTSAM_TYPE) deleteWalker(state, id);
+  }
+  FLOTSAM_CARGO.forEach((resourceId, index) => {
+    const walkerId = createWalkerRecord(state, { owner: FISH_OWNER, type: FLOTSAM_TYPE, x, y, direction: WalkerDirection.top, maxRoamLength: 0 });
+    if (walkerId > 0) {
+      Object.assign(state.walkers[walkerId], { actionState: FLOTSAM_WAITING, resourceId, waitTicks: FLOTSAM_WAIT_TICKS[index] });
+    }
+  });
+}
+
+/**
  * Creates the seagulls of the fishing points and, on a map whose river carries traffic, the twenty boats and pieces of
  * flotsam at the river entry (native FloodSpawnEffectsLive, called by ScenarioInitCustom before the fish). The river walkers
  * need all four river coordinates. The cross-country setup goes to the current walker, not to the new seagulls, as in the
@@ -148,14 +169,7 @@ export function spawnRiverEffects(state, riverTraffic) {
   }
   const { riverEntryX = -1, riverEntryY = -1, riverExitX = -1, riverExitY = -1 } = state.city ?? {};
   if (!riverTraffic || [riverEntryX, riverEntryY, riverExitX, riverExitY].includes(-1)) return;
-  FLOTSAM_CARGO.forEach((resourceId, index) => {
-    const walkerId = createWalkerRecord(state, {
-      owner: FISH_OWNER, type: FLOTSAM_TYPE, x: riverEntryX, y: riverEntryY, direction: WalkerDirection.top, maxRoamLength: 0,
-    });
-    if (walkerId > 0) {
-      Object.assign(state.walkers[walkerId], { actionState: FLOTSAM_WAITING, resourceId, waitTicks: FLOTSAM_WAIT_TICKS[index] });
-    }
-  });
+  releaseRiverBoats(state, riverEntryX, riverEntryY);
 }
 
 /**

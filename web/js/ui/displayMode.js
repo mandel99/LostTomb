@@ -16,6 +16,8 @@ import { saveSettings } from "../core/settings.js";
 /** Display modes (DisplayModeIds.h) and their screens. */
 export const DisplayMode = Object.freeze({ small: 1, medium: 2, large: 3 });
 const SCREENS = Object.freeze({ 1: [640, 480], 2: [800, 600], 3: [1024, 768] });
+/** Attribute of a window that keeps the display mode. */
+export const FIXED_MODE_ATTRIBUTE = "data-fixed-display-mode";
 /** Time without an answer after which the small mode returns. */
 const CONFIRMATION_TIMEOUT_MS = 10000;
 /** Confirmation window: its panel, the wrapped question and the OK button in the 640 x 480 area. */

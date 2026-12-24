@@ -6,13 +6,19 @@
  *
  * Ported building tile images: the base-image types (buildingImage) and the house levels (houseLevelImage for a house
  * with population, houseMergedImage for a merged house, else the vacant lot). Venues lay their plaza and stage images
- * (addVenueTiles), a pyramid, a gatehouse, a royal tomb part and a water lift run their own map update. The remaining
- * kinds (temple complexes, the other monuments, docks and wharves, farms, forts, statues, the storage yard, the obelisks)
- * keep the image of the loaded grid on their footprint tiles; their AddToMap branches of game/building/ConstructionLoad.c
- * are not yet written here, and the count of those tiles is returned so the caller can report it.
+ * (addVenueTiles); a pyramid, a gatehouse, a royal tomb part, a water lift, a farm, an obelisk and the linked tiles of a
+ * fort and a storage yard run their own map update. The kinds that turn with the view (temple complexes, the other
+ * monuments, docks and wharves, shrines and statues) hold the image of the loaded grid until refreshRotatedBuildingImages,
+ * the last step, draws them. The count of the held tiles is returned.
  */
 import { BuildingType } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
+import { crtRandomNext } from "./random.js";
+import { clearBuildingRect } from "./destruction.js";
+import { placeFarmGround } from "./farmOperations.js";
+import { isFarmType } from "./farmTypes.js";
+import { obeliskStageImage, obeliskUpdateImage } from "./obeliskWork.js";
+import { YARD_BAY_LINKS, isStorageYard, loadedBayImage } from "./storage.js";
 import { buildingImage, groupRuntimeId, houseLevelImage, houseMergedImage } from "./buildingImages.js";
 import { buildFloodLists } from "./floodBuild.js";
 import { mapTileGridIndex, gridTileOfMap, MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
@@ -39,6 +45,17 @@ const PROPERTY_FIXED_IMAGE = 128;
 /** Native sprite group of the garden images, and the number of images the garden marking accepts. */
 const GARDEN_GROUP = 328;
 const GARDEN_IMAGE_COUNT = 8;
+
+/** Image groups of a burning small house and of the other ruins (native ImageGroupRuinSmallHouse, ImageGroupRuins). */
+const RUIN_SMALL_HOUSE_GROUP = 532;
+const RUIN_GROUP = 533;
+/** Random bits that choose a ruin, and the images of each ruin. */
+const RUIN_RANDOM_MASK = 3;
+const RUIN_IMAGES = 9;
+/** Fort group, whose second image is the parade ground; its side and its place from the fort (ConstructionPlaceFort). */
+const FORT_GROUP = 335;
+const FORT_GROUND = Object.freeze({ side: 4, x: 3, y: -1 });
+const FORTS = new Set([BuildingType.Fort, BuildingType.FortCharioteers, BuildingType.FortArchers, BuildingType.FortInfantry]);
 
 /** Lowest and highest house BuildingType values. */
 const FIRST_HOUSE = BuildingType.HouseCrudeHut;
@@ -148,7 +165,8 @@ function publishBandstandStage(context, state, grids, building, orientation) {
 
 /**
  * Draws the kinds whose native AddToMap (not creating) calls their own map update: a gatehouse (GatehouseUpdateMap), a
- * royal tomb part (RoyalTombUpdateMap) and a water lift (MapUpdateWaterLiftImage).
+ * royal tomb part (RoyalTombUpdateMap), a water lift (MapUpdateWaterLiftImage), a farm (MapDrawFarm), an obelisk
+ * (ConstructionObeliskUpdateImage), the parade ground of a fort and the bays of a storage yard.
  * @param {object} context game context
  * @param {{buildings: Array, gridStart?: number}} state city state
  * @param {object} grids city grids
@@ -165,7 +183,55 @@ function addOwnedTiles(context, state, grids, building, orientation) {
   } else if (type === BuildingType.WaterLift) {
     grids.waterLiftBases ??= waterLiftImageBases(context);
     updateWaterLiftImage(grids, state, building.id);
+  } else if (isFarmType(type) || type === BuildingType.CattleRanch || type === BuildingType.ReedGatherer) {
+    placeFarmGround(state, building.id);
+  } else if (type === BuildingType.SmallObelisk || type === BuildingType.LargeObelisk) {
+    obeliskUpdateImage(state, building.id);
+    const { group } = obeliskStageImage(building);
+    publish(context, state, grids, building.id, building.x, building.y, building.size, group ? groupRuntimeId(context, group) ?? 0 : 0, orientation);
+  } else if (FORTS.has(type)) {
+    const ground = groupRuntimeId(context, FORT_GROUP);
+    if (ground !== null) {
+      publish(context, state, grids, building.nextPartBuildingId, building.x + FORT_GROUND.x, building.y + FORT_GROUND.y, FORT_GROUND.side, ground + 1, orientation);
+    }
+  } else if (isStorageYard(building)) {
+    let bay = state.buildings[building.nextPartBuildingId];
+    for (let link = 0; link < YARD_BAY_LINKS && bay?.id; link += 1) {
+      publish(context, state, grids, bay.id, bay.x, bay.y, 1, loadedBayImage(context, bay), orientation);
+      bay = state.buildings[bay.nextPartBuildingId];
+    }
   }
+}
+
+/**
+ * Places a building square at a map tile (native ConstructionPublish).
+ * @param {object} context game context
+ * @param {{gridStart?: number, flood?: object}} state city state
+ * @param {object} grids city grids
+ * @param {number} id building id
+ * @param {number} x map column
+ * @param {number} y map row
+ * @param {number} side side of the square in tiles
+ * @param {number} image runtime image id
+ * @param {number} orientation surface orientation
+ * @returns {void}
+ */
+function publish(context, state, grids, id, x, y, side, image, orientation) {
+  const tile = gridTileOfMap(x, y, state.gridStart ?? 0);
+  placeSurfaceSquare(grids, tile.x, tile.y, side, side, image, TERRAIN_BUILDING, orientation, id, { context, lists: state.flood?.lists });
+}
+
+/**
+ * Image of a burning ruin (the BurningRuin branch of native BuildingConstructionAddToMap).
+ * @param {object} context game context
+ * @param {object} building building record
+ * @param {number} random grid random byte at the ruin's tile
+ * @returns {number} runtime image id, or 0 when the group is not loaded
+ */
+export function ruinImage(context, building, random) {
+  if (building.houseSize && building.subtype <= 1) return groupRuntimeId(context, RUIN_SMALL_HOUSE_GROUP) ?? 0;
+  const base = groupRuntimeId(context, RUIN_GROUP);
+  return base === null ? 0 : base + (random & RUIN_RANDOM_MASK) * RUIN_IMAGES;
 }
 
 /**
@@ -180,8 +246,9 @@ function portedBuildingImage(context, building, random, orientation) {
   const type = building.buildingType;
   if (type >= FIRST_HOUSE && type <= LAST_HOUSE) {
     if (building.houseIsMerged) return houseMergedImage(context, type);
-    return building.housePopulation > 0 ? houseLevelImage(context, type, random) : buildingImage(context, type, { orientation, random });
+    return building.housePopulation || building.houseDiseaseState ? houseLevelImage(context, type, random) : buildingImage(context, type, { orientation, random });
   }
+  if (type === BuildingType.BurningRuin) return ruinImage(context, building, random);
   return buildingImage(context, type, { orientation, random });
 }
 
@@ -200,9 +267,15 @@ function writeBuildingTiles(context, state, grids, saved, orientation) {
   let kept = 0;
   for (const building of state.buildings) {
     if (!building || building.state === BuildingState.Unused) continue;
+    if (building.buildingType === BuildingType.BurningRuin && building.state === BuildingState.Rubble) {
+      clearBuildingRect(state, building.id, building.x, building.y, building.size, building.size);
+      continue;
+    }
     const venue = isVenueType(building.buildingType);
     const anchor = mapTileGridIndex(building.x, building.y, state.gridStart ?? 0);
-    const image = portedBuildingImage(context, building, grids.random?.[anchor] ?? 0, orientation);
+    // A native hut draws its picture from the C runtime random, the other kinds from the random byte of their tile.
+    const random = building.buildingType === BuildingType.NativeHut && state.crtRandom ? crtRandomNext(state.crtRandom) : grids.random?.[anchor] ?? 0;
+    const image = portedBuildingImage(context, building, random, orientation);
     const size = building.size || 1;
     for (let row = 0; row < size; row++) {
       for (let col = 0; col < size; col++) {
@@ -213,7 +286,8 @@ function writeBuildingTiles(context, state, grids, saved, orientation) {
         if (image !== 0) {
           grids.images[index] = image;
           ported++;
-        } else {
+        } else if (grids.images[index] === 0) {
+          // The bays of a yard and the parade ground of a fort already hold the image their root gave them.
           grids.images[index] = saved[index];
           kept++;
         }

@@ -212,7 +212,7 @@ export function pairWaitingMason(state, buildingId, frontier) {
   if (walkerId !== 0) {
     const walker = state.walkers[walkerId];
     if (walker.type === WorkerType.bricklayer) return walker.actionState === BricklayerAction.waiting ? walkerId : 0;
-    if (walker.type === WorkerType.stoneMason) return walker.actionState === StonemasonAction.selectingPiece ? walkerId : 0;
+    if (walker.type === WorkerType.stoneMason) return walker.actionState === StonemasonAction.waiting ? walkerId : 0;
   }
   return 0;
 }

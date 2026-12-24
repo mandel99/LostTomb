@@ -60,7 +60,7 @@ import { ferryLandingPreview, cancelFerryLink } from "../../sim/ferry.js";
 import { drawMonumentPartsGhost, isMonumentPartsGhostType } from "../../render/monumentPartsGhost.js";
 import { monumentSiteGeometry } from "../../sim/monumentPlacement.js";
 import { drawFortGhost, isFortType } from "../../render/fortGhost.js";
-import { HAIL_FLASH_FRAMES, hailEffectOf, paintHailEffect } from "../../render/hailEffect.js";
+import { HAIL_FLASH_FRAMES, HAIL_FRAME_MS, hailEffectOf, paintHailEffect } from "../../render/hailEffect.js";
 import { isVenueType } from "../../sim/venues.js";
 import { groundImage } from "../../sim/groundImages.js";
 import { WARNING_ORIENTATION, WARNING_NOT_AVAILABLE, clearCityWarnings, postCityWarning } from "../../sim/cityWarnings.js";
@@ -97,7 +97,7 @@ import {
   openDisplayOptions, openSoundOptions, openSpeedOptions, openDifficultyOptions, openGameOptions, prepareOptionWindows,
   leaveGameOptions,
 } from "../optionsDialogs.js";
-import { windowHoldsTicks } from "../tickWindows.js";
+import { cityWindowId, windowHoldsTicks } from "../tickWindows.js";
 import { confirmQuit, familyPopup } from "../popups.js";
 
 import { drawGatehouseAnnex } from "../../render/gatehouseAnnex.js";
@@ -257,7 +257,9 @@ const NATIVE_LEFT = 6;
 export function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpeed = () => DEFAULT_SCROLL_SPEED, state = null) {
   let pending = false;
   let flashFrames = 0;
-  let flashedAt = 0;
+  /** Effect of the last drawn frame and the time of its drawing. */
+  let hailShown = "none";
+  let hailDrawnAt = 0;
   let withMinimap = false;
   /**
    * Draws the map, and the minimap unless every request of the frame left it out, once on the next animation frame:
@@ -282,17 +284,16 @@ export function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpe
   /**
    * Draws the hailstorm over the frame just drawn (native GraphicsRefreshScreen): white specks on a darkened view, or
    * the first step of a lightning flash, whose further steps follow on the next frames. The native flash holds the game
-   * until it ends; here one countdown value flashes once.
+   * until it ends (redraw.flashing), and starts again as long as the countdown stands on a flash.
    * @returns {void}
    */
   const drawHail = () => {
-    const countdown = state?.hailstormCountdown ?? 0;
-    const wanted = hailEffectOf(countdown);
-    if (wanted === "none" || !state.rng || canvas.width === 0 || canvas.height === 0) return;
-    const effect = wanted === "flash" && flashedAt === countdown ? "hail" : wanted;
+    const effect = hailEffectOf(state?.hailstormCountdown ?? 0, state?.currentWindowId);
+    hailShown = effect;
+    if (effect === "none" || !state.rng || canvas.width === 0 || canvas.height === 0) return;
+    hailDrawnAt = performance.now();
     paintHailEffect(canvas, effect, state.rng);
     if (effect !== "flash") return;
-    flashedAt = countdown;
     flashFrames = HAIL_FLASH_FRAMES - 1;
     const step = () => {
       if (signal.aborted) return;
@@ -302,6 +303,18 @@ export function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpe
       else requestAnimationFrame(() => redraw());
     };
     requestAnimationFrame(step);
+  };
+  /** Whether a lightning flash is under way, which holds the game. */
+  redraw.flashing = () => flashFrames > 0;
+  /**
+   * Asks for the next frame of the hailstorm: a flash follows at once, hail falls every 50 ms, and a window that shows
+   * another effect than the last frame draws the city again.
+   * @param {number} now time of the frame
+   * @returns {void}
+   */
+  redraw.hailFrame = (now) => {
+    const wanted = hailEffectOf(state?.hailstormCountdown ?? 0, state?.currentWindowId);
+    if (wanted === "flash" || wanted !== hailShown || (wanted === "hail" && now - hailDrawnAt >= HAIL_FRAME_MS)) redraw({ minimap: false });
   };
   /** Sizes the backing store to the canvas in game pixels. */
   const fit = () => {
@@ -1406,7 +1419,7 @@ export const cityScreen = {
     // pictures of the rebuild below need the pyramid library.
     // The monument era byte (native animationSet) also picks the mausoleum floor group.
     state.monumentEra = info.monumentEra ?? 0;
-    await loadSceneMonumentLibraries(context, { monumentEra: info.monumentEra ?? 0, missionId: params.missionIndex ?? buildMenu.missionId, pyramidStyle: state.pyramidStyle, goalDefinitionIds: state.goalDefinitionIds });
+    await loadSceneMonumentLibraries(context, { monumentEra: info.monumentEra ?? 0, missionId: params.missionIndex ?? buildMenu.missionId, pyramidStyle: state.pyramidStyle, goalDefinitionIds: state.goalDefinitionIds, title: info.title });
     // The enemy nation's sprite library (SceneInitializeEnemyProperties; its rows went to the walker types in attachHostConfig).
     await loadEnemyLibrary(context, state.enemyKind ?? 0, loadSpriteLibrarySlot);
     // The pictures of the option windows and the world map are encoded in a worker while the map is prepared here.
@@ -1732,9 +1745,22 @@ export const cityScreen = {
         tiles: () => middleTiles(this.map, state.buildings),
       });
     };
+    /** Whether a lightning flash held the game since the last frame. */
+    let flashed = false;
     const step = (now) => {
       if (controller.signal.aborted) return;
+      // The lightning flash of a hailstorm holds the whole game loop; at most one tick is due after it.
+      if (this.redraw.flashing()) {
+        flashed = true;
+        requestAnimationFrame(step);
+        return;
+      }
       playCitySounds(now);
+      state.currentWindowId = cityWindowId({
+        menuOpen: this.chrome.menuOpen(),
+        legion: construction.legion && { fort: construction.legion.mode === LegionCommandMode.fort },
+        ship: construction.ship && { transport: construction.ship.window === UnitWindow.transport },
+      });
       // The marker of the ship under command (native selectedTransport, selectedWarship and their active cells).
       const command = construction.ship;
       state.selectedTransport = command?.window === UnitWindow.transport ? command.id : 0;
@@ -1750,7 +1776,8 @@ export const cityScreen = {
         const due = ticksDue({ lastTickMs: lastTick, nowMs: now, gameSpeed: context.settings?.gameSpeed ?? 100 });
         lastTick = due.lastTickMs;
         // The native loop polls the tick gate far more often than once per browser frame: run the ticks that fell due.
-        for (let tick = 0; tick < due.count && !outcomeActions.busy; tick++) {
+        const count = flashed ? Math.min(due.count, 1) : due.count;
+        for (let tick = 0; tick < count && !outcomeActions.busy; tick++) {
           advanceTick(state);
           autosaveMission();
         }
@@ -1760,6 +1787,8 @@ export const cityScreen = {
         this.map.advanceAnimation();
         this.redraw();
       }
+      flashed = false;
+      this.redraw.hailFrame(now);
       // Every input frame of the city window posts the due mission messages of a tutorial (CityIngameDispatch calls
       // TutorialUpdateMissionMessages); the build menu window, the overlay menu and the dialogs are other windows.
       if (!windowOpening && !document.querySelector("dialog[open], .city-build-popup, .city-overlay-menu")) {

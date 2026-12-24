@@ -11,6 +11,8 @@ import {
 import {
   sphinxFindWork, sphinxWalkerWorkTick, sphinxAdvanceStage, sphinxCheckStageDone, sphinxResetWorkSpots, sphinxStageLibraries,
 } from "../js/sim/sphinxWork.js";
+import { groupRuntimeId } from "../js/sim/buildingImages.js";
+import { gridTileOfMap } from "../js/render/cityGeometry.js";
 import { findCarpenterJob, findStonemasonJob } from "../js/sim/monumentBuilders.js";
 
 const CARPENTER = 79;
@@ -41,6 +43,32 @@ test("a placed obelisk takes its slot, progress 33 and fresh work spots", () => 
   assert.equal(obeliskFirstUnfinished(state), 1);
   assert.equal(state.monumentAnimation.obelisks.small[0].spot.workRemaining, 320);
   assert.equal(state.buildings[1].obeliskLibrary, "Obelisk3x3a");
+});
+
+test("a picture update publishes the obelisk footprint with the group image of its slot", () => {
+  const state = makeState();
+  const side = 228;
+  const grid = (Type) => new Type(side * side);
+  Object.assign(state.buildings[1], { id: 1, x: 40, y: 50, size: 3 });
+  state.grids = {
+    terrain: grid(Uint32Array), buildingIds: grid(Uint16Array), footprints: grid(Uint8Array), images: grid(Int32Array), edges: grid(Uint8Array),
+  };
+  const imageTags = Array.from({ length: 563 }, () => ({ library: "", imageIndex: 0 }));
+  imageTags[563] = { library: "Sphinx1A", imageIndex: 0 };
+  state.spriteSlotContext = {
+    imageTags, runtimeImages: [...Array.from({ length: 5 }, () => ({ name: "", count: 0 })), { name: "Sphinx1A", first: 9000, last: 9001, count: 2, skip: 0 }],
+  };
+  const expected = groupRuntimeId(state.spriteSlotContext, 564);
+  assert.ok(expected > 0);
+  obeliskCreate(state, 1);
+  const { x, y } = gridTileOfMap(40, 50, 0);
+  for (const [dx, dy] of [[0, 0], [2, 0], [0, 2], [2, 2]]) {
+    const index = (y + dy) * side + x + dx;
+    assert.equal(state.grids.images[index], expected);
+    assert.equal(state.grids.buildingIds[index], 1);
+    assert.equal(state.grids.terrain[index], 8);
+  }
+  assert.equal(state.spriteSlotContext.runtimeImages[5].name, "Obelisk3x3a");
 });
 
 test("a large obelisk registers in the slot of its own definition", () => {

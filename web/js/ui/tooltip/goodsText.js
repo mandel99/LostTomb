@@ -3,6 +3,8 @@
  * map flag walker carries.
  */
 
+import { MAP_FLAG_TYPE } from "../../sim/walkerTypes/mapFlags.js";
+
 /** Text groups: resource names (luxury kinds) and the walker goods names (group 49 holds grain alone). */
 const LUXURY_TEXT_GROUP = 23;
 const LUXURY_TEXT_FIRST = 39;
@@ -30,6 +32,18 @@ export function luxuryPanelText(counts, text) {
     if (count !== 0) names.push(text(LUXURY_TEXT_GROUP, kind + LUXURY_TEXT_FIRST));
   });
   return names.join(",");
+}
+
+/**
+ * First map flag on a tile (the walk along the tile's walkers in TooltipHandleHoverLive and TooltipDrawWalkerGoods).
+ * @param {Object[]} walkers walker records
+ * @param {number} first id of the first walker on the tile, 0 for none
+ * @returns {Object|null} the flag's walker record, or null
+ */
+export function mapFlagOnTile(walkers, first) {
+  let id = first;
+  while (id !== 0 && walkers[id] && walkers[id].type !== MAP_FLAG_TYPE) id = walkers[id].nextWalkerIdOnSameTile ?? 0;
+  return id === 0 ? null : walkers[id] ?? null;
 }
 
 /**

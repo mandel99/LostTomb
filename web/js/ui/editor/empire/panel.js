@@ -1,7 +1,7 @@
 /**
  * Bottom panel of the empire editor: the tool buttons and the details of the current tool (native UiEmpireTradeWindow,
  * UiEditorToolLabelsLive and EmpireEditorInfoDrawLive with the button tables of the window). All positions are those of
- * the full 1024 x 768 screen.
+ * the whole screen of the display mode.
  */
 import { routeAt } from "../../../sim/editor/scenario/empireRoutes.js";
 import { el, place } from "../../dom.js";
@@ -11,9 +11,15 @@ import { LABEL_TEXTS, cityNameGroup } from "./mapPaint.js";
 import { EmpireCityType, EmpireObjectKind, EmpireRouteKind } from "../../../sim/empire.js";
 import { EmpireTool, ImageStep } from "../../../sim/editor/scenario/empireEditor.js";
 
-const HEIGHT = SCREEN.height;
 /** Corner of the detail panel, from which its click areas are measured. */
-const PANEL = Object.freeze({ x: 223, y: HEIGHT - 114, width: SCREEN.width - 238, height: 109 });
+const PANEL = Object.freeze({
+  x: 223,
+  height: 109,
+  /** @returns {number} top of the panel */
+  get y() { return SCREEN.height - 114; },
+  /** @returns {number} width of the panel */
+  get width() { return SCREEN.width - 238; },
+});
 /** Text groups besides the editor's own. */
 const CITY_TYPES = 39;
 const NAME_SIDES = 86;
@@ -83,13 +89,13 @@ export async function panelNodes(view) {
   const name = (entry) => gameText(context, EDITOR_TEXTS, entry);
   const tools = TOOL_BUTTONS.map(([tool, entry], i) => {
     const x = i < 4 ? 15 : 119;
-    const y = HEIGHT - 86 + 20 * (i % 4);
+    const y = SCREEN.height - 86 + 20 * (i % 4);
     // The first six labels show which tool is on.
     return [raised(x, y, 100, 18), coloured(centred(x, y + 2, 100, name(entry)), i < 6 && editor.tool === tool),
       clickArea(x, y, 100, 18, name(entry), () => actions.tool(tool))];
   });
   return [
-    fill(10, HEIGHT - 116, SCREEN.width - 20, 115, SAND), raised(10, HEIGHT - 116, SCREEN.width - 20, 115), text(15, HEIGHT - 116, name(222), "Title"),
+    fill(10, SCREEN.height - 116, SCREEN.width - 20, 115, SAND), raised(10, SCREEN.height - 116, SCREEN.width - 20, 115), text(15, SCREEN.height - 116, name(222), "Title"),
     fill(PANEL.x, PANEL.y, PANEL.width, PANEL.height, SAND), raised(PANEL.x, PANEL.y, PANEL.width, PANEL.height),
     // The price button can be pressed with every tool, although only the empty tool draws it.
     clickArea(PANEL.x + 8, PANEL.y + 80, 120, 20, name(204), actions.prices), tools, await toolDetails(view),
@@ -108,7 +114,7 @@ async function toolDetails(view) {
     case EmpireTool.Edit: return editDetails(view, scenario.empire.objects[editor.selected]);
     case EmpireTool.NewRoute: case EmpireTool.Routes: return routeDetails(view);
     case EmpireTool.None: {
-      const y = HEIGHT - 34;
+      const y = SCREEN.height - 34;
       return [raised(231, y, 150), centred(231, y + 4, 120, gameText(context, EDITOR_TEXTS, 204))];
     }
     default: return [];
@@ -131,9 +137,9 @@ function pictureNumber(view, y) {
  * @returns {Promise<object[]>} the nodes
  */
 async function ornamentPreview(view) {
-  view.preview = place(el("canvas", { class: "empire-canvas", width: 88, height: 88 }), 294, HEIGHT - 103, 88, 88);
+  view.preview = place(el("canvas", { class: "empire-canvas", width: 88, height: 88 }), 294, SCREEN.height - 103, 88, 88);
   return [
-    fill(293, HEIGHT - 104, 90, 90, "white"), view.preview,
+    fill(293, SCREEN.height - 104, 90, 90, "white"), view.preview,
     ...await Promise.all(PICTURE_BUTTONS.map(({ image, x, y, step, label }) => (
       squareButton(view.context, image, PANEL.x + x, PANEL.y + y, label, () => view.actions.stepImage(step))))),
   ];
@@ -147,10 +153,10 @@ async function ornamentPreview(view) {
 async function addDetails(view) {
   const { context, editor, actions } = view;
   return [
-    fill(387, HEIGHT - 110, SCREEN.width - 408, 98, GREY), pictureNumber(view, HEIGHT - 28),
+    fill(387, SCREEN.height - 110, SCREEN.width - 408, 98, GREY), pictureNumber(view, SCREEN.height - 28),
     editor.addKind === EmpireObjectKind.Ornament ? await ornamentPreview(view) : null,
     [0, 1, 2].map((kind) => {
-      const y = HEIGHT - 106 + 25 * kind;
+      const y = SCREEN.height - 106 + 25 * kind;
       const label = gameText(context, EDITOR_TEXTS, 8 + kind);
       return [raised(393, y, 180), coloured(centred(393, y + 4, 180, label), editor.addKind === kind),
         clickArea(393, y, 180, 20, label, () => actions.addKind(kind))];
@@ -185,17 +191,17 @@ async function editDetails(view, object) {
       case EmpireObjectKind.Ornament: return ornamentPreview(view);
       case EmpireObjectKind.City: return cityDetails(view, object);
       case EmpireObjectKind.InvasionPoint: return [
-        text(393, HEIGHT - 100, name(69), "Title"), text(423, HEIGHT - 64, name(70)), number(523, HEIGHT - 68, 50, "invasionPathId", name(70)),
-        text(423, HEIGHT - 34, name(71)), number(523, HEIGHT - 38, 50, "invasionYears", name(71)),
+        text(393, SCREEN.height - 100, name(69), "Title"), text(423, SCREEN.height - 64, name(70)), number(523, SCREEN.height - 68, 50, "invasionPathId", name(70)),
+        text(423, SCREEN.height - 34, name(71)), number(523, SCREEN.height - 38, 50, "invasionYears", name(71)),
       ];
       case EmpireObjectKind.Label: {
         const label = gameText(context, LABEL_TEXTS, object.nameId);
-        return valueBox({ x: 393, y: HEIGHT - 84, width: 180, value: label, drop: 0, font: "Small" }, label, () => actions.labelText(object));
+        return valueBox({ x: 393, y: SCREEN.height - 84, width: 180, value: label, drop: 0, font: "Small" }, label, () => actions.labelText(object));
       }
       default: return [];
     }
   };
-  return [pictureNumber(view, HEIGHT - 52), fill(387, HEIGHT - 110, SCREEN.width - 408, 98, SAND), pictureNumber(view, HEIGHT - 28), await details()];
+  return [pictureNumber(view, SCREEN.height - 52), fill(387, SCREEN.height - 110, SCREEN.width - 408, 98, SAND), pictureNumber(view, SCREEN.height - 28), await details()];
 }
 
 /**
@@ -207,8 +213,8 @@ async function editDetails(view, object) {
 async function cityDetails(view, city) {
   const { context, actions } = view;
   const name = (entry) => gameText(context, EDITOR_TEXTS, entry);
-  const top = HEIGHT - 112;
-  const second = HEIGHT - 87;
+  const top = SCREEN.height - 112;
+  const second = SCREEN.height - 87;
   const ours = city.cityType === EmpireCityType.Ours;
   const icon = async (list, slot, x, y) => {
     const resource = city[list][slot];
@@ -221,19 +227,19 @@ async function cityDetails(view, city) {
   const cityName = gameText(context, cityNameGroup(context), city.nameId);
   const side = gameText(context, NAME_SIDES, city.textAlign);
   const lists = ours
-    ? city.sold.map((_, slot) => icon("sold", slot, 399 + 27 * (slot % 7), slot < 7 ? HEIGHT - 61 : HEIGHT - 33))
-    : [...city.bought.keys()].flatMap((slot) => [icon("sold", slot, 524 + 30 * slot, HEIGHT - 61), icon("bought", slot, 524 + 30 * slot, HEIGHT - 33)]);
+    ? city.sold.map((_, slot) => icon("sold", slot, 399 + 27 * (slot % 7), slot < 7 ? SCREEN.height - 61 : SCREEN.height - 33))
+    : [...city.bought.keys()].flatMap((slot) => [icon("sold", slot, 524 + 30 * slot, SCREEN.height - 61), icon("bought", slot, 524 + 30 * slot, SCREEN.height - 33)]);
   return [
     valueBox({ x: 393, y: top, width: 180, value: typeName }, typeName, () => actions.cityType(city)),
     valueBox({ x: 593, y: top, width: 180, value: cityName }, cityName, () => actions.cityName(city)),
     valueBox({ x: 293, y: top, width: 100, value: side }, side, () => actions.nameSide(city)),
-    text(393, HEIGHT - 83, name(32)),
+    text(393, SCREEN.height - 83, name(32)),
     valueBox({ x: 453, y: second, width: 50, value: `@${city.routeId} ` }, name(32), () => actions.number(city, "routeId")),
     // Our own city trades nothing by itself, but its amounts window opens natively too.
     ours ? clickArea(523, second, 100, 20, name(33), actions.amounts) : valueBox({ x: 523, y: second, width: 100, value: name(33) }, name(33), actions.amounts),
-    text(653, HEIGHT - 83, name(34)),
+    text(653, SCREEN.height - 83, name(34)),
     valueBox({ x: 703, y: second, width: 80, value: `@${city.costToOpen} `, textWidth: 60 }, name(34), () => actions.number(city, "costToOpen")),
-    ours ? null : [text(393, HEIGHT - 55, name(36)), text(393, HEIGHT - 27, name(5))],
+    ours ? null : [text(393, SCREEN.height - 55, name(36)), text(393, SCREEN.height - 27, name(5))],
     ...await Promise.all(lists),
   ];
 }
@@ -253,10 +259,10 @@ async function routeDetails(view) {
   // Only the route tool takes these rows; the third one has no drawing.
   const row = (y, label, action) => (editor.tool === EmpireTool.Routes ? clickArea(393, PANEL.y + y, 180, 25, label, action) : null);
   return [
-    raised(393, HEIGHT - 104, 180), text(413, HEIGHT - 100, `${name(32)} ${editor.route}`),
-    raised(393, HEIGHT - 79, 180), text(413, HEIGHT - 75, name(kind)), raised(393, HEIGHT - 29, 180), text(413, HEIGHT - 25, name(168)),
-    cityName(route.firstObject, HEIGHT - 108), cityName(route.lastObject, HEIGHT - 88),
-    text(593, HEIGHT - 68, `${name(173)} ${route.path.length * route.step}`),
+    raised(393, SCREEN.height - 104, 180), text(413, SCREEN.height - 100, `${name(32)} ${editor.route}`),
+    raised(393, SCREEN.height - 79, 180), text(413, SCREEN.height - 75, name(kind)), raised(393, SCREEN.height - 29, 180), text(413, SCREEN.height - 25, name(168)),
+    cityName(route.firstObject, SCREEN.height - 108), cityName(route.lastObject, SCREEN.height - 88),
+    text(593, SCREEN.height - 68, `${name(173)} ${route.path.length * route.step}`),
     row(10, name(32), actions.routeNumber), row(35, name(kind), actions.routeKind), row(60, name(173), actions.routeSpacing),
     row(85, name(168), actions.routeDelete),
   ];

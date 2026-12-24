@@ -7,13 +7,26 @@
 import { cheatSession, debugRequested } from "../sim/cheatSession.js";
 import { unlockCampaign } from "../sim/campaign.js";
 import { saveProfile } from "../core/profiles.js";
-import { DisplayMode, switchDisplayMode } from "./displayMode.js";
+import { DisplayMode, FIXED_MODE_ATTRIBUTE, switchDisplayMode } from "./displayMode.js";
 import { DEBUG_GRID_LAST } from "../render/debugOverlay.js";
 
 /** Display mode of each key. */
 const MODE_KEYS = Object.freeze({ F7: DisplayMode.small, F8: DisplayMode.medium, F9: DisplayMode.large });
 /** Windows that keep the display mode (the lists and the number input): they carry this attribute. */
-const FIXED_MODE_WINDOW = "dialog[open] [data-fixed-display-mode], dialog[open][data-fixed-display-mode]";
+const FIXED_MODE_WINDOW = `dialog[open] [${FIXED_MODE_ATTRIBUTE}]`;
+/** The empire window of the editor has no small screen. */
+const NO_SMALL_MODE_WINDOW = "empire-editor";
+
+/**
+ * Whether the window in front keeps the display mode from a key (the current window test of WindowProcedureKeys.c).
+ * @param {number} mode display mode of the key
+ * @returns {boolean} true when the key does nothing
+ */
+function modeKeyBlocked(mode) {
+  if (document.querySelector(FIXED_MODE_WINDOW)) return true;
+  const front = [...document.querySelectorAll("dialog[open]")].at(-1);
+  return mode === DisplayMode.small && Boolean(front?.classList.contains(NO_SMALL_MODE_WINDOW));
+}
 
 /**
  * Marks every mission of the campaign as played and saves the family (native CampaignUnlockAll with the profile write).
@@ -53,7 +66,7 @@ export function installNativeKeys(context) {
     if (mode !== undefined && !event.altKey) {
       event.preventDefault();
       // The settings come with the game folder; the open confirmation takes the key as another change.
-      if (!event.repeat && context.settings && !document.querySelector(FIXED_MODE_WINDOW)) void switchDisplayMode(context, mode);
+      if (!event.repeat && context.settings && !modeKeyBlocked(mode)) void switchDisplayMode(context, mode);
       return;
     }
     if (!cheatSession.debug) return;

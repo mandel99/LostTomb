@@ -142,6 +142,13 @@ const MENU_HEIGHT = 480;
 /** The city interface is laid out for this screen; it is never drawn below this scale (a landscape phone
  * shows the whole 768 pixel high sidebar down to 300 CSS pixels of height). */
 const citySize = { width: 1024, height: 768 };
+/**
+ * Margin between the city screen and the 640 x 480 window area centred on it.
+ * @param {number} size width or height of the screen
+ * @param {number} area width or height of the area
+ * @returns {number} the margin on each side
+ */
+const areaMargin = (size, area) => (size - area) / 2;
 const CITY_MIN_SCALE = 0.4;
 
 /**
@@ -155,6 +162,21 @@ export function setCityScreenSize(width, height) {
   Object.assign(citySize, { width, height });
   dispatchEvent(new Event("resize"));
 }
+
+/**
+ * The screen the city interface is laid out for now, with the corner of the 640 x 480 window area on it. The values follow
+ * the display mode, so read them when a window is laid out.
+ */
+export const cityScreenSize = Object.freeze({
+  /** @returns {number} screen width in game pixels */
+  get width() { return citySize.width; },
+  /** @returns {number} screen height in game pixels */
+  get height() { return citySize.height; },
+  /** @returns {number} left edge of the window area */
+  get left() { return areaMargin(citySize.width, MENU_WIDTH); },
+  /** @returns {number} top edge of the window area */
+  get top() { return areaMargin(citySize.height, MENU_HEIGHT); },
+});
 
 /**
  * Keeps `--px` (one game pixel in CSS pixels) equal to the scale of the menu pictures, which fill the

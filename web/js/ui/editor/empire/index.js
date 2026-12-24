@@ -427,6 +427,10 @@ export async function openEmpireEditor(context) {
   addEventListener("blur", () => keys.clear(), { signal });
   const cursor = trackEdgeCursor(signal);
   const clock = new SpriteClock();
+  const laidOutFor = SCREEN.height;
+  addEventListener("resize", () => {
+    if (laidOutFor !== SCREEN.height) view.close();
+  }, { signal });
   let blinkFrame = 0;
   const frame = (now) => {
     if (signal.aborted) return;
@@ -456,6 +460,9 @@ export async function openEmpireEditor(context) {
   } finally {
     controller.abort();
   }
+  // Another display mode lays the window out again.
+  if (laidOutFor !== SCREEN.height) return openEmpireEditor(context);
   scenario.save();
   await context.editor.onEmpireChanged?.();
+  return undefined;
 }

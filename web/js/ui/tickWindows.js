@@ -25,6 +25,8 @@ export const TickWindow = Object.freeze({
   /** An id past the last window. */
   PastLast: 87,
 });
+/** Windows of the city that hold the ticks and that the hailstorm tells apart: the top menu, the message dialog and any other. */
+export const HeldWindow = Object.freeze({ CityTopMenu: 3, MessageDialog: 5, Popup: 63 });
 /** Entries of the tick table. */
 export const TICK_WINDOW_COUNT = 89;
 const RUNNING = new Set(Object.values(TickWindow));
@@ -39,6 +41,28 @@ export const EDITOR_EVENT_LIST_CLASS = "editor-event-list";
 const DIALOG_WINDOWS = Object.freeze({
   [GAME_OPTIONS_CLASS]: TickWindow.GameOptions, [EDITOR_EVENT_LIST_CLASS]: TickWindow.EditorEventList,
 });
+
+/**
+ * The native id of the window in front of the city (native currentWindowId). The dialogs that nothing tells apart answer as
+ * the popup window.
+ * @param {{menuOpen: boolean, legion: {fort: boolean}|null, ship: {transport: boolean}|null}} city open top menu and the
+ *   command under way
+ * @param {{querySelectorAll: Function, querySelector: (selector: string) => Object|null}} [root] document to look in
+ * @returns {number} a TickWindow or HeldWindow value
+ */
+export function cityWindowId({ menuOpen, legion, ship }, root = document) {
+  const front = Array.from(root.querySelectorAll("dialog[open]")).at(-1);
+  if (front !== undefined) {
+    if (front.classList.contains(GAME_OPTIONS_CLASS)) return TickWindow.GameOptions;
+    return front.querySelector?.(".message-dialog") ? HeldWindow.MessageDialog : HeldWindow.Popup;
+  }
+  if (root.querySelector(".city-build-popup")) return TickWindow.CityBuildMenu;
+  if (root.querySelector(".city-overlay-menu")) return TickWindow.CityOverlayMenu;
+  if (menuOpen) return HeldWindow.CityTopMenu;
+  if (legion) return legion.fort ? TickWindow.FortLegionCommand : TickWindow.LegionCommand;
+  if (ship) return ship.transport ? TickWindow.TransportCommand : TickWindow.WarshipCommand;
+  return root.querySelector(".city-slide-fill:not([hidden])") ? TickWindow.CitySidebarSlide : TickWindow.City;
+}
 
 /**
  * Whether the tick table suppresses the ticks of a window.

@@ -3,7 +3,7 @@
  * up to ten messages from the scroll position (month, year and title, newest state marked by its read flag)
  * and the empty-list text when there are none. A row opens its message in the message dialog.
  */
-import { el, place } from "../dom.js";
+import { el, gamePixel, place } from "../dom.js";
 import { nativeWindow } from "../dialogs.js";
 import { panel, innerPanel, text, centred, multiline, gameText } from "../advisors/advisorPage.js";
 import { openMessage, openMessageType, messageLayout } from "./messageDialog.js";
@@ -53,6 +53,8 @@ const YEAR_COLUMN = 90;
 const TITLE_COLUMN = 200;
 const ROW_STEP = 20;
 const ROW_TEXT_DROP = 8;
+/** Pixels the text of a row reaches below the row; the next row's icon and text start lower. */
+const ROW_OVERHANG = 5;
 /** Footer text, its width and top, and the "Delete opened messages" button (TextGroup 63, entries 4 and 6). */
 const FOOTER_ENTRY = 4;
 const DELETE_ENTRY = 6;
@@ -104,14 +106,6 @@ export function listedMessages(state) {
     if (record.type !== NO_MESSAGE) rows.push({ index, record });
   }
   return rows;
-}
-
-/**
- * Current pixel scale of the window (the `--px` factor of the native frame).
- * @returns {number} the scale, 1 when unset
- */
-function pixelScale() {
-  return Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--px")) || 1;
 }
 
 /**
@@ -347,15 +341,15 @@ export async function openMessageList(context, state) {
  * @returns {HTMLElement} the placed list
  */
 function listRows(context, state, rows, onOpen, onDeleteRow, nodes, iconUrls) {
-  const scroller = place(el("div", { class: "message-scroll" }), INNER_LEFT, INNER_TOP, INNER_WIDTH_BLOCKS * BLOCK, VISIBLE_ROWS * ROW_STEP);
+  const scroller = place(el("div", { class: "message-scroll" }), INNER_LEFT, INNER_TOP, INNER_WIDTH_BLOCKS * BLOCK, VISIBLE_ROWS * ROW_STEP + ROW_OVERHANG);
   scroller.style.overflow = "hidden";
   scroller.append(...rows.map((row, rowIndex) => takeRightClick(rowElement(context, state, row, rowIndex, onOpen, iconUrls.get(rowIcon(context, row.record))), () => onDeleteRow(row.index))));
   const lastFirst = Math.max(0, rows.length - VISIBLE_ROWS);
   const first = Math.min(state.cityMessages.listScroll ?? 0, lastFirst);
   scroller.addEventListener("scroll", () => {
-    state.cityMessages.listScroll = Math.round(scroller.scrollTop / (ROW_STEP * pixelScale()));
+    state.cityMessages.listScroll = Math.round(scroller.scrollTop / (ROW_STEP * gamePixel(scroller)));
   });
-  requestAnimationFrame(() => { scroller.scrollTop = first * ROW_STEP * pixelScale(); });
+  requestAnimationFrame(() => { scroller.scrollTop = first * ROW_STEP * gamePixel(scroller); });
   if (rows.length > VISIBLE_ROWS) {
     const holder = place(el("div", { class: "message-scrollbar" }), 0, 0);
     nodes.push(holder);

@@ -12,6 +12,7 @@ import { WalkerDirection } from "../walkers.js";
 import { moveWalker, setImage } from "./common.js";
 import { attachToTile, detachFromTile, ensureTileChain } from "../tileChain.js";
 import { crtRandom } from "../gods.js";
+import { mapField } from "../editor/editorState.js";
 
 /** Walker type ids of the river boat and the drifting wreck (WalkerTypeIds.h Flotsam, Shipwreck). */
 export const WaterWalkerType = Object.freeze({ riverBoat: 37, drift: 67 });
@@ -202,6 +203,8 @@ function updateRiverBoat(state, walker) {
     walker.actionState = RiverBoatAction.waiting;
   }
   setRiverBoatImage(walker);
+  // In the map editor the boats of a river without traffic have no picture.
+  if (state.editorActive === 1 && mapField(state.scenarioMetadata, "riverTraffic") === 0) setImage(walker, 0, 0);
 }
 
 /**

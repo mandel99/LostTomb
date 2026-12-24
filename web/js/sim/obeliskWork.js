@@ -21,9 +21,14 @@ import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { monumentSpotStart, MonumentSpotMode } from "./monumentAnimation.js";
 import { createCrtRandom } from "./random.js";
+import { groupRuntimeId } from "./buildingImages.js";
+import { gridTileOfMap } from "../render/cityGeometry.js";
+import { placeSurfaceSquare } from "./surfaceImages.js";
 
 /** Progress byte of a finished obelisk (native ObeliskDone). */
 export const OBELISK_DONE = 100;
+/** Terrain flag of the published footprint (TerrainFlagBuilding). */
+const TERRAIN_BUILDING = 8;
 /** Progress byte of a placed obelisk (native ConstructionObeliskCreate). */
 export const OBELISK_START = 33;
 /** Work spots of the small and the large obelisk (native ObeliskRows). */
@@ -162,7 +167,8 @@ export function obeliskStageImage(record) {
 
 /**
  * Updates the picture of an obelisk (native ConstructionObeliskUpdateImage): the stage library and image group are kept on
- * the record for the renderer.
+ * the record for the renderer, and the footprint is published again with the building terrain. Without map grids only the
+ * record and the library change.
  * @param {Object} state city state with buildings
  * @param {number} id obelisk record id
  * @returns {void}
@@ -172,7 +178,14 @@ export function obeliskUpdateImage(state, id) {
   const image = obeliskStageImage(record);
   record.obeliskLibrary = image.library;
   record.obeliskImageGroup = image.group;
-  if (state.spriteSlotContext) loadSpriteLibrarySlot(state.spriteSlotContext, image.slot, image.library);
+  const context = state.spriteSlotContext;
+  if (!context) return;
+  loadSpriteLibrarySlot(context, image.slot, image.library);
+  if (!state.grids?.images) return;
+  const tile = gridTileOfMap(record.x, record.y, state.gridStart ?? 0);
+  const first = image.group ? groupRuntimeId(context, image.group) ?? 0 : 0;
+  placeSurfaceSquare(state.grids, tile.x, tile.y, record.size, record.size, first, TERRAIN_BUILDING, state.cityOrientation ?? 0, id,
+    { context, lists: state.flood?.lists });
 }
 
 /**

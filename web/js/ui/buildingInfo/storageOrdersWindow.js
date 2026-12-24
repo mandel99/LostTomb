@@ -14,7 +14,7 @@ import {
 } from "./buildingInfoPage.js";
 import { border, hitArea, penLine, runText } from "../advisors/advisorPage.js";
 import { runtimeImageUrl } from "../runtimeImage.js";
-import { el, place } from "../dom.js";
+import { el, gamePixel, place } from "../dom.js";
 import { holdable } from "../holdRepeat.js";
 
 /** Storage order values (native StorageOrder: Accept 0, Refuse 1, Get 2, Empty 3). */
@@ -465,8 +465,7 @@ async function scrollColumn(context, { blocks, visible, count, building, redraw 
   ];
   const hit = place(el("div", { class: "scroll-track-hit" }), TRACK_HIT_X, TRACK_Y, TRACK_HIT_WIDTH, span + TRACK_HIT_TAIL);
   const pick = (event) => {
-    const scale = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--px")) || 1;
-    building.firstResourceRow = trackFirstRow(event.offsetY / scale, visible, count);
+    building.firstResourceRow = trackFirstRow(event.offsetY / gamePixel(hit), visible, count);
     redraw();
   };
   // A finger on the track moves the list; the browser must not take the touch for a page scroll.

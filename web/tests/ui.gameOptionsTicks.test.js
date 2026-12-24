@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { leaveGameOptions } from "../js/ui/optionsDialogs.js";
-import { TICK_WINDOW_COUNT, TickWindow, tickSuppressed, windowHoldsTicks, windowTicks } from "../js/ui/tickWindows.js";
+import { HeldWindow, TICK_WINDOW_COUNT, TickWindow, cityWindowId, tickSuppressed, windowHoldsTicks, windowTicks } from "../js/ui/tickWindows.js";
 
 /** Document stand-in with open windows of the given classes, the last one in front. */
 function windows(...classes) {
@@ -33,4 +33,20 @@ test("the end of a mission closes the game options and no other window", () => {
   const root = windows("message", "game-options-window");
   leaveGameOptions(root);
   assert.deepEqual(root.dialogs.map((dialog) => dialog.open), [true, false]);
+});
+
+test("the window in front of the city has its native id", () => {
+  const idle = { menuOpen: false, legion: null, ship: null };
+  const page = (selector, dialogs = []) => ({ querySelectorAll: () => dialogs, querySelector: (asked) => (asked === selector ? {} : null) });
+  const dialog = (name, message) => ({ classList: { contains: (other) => other === name }, querySelector: () => (message ? {} : null) });
+  assert.equal(cityWindowId(idle, page("")), TickWindow.City);
+  assert.equal(cityWindowId({ ...idle, menuOpen: true }, page("")), HeldWindow.CityTopMenu);
+  assert.equal(cityWindowId({ ...idle, legion: { fort: true } }, page("")), TickWindow.FortLegionCommand);
+  assert.equal(cityWindowId({ ...idle, ship: { transport: true } }, page("")), TickWindow.TransportCommand);
+  assert.equal(cityWindowId(idle, page(".city-build-popup")), TickWindow.CityBuildMenu);
+  assert.equal(cityWindowId(idle, page(".city-overlay-menu")), TickWindow.CityOverlayMenu);
+  assert.equal(cityWindowId(idle, page(".city-slide-fill:not([hidden])")), TickWindow.CitySidebarSlide);
+  assert.equal(cityWindowId(idle, page("", [dialog("game-options-window")])), TickWindow.GameOptions);
+  assert.equal(cityWindowId(idle, page("", [dialog("messages-window", true)])), HeldWindow.MessageDialog);
+  assert.equal(cityWindowId(idle, page("", [dialog("advisors-window")])), HeldWindow.Popup);
 });

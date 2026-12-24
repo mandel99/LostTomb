@@ -3,7 +3,7 @@
  * whose place follows the first visible row (UiProfileScreenDrawLive, MapSelectionWindowDraw).
  * The list itself still scrolls natively (wheel, keyboard); the scrollbar follows it.
  */
-import { el, place } from "./dom.js";
+import { el, gamePixel, place } from "./dom.js";
 import { imageButton, tagImageUrl } from "./uiTextures.js";
 import { HoldKind, holdable } from "./holdRepeat.js";
 
@@ -60,11 +60,13 @@ export function panelDrag(right, top, heightBlocks) {
  * With `pageRows`, the up and down keys scroll one row and Page Up and Page Down that many rows, like the
  * window procedure does for the family, file and map lists (VerticalArrow and PageKey).
  * `holdArrows` makes the arrows scroll on while they are held (the text windows).
- * `drag` is the area where a held left button sets the position (see trackDrag and panelDrag).
+ * `drag` is the area where a held left button sets the position (see dragPosition and panelDrag), also when the press began
+ * on an arrow. The arrows of the text windows come first where they lie over the area; those of the lists act on the press
+ * only, so there the area sets the position after them (ImageButtonsHandleMouse returns no button while one is held).
  * Returns the elements to add to the frame.
  */
 export async function listScrollbar(context, list, { up, down, track, thumb, travel, rows, pageRows = 0, rowHeight = ROW, drag = null, holdArrows = false }) {
-  const scale = () => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--px")) || 1;
+  const scale = () => gamePixel(list.element);
   const first = () => Math.round(list.element.scrollTop / (rowHeight * scale()));
   const scrollTo = (row) => (list.element.scrollTop = row * rowHeight * scale());
 
@@ -103,27 +105,36 @@ export async function listScrollbar(context, list, { up, down, track, thumb, tra
     }, { signal: controller.signal });
   }
 
+  const trackPanel = place(el("div", { class: "scroll-track" }), track.x, track.y, track.widthBlocks * ROW, track.heightBlocks * ROW);
+  /** Position the drag area gives to the pointer of an event, or null outside the area. */
+  const draggedTo = (event) => {
+    if (!drag) return null;
+    const corner = trackPanel.getBoundingClientRect();
+    const x = Math.floor(track.x + (event.clientX - corner.left) / scale());
+    const y = Math.floor(track.y + (event.clientY - corner.top) / scale());
+    return dragPosition(drag, x, y, list.element.children.length - rows);
+  };
   const arrow = async (offset, position, step, label) =>
-    place(await imageButton(context, { tag: SCROLL_TAG, offset }, label, () => {
+    place(await imageButton(context, { tag: SCROLL_TAG, offset }, label, (event) => {
+      // The drag has set the position of a list after the arrow's step.
+      if (!holdArrows && event && draggedTo(event)) return;
       draggedThumb = null;
       scrollTo(first() + step);
     }), position.x, position.y);
-  const trackPanel = place(el("div", { class: "scroll-track" }), track.x, track.y, track.widthBlocks * ROW, track.heightBlocks * ROW);
   const arrows = [await arrow(UP_ARROW, up, -1, "Scroll up"), await arrow(DOWN_ARROW, down, 1, "Scroll down")];
   if (holdArrows) for (const button of arrows) holdable(button, HoldKind.Image);
   if (drag) {
     list.element.addEventListener("wheel", () => { draggedThumb = null; }, { passive: true });
     const controller = new AbortController();
     const options = { signal: controller.signal };
-    /** Whether the held press began in the list's window and not on an arrow, which keeps its own press. */
+    /** Whether the held press began in the list's window. */
     let held = false;
     /** Scrolls to the pointer while the press is held inside the drag area. */
     const follow = (event) => {
       if (!held) return;
-      const corner = trackPanel.getBoundingClientRect();
-      const x = Math.floor(track.x + (event.clientX - corner.left) / scale());
-      const y = Math.floor(track.y + (event.clientY - corner.top) / scale());
-      const place = dragPosition(drag, x, y, list.element.children.length - rows);
+      const over = holdArrows ? document.elementFromPoint(event.clientX, event.clientY) : null;
+      if (arrows.some((button) => button.contains(over))) return;
+      const place = draggedTo(event);
       if (!place) return;
       event.preventDefault();
       if (drag.thumbDrop !== undefined) draggedThumb = Math.max(0, place.position - drag.thumbDrop);
@@ -133,7 +144,7 @@ export async function listScrollbar(context, list, { up, down, track, thumb, tra
     addEventListener("pointerdown", (event) => {
       if (!list.element.isConnected) return controller.abort();
       const front = [...document.querySelectorAll("dialog[open]")].at(-1) ?? null;
-      held = event.button === 0 && list.element.closest("dialog") === front && !arrows.some((button) => button.contains(event.target));
+      held = event.button === 0 && list.element.closest("dialog") === front;
       follow(event);
     }, options);
     addEventListener("pointermove", follow, options);

@@ -27,6 +27,7 @@ import { readEmpire } from "../../sim/empire.js";
 import { attachHostConfig } from "../../sim/hostConfig.js";
 import { loadSceneMonumentLibraries } from "../../sim/monumentLibraries.js";
 import { rebuildMonumentSlots } from "../../sim/monumentSlots.js";
+import { installTooltips } from "../tooltip/tooltips.js";
 import { buildNativeSettlements } from "../../sim/nativeSettlements.js";
 import { newGameFromMap } from "../../sim/newGame.js";
 import { refreshRoadImages, refreshRotatedImages, refreshSurfaceImages, refreshSweepImages, refreshWaterImages } from "../../sim/rotationImages.js";
@@ -358,7 +359,7 @@ export const editorScreen = {
     Object.defineProperty(map, "height", { get: () => info.mapHeight, configurable: true });
     state.nativeImages = info.nativeImages;
     state.monumentEra = info.monumentEra ?? 0;
-    await loadSceneMonumentLibraries(context, { monumentEra: state.monumentEra, missionId: state.missionId ?? 0, pyramidStyle: state.pyramidStyle, goalDefinitionIds: state.goalDefinitionIds });
+    await loadSceneMonumentLibraries(context, { monumentEra: state.monumentEra, missionId: state.missionId ?? 0, pyramidStyle: state.pyramidStyle, goalDefinitionIds: state.goalDefinitionIds, title: state.scenarioMetadata?.title });
     state.surfaceRefresh = (s) => refreshSurfaceImages(context, s, map, map.orientation);
     state.roadRefresh = (s) => refreshRoadImages(context, map, map.orientation, s);
     state.waterRefresh = (s) => refreshWaterImages(context, s, map, map.orientation);
@@ -400,6 +401,10 @@ export const editorScreen = {
     };
     state.focusView = (tile) => context.goToTile({ x: tile % MAP_SIDE, y: Math.trunc(tile / MAP_SIDE) });
     minimap.onPick(({ x, y }) => context.goToTile({ x, y }));
+    // The map flags tell what they mark.
+    const tooltipSource = { canvas, renderer: map, state, overlay: () => 0 };
+    installTooltips(context).attachCity(tooltipSource);
+    signal.addEventListener("abort", () => context.tooltips.detachCity(tooltipSource));
     map.onImageReady = () => this.redraw();
 
     /**

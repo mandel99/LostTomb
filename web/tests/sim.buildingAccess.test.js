@@ -21,14 +21,16 @@ function record(x, y, extra = {}) {
   return { x, y, subtype: 0, state: BuildingState.InUse, size: 1, prevPartBuildingId: 0, nextPartBuildingId: 0, ...extra };
 }
 
-test("sun temple access tile follows the size class of the part", () => {
-  const buildings = [null, record(10, 10, { subtype: 1 }), record(10, 10, { subtype: 2 }), record(10, 10, { subtype: 0 })];
-  assert.deepEqual(sunTempleAccessTile(buildings, 1), { x: 11, y: 11 });
-  assert.deepEqual(sunTempleAccessTile(buildings, 2), { x: 11, y: 12 });
-  assert.deepEqual(sunTempleAccessTile(buildings, 3), { x: 11, y: 9 });
+test("sun temple access tile follows the kind of the part, not its size", () => {
+  // Part number, and the expected tile of a part placed at (10, 10): the main part, the gate, a front wall, the corners, the
+  // side walls and the last wall in front of the main part, whose size would point into the main part.
+  const expected = new Map([[0, [12, 15]], [1, [11, 12]], [2, [10, 10]], [9, [9, 9]], [10, [11, 9]], [11, [9, 10]], [12, [11, 10]], [33, [10, 10]]]);
+  for (const [subtype, [x, y]] of expected) {
+    assert.deepEqual(sunTempleAccessTile([null, record(10, 10, { subtype })], 1), { x, y }, `part ${subtype}`);
+  }
 });
 
-test("sun temple part with a size outside the table falls back to the record", () => {
+test("sun temple part with a number outside the table falls back to the record", () => {
   const buildings = [null, record(4, 6, { subtype: 9999 })];
   assert.deepEqual(sunTempleAccessTile(buildings, 1), { x: 4, y: 6 });
 });

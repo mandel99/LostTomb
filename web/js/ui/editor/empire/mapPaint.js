@@ -3,6 +3,7 @@
  * selection, all routes and the points of the selected one.
  */
 import { el, place } from "../../dom.js";
+import { cityScreenSize } from "../../uiTextures.js";
 import { FontColour, GameFont } from "../../gameFont.js";
 import { gameText } from "../../advisors/advisorPage.js";
 import { namePlacement, nextSpriteFrame, pathPosition } from "../../empire/empireWindow.js";
@@ -10,7 +11,12 @@ import { EmpireObjectKind, EmpireRouteKind, isTradingCity } from "../../../sim/e
 import { EmpireTool, LABEL_SIZE } from "../../../sim/editor/scenario/empireEditor.js";
 
 /** Size of the visible map. */
-export const VIEW = Object.freeze({ width: 992, height: 622 });
+export const VIEW = Object.freeze({
+  /** @returns {number} width between the side borders */
+  get width() { return cityScreenSize.width - 32; },
+  /** @returns {number} height above the bottom panel */
+  get height() { return cityScreenSize.height - 146; },
+});
 /** Text groups of the city names (and the classical ones) and of the labels. */
 export const CityNames = Object.freeze({ Egyptian: 195, Classical: 21 });
 export const LABEL_TEXTS = 196;

@@ -7,6 +7,8 @@ import { nativeWindow } from "../../dialogs.js";
 import { border, centred, centredNumber, gameText, hitArea, panel, penLine, text } from "../../advisors/advisorPage.js";
 import { locateRuntimeImage } from "../../../core/startup.js";
 import { GameFont } from "../../gameFont.js";
+import { cityScreenSize } from "../../uiTextures.js";
+import { FIXED_MODE_ATTRIBUTE } from "../../displayMode.js";
 import { NumericWidth, confirmedValue, createKeypad, typeDigit } from "../../../sim/editor/scenario/numericInput.js";
 import { listItemRect, listLayout, pharaohListPart } from "../../../sim/editor/scenario/selectList.js";
 
@@ -17,8 +19,8 @@ export const EDITOR_TEXTS = 44;
 const CONTINUE_TEXTS = 13;
 const CONTINUE_RIGHT_CLICK = 3;
 const EraText = Object.freeze({ group: 20, before: 0, after: 1 });
-/** Screen of the original and the corner of the 640 x 480 window area on it. */
-export const SCREEN = Object.freeze({ width: 1024, height: 768, left: 192, top: 144 });
+/** Screen of the display mode and the corner of the 640 x 480 window area on it. */
+export const SCREEN = cityScreenSize;
 /** Red of the edited numbers and highlighted texts (RGB565). */
 export const RED = 63488;
 /** Picture of a square button when it is not pressed; the picture before it is the pressed one. */
@@ -189,6 +191,16 @@ export async function squareButton(context, image, x, y, label, onclick) {
 const KEYPAD = Object.freeze({ panel: [8, 14], display: [96, 30], digit: 25, step: 30, confirmText: 16, cancelText: 17 });
 
 /**
+ * Marks the panel of a window that keeps the display mode: F7, F8 and F9 do nothing over it (WindowProcedureKeys.c).
+ * @param {HTMLElement} element panel of the window
+ * @returns {HTMLElement} the same panel
+ */
+function fixedMode(element) {
+  element.setAttribute(FIXED_MODE_ATTRIBUTE, "");
+  return element;
+}
+
+/**
  * Opens the number keypad and stores the typed number (EditorNumericShow).
  * @param {object} context render context
  * @param {{at: {x: number, y: number}, width: number, value: number}} options keypad corner in the window area, stored
@@ -224,7 +236,7 @@ export async function askNumber(context, { at, width, value }) {
     const shown = centredNumber(x - 8, y + 3, KEYPAD.display[0], keypad.value, "Title");
     shown.dataset.colour = String(RED);
     return [
-      panel(x - 16, y - 16, ...KEYPAD.panel), place(el("div", { class: "editor-keypad-display" }), x, y, ...KEYPAD.display),
+      fixedMode(panel(x - 16, y - 16, ...KEYPAD.panel)), place(el("div", { class: "editor-keypad-display" }), x, y, ...KEYPAD.display),
       keypad.digits > 0 ? shown : null, digits, digitButton(0, x + 5, y + 125),
       textButton(x + 35, y + 125, 55, KEYPAD.digit, gameText(context, EDITOR_TEXTS, KEYPAD.confirmText), 6, confirm),
       textButton(x + 5, y + 155, 85, KEYPAD.digit, gameText(context, EDITOR_TEXTS, KEYPAD.cancelText), 6, () => view.close()),
@@ -280,7 +292,7 @@ export async function chooseItem(context, { at, group, count, items = null, rows
     });
     const last = Math.min(layout.rows, ids.length);
     return [
-      panel(x, y, layout.widthBlocks, layout.heightBlocks), ...nodes,
+      fixedMode(panel(x, y, layout.widthBlocks, layout.heightBlocks)), ...nodes,
       footer ? textButton(x - 218 + 208 * layout.columns, y - 25 + 20 * last, 200, 30, footer.text, 8, pick(footer.value)) : null,
     ];
   });

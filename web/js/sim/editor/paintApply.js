@@ -6,6 +6,7 @@ import { MAP_SIDE } from "../../render/cityGeometry.js";
 import { animalTerrainAllowed, scenarioClimate } from "../animalTerrain.js";
 import { clearOwnedTiles, clearedSurfaceOf } from "../buildingTiles.js";
 import { freeRecord } from "../lifecycle.js";
+import { releaseRiverBoats } from "../mapStartWalkers.js";
 import { gridSizeReachesOutside, mapGridGeometry } from "../mapGeometry.js";
 import {
   extendFloodplain, geometryOf, rebuildFertility, removeBlockedFloodplain, trimFloodplainSpurs,
@@ -79,8 +80,6 @@ function pointSlot(cells, tool) {
     case EditorTool.HerdPoint: return { list: "predators", index: cells.animalPoint - 1 };
     case EditorTool.PredatorPoint: return { list: "prey", index: cells.animalPoint - 1 };
     case EditorTool.LandingPoint: return { list: "landing", index: cells.landingPoint - 1 };
-    // The native river entry also releases twenty boats, which stay without a picture while the river traffic flag is off
-    // (FloodSpawnEffectsLive, WalkerRiverBoatActionLive); every saved map has it off, so they are not created here.
     case EditorTool.RiverEntry: return { list: "riverEntry", index: 0 };
     case EditorTool.RiverExit: return { list: "riverExit", index: 0 };
     default: return null;
@@ -133,6 +132,8 @@ export function applyEditorTool(state, cells, tool, x, y, immediate = false) {
     if (!pointAllowed(state, cells, tool, x, y)) return false;
     setMapPoint(state.scenarioMetadata, slot.list, slot.index, x, y);
     syncEntryPoints(state);
+    // The boats of the river start at the new entry, without a picture while the map's river carries no traffic.
+    if (tool === EditorTool.RiverEntry) releaseRiverBoats(state, x, y);
     return true;
   }
   const { grids } = state;

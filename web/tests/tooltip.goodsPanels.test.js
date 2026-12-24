@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { luxuryPanelText, walkerGoodsEntry } from "../js/ui/tooltip/goodsText.js";
+import { luxuryPanelText, mapFlagOnTile, walkerGoodsEntry } from "../js/ui/tooltip/goodsText.js";
 import { layoutSmallPanel, luxuryPanelWidth, walkerPanelWidth } from "../js/ui/tooltip/panelLayout.js";
 import { advisorFocus, tradeAdvisorRows } from "../js/ui/tooltip/advisorRows.js";
 import { countLuxuryKinds } from "../js/sim/luxuryKinds.js";
@@ -52,4 +52,11 @@ test("luxury kinds are counted for open selling cities while luxury goods are im
   assert.equal(result.counts[0], 1);
   state.city.tradeStatus[19] = 2;
   assert.equal(countLuxuryKinds(state).total, 0);
+});
+
+test("the map flag of a tile is found behind the other walkers", () => {
+  const walkers = [null, { type: 5, nextWalkerIdOnSameTile: 2 }, { type: 36, nextWalkerIdOnSameTile: 0, resourceId: 50 }, { type: 5, nextWalkerIdOnSameTile: 0 }];
+  assert.equal(mapFlagOnTile(walkers, 1), walkers[2]);
+  assert.equal(mapFlagOnTile(walkers, 3), null);
+  assert.equal(mapFlagOnTile(walkers, 0), null);
 });

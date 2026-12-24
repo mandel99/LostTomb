@@ -13,8 +13,10 @@
 import { TooltipKind, TooltipWindow, createHoverMemory, resolveHover } from "./hoverRules.js";
 import { resolveOverlayTooltip } from "./overlayRules.js";
 import { advisorArrowFocus, advisorFocus } from "./advisorRows.js";
-import { luxuryPanelText } from "./goodsText.js";
-import { luxuryPanelWidth } from "./panelLayout.js";
+import { luxuryPanelText, mapFlagOnTile, walkerGoodsEntry } from "./goodsText.js";
+import { luxuryPanelWidth, walkerPanelWidth } from "./panelLayout.js";
+import { GameFont } from "../gameFont.js";
+import { ensureTileChain } from "../../sim/tileChain.js";
 import { countLuxuryKinds } from "../../sim/luxuryKinds.js";
 import { firstVisibleRow } from "../advisors/pages/tradePage.js";
 import { createTooltipLayer } from "./tooltipLayer.js";
@@ -82,6 +84,8 @@ export function installTooltips(context) {
   const pointer = { x: 0, y: 0, active: false, rightDown: false };
   let city = null;
   let frame = 0;
+  /** Widths of the drawn goods texts of the map flags, by text; a text is measured on its first hover. */
+  const goodsWidths = new Map();
 
   /** Native window of the element under the pointer: its name and the frame element that places it. */
   const windowOf = (target) => {
@@ -121,12 +125,31 @@ export function installTooltips(context) {
     return hovered;
   };
 
+  /** The map flag of the editor under the pointer, as the last hover read it, or null. */
+  let hoveredFlag = null;
+  /** Panel of the goods text of the hovered map flag (TooltipDrawWalkerGoods), or null until its text is measured. */
+  const flagPanel = () => {
+    const { group, entry } = walkerGoodsEntry(hoveredFlag.resourceId);
+    const text = context.texts.get(group, entry);
+    if (!goodsWidths.has(text)) {
+      goodsWidths.set(text, null);
+      context.fonts.centringWidth(text, GameFont.Small).then((width) => goodsWidths.set(text, width));
+    }
+    const width = goodsWidths.get(text);
+    return width === null ? null : { kind: TooltipKind.WalkerGoods, text, width: walkerPanelWidth(width) };
+  };
+
   /** Inputs of the hover rules for the city window. */
   const cityInput = (target, tile, mouseX, mouseY, scale) => {
     const base = {
       imageFocus: focusOf(target, "image"), menuFocus: focusOf(target, "menu"), topInfoFocus: topInfoFocus(mouseX, mouseY, scale),
       navigationHover: focusOf(target, "navigation"), cityPanelMode: target.closest(".city-screen.sidebar-collapsed") ? 1 : 0, scenarioMode: 0,
     };
+    if (city?.state.editorActive === 1) {
+      const heads = ensureTileChain(city.state)?.gridHeads;
+      hoveredFlag = tile ? mapFlagOnTile(city.state.walkers, heads?.[tile.offset] ?? 0) : null;
+      return { ...base, flood: { suppressed: 1 }, tile: { walkerTypes: hoveredFlag ? [hoveredFlag.type] : [] } };
+    }
     if (!city || !tile) return { ...base, tile: { id: 0 } };
     const raw = city.renderer.buildingIds?.[tile.offset] ?? 0;
     return {
@@ -228,6 +251,8 @@ export function installTooltips(context) {
       const kinds = countLuxuryKinds(city?.state ?? {});
       const names = luxuryPanelText(kinds.counts, (group, entry) => context.texts.get(group, entry));
       spec = { kind: TooltipKind.Luxury, text: names, width: luxuryPanelWidth(kinds.total) };
+    } else if (result?.kind === TooltipKind.WalkerGoods) {
+      spec = flagPanel();
     } else if (result?.textId) {
       spec = result.kind === TooltipKind.Senate
         ? { kind: TooltipKind.Senate, values: senateValues() }

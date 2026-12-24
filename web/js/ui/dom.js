@@ -76,3 +76,12 @@ export function hold(button, ...children) {
   }
   return button;
 }
+
+/**
+ * CSS pixels of one game pixel where an element is laid out (the city windows have their own scale).
+ * @param {Element} element laid out element
+ * @returns {number} the scale, 1 when unset
+ */
+export function gamePixel(element) {
+  return Number.parseFloat(getComputedStyle(element).getPropertyValue("--px")) || 1;
+}

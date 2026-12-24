@@ -75,12 +75,14 @@ const ARMY_FIELDS = Object.freeze({
  */
 function invasionEventAt(events, index) {
   if (index === INVASION_DATA_SLOT) {
-    if (!events[INVASION_DATA_SLOT]) {
+    if (events[INVASION_DATA_SLOT]) return events[INVASION_DATA_SLOT];
+    if (!events.reservedInvasion) {
       const slot = { type: INVASION_EVENT_TYPE };
       for (const field of Object.values(ARMY_FIELDS)) slot[field] = 0;
-      events[INVASION_DATA_SLOT] = slot;
+      // The slot lies past the counted events, so the passes over the table must not meet it.
+      Object.defineProperty(events, "reservedInvasion", { value: slot });
     }
-    return events[INVASION_DATA_SLOT];
+    return events.reservedInvasion;
   }
   if (index < 0 || index >= events.length) return null;
   return events[index].type === INVASION_EVENT_TYPE ? events[index] : null;

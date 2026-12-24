@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { HAIL_FLASH_PERIOD, applyHailFlash, applyHailNoise, hailEffectOf } from "../js/render/hailEffect.js";
+import { HeldWindow, TickWindow } from "../js/ui/tickWindows.js";
 
 /**
  * @param {number[]} values values handed out as random1_15Bit
@@ -37,4 +38,13 @@ test("a flash step turns the frame grey with one random brightness, kept in rang
   assert.deepEqual([...data], [140, 140, 140, 255, 16, 16, 16, 255]);
   applyHailFlash(data, rngOf(0));
   assert.deepEqual([...data.slice(4)], [0, 0, 0, 255]);
+});
+
+test("the hail falls only in the city windows, the flash everywhere but in the message dialog", () => {
+  assert.equal(hailEffectOf(100, HeldWindow.CityTopMenu), "hail");
+  assert.equal(hailEffectOf(100, TickWindow.LegionCommand), "hail");
+  assert.equal(hailEffectOf(100, TickWindow.CityBuildMenu), "none");
+  assert.equal(hailEffectOf(HAIL_FLASH_PERIOD, TickWindow.CityBuildMenu), "flash");
+  assert.equal(hailEffectOf(HAIL_FLASH_PERIOD, HeldWindow.MessageDialog), "none");
+  assert.equal(hailEffectOf(100, HeldWindow.MessageDialog), "none");
 });

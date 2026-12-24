@@ -14,6 +14,7 @@ import {
   unrotateTile,
   scrollToTiles,
   screenToTile,
+  pixelCell,
   tileCentre,
   visibleDiagonalRange,
 } from "../js/render/cityGeometry.js";
@@ -128,8 +129,8 @@ test("the visible diagonal range covers the canvas corners", () => {
 
 test("minimap colours follow buildings first, then terrain flags", () => {
   assert.equal(tileColour(7, 0), MinimapColour.building);
-  assert.equal(tileColour(0, 0x4), MinimapColour.water);
-  assert.equal(tileColour(0, 0x40), MinimapColour.road);
+  assert.equal(tileColour(0, 4), MinimapColour.water);
+  assert.equal(tileColour(0, 64), MinimapColour.road);
   assert.equal(tileColour(0, 0), MinimapColour.sand);
 });
 
@@ -166,3 +167,18 @@ function projectedOf(tile, o) {
 function geometryCameraFor(tile, dx, dy, o) {
   return cameraPlacingFromModule(tile, dx, dy, o);
 }
+
+test("the pixels of a diamond's edge pick the tile the original picks", () => {
+  // The upper left block of an even row: the pixels below the falling diagonal belong to the next row.
+  assert.deepEqual(pixelCell(0, 0), { row: 0, column: 0 });
+  assert.deepEqual(pixelCell(0, 1), { row: 1, column: 0 });
+  assert.deepEqual(pixelCell(2, 1), { row: 0, column: 0 });
+  // The upper right block: the last pixel row before the rising diagonal already belongs to the next one.
+  assert.deepEqual(pixelCell(30, 13), { row: 0, column: 0 });
+  assert.deepEqual(pixelCell(30, 14), { row: 1, column: 1 });
+  assert.deepEqual(pixelCell(58, 0), { row: 1, column: 1 });
+  assert.deepEqual(pixelCell(57, 0), { row: 0, column: 0 });
+  // An odd row below the first one.
+  assert.deepEqual(pixelCell(0, 15), { row: 1, column: 0 });
+  assert.deepEqual(pixelCell(30, 15), { row: 1, column: 1 });
+});

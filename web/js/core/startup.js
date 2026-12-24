@@ -53,6 +53,9 @@ const LOW_INTRO_MAX_HEIGHT = 233;
 
 /** Settings below this RAM value start with the slower default game and scroll speed. */
 const MINIMUM_RAM_FOR_DEFAULT_SPEED = 24;
+/** Screens narrower than the first width start in the 640 x 480 mode, those narrower than the second in 800 x 600. */
+const SCREEN_WIDTH_LOW = 800;
+const SCREEN_WIDTH_MEDIUM = 1024;
 
 /** Values the original uses when Pharaoh.inf is missing or lacks a field (SettingsLoad). */
 export const DEFAULT_SETTINGS = Object.freeze({
@@ -67,6 +70,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   scrollSpeed: 70,
   difficulty: 2,
   lastAdvisor: 1,
+  displayMode: 1,
   ram: 15,
   cpu: 66,
   soundEffectsVolume: 100,
@@ -226,13 +230,14 @@ function defaultSettings() {
 }
 
 /**
- * Settings of a start (SettingsLoad): the defaults with the memory of Pharaoh.ini, which sets the default speeds, then the
- * stored settings in their place, and the memory and processor values of Pharaoh.ini again.
+ * Settings of a start (SettingsLoad): the defaults with the memory of Pharaoh.ini, which sets the default speeds, and the
+ * display mode of the desktop's width, then the stored settings in their place, and the memory and processor values of Pharaoh.ini again.
  * @param {?ArrayBuffer} stored Pharaoh.inf, or null when it is missing
  * @param {?ArrayBuffer} ini Pharaoh.ini, or null when it is missing
+ * @param {number} [screenWidth] width of the desktop in pixels
  * @returns {Object} the settings
  */
-export function startSettings(stored, ini) {
+export function startSettings(stored, ini, screenWidth = SCREEN_WIDTH_MEDIUM) {
   const machine = ini ? parseSettingsIni(ini) : {};
   let settings;
   if (stored) settings = parseSettings(stored);
@@ -242,6 +247,9 @@ export function startSettings(stored, ini) {
       settings.gameSpeed = 100;
       settings.scrollSpeed = 100;
     }
+    // A desktop of 1024 pixels or more keeps the 640 x 480 default, as in the original.
+    if (screenWidth >= SCREEN_WIDTH_LOW && screenWidth < SCREEN_WIDTH_MEDIUM) settings.displayMode = 2;
+    settings.displayModeStart = settings.displayMode;
   }
   return Object.assign(settings, machine, { checkCd: 1, paused: 0 });
 }
@@ -249,7 +257,8 @@ export function startSettings(stored, ini) {
 /** Reads Pharaoh.inf and Pharaoh.ini (both optional). */
 async function loadSettingsStep(context) {
   const { gameFolder } = context;
-  context.settings = startSettings(await gameFolder.tryReadBytes("Pharaoh.inf"), await gameFolder.tryReadBytes("Pharaoh.ini"));
+  const [stored, ini] = [await gameFolder.tryReadBytes("Pharaoh.inf"), await gameFolder.tryReadBytes("Pharaoh.ini")];
+  context.settings = startSettings(stored, ini, globalThis.screen?.width);
 }
 
 /** Loads Pharaoh_Text.eng and Pharaoh_MM.eng (both required) and creates the sprite cache. */

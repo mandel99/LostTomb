@@ -19,10 +19,11 @@ import { postCityWarning } from "./cityWarnings.js";
 
 /** Farm progress maximum (FarmInitialization.c). */
 const FARM_MAX_PROGRESS = 2000;
-/** Image groups of the farm ground (game/assets/ImageGroups.h: MeadowFarm, FloodplainFarm, ReedGatherer). */
+/** Image groups of the farm ground (game/assets/ImageGroups.h: MeadowFarm, FloodplainFarm, ReedGatherer, CattleRanch). */
 const GROUP_MEADOW_FARM = 494;
 const GROUP_FLOODPLAIN_FARM = 306;
 const GROUP_REED_GATHERER = 293;
+const GROUP_CATTLE_RANCH = 374;
 /** Terrain flag of a building tile (TerrainFlagBuilding) and of water (TerrainFlagWater). */
 const TERRAIN_BUILDING = 8;
 const TERRAIN_WATER = 4;
@@ -99,7 +100,7 @@ function fertilityAverage(state, building) {
 
 /**
  * Places the ground image of a farm (MapDrawFarm with the extra flag clear): the reed gatherer square, the meadow farm
- * image (dry or watered) or, on floodplain without water in its region, the floodplain farm image by fertility. A
+ * image (dry or watered), the cattle ranch square or, on floodplain without water in its region, the floodplain farm image by fertility. A
  * floodplain farm with water in its region keeps its tiles.
  * @param {Object} state city state with grids, evolveContext.imageContext and buildings
  * @param {number} id building id
@@ -120,6 +121,8 @@ export function placeFarmGround(state, id) {
   };
   if (building.buildingType === BuildingType.ReedGatherer) {
     place(REED_SIDE, GROUP_REED_GATHERER, 0);
+  } else if (building.buildingType === BuildingType.CattleRanch) {
+    place(FARM_SIDE, GROUP_CATTLE_RANCH, 0);
   } else if (!isFarmType(building.buildingType)) {
     return;
   } else if (!onFloodplain(state, id)) {

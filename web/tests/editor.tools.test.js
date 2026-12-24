@@ -11,6 +11,7 @@ import { refreshEditorMap, refreshSmoothedLand } from "../js/sim/editor/terrainR
 import { smoothElevation } from "../js/sim/editor/terrainTiles.js";
 import { isConstructionTool, selectAction, selectMenuRow, submenuOf } from "../js/sim/editor/toolSelect.js";
 import { gridIsInside, mapGridGeometry } from "../js/sim/mapGeometry.js";
+import { WALKER_UPDATES as RIVER_UPDATES } from "../js/sim/walkerTypes/waterWalkers.js";
 import { MapProblem, countFoodKinds, findMapProblem } from "../js/sim/editor/validation.js";
 
 const SIZE = MAP_SIZES[1];
@@ -204,11 +205,21 @@ test("invasion points stand on land up to the eighth and on water after it", () 
 test("river points need open water at the edge", () => {
   const e = editor();
   const x = edgeColumn(e, C) + 1;
+  e.state.walkers = Array.from({ length: 60 }, (_, id) => ({ id, state: 0 }));
   assert.equal(applyEditorTool(e.state, e.cells, EditorTool.RiverEntry, x, C), false);
+  assert.equal(e.state.walkers.some((walker) => walker.state), false);
   fill(e, x - 1, C - 1, x + 1, C + 1, Terrain.Water);
   assert.equal(applyEditorTool(e.state, e.cells, EditorTool.RiverEntry, x, C), true);
   assert.equal(applyEditorTool(e.state, e.cells, EditorTool.RiverExit, x, C), true);
   assert.deepEqual(mapPoint(e.state.scenarioMetadata, "riverExit"), { x, y: C });
+  // The entry releases twenty boats, and a new entry replaces them; without river traffic they get no picture.
+  assert.equal(applyEditorTool(e.state, e.cells, EditorTool.RiverEntry, x, C), true);
+  const boats = e.state.walkers.filter((walker) => walker.state && walker.type === 37);
+  assert.deepEqual([boats.length, boats[0].x, boats[0].y, boats[0].waitTicks], [20, x, C, 10]);
+  e.state.city = { riverEntryX: x, riverEntryY: C, riverExitX: x, riverExitY: C };
+  boats[19].animationFrame = 0;
+  RIVER_UPDATES[37](e.state, boats[19]);
+  assert.equal(boats[19].imageId, 0);
 });
 
 test("fishing and landing points", () => {

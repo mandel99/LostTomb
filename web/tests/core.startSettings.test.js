@@ -20,3 +20,11 @@ test("little memory sets only the default speeds, never the stored ones", () => 
   const settings = startSettings(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), ini("[Config]\r\nRAM=8"));
   assert.deepEqual([settings.gameSpeed, settings.scrollSpeed, settings.ram], [40, 30, 8]);
 });
+
+test("without stored settings the desktop width picks the display mode, and a wide desktop keeps the smallest", () => {
+  const modes = [640, 799, 800, 1023, 1024, 1920].map((width) => startSettings(null, null, width));
+  assert.deepEqual(modes.map((settings) => settings.displayMode), [1, 1, 2, 2, 1, 1]);
+  assert.ok(modes.every((settings) => settings.displayModeStart === settings.displayMode));
+  const stored = serializeSettings(Object.assign(startSettings(null, null), { displayMode: 3, displayModeStart: 3 }));
+  assert.equal(startSettings(stored.buffer, null, 640).displayMode, 3);
+});
