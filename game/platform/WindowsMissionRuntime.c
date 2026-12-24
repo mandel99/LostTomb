@@ -203,7 +203,8 @@ struct WindowsMissionRuntime {
     uint8_t gamePaused; /* 0x00E38E60, toggled by the P key 0x0041510D */
     /* Actual775610/78D7D8/DC/D4 and6059E8/994/5A5C/6DE514 program owners.
      * Pinned initial bytes are zero; never reset them during a frame. */
-    uint32_t highlightCountdown,debugBuildingInfo,debugEvolveInfo,debugWalkerInfo;
+    /* The debug panel cells 78D7D4/D8/DC live in WindowsDebugPanelsCells. */
+    uint32_t highlightCountdown;
     uint8_t victoryCheated; /* 0x00E38DD7, the Pharaohs Tomb cheat */
     int32_t constructionPlaceOk,anchorTile,anchorX,anchorY;
     /* Dispatcher map owners, rewritten each frame before the call (see game_frame). */
@@ -2055,8 +2056,9 @@ int32_t WindowsMissionRuntimeGameFrame(
         r->highWalkers=(CityObjectLayerContext){
             .ground=&r->ground,.cycleEnabled=&r->walkerLayerCycleEnabled,
             .cycleCounter=&r->walkerLayerCycleCounter,
-            .debugGridA=&r->debugBuildingInfo,.debugGridB=&r->debugEvolveInfo,
-            .debugGridC=&r->debugWalkerInfo,
+            .debugGridA=&WindowsDebugPanelsCells()->building,
+            .debugGridB=&WindowsDebugPanelsCells()->evolution,
+            .debugGridC=&WindowsDebugPanelsCells()->walker,
             .operations=&r->highWalkerOperations};
         r->buildingGhost=(CityBuildingGhostContext){
             .tool=&r->constructionTool,.placementOk=&r->constructionPlaceOk,
@@ -2073,7 +2075,8 @@ int32_t WindowsMissionRuntimeGameFrame(
             .text=&h->textInput.drawing,.numberText=h->bitmapTextBuffers,
             .fontId=(const int32_t *)(const void *)&h->spriteTags[634].imageIndex,
             .suffix=" "}; /* Native57C048 */
-        const int debugActive=r->debugBuildingInfo||r->debugEvolveInfo||r->debugWalkerInfo;
+        const WindowsDebugPanelCells *const debugPanels=WindowsDebugPanelsCells();
+        const int debugActive=debugPanels->building||debugPanels->evolution||debugPanels->walker;
         /* The construction host binds the ghost of its bound tools. Any other
            tool still renders the city, without the ghost. */
         r->ghostSkipped=r->constructionTool!=0&&
@@ -2794,9 +2797,9 @@ static void BindCustomScenario(WindowsMissionRuntime *r)
         .simulation = r->simulation, .construction = r->construction,
         .runtime = r, .resetGrids = ResetCustomGrids,
         .constructionTool = &r->constructionTool,
-        .debugWalker = &r->debugWalkerInfo,
-        .debugBuilding = &r->debugBuildingInfo,
-        .debugEvolution = &r->debugEvolveInfo,
+        .debugWalker = &WindowsDebugPanelsCells()->walker,
+        .debugBuilding = &WindowsDebugPanelsCells()->building,
+        .debugEvolution = &WindowsDebugPanelsCells()->evolution,
         .victoryCheated = &r->victoryCheated};
     r->custom = WindowsCustomScenarioCreate(&inputs);
     if (WindowsCustomScenarioBound(r->custom))

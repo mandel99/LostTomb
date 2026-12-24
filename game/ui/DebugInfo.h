@@ -30,7 +30,8 @@ typedef struct DebugWalkerContext {
     const DebugInfoText *text;
     const int32_t *enabled, *count, *ever; /* 0x0078D7D4, 0x00D056F4, 0x00BCD5F0 */
     int32_t *selectedGrid, *watched; /* 0x00BCA2C4, 0x00F535CC */
-    const int16_t *walkerHeads, *routeSlots; /* 0x00B350DC */
+    const int16_t *walkerHeads; /* 0x00B350DC */
+    const int16_t *routeSlots; /* 0x00D04E58 */
     const WalkerRecord *walkers; /* 0x00BCD5F8, two thousand native records */
     const CityViewContext *city;
     CityPixelHit *hit;

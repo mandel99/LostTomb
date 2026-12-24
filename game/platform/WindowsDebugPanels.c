@@ -19,10 +19,13 @@
 
 enum { MapTiles = 228 * 228 };
 
-static struct {
-    int32_t city, evolution, building, walker; /* 0x00EA181C, 0x0078D7DC, 0x0078D7D8, 0x0078D7D4 */
-    int32_t watched;                           /* 0x00F535CC */
-} panels;
+static WindowsDebugPanelCells panels;
+static int32_t watched; /* 0x00F535CC */
+
+WindowsDebugPanelCells *WindowsDebugPanelsCells(void)
+{
+    return &panels;
+}
 
 /* Cells the host does not keep read as zero: alignas for the WORD and
    DWORD grids indexed by a tile. */
@@ -33,7 +36,7 @@ static const int32_t directionDeltas[8] = {-228, -227, 1, 229, 228, 227, -1, -22
 
 int32_t WindowsDebugPanelsKey(uintptr_t key)
 {
-    int32_t *flag = NULL;
+    uint32_t *flag = NULL;
     switch (key) {
     case '1': flag = &panels.walker; break;
     case '2': flag = &panels.city; break;
@@ -62,9 +65,10 @@ void WindowsDebugPanelsDraw(WindowsStartupHost *host,
     CityPixelHit hit = { 0 };
     const int32_t *const cells = (const int32_t *)(const void *)absent;
     const int16_t *routeSlots = saved->destinations[ChunkRouteWalkerIds];
-    routeSlots = routeSlots != NULL ? routeSlots + 1 : (const int16_t *)(const void *)absent;
+    /* 0x004B3320 counts entries 1..999 of 0x00D04E58 itself. */
+    if (routeSlots == NULL) routeSlots = (const int16_t *)(const void *)absent;
     const DebugCityContext city = {
-        .text = &text, .enabled = &panels.city, .currentPlayer = saved->view.currentPlayer,
+        .text = &text, .enabled = (const int32_t *)(const void *)&panels.city, .currentPlayer = saved->view.currentPlayer,
         .highestBuilding = saved->destinations[ChunkHighestBuilding],
         .players = saved->view.players,
         .buildings = saved->view.buildings,
@@ -77,7 +81,7 @@ void WindowsDebugPanelsDraw(WindowsStartupHost *host,
         .mouseMovement = (const int32_t *)(const void *)&mouse->pointerChanged,
         .sidebarX = cells, .buildingInProgress = cells };
     const DebugEvolutionContext evolution = {
-        .text = &text, .enabled = &panels.evolution,
+        .text = &text, .enabled = (const int32_t *)(const void *)&panels.evolution,
         .tick = saved->destinations[ChunkTickCounter], .day = saved->destinations[ChunkDay],
         .month = saved->destinations[ChunkMonth], .year = saved->destinations[ChunkYear],
         .buildingBound = saved->destinations[ChunkHighestBuilding],
@@ -87,7 +91,7 @@ void WindowsDebugPanelsDraw(WindowsStartupHost *host,
         .routings = saved->destinations[ChunkRouteSearchCount],
         .barbarians = saved->destinations[ChunkWeightedRouteCount] };
     const DebugBuildingContext building = {
-        .text = &text, .enabled = &panels.building,
+        .text = &text, .enabled = (const int32_t *)(const void *)&panels.building,
         .mouseX = &mouse->logicalX, .mouseY = &mouse->logicalY,
         .gridOverlay = &host->settings.debugGridOverlay, .city = view, .hit = &hit,
         .selectedGrid = selectedGrid,
@@ -101,9 +105,9 @@ void WindowsDebugPanelsDraw(WindowsStartupHost *host,
         .waterRouting = (const int8_t *)(const void *)absent,
         .redraw = WindowsCityUiRedrawCell(host) };
     const DebugWalkerContext walker = {
-        .text = &text, .enabled = &panels.walker,
+        .text = &text, .enabled = (const int32_t *)(const void *)&panels.walker,
         .count = cells, .ever = cells,
-        .selectedGrid = selectedGrid, .watched = &panels.watched,
+        .selectedGrid = selectedGrid, .watched = &watched,
         .walkerHeads = saved->view.walkerIds,
         .routeSlots = routeSlots,
         .walkers = saved->view.walkers, .city = view, .hit = &hit,

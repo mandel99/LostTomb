@@ -147,11 +147,12 @@ void CheatHippoStomp(const CheatHippoStompContext *c)
             const int32_t tile = (int32_t)((uint32_t)c->offsets[n].x +
                 (uint32_t)c->offsets[n].y * MapRowStride + (uint32_t)*c->gridOrigin +
                 (uint32_t)*c->tileX + (uint32_t)*c->tileY);
-            const uint8_t blocked = (uint8_t)c->terrainAllowed(c->userData, c->terrain[tile], 0);
-            /* The index advances before the test, so the walker takes the
-               offset after the accepted tile. */
+            const uint8_t allowed = (uint8_t)c->terrainAllowed(c->userData, c->terrain[tile], 0);
+            /* 0x0041CE5F: the native search stops at the first tile whose
+               terrain is not allowed. The index advances before the test,
+               so the walker takes the offset after that tile. */
             if (++n >= HippoAttempts) n = 0;
-            if (blocked == 0) break;
+            if (allowed == 0) break;
         }
         CheatRandomAdvance(c->random);
         const int32_t walker = c->create(c->userData, 1, HippoType,
