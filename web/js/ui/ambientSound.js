@@ -160,7 +160,7 @@ export function middleTiles(map, buildings) {
   const { terrain, buildingIds, edges } = map;
   if (!terrain || !buildingIds || !edges) return [];
   const { widthTiles, heightTiles } = map.viewport;
-  const corner = cornerCell(map.camera, map.viewTurn, map.canvas.width, map.canvas.height);
+  const corner = cornerCell(map.camera, map.viewTurn, map.canvas.width, map.canvas.height, map.viewTop);
   const middleRow = (Math.floor(corner.row + CELL_TOLERANCE) & ~1) - PASS_ROWS_ABOVE + Math.trunc((heightTiles + PASS_EXTRA_ROWS) / 2);
   const middleColumn = Math.floor(corner.column + CELL_TOLERANCE) - PASS_COLUMNS_LEFT + Math.trunc((widthTiles + PASS_EXTRA_COLUMNS) / 2);
   const tiles = [];

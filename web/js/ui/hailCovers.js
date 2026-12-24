@@ -45,7 +45,7 @@ export function flashTable(levels) {
  * Part of the map area that the effect changes, in the coordinates of an element.
  * @param {{left: number, top: number, right: number, bottom: number}} map screen rectangle of the map canvas
  * @param {{left: number, top: number}} box screen rectangle of the element
- * @param {number} scale screen pixels per game pixel
+ * @param {number} scale screen pixels per game pixel of the top bar
  * @returns {{x: number, y: number, width: number, height: number}} the area, from the corner of the element
  */
 export function effectArea(map, box, scale) {
@@ -110,14 +110,15 @@ function flashFilter(id, area, table, fresh, freshTable) {
 /**
  * Lays the hailstorm on the page elements over a map canvas.
  * @param {HTMLCanvasElement} canvas the map canvas
- * @param {() => number} scaleOf screen pixels per game pixel
+ * @param {() => number} scaleOf screen pixels per game pixel of the map
+ * @param {() => number} [barScaleOf] screen pixels per game pixel of the top bar, which a zoomed map does not share
  * @returns {{flash: (brightness: number) => void, hail: (phases: number[], isSpeck: (x: number, phase: number) => boolean) => void,
  *   clear: () => void, redrawButtons: () => void}}
  *   the effect: one more step of a flash, a frame of hail from the speck phase of each row, the plain picture, and the next
  *   frame of an open popup, which draws its buttons again and leaves its panel as the flash made it (native
  *   PopupMessageDrawForeground)
  */
-export function hailCovers(canvas, scaleOf) {
+export function hailCovers(canvas, scaleOf, barScaleOf = scaleOf) {
   let levels = plainLevels();
   let buttonLevels = null;
   let shown = 0;
@@ -164,7 +165,7 @@ export function hailCovers(canvas, scaleOf) {
         const box = node.getBoundingClientRect();
         const buttons = buttonLevels ? [...node.querySelectorAll("button")].map((button) => button.getBoundingClientRect()) : [];
         const parts = buttons.map(({ left, top, width, height }) => ({ x: left - box.left, y: top - box.top, width, height }));
-        filters.append(flashFilter(id, effectArea(map, box, scaleOf()), table, parts, buttonTable));
+        filters.append(flashFilter(id, effectArea(map, box, barScaleOf()), table, parts, buttonTable));
         node.style.filter = `url("#${id}")`;
         node.classList.add("hail-flash");
       });
@@ -176,6 +177,7 @@ export function hailCovers(canvas, scaleOf) {
       if (nodes.length === 0) return;
       const map = canvas.getBoundingClientRect();
       const scale = scaleOf();
+      const firstRow = Math.round((TOP_ROWS * barScaleOf()) / scale);
       specks = document.createElement("canvas");
       specks.className = "map-canvas city-hail";
       specks.width = canvas.width;
@@ -184,7 +186,7 @@ export function hailCovers(canvas, scaleOf) {
       for (const node of nodes) {
         const box = node.getBoundingClientRect();
         const left = Math.max(0, Math.round((box.left - map.left) / scale));
-        const top = Math.max(TOP_ROWS, Math.round((box.top - map.top) / scale));
+        const top = Math.max(firstRow, Math.round((box.top - map.top) / scale));
         const right = Math.min(canvas.width, Math.round((box.right - map.left) / scale));
         const bottom = Math.min(canvas.height, Math.round((box.bottom - map.top) / scale));
         if (right <= left || bottom <= top) continue;

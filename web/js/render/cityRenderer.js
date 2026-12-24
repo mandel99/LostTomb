@@ -366,6 +366,8 @@ export class CityRenderer {
   #boundsKey = null;
   /** Whether the editor view may pass the edge of the map (native extraCameraBounds, Alt+D). */
   wideBounds = false;
+  /** Zoom of the view: screen size of a game pixel against the plain view (1). The page sizes the canvas by it. */
+  zoom = 1;
   /** Canvas size of the last draw; a new size starts from an empty view. */
   #drawnSize = { width: 0, height: 0 };
   /**
@@ -376,9 +378,28 @@ export class CityRenderer {
    */
   get viewport() {
     const { width, height } = this.#size();
+    return this.#cellsOf(width, height, this.viewTop);
+  }
+
+  /**
+   * Canvas pixels above the native view: the top bar keeps its screen size, so a zoomed view has fewer or more under it.
+   * @returns {number} height in game pixels
+   */
+  get viewTop() {
+    return VIEW_TOP / this.zoom;
+  }
+
+  /**
+   * Whole native cells of a canvas size.
+   * @param {number} width canvas width in pixels
+   * @param {number} height canvas height in pixels
+   * @param {number} viewTop canvas pixels above the view
+   * @returns {{widthTiles: number, heightTiles: number}} view size in cells
+   */
+  #cellsOf(width, height, viewTop) {
     return {
       widthTiles: Math.max(1, Math.floor((width + 2) / (TILE_HALF_WIDTH * 2))),
-      heightTiles: Math.max(1, Math.floor((height - VIEW_TOP) / TILE_HALF_HEIGHT) + 1),
+      heightTiles: Math.max(1, Math.floor((height - viewTop) / TILE_HALF_HEIGHT) + 1),
     };
   }
 
@@ -604,7 +625,7 @@ export class CityRenderer {
    */
   #savedCamera(cellRow, cellColumn) {
     const { width, height } = this.#size();
-    return cameraForCorner(cellRow & EVEN_ROW_MASK, cellColumn, this.viewTurn, width, height);
+    return cameraForCorner(cellRow & EVEN_ROW_MASK, cellColumn, this.viewTurn, width, height, this.viewTop);
   }
 
   /**
@@ -648,6 +669,39 @@ export class CityRenderer {
   }
 
   /**
+   * Largest view that still fits inside the native view bounds, so a zoomed-out view never passes the map edge. It is
+   * the inverse of `viewport`: the columns and rows between the limits, in pixels, without the rows under the top bar.
+   * @returns {{width: number, height: number, top: number} | null} size in game pixels and the height of the top bar in
+   *   pixels of the plain view, or null before the terrain is known
+   */
+  get largestView() {
+    if (!this.terrain) return null;
+    const bounds = this.#viewBounds();
+    return {
+      width: (bounds.maxColumn - bounds.minColumn) * TILE_HALF_WIDTH * 2 - 2,
+      height: (((bounds.maxRow - bounds.minRow) & ~1) - 3) * TILE_HALF_HEIGHT,
+      top: VIEW_TOP,
+    };
+  }
+
+  /**
+   * Top-left cell of the view that the camera chunks of a file keep (whole column, even row). A file knows no zoom, so a
+   * zoomed view gives the corner of the plain view about the same centre.
+   * @returns {{row: number, column: number}} the cell
+   */
+  get savedViewCell() {
+    if (this.pendingCell && this.zoom === 1) return this.pendingCell;
+    const width = Math.round(this.canvas.width * this.zoom);
+    const height = Math.round(this.canvas.height * this.zoom);
+    let camera = this.camera;
+    if (this.zoom !== 1 && this.terrain) {
+      camera = clampCamera(camera, this.viewTurn, this.#viewBounds(), width, height, this.#cellsOf(width, height, VIEW_TOP));
+    }
+    const corner = cornerCell(camera, this.viewTurn, width, height);
+    return { row: Math.floor(corner.row) & EVEN_ROW_MASK, column: Math.floor(corner.column) };
+  }
+
+  /**
    * Limits a camera to the native view bounds for the current orientation, canvas size and terrain.
    * @param {{x: number, y: number}} camera camera tile (fractions allowed)
    * @returns {{x: number, y: number}} the camera, moved back inside the map edge when needed
@@ -655,7 +709,7 @@ export class CityRenderer {
   #clampedCamera(camera) {
     if (!this.terrain) return camera;
     const { width, height } = this.#size();
-    return clampCamera(camera, this.viewTurn, this.#viewBounds(), width, height, this.viewport);
+    return clampCamera(camera, this.viewTurn, this.#viewBounds(), width, height, this.viewport, this.viewTop);
   }
 
   /**
@@ -667,7 +721,7 @@ export class CityRenderer {
     if (!this.terrain) return;
     this.pendingCell = null;
     const { width, height } = this.#size();
-    this.camera = settleCamera(this.camera, this.viewTurn, this.#viewBounds(), width, height, this.viewport);
+    this.camera = settleCamera(this.camera, this.viewTurn, this.#viewBounds(), width, height, this.viewport, this.viewTop);
   }
 
   /**
@@ -717,7 +771,7 @@ export class CityRenderer {
     const { width, height } = this.#size();
     let cell = this.pendingCell;
     if (!cell) {
-      const corner = cornerCell(this.camera, this.viewTurn, width, height);
+      const corner = cornerCell(this.camera, this.viewTurn, width, height, this.viewTop);
       cell = { row: Math.floor(corner.row) & EVEN_ROW_MASK, column: Math.floor(corner.column) };
     }
     const { widthTiles, heightTiles } = this.viewport;
@@ -1170,7 +1224,7 @@ export class CityRenderer {
    * @returns {number} the last diagonal sum of the pass
    */
   #lastTopRow(width, height, baseA, baseB) {
-    const corner = cornerCell(this.camera, this.viewTurn, width, height);
+    const corner = cornerCell(this.camera, this.viewTurn, width, height, this.viewTop);
     const base = unrotateTile(baseA, baseB, this.viewTurn);
     const first = Math.ceil(corner.row - ROW_TOLERANCE);
     return first + this.viewport.heightTiles + TOP_ROWS_BELOW - projectedCell(base.x, base.y, this.viewTurn).row;

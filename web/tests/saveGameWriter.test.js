@@ -8,7 +8,7 @@ import { SAVED_CHUNK_TABLE } from "../js/assets/savedChunkTable.js";
 import { pkCompress, compressedChunkBytes } from "../js/assets/pkCompress.js";
 import { explode } from "../js/assets/pkExplode.js";
 import {
-  createCityState, CityField, BuildingField, WalkerField,
+  createCityState, CityField, BuildingField, WalkerField, WALKER_RECORD_SIZE,
 } from "../js/sim/cityState.js";
 import { loadMessageQueue } from "../js/sim/cityMessages.js";
 import { milestonesFromSave } from "../js/sim/migration.js";
@@ -352,4 +352,14 @@ test("burial goods delivered amounts survive save -> load", { skip: !gameFile(CI
   const reparsed = parseSaveGame(serializeLiveSaveGame({ parsed, state }));
   const reloaded = { scenarioMetadata: reparsed.sections.scenario };
   assert.equal(burialDelivered(reloaded, 3), 1234);
+});
+
+test("the troops aboard an invasion ship survive save -> load", () => {
+  const walkersOf = (data) => createCityState({ sections: { walkers: { data } } }).walkers;
+  const walkers = walkersOf(new Uint8Array(WALKER_RECORD_SIZE * 2));
+  const aboard = { hasLegionAboard: 1, invasionSoldiers: 5, invasionSequence: 7, invasionNation: 3, invasionFormationParam: 2, invasionEventId: 9 };
+  Object.assign(walkers[1], { state: 1, type: 92, ...aboard });
+  const written = buildSavedChunks({ state: { walkers } }).find((chunk) => chunk.name === "walkers");
+  const [, loaded] = walkersOf(written.data);
+  for (const [field, value] of Object.entries(aboard)) assert.equal(loaded[field], value, field);
 });

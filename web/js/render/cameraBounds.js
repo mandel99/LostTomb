@@ -124,11 +124,12 @@ export function terrainOnMap(terrain) {
  * @param {number} orientation one of Orientation
  * @param {number} width canvas width in pixels
  * @param {number} height canvas height in pixels
+ * @param {number} [viewTop] canvas pixels above the native view, fewer or more in a zoomed view
  * @returns {{row: number, column: number}} projected position of the top-left corner (not rounded)
  */
-export function cornerCell(camera, orientation, width, height) {
+export function cornerCell(camera, orientation, width, height, viewTop = VIEW_TOP) {
   const cam = rotateTile(camera.x, camera.y, orientation);
-  const p = isoPoint(-width / 2, VIEW_TOP - height / 2, cam.a, cam.b);
+  const p = isoPoint(-width / 2, viewTop - height / 2, cam.a, cam.b);
   const tile = unrotateTile(p.a, p.b, orientation);
   return projectedPosition(tile.x, tile.y, orientation);
 }
@@ -165,11 +166,12 @@ function shiftCamera(camera, orientation, dRow, dColumn) {
  * @param {number} orientation one of Orientation
  * @param {number} width canvas width in pixels
  * @param {number} height canvas height in pixels
+ * @param {number} [viewTop] canvas pixels above the native view, fewer or more in a zoomed view
  * @returns {{x: number, y: number}} the camera tile
  */
-export function cameraForCorner(row, column, orientation, width, height) {
+export function cameraForCorner(row, column, orientation, width, height, viewTop = VIEW_TOP) {
   const start = { x: MAP_SIDE / 2, y: MAP_SIDE / 2 };
-  const corner = cornerCell(start, orientation, width, height);
+  const corner = cornerCell(start, orientation, width, height, viewTop);
   return shiftCamera(start, orientation, row - corner.row, column - corner.column);
 }
 
@@ -183,10 +185,11 @@ export function cameraForCorner(row, column, orientation, width, height) {
  * @param {number} width canvas width in pixels
  * @param {number} height canvas height in pixels
  * @param {{widthTiles: number, heightTiles: number}} viewport native view size in cells
+ * @param {number} [viewTop] canvas pixels above the native view, fewer or more in a zoomed view
  * @returns {{x: number, y: number}} the clamped camera tile
  */
-export function clampCamera(camera, orientation, bounds, width, height, viewport) {
-  const corner = cornerCell(camera, orientation, width, height);
+export function clampCamera(camera, orientation, bounds, width, height, viewport, viewTop = VIEW_TOP) {
+  const corner = cornerCell(camera, orientation, width, height, viewTop);
   let dRow = 0;
   let dColumn = 0;
   if (corner.row < bounds.minRow) dRow = bounds.minRow - corner.row;
@@ -210,13 +213,14 @@ export function clampCamera(camera, orientation, bounds, width, height, viewport
  * @param {number} width canvas width in pixels
  * @param {number} height canvas height in pixels
  * @param {{widthTiles: number, heightTiles: number}} viewport native view size in cells
+ * @param {number} [viewTop] canvas pixels above the native view, fewer or more in a zoomed view
  * @returns {{x: number, y: number}} the settled camera tile
  */
-export function settleCamera(camera, orientation, bounds, width, height, viewport) {
-  const clamped = clampCamera(camera, orientation, bounds, width, height, viewport);
-  const corner = cornerCell(clamped, orientation, width, height);
+export function settleCamera(camera, orientation, bounds, width, height, viewport, viewTop = VIEW_TOP) {
+  const clamped = clampCamera(camera, orientation, bounds, width, height, viewport, viewTop);
+  const corner = cornerCell(clamped, orientation, width, height, viewTop);
   const row = Math.floor(corner.row) & ~1;
   const column = Math.floor(corner.column);
   const moved = shiftCamera(clamped, orientation, row - corner.row, column - corner.column);
-  return clampCamera(moved, orientation, bounds, width, height, viewport);
+  return clampCamera(moved, orientation, bounds, width, height, viewport, viewTop);
 }

@@ -94,8 +94,8 @@ import { createAnimationSource } from "../../render/animationSource.js";
 import { parseScenarioFile, parseSaveGame, scenarioInfo } from "../../assets/saveFile.js";
 import { serializeLiveSaveGame, serializeLiveSaveGameInBackground } from "../../sim/saveGameWriter.js";
 import { openCityFileDialog } from "./fileDialogScreen.js";
-import { cornerCell } from "../../render/cameraBounds.js";
 import { createMapGesture, placementVibration } from "../mapGesture.js";
+import { limitMapZoom, mapZoomLimits, wheelZoom, zoomScroll } from "../mapZoom.js";
 import { bookmarkSlotOfKey, bookmarkTile, setBookmark } from "../../sim/cityBookmarks.js";
 import { parseMissionPak } from "../../assets/missionPak.js";
 import {
@@ -201,7 +201,7 @@ function sectionNumber(parsed, name) {
 }
 
 
-/** Game pixels per CSS pixel of the map: the city interface scale (--city-px). */
+/** CSS pixels per game pixel of the city interface (--city-px); the map multiplies it by its zoom. */
 function cityScale() {
   return Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--city-px")) || 1;
 }
@@ -265,7 +265,9 @@ export function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpe
   /** Effect of the last drawn frame and the time of its drawing. */
   let hailShown = "none";
   let hailDrawnAt = 0;
-  const covers = hailCovers(canvas, cityScale);
+  /** Screen pixels per game pixel of the map: the interface scale times the zoom of the view. */
+  const mapScale = () => cityScale() * map.zoom;
+  const covers = hailCovers(canvas, mapScale, cityScale);
   signal.addEventListener("abort", () => covers.clear());
   /** Window in front for the hailstorm; a shown tooltip is a window of its own (native WindowTooltip). */
   const hailWindow = () => (document.querySelector(".game-tooltip:not([hidden])") ? TickWindow.Tooltip : state?.currentWindowId);
@@ -287,7 +289,10 @@ export function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpe
       // A dialog flashes on over the frozen city frame, which keeps the steps of the flash before.
       const frozen = hailShown === "flash" && cityFrameFrozen(state.currentWindowId)
         && hailEffectOf(state.hailstormCountdown, hailWindow()) === "flash";
-      if (!frozen) map.draw();
+      if (!frozen) {
+        holdZoom();
+        map.draw();
+      }
       drawHail();
       if (withMinimap) minimap.draw();
       withMinimap = false;
@@ -336,21 +341,73 @@ export function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpe
     if (wanted === "flash" || wanted !== hailShown || (wanted === "hail" && now - hailDrawnAt >= HAIL_FRAME_MS)) redraw({ minimap: false });
   };
   /** Sizes the backing store to the canvas in game pixels. */
-  const fit = () => {
-    const scale = cityScale();
+  const resize = () => {
+    const scale = mapScale();
     const width = Math.max(1, Math.round(canvas.clientWidth / scale));
     const height = Math.max(1, Math.round(canvas.clientHeight / scale));
     // Setting a size empties the canvas, whose pixels the next frame may still show.
     const resized = canvas.width !== width || canvas.height !== height;
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
+    return resized;
+  };
+  /** Fits the backing store and draws an emptied canvas at once. */
+  const fit = () => {
+    // A zoom chosen for another canvas size may no longer be allowed.
+    map.zoom = limitMapZoom(map.zoom, zoomLimits());
     // The observer runs after this frame's animation callbacks, so an emptied canvas is drawn here, before the paint.
-    if (resized && flashFrames === 0) {
+    if (resize() && flashFrames === 0) {
       map.draw();
       drawHail();
     }
     redraw();
   };
+  /**
+   * Smallest and largest zoom of the view: zooming out stops where the view would pass the edge of the map.
+   * @returns {{min: number, max: number}} limits
+   */
+  const zoomLimits = () => mapZoomLimits({ width: canvas.clientWidth / cityScale(), height: canvas.clientHeight / cityScale() }, map.largestView);
+  /**
+   * Comes closer when the view no longer fits the map: a turned view and the editor's edge limits have other bounds.
+   * @returns {void}
+   */
+  const holdZoom = () => {
+    const largest = map.zoom < 1 ? map.largestView : null;
+    if (!largest || (canvas.width <= largest.width && canvas.height - map.viewTop <= largest.height)) return;
+    // The view keeps its centre, not the corner that a turn left.
+    map.scrollBy(0, 0);
+    map.zoom = limitMapZoom(map.zoom, zoomLimits());
+    resize();
+  };
+  /**
+   * Zooms the view by a factor about a point of the page (not in the original: the mouse wheel and a pinch). The map
+   * point under it stays under it unless the edge of the map stops the view.
+   * @param {number} factor factor of the zoom, above 1 to come closer
+   * @param {number} clientX page x of the fixed point
+   * @param {number} clientY page y of the fixed point
+   * @param {boolean} [snap] whether a zoom close to the plain view becomes the plain view
+   * @returns {void}
+   */
+  const zoomBy = (factor, clientX, clientY, snap = false) => {
+    // The steps of a lightning flash work on the pixels of the canvas, which a new size empties.
+    if (flashFrames > 0) return;
+    const before = map.zoom;
+    const zoom = limitMapZoom(before * factor, zoomLimits(), snap);
+    if (zoom === before) return;
+    const rect = canvas.getBoundingClientRect();
+    const { width, height } = canvas;
+    map.zoom = zoom;
+    resize();
+    map.scrollBy(zoomScroll((clientX - rect.left) / rect.width, width, canvas.width),
+      zoomScroll((clientY - rect.top) / rect.height, height, canvas.height));
+    // The emptied canvas is drawn on the next animation frame, which comes before the next paint.
+    redraw();
+  };
+  canvas.addEventListener("wheel", (event) => {
+    event.preventDefault();
+    const { factor, notch } = wheelZoom(event);
+    zoomBy(factor, event.clientX, event.clientY, notch);
+  }, { signal, passive: false });
   const observer = new ResizeObserver(fit);
   observer.observe(canvas);
   signal.addEventListener("abort", () => observer.disconnect());
@@ -358,7 +415,7 @@ export function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpe
   /** Map tile under a pointer event, or null. */
   const tileOf = (event) => {
     const rect = canvas.getBoundingClientRect();
-    const scale = cityScale();
+    const scale = mapScale();
     return map.tileAt((event.clientX - rect.left) / scale, (event.clientY - rect.top) / scale);
   };
   const gesture = createMapGesture({
@@ -391,9 +448,11 @@ export function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpe
     for (const a of actions) {
       if (a.kind === "capture") canvas.setPointerCapture(a.id);
       else if (a.kind === "scroll") {
-        map.scrollBy(a.dx, a.dy);
+        // The tracker counts in pixels of the plain view; a zoomed view moves fewer or more game pixels.
+        map.scrollBy(a.dx / map.zoom, a.dy / map.zoom);
         redraw();
-      } else if (a.kind === "hover") tools.hover?.(a.tile);
+      } else if (a.kind === "zoom") zoomBy(a.factor, a.x * cityScale(), a.y * cityScale());
+      else if (a.kind === "hover") tools.hover?.(a.tile);
       else {
         const pattern = placementVibration(tools[a.kind]?.(a.tile));
         if (vibrates && pattern) navigator.vibrate?.([...pattern]);
@@ -427,6 +486,8 @@ export function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpe
   }, { signal });
   canvas.addEventListener("pointerup", (event) => {
     run(gesture.up(gestureEvent(event)), event.pointerType === "touch");
+    // The end of a pinch close to the plain view settles on it.
+    if (event.pointerType === "touch" && !gesture.panning()) zoomBy(1, event.clientX, event.clientY, true);
     animate();
   }, { signal });
   canvas.addEventListener("pointercancel", (event) => run(gesture.cancel(gestureEvent(event))), { signal });
@@ -555,7 +616,8 @@ function startEdgeScroll(map, redraw, signal, scrollSpeed, keys) {
     map.scrolling = direction !== NO_SCROLL;
     if (!map.scrolling) return;
     const [dx, dy] = SCROLL_MOVES[direction];
-    map.scrollBy(dx * CAMERA_COLUMN_PIXELS, dy * CAMERA_ROW_PIXELS);
+    // A zoomed view moves as fast on the screen as the plain one.
+    map.scrollBy((dx * CAMERA_COLUMN_PIXELS) / map.zoom, (dy * CAMERA_ROW_PIXELS) / map.zoom);
     redraw();
   };
   requestAnimationFrame(poll);
@@ -658,11 +720,7 @@ export const cityScreen = {
     /** Every game that is running can be saved: a loaded save, a mission start and a scenario start. */
     const saved = true;
     /** Top-left cell of the view that the camera chunks store (settleCamera's whole column and even row). */
-    const cameraCell = () => {
-      if (this.map.pendingCell) return this.map.pendingCell;
-      const corner = cornerCell(this.map.camera, this.map.viewTurn, canvas.width, canvas.height);
-      return { row: Math.floor(corner.row) & ~1, column: Math.floor(corner.column) };
-    };
+    const cameraCell = () => this.map.savedViewCell;
     /** Writes the live game into a saved-game file of the game folder (month-end autosave). */
     const save = async (path) => gameFolder.writeBytes(path, await serializeLiveSaveGameInBackground({ parsed, state, grids: this.map, cameraCell }));
     // Month-end autosave of the day tick (native "last.sav" of the game folder).

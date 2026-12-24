@@ -82,8 +82,9 @@ async function installDebugView(context, state, city) {
   const pointer = { x: 0, y: 0, moved: false };
   addEventListener("pointermove", (event) => {
     const box = city.canvas.getBoundingClientRect();
-    pointer.x = Math.trunc((event.clientX - box.left) / city.scale());
-    pointer.y = Math.trunc((event.clientY - box.top) / city.scale());
+    const mapScale = city.scale() * (city.map.zoom ?? 1);
+    pointer.x = Math.trunc((event.clientX - box.left) / mapScale);
+    pointer.y = Math.trunc((event.clientY - box.top) / mapScale);
     pointer.moved = true;
     if (Object.values(cheatSession.panels).includes(true)) city.redraw();
   }, { signal: city.signal });

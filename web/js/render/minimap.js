@@ -356,7 +356,7 @@ export class Minimap {
   #viewCell() {
     const { renderer } = this;
     if (renderer.canvas) {
-      const corner = cornerCell(renderer.camera, renderer.viewTurn, renderer.canvas.width, renderer.canvas.height);
+      const corner = cornerCell(renderer.camera, renderer.viewTurn, renderer.canvas.width, renderer.canvas.height, renderer.viewTop);
       return { row: Math.floor(corner.row) & ~1, rawRow: Math.floor(corner.row), column: Math.floor(corner.column) };
     }
     return projectedCell(Math.floor(renderer.camera.x), Math.floor(renderer.camera.y), renderer.viewTurn);

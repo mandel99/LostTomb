@@ -864,6 +864,13 @@ export const WalkerField = Object.freeze({
   shipOrder: { offset: 348, type: ValueType.I32 },
   festivalWaitTicks: { offset: 356, type: ValueType.I32 },
   ramCooldownTicks: { offset: 356, type: ValueType.I32 },
+  /* Troops aboard an invasion ship: soldiers, invasion number, enemy kind, attack target and scenario event (WalkerRecord
+   * invasionSoldiers, invasionSequence, invasionNation, invasionFormationParam and invasionEventId). */
+  invasionSoldiers: { offset: 364, type: ValueType.I32 },
+  invasionSequence: { offset: 368, type: ValueType.I32 },
+  invasionNation: { offset: 372, type: ValueType.I32 },
+  invasionFormationParam: { offset: 376, type: ValueType.I32 },
+  invasionEventId: { offset: 380, type: ValueType.I32 },
 });
 
 /**

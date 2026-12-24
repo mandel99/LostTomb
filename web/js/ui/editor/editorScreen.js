@@ -9,7 +9,6 @@ import { CityRenderer } from "../../render/cityRenderer.js";
 import { MAP_SIDE } from "../../render/cityGeometry.js";
 import { Minimap } from "../../render/minimap.js";
 import { createAnimationSource } from "../../render/animationSource.js";
-import { cornerCell } from "../../render/cameraBounds.js";
 import { drawHighTileWalkers, drawTileWalkers, drawWalkers, preloadWalkerSprites } from "../../render/walkerLayer.js";
 import { loadGhostMask } from "../../render/constructionGhost.js";
 import { tileOccludes } from "../../render/occlusion.js";
@@ -241,11 +240,7 @@ export const editorScreen = {
      * Top-left cell of the view, which the map file keeps.
      * @returns {{row: number, column: number}} the cell
      */
-    const cameraCell = () => {
-      if (this.map.pendingCell) return this.map.pendingCell;
-      const corner = cornerCell(this.map.camera, this.map.viewTurn, canvas.width, canvas.height);
-      return { row: Math.floor(corner.row) & ~1, column: Math.floor(corner.column) };
-    };
+    const cameraCell = () => this.map.savedViewCell;
 
     /**
      * New map: the size list, then the map is cleared in that size and keeps its scenario (native EditorMapReset).

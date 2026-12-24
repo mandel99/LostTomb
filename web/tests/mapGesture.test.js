@@ -58,7 +58,7 @@ test("two fingers scroll by the centre movement, pixel by pixel", () => {
   for (let i = 1; i <= 37; i++) {
     const a = g.move(ev(1, "touch", 100 + i, 100));
     const b = g.move(ev(2, "touch", 200 + i, 100));
-    for (const action of [...a, ...b]) total += action.dx;
+    for (const action of [...a, ...b]) if (action.kind === "scroll") total += action.dx;
   }
   assert.equal(total, -37);
 });
@@ -197,11 +197,11 @@ test("a single building shows its ghost above the finger and places there on rel
   assert.deepEqual(g.up(finger(1, 150, 220, 2000)), [{ kind: "tap", tile: at(150, 220) }]);
 });
 
-test("two fingers with a single building only pan", () => {
+test("two fingers with a single building pan and zoom without placing it", () => {
   const g = tracker("ghost");
   g.down(finger(1, 100, 200));
   assert.deepEqual(kinds(g.down(finger(2, 200, 200))), ["capture"]);
-  assert.deepEqual(g.move(finger(2, 240, 200)), [{ kind: "scroll", dx: -20, dy: 0 }]);
+  assert.deepEqual(g.move(finger(2, 240, 200)), [{ kind: "scroll", dx: -20, dy: 0 }, { kind: "zoom", factor: 1.4, x: 170, y: 200 }]);
   assert.deepEqual(g.up(finger(2, 240, 200, 500)), []);
   assert.deepEqual(g.move(finger(1, 150, 200, 900)), []);
   assert.deepEqual(g.up(finger(1, 150, 200, 1000)), []);
@@ -222,7 +222,7 @@ test("a second finger pauses the drawing, pans, and the remaining finger goes on
   g.down(finger(1, 200, 200));
   g.move(finger(1, 230, 200));
   assert.deepEqual(kinds(g.down(finger(2, 400, 200))), ["capture"]);
-  assert.deepEqual(kinds(g.move(finger(2, 420, 200))), ["scroll"]);
+  assert.deepEqual(kinds(g.move(finger(2, 420, 200))), ["scroll", "zoom"]);
   assert.deepEqual(kinds(g.up(finger(1, 230, 200, 1000))), ["dragMove"]);
   assert.deepEqual(kinds(g.move(finger(2, 430, 200, 1100))), ["dragMove"]);
   assert.deepEqual(g.up(finger(2, 430, 200, 1001 + RESUME_GRACE)), [{ kind: "dragEnd", tile: { x: 43, y: 20 } }]);

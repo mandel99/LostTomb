@@ -12,6 +12,8 @@ export const TAP_DISTANCE = 6;
 export const TOUCH_TAP_DISTANCE = 10;
 /** Longest press in ms that counts as a tap without a tool. */
 export const TAP_TIME = 500;
+/** Smallest mean distance of the fingers from their centre, in screen pixels, at which a pinch zooms. */
+export const PINCH_MIN_SPREAD = 20;
 /** Height in game pixels of the ghost's tile above the finger: one and a half tiles. */
 export const GHOST_LIFT = 1.5 * 2 * TILE_HALF_HEIGHT;
 /** Distance in screen pixels from a view edge where a drawing finger scrolls the map. */
@@ -192,6 +194,17 @@ function createTouchGesture({ drawing, dragTool = () => true, tileAt = () => nul
   };
 
   /**
+   * Centre of the fingers and their mean distance from it, which a pinch changes.
+   * @returns {{x: number, y: number, spread: number}} centre and spread
+   */
+  const grip = () => {
+    const middle = centre();
+    let spread = 0;
+    for (const p of touches.values()) spread += Math.hypot(p.x - middle.x, p.y - middle.y);
+    return { ...middle, spread: spread / touches.size };
+  };
+
+  /**
    * Distance of a finger from its press point.
    * @param {{x: number, y: number, downX: number, downY: number}} p finger
    * @returns {number} distance in screen pixels
@@ -310,7 +323,7 @@ function createTouchGesture({ drawing, dragTool = () => true, tileAt = () => nul
         multi = { fingers: Math.max(multi?.fingers ?? 0, touches.size), moved: multi?.moved ?? moved, before: multi?.before ?? moved, time: multi?.time ?? e.time, centre: centre() };
         if (press?.building) press.paused = true;
         else press = null;
-        pan = centre();
+        pan = grip();
         return actions;
       }
       const mode = !drawing() ? TouchMode.browse : dragTool() ? TouchMode.draw : TouchMode.ghost;
@@ -333,10 +346,14 @@ function createTouchGesture({ drawing, dragTool = () => true, tileAt = () => nul
       p.y = e.y;
       if (touches.size > 1) {
         // Two fingers pan by the movement of their centre, every move event, pixel by pixel.
-        const next = centre();
-        const action = { kind: "scroll", dx: pan.x - next.x, dy: pan.y - next.y };
+        const next = grip();
+        const actions = [{ kind: "scroll", dx: pan.x - next.x, dy: pan.y - next.y }];
+        // Fingers moving apart or together zoom the map about their centre, once they moved too far for a two-finger tap.
+        if (multi.moved >= TOUCH_TAP_DISTANCE && pan.spread * scale() >= PINCH_MIN_SPREAD && next.spread * scale() >= PINCH_MIN_SPREAD && next.spread !== pan.spread) {
+          actions.push({ kind: "zoom", factor: next.spread / pan.spread, x: next.x, y: next.y });
+        }
         pan = next;
-        return [action];
+        return actions;
       }
       if (!press) return [];
       const far = travel(p) >= TOUCH_TAP_DISTANCE;
@@ -366,7 +383,7 @@ function createTouchGesture({ drawing, dragTool = () => true, tileAt = () => nul
     up(e) {
       if (!touches.delete(e.id)) return [];
       edgeTime = null;
-      pan = touches.size > 1 ? centre() : null;
+      pan = touches.size > 1 ? grip() : null;
       if (touches.size > 1) return [];
       if (touches.size === 1) return continueWithOne(e.time);
       const done = press;
@@ -395,7 +412,7 @@ function createTouchGesture({ drawing, dragTool = () => true, tileAt = () => nul
       const tool = drawing() || press?.building;
       press = null;
       edgeTime = null;
-      pan = touches.size > 1 ? centre() : null;
+      pan = touches.size > 1 ? grip() : null;
       // The fingers left can no longer make a two-finger tap.
       multi = touches.size > 0 ? { fingers: Infinity, moved: Infinity } : null;
       return tool ? [{ kind: "dragCancel" }] : [];

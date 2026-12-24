@@ -7,8 +7,9 @@ import {
   linkFerryLanding, ferryRouteIsValid, spawnFerryBoat, boardFerryPassengers, unloadFerryPassengers,
   ferryPassengerCount, enqueueFerryPassenger, FERRY_BOAT_TYPE, FerryAction, PassengerAction, FerryLink,
   ferryLandingArrival, FerryArrival, findFerryOnRoute, ferryQueueSize, FERRY_QUEUE_CAPACITY,
-  ferryRadiusCovers, ferryLandingPreview, ferryLandingAt, LANDING_OFF_MAP,
+  ferryRadiusCovers, ferryLandingPreview, ferryLandingAt, LANDING_OFF_MAP, createFerryBoatUpdate, createFerryHooks,
 } from "../js/sim/ferry.js";
+import "../js/sim/shipRouting.js";
 import { routeCellsTo } from "../js/sim/walkers.js";
 import { waterTileNextTo, roadAccessTile } from "../js/sim/ferryLanding.js";
 import { ferryBoatImage, FERRY_IMAGE_GROUPS } from "../js/sim/walkerImages.js";
@@ -317,4 +318,31 @@ test("the landing test past the map edge is true, and empty ground there refuses
   assert.equal(ferryLandingPreview(state, 60, 60, 5, 0), null);
   assert.equal(ferryLandingPreview(state, MAP_SIDE - 1, 60, 5, 0), false);
   assert.equal(state.ferryLink.ferryState, FerryLink.none);
+});
+
+test("the boat sails to the far landing with the waiting passengers and comes back", () => {
+  const grids = lakeGrids();
+  const state = makeState(grids);
+  placeLanding(state, 1, 10, 10);
+  linkFerryLanding(state, grids, 1);
+  placeLanding(state, 2, 20, 10);
+  linkFerryLanding(state, grids, 2);
+  let boat = 0;
+  for (let tick = 0; tick < 4 && boat === 0; tick += 1) boat = spawnFerryBoat(state, 1);
+  const walker = state.walkers[boat];
+  walker.terrainUsage = 0;
+  const home = [walker.x, walker.y];
+  state.walkers[5] = { id: 5, state: WalkerState.Alive, actionState: PassengerAction.waitingForFerry, actionStateBeforeWait: 3 };
+  enqueueFerryPassenger(state, state.buildings[1].ferryQueueId, 5);
+  const update = createFerryBoatUpdate(createFerryHooks);
+  let farthest = walker.x;
+  for (let tick = 0; tick < 3000 && state.walkers[5].actionState !== 3; tick += 1) {
+    update(state, walker);
+    farthest = Math.max(farthest, walker.x);
+  }
+  assert.deepEqual([state.walkers[5].x, state.walkers[5].y], [19, 10], "the passenger steps off at the far road tile");
+  assert.ok(farthest > home[0], "the boat left its landing");
+  for (let tick = 0; tick < 3000 && walker.actionState !== FerryAction.loading; tick += 1) update(state, walker);
+  assert.deepEqual([walker.x, walker.y], home);
+  assert.equal(walker.actionState, FerryAction.loading);
 });

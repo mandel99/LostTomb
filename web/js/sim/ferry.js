@@ -18,7 +18,7 @@
  */
 import { MAP_SIDE, gridIndex, gridTileOfMap, mapTileGridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
 import { captureUndoBuilding } from "./undoArming.js";
-import { WalkerDirection, waitScheduleStep, advanceProgress, routeCellsTo } from "./walkers.js";
+import { WalkerDirection, waitScheduleStep, routeTicks, routeCellsTo } from "./walkers.js";
 import { WalkerState, BuildingState } from "./cityState.js";
 import { nearestFreeLand } from "./shipLanding.js";
 import { attachToTile, detachFromTile, ensureTileChain } from "./tileChain.js";
@@ -1251,9 +1251,10 @@ export function createFerryHooks(state) {
     waitSchedule: (walkerId, limit) => {
       const walker = state.walkers[walkerId];
       if (walker) {
+        // Native FerryWaitSchedule advances by WalkerRouteTicksLive: the boat sails its water route.
         waitScheduleStep(walker, limit, (target, steps) => {
-          for (let i = 0; i < steps; i += 1) advanceProgress(target);
-          return steps;
+          routeTicks(target, state.grids, steps, undefined, state);
+          return 0;
         });
       }
     },

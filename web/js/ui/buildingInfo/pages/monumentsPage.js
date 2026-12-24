@@ -731,17 +731,27 @@ async function workLine(context, label, percent, y) {
 }
 
 /**
+ * Whether the citizen routing at the road access of a building is negative (native MonumentRoadTileBlocked). The native
+ * routing view of the page starts at the first map tile, so the map origin is part of the cell.
+ * @param {Object} state city state with grids.citizenRouting and mapOrigin
+ * @param {Object} record building record
+ * @returns {boolean} true when citizens cannot step on the tile
+ */
+function roadTileBlocked(state, record) {
+  const cell = (state.mapOrigin ?? 0) + (record.roadAccessX ?? 0) + MAP_STRIDE * (record.roadAccessY ?? 0);
+  return (state.grids?.citizenRouting?.[cell] ?? 0) < 0;
+}
+
+/**
  * Whether the staging road tile of a monument is blocked (native MonumentNoRoadToStagingArea): the citizen routing at
- * the road access (read at x + 228 * y like the native) is negative, or the building has no entry distance.
+ * the road access is negative, or the building has no entry distance.
  * @param {Object} state city state with buildings and grids.citizenRouting
  * @param {number} id building id of the window
  * @returns {boolean} true when the workers cannot reach the staging area
  */
 function noRoadToStagingArea(state, id) {
   const record = state.buildings?.[id] ?? {};
-  const routing = state.grids?.citizenRouting;
-  const blocked = (routing?.[(record.roadAccessX ?? 0) + MAP_STRIDE * (record.roadAccessY ?? 0)] ?? 0) < 0;
-  return blocked || (record.distanceFromEntry ?? 0) === 0;
+  return roadTileBlocked(state, record) || (record.distanceFromEntry ?? 0) === 0;
 }
 
 /**
@@ -927,8 +937,7 @@ export function royalTombInfoReport(state, buildingId) {
  */
 function monumentBlocked(state, mainId, recheckId) {
   const main = state.buildings[mainId];
-  const routing = state.grids?.citizenRouting;
-  if ((routing?.[(main.roadAccessX ?? 0) + MAP_STRIDE * (main.roadAccessY ?? 0)] ?? 0) < 0) return true;
+  if (roadTileBlocked(state, main)) return true;
   if ((main.distanceFromEntry ?? 0) === 0) {
     updateKingdomAccess(state);
     if ((state.buildings[recheckId].distanceFromEntry ?? 0) === 0) return true;

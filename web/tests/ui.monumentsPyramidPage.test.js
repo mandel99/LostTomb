@@ -57,3 +57,17 @@ test("a pyramid the workers cannot reach shows the staging area one line lower",
   const { status, offset } = pyramidPageLines(state, 1);
   assert.deepEqual([status, offset], [[STAGING_AREA_ENTRY], 24]);
 });
+
+test("the staging road tile is read from the first map tile, not from the grid start", () => {
+  const state = freshCity();
+  const origin = 40;
+  const road = 3 + 228 * 2;
+  Object.assign(state.buildings[1], { roadAccessX: 3, roadAccessY: 2 });
+  state.mapOrigin = origin;
+  state.grids = { citizenRouting: new Int8Array(228 * 4) };
+  state.grids.citizenRouting[road] = -1;
+  assert.notDeepEqual(pyramidPageLines(state, 1).status, [STAGING_AREA_ENTRY]);
+  state.grids.citizenRouting[road] = 0;
+  state.grids.citizenRouting[origin + road] = -1;
+  assert.deepEqual(pyramidPageLines(state, 1).status, [STAGING_AREA_ENTRY]);
+});

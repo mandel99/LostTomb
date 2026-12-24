@@ -107,7 +107,9 @@ export function installTooltips(context) {
   const tileUnder = (target, scale) => {
     if (!city || !target.closest(".map-canvas")) return null;
     const rect = city.canvas.getBoundingClientRect();
-    const tile = city.renderer.tileAt((pointer.x - rect.left) / scale, (pointer.y - rect.top) / scale);
+    // The map counts its pixels by its own zoom on top of the interface scale.
+    const mapScale = scale * (city.renderer.zoom ?? 1);
+    const tile = city.renderer.tileAt((pointer.x - rect.left) / mapScale, (pointer.y - rect.top) / mapScale);
     return tile ? { ...tile, offset: tile.y * MAP_SIDE + tile.x } : null;
   };
 
