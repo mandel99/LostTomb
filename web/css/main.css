@@ -508,9 +508,9 @@ dialog:not(.native-modal) button { font: inherit; padding: 0.4em 1em; background
 /* Label text is drawn 6 pixels below the label top (FrontTextY, CampaignMenuDraw), glyphs 3 higher. */
 .game-textures .native-frame button.label { align-items: flex-start; }
 .game-textures .native-frame button.label .glyph-word { margin-top: calc((6 - 3 - var(--headroom)) * var(--px, 1) * 1px); }
-/* Touch screens: taps act at once (no double-tap zoom), and a long press opens no text selection or callout. */
-.screen { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.screen input, .screen textarea { -webkit-user-select: text; user-select: text; }
+/* Touch screens: fingers scroll the lists but never zoom the page, and a long press opens no text selection or callout. */
+.screen, dialog { touch-action: pan-x pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.screen input, .screen textarea, dialog input, dialog textarea { -webkit-user-select: text; user-select: text; }
 /* Map selection (MapSelectionWindowDraw): the information column holds placed lines only. */
 .map-information { display: contents; }
 .native-frame span[style*="--x"] { position: absolute; white-space: nowrap; }

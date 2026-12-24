@@ -3,7 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
 import { refreshRoadImages, refreshSurfaceImages } from "../js/sim/rotationImages.js";
-import { roadImage } from "../js/sim/buildingImages.js";
+import { isBuildableTile, roadImage } from "../js/sim/buildingImages.js";
+import { updateDesirabilityGrid } from "../js/sim/desirability.js";
 
 const CELLS = MAP_SIDE * MAP_SIDE;
 const LIBRARY_FIRST = 5000;
@@ -69,6 +70,32 @@ test("the road pass leaves bridges over water alone", () => {
   const grids = gridsWithRoad();
   const index = gridIndex(43, 40);
   grids.terrain[index] |= 4;
+  refreshRoadImages(syntheticContext(), grids, 0);
+  assert.equal(grids.images[index], STALE_EDITOR_IMAGE);
+});
+
+test("the live desirability step writes the map grid that paves the roads", () => {
+  const context = syntheticContext();
+  const grids = gridsWithRoad();
+  grids.desirability = new Int8Array(CELLS);
+  const statue = 5;
+  const buildings = [null, { state: 1, buildingType: statue, x: 42, y: 41, size: 1 }];
+  const state = { grids, buildings, highestBuildingId: 1, desirabilityModels: { [statue]: { value: 10, step: 1, stepSize: -2, range: 3 } } };
+  const near = gridIndex(42, 40);
+  const dirt = roadImage(context, grids, 42, 40, { orientation: 0 });
+  assert.equal(isBuildableTile(context, grids, near), false);
+  updateDesirabilityGrid(state);
+  assert.equal(state.desirabilityGrid, grids.desirability);
+  assert.ok(grids.desirability[near] > 4);
+  assert.equal(isBuildableTile(context, grids, near), true);
+  refreshRoadImages(context, grids, 0, state);
+  assert.notEqual(grids.images[near], dirt);
+});
+
+test("the road pass keeps a plaza", () => {
+  const grids = gridsWithRoad();
+  const index = gridIndex(41, 40);
+  grids.footprints[index] = 128;
   refreshRoadImages(syntheticContext(), grids, 0);
   assert.equal(grids.images[index], STALE_EDITOR_IMAGE);
 });

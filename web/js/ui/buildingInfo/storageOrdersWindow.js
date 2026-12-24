@@ -468,6 +468,8 @@ async function scrollColumn(context, { blocks, visible, count, building, redraw 
     building.firstResourceRow = trackFirstRow(event.offsetY / scale, visible, count);
     redraw();
   };
+  // A finger on the track moves the list; the browser must not take the touch for a page scroll.
+  hit.style.touchAction = "none";
   hit.addEventListener("pointerdown", pick);
   hit.addEventListener("pointermove", (event) => { if (event.buttons & 1) pick(event); });
   nodes.push(hit);

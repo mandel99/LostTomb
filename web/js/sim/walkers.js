@@ -15,7 +15,7 @@ import { WALKER_CAPACITY, WalkerState } from "./cityState.js";
 import { provideServiceVisit } from "./serviceProvision.js";
 import { citizenRouteEnterable } from "./routingGrids.js";
 import { nativeLandRoute, hasNativeLandRoute, TerrainUsage } from "./routeSearch.js";
-import { attachToTile, detachFromTile } from "./tileChain.js";
+import { attachToTile, detachFromTile, ensureTileChain } from "./tileChain.js";
 import { SERVICE_VISIT_CHANNEL_BY_TYPE, serviceVisitGet } from "./serviceDecay.js";
 import { BuildingType } from "./buildMenu.js";
 import { releaseRouteSlot } from "./routeSlotTable.js";
@@ -1082,6 +1082,8 @@ export function updateWalkers(state) {
   const walkers = state.walkers;
   if (!grids || !grids.terrain || !walkers) return;
   stateOfGrids.set(grids, state);
+  // The tile lists of a city just loaded: the actions read the heads of the tiles (native walkerIds grid).
+  if (!grids.walkerIds) ensureTileChain(state);
   const groups = state.walkerImageGroups || {};
   for (let id = 1; id < walkers.length; id += 1) {
     const walker = walkers[id];

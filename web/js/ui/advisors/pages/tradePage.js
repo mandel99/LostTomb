@@ -295,6 +295,8 @@ async function scrollNodes(context, data, count, scroll) {
     nodes.push(await sprite(context, ImageTag.PanelButtons, THUMB, S.thumbX, S.thumbY + adjustByPercentage(S.travel, percent)));
     const height = S.clickBottom - S.clickTop + 1;
     const track = place(el("div", { class: "plain" }), S.clickLeft, S.clickTop, S.clickRight - S.clickLeft + 1, height);
+    // A finger on the track moves the list; the browser must not take the touch for a page scroll.
+    track.style.touchAction = "none";
     const pick = (event) => {
       if ((event.buttons & 1) === 0) return;
       const rect = track.getBoundingClientRect();

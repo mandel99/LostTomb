@@ -472,6 +472,22 @@ export function findCrossingPath(grids, first, second, gridStart = 0) {
 }
 
 /**
+ * Water tile beside a landing given as a grid tile. waterTileNextTo takes and returns map tiles and adds the map origin
+ * itself, so the grid tile is turned into a map tile before the search and the result back after it.
+ * @param {{terrain: ArrayLike<number>, mapOrigin?: number}} grids city grids with the terrain flags
+ * @param {number} x landing column in the grid
+ * @param {number} y landing row in the grid
+ * @param {number} size footprint size
+ * @returns {{x: number, y: number} | null} the grid tile of the water, or null when the ring holds none
+ */
+function landingWaterGridTile(grids, x, y, size) {
+  const origin = grids?.mapOrigin ?? 0;
+  const at = mapTileOfGrid(x, y, origin);
+  const water = waterTileNextTo(grids, at.x, at.y, size);
+  return water ? gridTileOfMap(water.x, water.y, origin) : null;
+}
+
+/**
  * Water path between two landings given as grid tiles (the search of findCrossingPath).
  * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags
  * @param {{x: number, y: number, size: number}} first first landing, grid tile
@@ -479,8 +495,8 @@ export function findCrossingPath(grids, first, second, gridStart = 0) {
  * @returns {{start: {x: number, y: number}, end: {x: number, y: number}, path: number[]} | null} see findCrossingPath
  */
 function crossingBetweenGridTiles(grids, first, second) {
-  const start = waterTileNextTo(grids, first.x, first.y, first.size);
-  const end = waterTileNextTo(grids, second.x, second.y, second.size);
+  const start = landingWaterGridTile(grids, first.x, first.y, first.size);
+  const end = landingWaterGridTile(grids, second.x, second.y, second.size);
   if (!start || !end) return null;
   const blocked = (x, y) => !isOpenWater(grids, x, y);
   const { distances, reached } = waterDistances(grids, start, end, blocked);
@@ -516,9 +532,9 @@ export function ferryRouteIsValid(grids, x1, y1, x2, y2, layout, orientation, wa
   };
   const first = corner(x1, y1);
   const second = ferryState === 0 ? corner(x2, y2) : { x: x2, y: y2 };
-  const start = waterTileNextTo(grids, first.x, first.y, layout);
+  const start = landingWaterGridTile(grids, first.x, first.y, layout);
   if (!start) return { valid: false, path: [] };
-  const end = waterTileNextTo(grids, second.x, second.y, layout);
+  const end = landingWaterGridTile(grids, second.x, second.y, layout);
   if (!end) return { valid: false, path: [] };
   const { distances } = waterDistances(grids, start, end, (x, y) => !isOpenWater(grids, x, y));
   const path = waterPath(distances, end.x, end.y);

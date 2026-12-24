@@ -86,12 +86,6 @@ export function runLaborChain(state) {
   allocateLaborCategories(state);
   rebuildBuildingShares(state);
   assignBuildingWorkers(state);
-  state.laborCategories.forEach((category, index) => {
-    const record = state.city.laborCategories[index];
-    if (!record) return;
-    record.demand = category.demand;
-    record.allocated = category.allocated;
-  });
 }
 
 /**

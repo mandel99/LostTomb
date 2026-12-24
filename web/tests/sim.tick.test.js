@@ -90,3 +90,15 @@ test("a real saved game runs one day of ticks without errors", (t) => {
   for (let i = 0; i < TICKS_PER_DAY * 2; i += 1) advanceTick(state);
   assert.equal(state.totalDays, startDays + 2);
 });
+
+test("the day step refreshes the roads at a month end only", () => {
+  let passes = 0;
+  const state = makeState({});
+  state.roadRefresh = () => { passes += 1; };
+  state.day = 3;
+  runDayStep(state);
+  assert.equal(passes, 0);
+  state.day = 15;
+  runDayStep(state);
+  assert.equal(passes, 1);
+});

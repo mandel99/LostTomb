@@ -676,6 +676,7 @@ export function runDayStep(state) {
     monthlyInvasionsAndEvents(state);
     monthlyMorale(state);
     decrementMessageDelays(state);
+    state.roadRefresh?.(state); // DayStepRoads (MapRefreshRoads): roads turn paved or dirt with the desirability
     if (state.cityMessages) sortMessages(state.cityMessages);
     state.month += 1;
     monthlyAfterIncrement(state);

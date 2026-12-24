@@ -120,6 +120,21 @@ test("two landings link into a pair, mark the crossing road and return the link 
   assert.notEqual(grids.terrain[gridIndex(15, 9)] & TERRAIN_ROAD, 0);
 });
 
+test("a city whose map starts inside the grid marks its crossing at the shifted tiles", () => {
+  const origin = gridIndex(30, 40);
+  const grids = makeGrids(rect(36, 46, 54, 52, TERRAIN_WATER));
+  grids.mapOrigin = origin;
+  const state = makeState(grids);
+  state.mapOrigin = origin;
+  state.gridStart = origin;
+  placeLanding(state, 1, 10, 10);
+  linkFerryLanding(state, grids, 1);
+  placeLanding(state, 2, 20, 10);
+  linkFerryLanding(state, grids, 2);
+  assert.notEqual(grids.terrain[gridIndex(41, 49)] & TERRAIN_ROAD, 0);
+  assert.notEqual(grids.terrain[gridIndex(45, 49)] & TERRAIN_ROAD, 0);
+});
+
 test("a second landing with no water path to the first is refused", () => {
   const grids = makeGrids([...rect(6, 6, 9, 12, TERRAIN_WATER), ...rect(20, 6, 24, 12, TERRAIN_WATER)]);
   const state = makeState(grids);

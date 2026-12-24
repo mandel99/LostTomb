@@ -65,7 +65,7 @@ import { groundImage } from "../../sim/groundImages.js";
 import { WARNING_ORIENTATION, WARNING_NOT_AVAILABLE, clearCityWarnings, postCityWarning } from "../../sim/cityWarnings.js";
 import { commandsLocked } from "../../sim/military/legionOrders.js";
 import { legionCommandKey, shipKey } from "../../sim/military/unitCommandOrders.js";
-import { refreshRotatedImages, refreshSurfaceImages, refreshSweepImages } from "../../sim/rotationImages.js";
+import { refreshRoadImages, refreshRotatedImages, refreshSurfaceImages, refreshSweepImages } from "../../sim/rotationImages.js";
 import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting } from "../../sim/routingGrids.js";
 import { repairSentries } from "../../sim/military/towerSentry.js";
 import { LegionCommandMode, fighterAtTile, legionMapInput } from "../../sim/military/legionTarget.js";
@@ -87,6 +87,7 @@ import { ticksDue } from "../../sim/speed.js";
 import { createAnimationSource } from "../../render/animationSource.js";
 import { parseScenarioFile, parseSaveGame, scenarioInfo } from "../../assets/saveFile.js";
 import { serializeLiveSaveGame, serializeLiveSaveGameInBackground } from "../../sim/saveGameWriter.js";
+import { fileDialogParams } from "../city/fileDialogParams.js";
 import { cornerCell } from "../../render/cameraBounds.js";
 import { createMapGesture, placementVibration } from "../mapGesture.js";
 import { bookmarkSlotOfKey, bookmarkTile, setBookmark } from "../../sim/cityBookmarks.js";
@@ -582,7 +583,7 @@ export const cityScreen = {
       const corner = cornerCell(this.map.camera, this.map.viewTurn, canvas.width, canvas.height);
       return { row: Math.floor(corner.row) & ~1, column: Math.floor(corner.column) };
     };
-    /** Writes the live game into a saved-game file of the game folder (save dialog callback, month-end autosave). */
+    /** Writes the live game into a saved-game file of the game folder (month-end autosave). */
     const save = async (path) => gameFolder.writeBytes(path, await serializeLiveSaveGameInBackground({ parsed, state, grids: this.map, cameraCell }));
     // Month-end autosave of the day tick (native "last.sav" of the game folder).
     // The host settings the simulation reads live (native settings cells): the autosave, the warnings, the message filter and
@@ -684,7 +685,7 @@ export const cityScreen = {
 
     /**
      * Construction mode: the chosen building follows the pointer as a green or red preview; a tap places
-     * it (a road is laid from the first tap to the second) and right-click or Escape cancels.
+     * it and right-click or Escape cancels.
      */
     const construction = {
       type: null,
@@ -695,7 +696,6 @@ export const cityScreen = {
       /** Cursor selector shown last (the transport input compares it with the embark and land cursors). */
       cursor: CursorSelector.normal,
       ghost: null,
-      roadStart: null,
       dragFrom: null,
       dragTo: null,
       preview: null,
@@ -719,7 +719,6 @@ export const cityScreen = {
         // Native CityIngameDispatch: a picked tool starts with its own rotation.
         state.buildRotation = toolStartRotation(type, state.cityOrientation ?? 0);
         construction.ghost = null;
-        construction.roadStart = null;
         // Native CityBuildMenuSetType: a picked tool frees the footprint the M key froze.
         construction.locked = false;
       },
@@ -745,7 +744,6 @@ export const cityScreen = {
         construction.type = null;
         state.buildingTool = 0;
         construction.ghost = null;
-        construction.roadStart = null;
         this.redraw?.();
       },
       /** Right click: leaves a tool or a command window; a free city view shows the info of `tile` (ConstructionCancelLive). */
@@ -915,9 +913,15 @@ export const cityScreen = {
           if (unit) return void this.redraw?.();
           return void showBuildingInfo(tile);
         }
+        if (construction.type === BuildingType.Road || construction.type === BuildingType.ClearLand) {
+          // Native ConstructionBegin and ConstructionFinish: a press and release on one tile commits that tile.
+          construction.dragStart(tile);
+          const done = construction.dragEnd(tile);
+          construction.hover(tile);
+          return done ?? false;
+        }
         construction.hover(tile);
-        // Native ConstructionBegin: the undo backup runs at the press. The city ticks between the two taps of a road, so the
-        // second tap makes its own backup.
+        // Native ConstructionBegin: the undo backup runs at the press.
         if (!constructionBegin(state, construction.type)) return false;
         /** Whether the tool was accepted, for the vibration of a touch placement. */
         let accepted = true;
@@ -925,17 +929,7 @@ export const cityScreen = {
         let alertTile = mapTileOfGrid(tile.x, tile.y, state.gridStart ?? 0);
         const models = buildMenu.models;
         beginConstructionCommit(state);
-        if (construction.type === BuildingType.Road || construction.type === BuildingType.ClearLand) {
-          // Roads and cleared areas run from the first tap to the second.
-          if (!construction.roadStart) {
-            construction.roadStart = tile;
-            return;
-          }
-          const start = construction.roadStart;
-          if (construction.type === BuildingType.Road) accepted = commitRoad(this.map, state, start, tile, committedAnchors(dragPreview(this.map, state, BuildingType.Road, start.x, start.y, tile.x, tile.y, models)), models, context) !== null;
-          else commitClearLand(start, tile);
-          construction.roadStart = null;
-        } else if (isWallType(construction.type)) {
+        if (isWallType(construction.type)) {
           // A wall tap lays a one-tile strip (native ConstructionCommit with the first and last tile equal).
           accepted = placeWallStrip(this.map, state, construction.type, tile.x, tile.y, tile.x, tile.y, models).finished;
         } else {
@@ -990,7 +984,6 @@ export const cityScreen = {
       dragStart: (pointed) => {
         const tile = construction.anchorOf(pointed);
         if (construction.type !== null && !constructionBegin(state, construction.type)) return;
-        construction.roadStart = null;
         construction.dragFrom = tile ?? null;
         construction.dragTo = tile ?? null;
         // A ferry landing with no link under way makes no backup (constructionBegin), so its preview only sets marks.
@@ -1170,10 +1163,8 @@ export const cityScreen = {
       // The saved game holds the map without the preview of a drag under way; an open clear land question blocks the dialog.
       if (construction.asking) return undefined;
       construction.dropDrag();
-      return context.screens.show("file-dialog", {
-        mode, returnTo: "city", save,
-        returnParams: { saveBytes: serializeLiveSaveGame({ parsed, state, grids: this.map, cameraCell }) },
-      });
+      const serialize = () => serializeLiveSaveGame({ parsed, state, grids: this.map, cameraCell });
+      return context.screens.show("file-dialog", fileDialogParams(mode, serialize, (path, bytes) => gameFolder.writeBytes(path, bytes)));
     };
 
     /*
@@ -1327,6 +1318,8 @@ export const cityScreen = {
     }
     // The walkers move on the map grids that the renderer holds.
     state.grids = this.map;
+    // The one desirability grid of the native game: the saved values stand until the first desirability step.
+    state.desirabilityGrid = this.map.desirability;
     // A scenario map start creates the fish of the fishing points and the herds of the animal points (the first final steps
     // of ScenarioInitCustom: FloodSpawnWalkers, HerdsInitializeLive), then the native buildings (NativeSettlementsBuild).
     if (params.mapPath) {
@@ -1375,6 +1368,11 @@ export const cityScreen = {
     // bound before the load rebuild: the FloodsBuild of SavedGameInitialize ends with MapRefreshAllTiles, which draws the
     // floodplain again with the new flood lists.
     state.surfaceRefresh = (s) => refreshSurfaceImages(context, s, this.map, this.map.orientation);
+    // The monthly road pass of the day step (DayStepRoads).
+    state.roadRefresh = (s) => refreshRoadImages(context, this.map, this.map.orientation, s);
+    // The channel pass of that refresh needs the canal group and the image context: without them the canals of a save stay blank.
+    this.map.imageBases = canalImageBases(context);
+    state.evolveContext = { imageContext: context };
     rebuildMapImages(context, state, this.map, this.map.orientation);
     // Native SavedGameInitialize step InitMonumentSlots: the goal slots follow the monuments on the map.
     rebuildMonumentSlots(state);
@@ -1402,7 +1400,6 @@ export const cityScreen = {
         regionHasWater: (farm) => buildingRegionHasWater(state, farm),
       }, id, x, y);
     };
-    state.evolveContext = { imageContext: context };
     state.viewTurn = this.map.viewTurn;
     // Swapped sprite library slots (sphinx stages, obelisk stages) drop the decoded pictures of the slot's image ids.
     state.spriteSlotContext = context;

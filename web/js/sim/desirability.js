@@ -177,13 +177,15 @@ function mapGeometry(state) {
 
 /**
  * Full desirability step of a tick (native TickStepDesirabilityBuildings then TickStepDesirabilityTerrain): the grid
- * is rebuilt from the buildings and then gets the terrain rings. The grid is kept on state.desirabilityGrid.
+ * is rebuilt from the buildings and then gets the terrain rings. The native game has one desirability grid, which the
+ * paved road, plaza and canal pictures and the saved game read as well: state.desirabilityGrid is the desirability grid
+ * of state.grids, and a separate grid only when the map has none.
  * @param {Object} state city state with grids, buildings and desirabilityModels
  * @returns {void}
  */
 export function updateDesirabilityGrid(state) {
   if (!state.grids?.terrain || !state.grids?.footprints) return;
-  if (!state.desirabilityGrid) state.desirabilityGrid = new Int8Array(GRID_STRIDE * GRID_STRIDE);
+  state.desirabilityGrid = state.grids.desirability ?? state.desirabilityGrid ?? new Int8Array(GRID_STRIDE * GRID_STRIDE);
   rebuildBuildingDesirability(state, state.desirabilityGrid);
   addTerrainDesirability(state, state.desirabilityGrid);
 }

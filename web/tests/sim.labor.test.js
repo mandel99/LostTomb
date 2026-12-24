@@ -89,3 +89,16 @@ test("the labor pass empties the queues of an unstaffed ferry landing and leaves
   assert.deepEqual(state.ferryQueues[1].passengers, [1]);
   assert.equal(state.walkers[1].actionState, 4);
 });
+
+test("the labour steps keep the free workers and the categories in the city record", () => {
+  const state = makeState();
+  state.city.laborCategories = Array.from({ length: 10 }, () => ({ demand: 7, allocated: 7, covered: 7, buildingCount: 7, priority: 0 }));
+  state.city.laborCategories[4].priority = 1;
+  runLaborDemandStep(state);
+  runLaborUnemploymentStep(state);
+  const rows = state.city.laborCategories;
+  assert.equal(state.laborCategories, rows);
+  assert.deepEqual([rows[2].demand, rows[2].allocated, rows[5].demand, rows[4].priority], [10, 10, 0, 1]);
+  assert.equal(state.city.laborFreeWorkers, state.laborConfig.availableWorkers(state) - state.city.laborEmployed);
+  assert.ok(state.city.laborFreeWorkers > 0);
+});

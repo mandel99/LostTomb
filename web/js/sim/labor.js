@@ -84,13 +84,26 @@ function newCategories(config) {
 }
 
 /**
+ * The category records of a labour pass with every count cleared. The native categories are part of the city record, which
+ * the walker phrases, the advisors and the saved game read too; the priorities of the record stay.
+ * @param {Object} state city state with laborConfig
+ * @returns {Object[]} the records of state.city.laborCategories, or new ones when the city has none
+ */
+function clearedCategories(state) {
+  const records = state.city?.laborCategories;
+  if (records?.length !== LABOR_CATEGORY_COUNT) return newCategories(state.laborConfig);
+  for (const record of records) Object.assign(record, { demand: 0, allocated: 0, covered: 0, buildingCount: 0 });
+  return records;
+}
+
+/**
  * Builds the worker demand of every category from the houses covered by each building (CityLaborRebuildDemand).
- * Stores the categories on state.laborCategories.
+ * The categories are the records of the city, also reachable as state.laborCategories.
  * @param {Object} state city state with laborConfig
  */
 export function rebuildLaborDemand(state) {
   const config = state.laborConfig;
-  const categories = newCategories(config);
+  const categories = clearedCategories(state);
   const bound = highestBuildingId(state);
   for (let id = 1; id <= bound; id += 1) {
     const building = state.buildings[id];
@@ -113,7 +126,7 @@ export function rebuildLaborDemand(state) {
 
 /**
  * Shares the available workers over the categories by priority and weight (CityLaborAllocateCategories).
- * Sets city.laborEmployed, city.laborUnfilled, state.laborFreeWorkers and city.unemploymentRate.
+ * Sets city.laborEmployed, city.laborUnfilled, city.laborFreeWorkers and city.unemploymentRate.
  * @param {Object} state city state with laborCategories and laborConfig
  * @returns {number} PERCENTAGE_SCALE_OK when the unemployment rate was set, otherwise the scale status
  */
@@ -172,8 +185,8 @@ export function allocateLaborCategories(state) {
   }
   city.laborUnfilled = unfilled;
   city.laborEmployed = employed;
-  state.laborFreeWorkers = int32(available - employed);
-  const percentage = scaleValueToPercent(state.laborFreeWorkers, available);
+  city.laborFreeWorkers = int32(available - employed);
+  const percentage = scaleValueToPercent(city.laborFreeWorkers, available);
   if (percentage.status !== PERCENTAGE_SCALE_OK) return percentage.status;
   city.unemploymentRate = percentage.value;
   return PERCENTAGE_SCALE_OK;
