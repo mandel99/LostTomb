@@ -44,6 +44,7 @@ globalThis.Element = FakeElement;
 globalThis.document = { createElement: (tag) => new FakeElement(tag), documentElement: new FakeElement("html"), addEventListener() {} };
 globalThis.requestAnimationFrame = (done) => frames.push(done);
 globalThis.ResizeObserver = class { constructor(done) { this.done = done; } observe() { queueMicrotask(this.done); } disconnect() {} };
+globalThis.addEventListener ??= () => {};
 globalThis.MutationObserver = class { observe() {} disconnect() {} };
 
 /** Runs `count` animation frames. */
