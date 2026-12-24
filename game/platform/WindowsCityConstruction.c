@@ -581,7 +581,10 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
             .accessOffsets=waterSize3AccessOffsets,
             .rawOrientation=shared->rawOrientation,.adjustedOrientation=shared->adjustedOrientation};
         load->waterOrientationMap=&m->waterOrientation;
-        load->dockCount=(uint32_t *)(void *)shared->dockCount;
+        /* 0x00470990: a dock increments total[Dock] 0x00705C1C (0x004721BB),
+           a warship wharf the wharf count 0x00BCB9B0 (0x0047142D). */
+        load->dockCount=(uint32_t *)(void *)&counts->total[Dock];
+        load->warshipWharfCount=(uint32_t *)(void *)shared->dockCount;
         load->ferryState=cells->ferryState;load->firstFerry=cells->ferryFirstBuilding;
     }
     /* Temple complex site 0x004C3730 for the commit of tools 65-69: view 0x00BCA2E0
