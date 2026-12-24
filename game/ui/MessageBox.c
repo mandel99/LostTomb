@@ -48,7 +48,7 @@ int32_t MessageBoxDraw(MessageBoxState *state,
     const int32_t span = textWidth + 20;
     const int32_t left = middleX - span / 2;
     const int32_t top = middleY - 50;
-    const int32_t panelUnits = (span + 15) / 16;
+    const int32_t panelUnits = span / 16; /* 0x00538940: total/16 */
     const int32_t count = ConfigureButtons(state, type);
     const int32_t buttonWidth = span / 3;
     const int32_t buttonY = middleY + 20;
