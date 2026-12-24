@@ -95,7 +95,21 @@ test("a two-finger tap without movement is reported once both fingers are lifted
   g.down({ id: 2, type: "touch", x: 40, y: 10, tile: null });
   g.move({ id: 2, type: "touch", x: 41, y: 10, tile: null });
   assert.deepEqual(g.up({ id: 1, type: "touch", tile: null }), []);
-  assert.deepEqual(g.up({ id: 2, type: "touch", tile: null }), [{ kind: "twoFingerTap" }]);
+  assert.deepEqual(g.up({ id: 2, type: "touch", tile: null }), [{ kind: "twoFingerTap", tile: null }]);
+});
+
+test("a two-finger tap gives the tile at the centre of the fingers and a three-finger tap is its own action", () => {
+  const g = createMapGesture({ drawing: () => false, tileAt: (x, y) => ({ x, y }) });
+  g.down({ id: 1, type: "touch", x: 10, y: 10, tile: null });
+  g.down({ id: 2, type: "touch", x: 40, y: 30, tile: null });
+  g.up({ id: 1, type: "touch", tile: null });
+  assert.deepEqual(g.up({ id: 2, type: "touch", tile: null }), [{ kind: "twoFingerTap", tile: { x: 25, y: 20 } }]);
+  g.down({ id: 1, type: "touch", x: 10, y: 10, tile: null });
+  g.down({ id: 2, type: "touch", x: 40, y: 10, tile: null });
+  g.down({ id: 3, type: "touch", x: 70, y: 10, tile: null });
+  g.up({ id: 1, type: "touch", tile: null });
+  g.up({ id: 2, type: "touch", tile: null });
+  assert.deepEqual(g.up({ id: 3, type: "touch", tile: null }), [{ kind: "threeFingerTap" }]);
 });
 
 test("a two-finger pan is not a two-finger tap", () => {

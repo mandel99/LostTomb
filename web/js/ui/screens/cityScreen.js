@@ -1208,7 +1208,7 @@ export const cityScreen = {
     };
     /**
      * The R key of the original: turns the gate strip (GhostDrawGatehouse) or the temple complex between the two
-     * rotations of the view (TempleComplexPreviewLive). A two-finger tap on a touch screen does the same.
+     * rotations of the view (TempleComplexPreviewLive). A three-finger tap on a touch screen does the same.
      * @returns {void}
      */
     const pressRotate = () => {
@@ -1230,7 +1230,9 @@ export const cityScreen = {
         construction.dragMove(construction.dragTo);
       } else if (construction.ghost?.anchor) construction.hover(construction.pointerTile ?? construction.ghost.anchor);
     };
-    construction.twoFingerTap = pressRotate;
+    construction.threeFingerTap = pressRotate;
+    // Two fingers tapped together on the map are the right mouse button.
+    construction.twoFingerTap = (tile) => construction.rightClick(tile);
     addEventListener("keydown", (event) => {
       // The key is read while the city draws its preview, so a letter typed in a window over it does not count.
       if ((event.key !== "r" && event.key !== "R") || event.repeat || document.querySelector("dialog[open]")) return;

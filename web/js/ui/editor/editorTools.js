@@ -212,7 +212,8 @@ export function createEditorTools({ context, state, cells, map, models, locked, 
       clearCityWarnings(state);
       tools.start(null);
     },
-    twoFingerTap: () => undefined,
+    /** Two fingers tapped together are the right mouse button. */
+    twoFingerTap(tile) { this.rightClick(tile); },
     /**
      * Draws the preview of the tool.
      * @param {CanvasRenderingContext2D} ctx target context

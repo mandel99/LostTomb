@@ -22,6 +22,7 @@ import { highScoresScreen } from "./ui/screens/highScoresScreen.js";
 import { cityScreen } from "./ui/screens/cityScreen.js";
 import { editorScreen } from "./ui/editor/editorScreen.js";
 import { installNativeKeys } from "./ui/nativeKeys.js";
+import { installTwoFingerRightClick } from "./ui/twoFingerRightClick.js";
 
 /** Creates the context object shared by all screens. */
 function createContext() {
@@ -42,6 +43,7 @@ function createContext() {
 function main() {
   // First, so every later press handler may already play sound.
   installAudioUnlock();
+  installTwoFingerRightClick();
   const context = createContext();
   context.screens.register(
     folderScreen, loadingScreen, logoScreen, frontMenuScreen, playerSelectionScreen, nameInputScreen,
