@@ -10,8 +10,7 @@ import { topbarYear } from "../city/cityChrome.js";
 import { windowImageButton, ImageTag, HelpCloseOffset } from "../buildingInfo/buildingInfoPage.js";
 import { GameFont, splitWords, wordGaps } from "../gameFont.js";
 import { listScrollbar, panelDrag } from "../scrollbar.js";
-import { groupRuntimeId } from "../../sim/buildingImages.js";
-import { locateRuntimeImage } from "../../core/startup.js";
+import { INLINE_PICTURE_DROP, groupPicture, inlinePictureLeft, inlinePictures } from "../inlinePictures.js";
 import { layOutPictureLines, richTextLines } from "../richText.js";
 import { MessageId, MessageSubtype, NO_MESSAGE } from "../../sim/cityMessages.js";
 import { EventType } from "../../sim/events.js";
@@ -34,8 +33,6 @@ const BODY_TEXT_LEFT = 8;
 const BODY_LINE = 16;
 /** Rich text glyphs are drawn at the line's y itself, without the 3-pixel drop of bitmap text (RichTextDrawGlyph). */
 const RICH_TEXT_DROP = 3;
-/** A picture inside the text ("@G<n>"): 8 pixels below its line, centred in the body frame (RichTextDraw). */
-const INLINE_PICTURE = Object.freeze({ drop: 8, widthTrim: 4, left: 4 });
 /** Text group and entry of the "Go to site of event" label (TextGroup 12). */
 const GO_TO_SITE_GROUP = 12;
 const GO_TO_SITE_ENTRY = 1;
@@ -284,12 +281,8 @@ function giftButtons(context, layout, flags, onAnswer) {
  * @returns {Promise<{url: string, width: number, height: number} | null>} the picture, or null when there is none
  */
 async function messagePicture(context, id) {
-  const base = groupRuntimeId(context, id < PICTURE_ALT_FIRST ? PICTURE_GROUP : PICTURE_GROUP_ALT);
-  const location = id > 0 && base !== null ? locateRuntimeImage(context.runtimeImages ?? [], base + (id < PICTURE_ALT_FIRST ? id - 1 : id - PICTURE_ALT_FIRST - 1)) : null;
-  const url = location ? await context.sprites.imageUrl(location.library, location.imageIndex).catch(() => null) : null;
-  if (!url) return null;
-  const size = await new Promise((resolve) => { const probe = new Image(); probe.onload = () => resolve(probe); probe.onerror = () => resolve(null); probe.src = url; });
-  return size ? { url, width: size.naturalWidth, height: size.naturalHeight } : null;
+  if (id <= 0) return null;
+  return id < PICTURE_ALT_FIRST ? groupPicture(context, PICTURE_GROUP, id - 1) : groupPicture(context, PICTURE_GROUP_ALT, id - PICTURE_ALT_FIRST - 1);
 }
 
 /**
@@ -361,11 +354,8 @@ async function dialogParts(context, layout, date, texts, actions, state = null, 
   const measure = await context.fonts.measurer(GameFont.White);
   const textWidth = (blocks) => blocks * BLOCK - BODY_TEXT_TRIM;
   // The pictures inside the text take empty lines of their height.
-  const inlinePictures = new Map();
-  for (const [, number] of texts.body.matchAll(/@G(\d+)/g)) {
-    if (!inlinePictures.has(Number(number))) inlinePictures.set(Number(number), await messagePicture(context, Number(number)));
-  }
-  const breakLines = (blocks) => layOutPictureLines(richTextLines(texts.body, textWidth(blocks), measure), (number) => inlinePictures.get(number)?.height ?? 0);
+  const textPictures = await inlinePictures(context, texts.body);
+  const breakLines = (blocks) => layOutPictureLines(richTextLines(texts.body, textWidth(blocks), measure), (number) => textPictures.get(number)?.height ?? 0);
   let lines = breakLines(layout.boxWidth - SCROLL.columnWidth);
   const scrolls = lines.length > available - 2;
   let scrollNodes = [];
@@ -423,7 +413,7 @@ async function dialogParts(context, layout, date, texts, actions, state = null, 
     }
     if (giftFlags !== 0) details.push(...giftButtons(context, layout, giftFlags, actions.answer));
   }
-  return { yearX, details, lines, inlinePictures, help, dismiss, extra, pictures, bodyTop, available, frameBlocks, clip, scrollNodes, back, subtitleHeight };
+  return { yearX, details, lines, textPictures, help, dismiss, extra, pictures, bodyTop, available, frameBlocks, clip, scrollNodes, back, subtitleHeight };
 }
 
 /**
@@ -487,13 +477,13 @@ function dialogNodes(context, layout, date, texts, parts, record) {
       hit.addEventListener("click", () => parts.follow(segment.link, clip.scrollTop));
       row.append(hit);
     }
-    clip.append(row);
-    const picture = line.picture === undefined ? null : parts.inlinePictures.get(line.picture);
+    const picture = line.picture === undefined ? null : parts.textPictures.get(line.picture);
     if (picture) {
-      const centring = Math.trunc((frameBlocks * BLOCK - picture.width - INLINE_PICTURE.widthTrim) / 2);
-      clip.append(place(el("img", { class: "advisor-sprite message-picture", alt: "", src: picture.url }),
-        left + BODY_FRAME_LEFT + BODY_TEXT_LEFT + centring - INLINE_PICTURE.left - clipLeft, lineY - RICH_TEXT_DROP + INLINE_PICTURE.drop));
+      // Inside its row, because the scrollbar counts the children of the clip as lines.
+      row.append(place(el("img", { class: "advisor-sprite message-picture", alt: "", src: picture.url }),
+        inlinePictureLeft(frameBlocks, picture.width) - line.indent, INLINE_PICTURE_DROP - RICH_TEXT_DROP));
     }
+    clip.append(row);
   });
   // A spacer gives the scroll its range: the last line stays one line from the bottom, as the native scroll maximum (lines less visible lines).
   clip.append(place(el("span", { class: "message-body-end" }), 0, Math.max(0, parts.lines.length - (available - 2)) * BODY_LINE + clipHeight - 1));

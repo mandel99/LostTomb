@@ -10,7 +10,8 @@ import { el, render, place } from "../dom.js";
 import { MenuImage, setMenuBackground } from "../menuImages.js";
 import { imageButton } from "../uiTextures.js";
 import { listScrollbar, panelDrag } from "../scrollbar.js";
-import { richTextLines } from "../richText.js";
+import { layOutPictureLines, richTextLines } from "../richText.js";
+import { INLINE_PICTURE_DROP, inlinePictureLeft, inlinePictures } from "../inlinePictures.js";
 import { GameFont } from "../gameFont.js";
 import { campaignBriefingMessageId, campaignHasChoices, loadCampaignMissionInfo } from "../../sim/campaign.js";
 import { missionSpeechPath } from "../../sim/missionSpeech.js";
@@ -36,7 +37,8 @@ const GOAL_LABEL_HEIGHT = 20;
 /** Rich text: left edge, first line, width, visible lines and the clip rectangle (BriefingDraw). */
 const TEXT_X = PANEL + 32;
 const TEXT_Y = PANEL + 180;
-const TEXT_WIDTH = 35 * 16 - 16;
+const TEXT_BLOCKS = 35;
+const TEXT_WIDTH = TEXT_BLOCKS * 16 - 16;
 const VISIBLE_LINES = 14;
 const CLIP_TOP = PANEL + 171;
 const CLIP_BOTTOM = PANEL + 405;
@@ -145,11 +147,19 @@ export async function drawBriefing(root, context, { run, info, hint, accept, mod
 
   // The message text, broken like RichTextDraw and scrolled 16 pixels per line inside its clip.
   const measure = await context.fonts.measurer(GameFont.White);
-  const lines = richTextLines(message?.content ?? "", TEXT_WIDTH, measure);
+  const content = message?.content ?? "";
+  const pictures = await inlinePictures(context, content);
+  const lines = layOutPictureLines(richTextLines(content, TEXT_WIDTH, measure), (number) => pictures.get(number)?.height ?? 0);
+  /** The picture that starts on a line, centred in the text frame, or null. */
+  const linePicture = (line) => {
+    const picture = line.picture === undefined ? null : pictures.get(line.picture);
+    return picture ? place(el("img", { class: "advisor-sprite message-picture", alt: "", src: picture.url }),
+      inlinePictureLeft(TEXT_BLOCKS, picture.width), INLINE_PICTURE_DROP) : null;
+  };
   const body = el(
     "div",
     { class: "briefing-lines" },
-    lines.map((line) => el("div", {}, line.text ? textAt(line.text, line.indent, TEXT_DROP, "White") : null)),
+    lines.map((line) => el("div", {}, line.text ? textAt(line.text, line.indent, TEXT_DROP, "White") : null, linePicture(line))),
   );
   body.style.setProperty("--first-line", TEXT_Y - CLIP_TOP);
   const scrollbar =

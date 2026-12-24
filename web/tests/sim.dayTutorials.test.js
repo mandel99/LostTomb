@@ -32,7 +32,7 @@ function firstMission() {
 
 const skip = gameFile("mission1.pak") === null;
 
-test("a first mission city of 150 people gets the food tutorial and its menu items", () => {
+test("a first mission city of 150 people gets the food tutorial and its menu items", { skip }, () => {
   const state = firstMission();
   state.city.population = 149;
   runDayStep(state);
