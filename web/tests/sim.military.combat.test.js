@@ -9,7 +9,7 @@ import { walkerTypesOf, imageGroupBasesOf } from "../js/sim/hostConfig.js";
 import { WalkerState } from "../js/sim/cityState.js";
 import { SOLDIER_TYPES } from "../js/sim/military/soldiers.js";
 import { FormationLayout } from "../js/sim/military/formationIds.js";
-import { SoldierImageGroup, StandardBearerImageGroup } from "../js/sim/walkerImages.js";
+import { BEDOUIN_IMAGE_GROUPS, SoldierImageGroup, StandardBearerImageGroup } from "../js/sim/walkerImages.js";
 
 /** Walker type table with one infantry row (attack 4, defense 1) and the given maximum damage. */
 function infantryTable(maximumDamage) {
@@ -147,4 +147,9 @@ test("imageGroupBasesOf resolves soldier groups lazily and reads undefined when 
   assert.equal(bases[StandardBearerImageGroup.flag], 500);
   assert.equal(calls.filter((g) => g === StandardBearerImageGroup.flag).length, 1);
   assert.equal(bases[SoldierImageGroup.walk.infantry], undefined);
+});
+
+test("the image group bases hold the Bedouin infantry groups", () => {
+  const bases = imageGroupBasesOf((group) => group * 10);
+  for (const group of Object.values(BEDOUIN_IMAGE_GROUPS)) assert.equal(bases[group], group * 10);
 });

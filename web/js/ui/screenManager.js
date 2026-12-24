@@ -45,7 +45,8 @@ export class ScreenManager {
       this.back();
     });
     addEventListener("keydown", (event) => {
-      if (event.key === "Escape") {
+      // Alt+X is the native second Escape (WM_SYSKEYDOWN posts it).
+      if (event.key === "Escape" || (event.altKey && !event.ctrlKey && event.code === "KeyX")) {
         event.preventDefault();
         // The texts come with the game folder; the folder and loading screens have nothing to leave.
         if (this.#context.texts) confirmQuit(this.#context);
@@ -103,7 +104,8 @@ export class ScreenManager {
 
   /** Steps back: cancels an open popup, or runs the current screen's back action. */
   back() {
-    const dialog = document.querySelector("dialog[open]");
+    // The dialog in front is the last one opened (a question over the saved-game dialog).
+    const dialog = [...document.querySelectorAll("dialog[open]")].at(-1);
     if (dialog) {
       dialog.close("");
       return;

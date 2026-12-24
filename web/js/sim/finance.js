@@ -113,6 +113,19 @@ export function setTreasury(state, next) {
   emitCalendarEvent(state, "treasuryChanged", { treasury: value, delta });
 }
 
+/** Half and whole of the tax income unit of a house (BuildingHouseTaxIncome). */
+const HOUSE_TAX_HALF = 5000;
+const HOUSE_TAX_UNIT = 10000;
+
+/**
+ * Tax a house generated this year in whole debens (native BuildingHouseTaxIncome): the record keeps it in ten-thousandths.
+ * @param {Object} house house record
+ * @returns {number} debens, rounded
+ */
+export function houseTaxDebens(house) {
+  return Math.trunc((((house.houseTaxIncome ?? 0) + HOUSE_TAX_HALF) | 0) / HOUSE_TAX_UNIT);
+}
+
 /**
  * Collects the monthly taxes of the active city (CityTaxesCollectMonth). Houses in use with a population are
  * weighted by their tax multiplier; the collected share adds to the treasury and to the year totals.

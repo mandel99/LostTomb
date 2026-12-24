@@ -70,10 +70,10 @@ export const TerrainFlag = Object.freeze({
 });
 
 /**
- * Fill behind the city, visible only beyond the projection cells: the cells outside the map draw the map edge
- * picture (#drawMapEdge), and the native game leaves the rest of its back buffer as it was.
+ * Fill of a view that was never drawn at its present size (a display change clears the native surfaces). The native city
+ * frame clears nothing: a tile without a picture keeps the pixels the frames before it left there.
  */
-export const EMPTY_GROUND_COLOUR = "#b8925a";
+export const EMPTY_GROUND_COLOUR = "black";
 
 /** Passes of one frame: ground tiles, building bodies, building tops. */
 const PassKind = Object.freeze({ ground: "ground", body: "body", top: "top" });
@@ -363,6 +363,8 @@ const EVEN_ROW_MASK = 65534;
 export class CityRenderer {
   /** Cached native view bounds with the orientation and terrain they were computed for. */
   #boundsKey = null;
+  /** Canvas size of the last draw; a new size starts from an empty view. */
+  #drawnSize = { width: 0, height: 0 };
   /**
    * Native view size in cells for the canvas, as CityViewSetViewport sets it: the view is widthTiles columns of
    * (tile width + 2 = two half widths) pixels and heightTiles rows of half a tile height below the top bar, so the 838 x 768 view
@@ -746,8 +748,11 @@ export class CityRenderer {
     this.#applySavedCamera();
     this.camera = this.#clampedCamera(this.camera);
     const { width, height } = this.#size();
-    this.ctx.fillStyle = EMPTY_GROUND_COLOUR;
-    this.ctx.fillRect(0, 0, width, height);
+    if (this.#drawnSize.width !== width || this.#drawnSize.height !== height) {
+      this.#drawnSize = { width, height };
+      this.ctx.fillStyle = EMPTY_GROUND_COLOUR;
+      this.ctx.fillRect(0, 0, width, height);
+    }
     const advance = this.waterDue;
     this.waterDue = false;
     this.foodList = null;

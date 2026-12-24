@@ -24,15 +24,16 @@ function fakeContext(width, height) {
 function fakeCanvas() {
   const ctx = fakeContext(BOX.width, BOX.height);
   const listeners = [];
+  const presses = [];
   const canvas = {
     width: BOX.width,
     height: BOX.height,
     getContext: () => ctx,
-    addEventListener: (type, fn) => { if (type === "click") listeners.push(fn); },
-    removeEventListener: (type, fn) => { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); },
+    addEventListener: (type, fn) => { if (type === "click") listeners.push(fn); else if (type === "pointerdown") presses.push(fn); },
+    removeEventListener: (type, fn) => { if (type !== "click") return; const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); },
     getBoundingClientRect: () => ({ left: 0, top: 0, width: BOX.width, height: BOX.height }),
   };
-  return { canvas, ctx, listeners };
+  return { canvas, ctx, listeners, presses };
 }
 
 /** @returns {object} a renderer stand-in with empty sand, centred camera and orientation top */
@@ -94,4 +95,23 @@ test("a hostile walker colours its tile's two pixels and a click five pixels lef
   assert.deepEqual(picked, [{ x: 114, y: 114 }]);
   minimap.dispose();
   assert.equal(listeners.length, 0);
+});
+
+test("a mouse press picks once, its release and click do not pick again, the right button picks too and a finger picks with its tap", () => {
+  const { canvas, listeners, presses } = fakeCanvas();
+  const minimap = new Minimap(canvas, fakeRenderer());
+  minimap.draw();
+  let picks = 0;
+  minimap.onPick(() => { picks += 1; });
+  const at = { clientX: BOX.width / 2, clientY: BOX.height / 2 };
+  presses[0]({ ...at, pointerType: "mouse", button: 0 });
+  assert.equal(picks, 1);
+  listeners[0](at);
+  assert.equal(picks, 1);
+  presses[0]({ ...at, pointerType: "mouse", button: 2 });
+  assert.equal(picks, 2);
+  presses[0]({ ...at, pointerType: "touch", button: 0 });
+  assert.equal(picks, 2);
+  listeners[0](at);
+  assert.equal(picks, 3);
 });

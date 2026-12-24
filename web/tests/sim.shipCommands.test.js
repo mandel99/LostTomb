@@ -48,3 +48,17 @@ test("a warship press on an enemy starts the chase and ends the active window", 
   assert.equal(ship.targetWalkerId, 6);
   assert.equal(command.active, false);
 });
+
+test("a warship order aims at the map coordinates of the pressed grid tile", () => {
+  const originX = 40;
+  const originY = 44;
+  const origin = originY * MAP_SIDE + originX;
+  const water = 4;
+  const state = stateWith([]);
+  state.walkers[4] = { type: 78, requestEventId: -1, actionState: WarshipAction.sailing, x: 10, y: 10, nextWalkerIdOnSameTile: 0 };
+  state.grids.terrain.fill(water);
+  state.grids.mapOrigin = origin;
+  Object.assign(state, { gridStart: origin, mapOrigin: origin });
+  warshipTargetInput(state, { window: UnitWindow.warship, id: 4, active: true }, { x: 20 + originX, y: 10 + originY });
+  assert.deepEqual([state.walkers[4].destinationX, state.walkers[4].destinationY], [20, 10]);
+});

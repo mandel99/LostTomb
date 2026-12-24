@@ -1,7 +1,7 @@
 /**
  * Scrollable single-selection list (profiles, maps, saves, high scores).
  * Replaces the original scroll arrows/scrollbar logic with native scrolling;
- * arrow keys, Home/End and Enter work through standard focus handling.
+ * Home/End and Enter work through standard focus handling.
  */
 import { el } from "./dom.js";
 
@@ -112,12 +112,10 @@ export class ListView {
     if (!silent) this.#onSelect(this.#items[index], index);
   }
 
-  /** Keyboard navigation: arrows move, Home/End jump, Enter activates. */
+  /** Keyboard navigation: Home/End jump, Enter activates. The arrow and page keys only scroll the list (scrollbar.js, the native key procedure). */
   #handleKey(event) {
     const last = this.#items.length - 1;
     const moves = {
-      ArrowDown: Math.min(last, this.#selectedIndex + 1),
-      ArrowUp: Math.max(0, this.#selectedIndex - 1),
       Home: 0,
       End: last,
     };

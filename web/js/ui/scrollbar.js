@@ -57,7 +57,9 @@ export async function listScrollbar(context, list, { up, down, track, thumb, tra
     addEventListener("keydown", (event) => {
       // The listener ends with the list; typing in a text field keeps its own keys.
       if (!list.element.isConnected) return controller.abort();
-      if (!(event.key in steps) || document.querySelector("dialog[open]")) return;
+      // Only the window in front takes the keys: the last dialog opened, or the screen when none is open.
+      const front = [...document.querySelectorAll("dialog[open]")].at(-1) ?? null;
+      if (!(event.key in steps) || list.element.closest("dialog") !== front) return;
       event.preventDefault();
       scrollTo(Math.max(0, first() + steps[event.key]));
     }, { signal: controller.signal });

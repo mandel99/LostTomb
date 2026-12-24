@@ -11,6 +11,7 @@ import {
 import { penLine, runText } from "../../advisors/advisorPage.js";
 import { BuildingType, ResourceId } from "../../../sim/buildMenu.js";
 import { BuildingState } from "../../../sim/cityState.js";
+import { houseTaxDebens } from "../../../sim/finance.js";
 import { houseEvolveText } from "../../../sim/houseEvolve.js";
 import { MAP_SIDE, mapTileGridIndex } from "../../../render/cityGeometry.js";
 import { determineAvailable, supplyFromState } from "../../../sim/resourceSupply.js";
@@ -77,7 +78,7 @@ async function taxNodes(context, building) {
   if (!(building.taxCollectorService > 0)) return [text(TEXT_X, TAX_Y, [gameText(context, HouseText.Group, HouseText.NoTax)], "Green")];
   return penLine(context, TEXT_X, TAX_Y, [
     { text: runText(context, HouseText.Group, HouseText.TaxGenerated) },
-    { amount: { value: building.houseTaxIncome ?? 0, word: (plural) => runText(context, TAX_AMOUNT_GROUP, TAX_AMOUNT_ENTRY + (plural ? 1 : 0)) } },
+    { amount: { value: houseTaxDebens(building), word: (plural) => runText(context, TAX_AMOUNT_GROUP, TAX_AMOUNT_ENTRY + (plural ? 1 : 0)) } },
     { text: runText(context, HouseText.Group, HouseText.TaxSoFar) },
   ], "Green");
 }

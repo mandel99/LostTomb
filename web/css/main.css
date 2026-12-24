@@ -570,10 +570,11 @@ dialog.native-modal {
 }
 dialog.native-modal::backdrop { background: none; }
 /* Over the city the 640 x 480 area keeps the city's pixel size (the windows are drawn around the 1024 layout's middle). */
-body:has(.city-screen:not([hidden])) dialog.native-modal:not(.city-window), .screen.over-city { --px: var(--over-city-px, 1); }
-.screen.over-city { background: #000 !important; }
+body:has(.city-screen:not([hidden])) dialog.native-modal:not(.city-window) { --px: var(--over-city-px, 1); }
 .over-city > .city-backdrop { --px: var(--city-px, 1); position: absolute; inset: 0; pointer-events: none; }
 .over-city > .native-frame { z-index: 1; }
+/* The hint, the paused banner and the message count belong to the city window alone, not to the saved-game dialog over it. */
+body:has(dialog.city-file-dialog[open]) .city-screen :is(.city-hint, .city-paused, .city-mission-status, .city-caption[data-font=Small]) { display: none; }
 /* Message box buttons draw their label 8 pixels below the button top. */
 .game-textures .native-frame button.box-button .glyph-word { margin-top: calc((5 - var(--headroom)) * var(--px, 1) * 1px); }
 /* Option windows (optionsDialogs.js): rows are small labels without a frame of their own. */

@@ -168,7 +168,8 @@ async function showWindow(context, view, page, placement) {
   const advisorButtons = await advisorButtonNodes(context, view, buttonY, view.openAdvisor);
   /* The letter keys of the unit panels (WindowProcedureKeys.c, the building info window with a legion or ship). */
   const onKey = (event) => {
-    if (event.ctrlKey || event.altKey || event.metaKey || event.repeat || document.querySelectorAll("dialog[open]").length > 1) return;
+    // A held key repeats only its scrolling (WM_KEYDOWN); a letter gives its order once.
+    if (event.ctrlKey || event.altKey || event.metaKey || (event.repeat && event.key.length === 1) || document.querySelectorAll("dialog[open]").length > 1) return;
     view.onKey?.(event.key);
   };
   addEventListener("keydown", onKey);

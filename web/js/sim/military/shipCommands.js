@@ -5,7 +5,7 @@
  * transport and warship cases of GameFrameUpdateCursor in game/runtime/GameFrameLive.c).
  */
 import { ensureTileChain } from "../tileChain.js";
-import { MAP_SIDE } from "../../render/cityGeometry.js";
+import { MAP_SIDE, mapTileOfGrid } from "../../render/cityGeometry.js";
 import { legionIsOnShip } from "../legionRequests.js";
 import { legionMoveTo } from "../legionRoute.js";
 import { detachRouteSlot } from "../walkerRouteSlots.js";
@@ -186,7 +186,7 @@ export function shipCursorSelector(state, command, tile) {
  * and a press that names no water for a ready ship give way to the city window.
  * @param {Object} state city state with walkers and grids
  * @param {{window: number, id: number, active: boolean}} command open warship window; `active` may be cleared
- * @param {{x: number, y: number}|null} tile pressed tile, or null off the map
+ * @param {{x: number, y: number}|null} tile pressed grid tile, or null off the map; the ship takes its map coordinates
  * @returns {boolean} true when the city window follows, false while the command window stays
  */
 export function warshipTargetInput(state, command, tile) {
@@ -206,7 +206,8 @@ export function warshipTargetInput(state, command, tile) {
   switch (action) {
     case WarshipAction.hunting: case WarshipAction.sailing: case WarshipAction.evading: case WarshipAction.returningToDock:
     case WarshipAction.holdingPosition: case WarshipAction.patrolling: case WarshipAction.movingToAttack: {
-      const water = waterFarthestOnLine(state, ship.x, ship.y, tile.x, tile.y);
+      const aim = mapTileOfGrid(tile.x, tile.y, state.gridStart ?? 0);
+      const water = waterFarthestOnLine(state, ship.x, ship.y, aim.x, aim.y);
       ship.destinationX = water.x;
       ship.destinationY = water.y;
       if (action !== WarshipAction.movingToAttack) {
@@ -233,7 +234,7 @@ export function warshipTargetInput(state, command, tile) {
  * city window.
  * @param {Object} state city state with walkers, formations and grids
  * @param {{window: number, id: number, active: boolean}} command open transport window; `active` may be cleared
- * @param {{x: number, y: number}|null} tile pressed tile, or null off the map
+ * @param {{x: number, y: number}|null} tile pressed grid tile, or null off the map; the ship takes its map coordinates
  * @param {number} cursor cursor selector shown at the press
  * @returns {boolean} true when the city window follows, false while the command window stays
  */
@@ -246,7 +247,8 @@ export function transportTargetInput(state, command, tile, cursor) {
     if (cursor === EMBARK_CURSOR) ship.actionState = TransportShipAction.sailingToLegion;
     if (cursor === LAND_CURSOR) ship.actionState = TransportShipAction.sailingToLanding;
   }
-  const water = () => waterFarthestOnLine(state, ship.x, ship.y, tile.x, tile.y);
+  const aim = mapTileOfGrid(tile.x, tile.y, state.gridStart ?? 0);
+  const water = () => waterFarthestOnLine(state, ship.x, ship.y, aim.x, aim.y);
   switch (ship.actionState) {
     case TransportShipAction.moving: case TransportShipAction.sailingToDock: case TransportShipAction.holdingPosition: {
       const point = water();
@@ -274,7 +276,7 @@ export function transportTargetInput(state, command, tile, cursor) {
         ship.destinationX = point.x;
         ship.destinationY = point.y;
       } else {
-        const land = landFarthestOnLine(state, tile.x, tile.y, point.x, point.y);
+        const land = landFarthestOnLine(state, aim.x, aim.y, point.x, point.y);
         if (legionMoveTo(state, land.x, land.y, group, false)) {
           ship.shipFormationId = group;
           ship.destinationX = point.x;
@@ -291,8 +293,8 @@ export function transportTargetInput(state, command, tile, cursor) {
         const point = water();
         ship.destinationX = point.x;
         ship.destinationY = point.y;
-        ship.shipLandingX = tile.x;
-        ship.shipLandingY = tile.y;
+        ship.shipLandingX = aim.x;
+        ship.shipLandingY = aim.y;
         detachRouteSlot(state, ship);
       }
       command.active = false;

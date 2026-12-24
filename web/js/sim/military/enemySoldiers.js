@@ -13,7 +13,7 @@
  * Inputs (state): walkers, formations, imageGroupBases, orientation, openPlay.
  */
 import {
-  EnemySoldierImageGroup, dyingSoldierImage, sheetArcherImage, sheetHeavyArcherImage,
+  BEDOUIN_IMAGE_GROUPS, EnemySoldierImageGroup, dyingSoldierImage, sheetArcherImage, sheetHeavyArcherImage,
   sheetHeavyInfantryImage, volleySoldierImage,
 } from "../walkerImages.js";
 import { InvaderType, LaunchTerrain } from "./invasionLaunch.js";
@@ -469,8 +469,6 @@ const FORMATION_SENTRY_TYPE = 57;
 /** Action states of a bedouin: attack and corpse (BedouinLive.c). */
 const BEDOUIN_ATTACK = 5;
 const BEDOUIN_CORPSE = 4;
-/** Image groups of the bedouin: walk, corpse and attack (ImageGroupBedouinWalk, Corpse, Attack). */
-const BEDOUIN_GROUP = Object.freeze({ walk: 590, death: 591, fight: 592 });
 /** Sound group and variant of a fighting bedouin. */
 const BEDOUIN_SOUND = 10;
 const BEDOUIN_SOUND_VARIANT = 2;
@@ -500,16 +498,16 @@ function updateBedouin(state, walker) {
   else if (asInt8(walker.direction) >= DIRECTIONS) facing = asInt8(walker.previousDirection);
   else facing = asInt8(walker.direction);
   const direction = publishDirection(state, facing);
-  const fight = groupBase(state, BEDOUIN_GROUP.fight);
+  const fight = groupBase(state, BEDOUIN_IMAGE_GROUPS.fight);
   if (walker.actionState === BEDOUIN_ATTACK) {
     requestWalkerSound(state, walker, BEDOUIN_SOUND, BEDOUIN_SOUND_VARIANT);
     walker.imageId = fightImage(walker.combatDelay, state.imageDirection, fight);
   } else if (walker.actionState === BEDOUIN_CORPSE) {
-    walker.imageId = dyingSoldierImage(walker.waitTicks, groupBase(state, BEDOUIN_GROUP.death));
+    walker.imageId = dyingSoldierImage(walker.waitTicks, groupBase(state, BEDOUIN_IMAGE_GROUPS.death));
   } else if (walker.direction === FIGHT_FACING) {
     walker.imageId = fight + (walker.animationFrame >> 1) * DIRECTIONS + direction;
   } else {
-    walker.imageId = groupBase(state, BEDOUIN_GROUP.walk) + walker.animationFrame * DIRECTIONS + direction;
+    walker.imageId = groupBase(state, BEDOUIN_IMAGE_GROUPS.walk) + walker.animationFrame * DIRECTIONS + direction;
   }
 }
 

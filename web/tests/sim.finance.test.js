@@ -7,7 +7,7 @@ import {
   createCityState, CITY_RECORD_SIZE, BUILDING_RECORD_SIZE, BUILDING_CAPACITY, CityField, BuildingField, BuildingState, writeValue,
 } from "../js/sim/cityState.js";
 import {
-  collectMonthlyTaxes, estimateTaxes, payMonthlyInterest, payMonthlyWages, payMonthlySalary, rolloverYearlyFinance,
+  collectMonthlyTaxes, estimateTaxes, payMonthlyInterest, payMonthlyWages, payMonthlySalary, rolloverYearlyFinance, houseTaxDebens,
 } from "../js/sim/finance.js";
 import { adjustByPercentage, scaleValueToPercent, PERCENTAGE_SCALE_OK } from "../js/sim/percentage.js";
 import { advanceTick } from "../js/sim/simulationTick.js";
@@ -182,4 +182,10 @@ test("mansions share the savings and palaces the treasury by weight", async () =
   assert.deepEqual([1, 2, 3, 4, 5, 6].map((id) => buildingMoneyValue(state, id)), [250, 750, 200, 300, 5000, 0]);
   state.city.treasury = -10;
   assert.equal(buildingMoneyValue(state, 5), 0);
+});
+
+test("the house tax is shown in whole debens, rounded", () => {
+  assert.equal(houseTaxDebens({ houseTaxIncome: 30600 }), 3);
+  assert.equal(houseTaxDebens({ houseTaxIncome: 5000 }), 1);
+  assert.equal(houseTaxDebens({ houseTaxIncome: 4999 }), 0);
 });

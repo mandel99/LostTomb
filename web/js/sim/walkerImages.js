@@ -304,10 +304,13 @@ export const ShipImageGroup = Object.freeze({
 /** Ship sprite groups as a list, for the group bases the hosts resolve (hostConfig.js). */
 export const SHIP_IMAGE_GROUPS = Object.freeze(Object.values(ShipImageGroup));
 
-/** Image groups that the enemy and kingdom soldiers read, including their death and fight groups (for hostConfig). */
+/** Image groups of the Bedouin infantry: walk, corpse and attack (ImageGroupBedouinWalk, Corpse and Attack of ImageGroups.h). */
+export const BEDOUIN_IMAGE_GROUPS = Object.freeze({ walk: 590, death: 591, fight: 592 });
+
+/** Image groups that the enemy, Bedouin and kingdom soldiers read, including their death and fight groups (for hostConfig). */
 export const ENEMY_SOLDIER_IMAGE_GROUPS = Object.freeze([
   ...[100, 103, 106, 253, 257, 266, 649, 653, 656].flatMap((group) => [group, group + 1, group + 2]),
-  EnemySoldierImageGroup.chariotCart,
+  EnemySoldierImageGroup.chariotCart, ...Object.values(BEDOUIN_IMAGE_GROUPS),
 ]);
 
 /** Corpse frame offset per wait step of a dying soldier (walkerCorpseOffsets in WindowsSimulation.c; index waitTicks / 2). */

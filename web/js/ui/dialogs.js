@@ -34,7 +34,7 @@ const TEXT_DROP = 3;
  * Opens a modal window whose content `build(close)` returns; resolves with the value passed to
  * `close`, or with `cancelValue` when the window is closed by right-click or back.
  */
-function openModal(build, cancelValue, className = "") {
+export function openModal(build, cancelValue, className = "") {
   return new Promise((resolve) => {
     const dialog = el("dialog", { class: `native-modal ${className}`.trim() });
     let answer = cancelValue;

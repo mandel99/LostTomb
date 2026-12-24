@@ -79,7 +79,7 @@ import { reloadDifficultyModels } from "../../core/startup.js";
 import { sectionDword } from "../../assets/saveFile.js";
 import { groupRuntimeId } from "../../sim/buildingImages.js";
 import { handleOutcome } from "../outcomeFlow.js";
-import { missionRunOf } from "../../sim/missionEnd.js";
+import { missionRunOf, RunKind } from "../../sim/missionEnd.js";
 import { dueMissionSave, SaveWord } from "../../sim/missionAutosave.js";
 import { crtRandom } from "../../sim/gods.js";
 import { applyMissionRecords, carriedSavings, normalizeOpenPlay, startCampaignMission, storeMissionPosition } from "../../sim/missionStart.js";
@@ -87,8 +87,7 @@ import { ticksDue } from "../../sim/speed.js";
 import { createAnimationSource } from "../../render/animationSource.js";
 import { parseScenarioFile, parseSaveGame, scenarioInfo } from "../../assets/saveFile.js";
 import { serializeLiveSaveGame, serializeLiveSaveGameInBackground } from "../../sim/saveGameWriter.js";
-import { fileDialogParams } from "../city/fileDialogParams.js";
-import { screenPicture } from "../screenPicture.js";
+import { openCityFileDialog } from "./fileDialogScreen.js";
 import { cornerCell } from "../../render/cameraBounds.js";
 import { createMapGesture, placementVibration } from "../mapGesture.js";
 import { bookmarkSlotOfKey, bookmarkTile, setBookmark } from "../../sim/cityBookmarks.js";
@@ -273,8 +272,11 @@ function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpeed = ()
   /** Sizes the backing store to the canvas in game pixels. */
   const fit = () => {
     const scale = cityScale();
-    canvas.width = Math.max(1, Math.round(canvas.clientWidth / scale));
-    canvas.height = Math.max(1, Math.round(canvas.clientHeight / scale));
+    const width = Math.max(1, Math.round(canvas.clientWidth / scale));
+    const height = Math.max(1, Math.round(canvas.clientHeight / scale));
+    // Setting a size empties the canvas, whose pixels the next frame may still show.
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
     redraw();
   };
   const observer = new ResizeObserver(fit);
@@ -1152,26 +1154,35 @@ export const cityScreen = {
     };
     construction.twoFingerTap = pressRotate;
     addEventListener("keydown", (event) => {
-      if ((event.key !== "r" && event.key !== "R") || event.repeat) return;
+      // The key is read while the city draws its preview, so a letter typed in a window over it does not count.
+      if ((event.key !== "r" && event.key !== "R") || event.repeat || document.querySelector("dialog[open]")) return;
       pressRotate();
     }, { signal: controller.signal });
     // Escape keeps the construction tool: the native key procedure answers it with the quit question before the
     // city window sees the key (a right click leaves the tool).
 
     /**
-     * Opens the saved-game dialog over the running game: the dialog is a screen of its own, so the live game goes
-     * into memory and a cancelled or finished dialog returns to it as the game loaded from those bytes.
+     * Opens the saved-game dialog over the running game, which stands still under it.
+     * @param {string} mode dialog mode: "load", "save" or "delete"
+     * @returns {Promise<unknown>|undefined} resolves when the dialog closes; undefined while a clear land question is open
      */
     const openFileDialog = (mode) => {
       // The saved game holds the map without the preview of a drag under way; an open clear land question blocks the dialog.
       if (construction.asking) return undefined;
       construction.dropDrag();
-      const serialize = () => serializeLiveSaveGame({ parsed, state, grids: this.map, cameraCell });
-      const dialog = fileDialogParams(mode, serialize, (path, bytes) => gameFolder.writeBytes(path, bytes));
-      const backdrop = screenPicture(root);
-      // The hint, the paused banner and the message count belong to the city window alone.
-      backdrop.querySelectorAll(".city-hint, .city-paused, .city-mission-status, .city-caption[data-font=Small]").forEach((node) => node.remove());
-      return context.screens.show("file-dialog", { ...dialog, backdrop });
+      return openWindow(() => openCityFileDialog(context, root, { mode, save: saveByHand }));
+    };
+    /**
+     * Writes a save of the dialog; in a family run the family record then keeps its path (native FileDialogConfirm).
+     * @param {string} path path of the saved game
+     * @returns {Promise<void>} resolves when the files are written
+     */
+    const saveByHand = async (path) => {
+      await gameFolder.writeBytes(path, serializeLiveSaveGame({ parsed, state, grids: this.map, cameraCell }));
+      const { profile } = context;
+      if (context.missionRun.kind !== RunKind.family || !profile) return;
+      profile.savedGamePath = path;
+      await saveProfile(gameFolder, context.playerName, profile);
     };
 
     /*
@@ -1559,6 +1570,15 @@ export const cityScreen = {
       if (!cityInFront() || event.target?.closest?.("input, textarea")) return;
       if (context.settings) adjustGameSpeed(context.settings, event.key === "[" ? Adjust.Down : Adjust.Up);
     }, { signal: controller.signal });
+    // F12 shows the whole map in the minimap or only the reachable part, whatever the window (WM_KEYDOWN, showAll).
+    this.minimap.showAll = context.minimapShowAll ?? false;
+    addEventListener("keydown", (event) => {
+      if (event.key !== "F12") return;
+      event.preventDefault();
+      context.minimapShowAll = !this.minimap.showAll;
+      this.minimap.showAll = context.minimapShowAll;
+      this.redraw();
+    }, { signal: controller.signal });
     // The M key freezes the footprint of the tool on its tile, or frees it (WM_CHAR, placementToggle), whatever the window.
     addEventListener("keydown", (event) => {
       if ((event.key !== "m" && event.key !== "M") || event.ctrlKey || event.altKey || event.metaKey) return;
@@ -1587,7 +1607,8 @@ export const cityScreen = {
       }
       const overlay = HOTKEY_OVERLAYS[key.toUpperCase()];
       const advisor = HOTKEY_ADVISORS[key];
-      const legionKey = key === "l" || key === "L";
+      // The legion focus answers only in the city window itself, not in a command window (LegionFocusNext).
+      const legionKey = (key === "l" || key === "L") && !construction.ship;
       if (key !== " " && overlay === undefined && advisor === undefined && !legionKey) return;
       event.preventDefault();
       if (construction.legion || construction.ship) {

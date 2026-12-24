@@ -8,7 +8,7 @@ import { BuildingType } from "../buildMenu.js";
 import { BuildingState } from "../cityState.js";
 import { ensureTileChain } from "../tileChain.js";
 import { legionAttackNear, legionMoveTo, legionReturnToFort, legionToStandard } from "../legionRoute.js";
-import { MAP_SIDE } from "../../render/cityGeometry.js";
+import { MAP_SIDE, mapTileOfGrid } from "../../render/cityGeometry.js";
 import { commandsLocked } from "./legionOrders.js";
 
 /** Which command window is active: the march target or the fort return (native WindowLegionCommand, WindowFortLegionCommand). */
@@ -83,7 +83,7 @@ export function legionAtBuilding(state, x, y) {
  * @param {Object} state city state with formations, walkers, buildings and grids
  * @param {number} mode LegionCommandMode value
  * @param {number} formationId active company
- * @param {{x: number, y: number}} tile clicked tile
+ * @param {{x: number, y: number}} tile clicked grid tile; the orders take its map coordinates
  * @returns {boolean} true when the click was a command, which gives way to the city window; a refused one keeps the window
  */
 export function legionMapInput(state, mode, formationId, tile) {
@@ -94,17 +94,18 @@ export function legionMapInput(state, mode, formationId, tile) {
     legionToStandard(state, formationId);
     return true;
   }
+  const target = mapTileOfGrid(tile.x, tile.y, state.gridStart ?? 0);
   if (mode === LegionCommandMode.fort) {
-    legionReturnToFort(state, tile.x, tile.y, formationId);
+    legionReturnToFort(state, target.x, target.y, formationId);
     return true;
   }
   const actor = fighterAtTile(state, tile.x, tile.y);
   if (actor !== 0) {
     const walker = state.walkers[actor];
     const tag = SHIP_KINDS.has(walker.type) ? NO_TAG : walker.formationIndex;
-    legionAttackNear(state, tile.x, tile.y, formationId, { task: tag });
+    legionAttackNear(state, target.x, target.y, formationId, { task: tag });
   } else {
-    legionMoveTo(state, tile.x, tile.y, formationId, false);
+    legionMoveTo(state, target.x, target.y, formationId, false);
   }
   return true;
 }

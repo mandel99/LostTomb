@@ -154,6 +154,9 @@ const PLAIN_DRAW_TYPE = 0;
 const LEFT_OVERFLOW = 1;
 /** Pixels the click box starts left of the drawn box: MinimapSidebarClick takes the sidebar edge + 8, SidebarDrawMinimap draws at + 13. */
 const CLICK_BOX_SHIFT = 5;
+/** Mouse buttons of a pointer event that move the view. */
+const LEFT_BUTTON = 0;
+const RIGHT_BUTTON = 2;
 /** Offset of the city defenses wall picture inside the overlay group (MinimapDraw). */
 const OVERLAY_WALL = 5;
 /** Terrain bits of the plain, brick and stone walls (TerrainMaskAnyWall). */
@@ -195,6 +198,10 @@ function maskPixel(data, at, mask) {
 export class Minimap {
   /** Click handler bound once in the constructor. */
   #onClick;
+  /** Pointer press handler bound once in the constructor. */
+  #onPress;
+  /** Whether the press of the coming click already picked its tile. */
+  #pressPicked = false;
   /** Projection of the map for the orientation and terrain last drawn, see #projection. */
   #cache = null;
   /** Box origin and projection of the last draw, used to map clicks back to tiles. */
@@ -213,7 +220,17 @@ export class Minimap {
     this.state = null;
     /** Optional `{ widthTiles, heightTiles }` of the main view; defaults to the native sidebar view. */
     this.viewport = DEFAULT_VIEWPORT;
-    this.#onClick = (event) => this.#pick(event);
+    // The native minimap reacts once to the press of either mouse button (MinimapSidebarClick), not to its release or
+    // to a held button. A finger picks with its tap.
+    this.#onPress = (event) => {
+      this.#pressPicked = event.pointerType === "mouse" && (event.button === LEFT_BUTTON || event.button === RIGHT_BUTTON);
+      if (this.#pressPicked) this.#pick(event);
+    };
+    this.#onClick = (event) => {
+      if (!this.#pressPicked) this.#pick(event);
+      this.#pressPicked = false;
+    };
+    canvas.addEventListener("pointerdown", this.#onPress);
     canvas.addEventListener("click", this.#onClick);
     /** Pictures of the cell groups, set by `attach` (null: plain colours are drawn). */
     this.pictures = null;
@@ -229,6 +246,8 @@ export class Minimap {
      * walkers are drawn by #paintPictures.
      */
     this.walkerSource = null;
+    /** Draws the map cells beyond the reach of the view too (native showAll, the F12 key). */
+    this.showAll = false;
   }
 
   /**
@@ -287,10 +306,11 @@ export class Minimap {
   }
 
   /**
-   * Stops listening for clicks and drops the callback.
+   * Stops listening for presses and clicks and drops the callback.
    * @returns {void}
    */
   dispose() {
+    this.canvas.removeEventListener("pointerdown", this.#onPress);
     this.canvas.removeEventListener("click", this.#onClick);
     this.pickCallback = null;
   }
@@ -435,7 +455,8 @@ export class Minimap {
           continue;
         }
         const flags = renderer.terrain ? renderer.terrain[tile] : 0;
-        if ((flags & Bit.outsideMap) || scanX < bounds.minColumn || scanY < bounds.minRow || scanX > bounds.maxColumn || scanY > lastRow) {
+        const beyondView = scanX < bounds.minColumn || scanY < bounds.minRow || scanX > bounds.maxColumn || scanY > lastRow;
+        if ((flags & Bit.outsideMap) || (!this.showAll && beyondView)) {
           this.#blit(image, this.pictures.black[0], x, row, true);
           continue;
         }

@@ -35,3 +35,17 @@ test("a company with a pending request or a command lock ignores the map click",
   state.commandLocked = 1;
   assert.equal(legionMapInput(state, LegionCommandMode.target, 1, { x: 7, y: 7 }), false);
 });
+
+test("a march order holds the map coordinates of the clicked grid tile", () => {
+  const originX = 40;
+  const originY = 44;
+  const origin = originY * MAP_SIDE + originX;
+  const state = stateWithFort();
+  const cells = MAP_SIDE * MAP_SIDE;
+  Object.assign(state.grids, { citizenRouting: new Int8Array(cells), terrain: new Uint32Array(cells) });
+  Object.assign(state, { gridStart: origin, mapOrigin: origin });
+  state.walkers[1] = { x: 10, y: 10, actionState: 0 };
+  Object.assign(state.formations[1], { x: 10, y: 10, standardWalkerId: 1, shipWalkerId: 0, memberIds: [], morale: 60 });
+  assert.equal(legionMapInput(state, LegionCommandMode.target, 1, { x: 14 + originX, y: 12 + originY }), true);
+  assert.deepEqual([state.formations[1].orderX, state.formations[1].orderY], [14, 12]);
+});
