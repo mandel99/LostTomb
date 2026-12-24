@@ -11,7 +11,7 @@
  * native EmpireCountLuxuryGoodsKinds of LuxuryGoods.c). The no-dock warning is posted at most every 384 ticks.
  * The trade fees come from the route limits (WindowsSimulation.c passes the limits table as tradeFees).
  */
-import { EmpireRouteKind, RESOURCE_COUNT, cityIdOf, cityTraderRecord, empireCityList, hasTradeLimit, raTradeValues } from "./empire.js";
+import { EmpireRouteKind, RESOURCE_COUNT, cityBuys, cityIdOf, citySells, cityTraderRecord, empireCityList, hasTradeLimit, raTradeValues } from "./empire.js";
 import { createWalkerRecord } from "./walkerSpawn.js";
 import { createTraderRecord } from "./traderRecords.js";
 import { TraderType, TradeCaravanAction } from "./walkerTypes/traders.js";
@@ -64,7 +64,7 @@ export function tradeWeight(city, empire, ra) {
   let candidates = 0;
   let weight = 0;
   for (let resource = 1; resource < RESOURCE_COUNT; resource += 1) {
-    const listed = city.bought.includes(resource) || city.sold.includes(resource);
+    const listed = cityBuys(empire, city, resource) || citySells(empire, city, resource);
     if (!listed || !hasTradeLimit(city, empire.limits, resource, ra)) continue;
     const fee = empire.limits[city.routeId]?.[resource] ?? 0;
     candidates += 1;
@@ -174,7 +174,7 @@ export function countLuxuryKinds(state) {
     const ra = raTradeValues(state);
     for (const { city } of empireCityList(state.empire)) {
       if (!city.isOpen) continue;
-      if (!(city.sold ?? []).includes(ResourceId.LuxuryGoods)) continue;
+      if (!citySells(state.empire, city, ResourceId.LuxuryGoods)) continue;
       if (!hasTradeLimit(city, state.empire.limits ?? [], ResourceId.LuxuryGoods, ra)) continue;
       const slot = luxurySlotOfName(city.nameId);
       if (slot >= 0 && slot < LUXURY_KIND_COUNT) counts[slot] += 1;

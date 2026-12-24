@@ -6,7 +6,7 @@
  *
  * Original owners: game/commerce/TraderRecords.c (TraderCreate, TraderRecordBoughtResource, TraderRecordSoldResource).
  * The native saved game stores the ring as the trade boats chunk (100 TraderRecord entries) and the next index as the
- * next trade boat chunk; loadTraderTable reads both. Records are not written back by this port.
+ * next trade boat chunk; loadTraderTable reads both and the save writer stores them again (saveGameWriter.js).
  */
 
 /** Records in the ring and resource slots per record (native TraderRecordCount and TraderResourceCount). */
@@ -29,9 +29,13 @@ export const TraderRecordField = Object.freeze({
 /** Byte limit of a per-resource count (native uint8_t counters wrap at 256). */
 const BYTE_MASK = 255;
 
+/** Price cells per resource of the trade price table (state.trade.prices: the buy price, then the sell price). */
+const PRICE_CELLS = 2;
+const SELL_PRICE_CELL = 1;
+
 /**
  * An empty trader record with zero counts for every resource.
- * @returns {{boughtCount: number, soldCount: number, boughtResources: number[], soldResources: number[]}} new record
+ * @returns {{boughtCount: number, soldCount: number, boughtValue: number, soldValue: number, boughtResources: number[], soldResources: number[]}} new record
  */
 function emptyRecord() {
   return {
@@ -122,8 +126,11 @@ export function traderRecordOf(state, walker) {
 
 /**
  * Counts one good bought or sold by a trader in its record (native TraderRecordBoughtResource and
- * TraderRecordSoldResource). Resources outside 1 to 35 are not counted.
- * @param {Object} state city state
+ * TraderRecordSoldResource): the count, the counter of the resource and the value, which grows by the buy price of a
+ * good the trader bought and by the sell price of a good it sold. The native tests no resource id, so resource 0 is
+ * counted too (a native trader that got nothing from its yard); ids past the record's slots do not occur and are left
+ * out here.
+ * @param {Object} state city state with the optional trade price table (trade.prices)
  * @param {{traderRecordId?: number}} walker trader walker
  * @param {number} resource resource id
  * @param {boolean} bought true for a good the trader bought, false for a good it sold
@@ -131,12 +138,15 @@ export function traderRecordOf(state, walker) {
  */
 export function countTraderTrade(state, walker, resource, bought) {
   const record = traderRecordOf(state, walker);
-  if (!record || resource <= 0 || resource >= TRADER_RESOURCE_COUNT) return;
+  if (!record || !(resource >= 0 && resource < TRADER_RESOURCE_COUNT)) return;
+  const prices = state.trade?.prices;
   if (bought) {
     record.boughtCount += 1;
     record.boughtResources[resource] = (record.boughtResources[resource] + 1) & BYTE_MASK;
+    record.boughtValue = ((record.boughtValue ?? 0) + (prices?.[resource * PRICE_CELLS] ?? 0)) | 0;
   } else {
     record.soldCount += 1;
     record.soldResources[resource] = (record.soldResources[resource] + 1) & BYTE_MASK;
+    record.soldValue = ((record.soldValue ?? 0) + (prices?.[resource * PRICE_CELLS + SELL_PRICE_CELL] ?? 0)) | 0;
   }
 }

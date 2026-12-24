@@ -57,8 +57,9 @@ function currentCity(state) {
 
 /**
  * Records a new building in the city record (the creating branches of native BuildingConstructionAddToMap): the
- * distribution center, mansion, palace, military academy and recruiter flags and places.
- * @param {Object} state city state with buildings and the city record
+ * distribution center, mansion, palace, military academy and recruiter flags and places. A new dock also raises the dock
+ * count of the building counts at once, so the limit of ten docks holds before the next count step.
+ * @param {Object} state city state with buildings, the city record and the optional totalBuildings
  * @param {number} id building record id
  * @returns {void}
  */
@@ -82,6 +83,8 @@ export function recordPlacedBuilding(state, id) {
   } else if (type === BuildingType.Recruiter) {
     if (city.recruiterGridOffset) return;
     Object.assign(city, { recruiterBuildingId: id, recruiterX: b.x, recruiterY: b.y, recruiterGridOffset: b.gridOffset });
+  } else if (type === BuildingType.Dock || type === BuildingType.DockUp) {
+    if (state.totalBuildings) state.totalBuildings[BuildingType.Dock] = (state.totalBuildings[BuildingType.Dock] ?? 0) + 1;
   }
 }
 

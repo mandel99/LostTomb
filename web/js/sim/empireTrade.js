@@ -8,7 +8,7 @@
  * EmpireCanExportResource), game/commerce/TradeModeLive.c (TradeDisableUnavailableMode), game/commerce/TradeIds.h
  * (TradeStatus) and game/walker/TraderLive.c (CountTraded).
  */
-import { EmpireCityType, EmpireObjectKind, RESOURCE_COUNT, hasTradeLimit, isTradingCity, raTradeValues, shipTradeCity } from "./empire.js";
+import { EmpireCityType, EmpireObjectKind, RESOURCE_COUNT, cityBuys, citySells, hasTradeLimit, isTradingCity, raTradeValues, shipTradeCity } from "./empire.js";
 import { ResourceId } from "./buildMenu.js";
 
 /** Trade status of a resource in the player record (game/commerce/TradeIds.h TradeStatus). */
@@ -34,7 +34,7 @@ export function canTradeResource(empire, resource, importing, requireOpen, ra) {
   for (const city of empire?.objects ?? []) {
     if (city.kind !== EmpireObjectKind.City || !isTradingCity(city.cityType)) continue;
     if (requireOpen && !city.isOpen) continue;
-    const listed = importing ? city.sold.includes(resource) : city.bought.includes(resource);
+    const listed = importing ? citySells(empire, city, resource) : cityBuys(empire, city, resource);
     if (listed && hasTradeLimit(city, limits, resource, ra)) return true;
   }
   return false;

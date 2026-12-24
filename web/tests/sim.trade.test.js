@@ -9,6 +9,7 @@ import { BuildingState } from "../js/sim/cityState.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { TradeMode } from "../js/sim/empireTrade.js";
 import { tradeCanExport, exportableResource } from "../js/sim/trade.js";
+import { tradeCanImport } from "../js/sim/tradeYards.js";
 import { addNativeYard } from "./storageFixture.js";
 
 /** Resource used by the tests (a storable good, not gold). */
@@ -177,6 +178,24 @@ test("the export rules follow the trade status and the kept stock", () => {
   state.exportKeep = [];
   state.exportKeep[WHEAT] = 300;
   assert.equal(tradeCanExport(state, {}, WHEAT), false);
+});
+
+test("a trader reads what its city buys and sells from the city record, which a lost route clears", () => {
+  const state = makeCity({ stock: 300 });
+  const flags = () => new Array(36).fill(0);
+  state.empire.objects[1].cityId = 1;
+  state.empire.cities = [{ buys: flags(), sells: flags() }, { buys: flags(), sells: flags() }];
+  state.empire.cities[1].buys[WHEAT] = 1;
+  const trader = { tradeCityId: 1 };
+  assert.equal(tradeCanExport(state, trader, WHEAT), true, "the record lists the resource");
+  state.empire.cities[1].buys[WHEAT] = 0;
+  assert.equal(tradeCanExport(state, trader, WHEAT), false, "the object still lists it, the record does not");
+  state.city.treasury = 1000;
+  state.city.tradeStatus[WHEAT] = TradeMode.import;
+  state.city.tradeAmountHundreds[WHEAT] = 10;
+  assert.equal(tradeCanImport(state, 1, WHEAT), false, "the record sells nothing");
+  state.empire.cities[1].sells[WHEAT] = 1;
+  assert.equal(tradeCanImport(state, 1, WHEAT), true);
 });
 
 test("the export takes the last stocked room, not the largest stock", () => {

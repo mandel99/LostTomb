@@ -250,8 +250,9 @@ function touchesWater(grids, x, y, size) {
 }
 
 /**
- * Dock count of the last building count step, for the active dock limit and the sea traders (native dockCount, the dock
- * slot of CityRebuildBuildingCounts). Docks placed or lost since that step are not in it.
+ * Dock count of the building counts, for the active dock limit and the sea traders (native dockCount, the dock slot of
+ * CityRebuildBuildingCounts). A dock placed since the last count step is in it already (recordPlacedBuilding); a dock
+ * lost since that step still is.
  * @param {Object | null} state city state with totalBuildings (countActiveBuildings), or null
  * @returns {number} the counted docks, 0 before the first count
  */

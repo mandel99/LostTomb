@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { recordPlacedBuilding, releaseBuildingLinks } from "../js/sim/buildingLinks.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { BuildingState } from "../js/sim/cityState.js";
+import { countedDocks } from "../js/sim/constructionRequirements.js";
 
 /**
  * A city with one record of the given type.
@@ -23,6 +24,23 @@ test("a palace is recorded when placed and released when freed", () => {
   assert.deepEqual([state.city.palacePlaced, state.city.palaceBuildingId, state.city.palaceX, state.city.palaceY, state.city.palaceGridOffset], [1, 2, 30, 31, 7098]);
   releaseBuildingLinks(state, 2);
   assert.deepEqual([state.city.palacePlaced, state.city.palaceGridOffset], [0, 0]);
+});
+
+test("a new dock raises the dock count at once, so the dock limit holds before the next count step", () => {
+  const state = cityWith(BuildingType.Dock);
+  state.totalBuildings = new Array(237).fill(0);
+  state.totalBuildings[BuildingType.Dock] = 9;
+  recordPlacedBuilding(state, 2);
+  assert.equal(state.totalBuildings[BuildingType.Dock], 10);
+  assert.equal(countedDocks(state), 10);
+  const upgraded = cityWith(BuildingType.DockUp);
+  upgraded.totalBuildings = new Array(237).fill(0);
+  recordPlacedBuilding(upgraded, 2);
+  assert.equal(upgraded.totalBuildings[BuildingType.Dock], 1, "an upgraded dock counts in the dock slot too");
+  const other = cityWith(BuildingType.WarshipWharf);
+  other.totalBuildings = new Array(237).fill(0);
+  recordPlacedBuilding(other, 2);
+  assert.equal(other.totalBuildings[BuildingType.Dock], 0);
 });
 
 test("a mansion sets and clears the mansion flag and a monument frees its goal slot", () => {

@@ -204,7 +204,8 @@ export function statusChangeCity(state, event) {
 /**
  * Applies a status change to its city (SetCityType): the type changes, its image is refreshed through the optional
  * state.eventHooks.cityImage, the route closes when it was lost or besieged, and the trade status of every resource is
- * checked again. The sold and bought lists stay on the city object, and the trade code reads the city type.
+ * checked again. The sold and bought lists stay on the city object; the trade code reads the flags of the city record,
+ * which are set again here (refreshCityTradeFlags).
  * @param {Object} state city state with state.empire
  * @param {Object} event event record with subtype
  * @param {Object} city the city from statusChangeCity

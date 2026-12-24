@@ -9,7 +9,7 @@
 import { BuildingState } from "./cityState.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { isFarmType } from "./farms.js";
-import { isTradingCity, EmpireObjectKind } from "./empire.js";
+import { isTradingCity, citySells, EmpireObjectKind } from "./empire.js";
 import { adjustByPercentage } from "./percentage.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { TERRAIN_FLOODPLAIN } from "./constructionRequirements.js";
@@ -142,7 +142,7 @@ function tradeTotal(state) {
     const amounts = empire.traded[object.routeId] ?? [];
     for (let resource = FIRST_TRADE_RESOURCE; resource <= LAST_TRADE_RESOURCE; resource += 1) {
       if (!TRADE_STATUS_ALLOWED.includes(state.city.tradeStatus?.[resource])) continue;
-      if (!object.sold?.includes(resource)) continue;
+      if (!citySells(empire, object, resource)) continue;
       total += trunc(((amounts[resource] ?? 0) * 100) / TRADE_PRICE_DIVISOR);
     }
   }

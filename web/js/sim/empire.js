@@ -353,6 +353,34 @@ export function cityObject(empire, cityId) {
 }
 
 /**
+ * Whether a city sells a resource (native EmpireCityRecord sells): the flag of the city's record. The scenario start and
+ * a status change of the city set the flags from the object's sold list for our city and the trading city types and
+ * clear them for the other types, so a city that lost its route sells nothing although its object still lists the
+ * goods. Data without city records reads the object's list.
+ * @param {{cities?: Array<{sells?: number[]}>}|null|undefined} empire empire data (readEmpire)
+ * @param {{cityId?: number, sold?: number[]}|null|undefined} city city object
+ * @param {number} resource resource code
+ * @returns {boolean} true when the city sells the resource
+ */
+export function citySells(empire, city, resource) {
+  const flags = empire?.cities?.[city?.cityId]?.sells;
+  return flags ? (flags[resource] ?? 0) !== 0 : (city?.sold ?? []).includes(resource);
+}
+
+/**
+ * Whether a city buys a resource (native EmpireCityRecord buys): the flag of the city's record, kept like the sells
+ * flag (citySells). Data without city records reads the object's list.
+ * @param {{cities?: Array<{buys?: number[]}>}|null|undefined} empire empire data (readEmpire)
+ * @param {{cityId?: number, bought?: number[]}|null|undefined} city city object
+ * @param {number} resource resource code
+ * @returns {boolean} true when the city buys the resource
+ */
+export function cityBuys(empire, city, resource) {
+  const flags = empire?.cities?.[city?.cityId]?.buys;
+  return flags ? (flags[resource] ?? 0) !== 0 : (city?.bought ?? []).includes(resource);
+}
+
+/**
  * The owner of the trade route of a ship's city (native cities[city].routeId). City 0 stands for a ship that has left: the
  * original reads the first city record for it like any other.
  * @param {{objects?: object[], cities?: object[]}|undefined} empire empire data

@@ -2,7 +2,7 @@
  * Luxury goods kinds the open trading cities offer (native EmpireCountLuxuryGoodsKinds, game/commerce/LuxuryGoods.c).
  * The trade advisor and the luxury tooltip read it while luxury goods are imported.
  */
-import { empireCityList, hasTradeLimit, raTradeValues } from "./empire.js";
+import { citySells, empireCityList, hasTradeLimit, raTradeValues } from "./empire.js";
 import { luxurySlotOfName } from "./empireCulture.js";
 
 /** Resource code of the luxury goods. */
@@ -25,7 +25,7 @@ export function countLuxuryKinds(state) {
   if (COUNTED_STATUS.includes(status)) {
     for (const { city } of empireCityList(state.empire)) {
       if (!city.isOpen) continue;
-      if (!city.sold.includes(LUXURY_GOODS) || !hasTradeLimit(city, limits, LUXURY_GOODS, ra)) continue;
+      if (!citySells(state.empire, city, LUXURY_GOODS) || !hasTradeLimit(city, limits, LUXURY_GOODS, ra)) continue;
       counts[luxurySlotOfName(city.nameId)] += 1;
     }
   }

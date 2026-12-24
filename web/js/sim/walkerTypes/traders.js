@@ -258,8 +258,8 @@ export function updateTradeCaravan(state, walker) {
       }
       break;
     case ON_FERRY:
-      walker.imageGroup = 0;
-      return;
+      // The native clears the picture here and sets the walking picture again below; a passenger is off its tile list.
+      break;
     default:
       walker.actionState = TradeCaravanAction.waiting;
       break;

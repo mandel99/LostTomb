@@ -16,7 +16,7 @@
  * (StorageTradeImport, FinancePayForImport). The trade ships and their docks are in walkerTypes/tradeShips.js, their
  * pushers in walkerTypes/dockPushers.js and the yard trade of the ships in tradeYards.js.
  */
-import { RESOURCE_COUNT, adjustedLimit, cityObject, empireCityList, raTradeValues } from "./empire.js";
+import { RESOURCE_COUNT, adjustedLimit, cityBuys, cityObject, empireCityList, raTradeValues } from "./empire.js";
 import { TradeMode } from "./empireTrade.js";
 import { countTraded } from "./empireTrade.js";
 import { countTraderTrade } from "./traderRecords.js";
@@ -136,7 +136,7 @@ export function tradeCanExport(state, walker, resource) {
   } else if (stock <= (state.exportKeep?.[resource] ?? 0)) {
     return false;
   }
-  return !tradingCity || !tradingCity.bought || tradingCity.bought.includes(resource);
+  return !tradingCity || cityBuys(empire, tradingCity, resource);
 }
 
 /**

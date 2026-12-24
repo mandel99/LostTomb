@@ -17,7 +17,7 @@
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
-import { adjustedLimit, cityObject, raTradeValues, shipTradeCity } from "./empire.js";
+import { adjustedLimit, cityObject, citySells, raTradeValues, shipTradeCity } from "./empire.js";
 import { TradeMode, countTraded } from "./empireTrade.js";
 import { countTraderTrade } from "./traderRecords.js";
 import { findRoadAccess } from "./walkerSpawn.js";
@@ -86,7 +86,7 @@ export function tradeCanImport(state, trader, resource) {
   if (resource === UNUSED_RESOURCE || resource < 0 || resource >= STORABLE_END) return false;
   const empire = state.empire;
   const tradingCity = cityObject(empire, trader);
-  if (!tradingCity || !(tradingCity.sold ?? []).includes(resource)) return false;
+  if (!tradingCity || !citySells(empire, tradingCity, resource)) return false;
   if (empire.limits) {
     const quota = adjustedLimit(tradingCity, empire.limits, resource, raTradeValues(state));
     if ((empire.traded?.[tradingCity.routeId]?.[resource] ?? 0) >= quota) return false;

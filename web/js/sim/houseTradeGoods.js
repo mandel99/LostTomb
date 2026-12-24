@@ -5,7 +5,7 @@
  * not already imported, an export lists the cities of the cultures the empire produces goods for.
  * Original owners: game/ui/BuildingInfoContentLive.c (InfoHouseTradeGoods), game/commerce/TradeIds.h (TradeStatus).
  */
-import { EmpireObjectKind, empireCityList, hasTradeLimit, isTradingCity, raTradeValues } from "./empire.js";
+import { EmpireObjectKind, citySells, empireCityList, hasTradeLimit, isTradingCity, raTradeValues } from "./empire.js";
 import { ResourceId } from "./buildMenu.js";
 import { TradeMode } from "./empireTrade.js";
 import { canProducePotentially, supplyFromState } from "./resourceSupply.js";
@@ -25,7 +25,7 @@ const JEWELER_SERVICE_SLOT = 19;
  */
 function sellsLuxuryWithLimit(city, state) {
   if (city?.kind !== EmpireObjectKind.City || !isTradingCity(city.cityType)) return false;
-  if (!(city.sold ?? []).includes(ResourceId.LuxuryGoods)) return false;
+  if (!citySells(state.empire, city, ResourceId.LuxuryGoods)) return false;
   return hasTradeLimit(city, state.empire?.limits ?? [], ResourceId.LuxuryGoods, raTradeValues(state));
 }
 
