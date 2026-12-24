@@ -130,7 +130,7 @@ export function commitSurfacePaint(grids, state, context, type, from, to, models
   if (!commitMayStart(state, from, to, type === BuildingType.Gardens)) return null;
   const count = paintRectangle(grids, state, context, type, from, to);
   const cost = count * (models?.[type]?.cost ?? 0);
-  refreshCitizenRoutingOfGrid(state, Math.min(from.x, to.x), Math.min(from.y, to.y), Math.max(from.x, to.x), Math.max(from.y, to.y));
+  refreshCitizenRoutingOfGrid(state, Math.min(from.x, to.x), Math.min(from.y, to.y), Math.max(from.x, to.x), Math.max(from.y, to.y), 1);
   processConstruction(state, cost);
   finishConstruction(state, cost);
   return { count, cost };

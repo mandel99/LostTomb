@@ -455,10 +455,11 @@ export function buildVenue(state, context, kind, x, y, preview = false) {
     const sy = main.y + (rotation !== 0 ? 0 : 1);
     const b = allocatePart(state, kind, sx, sy);
     if (!b) return 0;
-    placePart(state, b.id, sx, sy, stageImages?.next ?? 0);
+    // The fields are written before the undo capture inside placePart, so the undo record holds them.
     b.venueGridOffset = siteTile;
     a.venueOrientation = rotation;
     b.venueHasPlaza = 0;
+    placePart(state, b.id, sx, sy, stageImages?.next ?? 0);
     const c = allocatePart(state, VenueKind.booth, booth.x, booth.y);
     if (!c) return 0;
     c.venueHasPlaza = 0;
@@ -492,9 +493,9 @@ export function buildVenue(state, context, kind, x, y, preview = false) {
     const sy = stage.y + (rotation !== 0 ? 0 : 1);
     const b = allocatePart(state, VenueKind.bandstand, sx, sy);
     if (!b) return 0;
-    placePart(state, b.id, sx, sy, stageImages?.next ?? 0);
     b.venueHasPlaza = 0;
     b.venueGridOffset = siteTile;
+    placePart(state, b.id, sx, sy, stageImages?.next ?? 0);
     a.venueOrientation = rotation;
     c.venueOrientation = rotation;
     pavilion.venueOrientation = rotation;

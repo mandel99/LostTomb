@@ -25,6 +25,10 @@ const CANAL_DRY_SHIFT = 48;
 const CANAL_BUILDING_TYPE = 138;
 /** Half width of the irrigated square around a canal tile: the square is 2 * radius + 1 tiles wide. */
 const IRRIGATION_RADIUS = 2;
+/** Entries of the ring queue of waiting canal tiles (native QueueSize); more waiting tiles overwrite the oldest ones. */
+const CANAL_QUEUE_SIZE = 1000;
+/** Most tiles one walk visits (native FillSteps). */
+const CANAL_WALK_STEPS = 51984;
 /** Grid offsets of the four cardinal neighbours: north, east, south, west. */
 const SIDE_DELTA = Object.freeze([-MAP_SIDE, 1, MAP_SIDE, -1]);
 
@@ -60,9 +64,10 @@ function markIrrigatedArea(terrain, index) {
 
 /**
  * Walks the canal tiles connected to a start tile and irrigates them (native CanalFloodFill). The walk visits each canal
- * tile once: the visited array is shared between calls of one rebuild, as the native visited flags are. A canal tile on
- * a water tile stops the walk, as the native loop does. Canal tiles that hold a building other than the canal building,
- * or a plaza road, keep their image.
+ * tile once (a tile queued from two sides is walked twice): the visited array is shared between calls of one rebuild, as
+ * the native visited flags are. The waiting tiles sit in a ring of fixed size, which looks empty when it is exactly full.
+ * A canal tile on a water tile stops the walk, as the native loop does. Canal tiles that hold a building other than the
+ * canal building, or a plaza road, keep their image.
  * @param {Object} grids grid object with terrain, images, buildingIds, footprints and imageBases
  * @param {Object | null} state city state with the building records
  * @param {number} start grid index of the tile the flood or lift reaches
@@ -74,11 +79,12 @@ export function irrigateCanalsFrom(grids, state, start, visited, onWaterLift = n
   const { terrain, images, buildingIds, footprints } = grids;
   if ((flagsAt(terrain, start) & TERRAIN_CANAL) === 0) return 0;
   const threshold = grids.imageBases?.canal + CANAL_DRY_SHIFT;
-  const queue = [];
+  const queue = new Int32Array(CANAL_QUEUE_SIZE);
   let head = 0;
+  let tail = 0;
   let visitedCount = 0;
   let tile = start;
-  for (;;) {
+  for (let step = 0; step < CANAL_WALK_STEPS; step++) {
     if ((terrain[tile] & TERRAIN_WATER) !== 0) return visitedCount;
     const id = buildingIds[tile];
     const type = id === 0 ? 0 : state?.buildings?.[id]?.buildingType;
@@ -97,13 +103,18 @@ export function irrigateCanalsFrom(grids, state, start, visited, onWaterLift = n
       } else if ((terrain[neighbour] & TERRAIN_CANAL) !== 0 && visited[neighbour] === 0) {
         markIrrigatedArea(terrain, neighbour);
         if (next === -1) next = neighbour;
-        else queue.push(neighbour);
+        else {
+          queue[tail] = neighbour;
+          tail = (tail + 1) % CANAL_QUEUE_SIZE;
+        }
       }
     }
     if (next === -1) {
-      if (head === queue.length) return visitedCount;
-      next = queue[head++];
+      if (head === tail) return visitedCount;
+      next = queue[head];
+      head = (head + 1) % CANAL_QUEUE_SIZE;
     }
     tile = next;
   }
+  return visitedCount;
 }

@@ -135,7 +135,8 @@ export function createFloodHooks() {
     buildingGroupIndex,
     /* RefreshRoutes of FloodTileLive.c over the tile and its eight neighbours; the images follow in flushFloodSurface. */
     refreshTile: (state, tile, change = "flooded") => {
-      refreshCitizenRouting(state, tile.x - 1, tile.y - 1, tile.x + 1, tile.y + 1);
+      // Only a tile whose water changed updates its routes; a dry tile and a farm placed again redraw images only.
+      if (change === "flooded" || change === "receded") refreshCitizenRouting(state, tile.x - 1, tile.y - 1, tile.x + 1, tile.y + 1);
       (state.flood.changedTiles ??= []).push({ x: tile.x, y: tile.y, margins: FloodTileMargins[change] });
     },
     killWalker: (state, id) => { state.walkers[id].state = WalkerState.Dead; },

@@ -38,7 +38,7 @@ export function commitCanal(grids, state, context, from, to, models) {
   if (route.ok) {
     refreshWaterShoreImages(grids, context, orientation, lists, { left: left - 1, top: top - 1, right: right + 1, bottom: bottom + 1 });
   }
-  if (route.tiles.length > 0) refreshCitizenRoutingOfGrid(state, left - 1, top - 1, right + 1, bottom + 1);
+  if (route.tiles.length > 0) refreshCitizenRoutingOfGrid(state, left - 1, top - 1, right + 1, bottom + 1, 1);
   const cost = route.count * (models?.[BuildingType.IrrigationDitch]?.cost ?? 0);
   processConstruction(state, cost);
   finishConstruction(state, cost);

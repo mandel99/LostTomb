@@ -641,7 +641,7 @@ function placeSphinx(grids, state, x, y, models) {
     tiles.push(...part.tiles);
   });
   refreshCitizenRoutingOfGrid(state, Math.min(...tiles.map((t) => t.x)) - 1, Math.min(...tiles.map((t) => t.y)) - 1,
-    Math.max(...tiles.map((t) => t.x)) + 1, Math.max(...tiles.map((t) => t.y)) + 1);
+    Math.max(...tiles.map((t) => t.x)) + 1, Math.max(...tiles.map((t) => t.y)) + 1, 1);
   if (context) loadSphinxStageLibraries(context, 1);
   finishConstruction(state, cost);
   return { ok: true, reason: null, id: ids[0], cost };
@@ -669,7 +669,7 @@ function placeTempleComplex(grids, state, type, x, y, models) {
   templeComplexCreate(state, grids, context, id, tile.x, tile.y, type);
   const tiles = templeComplexSiteTiles(state.cityOrientation ?? 0, state.buildRotation ?? 0, x, y);
   refreshCitizenRoutingOfGrid(state, Math.min(...tiles.map((t) => t.x)) - 1, Math.min(...tiles.map((t) => t.y)) - 1,
-    Math.max(...tiles.map((t) => t.x)) + 1, Math.max(...tiles.map((t) => t.y)) + 1);
+    Math.max(...tiles.map((t) => t.x)) + 1, Math.max(...tiles.map((t) => t.y)) + 1, 1);
   const cost = models?.[type]?.cost ?? 0;
   processConstruction(state, cost);
   finishConstruction(state, cost);
@@ -1044,7 +1044,7 @@ export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y
     const tiles = gateStrip ? gatehouseSiteTiles(grids, state, x, y, state.buildRotation ?? 0)
       : waterSide ? constructionTiles(type, x, y) : stamps.flatMap((part) => part.tiles);
     refreshCitizenRoutingOfGrid(state, Math.min(...tiles.map((t) => t.x)) - 1, Math.min(...tiles.map((t) => t.y)) - 1,
-      Math.max(...tiles.map((t) => t.x)) + 1, Math.max(...tiles.map((t) => t.y)) + 1);
+      Math.max(...tiles.map((t) => t.x)) + 1, Math.max(...tiles.map((t) => t.y)) + 1, 1);
   }
   // A new water lift takes its full or empty footprint image at once (native ConstructionLoad lift branch).
   if (type === BuildingType.WaterLift && state) {
@@ -1321,7 +1321,7 @@ export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
   // Native ConstructionDemolish tail: the water, citizen, noncitizen and wall routing are built again over the map.
   if (grids.floodDepth) buildFloodDepth(state);
   if (grids.citizenRouting) buildCitizenRouting(state);
-  else refreshCitizenRoutingOfGrid(state, left - 1, top - 1, right + 1, bottom + 1);
+  else refreshCitizenRoutingOfGrid(state, left - 1, top - 1, right + 1, bottom + 1, 1);
   if (grids.noncitizenRouting) buildNoncitizenRouting(state);
   if (grids.wallRouting) buildWallRouting(state);
   // A demolition run after a question is not charged (native DemolitionConfirm* call ConstructionDemolish alone).

@@ -303,7 +303,7 @@ export function placeWallStrip(grids, state, type, x1, y1, x2, y2, models) {
   const cost = changedTotal * plan.unit;
   const charged = cost - creditTotal;
   processConstruction(state, charged);
-  refreshCitizenRoutingOfGrid(state, plan.strip.x1 - 1, plan.strip.y1 - 1, plan.strip.x2 + 1, plan.strip.y2 + 1);
+  refreshCitizenRoutingOfGrid(state, plan.strip.x1 - 1, plan.strip.y1 - 1, plan.strip.x2 + 1, plan.strip.y2 + 1, 1);
   // Native GameUndoFinishBuild after the commit: the wall can be undone for 500 ticks (cursor = charge after credit).
   finishConstruction(state, charged);
   return { finished: true, laid: changedTotal, cost, credit: creditTotal, charged };

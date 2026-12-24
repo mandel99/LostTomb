@@ -293,7 +293,7 @@ export function refreshDirtyRouting(state) {
   const d = state.routingDirty;
   if (!d) return;
   state.routingDirty = null;
-  refreshCitizenRouting(state, d.x1 - 1, d.y1 - 1, d.x2 + 1, d.y2 + 1);
+  refreshCitizenRouting(state, d.x1 - 1, d.y1 - 1, d.x2 + 1, d.y2 + 1, 1);
 }
 
 /**

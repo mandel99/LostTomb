@@ -127,10 +127,11 @@ export function serviceScan(state, x, y, apply) {
 function houseStampOf(state, walker) {
   if (walker.type === ServiceWalkerType.taxCollector) {
     walker.serviceMetric = 0;
+    let maximum = 0;
     return (house) => {
-      /* The highest tax multiplier seen (native maximumTaxMetric), kept as one byte for the walker phrase. */
-      const metric = (state.houseModels?.[house.subtype]?.taxMultiplier ?? 0) & 255;
-      if (metric > walker.serviceMetric) walker.serviceMetric = metric;
+      /* The highest tax multiplier seen (native maximumTaxMetric), cut to one byte only when it is stored for the walker phrase. */
+      maximum = Math.max(maximum, state.houseModels?.[house.subtype]?.taxMultiplier ?? 0);
+      walker.serviceMetric = maximum & 255;
       house.taxCollectorService = TAX_SERVICE_STAMP;
     };
   }
