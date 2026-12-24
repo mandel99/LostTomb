@@ -91,7 +91,17 @@ async function showNext(context, root, run, next) {
  * @returns {Promise<void>} resolves after the answer
  */
 async function victoryWindow(context, actions) {
-  const answer = await openVictoryDialog(context, context.missionRun);
+  // The victory window takes the place of whatever window is in front (the window id is set directly): a message
+  // dialog that is open, or still being drawn, gives way; its message stays in the list.
+  const messages = context.state.cityMessages;
+  if (messages) messages.replacedByOutcome = true;
+  for (const dialog of document.querySelectorAll("dialog.messages-window[open]")) dialog.close();
+  let answer;
+  try {
+    answer = await openVictoryDialog(context, context.missionRun);
+  } finally {
+    if (messages) messages.replacedByOutcome = false;
+  }
   if (answer === "proceed") return;
   continueGoverning(context.state, answer);
   actions.shown.delete("victory:video");

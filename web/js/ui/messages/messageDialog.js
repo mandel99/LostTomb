@@ -587,6 +587,11 @@ export async function openMessage(context, state, index, popup = false) {
   const nodes = usesPictureWindow(layout, popup)
     ? await pictureWindow(context, state, layout, record, texts, actions)
     : dialogNodes(context, layout, date, texts, await dialogParts(context, layout, date, texts, actions, state, record), record);
+  // The victory window took the place of this dialog while it was being drawn: it does not open.
+  if (state.cityMessages.replacedByOutcome) {
+    state.cityMessages.dialogPending = false;
+    return;
+  }
   await nativeWindow((_redraw, close) => {
     closeWindow = close;
     const frame = place(el("div", { class: "message-dialog" }), 0, 0);
@@ -598,6 +603,8 @@ export async function openMessage(context, state, index, popup = false) {
     return [frame];
   }, null, "city-window messages-window");
   state.cityMessages.dialogPending = false;
+  // Replaced by the victory window: the close routine of the dialog does not run.
+  if (state.cityMessages.replacedByOutcome) return outcome;
   if (advisorOpened) return outcome;
   // MessageDialogCloseLive: the video flag is cleared (the movie stops with its window) and the queue category resets to 0.
   state.cityMessages.showVideo = false;
