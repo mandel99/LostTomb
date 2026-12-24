@@ -2,13 +2,17 @@
 
 #include <stdint.h>
 
+#include "commerce/EmpireQueries.h"
+
 enum {
     EditorCityCount = 200,
     EditorResourceCount = 35
 };
 
-typedef struct EditorCityRecord {
+/* One empire map object (0x0077F748, stride 98) as the city editor sees it. */
+typedef union EditorCityRecord {
     uint8_t bytes[98];
+    EmpireObjectRecord object;
 } EditorCityRecord;
 
 typedef void (*EditorCityCompletion)(void);

@@ -52,9 +52,9 @@ void EmpireValidateResources(const EmpireValidationContext *c,
     EmpireObjectRecord *const object = &c->objects[index];
     int cleared = 0;
 
-    if (object->cityType == 0 && o->objectIs(o->userData, index, EmpireObjectLabel) != 0 && Unavailable(o, Straw)) {
+    if (object->cityType == 0 && o->objectIs(o->userData, index, Meat) != 0 && Unavailable(o, Straw)) {
         for (int32_t i = 0; i < EmpireCitySoldResourceSlots; ++i) {
-            if (object->soldResources[i] == 2) {
+            if (object->soldResources[i] == Meat) {
                 object->soldResources[i] = 0;
                 *c->lastWarning = 'G';
                 o->warning(o->userData, 0x47);

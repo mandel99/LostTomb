@@ -3,22 +3,21 @@
 #include <stddef.h>
 
 enum {
-    CityKind = 0,
-    CityInUse = 1,
-    CityTextAlign = 19, /* text 86: left, top, right, bottom */
-    CityName = 24,
-    CityText = 25,
-    CityRoute = 26,
-    CityValue = 28,
-    CityInvasionPath = 60,
-    CityInvasionYears = 61,
-    CityEditState = 51,
-    CityEditing = 10,
+    CityEditing = 10, /* cityTypeCountdown while a city field is edited */
     ResourceFirst = 1,
     ResourceEnd = 36,
     WindowResourceSelection = 0x24
 };
 
+_Static_assert(offsetof(EmpireObjectRecord, textAlign) == 19 &&
+    offsetof(EmpireObjectRecord, cityType) == 24 &&
+    offsetof(EmpireObjectRecord, nameId) == 25 &&
+    offsetof(EmpireObjectRecord, routeId) == 26 &&
+    offsetof(EmpireObjectRecord, costToOpen) == 28 &&
+    offsetof(EmpireObjectRecord, cityTypeCountdown) == 51 &&
+    offsetof(EmpireObjectRecord, invasionPathId) == 60 &&
+    offsetof(EmpireObjectRecord, invasionYears) == 61,
+    "native editor city fields");
 _Static_assert(sizeof(EditorCityRecord) == 98,
     "native editor city record size");
 
@@ -32,8 +31,8 @@ static int32_t BeginEdit(EditorCityDetailState *state,
     EditorCityRecord **city)
 {
     *city = SelectedCity(state);
-    if ((*city)->bytes[CityInUse] == 0) return 0;
-    (*city)->bytes[CityEditState] = CityEditing;
+    if ((*city)->object.inUse == 0) return 0;
+    (*city)->object.cityTypeCountdown = CityEditing;
     state->selectionActive = 0;
     return 1;
 }
@@ -61,7 +60,7 @@ void EditorCityOpenName(EditorCityDetailState *state)
     EditorCityRecord *city;
     if (!BeginEdit(state, &city)) return;
     OpenTextList(state, 443, state->cursorY - 314, 7, 39,
-        city->bytes + CityName);
+        &city->object.cityType);
 }
 
 void EditorCityOpenText(EditorCityDetailState *state)
@@ -69,15 +68,15 @@ void EditorCityOpenText(EditorCityDetailState *state)
     EditorCityRecord *city;
     if (!BeginEdit(state, &city)) return;
     OpenTextList(state, 20, state->cursorY - 534, 66,
-        state->alternateText != 0 ? 21 : 195, city->bytes + CityText);
+        state->alternateText != 0 ? 21 : 195, &city->object.nameId);
 }
 
 void EditorCityCycleType(EditorCityDetailState *state)
 {
     EditorCityRecord *city;
     if (!BeginEdit(state, &city)) return;
-    city->bytes[CityTextAlign] = (uint8_t)(city->bytes[CityTextAlign] + 1u);
-    if (city->bytes[CityTextAlign] >= 4u) city->bytes[CityTextAlign] = 0;
+    city->object.textAlign = (uint8_t)(city->object.textAlign + 1u);
+    if (city->object.textAlign >= 4u) city->object.textAlign = 0;
     state->redrawRequested = 1;
 }
 
@@ -86,7 +85,7 @@ void EditorCityOpenAltText(EditorCityDetailState *state)
     EditorCityRecord *city;
     if (!BeginEdit(state, &city)) return;
     OpenTextList(state, 373, state->cursorY - 534, 17, 196,
-        city->bytes + CityText);
+        &city->object.nameId);
 }
 
 void EditorCityOpenRoute(EditorCityDetailState *state)
@@ -94,7 +93,7 @@ void EditorCityOpenRoute(EditorCityDetailState *state)
     EditorCityRecord *city;
     if (!BeginEdit(state, &city)) return;
     state->numericShowInt8(state->userData, 453, state->cursorY - 314,
-        city->bytes + CityRoute, state->routeClamp);
+        &city->object.routeId, state->routeClamp);
     state->redrawRequested = 1;
 }
 
@@ -103,20 +102,20 @@ void EditorCityOpenValue(EditorCityDetailState *state)
     EditorCityRecord *city;
     if (!BeginEdit(state, &city)) return;
     state->numericShow(state->userData, 653, state->cursorY - 314, 2, NULL,
-        (int16_t *)(void *)(city->bytes + CityValue), NULL, 0);
+        &city->object.costToOpen, NULL, 0);
     state->redrawRequested = 1;
 }
 
 void EditorCityOpenInvasionPath(EditorCityDetailState *state)
 {
     EditorCityRecord *city;
-    if (BeginEdit(state, &city)) OpenCityByte(state, city->bytes + CityInvasionPath);
+    if (BeginEdit(state, &city)) OpenCityByte(state, &city->object.invasionPathId);
 }
 
 void EditorCityOpenInvasionYears(EditorCityDetailState *state)
 {
     EditorCityRecord *city;
-    if (BeginEdit(state, &city)) OpenCityByte(state, city->bytes + CityInvasionYears);
+    if (BeginEdit(state, &city)) OpenCityByte(state, &city->object.invasionYears);
 }
 
 /* Complete C translation of Pharaoh.exe 0x00444A80. */
@@ -126,8 +125,8 @@ void EditorCityNormalizePermissions(
     for (int32_t cityIndex = 0;
          cityIndex < EditorCityCount; ++cityIndex) {
         EditorCityRecord *city = &state->cities[cityIndex];
-        if (city->bytes[CityInUse] == 0 ||
-            city->bytes[CityKind] != 1) continue;
+        if (city->object.inUse == 0 ||
+            city->object.kind != EmpireObjectCity) continue;
 
         int32_t total = 0;
         for (int32_t resource = ResourceFirst;

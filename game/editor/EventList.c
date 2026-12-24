@@ -38,18 +38,17 @@ _Static_assert(offsetof(EditorEventList, selected) == 0x48ac &&
 _Static_assert(offsetof(ScenarioEvent, year) == 0x14 &&
     offsetof(ScenarioEvent, isActive) == 0x32 &&
     offsetof(ScenarioEvent, onTooLate) == 0x52 &&
-    offsetof(ScenarioEvent, onDefeat) == 0x54,
+    offsetof(ScenarioEvent, onDefeat) == 0x54 &&
+    offsetof(ScenarioEvent, flags) == 0x28 &&
+    offsetof(ScenarioEvent, monthsInitial) == 0x2c &&
+    offsetof(ScenarioEvent, parentId) == 0x34 &&
+    offsetof(ScenarioEvent, phraseVariant) == 0x36 &&
+    offsetof(ScenarioEvent, attackTarget) == 0x38 &&
+    offsetof(ScenarioEvent, data.invasionData.homeX) == 0x3c &&
+    offsetof(ScenarioEvent, data.invasionData.ignoreSoldiers) == 0x4a &&
+    offsetof(ScenarioEvent, invasion.max) == 0x5e &&
+    offsetof(ScenarioEvent, subtype) == 0x60,
     "event-list native field offsets");
-
-static void WriteI16(ScenarioEvent *event, size_t offset, int16_t value)
-{
-    memcpy((uint8_t *)event + offset, &value, sizeof(value));
-}
-
-static void WriteU32(ScenarioEvent *event, size_t offset, uint32_t value)
-{
-    memcpy((uint8_t *)event + offset, &value, sizeof(value));
-}
 
 static void ClearValue(ScenarioValue *value)
 {
@@ -79,51 +78,51 @@ ScenarioEvent *EditorEventInitialize(
 /* Complete C translation of Pharaoh.exe 0x00448A60. */
 void EditorEventResetInvasionData(ScenarioEvent *event)
 {
-    WriteI16(event, 0x3a, 0);
-    WriteI16(event, 0x3c, 0);
-    WriteI16(event, 0x3e, 0);
-    WriteI16(event, 0x40, 0);
-    WriteI16(event, 0x42, 0);
-    WriteI16(event, 0x44, 0);
-    WriteI16(event, 0x46, 0);
-    WriteI16(event, 0x4a, 0);
+    ScenarioInvasionData *const invasion = &event->data.invasionData;
+    invasion->firstFormationId = 0;
+    invasion->homeX = 0;
+    invasion->homeY = 0;
+    invasion->layout = 0;
+    invasion->destinationX = 0;
+    invasion->destinationY = 0;
+    invasion->destinationBuildingId = 0;
+    invasion->ignoreSoldiers = 0; /* formationCount is kept */
 }
 
 /* Complete C translation of Pharaoh.exe 0x004489C0. */
 void EditorEventReset(ScenarioEvent *event)
 {
-    uint8_t *const raw = (uint8_t *)event;
-    WriteI16(event, 0x00, -1);
-    raw[0x02] = 0;
-    raw[0x03] = 0;
-    WriteI16(event, 0x24, -1);
-    WriteI16(event, 0x26, -1);
-    WriteI16(event, 0x52, -1);
-    WriteI16(event, 0x54, -1);
-    WriteU32(event, 0x28, 2);
-    WriteI16(event, 0x18, 1);
-    WriteI16(event, 0x1a, 2);
-    WriteI16(event, 0x16, -1);
-    WriteI16(event, 0x10, 5);
-    WriteI16(event, 0x12, 10);
-    WriteI16(event, 0x0e, -1);
-    WriteI16(event, 0x5c, 0);
-    WriteI16(event, 0x5e, 49);
-    WriteI16(event, 0x5a, -1);
-    WriteI16(event, 0x06, 1);
-    WriteI16(event, 0x08, -1);
-    WriteI16(event, 0x0a, -1);
-    WriteI16(event, 0x20, 1);
-    WriteI16(event, 0x22, 8);
-    WriteI16(event, 0x1e, -1);
-    WriteI16(event, 0x2c, 2);
-    WriteI16(event, 0x2e, 0);
-    WriteI16(event, 0x30, 0);
-    raw[0x32] = 0;
-    raw[0x33] = 0;
-    WriteI16(event, 0x34, -1);
-    raw[0x36] = 0;
-    WriteI16(event, 0x38, 0);
+    event->id = -1;
+    event->type = 0;
+    event->month = 0;
+    event->onCompleted = -1;
+    event->onRefusal = -1;
+    event->onTooLate = -1;
+    event->onDefeat = -1;
+    event->flags = 2;
+    event->year.min = 1;
+    event->year.max = 2;
+    event->year.fixed = -1;
+    event->amount.min = 5;
+    event->amount.max = 10;
+    event->amount.fixed = -1;
+    event->invasion.min = 0;
+    event->invasion.max = 49;
+    event->invasion.fixed = -1;
+    event->item.fixed = 1;
+    event->item.min = -1;
+    event->item.max = -1;
+    event->route.min = 1;
+    event->route.max = 8;
+    event->route.fixed = -1;
+    event->monthsInitial = 2;
+    event->monthsLeft = 0;
+    event->state = 0;
+    event->isActive = 0;
+    event->canComplyShown = 0;
+    event->parentId = -1;
+    event->phraseVariant = 0;
+    event->attackTarget = 0;
     EditorEventResetInvasionData(event);
 }
 
@@ -258,26 +257,26 @@ void EditorEventCreate(EditorEventList *list)
     const int16_t id = event->id;
     EditorEventReset(event);
     event->id = id;
-    ((uint8_t *)event)[0x02] = 1;
-    ((uint8_t *)event)[0x60] = 0;
-    WriteU32(event, 0x28, 0);
-    WriteI16(event, 0x06, 1);
-    WriteI16(event, 0x08, -1);
-    WriteI16(event, 0x0a, -1);
-    WriteI16(event, 0x16, 1);
-    WriteI16(event, 0x18, -1);
-    WriteI16(event, 0x1a, -1);
-    WriteI16(event, 0x1e, 1);
-    WriteI16(event, 0x20, -1);
-    WriteI16(event, 0x22, -1);
-    WriteI16(event, 0x0e, 8);
-    WriteI16(event, 0x10, -1);
-    WriteI16(event, 0x12, -1);
-    WriteI16(event, 0x2c, 12);
-    WriteI16(event, 0x24, -1);
-    WriteI16(event, 0x26, -1);
-    WriteI16(event, 0x52, -1);
-    WriteI16(event, 0x54, -1);
+    event->type = 1;
+    event->subtype = 0;
+    event->flags = 0;
+    event->item.fixed = 1;
+    event->item.min = -1;
+    event->item.max = -1;
+    event->year.fixed = 1;
+    event->year.min = -1;
+    event->year.max = -1;
+    event->route.fixed = 1;
+    event->route.min = -1;
+    event->route.max = -1;
+    event->amount.fixed = 8;
+    event->amount.min = -1;
+    event->amount.max = -1;
+    event->monthsInitial = 12;
+    event->onCompleted = -1;
+    event->onRefusal = -1;
+    event->onTooLate = -1;
+    event->onDefeat = -1;
 }
 
 void EditorEventDeleteSelected(EditorEventList *list)

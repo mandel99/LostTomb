@@ -6,7 +6,8 @@
 
 typedef struct EmpireValidationOperations {
     void *userData;
-    int32_t (*objectIs)(void *, int32_t object, int32_t kind);       /* 0x00443000 */
+    /* Native 0x00443000 tests whether the city sells `resource`. */
+    int32_t (*objectIs)(void *, int32_t object, int32_t resource);   /* 0x00443000 */
     uint8_t (*resourceAvailable)(void *, int32_t resource);          /* 0x00442870 AL */
     uint8_t (*requirementsMet)(void *, int32_t row);                 /* 0x0040C8B0 AL */
     void (*warning)(void *, int32_t text);                            /* 0x005344C0 */

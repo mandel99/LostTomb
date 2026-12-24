@@ -63,7 +63,7 @@ void EmpireObjectPlace(const EmpireObjectPlaceContext *c,
     record = image < *c->imageCount ? image : 0;
     w = c->imageRecords[record].width;
     h = c->imageRecords[record].height;
-    if (r->kind == EmpireRouteSea) {
+    if (r->kind == EmpireObjectLabel) { /* native 0x0040777A: label box */
         w = 90;
         h = 20;
     }
