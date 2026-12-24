@@ -253,7 +253,7 @@ export function minimapOverlayLevel(overlay, record, tile) {
         VENUE_SLOTS.map((slot) => tile.active?.[slot] ?? 0));
     case OVERLAYS.TaxIncome: return taxIncomeLevel(record, tile.active);
     case OVERLAYS.BazaarAccess: return foodStockLevel(record, tile.state, tile.active);
-    case OVERLAYS.Fertility: return fertilityHeight(tile.state?.grids?.fertility?.[tile.gridOffset] ?? 0);
+    case OVERLAYS.Fertility: return fertilityHeight(tile.state?.grids?.meadow?.[tile.gridOffset] ?? 0);
     case OVERLAYS.Desirability:
       return desirabilityHeight(tile.state?.grids?.desirability?.[tile.gridOffset] ?? 0, (tile.terrain & TERRAIN_BUILDING_FLAG) !== 0);
     case OVERLAYS.Problems: return problemLevel(record, tile.state);

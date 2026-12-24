@@ -68,7 +68,7 @@ const LOWER_CLASS_LEVELS = 14;
 const WORKING_AGE_PERCENT = 60;
 /** Tiles of a merged house (MergedHouseTileCount). */
 const MERGED_HOUSE_TILES = 4;
-/** Population milestones (500 to 25000) with their messages from MessageId.FirstPopulationMilestone. */
+/** Population milestones (500 to 25000) with their messages from MessageId.PopulationMilestone. */
 const POPULATION_MILESTONES = Object.freeze([500, 1000, 2000, 3000, 5000, 10000, 15000, 20000, 25000]);
 /** Action of a newly created migrant walker; the native created and start actions share this value. */
 const CREATED_ACTION = 8;
@@ -684,7 +684,7 @@ function checkMilestones(state) {
   for (let index = 0; index < POPULATION_MILESTONES.length; index += 1) {
     if (city.population >= POPULATION_MILESTONES[index] && state.populationMilestones[index] === 0) {
       state.eventPopup = 1;
-      if (state.cityMessages) publish(state, MessageId.FirstPopulationMilestone + index);
+      if (state.cityMessages) publish(state, MessageId.PopulationMilestone + index);
       state.populationMilestones[index] = 1;
     }
   }

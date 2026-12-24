@@ -64,13 +64,13 @@ export function buildingRegionHasWater(state, id) {
 /**
  * Reduces the fertility of the 3 by 3 tiles of a floodplain farm after a harvest (FarmReduceFertility): each tile keeps
  * (100 - percent) percent, at least 1. Nothing happens when the farm is not on floodplain.
- * @param {Object} state city state with grids.fertility
+ * @param {Object} state city state with grids.meadow
  * @param {number} id building id
  * @param {number} percent percent of the fertility taken
  * @returns {void}
  */
 export function reduceFarmFertility(state, id, percent) {
-  const fertility = state.grids?.fertility;
+  const fertility = state.grids?.meadow; // The soil value of a tile is the native meadow grid.
   if (!fertility || !onFloodplain(state, id)) return;
   const base = firstTile(state, state.buildings[id]);
   for (let row = 0; row < FARM_SIDE; row += 1) {
@@ -84,7 +84,7 @@ export function reduceFarmFertility(state, id, percent) {
 
 /**
  * Average fertility of the 3 by 3 tiles of a farm plus one (FarmFertilityAverage in MapFarmTilesFloodplain).
- * @param {Object} state city state with grids.fertility
+ * @param {Object} state city state with grids.meadow
  * @param {Object} building farm record
  * @returns {number} the average
  */
@@ -92,7 +92,7 @@ function fertilityAverage(state, building) {
   const base = firstTile(state, building);
   let sum = 0;
   for (let row = 0; row < FARM_SIDE; row += 1) {
-    for (let column = 0; column < FARM_SIDE; column += 1) sum += (state.grids.fertility?.[base + row * ROW_STRIDE + column] ?? 0) + 1;
+    for (let column = 0; column < FARM_SIDE; column += 1) sum += (state.grids.meadow?.[base + row * ROW_STRIDE + column] ?? 0) + 1;
   }
   return Math.trunc(sum / (FARM_SIDE * FARM_SIDE)) + 1;
 }

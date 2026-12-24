@@ -417,7 +417,7 @@ export function refreshFertilityRegion(state, x0In, y0In, x1In, y1In, meadow, op
   const x1 = Math.min(x1In, map.width - 1);
   const y1 = Math.min(y1In, map.height - 1);
   const floods = floodTilesByOffset(state);
-  grids.fertility ??= new Uint8Array(grids.terrain.length);
+  grids.meadow ??= new Uint8Array(grids.terrain.length);
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
       const tile = map.origin + y * MAP_SIDE + x;
@@ -431,7 +431,7 @@ export function refreshFertilityRegion(state, x0In, y0In, x1In, y1In, meadow, op
         grids.images[tile] = ((options.imageBase ?? 0) + image) >>> 0;
         value = x87TruncatedProduct(image + 1, IMAGE_SCALE, FINAL_SCALE);
       }
-      grids.fertility[tile] = value & 255;
+      grids.meadow[tile] = value & 255;
     }
   }
   options.refreshSurface?.(state, { left: x0, top: y0, right: x1, bottom: y1 }, meadow);

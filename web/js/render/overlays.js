@@ -549,7 +549,7 @@ function goodsTile(renderer, state, pair, terrain, buildingId, building, gridOff
  * The parts and edges of a multi-tile building come from overlayEdges.js (buildingParts).
  * @param {{groupRuntimeId?: (group: number) => number | null, terrain?: number[], buildingIds?: number[],
  *   footprints?: number[]}} renderer city renderer (its grids and groupRuntimeId)
- * @param {{buildings?: Array<Object>, grids?: {fertility?: number[], desirability?: number[]}}} state city state
+ * @param {{buildings?: Array<Object>, grids?: {meadow?: number[], desirability?: number[]}}} state city state
  * @param {number} overlayId OVERLAYS value of the active overlay
  * @param {number} gridOffset grid index of the tile
  * @returns {OverlayTileImage} runtime image id (or parts) to draw instead of the tile's own image, or null
@@ -595,7 +595,7 @@ function overlayTileImageOf(renderer, state, overlayId, gridOffset) {
   if (overlayId === OVERLAYS.Fertility) {
     // OverlayDrawFertility: a fertile tile takes its shade; a tile without fertility keeps its own picture at the
     // tile origin, except road and obstacle ground, which keeps the normal footprint draw (or nothing without the draw bit).
-    const value = state?.grids?.fertility?.[gridOffset] ?? 0;
+    const value = state?.grids?.meadow?.[gridOffset] ?? 0;
     if (value !== 0) return shadeImage(renderer, fertilityHeight(value));
     if ((terrain & (OBSTACLE_MASK | TILE_FLAG.road | TILE_FLAG.accessRamp)) !== 0 && (terrain & TILE_FLAG.building) === 0) {
       return ((renderer.edges?.[gridOffset] ?? 0) & TOP_DRAW_BIT) !== 0 ? null : [];

@@ -13,7 +13,7 @@ const first = (group) => group * 1000;
 function scene() {
   const grids = {
     terrain: new Uint32Array(CELLS), images: new Int32Array(CELLS), footprints: new Uint8Array(CELLS), buildingIds: new Uint16Array(CELLS),
-    fertility: new Uint8Array(CELLS), tileDirection: new Uint8Array(CELLS), orientation: 0,
+    meadow: new Uint8Array(CELLS), fertility: new Uint8Array(CELLS), tileDirection: new Uint8Array(CELLS), orientation: 0,
     imageBases: { canal: 506000, floodplainEdge: 528000, floodplainRoad: 548000, plazaRoad: 437000, pavedRoad: 530000, dirtRoad: 540000 },
   };
   const state = { grids, buildings: [null], walkers: [null], city: { treasury: 500 }, gridStart: 0, mapWidth: SIDE, mapHeight: SIDE, goalDefinitionIds: [0, 23, 0] };
@@ -63,7 +63,7 @@ test("a farm needs meadow or floodplain, and floodplain picks the fertility pict
   s.draws.length = 0;
   for (let i = 0; i < 9; i++) {
     s.grids.terrain[at(100 + (i % 3), 100 + Math.trunc(i / 3))] = 65536;
-    s.grids.fertility[at(100 + (i % 3), 100 + Math.trunc(i / 3))] = 40;
+    s.grids.meadow[at(100 + (i % 3), 100 + Math.trunc(i / 3))] = 40;
   }
   drawBuildingGhost(s.ctx, s.renderer, s.state, s.grids, { x: 100, y: 100 }, BuildingType.GrainFarm);
   // Fertility 40 gives the quality 42, three steps of 14.

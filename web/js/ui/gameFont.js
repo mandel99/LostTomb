@@ -151,6 +151,15 @@ export function splitWords(text) {
   return text.replace(/[_#]/g, " ").split(/\s+/).filter(Boolean);
 }
 
+/**
+ * Number of spaces between the words of a text, one entry for each gap; a run of spaces is drawn as wide as all of them.
+ * @param {string} text text without spaces at its ends
+ * @returns {number[]} spaces before the second word, the third word and so on
+ */
+export function wordGaps(text) {
+  return (text.replace(/[_#]/g, " ").match(/\s+/g) ?? []).map((run) => run.length);
+}
+
 /** Renders words with the game's bitmap fonts and caches the pictures. */
 /** Pixels between two glyphs of a glyph sheet. */
 const ATLAS_GAP = 2;
@@ -427,15 +436,21 @@ export class GameFonts {
    * Indices of the words that start a new line when the words are wrapped into `width` pixels
    * (BitmapTextDrawWrappedNative): a word, with its leading space, goes to the next line once the
    * line would reach the width.
+   * @param {string[]} words words of the text
+   * @param {number} tag font image tag
+   * @param {number} width wrap width in game pixels
+   * @param {number[]} [gaps] spaces between the words (wordGaps); one space without it
+   * @returns {Promise<Set<number>>} indices of the words that start a line
    */
-  async lineStarts(words, tag, width) {
+  async lineStarts(words, tag, width, gaps = []) {
     const starts = new Set();
     let lineWidth = 0;
     for (const [index, word] of words.entries()) {
-      const wordWidth = await this.measure(lineWidth === 0 ? word : ` ${word}`, tag);
+      const spaced = " ".repeat(gaps[index - 1] ?? 1) + word;
+      const wordWidth = await this.measure(lineWidth === 0 ? word : spaced, tag);
       if (lineWidth > 0 && lineWidth + wordWidth >= width) {
         starts.add(index);
-        lineWidth = await this.measure(` ${word}`, tag);
+        lineWidth = await this.measure(spaced, tag);
       } else {
         lineWidth += wordWidth;
       }
@@ -453,7 +468,7 @@ export class GameFonts {
    */
   async wrapEnd(text, tag, width) {
     const words = splitWords(text);
-    const starts = await this.lineStarts(words, tag, width);
+    const starts = await this.lineStarts(words, tag, width, wordGaps(text.trim()));
     const last = Math.max(0, ...starts);
     return { lines: starts.size + 1, pen: await this.penAdvance(`${last > 0 ? " " : ""}${words.slice(last).join(" ")}`, tag) };
   }
@@ -465,13 +480,12 @@ export class GameFonts {
   async render(element, raw, tag) {
     const text = raw.trim();
     const words = splitWords(text);
-    // Spaces between the words: a run of spaces is drawn as wide as all of them.
-    const gaps = (text.replace(/[_#]/g, " ").match(/\s+/g) ?? []).map((run) => run.length);
+    const gaps = wordGaps(text);
     const colour = colourOf(element);
     const pictures = await Promise.all(words.map((word) => this.word(word, tag, colour)));
     if (pictures.some((picture) => !picture)) return false;
     const space = await this.spaceWidth(tag);
-    const lineStarts = element.dataset.wrap ? await this.lineStarts(words, tag, Number(element.dataset.wrap)) : new Set();
+    const lineStarts = element.dataset.wrap ? await this.lineStarts(words, tag, Number(element.dataset.wrap), gaps) : new Set();
     element.dataset.gameText = text;
     element.dataset.rawText = raw;
     element.setAttribute("aria-label", text);
@@ -483,8 +497,8 @@ export class GameFonts {
       element.style.setProperty("--text-x", Math.max(0, free) + centred.dx);
       element.classList.add("centred-text");
     }
-    // Uncentred text keeps its leading spaces.
-    const leading = centred ? 0 : (raw.length - raw.trimStart().length) * space;
+    // The leading spaces are drawn too.
+    const leading = (raw.length - raw.trimStart().length) * space;
     element.replaceChildren(
       ...pictures.flatMap(({ glyphs, width, height, headroom, atlas }, index) => {
         const image = document.createElement("span");
@@ -508,8 +522,8 @@ export class GameFonts {
         image.style.setProperty("--space", index < pictures.length - 1 && !lineStarts.has(index + 1) ? space * (gaps[index] ?? 1) : 0);
         if (index === 0 && leading) image.style.setProperty("--lead", leading);
         if (!lineStarts.has(index)) return [image];
-        // A wrapped line keeps the space before its first word (BitmapTextDrawWrappedNative).
-        image.style.setProperty("--lead", space);
+        // A wrapped line keeps the spaces before its first word (BitmapTextDrawWrappedNative).
+        image.style.setProperty("--lead", space * (gaps[index - 1] ?? 1));
         const lineBreak = document.createElement("span");
         lineBreak.className = "line-break";
         return [lineBreak, image];
@@ -524,7 +538,7 @@ export class GameFonts {
  * headings and button labels with a width. Returns null for other text.
  */
 function centringBox(element) {
-  if (!element.closest(".native-frame, .city-sidebar-frame, .city-build-popup")) return null;
+  if (!element.closest(".native-frame, .city-sidebar-frame, .city-build-popup, .city-overlay-menu")) return null;
   // A text placed by its own position inside a button (a list row's columns) is drawn where it is placed.
   const placed = element.style.getPropertyValue("--x") !== "" && !element.matches("button, h1, h2, h3, .centred");
   const box = placed ? null : element.closest("button, h1, h2, h3, .centred");
@@ -548,9 +562,6 @@ function colourOf(element) {
 /** Default font of an element (title, heading or body text), unless it names one in data-font. */
 function fontOf(element) {
   if (element.dataset.font) return GameFont[element.dataset.font] ?? GameFont.Black;
-  // List rows (UiProfileRowsDrawLive): the selected row in white, the others in black.
-  const row = element.closest(".list-view li");
-  if (row) return row.getAttribute("aria-selected") === "true" ? GameFont.White : GameFont.Black;
   if (element.tagName === "H1") return GameFont.Title;
   if (element.tagName === "H2") return GameFont.Heading;
   return GameFont.Black;

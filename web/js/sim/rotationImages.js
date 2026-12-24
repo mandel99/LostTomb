@@ -113,6 +113,19 @@ export function refreshRoadImages(context, grids, orientation, state = null) {
   });
 }
 
+/**
+ * Rewrites the water images of the whole map (native MapRefreshWater of the month end, without the deep water pass).
+ * @param {object} context game context with imageTags and runtimeImages
+ * @param {object} state city state holding the flood lists and the map sweep
+ * @param {object} grids the city grids (the map renderer)
+ * @param {number} orientation the native city orientation (0, 2, 4 or 6)
+ * @returns {void}
+ */
+export function refreshWaterImages(context, state, grids, orientation) {
+  attachSurfaceBounds(grids, state);
+  refreshWaterShoreImages(grids, context, orientation, floodListsOf(state), null, sweepOfState(state));
+}
+
 /** Footprint byte bits of the building size less one (native low nibble of propertyFlags). */
 const FOOTPRINT_SIZE_MASK = 15;
 /** Edge byte bits of the tile position in its footprint (row * 8 + column) and the draw flag. */

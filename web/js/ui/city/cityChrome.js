@@ -47,9 +47,9 @@ const HEADER = Object.freeze({ width: 1000, fillWidth: 838 });
 /** Text groups of the top bar: labels (6), months (25), "BC"/"AD" (20) and the menu titles 1-4. */
 const TopText = Object.freeze({ Funds: [6, 0], Population: [6, 1], Months: 25, Era: 20 });
 /** Top-bar texts at the 1024-pixel layout, as distances from the right edge (CityDrawTopbar). */
-const TOP_RIGHT = Object.freeze({ funds: LAYOUT_WIDTH - 493, population: LAYOUT_WIDTH - 645, date: LAYOUT_WIDTH - 883 });
+const TOP_RIGHT = Object.freeze({ funds: LAYOUT_WIDTH - 495, population: LAYOUT_WIDTH - 645, date: LAYOUT_WIDTH - 883 });
 /** Gaps between a label and its number (the number positions less the label positions). */
-const TOP_GAP = Object.freeze({ funds: 20, population: 18 });
+const TOP_GAP = Object.freeze({ funds: 18, population: 18 });
 /**
  * Top-bar text tops and the first menu title (nativeGameMenu: left 10; each title is followed by the 10 pixels of CityMenuBarDraw plus the 6-pixel end space of the drawn text). The native draws its
  * glyphs 3 pixels above the given y (BitmapFontDrawGlyph), and the web word pictures sit 3 pixels lower than
@@ -148,8 +148,8 @@ const MENU_SOUND = "audio/wavs/menu.wav";
 
 /** Compass button left of the date (CityMenuButtonDraw; its x is the date's x less 47, its y is 0). */
 const COMPASS = Object.freeze({ x: 838, y: 0, width: 36, height: 21, offset: 0, action: "rotate" });
-/** Category whose picture the reference city shows at the start (native category 12, picture offset 2). */
-const START_CATEGORY = 12;
+/** Category whose picture a city shows at the start: the last button SidebarUpdateBuildButtons leaves selected. */
+const START_CATEGORY = 11;
 /** Category picture shown under the advisors (SidebarDrawCategory offsets by category). */
 const CATEGORY_PICTURES = Object.freeze([0, 1, 9, 5, 10, 4, 7, 11, 3, 8, 6, 12, 2]);
 /** Minimap area and the caption above it (SidebarDrawMinimap, SidebarDrawCaption). */
@@ -194,8 +194,8 @@ const POPUP_EXTRA_COLUMNS = 7;
 /** Text groups of the monument names and of the temple complex upgrades in the build popup. */
 const MONUMENT_NAME_GROUP = 198;
 const UPGRADE_NAME_GROUP = 189;
-/** Monument strips: 18 columns wide, 9 pixels left of the sidebar, the text 32 pixels in (CityBuildPopupDrawForeground). */
-const MONUMENT_STRIP = Object.freeze({ width: 288, edge: 9, textIn: 32 });
+/** Monument strips: 18 columns wide, 10 pixels left of the sidebar, the text 32 pixels in (CityBuildPopupDrawForeground). */
+const MONUMENT_STRIP = Object.freeze({ width: 288, edge: 10, textIn: 32 });
 /** Money suffix after a cost ("Db", the native popup postfix). */
 const MONEY_POSTFIX = "Db";
 
@@ -266,6 +266,11 @@ async function spriteButton(context, group, offset, label, onPress, tipImage, ra
   const urls = await Promise.all([0, ButtonState.Focused, ButtonState.Activated, ButtonState.Disabled]
     .map((state) => tagImageUrl(context, group, offset + state)));
   const picture = el("img", { alt: "", draggable: "false" });
+  // The picture keeps its own size, which can differ from the pressed rectangle by a pixel or two (ImageButtonsDraw).
+  picture.addEventListener("load", () => {
+    picture.style.setProperty("--w", picture.naturalWidth);
+    picture.style.setProperty("--h", picture.naturalHeight);
+  });
   const node = el("button", { type: "button", class: "sprite-button", "aria-label": label ?? "", "data-tip-image": tipImage }, picture);
   let state = 0;
   let activated = false;
@@ -355,19 +360,27 @@ function rowEntry(context, entry, action) {
   return settingEntry && context.settings ? settingEntry(context.settings) : entry;
 }
 
+/** Menu actions whose window is drawn over the open dropdown: the native window does not draw the city again. */
+const KEEPS_DROPDOWN = new Set(["display", "sound", "speed", "gameOptions", "difficulty", "load", "save", "delete"]);
+
 /** Opens a dropdown of one game menu under its title; `run(action, parameter)` runs a chosen row. */
 function openDropdown(context, menu, title, run, close, widthBlocks) {
   const rows = menu.rows.map(([entry, action, parameter]) => {
     const row = el("button", { type: "button", role: "menuitem", "data-font": "Black" }, context.texts.get(menu.group, rowEntry(context, entry, action)));
     // The row under the pointer is drawn in the Red font (highlightFont, tag 638); the others in Black.
-    const mark = (on) => row.setAttribute("data-font", on ? "Red" : "Black");
+    const mark = (on) => list.inert || row.setAttribute("data-font", on ? "Red" : "Black");
     row.addEventListener("pointerenter", () => mark(true));
     row.addEventListener("pointerleave", () => mark(false));
     row.addEventListener("focus", () => mark(true));
     row.addEventListener("blur", () => mark(false));
     row.addEventListener("click", () => {
+      mark(true);
+      list.inert = true;
       close();
-      run(action, parameter);
+      if (!KEEPS_DROPDOWN.has(action)) return void run(action, parameter);
+      // The window opens over the dropdown, which stays on the screen until the window closes.
+      title.after(list);
+      void Promise.resolve(run(action, parameter)).finally(() => list.remove());
     });
     return row;
   });
@@ -476,7 +489,9 @@ export async function buildCityChrome(root, context, map, city) {
     withHelp(stat(texts.get(...TopText.Population), population, TOP_RIGHT.population, TOP_GAP.population), HelpMessage.population),
     withHelp(stat("", date, TOP_RIGHT.date, 0), HelpMessage.date));
   if (header) {
-    topbar.style.backgroundImage = `url("${header}"), url("${await headerFill(header)}")`;
+    // The right edge strip starts at the screen top, beside the header picture (SidebarDrawRightEdge1024).
+    const edge = await tagImageUrl(context, ImageGroup.Sidebar, RIGHT_EDGE.offset);
+    topbar.style.backgroundImage = `url("${edge}"), url("${header}"), url("${await headerFill(header)}")`;
     topbar.style.setProperty("--header-right", LAYOUT_WIDTH - HEADER.width);
   }
   const compass = await spriteButton(context, ImageGroup.SidebarButtons, COMPASS.offset, "", (event) => city.run(COMPASS.action, compassPart(compass, event.clientX)));
@@ -742,7 +757,7 @@ export async function buildCityChrome(root, context, map, city) {
     dialogWatch.disconnect();
   });
 
-  /** Redraws the changing texts and button states from the city. */
+  /** Redraws the changing texts and button states from the city; the numbers are drawn after a blank (their prefix '@'). */
   const update = () => {
     refreshHint();
     const money = city.funds();
@@ -752,7 +767,7 @@ export async function buildCityChrome(root, context, map, city) {
     const { month, year } = city.date();
     date.textContent = `${texts.get(TopText.Months, month)}  ${topbarYear(texts, year)}`;
     const messages = city.messages?.() ?? 0;
-    messageCount.textContent = messages > 0 ? String(messages) : "";
+    messageCount.textContent = messages > 0 ? ` ${messages}` : "";
     messageShadow.textContent = messageCount.textContent;
     commands.messages?.setEnabled(messages > 0);
     commands.problem?.setEnabled((city.problems?.() ?? 0) > 0);
@@ -845,7 +860,6 @@ export async function buildCityChrome(root, context, map, city) {
     .filter((node) => categories.includes(Number(node.dataset.category)))
     .forEach((node) => node.startAnimation());
 
-  // The category picture starts on the reference city's picture (START_CATEGORY).
   await setCategory(START_CATEGORY);
   setHint(null);
   update();

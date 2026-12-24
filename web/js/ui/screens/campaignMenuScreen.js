@@ -90,7 +90,7 @@ export const campaignMenuScreen = {
     root.classList.add("wide-backdrop");
     await setMenuBackground(root, context, CAMPAIGN_BACKGROUND);
 
-    const picture = place(el("img", { alt: "" }), 78, explore ? 56 : 60, 181, 140);
+    const picture = place(el("img", { alt: "" }), 78, explore ? 56 : 60);
     const periodTitle = place(el("h2", { "data-font": "Heading" }), 339, 57, 283);
     const description = place(el("p", { "data-font": "Green", "data-wrap": 269, class: "wrapped" }), 347, 113, 269);
     const footer = el("div", { class: "campaign-start" });
@@ -102,6 +102,7 @@ export const campaignMenuScreen = {
       periodTitle.textContent = text(period * 4);
       description.textContent = text(period * 4 + periodDescriptionEntry(menu.mode, period, menu.latestPeriod));
       const image = campaignTitleImage(menu.mode, period);
+      picture.onload = () => place(picture, 78, explore ? 56 : 60, picture.naturalWidth, picture.naturalHeight);
       picture.src = await context.sprites.groupUrl(image.library, image.group, image.offset).catch(() => "");
       await drawStartButtons();
     };
@@ -147,7 +148,7 @@ export const campaignMenuScreen = {
       el(
         "div",
         { class: "native-frame campaign-menu" },
-        place(el("h1", {}, texts.get(...TITLE_TEXT[menu.mode], { playerName: context.playerName })), 20, 11, 600),
+        place(el("h1", {}, texts.get(...TITLE_TEXT[menu.mode], { playerName: context.playerName })), 20, 14, 600),
         picture,
         periodTitle,
         description,

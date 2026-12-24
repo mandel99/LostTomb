@@ -37,6 +37,7 @@ import { canOpenSummaryAdvice, summaryAdvice } from "./pages/summaryPage.js";
 import { WARNING_NOT_AVAILABLE, postCityWarning } from "../../sim/cityWarnings.js";
 import { initializeAdvisors } from "../../sim/advisorInitialize.js";
 import { openLaborPriority, setLaborPriority, changeWageRate } from "../../sim/laborActions.js";
+import { changeTaxRate } from "../../sim/finance.js";
 
 /** Advisor ids in tab order (AdvisorIds.h). */
 export const Advisor = Object.freeze({
@@ -72,8 +73,8 @@ const ADVICE_IMAGE_OFFSETS = Object.freeze([0, 0, 3, 3, 6, 9, 12, 15, 18, 21, 24
 const HELP_INDEX_MESSAGE = 10;
 /** Help message of the resource settings window (SmallButtonResourceSettingsHelp). */
 const RESOURCE_SETTINGS_HELP_MESSAGE = 46;
-/** Help button of the frame: image tag and offset of the question mark, placement (matched to the reference screenshots; the native record says 11) and size in pixels. */
-const HELP_BUTTON = Object.freeze({ tag: 403, offset: 0, x: 9, width: 27, height: 27 });
+/** Help button of the frame: image tag and offset of the question mark, placement and size in pixels. */
+const HELP_BUTTON = Object.freeze({ tag: 403, offset: 0, x: 11, width: 27, height: 27 });
 /** Pixels between the bottom of the outer panel and the top of the help button (native panelHeight - 2 blocks, less the button record's y of seven). */
 const HELP_BOTTOM_GAP = 39;
 
@@ -363,6 +364,10 @@ export async function openAdvisors(context, data, advisor) {
     setPriority: (value) => { setLaborPriority(data.state ?? {}, data.laborPopup?.category ?? 0, value); data.laborPopup = null; void show(); },
     /** Raises or lowers the wage rate by one step and redraws the page. */
     changeWage: (step) => { changeWageRate(data.state ?? {}, step); void show(); },
+  };
+  data.financeActions ??= {
+    /** Raises or lowers the tax rate by one step (native FinanceAdvisorChangeTax) and redraws the page. */
+    changeTax: (step) => { changeTaxRate(data.state ?? {}, step); void show(); },
   };
   data.populationActions ??= {
     /**

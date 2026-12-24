@@ -153,7 +153,7 @@ test("tile overlays replace building tiles with flat pictures and keep roads and
   const renderer = fakeRenderer({ terrain: [8, 8, 64, 8, 8], footprints: [0, 0, 0, 1, 0], buildingIds: [0, 7, 0, 8, 9] });
   const state = {
     buildings: [],
-    grids: { fertility: [0, 0, 0, 0, 45] },
+    grids: { meadow: [0, 0, 0, 0, 45] },
   };
   state.buildings[7] = { buildingType: 1, houseSize: 0, prevPartBuildingId: 0 };
   state.buildings[8] = { buildingType: 1, houseSize: 1, prevPartBuildingId: 0 };

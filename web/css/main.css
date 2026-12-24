@@ -79,8 +79,9 @@ html, body {
 .city-topbar {
   position: absolute; z-index: 5; inset: 0 0 auto 0; height: calc(30px * var(--px));
   background: #3a2a14 left top / auto calc(30px * var(--px));
-  background-repeat: no-repeat, repeat-x;
-  background-position: right calc(var(--header-right, 0) * var(--px) * 1px) top, left top;
+  background-repeat: no-repeat, no-repeat, repeat-x;
+  background-position: right top, right calc(var(--header-right, 0) * var(--px) * 1px) top, left top;
+  background-size: calc(24px * var(--px)) auto, auto calc(30px * var(--px)), auto calc(30px * var(--px));
 }
 .city-topbar .city-compass { position: absolute; }
 .city-stat { position: absolute; top: calc(var(--text-y, 2) * var(--px) * 1px); display: flex; white-space: nowrap; }
@@ -100,7 +101,8 @@ html, body {
 }
 .city-dropdown button { display: block; height: calc(var(--row) * var(--px) * 1px); }
 .city-dropdown button { white-space: nowrap; text-align: left; }
-.game-textures .city-dropdown { background: none; border-image: var(--ui-outer-panel) 16 fill / 0 round; }
+/* The panel starts 6 pixels above, under the strip of the top bar (MenuDropdownDraw). */
+.game-textures .city-dropdown.painted { background: var(--paint) no-repeat 0 calc(-6px * var(--px)) / 100% auto !important; }
 .city-sidebar {
   position: absolute; right: 0; top: 0; bottom: 0; width: calc(var(--sidebar-w, 186) * var(--px) * 1px);
   overflow-x: hidden; overflow-y: auto; scrollbar-width: none;
@@ -114,6 +116,12 @@ html, body {
 .city-sidebar-expanded { left: 0; width: 100%; transform: translateX(calc(var(--slide, 0) * var(--px) * 1px)); }
 .city-sidebar-collapsed { left: calc(120px * var(--px)); width: calc(66px * var(--px)); z-index: 2; }
 .city-sidebar-frame .city-edge { z-index: 1; }
+/* The bottom 9 rows of the layout are filled black over the edge strip; the sidebar picture covers 6 of them (SidebarDrawBackground). */
+.city-sidebar-frame .city-edge { clip-path: inset(0 0 calc(9px * var(--px)) 0); }
+.city-screen:not(.sidebar-collapsed, .sidebar-sliding) .city-sidebar-frame {
+  background: linear-gradient(#000, #000) right bottom / calc(24px * var(--px)) calc(9px * var(--px)) no-repeat,
+    linear-gradient(#000, #000) right bottom / 100% calc(3px * var(--px)) no-repeat;
+}
 .city-sidebar-frame [hidden] { display: none; }
 /* The native hit rectangle of the collapsed buttons starts 6 pixels above their picture (ImageMouse origin 24, drawing 30). */
 .sprite-button.hit-shifted > img { position: relative; top: calc(6px * var(--px)); pointer-events: none; }
@@ -138,7 +146,7 @@ html, body {
   .city-screen .map-canvas { width: calc(100% - round(up, calc(var(--map-sidebar, 186) * var(--px) * 1px), var(--device-px, 1px))); }
   .city-topbar {
     height: round(calc(30px * var(--px)), var(--device-px, 1px));
-    background-size: auto round(calc(30px * var(--px)), var(--device-px, 1px));
+    background-size: calc(24px * var(--px)) auto, auto round(calc(30px * var(--px)), var(--device-px, 1px)), auto round(calc(30px * var(--px)), var(--device-px, 1px));
   }
   .city-sidebar-frame [style*="--x"] {
     left: round(calc(var(--x) * var(--px) * 1px), var(--device-px, 1px));
@@ -151,9 +159,13 @@ html, body {
     height: calc(round(calc((var(--y) + var(--h)) * var(--px) * 1px), var(--device-px, 1px)) - round(calc(var(--y) * var(--px) * 1px), var(--device-px, 1px)));
   }
 }
+.city-sidebar-frame .glyph-word[style*="--lead"] { margin-left: calc(var(--lead) * var(--px) * 1px); }
+/* The layout ends 3 pixels above the bottom of the screen; the rest is black (SidebarDrawBackground). */
+.city-screen::after { content: ""; position: absolute; inset: auto 0 0 0; height: calc(3px * var(--px)); background: #000; pointer-events: none; }
 .city-screen img.sprite { image-rendering: pixelated; }
 .sprite-button { all: unset; cursor: pointer; display: block; }
 .sprite-button img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.sprite-button > img[style*="--w"] { max-width: none; width: calc(var(--w) * var(--px) * 1px); height: calc(var(--h) * var(--px) * 1px); }
 .sprite-button:disabled { cursor: default; }
 .sprite-button:focus-visible { outline: 2px solid #ffd070; }
 .city-minimap { image-rendering: pixelated; background: #000; }
@@ -180,19 +192,21 @@ body:has(.city-overlay-menu) .city-screen .city-paused { display: none; }
 .city-paused .centred { position: absolute; left: 0; white-space: nowrap; text-align: center; line-height: 0; }
 .city-hint .centred { top: calc(4px * var(--px)); white-space: nowrap; text-align: center; line-height: 0; }
 .city-paused .glyph-word, .city-hint .glyph-word { vertical-align: top; margin-top: calc(-1px * var(--headroom, 0) * var(--px, 1)); }
-/* Build popup: label strips 20 pixels high, 24 apart, ending 4 pixels left of the sidebar (x 838); the text 8 pixels
-   in and the cost 77 pixels from the right end; the monument strips end 9 pixels left of the sidebar with the text 32
+/* Build popup: label strips 20 pixels high, 24 apart, ending 5 pixels left of the sidebar (x 838); the text 8 pixels
+   in and the cost 77 pixels from the right end; the monument strips end 10 pixels left of the sidebar with the text 32
    pixels in, and the temple upgrade names start at the strip (CityBuildPopupDrawForeground). */
 .city-build-popup {
-  position: absolute; z-index: 2; right: calc((var(--map-sidebar, 186) + var(--edge, 4)) * var(--px) * 1px); top: calc(var(--top) * var(--px) * 1px);
+  position: absolute; z-index: 2; right: calc((var(--map-sidebar, 186) + var(--edge, 5)) * var(--px) * 1px); top: calc(var(--top) * var(--px) * 1px);
   display: grid; grid-auto-rows: calc(20px * var(--px)); row-gap: calc((var(--step) - 20) * var(--px) * 1px);
 }
 .city-build-popup[style*="--strip"] { width: calc(var(--strip) * var(--px) * 1px); }
 .city-build-popup button {
   all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 1fr calc(77px * var(--px));
-  column-gap: calc(27px * var(--px)); height: calc(20px * var(--px)); padding: calc(3px * var(--px)) 0 0 calc(var(--text-in, 8) * var(--px) * 1px);
+  column-gap: calc(27px * var(--px)); height: calc(20px * var(--px)); padding: 0 0 0 calc(var(--text-in, 8) * var(--px) * 1px);
   background: #c8a060 no-repeat 0 0 / 100% 100%; white-space: nowrap; line-height: 0;
 }
+/* The number is drawn after a blank (UiTextDrawNumber with the prefix '@'). */
+.city-build-popup .cost { padding: calc(1px * var(--px)) 0 0 calc(6px * var(--px)); }
 .city-build-popup .popup-name { display: block; width: calc(var(--w) * var(--px) * 1px); }
 .city-build-popup .centred-text { text-align: left; white-space: nowrap; padding-left: calc(var(--text-x) * var(--px) * 1px); }
 .city-build-popup button .glyph-word { vertical-align: top; margin-top: calc(-1px * var(--headroom, 0) * var(--px, 1)); }
@@ -206,9 +220,11 @@ body:has(.city-overlay-menu) .city-screen .city-paused { display: none; }
 .city-overlay-row { position: relative; height: calc(20px * var(--px)); }
 .city-overlay-menu button {
   all: unset; box-sizing: border-box; cursor: pointer; display: block; width: calc(var(--row-width) * var(--px) * 1px);
-  height: calc(20px * var(--px)); padding: 0 0 0 calc(8px * var(--px));
+  height: calc(20px * var(--px)); padding: 0;
   background: #c8a060 no-repeat 0 0 / 100% 100%; white-space: nowrap;
 }
+.overlay-name { display: block; text-align: center; }
+.city-overlay-menu .centred-text { text-align: left; padding-left: calc(var(--text-x) * var(--px) * 1px); }
 /* Overlay labels start at the top of their strip at every scale, like the native menu rows. */
 .city-overlay-menu button { line-height: 0; }
 .city-overlay-menu button .glyph-word, .city-overlay-sub button .glyph-word { vertical-align: top; margin-top: calc(-1px * var(--headroom, 0) * var(--px, 1)); }
@@ -218,7 +234,7 @@ body:has(.city-overlay-menu) .city-screen .city-paused { display: none; }
 }
 .city-overlay-sub button {
   all: unset; box-sizing: border-box; cursor: pointer; display: block; width: calc(var(--row-width) * var(--px) * 1px);
-  height: calc(20px * var(--px)); padding: 0 0 0 calc(8px * var(--px));
+  height: calc(20px * var(--px)); padding: 0;
   background: #c8a060 no-repeat 0 0 / 100% 100%; white-space: nowrap;
 }
 /* While a submenu is open its row and the other rows are drawn unfocused (UiBuildMenuLabels). */
@@ -449,6 +465,8 @@ dialog:not(.native-modal) button { font: inherit; padding: 0.4em 1em; background
 .game-textures .native-frame button.label:hover { border-image-source: var(--ui-button-focus); }
 .game-textures .native-frame button.label .glyph-word { margin-top: calc((3 - var(--headroom)) * var(--px, 1) * 1px); }
 .image-button { padding: 0; border: 0; background: none; cursor: pointer; line-height: 0; }
+/* The picture keeps its size at the record's corner; the record's size is only the click area (ImageButtonsDraw). */
+.native-frame button.image-button { align-items: flex-start; justify-content: flex-start; }
 .image-button img { zoom: var(--px, 1); image-rendering: pixelated; }
 /* Wrapped text (BitmapTextDrawWrappedNative): lines 5 pixels plus the font baseline apart, 16 pixels
    for the normal fonts. */
@@ -492,6 +510,10 @@ dialog:not(.native-modal) button { font: inherit; padding: 0.4em 1em; background
 }
 .game-textures .native-frame .list-view li { height: calc(16px * var(--px, 1)); padding: 0; background: none; display: flex; align-items: flex-start; }
 .game-textures .native-frame .list-view li .glyph-word { margin-top: calc(-1px * var(--headroom) * var(--px, 1)); }
+/* Whole rows only: 8 pixels stay free above and below the 12 rows of the family registry. */
+.game-textures .native-frame .list-view { padding-bottom: calc(8px * var(--px, 1)); scroll-padding-block: calc(8px * var(--px, 1)); }
+.native-frame .list-view li.outside { visibility: hidden; }
+.native-frame button[hidden] { display: none !important; }
 .native-frame .scroll-thumb { image-rendering: pixelated; pointer-events: none; }
 /* In a native frame the list's painted panel replaces its border: rows start 16 pixels in and
    8 pixels down (rows at (160, 128) on the panel at (144, 120)). */
@@ -515,7 +537,7 @@ dialog:not(.native-modal) button { font: inherit; padding: 0.4em 1em; background
 .map-information { display: contents; }
 .native-frame span[style*="--x"] { position: absolute; white-space: nowrap; }
 /* Its list rows start 9 pixels in and 15 down from the list panel (MapSelectionListDraw). */
-.game-textures .native-frame .list-view.map-list { padding: calc(15px * var(--px, 1)) 0 0 calc(9px * var(--px, 1)); }
+.game-textures .native-frame .list-view.map-list { padding: calc(15px * var(--px, 1)) 0 calc(1px * var(--px, 1)) calc(9px * var(--px, 1)); scroll-padding-block: calc(15px * var(--px, 1)) calc(1px * var(--px, 1)); }
 .game-textures .native-frame .list-view.map-list li { padding: 0; }
 .menu-screen:has(> .native-frame) { overflow: hidden; }
 /* Name input (PlayerNameInputDraw): the typed name in the white font with the original's caret, a
@@ -537,6 +559,8 @@ dialog:not(.native-modal) button { font: inherit; padding: 0.4em 1em; background
 .briefing .briefing-lines { overflow-y: auto; scrollbar-width: none; padding-top: calc(var(--first-line) * var(--px, 1) * 1px); }
 .briefing .briefing-lines > div { position: relative; height: calc(16px * var(--px, 1)); }
 .file-dialog .file-rows { overflow-y: auto; scrollbar-width: none; }
+.native-frame.file-dialog .file-rows button.plain { min-height: 0; overflow: visible; }
+.file-dialog .file-rows button span { white-space: nowrap; }
 .file-dialog .file-rows > div { position: relative; height: calc(16px * var(--px, 1)); }
 /* Modal windows at the original's coordinates (dialogs.js): a transparent layer over the whole
    viewport that centres its 640 x 480 area like the screens do. */
@@ -545,6 +569,11 @@ dialog.native-modal {
   background: none; display: grid; place-items: center; overflow: hidden;
 }
 dialog.native-modal::backdrop { background: none; }
+/* Over the city the 640 x 480 area keeps the city's pixel size (the windows are drawn around the 1024 layout's middle). */
+body:has(.city-screen:not([hidden])) dialog.native-modal:not(.city-window), .screen.over-city { --px: var(--over-city-px, 1); }
+.screen.over-city { background: #000 !important; }
+.over-city > .city-backdrop { --px: var(--city-px, 1); position: absolute; inset: 0; pointer-events: none; }
+.over-city > .native-frame { z-index: 1; }
 /* Message box buttons draw their label 8 pixels below the button top. */
 .game-textures .native-frame button.box-button .glyph-word { margin-top: calc((5 - var(--headroom)) * var(--px, 1) * 1px); }
 /* Option windows (optionsDialogs.js): rows are small labels without a frame of their own. */

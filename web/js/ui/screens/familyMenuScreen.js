@@ -87,8 +87,8 @@ export const familyMenuScreen = {
         "nav",
         { class: "native-frame family-menu" },
         place(el("div", { class: "panel" }), 128, 40, 384, 336),
-        // Title-font text sits six pixels above its drawing position (see the campaign menu title).
-        place(el("h1", {}, label(Text.FamilyTitle)), 140, 54, 368),
+        // Bitmap text is drawn three pixels above its drawing position (BitmapFontDrawGlyph).
+        place(el("h1", {}, label(Text.FamilyTitle)), 140, 57, 368),
         slots.map(([available, text, action], index) => (available ? place(button(label(text), action), 208, 128 + index * 48, 225, 25) : null)),
       ),
     );

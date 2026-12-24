@@ -30,6 +30,20 @@ const PANELS = Object.freeze({
   inner: { tag: ImageTag.InnerPanel, topRight: 6, left: 7, middle: 8, right: 13, row: 7, bottomLeft: 42, bottom: 43, bottomRight: 48, columns: 5, rows: 34 },
 });
 
+/** Tiles of the pattern before it repeats: columns, rows and the stride of a sheet row (PanelPatternFillNative). */
+const PATTERN = Object.freeze({ first: 13, columns: 10, rows: 10, row: 12 });
+
+/**
+ * Image offsets of a frameless outer panel, row by row (PanelPatternFillNative).
+ * @param {number} widthBlocks width in tiles
+ * @param {number} heightBlocks height in tiles
+ * @returns {number[][]} image offsets
+ */
+export function patternTiles(widthBlocks, heightBlocks) {
+  return Array.from({ length: heightBlocks }, (_, row) => Array.from({ length: widthBlocks }, (_unused, column) =>
+    PATTERN.first + (column % PATTERN.columns) + (row % PATTERN.rows) * PATTERN.row));
+}
+
 /** Image offsets of a panel of the given size, row by row (the original's tile cycling). */
 export function panelTiles(kind, widthBlocks, heightBlocks) {
   const p = PANELS[kind];
@@ -140,8 +154,9 @@ export class FramePainter {
   /** Outer or inner panel of whole blocks. */
   panel(kind, widthBlocks, heightBlocks) {
     return this.#cached(`${kind}:${widthBlocks}x${heightBlocks}`, () => {
-      const pieces = panelTiles(kind, widthBlocks, heightBlocks).flatMap((line, row) => line.map((offset, column) => [offset, column * TILE, row * TILE]));
-      return drawPicture(this.#context, PANELS[kind].tag, widthBlocks * TILE, heightBlocks * TILE, pieces);
+      const tiles = kind === "pattern" ? patternTiles(widthBlocks, heightBlocks) : panelTiles(kind, widthBlocks, heightBlocks);
+      const pieces = tiles.flatMap((line, row) => line.map((offset, column) => [offset, column * TILE, row * TILE]));
+      return drawPicture(this.#context, PANELS[kind]?.tag ?? ImageTag.OuterPanel, widthBlocks * TILE, heightBlocks * TILE, pieces);
     });
   }
 
@@ -175,12 +190,15 @@ export class FramePainter {
 
 /** Elements of each kind; buttons are framed unless they are labels or image buttons. */
 const KINDS = Object.freeze([
-  ["label", ".menu button, .period-list button, .native-frame button.label, .city-build-popup button, .city-overlay-menu button, .city-overlay-sub button"],
-  ["small-label", ".small-label"],
+  ["label", ".menu button, .period-list button, .native-frame button.label"],
+  ["small-label", ".small-label, .city-build-popup button, .city-overlay-menu button, .city-overlay-sub button"],
+  ["pattern", ".city-dropdown"],
   ["outer", ".panel:not(.bare), dialog:not(.native-modal)"],
   ["inner", ".list-view, .scroll-track, .inner-panel, input[type='text']:not(.typing)"],
   ["border", ".panel button, dialog:not(.native-modal) button, .native-frame button:not(.label, .image-button, .plain), .native-frame .border-box"],
 ]);
+/** The city menus draw their strips in style 2 and the focused one in style 1. */
+const CITY_MENUS = ".city-build-popup, .city-overlay-menu";
 const ALL = KINDS.map(([, selector]) => selector).join(", ");
 
 /** Kind of a painted element, or null. Nested briefing text inside scenario details stays bare. */
@@ -219,7 +237,7 @@ export function useFramePainter(root, painter) {
           ? await Promise.all([painter.border(width, height, false), painter.border(width, height, true)])
           : kind === "small-label"
             ? await Promise.all([
-                painter.smallLabel(blocks(width), Number(element.dataset.labelStyle ?? 1), height),
+                painter.smallLabel(blocks(width), Number(element.dataset.labelStyle ?? (element.closest(CITY_MENUS) ? 2 : 1)), height),
                 // Small label rows (buttons) switch to the focused style 1 under the pointer.
                 element.matches("button") ? painter.smallLabel(blocks(width), 1, height) : null,
               ])

@@ -29,6 +29,8 @@ const ACTION_RECTS = Object.freeze([
 ]);
 /** Visible family rows (12 rows of 16 pixels from (160, 128)). */
 const VISIBLE_ROWS = 12;
+/** Bitmap text is drawn this many pixels above its drawing position. */
+const TEXT_DROP = 3;
 
 /** Places a button from a [left, top, right, bottom] rectangle. */
 function placeRect(element, [left, top, right, bottom]) {
@@ -73,6 +75,7 @@ export const playerSelectionScreen = {
 
     const list = new ListView({
       label: texts.get(...Text.Title),
+      visibleRows: VISIBLE_ROWS,
       onSelect: (name) => {
         context.familyRegistryIndex = names.indexOf(name);
         return selectFamily(context, name);
@@ -116,7 +119,7 @@ export const playerSelectionScreen = {
         "div",
         { class: "native-frame family-registry" },
         place(el("div", { class: "panel" }), 128, 40, 384, 368),
-        place(el("h1", {}, texts.get(...Text.Title)), 128, 52, 384),
+        place(el("h1", {}, texts.get(...Text.Title)), 128, 58 - TEXT_DROP, 384),
         place(list.element, 144, 120, 320, 208),
         scrollbar,
         create,

@@ -69,14 +69,14 @@ const SUBKIND_TOOLS = new Map([
 /**
  * Tool that a monument definition starts when it is picked from the monuments menu.
  * @param {number} definition monument definition id of the scenario slot (1 to 37)
- * @returns {{tool: number, sphinx: boolean} | null} the tool, with sphinx set when the native loads the first stage
- *   libraries for the preview; null for the subkinds the native leaves without a tool (colossi, temple of luxor)
+ * @returns {{tool: number, sphinx: boolean, pyramidSize?: number} | null} the tool, with the size variant a pyramid puts
+ *   in the size selector and sphinx set when the native loads the first stage libraries for the preview; null for the subkinds the native leaves without a tool (colossi, temple of luxor)
  */
 export function monumentMenuTool(definition) {
   const row = DEFINITIONS[definition];
   if (!row) return null;
   const [kind, subkind, size] = row;
-  if (kind === Kind.pyramid) return { tool: BuildingType.Pyramid, sphinx: false };
+  if (kind === Kind.pyramid) return { tool: BuildingType.Pyramid, sphinx: false, pyramidSize: size };
   if (subkind === Subkind.sphinx) return { tool: BuildingType.Sphinx, sphinx: true };
   if (subkind === Subkind.obelisk) return { tool: OBELISK_TOOL_BASE + size, sphinx: false };
   const tool = SUBKIND_TOOLS.get(subkind);

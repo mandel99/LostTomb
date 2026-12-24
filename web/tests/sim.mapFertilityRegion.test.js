@@ -22,7 +22,7 @@ function mapState() {
   return {
     mapWidth: 40, mapHeight: 40, gridStart: 0,
     grids: {
-      terrain: new Uint32Array(cells), fertility: new Uint8Array(cells), images: new Uint32Array(cells),
+      terrain: new Uint32Array(cells), meadow: new Uint8Array(cells), fertility: new Uint8Array(cells), images: new Uint32Array(cells),
       footprints: new Uint8Array(cells), edges: new Uint8Array(cells), random: new Uint8Array(cells),
       variation: new Uint8Array(cells).fill(255), citizenRouting: new Int8Array(cells),
       walkerIds: new Int16Array(cells),
@@ -58,10 +58,10 @@ test("fertility region gives floodplain depth and meadow image fertility", () =>
   refreshFertilityRegion(state, 0, 0, 39, 39, true, {
     imageBase: 1000, refreshSurface: (s, rect, meadow) => calls.push({ rect, meadow }),
   });
-  assert.equal(state.grids.fertility[tile], 9);
+  assert.equal(state.grids.meadow[tile], 9);
   const centre = 15 * MAP_SIDE + 15;
   assert.equal(state.grids.images[centre], 1011);
-  assert.equal(state.grids.fertility[centre], 98);
+  assert.equal(state.grids.meadow[centre], 98);
   assert.deepEqual(calls, [{ rect: { left: 0, top: 0, right: 39, bottom: 39 }, meadow: true }]);
 });
 

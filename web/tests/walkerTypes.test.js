@@ -142,6 +142,22 @@ test("a thief that has lurked too long with no target is removed", () => {
   assert.equal(thief.state, WalkerState.Dead);
 });
 
+test("a caravan walks from the border along its destination tile to the yard it found, then out by the exit", () => {
+  const state = makeCity([{ buildingType: BuildingType.StorageYard, x: 14, y: ROAD_ROW, distanceFromEntry: 9 }]);
+  state.city = { ...state.city, kingdomExitX: 5, kingdomExitY: ROAD_ROW };
+  let searches = 0;
+  state.figureSpeeds = { 19: 6 };
+  state.tradeHooks = { yardSearch: () => (searches += 1) === 1 ? 1 : 0 };
+  const caravan = walker({ id: 1, type: 19, actionState: 8, waitTicks: 100, progressOnTile: 0, tradeCityId: 3, x: 5, y: ROAD_ROW, previousX: 5, previousY: ROAD_ROW,
+    gridOffset: 5 + ROAD_ROW * GRID_SIZE, destinationGridOffset: 0 });
+  state.walkers = [null, caravan];
+  for (let tick = 0; tick < 1000 && caravan.actionState !== 10; tick += 1) TRADER_UPDATES[19](state, caravan);
+  assert.equal(caravan.actionState, 10, "it trades at the yard");
+  assert.deepEqual([caravan.x, caravan.y], [14, ROAD_ROW]);
+  for (let tick = 0; tick < 3000 && caravan.state !== WalkerState.Dead; tick += 1) TRADER_UPDATES[19](state, caravan);
+  assert.deepEqual([caravan.x, caravan.y, caravan.actionState], [5, ROAD_ROW, 8], "it leaves at the kingdom exit");
+});
+
 test("a caravan donkey without its leader is removed", () => {
   const state = makeCity([]);
   const donkey = walker({ type: 21, leadingWalkerId: 0 });

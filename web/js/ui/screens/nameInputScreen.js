@@ -123,7 +123,7 @@ export const nameInputScreen = {
         "form",
         { class: "native-frame name-input", onsubmit: (event) => (event.preventDefault(), accept()) },
         place(el("div", { class: "panel" }), 128, 160, 384, 128),
-        place(el("h1", {}, texts.get(...Text.Title)), 128, 166, 384),
+        place(el("h1", {}, texts.get(...Text.Title)), 128, 169, 384),
         place(el("div", { class: "inner-panel" }), 160, 208, 320, 32),
         place(shown, 176, 213),
         place(input, 160, 208, 320, 32),

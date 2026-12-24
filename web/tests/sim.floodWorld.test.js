@@ -32,7 +32,7 @@ function makeState(overrides = {}) {
     city: { resourcePermissions: new Array(36).fill(0), osirisFloodDestroysFarms: 0 },
     grids: {
       terrain: new Uint32Array(cells), buildingIds: new Uint16Array(cells), footprints: new Uint8Array(cells),
-      fertility: new Uint8Array(cells).fill(50), noncitizenRouting: new Int8Array(cells).fill(-1),
+      meadow: new Uint8Array(cells).fill(50), noncitizenRouting: new Int8Array(cells).fill(-1),
     },
     buildings: [undefined, farm],
     walkers: [undefined],
@@ -87,10 +87,10 @@ test("a farm is on floodplain when a tile of its 3 by 3 area is floodplain or a 
 
 test("a harvest keeps the share of the fertility of a floodplain farm, at least 1", () => {
   const state = makeState();
-  state.grids.fertility[10 * SIDE + 10] = 3;
+  state.grids.meadow[10 * SIDE + 10] = 3;
   reduceFarmFertility(state, 1, 80);
-  assert.equal(state.grids.fertility[11 * SIDE + 11], 10);
-  assert.equal(state.grids.fertility[10 * SIDE + 10], 1);
+  assert.equal(state.grids.meadow[11 * SIDE + 11], 10);
+  assert.equal(state.grids.meadow[10 * SIDE + 10], 1);
   state.grids.terrain[11 * SIDE + 11] |= TERRAIN_WATER;
   assert.equal(buildingRegionHasWater(state, 1), true);
 });

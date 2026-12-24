@@ -8,6 +8,7 @@
  */
 import { el, render, button, place } from "../dom.js";
 import { ListView } from "../listView.js";
+import { GameFont } from "../gameFont.js";
 import { setMenuBackground, mapSelectionImage } from "../menuImages.js";
 import { imageButton } from "../uiTextures.js";
 import { listScrollbar } from "../scrollbar.js";
@@ -109,10 +110,15 @@ async function loadCustomMapInfo(gameFolder, name) {
   };
 }
 
-/** The start year at (410, 105) as BitmapTextDrawYearNative writes it: " 3500 BC" or "AD 30 ". */
-function yearText(texts, year) {
+/**
+ * The start year at (410, 105) as BitmapTextDrawYearNative writes it: " 3500 " and "BC" 8 pixels back from the pen,
+ * or "AD" and " 30 ". Resolves to a function that makes the two texts.
+ */
+async function yearTexts({ texts, fonts }, year) {
   const number = ` ${Math.abs(year)} `;
-  return textAt(year < 0 ? `${number}${texts.get(ERA_GROUP, 0)}` : `${texts.get(ERA_GROUP, 1)}${number}`, NUMBER_X, 105);
+  const [first, second, back] = year < 0 ? [number, texts.get(ERA_GROUP, 0), 8] : [texts.get(ERA_GROUP, 1), number, 0];
+  const secondX = NUMBER_X + (await fonts.penAdvance(first, GameFont.Green)) - back;
+  return () => [textAt(first, NUMBER_X, 105, { font: "Green" }), textAt(second, secondX, 105, { font: "Green" })];
 }
 
 /** DrawScenarioFacts: climate, size, enemies, rating, the win conditions and the difficulty. */
@@ -121,15 +127,15 @@ function scenarioFacts(texts, info, difficulty) {
   const elements = [];
   lines.forEach((line, index) => {
     const label = texts.get(...line.text);
-    if (index < 4) elements.push(textAt(label, INFO_X, 125 + index * 20, { width: INFO_WIDTH }));
-    else if (line.wrapped) elements.push(textAt(label, WRAP_X, 225, { wrap: INFO_WIDTH }));
+    if (index < 4) elements.push(textAt(label, INFO_X, 125 + index * 20, { width: INFO_WIDTH, font: "Green" }));
+    else if (line.wrapped) elements.push(textAt(label, WRAP_X, 225, { wrap: INFO_WIDTH, font: "Green" }));
     else if (line.highlight) elements.push(textAt(label, INFO_X, 217, { width: INFO_WIDTH, font: "White" }));
-    else if (line.suffix) elements.push(textAt(`${label} ${texts.get(...line.suffix)}`, NUMBER_X, 392));
+    else if (line.suffix) elements.push(textAt(`${label} ${texts.get(...line.suffix)}`, NUMBER_X, 392, { font: "Green" }));
     else if (line.value !== undefined) {
       // Goal: the number with its blank prefix and a space after it, then the label (Goal in the C draw).
-      elements.push(textAt(` ${line.value}  ${label}`, NUMBER_X, GOAL_Y + line.row * GOAL_STEP));
+      elements.push(textAt(` ${line.value}  ${label}`, NUMBER_X, GOAL_Y + line.row * GOAL_STEP, { font: "Green" }));
     } else {
-      elements.push(textAt(label, 350, REQUIREMENT_Y + line.row * GOAL_STEP, { width: INFO_WIDTH }));
+      elements.push(textAt(label, 350, REQUIREMENT_Y + line.row * GOAL_STEP, { width: INFO_WIDTH, font: "Green" }));
     }
   });
   return elements;
@@ -137,16 +143,16 @@ function scenarioFacts(texts, info, difficulty) {
 
 /** DrawBriefing: the mission's briefing and the family's best result in it. */
 function priorResults(texts, missionIndex, record, goals) {
-  const line = (entry, value, y, { suffix = "", font } = {}) =>
+  const line = (entry, value, y, { suffix = "", font = "Green" } = {}) =>
     textAt(`${texts.get(RESULT_GROUP, entry)} ${value} ${suffix}`, WRAP_X, y, { width: BRIEFING_WIDTH, font });
   return [
-    textAt(texts.get(BRIEFING_GROUP, missionIndex), WRAP_X, 125, { wrap: BRIEFING_WIDTH }),
+    textAt(texts.get(BRIEFING_GROUP, missionIndex), WRAP_X, 125, { wrap: BRIEFING_WIDTH, font: "Green" }),
     goals.culture ? line(Result.Culture, record.ratingCulture, 285) : null,
     goals.prosperity ? line(Result.Prosperity, record.ratingProsperity, 301) : null,
     goals.kingdom ? line(Result.Kingdom, record.ratingKingdom, 317) : null,
     goals.population ? line(Result.Population, record.population, 333) : null,
     line(Result.Treasury, record.treasury, 349),
-    textAt(`${texts.get(RESULT_GROUP, Result.Difficulty)} ${texts.get(DIFFICULTY_GROUP, record.difficulty + 1)}`, INFO_X, 365, { width: BRIEFING_WIDTH }),
+    textAt(`${texts.get(RESULT_GROUP, Result.Difficulty)} ${texts.get(DIFFICULTY_GROUP, record.difficulty + 1)}`, INFO_X, 365, { width: BRIEFING_WIDTH, font: "Green" }),
     line(Result.Years, Math.trunc(record.months / 12), 381, { suffix: texts.get(RESULT_GROUP, Result.YearsSuffix) }),
     line(Result.Score, record.score, 397, { font: "White" }),
   ];
@@ -168,16 +174,19 @@ export const mapSelectionScreen = {
     await setMenuBackground(root, context, campaign ? CAMPAIGN_BACKGROUND : CUSTOM_BACKGROUND);
     const entries = campaign ? individualMissionEntries(context.campaign) : await customMapEntries(gameFolder);
 
-    const picture = place(el("img", { alt: "" }), 78, layout.pictureY, 181, 140);
+    const picture = place(el("img", { alt: "" }), 78, layout.pictureY)
+    picture.onload = () => place(picture, 78, layout.pictureY, picture.naturalWidth, picture.naturalHeight);
     const information = el("div", { class: "map-information" });
     // Campaign missions open on the family's prior results; custom maps show their objectives.
     let showObjectives = !campaign;
     let selected = null;
+    /** Harder and easier buttons, hidden with the prior results (MapSelectionDifficultyButtonsVisible). */
+    let difficultyButtons = [];
 
     /** Draws the information column of the selected entry (MapSelectionWindowDraw). */
     const drawInformation = () => {
       if (!selected) return render(information);
-      const { entry, info } = selected;
+      const { entry, info, year } = selected;
       const record = context.profile?.missionRecords?.[entry.missionIndex];
       const goals = {
         culture: info.goals?.culture?.enabled,
@@ -185,25 +194,29 @@ export const mapSelectionScreen = {
         kingdom: info.goals?.kingdom?.enabled,
         population: info.population?.enabled,
       };
+      const infoCaption = campaign ? textAt(texts.get(...(showObjectives ? Text.ShowPriorResults : Text.ShowObjectives)), 354, 414, { width: 250, font: "Green" }) : null;
+      // The caption lies over the toggle; only the toggle's own area takes the press.
+      infoCaption?.classList.add("label-caption");
+      for (const control of difficultyButtons) control.hidden = !showObjectives;
       let body;
       if (showObjectives) body = scenarioFacts(texts, info, settings.difficulty ?? 2);
-      else if (!record?.score) body = [textAt(texts.get(...NOT_PLAYED_TEXT), WRAP_X, 125, { wrap: INFO_WIDTH })];
+      else if (!record?.score) body = [textAt(texts.get(...NOT_PLAYED_TEXT), WRAP_X, 125, { wrap: INFO_WIDTH, font: "Green" })];
       else body = priorResults(texts, entry.missionIndex, record, goals);
       render(
         information,
         // The entry's name, then the scenario's own title in the highlight font.
-        textAt(entry.name, INFO_X, 65, { width: INFO_WIDTH }),
+        textAt(entry.name, INFO_X, 65, { width: INFO_WIDTH, font: "Green" }),
         textAt(info.title ?? "", INFO_X, 85, { width: INFO_WIDTH, font: "White" }),
-        yearText(texts, info.startYear ?? 0),
+        year(),
         body,
-        campaign ? textAt(texts.get(...(showObjectives ? Text.ShowPriorResults : Text.ShowObjectives)), 354, 414, { width: 250 }) : null,
+        infoCaption,
       );
     };
 
     /** Shows the selected entry (MapSelectionActivate). */
     const activate = async (entry) => {
       const info = entry.kind === "custom" ? await loadCustomMapInfo(gameFolder, entry.name) : await loadCampaignMissionInfo(context, entry);
-      selected = { entry, info };
+      selected = { entry, info, year: await yearTexts(context, info.startYear ?? 0) };
       const image = mapSelectionImage(info.scenarioImageId);
       picture.src = await context.sprites.groupUrl(image.library, image.group, image.offset).catch(() => "");
       drawInformation();
@@ -233,6 +246,8 @@ export const mapSelectionScreen = {
       renderItem: (entry) => entry.label ?? entry.name,
       onSelect: (entry) => activate(entry),
       onActivate: () => start(),
+      visibleRows: layout.rows,
+      exclusiveFocus: true,
     });
     listView.setItems(entries);
     // MapSelectionListDraw: inner panel of 16 blocks at (15, first row - 15), one row taller than the list.
@@ -243,20 +258,23 @@ export const mapSelectionScreen = {
       up: { x: 282, y: layout.upY },
       down: SCROLL_DOWN,
       track: { x: 286, y: layout.top + 22, widthBlocks: 2, heightBlocks: layout.rows - 3 },
-      thumb: { x: 291, y: layout.top + 21 },
-      travel: (layout.rows - 3) * 16 - 30,
+      thumb: { x: 289, y: layout.top + 25 },
+      travel: layout.rows * 16 - 76,
       rows: layout.rows,
       pageRows: MAP_PAGE_ROWS,
     });
 
     const exit = place(await imageButton(context, EXIT_ICON, texts.get(...Text.Exit), back), EXIT_ICON.x, EXIT_ICON.y);
+    difficultyButtons = [
+      place(await imageButton(context, DIFFICULTY_UP, "+", () => adjustDifficulty(1)), DIFFICULTY_UP.x, DIFFICULTY_UP.y),
+      place(await imageButton(context, DIFFICULTY_DOWN, "-", () => adjustDifficulty(-1)), DIFFICULTY_DOWN.x, DIFFICULTY_DOWN.y),
+    ];
+    for (const control of difficultyButtons) control.hidden = !showObjectives;
     const footer = campaign
       ? [exit, textAt(texts.get(...Text.Exit), 380, 446), textAt(texts.get(...Text.PlayMission), 460, 446)]
       : [
           exit,
           textAt(texts.get(...Text.GoToCity), 505, 446),
-          place(await imageButton(context, DIFFICULTY_UP, "+", () => adjustDifficulty(1)), DIFFICULTY_UP.x, DIFFICULTY_UP.y),
-          place(await imageButton(context, DIFFICULTY_DOWN, "-", () => adjustDifficulty(-1)), DIFFICULTY_DOWN.x, DIFFICULTY_DOWN.y),
         ];
     const toggles = campaign
       ? [
@@ -272,18 +290,24 @@ export const mapSelectionScreen = {
           ),
         ]
       : [];
+    // The two list toggles count as focused list buttons, so the selected row loses its highlight under them.
+    for (const toggle of toggles.slice(0, 2)) {
+      toggle.addEventListener("pointerenter", () => listView.setButtonFocused(true));
+      toggle.addEventListener("pointerleave", () => listView.setButtonFocused(false));
+    }
 
     render(
       root,
       el(
         "div",
         { class: `native-frame map-selection ${campaign ? "campaign" : "custom"}` },
-        campaign ? place(el("h1", {}, texts.get(...TITLE_TEXT)), 20, 11, 600) : null,
+        campaign ? place(el("h1", {}, texts.get(...TITLE_TEXT)), 20, 17 - TEXT_DROP, 600) : null,
         picture,
         toggles,
         listPanel,
         scrollbar,
         information,
+        difficultyButtons,
         footer,
         place(await imageButton(context, START_ARROW, texts.get(...(campaign ? Text.PlayMission : Text.GoToCity)), start), START_ARROW.x, START_ARROW.y),
       ),

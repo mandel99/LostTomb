@@ -62,13 +62,13 @@ function trunc(value) {
 /**
  * Sum and count of the fertility of the 3 by 3 area at (x, y), as the native area quality: the quality is the mean
  * of the fertility plus one, truncated, plus one.
- * @param {Object} state city state with grids.fertility and gridStart
+ * @param {Object} state city state with grids.meadow and gridStart
  * @param {number} x map column of the area's first tile
  * @param {number} y map row of the area's first tile
  * @returns {number} the area quality
  */
 export function areaQuality(state, x, y) {
-  const fertility = state.grids?.fertility;
+  const fertility = state.grids?.meadow; // The native soil values are the meadow grid.
   const base = mapTileGridIndex(x, y, state.gridStart ?? 0);
   let sum = 0;
   for (let row = 0; row < FARM_SIDE; row += 1) {

@@ -27,8 +27,6 @@ const FIRST_ROW_Y = 104;
 const VISIBLE_ROWS = 20;
 /** Bitmap text is drawn this many pixels below the position given to the elements here. */
 const TEXT_DROP = 3;
-/** The small font's word pictures sit this much lower than the original draws them (measured). */
-const SMALL_FONT_RISE = 5;
 
 /**
  * Reads the valid high-score records in their stored order (no sorting, as in the original). Each keeps
@@ -76,7 +74,7 @@ export const highScoresScreen = {
         // The score has a blank prefix like every number the game draws.
         ` ${record.score} `,
       ];
-      rows.append(el("div", {}, cells.map((text, column) => textAt(text, CELL_X[column] - CELL_X[0], TEXT_DROP - SMALL_FONT_RISE, { font: "Small" }))));
+      rows.append(el("div", {}, cells.map((text, column) => textAt(text, CELL_X[column] - CELL_X[0], TEXT_DROP, { font: "Small" }))));
     }
     const scroller = { element: rows };
     const scrollbar = await listScrollbar(context, scroller, {
@@ -95,9 +93,9 @@ export const highScoresScreen = {
         { class: "native-frame high-scores" },
         place(el("div", { class: "panel" }), 0, 0, 640, 480),
         place(el("div", { class: "inner-panel" }), 32, 96, 544, 352),
-        place(el("h1", {}, texts.get(...Text.Title)), 20, 26, 608),
+        place(el("h1", {}, texts.get(...Text.Title)), 20, 32 - TEXT_DROP, 608),
         Text.Columns.map((id, column) => textAt(texts.get(...id), HEADING_X[column], 80)),
-        place(rows, CELL_X[0], FIRST_ROW_Y, 512, VISIBLE_ROWS * 16),
+        place(rows, CELL_X[0], FIRST_ROW_Y - TEXT_DROP, 512, VISIBLE_ROWS * 16),
         scrollbar,
         textAt(texts.get(...CONTINUE_TEXT), 20, 452, { width: 608 }),
       ),

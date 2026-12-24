@@ -65,7 +65,7 @@ import { groundImage } from "../../sim/groundImages.js";
 import { WARNING_ORIENTATION, WARNING_NOT_AVAILABLE, clearCityWarnings, postCityWarning } from "../../sim/cityWarnings.js";
 import { commandsLocked } from "../../sim/military/legionOrders.js";
 import { legionCommandKey, shipKey } from "../../sim/military/unitCommandOrders.js";
-import { refreshRoadImages, refreshRotatedImages, refreshSurfaceImages, refreshSweepImages } from "../../sim/rotationImages.js";
+import { refreshRoadImages, refreshRotatedImages, refreshSurfaceImages, refreshSweepImages, refreshWaterImages } from "../../sim/rotationImages.js";
 import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting } from "../../sim/routingGrids.js";
 import { repairSentries } from "../../sim/military/towerSentry.js";
 import { LegionCommandMode, fighterAtTile, legionMapInput } from "../../sim/military/legionTarget.js";
@@ -88,6 +88,7 @@ import { createAnimationSource } from "../../render/animationSource.js";
 import { parseScenarioFile, parseSaveGame, scenarioInfo } from "../../assets/saveFile.js";
 import { serializeLiveSaveGame, serializeLiveSaveGameInBackground } from "../../sim/saveGameWriter.js";
 import { fileDialogParams } from "../city/fileDialogParams.js";
+import { screenPicture } from "../screenPicture.js";
 import { cornerCell } from "../../render/cameraBounds.js";
 import { createMapGesture, placementVibration } from "../mapGesture.js";
 import { bookmarkSlotOfKey, bookmarkTile, setBookmark } from "../../sim/cityBookmarks.js";
@@ -678,6 +679,8 @@ export const cityScreen = {
           const choice = monumentMenuTool(state.goalDefinitionIds?.[row.type - 1] ?? 0);
           if (choice === null) return;
           if (choice.sphinx) loadSphinxStageLibraries(context, 1);
+          // A pyramid or mastaba puts the size of its definition in the size selector.
+          if (choice.pyramidSize !== undefined) state.pyramidSize = choice.pyramidSize;
           construction.start(choice.tool);
         } else construction.start(row.type);
       }, countBuildMenuItems(buildMenu, category));
@@ -1164,7 +1167,11 @@ export const cityScreen = {
       if (construction.asking) return undefined;
       construction.dropDrag();
       const serialize = () => serializeLiveSaveGame({ parsed, state, grids: this.map, cameraCell });
-      return context.screens.show("file-dialog", fileDialogParams(mode, serialize, (path, bytes) => gameFolder.writeBytes(path, bytes)));
+      const dialog = fileDialogParams(mode, serialize, (path, bytes) => gameFolder.writeBytes(path, bytes));
+      const backdrop = screenPicture(root);
+      // The hint, the paused banner and the message count belong to the city window alone.
+      backdrop.querySelectorAll(".city-hint, .city-paused, .city-mission-status, .city-caption[data-font=Small]").forEach((node) => node.remove());
+      return context.screens.show("file-dialog", { ...dialog, backdrop });
     };
 
     /*
@@ -1175,7 +1182,7 @@ export const cityScreen = {
     /**
      * Opens a city window and holds the city actions until it is shown or closed.
      * @param {() => Promise<unknown>} open opens the window and resolves when it closes
-     * @returns {void}
+     * @returns {Promise<unknown>} resolves when the window closes
      */
     const openWindow = (open) => {
       windowOpening = true;
@@ -1187,7 +1194,7 @@ export const cityScreen = {
         if (document.querySelector("dialog.native-modal[open]")) settle();
       });
       shown.observe(document.body, { childList: true, subtree: true, attributeFilter: ["open"] });
-      void open().finally(settle);
+      return open().finally(settle);
     };
 
     /** Overlay the hotkeys swap back to (native previousOverlay). */
@@ -1370,6 +1377,8 @@ export const cityScreen = {
     state.surfaceRefresh = (s) => refreshSurfaceImages(context, s, this.map, this.map.orientation);
     // The monthly road pass of the day step (DayStepRoads).
     state.roadRefresh = (s) => refreshRoadImages(context, this.map, this.map.orientation, s);
+    // The monthly water image pass of the day step (GameDayTick refreshWater).
+    state.waterRefresh = (s) => refreshWaterImages(context, s, this.map, this.map.orientation);
     // The channel pass of that refresh needs the canal group and the image context: without them the canals of a save stay blank.
     this.map.imageBases = canalImageBases(context);
     state.evolveContext = { imageContext: context };

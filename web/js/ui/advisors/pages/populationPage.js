@@ -21,7 +21,7 @@ const PORTRAIT_OFFSET = 5;
 const GRAPH_BACKGROUND_OFFSET = 14;
 /** Height of a large graph; its bars rise from the bottom edge at y + GRAPH_HEIGHT. */
 const GRAPH_HEIGHT = 200;
-/** Small graphs are 50 pixels high with the baseline at their bottom edge. */
+/** Small graphs rise from a baseline 50 pixels down; the bars include the baseline row. */
 const SMALL_HEIGHT = 50;
 /** Bullet rows and the migration lines of the page. */
 const BULLET_Y = Object.freeze([310, 344, 362, 380, 398]);
@@ -281,7 +281,7 @@ function largeHistory(city, state, context, x, y, barUrl) {
  */
 function smallGraph(values, wide, x, y) {
   const step = wide ? 5 : 1;
-  const canvas = el("canvas", { class: "advisor-graph small", width: values.length * step, height: SMALL_HEIGHT });
+  const canvas = el("canvas", { class: "advisor-graph small", width: values.length * step, height: SMALL_HEIGHT + 1 });
   const drawing = canvas.getContext?.("2d");
   if (drawing) drawing.fillStyle = BAR_RED;
   const shift = populationGraphScale(values.reduce((top, value) => Math.max(top, value), 0)).shift + 2;
@@ -289,7 +289,7 @@ function smallGraph(values, wide, x, y) {
     const height = value > 0 ? value >> shift : 0;
     if (height > 0 && drawing) drawing.fillRect(index * step, SMALL_HEIGHT - height, wide ? 4 : 1, height + 1);
   });
-  return place(canvas, x, y, values.length * step, SMALL_HEIGHT);
+  return place(canvas, x, y, values.length * step, SMALL_HEIGHT + 1);
 }
 
 /**

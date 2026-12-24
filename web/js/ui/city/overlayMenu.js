@@ -133,9 +133,8 @@ export function openOverlayMenu(context, anchorElement) {
       openRow = rowIndex;
       menu.classList.add("submenu-open");
       const items = submenuItems(submenu).map((overlay) => {
-        const item = el("button", { type: "button", role: "menuitem", "data-font": "Black", "data-overlay": overlay },
-          texts.get(OVERLAY_TEXT_GROUP, overlay));
-        centreLabel(item);
+        const item = el("button", { type: "button", role: "menuitem", "data-overlay": overlay },
+          centredLabel(texts.get(OVERLAY_TEXT_GROUP, overlay)));
         linger(item);
         item.addEventListener("click", (event) => {
           event.stopPropagation();
@@ -148,8 +147,8 @@ export function openOverlayMenu(context, anchorElement) {
     };
 
     const menuRows = ROWS.map((overlay, index) => {
-      const button = el("button", { type: "button", role: "menuitem", "data-font": "Black", "data-overlay": overlay },
-        texts.get(OVERLAY_TEXT_GROUP, overlay));
+      const button = el("button", { type: "button", role: "menuitem", "data-overlay": overlay },
+        centredLabel(texts.get(OVERLAY_TEXT_GROUP, overlay)));
       button.addEventListener("pointerenter", () => openSubmenu(index));
       linger(button);
       button.addEventListener("click", (event) => {
@@ -158,7 +157,6 @@ export function openOverlayMenu(context, anchorElement) {
         if (event.pointerType === "touch" && ROW_SUBMENU[index] !== 0) return void openSubmenu(index);
         finish(pickedRowOverlay(overlay));
       });
-      centreLabel(button);
       const row = el("div", { class: "city-overlay-row", role: "none" }, button);
       rows[index] = row;
       return row;
@@ -185,11 +183,12 @@ export function openOverlayMenu(context, anchorElement) {
 }
 
 /**
- * Centres a menu item's label in its strip (Centered over the 160-pixel label width of UiBuildMenuLabels).
- * @param {HTMLElement} item menu item button
- * @returns {void}
+ * Label of a menu item, centred in its strip (Centered over the 160-pixel label width of UiBuildMenuLabels).
+ * @param {string} text label text
+ * @returns {HTMLElement} label element
  */
-function centreLabel(item) {
-  item.style.textAlign = "center";
-  item.style.paddingLeft = "0";
+function centredLabel(text) {
+  const label = el("span", { class: "centred overlay-name", "data-font": "Black" }, text);
+  label.style.setProperty("--w", ROW.width);
+  return label;
 }

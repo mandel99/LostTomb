@@ -22,7 +22,7 @@ import { mausoleumProgress } from "../../../sim/mausoleumProgress.js";
 import { mausoleumWorkerCounts } from "../../../sim/mausoleumWorkers.js";
 import { FloodState } from "../../../sim/flood.js";
 import { expandMonumentText, monumentTokenValues } from "../monumentTokens.js";
-import { GameFont, splitWords } from "../../gameFont.js";
+import { GameFont, splitWords, wordGaps } from "../../gameFont.js";
 import { SeededWalkerType, seededProgressPercent } from "../../../sim/seededMonumentWork.js";
 import { obeliskBindings, obeliskPartNumber } from "../../../sim/obeliskWork.js";
 import { sphinxWorkPercentages } from "../../../sim/sphinxWork.js";
@@ -231,7 +231,7 @@ const MAUSOLEUM_MATERIAL_TOTAL = 25600;
 async function wrappedHeight(context, text, width) {
   const words = splitWords(text.trim());
   if (words.length === 0 || !context.fonts?.lineStarts) return WRAPPED_LINE;
-  const starts = await context.fonts.lineStarts(words, GameFont.Black, width);
+  const starts = await context.fonts.lineStarts(words, GameFont.Black, width, wordGaps(text.trim()));
   return (starts.size + 1) * WRAPPED_LINE;
 }
 

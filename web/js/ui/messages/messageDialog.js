@@ -8,7 +8,7 @@ import { nativeWindow } from "../dialogs.js";
 import { panel, innerPanel, multiline, centred, text, gameText, runText, border, hitArea, sprite, penLine } from "../advisors/advisorPage.js";
 import { topbarYear } from "../city/cityChrome.js";
 import { windowImageButton, ImageTag, HelpCloseOffset } from "../buildingInfo/buildingInfoPage.js";
-import { GameFont, splitWords } from "../gameFont.js";
+import { GameFont, splitWords, wordGaps } from "../gameFont.js";
 import { listScrollbar } from "../scrollbar.js";
 import { groupRuntimeId } from "../../sim/buildingImages.js";
 import { locateRuntimeImage } from "../../core/startup.js";
@@ -338,7 +338,7 @@ async function dialogParts(context, layout, date, texts, actions, state = null, 
   // The wrapped subtitle is 16 pixels a line; it can push the body frame down.
   let subtitleHeight = 0;
   if (layout.subtitleX > 0) {
-    const starts = await context.fonts.lineStarts(splitWords(texts.subtitle.trim()), GameFont.Black, layout.boxWidth * BLOCK - layout.subtitleX - SUBTITLE_INSET);
+    const starts = await context.fonts.lineStarts(splitWords(texts.subtitle.trim()), GameFont.Black, layout.boxWidth * BLOCK - layout.subtitleX - SUBTITLE_INSET, wordGaps(texts.subtitle.trim()));
     subtitleHeight = (starts.size + 1) * BODY_LINE;
   }
   // Message pictures: runtime image (group base + number - 1), as MessageDialogDrawLive.c draws image and secondImage.

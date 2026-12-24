@@ -32,7 +32,7 @@ export const frontMenuScreen = {
     await setMenuBackground(root, context, MenuImage.FrontMenu);
     context.music.play(MENU_MUSIC);
 
-    const label = (index) => texts.get(FRONT_TEXT, index);
+    const label = (index) => texts.getUntrimmed(FRONT_TEXT, index);
     // Five labels in their fixed order (frontMenuLabels): play, project site, custom maps, high scores, quit.
     const actions = [
       [0, () => {

@@ -68,12 +68,14 @@ export function rawImageFacing(walker, state) {
 }
 
 /**
- * Moves a walker one tick toward its destination grid offset at its type speed (native GathererMove).
- * @param {Object} state city state with grids and figureSpeeds
+ * Moves a walker one tick toward its destination tile at its type speed (native WalkerSpeedScheduleLive into the route
+ * step, which reads the destination from destinationX and destinationY).
+ * @param {Object} state city state with grids, figureSpeeds and the optional gridStart
  * @param {Object} walker walker record with a destination
  * @returns {number} the walker direction after the move
  */
 export function routeStep(state, walker) {
+  walker.destinationGridOffset = gridOffsetOf(walker.destinationX, walker.destinationY, state.gridStart ?? state.mapOrigin ?? 0);
   return moveAtTypeSpeed(state, walker);
 }
 

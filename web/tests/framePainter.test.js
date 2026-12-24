@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { panelTiles, borderTiles } from "../js/ui/framePainter.js";
+import { panelTiles, borderTiles, patternTiles } from "../js/ui/framePainter.js";
 
 test("outer panel tiles follow PanelFrameDraw", () => {
   const tiles = panelTiles("outer", 13, 4);
@@ -22,4 +22,11 @@ test("button frame crops the last column and row", () => {
   assert.deepEqual(tiles.find(([offset]) => offset === 2), [2, 209, 0]);
   assert.deepEqual(tiles.find(([offset]) => offset === 4), [4, 209, 9]);
   assert.equal(tiles.filter(([offset]) => offset === 1).length, 13);
+});
+
+test("frameless panel tiles repeat every ten columns and ten rows (PanelPatternFillNative)", () => {
+  const tiles = patternTiles(11, 11);
+  assert.deepEqual([tiles[0][0], tiles[0][9], tiles[0][10]], [13, 22, 13]);
+  assert.equal(tiles[1][0], 25);
+  assert.deepEqual(tiles[10], tiles[0]);
 });

@@ -24,7 +24,7 @@ test("damage tiles holding a road, canal or wall read the heat grid and the arch
 
 test("the desirability and fertility overlays read their own grids", () => {
   const record = { buildingType: BuildingType.Granary };
-  const tile = { ...TILE, terrain: 8, gridOffset: 1, state: { grids: { fertility: [0, 45], desirability: [0, 0] } } };
+  const tile = { ...TILE, terrain: 8, gridOffset: 1, state: { grids: { meadow: [0, 45], desirability: [0, 0] } } };
   assert.equal(minimapOverlayLevel(OVERLAYS.Fertility, record, tile), fertilityHeight(45));
   assert.equal(minimapOverlayLevel(OVERLAYS.Desirability, record, tile), desirabilityHeight(0, true));
   assert.notEqual(fertilityHeight(45), desirabilityHeight(0, true));

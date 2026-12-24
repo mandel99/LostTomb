@@ -107,7 +107,7 @@ export async function popupWindow(context, title, body, { buttons = 2 } = {}) {
     cancel?.addEventListener("click", () => close(false));
     return [
       place(el("div", { class: "panel" }), POPUP_X, POPUP_Y, 30 * 16, 10 * 16),
-      place(el("h1", {}, title), POPUP_X, POPUP_Y + 20 - 2 * TEXT_DROP, POPUP_WIDTH),
+      place(el("h1", {}, title), POPUP_X, POPUP_Y + 20 - TEXT_DROP, POPUP_WIDTH),
       fits
         ? place(el("span", { class: "centred" }, body), POPUP_X, POPUP_Y + 60 - TEXT_DROP, POPUP_WIDTH)
         : place(el("p", { class: "wrapped", "data-wrap": POPUP_WRAP_WIDTH }, body), POPUP_X + 30, POPUP_Y + 60 - TEXT_DROP, POPUP_WRAP_WIDTH),
@@ -131,7 +131,7 @@ export async function messageBox(context, title, body, buttons) {
   const span = Math.max(titleWidth, bodyWidth) + 20;
   const left = MIDDLE_X - Math.trunc(span / 2);
   const top = MIDDLE_Y - 50;
-  const blocks = Math.trunc((span + 15) / 16);
+  const blocks = Math.trunc(span / 16);
   const buttonWidth = Math.trunc(span / 3);
   const firstButtonX = MIDDLE_X - Math.trunc(buttonWidth / 2) * buttons.length;
   return openModal(

@@ -228,7 +228,7 @@ export function individualMissionEntries(campaign) {
 export async function loadCampaignMissionInfo(context, entry) {
   context.missionPak ??= parseMissionPak(await context.gameFolder.readBytes("mission1.pak"));
   const info = scenarioInfo(parseSaveGame(context.missionPak.getScenario(entry.missionIndex)));
-  return { ...info, title: entry.name, rating: scenarioRating(info) };
+  return { ...info, rating: scenarioRating(info) };
 }
 
 /* ---- Profile creation ---- */

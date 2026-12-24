@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { iconCount, religionMessageEntry, godBuildingCount } from "../js/ui/advisors/pages/religionPage.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
-import { effectiveTaxRate, uncollectedTaxes } from "../js/ui/advisors/pages/financePage.js";
+import { shownInterestRate, uncollectedTaxes } from "../js/ui/advisors/pages/financePage.js";
 import { summaryLines, summaryAdvice, canOpenSummaryAdvice, rowTop } from "../js/ui/advisors/pages/summaryPage.js";
 import { pyramidBase, monumentLine } from "../js/ui/advisors/pages/monumentsPage.js";
 
@@ -36,9 +36,9 @@ test("god building counts read the per-god table", () => {
 });
 
 test("temple complex lowers the tax rate by five, never below zero", () => {
-  assert.equal(effectiveTaxRate(12, true), 7);
-  assert.equal(effectiveTaxRate(3, true), 0);
-  assert.equal(effectiveTaxRate(12, false), 12);
+  assert.equal(shownInterestRate(12, true), 7);
+  assert.equal(shownInterestRate(3, true), 0);
+  assert.equal(shownInterestRate(12, false), 12);
 });
 
 test("uncollected taxes sum both bands", () => {

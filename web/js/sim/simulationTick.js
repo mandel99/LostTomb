@@ -103,7 +103,7 @@ import { isEnemyCompany } from "./military/formations.js";
 import { calculateFigures, stepSoldierStrengthTicks } from "./military/formationFigures.js";
 import { BuildingType } from "./buildMenu.js";
 import { updateRoadNetworks } from "./roadNetworks.js";
-import { ensureRoutingGrids } from "./routingGrids.js";
+import { buildCitizenRouting, ensureRoutingGrids } from "./routingGrids.js";
 import { updateKingdomAccess } from "./kingdomAccess.js";
 import { stepLocusts, tickSoundCountdowns } from "./locusts.js";
 import { updateUndoTimer } from "./undoTimer.js";
@@ -631,6 +631,16 @@ function runMonthlyAutosave(state) {
   }
 }
 /**
+ * Map refresh of the month end (GameDayTick): the water images of the whole map (refreshWater, MapRefreshWater) and the
+ * citizen routing grid built anew with its bridge and ferry links (DayStepLandRoutes, MapRoutingInitializeCitizen).
+ * @param {Object} state city state with the optional waterRefresh hook and the grids
+ * @returns {void}
+ */
+function monthlyMapRefresh(state) {
+  state.waterRefresh?.(state);
+  if (state.grids?.terrain && state.grids.buildingIds) buildCitizenRouting(state);
+}
+/**
  * Monthly population history (DayStepPopulationHistory, calendarSteps.js) and the festival month step
  * (DayStepFestivals, gods.js).
  * @param {Object} state city state
@@ -677,6 +687,7 @@ export function runDayStep(state) {
     monthlyMorale(state);
     decrementMessageDelays(state);
     state.roadRefresh?.(state); // DayStepRoads (MapRefreshRoads): roads turn paved or dirt with the desirability
+    monthlyMapRefresh(state);
     if (state.cityMessages) sortMessages(state.cityMessages);
     state.month += 1;
     monthlyAfterIncrement(state);
@@ -687,6 +698,7 @@ export function runDayStep(state) {
       state.month = 0;
       state.autosaveDone = 0;
       advanceYear(state);
+      if (state.undoTimer) state.undoTimer.mode = 0; // The year wrap clears the undo available cell.
       runYearlySteps(state);
       updateRatings(state, { yearly: true, hooks: state.ratingHooks });
       updateKingdomGroup(state);

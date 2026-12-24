@@ -42,7 +42,7 @@ export const MessageOption = Object.freeze({
 /** Message ids (MessageIds.h) that the policy and the categories name. */
 export const MessageId = Object.freeze({
   NoWorkingDock: 316, BlockedShip: 114,
-  FirstPopulationMilestone: 100, Request: 130, TextTemplate: 131, Gift: 132, CityUnemployment: 135,
+  FirstPopulationMilestone: 100, PopulationMilestone: 101, Request: 130, TextTemplate: 131, Gift: 132, CityUnemployment: 135,
   MonumentComplete: 146, EmployeesNeeded: 136, CommonFestival: 137, GrandFestival: 139, PharaohRaisesWages: 267,
   PharaohLowersWages: 268, TradeIncreasesWithCity: 273, TradeDecreasesWithCity: 274,
   PriceIncrease: 277, PriceDecrease: 278, Illness: 301, Disease: 302, Pestilence: 303,

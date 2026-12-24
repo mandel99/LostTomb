@@ -26,6 +26,8 @@ const Text = Object.freeze({
   FileMissing: [43, 2],
   Proceed: [43, 5],
   DeleteTitle: [43, 6],
+  /** Name in the field until a game was saved or loaded. */
+  DefaultName: [9, 6],
 });
 const TITLES = { save: Text.SaveTitle, load: Text.LoadTitle, delete: Text.DeleteTitle };
 
@@ -39,13 +41,12 @@ const VISIBLE_ROWS = 12;
 const ROW_X = 160;
 const FIRST_ROW_Y = 130;
 const ROW_HEIGHT = 16;
+/** Click area of a saved game row: its top below the row's box, and its width (savedGameRowRects). */
+const ROW_AREA = { y: 1, width: 288 };
 /** The "file missing" title stays for 100 drawn frames (FileDialogConfirm sets the error to 100). */
 const NOTICE_FRAMES = 100;
 /** Bitmap text is drawn this many pixels below the position given to the elements here. */
 const TEXT_DROP = 3;
-/** Measured against the original: the title and the list rows need 6 and 7 pixels. */
-const TITLE_DROP = 6;
-const ROW_DROP = 7;
 
 /** Strips a typed ".sav" so the extension is always added exactly once. */
 function baseName(name) {
@@ -81,25 +82,25 @@ export const fileDialogScreen = {
 
   /**
    * `params.mode` is "load", "save" or "delete"; `params.returnTo` is the screen to go back to with `params.returnParams`;
-   * `params.save(path)` writes the current game for save mode.
+   * `params.save(path)` writes the current game for save mode; `params.backdrop` is the picture of the city it opens over.
    */
-  async mount(root, context, { mode = "load", returnTo = "main-menu", returnParams, save } = {}) {
+  async mount(root, context, { mode = "load", returnTo = "main-menu", returnParams, save, backdrop = null } = {}) {
     const { texts, gameFolder, playerName } = context;
-    await setMenuBackground(root, context, MenuImage.FamilyMenu);
+    if (!backdrop) await setMenuBackground(root, context, MenuImage.FamilyMenu);
     const names = await listSavedGames(gameFolder, playerName);
     const back = () => context.screens.show(returnTo, returnParams);
     context.screens.setBack(back);
 
     // The name field: a transparent text input over the typed name, so phones open their keyboard.
     const input = el("input", { type: "text", autocomplete: "off", class: "typing", "aria-label": texts.get(...TITLES[mode]) });
-    input.value = context.lastSaveName ?? "";
+    input.value = context.lastSaveName ?? texts.get(...Text.DefaultName);
     const shown = el("span", { class: "typed-name", "data-font": "White" });
     const showName = () => (shown.textContent = input.value);
     input.addEventListener("input", showName);
     showName();
     const rules = applyTextInputRules(input, { maxLength: MAX_NAME_LENGTH, width: NAME_WIDTH, fonts: context.fonts });
 
-    const title = place(el("h1", {}, texts.get(...TITLES[mode])), 160, 50 - TITLE_DROP, 304);
+    const title = place(el("h1", {}, texts.get(...TITLES[mode])), 160, 50 - TEXT_DROP, 304);
     /** Shows the red "file missing" title for a while (the dialog's error countdown). */
     const showMissing = () => {
       title.textContent = texts.get(...Text.FileMissing);
@@ -127,7 +128,7 @@ export const fileDialogScreen = {
       if (mode === "delete") {
         await gameFolder.deleteFile(path);
         context.lastSaveName = name;
-        context.screens.show("file-dialog", { mode, returnTo, returnParams, save });
+        context.screens.show("file-dialog", { mode, returnTo, returnParams, save, backdrop });
         return;
       }
       if (exists && !(await askPopup(context, Popup.FileExists))) return;
@@ -141,16 +142,17 @@ export const fileDialogScreen = {
       "div",
       { class: "file-rows" },
       names.map((name) => {
-        const row = el("button", { type: "button", class: "plain", "data-font": "Green" }, name);
-        row.addEventListener("pointerenter", () => (row.dataset.font = "White"));
-        row.addEventListener("pointerleave", () => (row.dataset.font = "Green"));
+        const label = place(el("span", { "data-font": "Green" }, name), 0, -ROW_AREA.y);
+        const row = el("button", { type: "button", class: "plain" }, label);
+        row.addEventListener("pointerenter", () => (label.dataset.font = "White"));
+        row.addEventListener("pointerleave", () => (label.dataset.font = "Green"));
         row.addEventListener("click", () => {
           input.value = name;
           showName();
           void rules.measure();
         });
         row.addEventListener("dblclick", confirm);
-        return el("div", {}, place(row, 0, -ROW_DROP));
+        return el("div", {}, place(row, 0, ROW_AREA.y, ROW_AREA.width, ROW_HEIGHT));
       }),
     );
     const scrollbar = await listScrollbar(context, { element: rows }, {
@@ -163,8 +165,10 @@ export const fileDialogScreen = {
       pageRows: VISIBLE_ROWS,
     });
 
+    root.classList.toggle("over-city", backdrop !== null);
     render(
       root,
+      backdrop,
       el(
         "form",
         { class: "native-frame file-dialog", onsubmit: (event) => (event.preventDefault(), confirm()) },
@@ -172,7 +176,7 @@ export const fileDialogScreen = {
         place(el("div", { class: "inner-panel" }), 144, 80, 20 * 16, 2 * 16),
         place(el("div", { class: "inner-panel" }), 144, 120, 20 * 16, 13 * 16),
         title,
-        place(rows, ROW_X, FIRST_ROW_Y, 300, VISIBLE_ROWS * ROW_HEIGHT),
+        place(rows, ROW_X, FIRST_ROW_Y - TEXT_DROP, 300, VISIBLE_ROWS * ROW_HEIGHT),
         scrollbar,
         place(shown, ROW_X, 90 - TEXT_DROP),
         place(input, 144, 80, 20 * 16, 2 * 16),

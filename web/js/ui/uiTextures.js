@@ -157,6 +157,8 @@ export function trackUiScale() {
     document.documentElement.style.setProperty("--px", String(Math.max(0.5, scale)));
     const cityScale = Math.min(innerWidth / CITY_WIDTH, innerHeight / CITY_HEIGHT);
     document.documentElement.style.setProperty("--city-px", String(Math.max(CITY_MIN_SCALE, cityScale)));
+    // The menu windows opened over the city keep the city's pixel size where the screen has room for it.
+    document.documentElement.style.setProperty("--over-city-px", String(Math.min(Math.max(CITY_MIN_SCALE, cityScale), Math.max(0.5, scale))));
     // One device pixel in CSS pixels: the city sidebar snaps its pieces to it.
     document.documentElement.style.setProperty("--device-px", `${1 / (devicePixelRatio || 1)}px`);
   };

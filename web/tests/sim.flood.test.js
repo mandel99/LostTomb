@@ -30,7 +30,7 @@ function makeState(overrides = {}) {
     rng: fixedRng(0),
     grids: {
       terrain: new Array(size).fill(0), buildingIds: new Array(size).fill(0),
-      footprints: new Array(size).fill(0), fertility: new Array(size).fill(0), random: new Array(size).fill(0),
+      footprints: new Array(size).fill(0), meadow: new Array(size).fill(0), random: new Array(size).fill(0),
     },
     buildings: [undefined],
     walkers: [undefined],
@@ -112,7 +112,7 @@ test("flooding a tile removes rubble, sets fertility and destroys an ordinary ho
   updateFloodTile(state, { gridOffset: 50, x: 1, y: 1, depth: 3, isFloodplain: true }, true);
   assert.equal(state.grids.terrain[50] & 4096, 0, "rubble is gone");
   assert.equal(state.grids.terrain[50] & 4, 4, "tile holds water");
-  assert.equal(state.grids.fertility[50], Math.trunc(3 * (1 / 30) * 99));
+  assert.equal(state.grids.meadow[50], Math.trunc(3 * (1 / 30) * 99));
   assert.equal(state.buildings[3].state, 6, "house is deleted by the player");
   assert.equal(state.buildings[3].demolitionMarked, 1);
 });

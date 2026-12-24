@@ -5,6 +5,7 @@
 import { BLOCK, panel, innerPanel, penLine, runText, sprite, text, gameText } from "../advisorPage.js";
 import { el, place } from "../../dom.js";
 import { GameFont } from "../../gameFont.js";
+import { runtimeImageUrl } from "../../runtimeImage.js";
 import { buildingGroupIndex } from "../../buildingInfo/walkerPhrase.js";
 
 /** Text groups of the page and the amount suffix (Db). */
@@ -28,17 +29,24 @@ const CURRENT_X = 430;
 /** Rules under the table: their y positions and the two column spans (from x to x). */
 const RULE_YS = Object.freeze([198, 345]);
 const RULE_SPANS = Object.freeze([[280, 350], [420, 490]]);
-const TAX_RATE_REDUCTION = 5;
+const INTEREST_RATE_REDUCTION = 5;
+/** Tax arrows before the rate (infoTaxArrows at the page origin): runtime images 18 and 16, the first lowers the rate. */
+const TAX_ARROWS = Object.freeze([
+  { image: 18, x: 180, width: 18, step: -1, label: "Lower the tax rate" },
+  { image: 16, x: 204, width: 16, step: 1, label: "Raise the tax rate" },
+]);
+const TAX_ARROW_TOP = 70;
+const TAX_ARROW_HEIGHT = 24;
 
 /**
- * Tax rate shown on the page: the temple complex lowers it by five points, never below zero.
- * @param {number} taxRate the player's tax rate
- * @param {boolean} templeComplexActive true when a temple complex of the player stands
- * @returns {number} the effective tax rate
+ * Debt interest rate shown in the interest row: a temple complex of Ra lowers it by five points, never below zero.
+ * @param {number} interestRate the scenario's debt interest rate
+ * @param {boolean} templeComplexActive true when a temple complex of Ra stands
+ * @returns {number} the rate shown
  */
-export function effectiveTaxRate(taxRate, templeComplexActive) {
-  const rate = taxRate ?? 0;
-  return templeComplexActive ? Math.max(0, rate - TAX_RATE_REDUCTION) : rate;
+export function shownInterestRate(interestRate, templeComplexActive) {
+  const rate = interestRate ?? 0;
+  return templeComplexActive ? Math.max(0, rate - INTEREST_RATE_REDUCTION) : rate;
 }
 
 /**
@@ -87,6 +95,21 @@ function stripNodes(context) {
 }
 
 /**
+ * Tax arrow buttons of the page (WindowsCityUiTaxArrows, FinanceTaxAction).
+ * @param {object} context game context
+ * @param {object} data page data with the finance actions
+ * @returns {Promise<HTMLElement[]>} the two arrow buttons
+ */
+function taxArrows(context, data) {
+  return Promise.all(TAX_ARROWS.map(async (arrow) => {
+    const picture = el("img", { alt: "", src: await runtimeImageUrl(context, arrow.image) });
+    const node = el("button", { type: "button", class: "image-button", "aria-label": arrow.label,
+      onclick: () => data.financeActions?.changeTax(arrow.step) }, picture);
+    return place(node, arrow.x, TAX_ARROW_TOP, arrow.width, TAX_ARROW_HEIGHT);
+  }));
+}
+
+/**
  * Draws the finance page. `data.state.city` is the player record and `data.info` the scenario info.
  * @param {object} context the port context with the texts
  * @param {object} data the page data `{ state, info, parsed, redraw }`
@@ -95,7 +118,7 @@ function stripNodes(context) {
 export async function financePage(context, data) {
   const city = data.state?.city ?? {};
   const t = (entry) => gameText(context, TEXTS, entry);
-  const tax = effectiveTaxRate(city.taxRate, Boolean(city.templeComplexPlaced) && buildingGroupIndex(data.state?.buildings, city.templeComplexBuildingId) === RA_GROUP);
+  const interest = shownInterestRate(data.state?.scenario?.debtInterestRate, Boolean(city.templeComplexPlaced) && buildingGroupIndex(data.state?.buildings, city.templeComplexBuildingId) === RA_GROUP);
   const treasury = city.treasury ?? 0;
   const run = (entry) => ({ text: runText(context, TEXTS, entry) });
   const debens = (value) => ({ amount: { value, word: (plural) => runText(context, AMOUNT_TEXTS, plural ? 1 : 0) } });
@@ -114,11 +137,12 @@ export async function financePage(context, data) {
     ...await penLine(context, 240, 76, [{ percent: city.taxRate ?? 0 }, run(4), debens(city.taxForecast ?? 0)], Font.Heading),
     ...await penLine(context, 70, 98, [{ percent: city.taxCoverage?.[2] ?? 0 }, run(5)], Font.Heading),
     ...await penLine(context, 365, 98, [{ number: uncollectedTaxes(city), suffix: DEBEN }, run(23)], Font.Heading),
+    ...await taxArrows(context, data),
     text(270, 125, t(6), Font.Normal),
     text(400, 125, t(7), Font.Normal),
   ];
   for (const row of ROWS) {
-    const label = row.entry === INTEREST_ENTRY ? [run(row.entry), { percent: tax }] : [run(row.entry)];
+    const label = row.entry === INTEREST_ENTRY ? [run(row.entry), { percent: interest }] : [run(row.entry)];
     nodes.push(...await penLine(context, LABEL_X, row.y, label, Font.Normal),
       ...await penLine(context, PREVIOUS_X, row.y, [{ number: city[row.previous] ?? 0 }], Font.Normal),
       ...await penLine(context, CURRENT_X, row.y, [{ number: city[row.current] ?? 0 }], Font.Normal));

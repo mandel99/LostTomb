@@ -35,7 +35,7 @@ export function createCitySource(city) {
         mode, rightDown, window: "city", suppressFlood: 0, tile: offset + 1, overlay: city.overlay(),
         rawBuildingId: renderer.buildingIds?.[offset] ?? 0, terrain: renderer.terrain?.[offset] ?? 0,
         buildings: state.buildings, followLink: (id) => followLink(state.buildings, id),
-        fertility: state.grids?.fertility?.[offset] ?? 0, desirability: (state.desirabilityGrid ?? renderer.desirability)?.[offset] ?? 0,
+        fertility: state.grids?.meadow?.[offset] ?? 0, desirability: (state.desirabilityGrid ?? renderer.desirability)?.[offset] ?? 0,
         houseModels: state.houseModels ?? [], canProduce: (resource) => canProduceResource(supply, resource),
         canImportPotentially: supply.canImportPotentially, yardAmount: (id, resource) => storageyardResourceAmount(state, id, resource),
         houseTax: (id) => {

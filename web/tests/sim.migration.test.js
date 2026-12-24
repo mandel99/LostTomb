@@ -6,6 +6,7 @@ import {
   createImmigrantWalker, createEmigrantWalker, MigrantWalkerType,
 } from "../js/sim/migration.js";
 import { updateImmigrant, updateEmigrant, updateHomeless } from "../js/sim/migrantWalkers.js";
+import { createMessageQueue } from "../js/sim/cityMessages.js";
 import { createRandomGenerator, fillRandomPool } from "../js/sim/random.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
@@ -215,4 +216,13 @@ test("a homeless walker skips houses without entry distance, room or a free walk
   assert.equal(walker.state, WalkerState.Dead);
   assert.equal(buildings[5].immigrantWalkerId, 0);
   for (const id of [1, 2, 3, 4]) assert.equal(buildings[id].immigrantWalkerId, id === 3 ? 9 : 0);
+});
+
+test("a population milestone posts the message of its own population: 101 at 500 people, 102 at 1000", () => {
+  const state = makeState({ city: makeCity(1000) });
+  state.cityMessages = createMessageQueue();
+  stepMigration(state);
+  const types = state.cityMessages.records.map((record) => record.type).filter((type) => type >= 100 && type < 110);
+  assert.deepEqual(types.sort(), [101, 102]);
+  assert.deepEqual(state.populationMilestones.slice(0, 3), [1, 1, 0]);
 });

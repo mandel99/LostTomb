@@ -10,6 +10,8 @@ test("the sphinx definition starts the sphinx tool and asks for its first stage 
 
 test("pyramid, obelisk and tomb definitions start their tools", () => {
   assert.equal(monumentMenuTool(3).tool, BuildingType.Pyramid);
+  assert.equal(monumentMenuTool(18).pyramidSize, 0, "the small mastaba is size variant 0");
+  assert.equal(monumentMenuTool(7).pyramidSize, 4);
   assert.equal(monumentMenuTool(22).tool, BuildingType.SmallObelisk);
   assert.equal(monumentMenuTool(23).tool, BuildingType.LargeObelisk);
   assert.equal(monumentMenuTool(33).tool, BuildingType.SmallRoyalTomb);

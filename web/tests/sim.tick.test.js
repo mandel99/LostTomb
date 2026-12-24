@@ -102,3 +102,28 @@ test("the day step refreshes the roads at a month end only", () => {
   runDayStep(state);
   assert.equal(passes, 1);
 });
+
+test("the month end refreshes the water images, rebuilds the citizen routes and the year wrap ends the undo", () => {
+  let passes = 0;
+  const state = makeState({});
+  state.waterRefresh = () => { passes += 1; };
+  state.grids = { terrain: new Uint32Array(51984), buildingIds: new Uint16Array(51984), citizenRouting: new Int8Array(51984).fill(9) };
+  state.mapOrigin = 0;
+  state.mapWidth = 10;
+  state.mapHeight = 10;
+  state.undoTimer = { mode: 1, ready: 0 };
+  state.month = 4;
+  state.day = 3;
+  runDayStep(state);
+  assert.equal(passes, 0);
+  assert.equal(state.grids.citizenRouting[0], 9);
+  state.day = 15;
+  runDayStep(state);
+  assert.equal(passes, 1);
+  assert.equal(state.grids.citizenRouting[0], 4);
+  assert.equal(state.undoTimer.mode, 1);
+  state.month = 11;
+  state.day = 15;
+  runDayStep(state);
+  assert.equal(state.undoTimer.mode, 0);
+});

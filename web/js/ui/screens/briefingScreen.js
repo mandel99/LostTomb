@@ -241,6 +241,19 @@ export function openMissionReview(context, { run, info, hint, modelsLoaded }) {
   });
 }
 
+/**
+ * Screen the briefing steps back to. A mission reached from a link with several choices goes back to them, as the native
+ * back button does (BriefingWindowInput); one reached from a single link has no step back; any other goes to the menu.
+ * @param {{links: Array<{choiceCount: number}>}} campaign campaign with its links
+ * @param {{previousLink?: number}} run pending campaign run
+ * @returns {string | null} screen name, or null without a step back
+ */
+export function briefingBackTarget(campaign, run) {
+  const previousLink = run.previousLink ?? -1;
+  if (previousLink < 0) return "campaign-menu";
+  return campaignHasChoices(campaign, previousLink) ? "mission-choice" : null;
+}
+
 export const briefingScreen = {
   name: "briefing",
 
@@ -256,17 +269,18 @@ export const briefingScreen = {
     ]);
 
     // Back returns to the choice screen when this mission was picked there (CampaignBriefingBack), else to the campaign menu.
+    const target = briefingBackTarget(context.campaign, run);
     const back = () => {
-      if ((run.previousLink ?? -1) < 0) return context.screens.show("campaign-menu");
+      if (target === "campaign-menu") return context.screens.show(target);
       context.campaignRun = { ...run, link: run.previousLink, previousLink: -1 };
       return context.screens.show("mission-choice");
     };
     const begin = () => context.screens.show("city", {
       missionIndex: run.missionId, isReplay: run.isReplay, campaignLink: run.link, campaignPeriod: run.period, previousLink: run.previousLink ?? -1,
     });
-    context.screens.setBack(back);
+    context.screens.setBack(target ? back : null);
     await drawBriefing(root, context, { run, info, hint: tutorialHint(run.missionId), accept: begin,
-      back: campaignHasChoices(context.campaign, run.previousLink ?? -1) ? back : null });
+      back: target === "mission-choice" ? back : null });
   },
 
   /** Stops the mission speech when the briefing is left. */
