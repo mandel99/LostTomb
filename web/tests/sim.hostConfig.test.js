@@ -11,6 +11,7 @@ import { TICKS_PER_DAY } from "../js/sim/gameTime.js";
 import { attachHostConfig } from "../js/sim/hostConfig.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { createMessageQueue, MessageId } from "../js/sim/cityMessages.js";
+import { MinorWalkerType } from "../js/sim/walkerTypes/minorWalkers.js";
 
 /** Mission save of the local installation with a built city (151 buildings, 431 people). */
 const SAVE_PATH = "Missions/mission1-edited/Byblos_035.sav";
@@ -27,6 +28,8 @@ const TAX_MODEL_FILES = [
   "Tax_Sentiment_Model_VeryEasy.txt", "Tax_Sentiment_Model_Easy.txt", "Tax_Sentiment_Model_Normal.txt",
   "Tax_Sentiment_Model_Hard.txt", "Tax_Sentiment_Model_Impossible.txt",
 ];
+/** Walker type of a dust cloud (native WalkerTypeIds.h Explosion). */
+const EXPLOSION_WALKER_TYPE = MinorWalkerType.explosion;
 /** Days simulated by the test. */
 const DAYS = 30;
 /** Rating fields that must stay within the 0 to 100 range. */
@@ -84,4 +87,21 @@ test("30 days of the daily steps on a loaded save keep population, treasury and 
     }
     assert.ok(state.laborCategories && state.foodSupply && state.granarySupply, "labour and food steps ran");
     assert.ok(Number.isInteger(after.happiness), "sentiment step ran");
+  });
+
+test("the loaded city supplies the ram sound and the four dust clouds of a rammed ship",
+  { skip: !gameFile(SAVE_PATH) && "no game files" }, () => {
+    const parsed = parseSaveGame(gameFile(SAVE_PATH));
+    const level = difficultyOf(parsed);
+    const models = {
+      building: parseBuildingModel(gameFile(BUILDING_MODEL_FILES[level])),
+      figure: parseFigureModel(gameFile(FIGURE_MODEL_FILES[level])),
+      taxSentiment: parseBraceRows(gameFile(TAX_MODEL_FILES[level])),
+    };
+    const state = attachHostConfig(createCityState(parsed), { parsed, info: scenarioInfo(parsed), models });
+    assert.equal(typeof state.shipHooks.sound, "function");
+    const explosions = () => state.walkers.filter((w) => w && w.state !== 0 && w.type === EXPLOSION_WALKER_TYPE).length;
+    const before = explosions();
+    state.shipHooks.dust(state, 30, 30);
+    assert.equal(explosions() - before, 4);
   });

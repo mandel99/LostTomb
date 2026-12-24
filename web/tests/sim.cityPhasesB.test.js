@@ -145,3 +145,14 @@ test("entertainment: house averages, venue shows, advice mode and festival costs
   assert.equal(city.festivalGrandUnavailable, 1);
   assert.equal(city.festivalSizeChoice, 2, "grand festival falls back to large without beer");
 });
+
+test("the highest id step raises the highest id the city ever had and never lowers it", () => {
+  const state = makeState(10);
+  place(state, 6, {});
+  state.highestBuildingEver = 4;
+  phasesB.stepHighestIds(state);
+  assert.equal(state.highestBuildingEver, 6);
+  state.buildings[6].state = BuildingState.Unused;
+  phasesB.stepHighestIds(state);
+  assert.equal(state.highestBuildingEver, 6);
+});

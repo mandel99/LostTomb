@@ -3,7 +3,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   CoverageSlot, updateCultureRating, updateProsperityCap, updateServiceCoverage,
+  rebuildLoadedCoverage,
 } from "../js/sim/cultureRatings.js";
+import { stepGodsMood } from "../js/sim/cityPhases.js";
 import { monumentGoalScore } from "../js/sim/monumentScore.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { BuildingState } from "../js/sim/cityState.js";
@@ -83,4 +85,21 @@ test("the monument score weighs the progress and takes a point off an unfinished
   assert.equal(monumentGoalScore(state, true), Math.sqrt(4) * 6.32 + 0.5);
   state.goalDefinitionIds = [0, 0, 0];
   assert.equal(monumentGoalScore(state), 0.5);
+});
+
+test("a loaded city covers its gods before the first tick, so their moods keep the temples", () => {
+  const state = {
+    buildings: [null, { state: BuildingState.InUse, buildingType: BuildingType.TempleRa, numWorkers: 8 }, house(700)],
+    godStatus: [0, 1, 0, 0, 0],
+    city: {
+      population: 700, peopleAtAge: new Array(100).fill(0), godMoods: [50, 50, 50, 50, 50],
+      godDisplayedMoods: [50, 50, 50, 50, 50], godMonthsSinceFestival: [0, 0, 0, 0, 0],
+    },
+  };
+  rebuildLoadedCoverage(state);
+  assert.equal(state.activeBuildings[BuildingType.TempleRa], 1);
+  assert.deepEqual(state.godCoverage, [0, 100, 0, 0, 0]);
+  state.godConfig = { godStatus: state.godStatus, godCoverage: state.godCoverage, difficulty: 2, scenarioMode: 1, tutorialFlags: [1] };
+  stepGodsMood(state, 0);
+  assert.equal(state.city.godMoods[1], 100);
 });

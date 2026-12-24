@@ -15,7 +15,7 @@
  */
 import { monumentRegister, rebuildMonumentSlots } from "./monumentSlots.js";
 import { BuildingType, BuildMenuRow } from "./buildMenu.js";
-import { BuildingField, BuildingState, linkRecordAliases } from "./cityState.js";
+import { BuildingField, BuildingState, copyRecord, linkRecordAliases } from "./cityState.js";
 import { undoRemoveCreatedTiles } from "./lifecycle.js";
 import { pyramidClearComplexTemple } from "./demolitionParts.js";
 import { ferryQueueAllocate, ferryQueuesRelease } from "./ferry.js";
@@ -138,7 +138,7 @@ export function performUndo(state) {
     for (let i = 0; i < undo.count; i++) {
       const id = undo.ids[i];
       if (!id || !undo.snapshot[i]) continue;
-      state.buildings[id] = linkRecordAliases({ ...undo.snapshot[i] }, BuildingField);
+      state.buildings[id] = linkRecordAliases(copyRecord(undo.snapshot[i]), BuildingField);
       restoreBuilding(state, id);
       if (state.buildings[id].buildingType === BuildingType.Mausoleum) mausoleum = id;
     }

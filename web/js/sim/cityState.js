@@ -385,6 +385,9 @@ export const CityField = Object.freeze({
   /* Transport ships of the player, recounted when the advisors open (WalkerRecountPlayerNavalTypes). */
   transportShips: { offset: 18020, type: ValueType.U8 },
   soldiers: { offset: 18040, type: ValueType.I32 },
+  /** Battle sound timers that the attacking invaders count down (native soundTimerA and soundTimerB). */
+  soundTimerA: { offset: 18047, type: ValueType.U8 },
+  soundTimerB: { offset: 18048, type: ValueType.U8 },
   /* Player-one countdown of the flood city (CityPlayerOneCountdownAdvance, players[1]; simulationTick.js). */
   floodCityCountdown: { offset: 10132, type: ValueType.I16 },
   /* Yearly ledger of the festivals and the requests (FinanceRolloverSundries and FinanceRolloverRequestsFestivals). */
@@ -904,6 +907,40 @@ function readValue(view, at, spec) {
   }
 }
 
+/** Building and walker records the simulation filled with zeros since the load (noteClearedRecord). */
+const clearedRecords = new WeakSet();
+
+/**
+ * Notes that a record was filled with zeros as a whole (native BuildingDelete and WalkerDelete), so that the save writer
+ * starts from zeros for it and not from the bytes the loaded file held in its slot.
+ * @param {Object} record live record
+ * @returns {void}
+ */
+export function noteClearedRecord(record) {
+  clearedRecords.add(record);
+}
+
+/**
+ * Tells whether a record was filled with zeros since the load.
+ * @param {Object} record live record
+ * @returns {boolean} true when the loaded bytes of its slot are gone
+ */
+export function isClearedRecord(record) {
+  return clearedRecords.has(record);
+}
+
+/**
+ * Copies a record with its own arrays, so that a later clearing of the record leaves the copy alone (the undo keeps whole records).
+ * @param {Object} record live record
+ * @returns {Object} the copy
+ */
+export function copyRecord(record) {
+  const copy = { ...record };
+  for (const key of Object.keys(copy)) if (Array.isArray(copy[key])) copy[key] = copy[key].slice();
+  if (clearedRecords.has(record)) clearedRecords.add(copy);
+  return copy;
+}
+
 /** Alias links of each layout, cached (layoutAliases). */
 const aliasLinks = new WeakMap();
 
@@ -1305,6 +1342,9 @@ function decodeTable(section, stride, capacity, layout) {
   });
 }
 
+/** Byte positions of the flags behind the saved vegetation rates (native SavedVegetationRates found). */
+export const VegetationFlagAt = Object.freeze({ treesFound: 16, treesPresent: 17, reedsFound: 18, reedsPresent: 19 });
+
 /** Saved vegetation rates (native ChunkVegetationRates): land base, water base, land extra and water extra. */
 export const VegetationRateField = Object.freeze({
   landBase: { offset: 0, type: ValueType.I32 },
@@ -1384,6 +1424,9 @@ export function createCityState(parsed) {
     traderTable: loadTraderTable(sections),
     /** Saved vegetation rates of the regrowth step (vegetationGrowth.js); null uses the defaults. */
     vegetationRates: loadVegetationRates(sections),
+    /** Whether a woodcutter reaches a tree and a reed gatherer a reed patch: flags the last growth step left behind the rates. */
+    treesFound: (sections.vegetationRates?.data?.[VegetationFlagAt.treesFound] ?? 0) !== 0,
+    reedsFound: (sections.vegetationRates?.data?.[VegetationFlagAt.reedsFound] ?? 0) !== 0,
     unusedTickFlag: 0,
     /** Maintenance counters reset by stepResetCounters (cityPhases.js): first..fourth. */
     maintenanceCounters: { first: 0, second: 0, third: 0, fourth: 0 },

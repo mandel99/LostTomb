@@ -7,7 +7,7 @@
 import { el, render, button, place } from "../dom.js";
 import { askPopup, Popup } from "../popups.js";
 import { MenuImage, setMenuBackground } from "../menuImages.js";
-import { listSavedGames } from "../../core/profiles.js";
+import { findContinuedGame, listSavedGames } from "../../core/profiles.js";
 import { readCampaign, campaignAnyPeriodOpen, campaignAnyMissionPlayed, CampaignMenuMode } from "../../sim/campaign.js";
 import { MENU_MUSIC } from "./frontMenuScreen.js";
 
@@ -26,12 +26,12 @@ const Text = Object.freeze({
 /** Computes the menu state like MainMenuWindowShow. */
 async function menuState(context) {
   const { gameFolder, profile, playerName } = context;
-  const savedGame = profile.savedGamePath?.trim() ?? "";
+  const savedGame = await findContinuedGame(gameFolder, playerName, profile.savedGamePath?.trim() ?? "");
   context.campaign = await readCampaign(gameFolder, profile);
   return {
     campaignPeriodOpen: campaignAnyPeriodOpen(context.campaign),
     saveDirectoryHasFiles: (await listSavedGames(gameFolder, playerName)).length > 0,
-    selectedSaveAvailable: savedGame !== "" && (await gameFolder.has(savedGame)),
+    selectedSaveAvailable: savedGame !== "",
     savedGame,
   };
 }

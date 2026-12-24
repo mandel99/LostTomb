@@ -328,6 +328,16 @@ function burnsAsComplex(type) {
 }
 
 /**
+ * Highest building id of the city, read on every pass of a loop as the native loops do: a ruin tile that a fire of the
+ * same pass adds above the old highest id is visited by that pass too.
+ * @param {Object} state city state with buildings and highestBuildingId
+ * @returns {number} the highest building id, inside the building table
+ */
+function highestBuildingIdOf(state) {
+  return Math.min(state.highestBuildingId ?? state.buildings.length - 1, BUILDING_LIMIT - 1);
+}
+
+/**
  * Updates the fire and damage risks of every building for one pass and starts the fires and collapses (phase 44,
  * BuildingUpdateRisks). A building burns when its fire risk passes the limit and collapses when its damage risk
  * reaches the limit. Frozen houses are skipped.
@@ -345,8 +355,7 @@ export function updateFire(state) {
   const buildings = state.buildings;
   const phase = state.rng.advance().seed1 & 7;
   let routing = false;
-  const last = Math.min(state.highestBuildingId ?? buildings.length - 1, BUILDING_LIMIT - 1);
-  for (let id = 1; id <= last; id += 1) {
+  for (let id = 1; id <= highestBuildingIdOf(state); id += 1) {
     const b = buildings[id];
     if (!b || !canDamage(buildings, id)) continue;
     const model = models[b.buildingType] || {};
@@ -474,8 +483,7 @@ export function updateBurningRuins(state) {
   burning.count = 0;
   burning.total = 0;
   let routing = false;
-  const last = Math.min(state.highestBuildingId ?? state.buildings.length - 1, BUILDING_LIMIT - 1);
-  for (let id = 1; id <= last; id += 1) {
+  for (let id = 1; id <= highestBuildingIdOf(state); id += 1) {
     const b = state.buildings[id];
     if (!b || b.state !== BuildingState.InUse || b.buildingType !== BuildingType.BurningRuin) continue;
     if (b.ruinTimer < 0) b.ruinTimer = 0;

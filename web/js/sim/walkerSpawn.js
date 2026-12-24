@@ -20,7 +20,7 @@
  * (game/map/RoadAccess.c, MapHasRoadAccess) of recruiterSpawn.js.
  */
 import { updateWaterSupplyImage } from "./waterSupplyImage.js";
-import { BuildingState, WalkerField, WalkerState, linkRecordAliases } from "./cityState.js";
+import { BuildingState, WalkerField, WalkerState, linkRecordAliases, noteClearedRecord } from "./cityState.js";
 import { BuildingType, ResourceId, buildingGroupIndex } from "./buildMenu.js";
 import { scaleValueToPercent, adjustByPercentage } from "./percentage.js";
 import { roadNear } from "./migration.js";
@@ -291,6 +291,7 @@ export function createWalkerRecord(state, fields) {
     state.walkerNames ??= new Array(WALKER_NAME_COUNTER_COUNT).fill(0);
     setWalkerName(record, state.walkerNames, state.formations);
     state.walkers[id] = linkRecordAliases(record, WalkerField);
+    noteClearedRecord(record);
     if (state.grids?.tileChain) attachToTile(state.grids.tileChain, record);
     return id;
   }

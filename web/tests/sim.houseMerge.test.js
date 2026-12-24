@@ -111,3 +111,19 @@ test("a merged house is not merged again and its neighbours keep their own recor
   assert.equal(records[0].houseIsMerged, 1);
   assert.equal(records[1].state, BuildingState.DeletedByGame);
 });
+
+test("the tiles of a merged house hold their place in it, so that a turned view finds its drawn corner", () => {
+  const grids = emptyGrids();
+  const records = [
+    house(1, BuildingType.HouseCrudeHut, 100, 100, POP_A),
+    house(2, BuildingType.HouseCrudeHut, 101, 100, POP_B),
+    house(3, BuildingType.HouseCrudeHut, 100, 101, POP_B),
+    house(4, BuildingType.HouseCrudeHut, 101, 101, POP_B),
+  ];
+  paintAll(grids, records);
+  evolveHouses(stateOf(records), { grids, houseModels: models() });
+  assert.equal(records[0].houseIsMerged, 1);
+  const edges = records.map((record) => grids.edges[gridIndex(record.x, record.y)]);
+  assert.deepEqual(edges.map((edge) => edge % 64), [0, 1, 8, 9]);
+  assert.deepEqual(edges.map((edge) => edge >= 64), [false, false, true, false]);
+});

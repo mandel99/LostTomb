@@ -1006,6 +1006,9 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   /* Native huts link to their nearest meeting place once the buildings are read (NativeSettlementsBuild). */
   linkNativeHuts(state);
   attachShipServices(state);
+  /* A ram of a warship (native RamTarget): the ram sound request and four dust clouds on the rammed ship's tile. */
+  state.shipHooks.sound ??= requestEffectSound;
+  state.shipHooks.dust ??= (st, x, y) => spawnDust(st, x, y, 0, false);
   Object.defineProperty(state, "raTempleComplex", {
     /* Ra group of BuildingGroupIndex: the placed complex building is a Ra temple or a Ra temple complex. */
     get() { return templeTypeIs(state, BuildingType.TempleComplexRa) || templeTypeIs(state, BuildingType.TempleRa); },

@@ -181,8 +181,10 @@ export function roadAccessTempleComplex(state, x, y, orientation) {
 
 /**
  * Sends a tower sentry from a recruiter to an idle tower of its road network (native RecruiterCreateTowerSentry).
- * The tower must be in use, have workers and no sentry yet. A sentry whose tower cannot be reached is marked dead.
- * @param {Object} state city state with buildings, walkers, grids, soldiersAvailable and mapOrigin
+ * The tower must be in use, have workers and no sentry yet. A sentry whose tower cannot be reached is marked dead and
+ * keeps the recruiter's road tile as its destination (the native road query leaves its result on a failure). The
+ * native loop stops one record short of the highest building id, so the newest building is never the tower.
+ * @param {Object} state city state with buildings, walkers, grids, soldiersAvailable, highestBuildingId and mapOrigin
  * @param {number} recruiterId building id of the recruiter
  * @returns {number} 1 when a sentry was sent, 0 otherwise
  */
@@ -190,24 +192,22 @@ export function createTowerSentry(state, recruiterId) {
   const recruiter = state.buildings[recruiterId];
   if (!recruiter || (state.soldiersAvailable ?? 0) <= 0) return 0;
   const at = recruiterRoadAccess(state, recruiter.x, recruiter.y, recruiter.size) ?? { x: recruiter.x, y: recruiter.y };
-  for (let id = 1; id < state.buildings.length; id += 1) {
+  const highest = state.highestBuildingId ?? state.buildings.length - 1;
+  for (let id = 1; id < highest; id += 1) {
     const tower = state.buildings[id];
     if (!tower || tower.state !== BuildingState.InUse || tower.roadNetworkId !== recruiter.roadNetworkId ||
         tower.buildingType !== BuildingType.Tower || tower.numWorkers <= 0 || tower.walkerId !== 0) continue;
     const walkerId = createWalkerRecord(state, {
       owner: recruiter.player ?? 0, type: SENTRY_WALKER_TYPE, x: at.x, y: at.y, direction: DIRECTION_TOP, maxRoamLength: 0,
     });
+    // With a full walker table the native writes the unused record zero and still names it in the tower.
     const sentry = state.walkers[walkerId];
-    if (!sentry || walkerId === 0) return 0;
+    if (!sentry) return 0;
     sentry.actionState = ACTION_GOING_TO_TOWER;
     const reach = recruiterRoadAccess(state, tower.x, tower.y, tower.size);
-    if (reach) {
-      sentry.destinationX = reach.x;
-      sentry.destinationY = reach.y;
-      sentry.destinationGridOffset = mapTileGridIndex(reach.x, reach.y, state.gridStart ?? state.mapOrigin ?? 0);
-    } else {
-      sentry.state = WalkerState.Dead;
-    }
+    if (!reach) sentry.state = WalkerState.Dead;
+    sentry.destinationX = (reach ?? at).x;
+    sentry.destinationY = (reach ?? at).y;
     sentry.buildingId = id;
     /* The pinned executable stores the sentry in the tower's first walker slot (the reconstructed C names the second). */
     tower.walkerId = walkerId;

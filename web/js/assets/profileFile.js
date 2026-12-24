@@ -15,6 +15,8 @@ const MISSION_NAME_SLOTS = 100;
 const MISSION_NAME_BYTES = 50;
 /** Size of the saved-game path field. */
 const SAVED_PATH_BYTES = 65;
+/** Number of values of a byte. */
+const BYTE_VALUES = 256;
 /** Padding bytes between the saved-game path and the mission records. */
 const PATH_PADDING_BYTES = 3;
 /** Number of mission-record slots. */
@@ -58,7 +60,7 @@ function writeValue(bytes, offset, type, value) {
   if (type === "name") {
     bytes.fill(0, offset, offset + PLAYER_NAME_BYTES);
     for (let i = 0; i < Math.min(value.length, PLAYER_NAME_BYTES - 1); i++) {
-      bytes[offset + i] = value.charCodeAt(i) & 0xff;
+      bytes[offset + i] = value.charCodeAt(i) & 255;
     }
     return;
   }
@@ -108,6 +110,27 @@ export function parseProfile(buf) {
 }
 
 /**
+ * Encodes a saved-game path as the profile stores it: one byte a character, cut to the field and closed with a zero.
+ * @param {string} path saved-game path
+ * @returns {Uint8Array} the bytes of the path field
+ */
+function savedPathBytes(path) {
+  const field = new Uint8Array(SAVED_PATH_BYTES);
+  for (let i = 0; i < Math.min(path.length, SAVED_PATH_BYTES - 1); i++) field[i] = path.charCodeAt(i) & (BYTE_VALUES - 1);
+  return field;
+}
+
+/**
+ * Gives a saved-game path the way a profile file returns it. The field holds one byte a character, so a name with a letter
+ * outside the Latin code page, or a path longer than the field, comes back changed; comparing with this form finds the file.
+ * @param {string} path saved-game path
+ * @returns {string} the path after a write and a read of the profile
+ */
+export function storedSavedGamePath(path) {
+  return decodeCString(savedPathBytes(path));
+}
+
+/**
  * Serializes a profile back to bytes. Starts from `raw` and patches only the saved-game path,
  * the mission records and the suffix words whose values differ from the parsed ones.
  */
@@ -115,10 +138,7 @@ export function serializeProfile(profile) {
   const bytes = new Uint8Array(profile.raw);
   const original = profile.raw;
   if (profile.savedGamePath !== decodeCString(original.subarray(SAVED_PATH_OFFSET, SAVED_PATH_OFFSET + SAVED_PATH_BYTES))) {
-    bytes.fill(0, SAVED_PATH_OFFSET, SAVED_PATH_OFFSET + SAVED_PATH_BYTES);
-    for (let i = 0; i < Math.min(profile.savedGamePath.length, SAVED_PATH_BYTES - 1); i++) {
-      bytes[SAVED_PATH_OFFSET + i] = profile.savedGamePath.charCodeAt(i) & 0xff;
-    }
+    bytes.set(savedPathBytes(profile.savedGamePath), SAVED_PATH_OFFSET);
   }
   profile.missionRecords.forEach((record, slot) => {
     const start = RECORDS_OFFSET + slot * MISSION_RECORD_BYTES;

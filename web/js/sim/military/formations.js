@@ -156,6 +156,45 @@ export function decodeFormationRecord(view, base) {
   return out;
 }
 
+/** Values that differ between the signed and the unsigned reading of a stored 16-bit word. */
+const WORD_VALUES = 65536;
+const SIGNED_WORD_END = 32768;
+
+/**
+ * Reads a 16-bit value as a stored type does.
+ * @param {number|undefined} value any integer, undefined while the field is unset
+ * @param {string} type stored type, i16 or u16
+ * @returns {number|undefined} the value as the type reads it
+ */
+function wordAs(value, type) {
+  if (value === undefined) return undefined;
+  const word = ((value % WORD_VALUES) + WORD_VALUES) % WORD_VALUES;
+  return type === "i16" && word >= SIGNED_WORD_END ? word - WORD_VALUES : word;
+}
+
+/** Accessors of the fields that share the storage of another field, by field name. */
+const SHARED_FIELDS = Object.freeze(Object.fromEntries(FORMATION_FIELDS.filter((field) => field.shares).map((field) => {
+  const owner = field.shares;
+  const ownerType = FORMATION_FIELDS.find((other) => other.name === owner).type;
+  return [field.name, {
+    /** @returns {number|undefined} the value of the shared word */
+    get() { return wordAs(this[owner], field.type); },
+    /** @param {number} value new value of the shared word */
+    set(value) { this[owner] = wordAs(value, ownerType); },
+    enumerable: true, configurable: true,
+  }];
+})));
+
+/**
+ * Links the fields of a formation record that share storage (the native union members): both names read and write one value,
+ * so the save writer finds the value the game wrote through either name.
+ * @param {Object} record formation record (the sharing fields become accessors)
+ * @returns {Object} the same record
+ */
+export function linkSharedFields(record) {
+  return Object.defineProperties(record, SHARED_FIELDS);
+}
+
 /**
  * Decodes the formations section of a saved game into an index-addressed table (index 0 unused, like the native array).
  * @param {{data: Uint8Array}|undefined} section the parsed formations section
@@ -165,7 +204,7 @@ export function decodeFormations(section) {
   if (!section) return [];
   const view = new DataView(section.data.buffer, section.data.byteOffset, section.data.byteLength);
   const count = Math.min(FORMATION_CAPACITY, Math.floor(view.byteLength / FORMATION_RECORD_SIZE));
-  return Array.from({ length: count }, (_, i) => ({ id: i, ...decodeFormationRecord(view, i * FORMATION_RECORD_SIZE) }));
+  return Array.from({ length: count }, (_, i) => linkSharedFields({ id: i, ...decodeFormationRecord(view, i * FORMATION_RECORD_SIZE) }));
 }
 
 /**

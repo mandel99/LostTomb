@@ -118,6 +118,33 @@ test("attacking takes the nearest free soldier and records the chase", () => {
   assert.equal(walker.destinationY, 8);
 });
 
+test("an attacking invader counts a battle sound timer of the city, the heavy infantry the second one", () => {
+  const { state, walker } = setUp({ actionState: EnemyAction.attacking });
+  state.city = { enemiesInCity: 0, soundTimerA: 90, soundTimerB: 0 };
+  enemySoldierTick(state, walker);
+  assert.deepEqual([state.city.soundTimerA, state.city.soundTimerB], [89, 0]);
+  // The timer restarts from 200 at zero and in its upper half, so a counted timer of one or of zero ends at 200.
+  state.city.soundTimerA = 1;
+  walker.actionState = EnemyAction.attacking;
+  enemySoldierTick(state, walker);
+  assert.equal(state.city.soundTimerA, 200);
+  walker.actionState = EnemyAction.attacking;
+  enemySoldierTick(state, walker);
+  assert.equal(state.city.soundTimerA, 200);
+  const heavyInfantry = 48;
+  const heavyArcher = 47;
+  walker.type = heavyInfantry;
+  walker.actionState = EnemyAction.attacking;
+  enemySoldierTick(state, walker);
+  assert.deepEqual([state.city.soundTimerA, state.city.soundTimerB], [200, 200]);
+  state.city.soundTimerA = 50;
+  state.city.soundTimerB = 50;
+  walker.type = heavyArcher;
+  walker.actionState = EnemyAction.attacking;
+  enemySoldierTick(state, walker);
+  assert.deepEqual([state.city.soundTimerA, state.city.soundTimerB], [50, 50]);
+});
+
 test("the formation destination plus the landing offset wraps to the signed 16-bit range", () => {
   const { state, walker } = setUp({ actionState: EnemyAction.regrouping, waitTicks: 1, indexInFormation: 1 });
   state.formations[1].destinationX = 32767;

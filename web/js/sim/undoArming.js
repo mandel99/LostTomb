@@ -11,7 +11,7 @@
  * water, footprint, edge and sprite byte grids), and undo.costs holds the 36 resource costs of the construction; the
  * undo restore (undoRestore.js) reads them.
  */
-import { BuildingState } from "./cityState.js";
+import { BuildingState, copyRecord } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 
 /** Entries of the undo id table (native 525 words). */
@@ -119,7 +119,7 @@ export function captureUndoBuilding(state, id) {
   for (let i = 0; i < UNDO_ID_SLOTS; i += 1) {
     if (undo.ids[i]) continue;
     undo.count = count + 1;
-    undo.snapshot[i] = { ...state.buildings[id] };
+    undo.snapshot[i] = copyRecord(state.buildings[id]);
     undo.ids[i] = id;
     return true;
   }

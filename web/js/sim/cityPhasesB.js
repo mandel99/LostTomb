@@ -74,9 +74,10 @@ const UNLIMITED_CAPACITY_TYPES = new Set([
 ]);
 
 /**
- * Highest building id in use: the last building record whose state is not unused (native BuildingUpdateHighestIds,
- * TickStepHighestIds). The native highest-ever id and the storage id are not kept here.
- * @param {Object} state city state with buildings
+ * Highest building id in use: the last building record whose state is not unused, and the highest id the city ever
+ * had (native BuildingUpdateHighestIds, TickStepHighestIds). The native highest storage slot is not kept here: the
+ * storage loops of this port walk every slot.
+ * @param {Object} state city state with buildings, highestBuildingId and highestBuildingEver
  * @returns {void}
  */
 export function stepHighestIds(state) {
@@ -87,6 +88,7 @@ export function stepHighestIds(state) {
     if (b && b.state !== BuildingState.Unused) highest = id;
   }
   state.highestBuildingId = highest;
+  if ((state.highestBuildingEver ?? 0) < highest) state.highestBuildingEver = highest;
 }
 
 /**

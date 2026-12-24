@@ -7,6 +7,7 @@
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
+import { countActiveBuildings } from "./cultureCoverage.js";
 import { scaleValueToPercent } from "./percentage.js";
 
 /** Slots of the service coverage array (native CityServiceCoverage, the five venues first, the gods kept apart). */
@@ -164,6 +165,17 @@ export function updateServiceCoverage(state) {
   state.serviceCoverage = out;
   state.godCoverage = gods;
   state.venueCoverage = out.slice(0, VENUE_TYPES.length);
+}
+
+/**
+ * Counts the buildings and covers the services of a loaded city (SavedGameInitialize steps InitBuildingCounts and
+ * InitCultureCoverage). The coverage is not in the file: without it the gods of the first tick would find no temple.
+ * @param {Object} state city state with buildings, godStatus and city
+ * @returns {void}
+ */
+export function rebuildLoadedCoverage(state) {
+  countActiveBuildings(state);
+  updateServiceCoverage(state);
 }
 
 /**

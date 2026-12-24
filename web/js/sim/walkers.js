@@ -18,7 +18,7 @@ import { nativeLandRoute, hasNativeLandRoute, TerrainUsage } from "./routeSearch
 import { attachToTile, detachFromTile, ensureTileChain } from "./tileChain.js";
 import { SERVICE_VISIT_CHANNEL_BY_TYPE, serviceVisitGet } from "./serviceDecay.js";
 import { BuildingType } from "./buildMenu.js";
-import { releaseRouteSlot } from "./routeSlotTable.js";
+import { ROUTE_STEP_LIMIT, firstAvailableSlot, releaseRouteSlot, storeSlotRoute } from "./routeSlotTable.js";
 
 /** Route search kinds: citizen grid (destination walkers), road tiles only (service roamers), noncitizen grid (enemies). */
 export const RouteKind = Object.freeze({ citizen: 0, road: 1, noncitizen: 2 });
@@ -668,18 +668,57 @@ export function advanceMovementPixels(walker, heading) {
   }
 }
 
-/** Native routes the walkers hold (the web counterpart of the route slot): {path, index, cell, destination}. */
+/**
+ * Native routes the walkers hold: {path, index, cell, destination}. The route is also stored in a route slot, the part of it
+ * that a saved game keeps.
+ */
 const heldRoutes = new WeakMap();
 
 /**
- * Gives up the route a walker holds (native removeRoute, WalkerDetachSlot): the next step searches a new route. A boat
- * holds its route in a route slot.
+ * Gives up the route a walker holds and its route slot (native removeRoute, WalkerDetachSlot): the next step searches a new
+ * route.
  * @param {Object} walker walker record
  * @returns {void}
  */
 export function removeHeldRoute(walker) {
   heldRoutes.delete(walker);
-  if (walker.isBoat) releaseRouteSlot(walker);
+  releaseRouteSlot(walker);
+}
+
+/**
+ * Stores a new route in the first free route slot (the end of native WalkerRouteToDestinationLive).
+ * @param {Object | null} state city state
+ * @param {Object} walker walker record
+ * @param {Uint8Array} path facing of every step, at least one
+ * @returns {void}
+ */
+function storeHeldRoute(state, walker, path) {
+  if (!state?.walkers || !(walker.id > 0) || path.length === 0 || path.length > ROUTE_STEP_LIMIT) return;
+  const slot = firstAvailableSlot(state, walker);
+  if (slot !== 0) storeSlotRoute(state, walker, slot, path);
+}
+
+/**
+ * Takes up the route that a loaded walker keeps in its route slot, when the rest of it leads from the tile of the walker to
+ * its destination.
+ * @param {Object | null} state city state
+ * @param {Object} walker walker record at the end of a tile
+ * @returns {{path: Uint8Array, index: number, cell: number, destination: number} | undefined} the route, or undefined when
+ *   the walker holds no slot or the slot holds another way
+ */
+function heldRouteOfSlot(state, walker) {
+  const slot = walker.slotLinkId ?? 0;
+  if (slot <= 0 || state?.routeOwners?.[slot] !== walker.id || !state.routeBytes) return undefined;
+  const start = slot * ROUTE_STEP_LIMIT;
+  const path = state.routeBytes.slice(start, start + Math.min(walker.routeLength ?? 0, ROUTE_STEP_LIMIT));
+  const index = walker.routeProgress ?? 0;
+  let cell = walker.gridOffset;
+  for (let step = index; step < path.length; step += 1) {
+    if (path[step] >= DIRECTION_COUNT) return undefined;
+    cell += DIRECTION_DELTA[path[step]];
+  }
+  if (index >= path.length || cell !== walker.destinationGridOffset) return undefined;
+  return { path, index, cell: walker.gridOffset, destination: cell };
 }
 
 /** City state of each grids object, set by updateWalkers; the terrain check of the route tick reads buildings and queues from it. */
@@ -721,10 +760,10 @@ function heldLink(walker, held) {
     progress: held.index,
     length: held.path.length,
     facingAt: (position) => held.path[position],
-    detach: () => heldRoutes.delete(walker),
+    detach: () => removeHeldRoute(walker),
     advance: () => {
       if (held.index >= held.path.length) {
-        heldRoutes.delete(walker);
+        removeHeldRoute(walker);
         walker.direction = WalkerDirection.arrived;
       } else {
         walker.direction = held.path[held.index];
@@ -732,6 +771,7 @@ function heldLink(walker, held) {
       }
       walker.previousDirection = walker.direction;
       held.index += 1;
+      walker.routeProgress = held.index;
     },
   };
 }
@@ -751,18 +791,23 @@ function nextRouteFacing(walker, grids, kind, state) {
   const usage = walker.terrainUsage ? walker.terrainUsage : undefined;
   const destination = walker.destinationGridOffset;
   let held = heldRoutes.get(walker);
+  if (!held) {
+    held = heldRouteOfSlot(state, walker);
+    if (held) heldRoutes.set(walker, held);
+  }
   const usable = held && held.destination === destination && held.cell === walker.gridOffset && held.index < held.path.length;
   if (!usable) {
     const path = nativePath(grids, walker.gridOffset, destination, kind, usage, state);
     if (path === undefined) return { facing: routeFirstDirection(grids, walker.gridOffset, destination, kind, usage), held: null };
     if (path === null) {
-      heldRoutes.delete(walker);
+      removeHeldRoute(walker);
       return { facing: -1, held: null };
     }
     held = { path, index: 0, cell: walker.gridOffset, destination };
     heldRoutes.set(walker, held);
     walker.routeProgress = 0;
     walker.routeLength = path.length;
+    storeHeldRoute(state, walker, path);
   }
   return { facing: held.path[held.index], held };
 }
@@ -860,7 +905,7 @@ function routeStepOnce(walker, grids, kind, owner) {
       if (walker.direction >= DIRECTION_COUNT) return false;
     } else {
       if (walker.gridOffset === walker.destinationGridOffset) {
-        heldRoutes.delete(walker);
+        removeHeldRoute(walker);
         walker.direction = WalkerDirection.arrived;
         return false;
       }

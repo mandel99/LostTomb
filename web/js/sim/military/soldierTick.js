@@ -43,10 +43,20 @@ const BYTE_COUNT = 256;
 const WORD_COUNT = 65536;
 const WORD_SIGN_LIMIT = 32768;
 
+/** Walker types of the invaders that this tick tells apart beside the invasion types (game/walker/WalkerTypeIds.h). */
+const EnemyType = Object.freeze({
+  skirmisher: 46, heavyArcher: 47, heavyInfantry: 48, barbarianArcher: 51, barbarianHeavyArcher: 52,
+});
+
 /** Walker types that fire a volley (native RangedTick switch): enemy and barbarian archers, skirmishers, Egyptian archers. */
 const RANGED_TYPES = new Set([
-  InvaderType.enemyArcher, 46, 51, 52, InvaderType.egyptianArcher,
+  InvaderType.enemyArcher, EnemyType.skirmisher, EnemyType.barbarianArcher, EnemyType.barbarianHeavyArcher,
+  InvaderType.egyptianArcher,
 ]);
+
+/** Battle sound timer of the city record: the value it restarts from and the first value of its upper half. */
+const SOUND_TIMER_RESTART = 200;
+const SOUND_TIMER_UPPER_HALF = 128;
 
 /** Record of an empty walker slot: the zeroed native walker record 0 (walker id 0 or an unknown id). */
 const EMPTY_WALKER = Object.freeze({ state: 0, actionState: 0, x: 0, y: 0, createdSequence: 0 });
@@ -263,6 +273,23 @@ function retreatTick(state, walker, speed) {
 }
 
 /**
+ * Counts the battle sound timer of an attacking invader down (native EnemyActionAttacking): the heavy infantry and the
+ * barbarian heavy archers use the second timer of the city record, the skirmishers and the heavy archers none. A timer
+ * that reaches zero or its upper half restarts; the sound it once started is an empty call in the original.
+ * @param {Object} state city state with the city record
+ * @param {Object} walker attacking walker record
+ * @returns {void}
+ */
+function countBattleSoundTimer(state, walker) {
+  const city = state.city;
+  const type = walker.type;
+  if (!city || type === EnemyType.skirmisher || type === EnemyType.heavyArcher) return;
+  const timer = type === EnemyType.barbarianHeavyArcher || type === EnemyType.heavyInfantry ? "soundTimerB" : "soundTimerA";
+  const next = ((city[timer] ?? 0) - 1 + BYTE_COUNT) % BYTE_COUNT;
+  city[timer] = next === 0 || next >= SOUND_TIMER_UPPER_HALF ? SOUND_TIMER_RESTART : next;
+}
+
+/**
  * Runs the attacking action (native EnemyActionAttacking): keeps the target of the chase, takes the nearest free
  * soldier when the target dies, walks to it, and regroups when its route breaks.
  * @param {Object} state city state
@@ -273,6 +300,7 @@ function retreatTick(state, walker, speed) {
  */
 function attackTick(state, walker, formation, speed) {
   if (!formation.recentFight) walker.actionState = EnemyAction.regrouping;
+  countBattleSoundTimer(state, walker);
   let target = walker.targetWalkerId ?? 0;
   if (walkerAt(state, target).state !== WalkerState.Alive) {
     walker.targetWalkerId = 0;

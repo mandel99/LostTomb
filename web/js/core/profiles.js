@@ -3,7 +3,7 @@
  * `Save/<name>.dat` holds the campaign record, `Save/<name>/` the family's saved games.
  * Original owners: game/ui/PlayerSelection.c, PlayerProfileActions.c.
  */
-import { parseProfile, serializeProfile } from "../assets/profileFile.js";
+import { parseProfile, serializeProfile, storedSavedGamePath } from "../assets/profileFile.js";
 import { createCampaignProfile } from "../sim/campaign.js";
 
 const SAVE_FOLDER = "Save";
@@ -76,6 +76,21 @@ export async function createFamily(gameFolder, name) {
 export async function listSavedGames(gameFolder, name) {
   const files = await gameFolder.list(familyFolder(name), SAVE_EXTENSION);
   return files.map((file) => file.slice(0, -SAVE_EXTENSION.length)).sort(compareFileNames);
+}
+
+/**
+ * Finds the file of the saved game a family continues. The profile stores the path with one byte a character, so the name of
+ * a family or a city with other letters does not come back whole: then the save whose stored form is the path is taken.
+ * @param {Object} gameFolder game folder with has and list
+ * @param {string} name family name
+ * @param {string} storedPath saved-game path of the profile
+ * @returns {Promise<string>} path of the file, empty when there is none
+ */
+export async function findContinuedGame(gameFolder, name, storedPath) {
+  if (storedPath === "") return "";
+  if (await gameFolder.has(storedPath)) return storedPath;
+  const paths = (await listSavedGames(gameFolder, name)).map((save) => `${familyFolder(name)}/${save}${SAVE_EXTENSION}`);
+  return paths.find((path) => storedSavedGamePath(path) === storedPath) ?? "";
 }
 
 /** Deletes a family: its record, every saved game and then its folder (PlayerSelectionConfirmDelete). */

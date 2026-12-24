@@ -16,6 +16,16 @@ import { isFarmType } from "./farmTypes.js";
 import { FERRY_BOAT_TYPE } from "./ferry.js";
 import { runGranarySupplyStep } from "./food.js";
 import { gridIsInside, mapGridGeometry } from "./mapGeometry.js";
+import { DRAW_TILE_FLAG } from "./buildingTiles.js";
+import { MAP_SIDE, mapTileGridIndex } from "../render/cityGeometry.js";
+
+/** Bits of the edge byte with the place of a tile inside its building, and the step of the place per row. */
+const EDGE_PLACE_BITS = 63;
+const EDGE_ROW_STEP = 8;
+/** Native city orientations of the views whose draw corner is not at the first row and column. */
+const ORIENTATION_TOP = 0;
+const ORIENTATION_BOTTOM = 4;
+const ORIENTATION_LEFT = 6;
 
 /** First resource id after the storable ones. */
 const STORABLE_END = 36;
@@ -105,6 +115,35 @@ export function dropOutsideInvasionPoints(state) {
   for (const point of state.invasionPoints) {
     if (!gridIsInside(geometry, geometry.xMin + point.x, geometry.yMin + point.y)) Object.assign(point, { x: -1, y: -1 });
   }
+}
+
+/**
+ * Writes the tile places of the merged houses that an earlier version of this port saved without them (not in the original,
+ * whose files always hold them): such a house has the first place on all its tiles, so a turned view found no tile to draw
+ * it on. The corner tile of the view gets the draw flag.
+ * @param {{buildings: Array<Object>, gridStart?: number}} state city state
+ * @param {{edges: Uint8Array, buildingIds: ArrayLike<number>}} grids city grids
+ * @param {number} orientation native city orientation (0, 2, 4 or 6)
+ * @returns {number} number of houses repaired
+ */
+export function repairHouseTilePlaces(state, grids, orientation) {
+  let repaired = 0;
+  for (const house of state.buildings) {
+    if (!house || house.state !== BuildingState.InUse || !(house.houseSize >= 2)) continue;
+    const size = house.houseSize;
+    const origin = mapTileGridIndex(house.x, house.y, state.gridStart);
+    const tiles = [];
+    for (let row = 0; row < size; row += 1) for (let column = 0; column < size; column += 1) tiles.push([row, column, origin + row * MAP_SIDE + column]);
+    if (!tiles.every(([, , tile]) => grids.buildingIds[tile] === house.id && (grids.edges[tile] & EDGE_PLACE_BITS) === 0)) continue;
+    const last = size - 1;
+    const cornerRow = orientation === ORIENTATION_TOP || orientation === ORIENTATION_LEFT ? last : 0;
+    const cornerColumn = orientation === ORIENTATION_BOTTOM || orientation === ORIENTATION_LEFT ? last : 0;
+    for (const [row, column, tile] of tiles) {
+      grids.edges[tile] = row * EDGE_ROW_STEP + column + (row === cornerRow && column === cornerColumn ? DRAW_TILE_FLAG : 0);
+    }
+    repaired += 1;
+  }
+  return repaired;
 }
 
 /**

@@ -285,3 +285,15 @@ test("a 3x3 house that shrinks refreshes the ferry links with its routing rectan
   assert.equal(record.size, 2);
   assert.ok(updates > 0);
 });
+
+test("a house above the recorded highest id is evolved as well (the native pass visits every record)", () => {
+  const grids = emptyGrids();
+  const record = house(3, BuildingType.HouseCrudeHut, 20, 20, { housePopulation: 3 });
+  paint(grids, 3, 20, 20, 1);
+  const state = stateOf([record]);
+  state.buildings[1] = { id: 1, state: BuildingState.Unused };
+  state.buildings[2] = { id: 2, state: BuildingState.Unused };
+  state.highestBuildingId = 1;
+  evolveHouses(state, { grids, houseModels: models() });
+  assert.equal(record.buildingType, BuildingType.HouseSturdyHut);
+});

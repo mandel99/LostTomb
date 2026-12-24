@@ -7,7 +7,7 @@
  * one (native RemoveBuilding), and the citizen and noncitizen routing is refreshed around each removed building.
  * A removed pyramid part runs the water revalidation (waterRevalidation.js).
  */
-import { BuildingState } from "./cityState.js";
+import { BuildingState, noteClearedRecord } from "./cityState.js";
 import { MAP_SIDE, mapTileGridIndex } from "../render/cityGeometry.js";
 import { buildCitizenRouting, buildNoncitizenRouting } from "./routingGrids.js";
 import { refreshIrrigationDitches } from "./irrigationDitchImages.js";
@@ -204,10 +204,13 @@ export function freeRecord(state, id) {
   const record = state.buildings[id];
   for (const key of Object.keys(record)) {
     if (key === "id") continue;
-    if (typeof record[key] === "number") record[key] = 0;
-    else if (typeof record[key] === "boolean") record[key] = false;
+    const value = record[key];
+    if (typeof value === "number") record[key] = 0;
+    else if (typeof value === "boolean") record[key] = false;
+    else if (Array.isArray(value)) value.fill(0);
   }
   record.state = BuildingState.Unused;
+  noteClearedRecord(record);
   // Native BuildingDelete: with the clear land tool selected the undo of the demolition becomes ready.
   if (state.buildingTool === BuildingType.ClearLand) finishConstruction(state, state.placementCost ?? 0);
 }

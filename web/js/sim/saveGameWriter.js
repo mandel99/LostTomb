@@ -20,7 +20,7 @@ import { compressedChunkBytes } from "../assets/pkCompress.js";
 import { compressChunks } from "../assets/chunkCompressor.js";
 import {
   CityField, BuildingField, WalkerField, CITY_RECORD_SIZE, BUILDING_RECORD_SIZE, WALKER_RECORD_SIZE, BUILDING_CAPACITY,
-  WALKER_CAPACITY, writeValue,
+  WALKER_CAPACITY, writeValue, isClearedRecord, VegetationFlagAt,
 } from "./cityState.js";
 import { FORMATION_RECORD_SIZE, FORMATION_CAPACITY, encodeFormationRecord } from "./military/formations.js";
 import {
@@ -163,6 +163,12 @@ function overlayTable(bytes, records, stride, capacity, layout, prepare = (recor
     const record = records[index];
     if (!record) continue;
     const at = index * stride;
+    // A slot the game cleared and filled again holds nothing of the loaded record: union members that lie partly over each
+    // other (a granary stock over the services of a house) would else write their zeros over the live member.
+    if (isClearedRecord(record)) {
+      bytes.fill(0, at, at + stride);
+      new Uint8Array(original.buffer, at, stride).fill(0);
+    }
     overlayRecord(view, at, layout, prepare(record, index), original);
   }
   return bytes;
@@ -465,7 +471,7 @@ function encodeMilestones(ctx) {
 }
 
 /**
- * Encodes the vegetation rates (ChunkVegetationRates): the four rates; the found flags after them keep the loaded bytes.
+ * Encodes the vegetation rates (ChunkVegetationRates): the four rates, then the found and present flags of the growth step.
  * @param {Object} ctx encoder context
  * @returns {Uint8Array|null} chunk bytes
  */
@@ -477,6 +483,13 @@ function encodeVegetation(ctx) {
   VEGETATION_FIELDS.forEach((name, index) => {
     if (rates[name] !== undefined) view.setInt32(index * ELEMENT_BYTES.i32, rates[name], true);
   });
+  const { treesFound, reedsFound, vegetation } = ctx.state;
+  if (treesFound !== undefined) bytes[VegetationFlagAt.treesFound] = treesFound ? 1 : 0;
+  if (reedsFound !== undefined) bytes[VegetationFlagAt.reedsFound] = reedsFound ? 1 : 0;
+  if (vegetation) {
+    bytes[VegetationFlagAt.treesPresent] = vegetation.waterPresent ? 1 : 0;
+    bytes[VegetationFlagAt.reedsPresent] = vegetation.landPresent ? 1 : 0;
+  }
   return bytes;
 }
 

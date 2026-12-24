@@ -18,9 +18,10 @@ import { BuildingType, ResourceId } from "./buildMenu.js";
 import { BuildingField, BuildingState, linkRecordAliases } from "./cityState.js";
 import { MAP_SIDE, mapTileGridIndex } from "../render/cityGeometry.js";
 import { buildingImage, houseLevelImage, houseMergedImage } from "./buildingImages.js";
-import { DRAW_TILE_FLAG, TERRAIN_NOT_CLEAR_BITS } from "./construction.js";
+import { TERRAIN_NOT_CLEAR_BITS } from "./construction.js";
+import { clearOwnedTiles, clearedSurfaceOf } from "./buildingTiles.js";
 import { allocateHouseRecord } from "./buildingAllocator.js";
-import { refreshGardenImages } from "./surfaceImages.js";
+import { placeSurfaceSquare, refreshGardenImages } from "./surfaceImages.js";
 import {
   buildCitizenRouting, buildNoncitizenRouting, updateCitizenRect, updateNoncitizenRect,
 } from "./routingGrids.js";
@@ -40,10 +41,6 @@ function recordIndex(ctx, x, y) {
 const TERRAIN_BUILDING = 8;
 /** Terrain bit of a garden tile (TerrainFlagGarden), set along a shrunken house. */
 const TERRAIN_GARDEN = 32;
-/** Footprint byte bits kept when a tile is republished (the native keeps the top three bits). */
-const FOOTPRINT_KEPT_BITS = 224;
-/** Largest footprint side stored in the low bits of the footprints grid. */
-const MAX_FOOTPRINT_SIDE = 6;
 /** Tile variant bits used by the merge gate (native tileVariant & 7). */
 const VARIANT_MASK = 7;
 /** Tile variant at or above which a house does not merge (native check on tileVariant & 7). */
@@ -231,8 +228,8 @@ function mergedImage(ctx, type) {
 }
 
 /**
- * Paints a square footprint of a building: the building id, terrain bit, image and footprint side on every tile,
- * and the draw flag on the corner tile (the native MapPlaceSquare).
+ * Paints a square footprint of a building (native MapPlaceSurfaceSquare): the building id, terrain bit, image, footprint
+ * side and the place inside the square on every tile, and the draw flag on the corner tile of the view.
  * @param {Object} ctx working context
  * @param {number} id building record index
  * @param {number} x corner column
@@ -242,45 +239,23 @@ function mergedImage(ctx, type) {
  * @returns {void}
  */
 function placeSquare(ctx, id, x, y, size, image) {
-  const grids = ctx.grids;
-  const sideCode = size >= 2 && size <= MAX_FOOTPRINT_SIDE ? size - 1 : 0;
-  const corner = recordIndex(ctx, x, y + size - 1);
-  for (let row = 0; row < size; row++) {
-    for (let col = 0; col < size; col++) {
-      const index = recordIndex(ctx, x + col, y + row);
-      grids.terrain[index] = (grids.terrain[index] | TERRAIN_BUILDING) >>> 0;
-      grids.buildingIds[index] = id;
-      grids.footprints[index] = (grids.footprints[index] & FOOTPRINT_KEPT_BITS) | sideCode;
-      grids.images[index] = image;
-      grids.edges[index] = index === corner ? DRAW_TILE_FLAG : 0;
-    }
-  }
+  const index = recordIndex(ctx, x, y);
+  const { state, grids, imageContext } = ctx;
+  placeSurfaceSquare(grids, index % MAP_SIDE, Math.trunc(index / MAP_SIDE), size, size, image, TERRAIN_BUILDING,
+    state.cityOrientation ?? grids.orientation ?? 0, id, imageContext ? { context: imageContext, lists: state.flood?.lists } : null);
 }
 
 /**
- * Empties the footprint of a building record, using the record's current side (native ClearTiles).
+ * Empties the footprint of a building record (the tile part of native MapClearBuildingTiles).
  * @param {Object} ctx working context
  * @param {number} id building record index
  * @param {Object} record the record whose footprint is cleared
  * @returns {void}
  */
 function clearTiles(ctx, id, record) {
-  const grids = ctx.grids;
-  const size = Math.max(1, field(record, "size"));
-  for (let row = 0; row < size; row++) {
-    for (let col = 0; col < size; col++) {
-      const x = record.x + col;
-      const y = record.y + row;
-      if (x < 0 || y < 0 || x >= MAP_SIDE || y >= MAP_SIDE) continue;
-      const index = recordIndex(ctx, x, y);
-      if (grids.buildingIds[index] !== id) continue;
-      grids.buildingIds[index] = 0;
-      grids.terrain[index] = (grids.terrain[index] & ~TERRAIN_BUILDING) >>> 0;
-      grids.footprints[index] &= FOOTPRINT_KEPT_BITS;
-      grids.edges[index] = 0;
-      grids.images[index] = 0;
-    }
-  }
+  const { state, grids } = ctx;
+  clearOwnedTiles(grids, id, record, clearedSurfaceOf({ ...state, grids }, ctx.imageContext), state.gridStart, null,
+    (state.rubbleTypes ??= new Map()));
 }
 
 /**
@@ -1071,8 +1046,8 @@ const GOODS_CONSUMPTION_DAYS = Object.freeze([0, 7]);
 export function evolveHouses(state, context = {}) {
   const ctx = evolveContext(state, context);
   resetHouseDemands(state);
-  const highest = state.highestBuildingId ?? state.buildings.length - 1;
-  for (let id = 1; id <= highest; id++) {
+  // The native loop visits every building record, so a house that a split or an expansion of this pass adds is seen too.
+  for (let id = 1; id < state.buildings.length; id++) {
     const record = state.buildings[id];
     if (!record || record.state !== BuildingState.InUse) continue;
     if (record.buildingType < HOUSE_FIRST || record.buildingType > HOUSE_LAST) continue;

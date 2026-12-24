@@ -125,3 +125,33 @@ test("a destroyed square building clears its tiles and leaves rubble on each", a
   assert.ok(ruins.length >= 1);
   assert.equal(state.grids.buildingIds[5 * 228 + 5] !== 0, true);
 });
+
+test("a ruin tile that a spreading fire adds above the highest id ages in the same pass", () => {
+  // The native loop reads the highest building id on every pass, so the rubble records of the burned neighbour count.
+  const state = makeState(8, { buildingType: BuildingType.BurningRuin, ruinTimer: 7, size: 1 }, { spreadDirection: 0 });
+  state.buildings[5] = {
+    state: BUILDING_IN_USE, buildingType: BuildingType.Granary, x: 3, y: 1, gridOffset: 1 * 228 + 3, size: 2,
+    houseSize: 0, housePopulation: 0, subtype: 0, prevPartBuildingId: 0, nextPartBuildingId: 0, fireRisk: 0,
+    damageRisk: 0, ruinTimer: 0, isFireProof: 0, spawnWaitRandom: 0, ruinHasPlague: 0, resourceId: 0, distanceFromEntry: 0,
+  };
+  state.grids.buildingIds[2 * 228 + 3] = 5;
+  state.fireHooks = {
+    squareOffset: (_s, i) => [[0, 0], [1, 0], [0, 1], [1, 1]][i],
+    placeRubble: (s, id) => {
+      if (id !== 0) return id;
+      const rubbleId = s.highestBuildingId + 1;
+      s.buildings[rubbleId] = {
+        state: BUILDING_IN_USE, buildingType: BuildingType.BurningRuin, size: 1, spawnWaitRandom: 0, ruinTimer: 0,
+        ruinHasPlague: 0, gridOffset: 0, prevPartBuildingId: 0, nextPartBuildingId: 0,
+      };
+      s.highestBuildingId = rubbleId;
+      return rubbleId;
+    },
+  };
+  updateBurningRuins(state);
+  assert.equal(state.buildings[5].buildingType, BuildingType.BurningRuin);
+  assert.equal(state.highestBuildingId, 11);
+  assert.deepEqual([9, 10, 11].map((id) => state.buildings[id].ruinTimer), [2, 2, 2]);
+  assert.equal(state.burning.count, 4);
+  assert.equal(state.buildings[5].ruinTimer, 1);
+});

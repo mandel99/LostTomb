@@ -14,7 +14,7 @@ import { isCountedKind } from "./destinationCounters.js";
 import { isFloodplainFarm } from "./farmTypes.js";
 import { detachRouteSlot } from "./walkerRouteSlots.js";
 import { detachFromTile } from "./tileChain.js";
-import { WalkerState } from "./cityState.js";
+import { WalkerState, noteClearedRecord } from "./cityState.js";
 import { cityTraderRecord } from "./empire.js";
 
 /** Native walker type ids that the release reads (WalkerTypeIds.h). */
@@ -197,4 +197,5 @@ export function deleteWalker(state, id) {
     else walker[key] = 0;
   }
   walker.state = WalkerState.Unused;
+  noteClearedRecord(walker);
 }

@@ -19,7 +19,7 @@ import { demolitionQuestion, DemolitionPopup } from "../../sim/demolitionParts.j
 import { commitHousing } from "../../sim/housingConstruction.js";
 import { processConstruction } from "../../sim/finance.js";
 import { rebuildMonumentSlots } from "../../sim/monumentSlots.js";
-import { repairLoadedState } from "../../sim/loadRepairs.js";
+import { repairHouseTilePlaces, repairLoadedState } from "../../sim/loadRepairs.js";
 import { upgradeLoadedRecords, upgradeSavedGame } from "../../sim/saveUpgrade.js";
 import { beginConstructionCommit } from "../../sim/constructionWarnings.js";
 import { constructionBegin } from "../../sim/undoArming.js";
@@ -69,7 +69,7 @@ import { WARNING_ORIENTATION, WARNING_NOT_AVAILABLE, clearCityWarnings, postCity
 import { commandsLocked } from "../../sim/military/legionOrders.js";
 import { legionCommandKey, shipKey } from "../../sim/military/unitCommandOrders.js";
 import { refreshFloodTiles, refreshRoadImages, refreshRotatedImages, refreshSurfaceImages, refreshSweepImages, refreshWaterImages } from "../../sim/rotationImages.js";
-import { countActiveBuildings } from "../../sim/cultureCoverage.js";
+import { rebuildLoadedCoverage } from "../../sim/cultureRatings.js";
 import { updateRoadNetworks } from "../../sim/roadNetworks.js";
 import { updateKingdomAccess } from "../../sim/kingdomAccess.js";
 import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting, ensureRoutingGrids } from "../../sim/routingGrids.js";
@@ -86,6 +86,7 @@ import { sectionDword } from "../../assets/saveFile.js";
 import { groupRuntimeId } from "../../sim/buildingImages.js";
 import { handleOutcome } from "../outcomeFlow.js";
 import { missionRunOf, RunKind } from "../../sim/missionEnd.js";
+import { replayFromMenu, restartFromMenu } from "../missionReplay.js";
 import { dueMissionSave, SaveWord } from "../../sim/missionAutosave.js";
 import { crtRandom } from "../../sim/gods.js";
 import { applyMissionRecords, carriedSavings, normalizeOpenPlay, startCampaignMission, storeMissionPosition } from "../../sim/missionStart.js";
@@ -1423,8 +1424,8 @@ export const cityScreen = {
         // A right click on a sidebar button or a top-bar figure (CityButtonMessageHelp, CityTopMenuHelp).
         case "messageHelp": return void openMessageType(context, state, parameter);
         case "about": return void openMessageType(context, state, ABOUT_MESSAGE);
-        case "restart": return context.screens.show("city", params);
-        case "replay": return context.screens.show("briefing", params);
+        case "restart": return restartFromMenu(context);
+        case "replay": return replayFromMenu(context, context.missionRun);
         case "load": return openFileDialog("load");
         case "save": return saved && openFileDialog("save");
         case "delete": return openFileDialog("delete");
@@ -1540,8 +1541,10 @@ export const cityScreen = {
     // The channel pass of that refresh needs the canal group and the image context: without them the canals of a save stay blank.
     this.map.imageBases = canalImageBases(context);
     state.evolveContext = { imageContext: context };
-    // Native SavedGameInitialize step InitBuildingCounts, before the pictures: the dock limit and the traders read the counts.
-    countActiveBuildings(state);
+    // Native SavedGameInitialize steps InitBuildingCounts and InitCultureCoverage, before the pictures: the dock limit and the
+    // traders read the counts, and the gods read their coverage in the first tick.
+    rebuildLoadedCoverage(state);
+    repairHouseTilePlaces(state, this.map, this.map.orientation);
     rebuildMapImages(context, state, this.map, this.map.orientation);
     // Native SavedGameInitialize steps InitWaterRoutes to InitWallRoutes: the routing grids stand before the first tick, so a
     // road can be dragged while the game is still paused.
