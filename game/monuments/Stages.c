@@ -73,7 +73,7 @@ int32_t PyramidPairWaitingMason(
         if (walkers[walkerId].type == Bricklayer)
             return walkers[walkerId].actionState == BricklayerActionWaiting ? walkerId : 0;
         if (walkers[walkerId].type == StoneMason)
-            return walkers[walkerId].actionState == StonemasonActionSelectingPiece ? walkerId : 0;
+            return walkers[walkerId].actionState == StonemasonActionWaiting ? walkerId : 0; /* 0x004F2932: cmp 10 */
     }
     return 0;
 }
