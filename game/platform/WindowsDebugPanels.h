@@ -26,4 +26,5 @@ int32_t WindowsDebugPanelsKey(uintptr_t key);
 void WindowsDebugPanelsDraw(struct WindowsStartupHost *host,
     struct MissionScene *scene,
     const struct SavedSceneStorage *saved,
-    const struct CityViewContext *view, int32_t *selectedGrid);
+    const struct CityViewContext *view, int32_t *selectedGrid,
+    const int32_t *undoReady); /* 0x00BC968C, the simulation cell or NULL */

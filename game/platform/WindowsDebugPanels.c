@@ -10,7 +10,9 @@
 #include "platform/WindowsCityUi.h"
 #include "platform/WindowsGameInput.h"
 #include "platform/WindowsStartupHost.h"
+#include "map/SurfaceTiles.h"
 #include "scenario/MissionScene.h"
+#include "scenario/SceneRouting.h"
 #include "scenario/SavedSceneStorage.h"
 #include "ui/DebugInfo.h"
 
@@ -50,7 +52,7 @@ int32_t WindowsDebugPanelsKey(uintptr_t key)
 
 void WindowsDebugPanelsDraw(WindowsStartupHost *host,
     MissionScene *scene, const SavedSceneStorage *saved, const CityViewContext *view,
-    int32_t *selectedGrid)
+    int32_t *selectedGrid, const int32_t *undoReady)
 {
     if (host == NULL || scene == NULL || saved == NULL || view == NULL || selectedGrid == NULL ||
             host->gameInput == NULL ||
@@ -90,19 +92,24 @@ void WindowsDebugPanelsDraw(WindowsStartupHost *host,
         .totalConnections = cells, .error = cells,
         .routings = saved->destinations[ChunkRouteSearchCount],
         .barbarians = saved->destinations[ChunkWeightedRouteCount] };
+    const MapBuildingUndo *const undo = MissionSceneUndo(scene);
+    const SceneRouting *const routing = MissionSceneRouting(scene);
+    if (undo == NULL || routing == NULL || undo->ids == NULL || routing->water == NULL) return;
     const DebugBuildingContext building = {
         .text = &text, .enabled = (const int32_t *)(const void *)&panels.building,
         .mouseX = &mouse->logicalX, .mouseY = &mouse->logicalY,
         .gridOverlay = &host->settings.debugGridOverlay, .city = view, .hit = &hit,
         .selectedGrid = selectedGrid,
         .buildingIds = saved->view.buildingIds,
-        .undoIds = (const int16_t *)(const void *)absent,
+        .undoIds = undo->ids,
         .buildings = saved->view.buildings,
-        .undoBuildings = (const BuildingRecord *)(const void *)absent,
+        .undoBuildings = undo->backup,
         .models = host->houseModels,
-        .undoReady = cells, .undoAvailable = cells,
-        .undoCount = cells, .directionDeltas = directionDeltas,
-        .waterRouting = (const int8_t *)(const void *)absent,
+        .undoReady = undoReady != NULL ? undoReady : cells,
+        .undoAvailable = (const int32_t *)(const void *)undo->available,
+        .undoCount = (const int32_t *)(const void *)undo->count,
+        .directionDeltas = directionDeltas,
+        .waterRouting = (const int8_t *)(const void *)routing->water,
         .redraw = WindowsCityUiRedrawCell(host) };
     const DebugWalkerContext walker = {
         .text = &text, .enabled = (const int32_t *)(const void *)&panels.walker,

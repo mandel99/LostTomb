@@ -2234,7 +2234,8 @@ int32_t WindowsMissionRuntimeGameFrame(
     /* 0x004D75D0 window 1: the debug panels after the sidebar (-debug only). */
     if(*r->window==WindowCity)
         WindowsDebugPanelsDraw(h,r->scene,saved,view,
-            (int32_t *)(void *)MissionSceneSurface(r->scene)->currentTile);
+            (int32_t *)(void *)MissionSceneSurface(r->scene)->currentTile,
+            WindowsSimulationUndoReady(r->simulation));
     /* 0x004D75D0 window 1 (editor off): 0x004E1320 opens the next queued
        message. Its dialog writes the host copy of E38DDA; take that back. */
     if(*r->window==WindowCity&&h->editorActive==0) {
