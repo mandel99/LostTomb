@@ -89,6 +89,19 @@ test("sending raises the delivered amount and refreshes the map once every provi
   assert.equal(state.city.resourcesStored[ResourceId.Grain], 500, "no storage yard exists to take the goods from");
 });
 
+test("the last delivery refreshes the surface of the city when the window gives no map hook", () => {
+  const state = makeState({ [ResourceId.Grain]: 500 });
+  const view = new DataView(state.scenarioMetadata.data.buffer);
+  view.setInt32(DELIVERED_OFFSET + ResourceId.Pottery * 4, 3, true);
+  view.setInt32(DELIVERED_OFFSET + ResourceId.PlainStone * 4, 4, true);
+  let refreshed = 0;
+  state.surfaceRefresh = (city) => { assert.equal(city, state); refreshed += 1; };
+  openBurialGoods(state, 0);
+  state.city.burialGoodsAmount = 5;
+  consumeBurialGoods(state, { mapRefresh: undefined });
+  assert.equal(refreshed, 1);
+});
+
 test("sending without a complete list leaves the map alone", () => {
   const state = makeState({ [ResourceId.Grain]: 500 });
   openBurialGoods(state, 0);

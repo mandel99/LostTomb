@@ -196,7 +196,7 @@ export function decreaseBurialGoods(state, leftPressed) {
  * goods leave the storage yards, and once every provision is delivered the finished royal tombs are marked complete and
  * their map images redrawn.
  * @param {Object} state city state with buildings, highestBuildingId, scenarioMetadata and storage yards
- * @param {{tombUpdateMap?: (id: number) => void, mapRefresh?: () => void}} [hooks] map image hooks (default: the tomb map update of the state)
+ * @param {{tombUpdateMap?: (id: number) => void, mapRefresh?: () => void}} [hooks] map image hooks (default: the tomb map update and the surface refresh of the state)
  * @returns {void}
  */
 export function consumeBurialGoods(state, hooks = {}) {
@@ -218,5 +218,6 @@ export function consumeBurialGoods(state, hooks = {}) {
       update(id);
     }
   }
-  hooks.mapRefresh?.();
+  if (hooks.mapRefresh) hooks.mapRefresh();
+  else state.surfaceRefresh?.(state);
 }
