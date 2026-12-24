@@ -52,6 +52,11 @@ test("waterside buildings stand on the shore only, and the warship wharves stop 
   }
   for (let id = 1; id <= 6; id++) Object.assign(state.buildings[id], { state: BuildingState.InUse, buildingType: BuildingType.WarshipWharf });
   assert.equal(canPlace(grids, BuildingType.WarshipWharf, 50, SHORE - 1, state).warning, SiteWarning.fullWarshipWharves);
+  // The native counter goes down when the lifecycle releases the demolished wharf, not at the demolition.
+  state.buildings[6].state = BuildingState.DeletedByPlayer;
+  assert.equal(canPlace(grids, BuildingType.WarshipWharf, 50, SHORE - 1, state).warning, SiteWarning.fullWarshipWharves);
+  Object.assign(state.buildings[6], { state: BuildingState.Unused, buildingType: 0 });
+  assert.equal(canPlace(grids, BuildingType.WarshipWharf, 50, SHORE - 1, state).ok, true);
 });
 
 test("a placed dock keeps the map orientation of its shore and covers its 3x3 footprint", () => {

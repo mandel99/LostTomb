@@ -273,8 +273,19 @@ function countInUse(state, types) {
   return count;
 }
 
-/** The warship wharf type, for the wharf limit (native BuildingCountActiveWarshipWharves). */
-const WARSHIP_WHARF_TYPES = new Set([BuildingType.WarshipWharf]);
+/**
+ * Counts the warship wharves for the wharf limit. The native counter goes up with the placement and down only when the
+ * lifecycle releases the record (ConstructionLoad.c, BuildingReleaseLinks), so a demolished wharf counts until then.
+ * @param {Object | null} state city state with the buildings records, or null
+ * @returns {number} the number of warship wharf records not yet released
+ */
+function warshipWharfCount(state) {
+  let count = 0;
+  for (const record of state?.buildings ?? []) {
+    if (record && record.buildingType === BuildingType.WarshipWharf && record.state !== BuildingState.Unused) count++;
+  }
+  return count;
+}
 
 /**
  * Checks the site requirements of a building type at (x, y). The footprint must already be clear (see canPlace in
@@ -304,7 +315,7 @@ export function checkPlacement(map, state, type, x, y, models = null, orientatio
     if (waterCost !== 0) return { ok: false, warning: SiteWarning.scoutAlongRiver };
     const connected = dockConnection ? dockConnection(state, x, y) : null;
     if (!(connected ?? touchesWater(map, x, y, size))) return { ok: false, warning: SiteWarning.inlandLakeNoAccessSea };
-    if (type === BuildingType.WarshipWharf && countInUse(state, WARSHIP_WHARF_TYPES) >= MAX_WARSHIP_WHARVES) {
+    if (type === BuildingType.WarshipWharf && warshipWharfCount(state) >= MAX_WARSHIP_WHARVES) {
       return { ok: false, warning: SiteWarning.fullWarshipWharves };
     }
     return { ok: true, warning: null };

@@ -1,7 +1,7 @@
 // Tests for the record repairs of a loaded game (js/sim/loadRepairs.js, native SavedGameInitialize steps).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkFerryPassengers, cleanRouteSlots, dropOutsideInvasionPoints, findFestivalSquareAnchor, repairGranaries } from "../js/sim/loadRepairs.js";
+import { checkFerryPassengers, cleanRouteSlots, dropOutsideInvasionPoints, findFestivalSquareAnchor, repairGranaries, repairLoadedState } from "../js/sim/loadRepairs.js";
 import { WalkerState } from "../js/sim/cityState.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { FERRY_BOAT_TYPE } from "../js/sim/ferry.js";
@@ -45,4 +45,19 @@ test("the festival square position is found again after loading", () => {
   assert.deepEqual([city.festivalSquareX, city.festivalSquareY], [20, 31]);
   findFestivalSquareAnchor({ buildings: [null], city });
   assert.deepEqual([city.festivalSquareX, city.festivalSquareY], [-1, -1]);
+});
+
+test("a loaded game lists the granaries of the supply before the first supply step (InitGranaryStocks)", () => {
+  const granary = {
+    id: 1, state: 1, buildingType: BuildingType.Granary, x: 40, y: 40, hasRoadAccess: 1, distanceFromEntry: 3, storageId: 1,
+    granaryResourceStored: new Array(36).fill(0),
+  };
+  granary.granaryResourceStored[1] = 700;
+  const storage = { resourceState: new Array(36).fill(0), acceptAmount: new Array(36).fill(800), getAmount: new Array(36).fill(800) };
+  const state = {
+    mapWidth: 100, mapHeight: 100, invasionPoints: [], buildings: [null, granary], walkers: [null], storages: [null, storage], city: {}, foodConfig: {},
+  };
+  repairLoadedState(state, null);
+  assert.equal(state.granarySupply.candidateCount, 1);
+  assert.equal(state.granarySupply.candidateIds[0], 1);
 });

@@ -14,6 +14,7 @@ import { rebuildDestinationCounters } from "./destinationCounters.js";
 import { updateExportKeep } from "./exportKeep.js";
 import { isFarmType } from "./farmTypes.js";
 import { FERRY_BOAT_TYPE } from "./ferry.js";
+import { runGranarySupplyStep } from "./food.js";
 import { gridIsInside, mapGridGeometry } from "./mapGeometry.js";
 
 /** First resource id after the storable ones. */
@@ -132,6 +133,8 @@ export function repairLoadedState(state, fileVersion) {
     }
   }
   cleanRouteSlots(state);
+  // The getter granaries find their sources before the first supply step of the day cycle (InitGranaryStocks).
+  runGranarySupplyStep(state);
   state.city.tutorialActiveA = 1;
   state.city.tutorialActiveB = 1;
   rebuildDestinationCounters(state);
