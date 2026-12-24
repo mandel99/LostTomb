@@ -9,7 +9,7 @@ import { panel, innerPanel, multiline, centred, text, gameText, runText, border,
 import { topbarYear } from "../city/cityChrome.js";
 import { windowImageButton, ImageTag, HelpCloseOffset } from "../buildingInfo/buildingInfoPage.js";
 import { GameFont, splitWords, wordGaps } from "../gameFont.js";
-import { listScrollbar } from "../scrollbar.js";
+import { listScrollbar, panelDrag } from "../scrollbar.js";
 import { groupRuntimeId } from "../../sim/buildingImages.js";
 import { locateRuntimeImage } from "../../core/startup.js";
 import { layOutPictureLines, richTextLines } from "../richText.js";
@@ -384,6 +384,8 @@ async function dialogParts(context, layout, date, texts, actions, state = null, 
       thumb: { x: left + BODY_FRAME_LEFT + frameBlocks * BLOCK + SCROLL.thumbLeft, y: top + bodyTop + SCROLL.thumbTop },
       travel: bodyHeight * BLOCK - SCROLL.thumbTrim,
       rows: available - 1,
+      drag: panelDrag(left + BODY_FRAME_LEFT + frameBlocks * BLOCK, top + bodyTop, bodyHeight),
+      holdArrows: true,
     });
   } else {
     lines = breakLines(layout.boxWidth - BODY_FRAME_WIDTH_TRIM);
@@ -607,7 +609,7 @@ export async function openMessage(context, state, index, popup = false) {
   }, null, "city-window messages-window");
   state.cityMessages.dialogPending = false;
   if (advisorOpened) return outcome;
-  // MessageDialogCloseLive: the video flag is cleared (the port plays no video) and the queue category resets to 0.
+  // MessageDialogCloseLive: the video flag is cleared (the movie stops with its window) and the queue category resets to 0.
   state.cityMessages.showVideo = false;
   state.cityMessages.category = 0;
   return outcome;

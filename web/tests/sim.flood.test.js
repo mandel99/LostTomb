@@ -109,9 +109,11 @@ test("flooding a tile removes rubble, sets fertility and destroys an ordinary ho
   state.grids.terrain[50] = 4096 | 8;
   state.grids.buildingIds[50] = 3;
   state.buildings[3] = { state: 1, buildingType: 10, demolitionMarked: 0 };
+  state.grids.tileDirection = new Uint8Array(state.grids.terrain.length).fill(1);
   updateFloodTile(state, { gridOffset: 50, x: 1, y: 1, depth: 3, isFloodplain: true }, true);
   assert.equal(state.grids.terrain[50] & 4096, 0, "rubble is gone");
   assert.equal(state.grids.terrain[50] & 4, 4, "tile holds water");
+  assert.equal(state.grids.tileDirection[50], 0, "the bridge piece byte is cleared");
   assert.equal(state.grids.meadow[50], Math.trunc(3 * (1 / 30) * 99));
   assert.equal(state.buildings[3].state, 6, "house is deleted by the player");
   assert.equal(state.buildings[3].demolitionMarked, 1);

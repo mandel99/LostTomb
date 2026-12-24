@@ -11,7 +11,7 @@ import { el, render, button, place } from "../dom.js";
 import { campaignTitleImage, MenuImage, setMenuBackground } from "../menuImages.js";
 import { imageButton } from "../uiTextures.js";
 import { playBinkMovie } from "../binkPlayer.js";
-import { CampaignMenuMode, PERIOD_COUNT, PERIODS_WITH_MOVIE, startCampaignPeriod } from "../../sim/campaign.js";
+import { CampaignMenuMode, PERIOD_COUNT, PERIODS_WITH_MOVIE, periodStartScreen, startCampaignPeriod } from "../../sim/campaign.js";
 
 /** Text group of the campaign menu; each period owns four entries starting at period * 4. */
 const CAMPAIGN_TEXT = 294;
@@ -41,6 +41,9 @@ const TOGGLE_RECTS = Object.freeze([[32, 208, 192, 233], [195, 208, 288, 233]]);
 /** Image buttons: start arrow (tag 461) and exit (tag 365), 27 x 27 pixels. */
 const START_ARROW = Object.freeze({ x: 600, y: 440, tag: 461, offset: 0 });
 const EXIT_ICON = Object.freeze({ x: 335, y: 440, tag: 365, offset: 4 });
+
+/** Mission list the "Individual Missions" toggle opens; its Back leads to the family menu (HostMapSelectionBack). */
+export const INDIVIDUAL_MISSIONS_LIST = Object.freeze({ list: "campaign", returnTo: "main-menu" });
 
 /** Places a button in the menu area from a [left, top, right, bottom] rectangle. */
 function placeRect(element, [left, top, right, bottom]) {
@@ -122,13 +125,18 @@ export const campaignMenuScreen = {
       );
     };
 
-    /** Starts the period: plays its movie, finds its first mission and opens the briefing. */
+    /**
+     * Starts the period: plays its movie, finds its first mission and opens the briefing, or the choice screen when the
+     * period begins with a choice of cities (CampaignMenuStartSelected).
+     */
     const start = async () => {
       if (!periodStartable(menu.mode, menu.selectedPeriod, menu.latestPeriod)) return;
       context.music.stop();
       const run = startCampaignPeriod(context.campaign, menu.selectedPeriod);
       context.campaignRun = { ...run, isReplay: menu.mode !== CampaignMenuMode.Family };
       await playPeriodMovie(root, context, menu.selectedPeriod);
+      const next = periodStartScreen(run);
+      if (next !== "briefing") return void context.screens.show(next);
       // The movie cleared the menu; show the briefing backdrop at once so the empty menu panels never flash.
       await setMenuBackground(root, context, MenuImage.BriefingBackdrop);
       context.screens.show("briefing");
@@ -158,7 +166,7 @@ export const campaignMenuScreen = {
           ? [
               placeRect(
                 button(text(Text.IndividualMissions), () =>
-                  context.screens.show("map-selection", { list: "campaign", returnTo: "campaign-menu" }),
+                  context.screens.show("map-selection", INDIVIDUAL_MISSIONS_LIST),
                 ),
                 TOGGLE_RECTS[0],
               ),

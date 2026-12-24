@@ -6,12 +6,13 @@
  * takes the road flag, and its piece byte is written to grids.tileDirection. The bridge costs its length times the
  * model cost, and a span shorter than two tiles, or a large bridge shorter than five, is refused.
  * The bridge pieces are drawn by the city renderer from grids.tileDirection (cityRenderer.js drawBridgePiece, native
- * DrawDetail). Not ported: the whole-map routing refresh, which is replaced by a refresh of the rectangle around the span.
+ * DrawDetail). A placed bridge builds the water, citizen and noncitizen routing again (native MapPlaceBridge).
  */
 import { processConstruction } from "./finance.js";
 import { BuildingType } from "./buildMenu.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
-import { refreshCitizenRoutingOfGrid } from "./routingGrids.js";
+import { buildCitizenRouting, buildNoncitizenRouting } from "./routingGrids.js";
+import { buildFloodDepth } from "./floodDepth.js";
 import { WalkerDirection } from "./walkers.js";
 import { finishConstruction } from "./undoArming.js";
 
@@ -231,11 +232,9 @@ export function placeWaterBridge(grids, state, type, x, y, models) {
   if (count < MIN_BRIDGE_LENGTH) return { placed: false, length: span.length, cost: 0 };
   const unit = models?.[type]?.cost ?? 0;
   const cost = count * unit;
-  const tiles = [];
-  for (let i = 0, tile = span.start; i < count; i++, tile += span.tileStep) tiles.push(tile);
-  const xs = tiles.map((t) => t % MAP_SIDE);
-  const ys = tiles.map((t) => Math.floor(t / MAP_SIDE));
-  refreshCitizenRoutingOfGrid(state, Math.min(...xs) - 1, Math.min(...ys) - 1, Math.max(...xs) + 1, Math.max(...ys) + 1);
+  if (state.grids?.floodDepth) buildFloodDepth(state);
+  if (state.grids?.citizenRouting) buildCitizenRouting(state);
+  if (state.grids?.noncitizenRouting) buildNoncitizenRouting(state);
   processConstruction(state, cost);
   // Native GameUndoFinishBuild after the commit: the bridge can be undone for 500 ticks.
   finishConstruction(state, cost);

@@ -150,7 +150,7 @@ const WARNING_PALACE_CONVERTS_GOLD = 60;
 /** Number of legions that closes the fort tools. */
 const MAX_LEGIONS = 6;
 const WARNING_TAXES_WITHOUT_PALACE = 89;
-const WARNING_BREEDING_GROUNDS_PROTECTED = 61;
+export const WARNING_BREEDING_GROUNDS_PROTECTED = 61;
 const WARNING_VENUE_OVER_INTERSECTION = 77;
 const WARNING_FESTIVAL_SQUARE_OVER_INTERSECTION = 215;
 /** Terrain bit of a gatehouse tile and the wall region radius around a new tower (native ConstructionTowerWallRadius). */
@@ -306,7 +306,7 @@ const ROAD_CLEARED_FOOTPRINT_BITS = 239;
 export const ROAD_BLOCKING_TERRAIN = 1 | 2 | 4 | 8 | 256 | 16384 | 4194304 | 8388608;
 
 /** Warning ids of the commit opening (WarningIds.h): out of credit and too close to enemy troops. */
-const WARNING_OUT_OF_CREDIT = 3;
+export const WARNING_OUT_OF_CREDIT = 3;
 const WARNING_TOO_CLOSE_ENEMY = 50;
 /** Native WarningNoValidSpotFerryLanding: the commit of a landing whose preview found no route. */
 const WARNING_NO_VALID_SPOT_FERRY_LANDING = 68;
@@ -1118,7 +1118,7 @@ export function refreshRoadRegion(grids, context, left, top, right, bottom, stat
       if (grids.buildingIds[index] !== 0) continue;
       const image = (grids.terrain[index] & TERRAIN_CANAL) !== 0
         ? bridgeImageAt(grids, state, context, index)
-        : roadImage(context, grids, x, y, { orientation: grids.orientation ?? 0, floodObjects });
+        : roadImage(context, grids, x, y, { orientation: grids.orientation ?? 0, floodObjects, buildings: state?.buildings });
       if (image !== 0) grids.images[index] = image;
       grids.edges[index] |= DRAW_TILE_FLAG;
     }

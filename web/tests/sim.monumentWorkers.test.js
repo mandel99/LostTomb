@@ -219,3 +219,18 @@ test("a dispatched carpenter walks to the pyramid, builds the ramp of its part a
   assert.ok(part.pyramidRamp1Height > 0 || part.pyramidRamp2Height > 0, "a ramp height is set");
   assert.equal(part.pyramidWorkerId, 0, "the claim is released");
 });
+
+test("a guild below its walker count clears its spawn delay, also when the carpenter lacks its stock", () => {
+  for (const type of [BuildingType.BricklayersGuild, BuildingType.CarpentersGuild]) {
+    const state = makeState(12, type);
+    const guild = state.buildings[GUILD_ID];
+    guild.walkerSpawnDelay = 9;
+    stepMonumentWork(state);
+    assert.equal(guild.walkerSpawnDelay, 0);
+  }
+  const full = makeState(12, BuildingType.BricklayersGuild);
+  stepMonumentWork(full);
+  full.buildings[GUILD_ID].walkerSpawnDelay = 9;
+  stepMonumentWork(full);
+  assert.equal(full.buildings[GUILD_ID].walkerSpawnDelay, 9);
+});

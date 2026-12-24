@@ -1,9 +1,9 @@
 /**
- * Fort legion window (native UnitPanelDrawLegion and UnitPanelDrawLegionForeground, game/ui/UnitPanelLive.c): the legion's
+ * Fort and legion windows (native UnitPanelDrawLegion and UnitPanelDrawLegionForeground, game/ui/UnitPanelLive.c): the legion's
  * badge, soldier type, morale and experience pictures, the member count, damage, experience and morale lines, the five order
  * buttons (tight line, loose line or column, charge, mop-up, and the return to the fort, LegionReturnButtonNative) with the
  * selected order's title and description, and the button that turns the company's line at the bottom (LegionOrderToggle).
- * A fort without members shows the recruitment hint; a fort without a company keeps its description.
+ * A company without members shows the recruitment hint. A click on the fort itself shows only the fort description.
  * The close button gives the current order again (UnitLegionExit). A right click leaves the window for the map targeting of
  * the company (BuildingInfoLive.c RightClick), run by context.legionCommand of the city screen.
  */
@@ -280,13 +280,13 @@ function leaveForCommand(context, view, formationId) {
 }
 
 /**
- * Fort page: the legion window when the fort houses a player's company, otherwise the fort description.
+ * Legion page: the window of the company whose soldier or standard stands on or beside the clicked tile
+ * (BuildingInfoModeLegion). Walkers without a player's company show the fort description.
  * @param {object} context game context
  * @param {object} view window view (building with formationId, state, heightBlocks, helpId, redraw)
  * @returns {Promise<object[]>} nodes
  */
-export async function fortPage(context, view) {
-  view.helpId = DESCRIPTION_HELP;
+export async function legionPage(context, view) {
   const company = fortCompany(view.state, view.building?.formationId);
   if (company) {
     const legion = { ...company, cursedBySeth: company.cursedBySeth ?? 0 };
@@ -298,8 +298,21 @@ export async function fortPage(context, view) {
     };
     return [...frameTitle(context, view.heightBlocks, COMPANY_TEXT, company.legionId), ...(await companyNodes(context, view, legion))];
   }
+  return fortPage(context, view);
+}
+
+/**
+ * Fort page of a click on the fort itself (InfoMonumentsDrawFort): the title and the fort description, or the curse text
+ * while Seth holds the company.
+ * @param {object} context game context
+ * @param {object} view window view (building with formationId, state, heightBlocks, helpId)
+ * @returns {Promise<object[]>} nodes
+ */
+export async function fortPage(context, view) {
+  view.helpId = DESCRIPTION_HELP;
+  const cursed = (view.state?.formations?.[view.building?.formationId]?.cursedBySeth ?? 0) !== 0;
   const nodes = frameTitle(context, view.heightBlocks, FORT_GROUP, 0);
   nodes.push(multiline(32, view.heightBlocks * BLOCK - DESCRIPTION_BOTTOM, (WIDTH_BLOCKS - 4) * BLOCK,
-    [gameText(context, FORT_GROUP, FORT_ENTRY)]));
+    [gameText(context, FORT_GROUP, cursed ? FORT_CURSED_ENTRY : FORT_ENTRY)]));
   return nodes;
 }

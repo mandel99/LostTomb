@@ -257,9 +257,28 @@ function checkMilestone(city, percent, scenario) {
 }
 
 /**
+ * Reason of the peace rating (CityRatingsPeaceExplanation): enemies in the city, kingdom soldiers, rioters, else the
+ * band of the rating. It is stored in the saved city record.
+ * @param {Object} city the active city record
+ * @returns {number} the explanation entry, also stored in city.peaceExplanation
+ */
+export function updatePeaceExplanation(city) {
+  let reason = 5;
+  if (city.enemiesInCity !== 0) reason = 8;
+  else if (city.kingdomSoldiersPresent !== 0) reason = 7;
+  else if (city.rioters !== 0) reason = 6;
+  else if (city.peaceRating < 10) reason = 0;
+  else if (city.peaceRating < 30) reason = 1;
+  else if (city.peaceRating < 60) reason = 2;
+  else if (city.peaceRating < 90) reason = 3;
+  else if (city.peaceRating < 100) reason = 4;
+  city.peaceExplanation = reason;
+  return reason;
+}
+
+/**
  * Reason shown by the kingdom rating advisor (CityRatingsKingdomExplanation): the salary penalty of the rank above the
- * starting rank, then the first matching cause of the rating change. The peace explanation of the native routine is
- * written by the peace rating code and is not part of this function.
+ * starting rank, the peace explanation, then the first matching cause of the rating change.
  * @param {Object} city the active city record
  * @returns {number} the explanation entry, also stored in city.kingdomExplanation
  */
@@ -270,6 +289,7 @@ export function updateKingdomExplanation(city) {
     if (city.initialRank !== 0) difference += 1;
     city.salaryPenalty = difference;
   }
+  updatePeaceExplanation(city);
   difference = city.salaryPenalty;
   let reason;
   if (difference >= 8) reason = 1;

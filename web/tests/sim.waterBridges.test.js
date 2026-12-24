@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { placeWaterBridge, probeWaterSpan, bridgePreview } from "../js/sim/waterBridges.js";
+import { ROUTE_BLOCKED, ROUTE_UNDER_BRIDGE, buildFloodDepth } from "../js/sim/floodDepth.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
 
@@ -89,4 +90,18 @@ test("preview lists the span tiles and its cost when accepted", () => {
   assert.equal(preview.anchors.length, 5);
   assert.equal(preview.cost, 35);
   assert.equal(preview.routed, true);
+});
+
+test("a placed bridge closes the water under its pieces to the free water search and opens the land routing", () => {
+  const grids = channelGrids(45, 50, 55, 54);
+  const state = { city: { treasury: 1000 }, grids, buildings: [undefined], walkers: [undefined] };
+  grids.floodDepth = buildFloodDepth(state);
+  grids.noncitizenRouting = new Int8Array(CELLS).fill(99);
+  assert.equal(grids.floodDepth[gridIndex(50, 52)], 0);
+  placeWaterBridge(grids, state, BuildingType.SmallBridge, 50, 50, { [BuildingType.SmallBridge]: { cost: 10 } });
+  assert.equal(state.grids.floodDepth[gridIndex(50, 52)], ROUTE_UNDER_BRIDGE);
+  assert.equal(state.grids.floodDepth[gridIndex(51, 52)], 0);
+  assert.notEqual(state.grids.noncitizenRouting[gridIndex(50, 52)], 99);
+  grids.tileDirection[gridIndex(52, 52)] = 13;
+  assert.equal(buildFloodDepth(state)[gridIndex(52, 52)], ROUTE_BLOCKED);
 });

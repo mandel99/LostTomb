@@ -11,7 +11,7 @@
  * vacant lots.
  * The storage and repair slot links are rebuilt afterwards (CityUndoStorageResetLinks, CityUndoRepairResetLinks).
  * The ferry queue links are rebuilt too (CityUndoFerryResetLinks).
- * Not ported: the highest storage slot count, which the web does not keep.
+ * The native also counts the highest storage slot in use to shorten its searches; the web searches all slots.
  */
 import { monumentRegister, rebuildMonumentSlots } from "./monumentSlots.js";
 import { BuildingType, BuildMenuRow } from "./buildMenu.js";

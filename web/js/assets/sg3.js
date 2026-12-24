@@ -324,7 +324,9 @@ export function decodeSg3Layer(sg3, imageIndex, pixelData, layer = SG3_LAYER.ful
     throw new RangeError(`SG3 image ${imageIndex} has no size`);
   }
   const bytes = pixelData instanceof ArrayBuffer ? new Uint8Array(pixelData) : pixelData;
-  const { width, height } = image;
+  const { width } = image;
+  // ImageDraw gives a 58-pixel isometric image without a top the height of one diamond, whatever its record says.
+  const height = image.kind === SG3_KIND.diamond ? DIAMOND_HEIGHT : image.height;
   const start = imagePixelStart(image);
   const out = new Uint8ClampedArray(width * height * 4);
 

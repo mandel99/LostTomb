@@ -6,11 +6,12 @@
  * The 13 by 7 area clear of a temple complex (MonumentAreaClear) is templeComplexClear.js.
  * A roadblock or a pyramid entry tile redraws the road and the canal of its tile (MapRefreshRoadRegion, MapUpdateChannelImages),
  * and the last part of a lighthouse, royal tomb or Abu Simbel refreshes the whole map (RefreshAfterMonument through
- * state.surfaceRefresh). Not ported here: the obelisk library reload of MonumentUnlink; the dock count is counted live by the
+ * state.surfaceRefresh). A removed obelisk loads the first stage of its goal again. The dock count is counted live by the
  * placement checks, and the festival cost step of the festival window is a UI cell the web does not keep.
  */
 
 import { BuildingType } from "./buildMenu.js";
+import { reloadObeliskLibrary } from "./monumentLibraries.js";
 import { deleteWalker } from "./walkerDelete.js";
 import { ferryQueuesRelease } from "./ferry.js";
 import { followLink } from "./fire.js";
@@ -97,6 +98,8 @@ function monumentUnlink(state, id) {
   const slot = Array.from(city.monumentBuildingIds ?? []).indexOf(id);
   if (slot < 0 || slot > 2) return;
   city.monumentDefinitionIds[slot] = 0;
+  const type = state.buildings[id].buildingType;
+  if (type === BuildingType.SmallObelisk || type === BuildingType.LargeObelisk) reloadObeliskLibrary(state, slot);
   city.monumentBuildingIds[slot] = 0;
 }
 

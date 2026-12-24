@@ -21,6 +21,8 @@ class StubElement {
 
   append(...nodes) { this.children.push(...nodes); }
 
+  replaceChildren(...nodes) { this.children = nodes; }
+
   addEventListener(name, handler) { (this.listeners[name] ??= []).push(handler); }
 
   removeEventListener() {}

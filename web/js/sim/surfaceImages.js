@@ -20,8 +20,8 @@
  * (refreshWaterShoreImages) and the fault and elevation pass (refreshFaultImages), which use the neighbour tables of
  * imageContextMatch.js. The marsh and water passes take the blood and sweep variants of the river of blood from an
  * optional sweep argument ({countdown, start}, mapSweep.js). The deep-water update of MapRefreshWater (its flags
- * argument) is deepWater.js, which the map sweep calls first (rotationImages.js). Not ported: the road pass of SurfaceRefreshAll, the building parts of the royal tomb rock rule, and the
- * flood tile check (the grids carry no flood records).
+ * argument) is deepWater.js, which the map sweep calls first (rotationImages.js), and the road pass of SurfaceRefreshAll is
+ * refreshRoadImages (rotationImages.js).
  */
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { groupRuntimeId, roadCrossingOffset } from "./buildingImages.js";
@@ -1227,11 +1227,12 @@ export function setVegetationImage(grids, context, index, sweep = null) {
  * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, faultRecords?: object[]}} grids the city grids
  * @param {object | null} context game context with imageTags and runtimeImages
  * @param {number} [orientation] the surface orientation, a value from 0 to 7
+ * @param {{left: number, top: number, right: number, bottom: number} | null} [rect] grid corners of a region pass, or the whole map
  * @returns {void}
  */
-export function refreshFaultImages(grids, context = null, orientation = 0) {
+export function refreshFaultImages(grids, context = null, orientation = 0, rect = null) {
   const redraw = faultRedrawer(grids, context, orientation);
-  forEachRectTile(grids, (centreIndex, x, y) => {
+  forEachClippedRectTile(grids, rect, (centreIndex, x, y) => {
     if (!isFaultTile(grids, centreIndex)) return;
     forEachAround(grids, x, y, redraw);
   });

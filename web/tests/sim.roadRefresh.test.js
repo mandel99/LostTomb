@@ -4,12 +4,14 @@ import assert from "node:assert/strict";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
 import { refreshRoadImages, refreshSurfaceImages } from "../js/sim/rotationImages.js";
 import { isBuildableTile, roadImage } from "../js/sim/buildingImages.js";
+import { BuildingType } from "../js/sim/buildMenu.js";
 import { updateDesirabilityGrid } from "../js/sim/desirability.js";
 
 const CELLS = MAP_SIDE * MAP_SIDE;
 const LIBRARY_FIRST = 5000;
 const LIBRARY_COUNT = 1000;
 const TERRAIN_ROAD = 64;
+const TERRAIN_GATEHOUSE = 32768;
 const STALE_EDITOR_IMAGE = 4999;
 
 /** @returns {Object} context whose group g (1-based tag) is runtime id LIBRARY_FIRST + g - 1 */
@@ -98,4 +100,19 @@ test("the road pass keeps a plaza", () => {
   grids.footprints[index] = 128;
   refreshRoadImages(syntheticContext(), grids, 0);
   assert.equal(grids.images[index], STALE_EDITOR_IMAGE);
+});
+
+test("a gatehouse whose passage points at a road tile continues the road", () => {
+  const context = syntheticContext();
+  const grids = gridsWithRoad();
+  const gate = gridIndex(46, 40);
+  grids.terrain[gate] = TERRAIN_GATEHOUSE;
+  grids.buildingIds[gate] = 1;
+  const image = (type, subtype) => roadImage(context, grids, 45, 40, { buildings: [undefined, { buildingType: type, subtype }] });
+  const end = roadImage(context, grids, 45, 40);
+  const through = roadImage(context, grids, 44, 40);
+  assert.notEqual(end, through);
+  assert.equal(image(BuildingType.MudGatehouseUp, 2), through);
+  assert.equal(image(BuildingType.MudGatehouseUp, 1), end, "a passage across the road does not join it");
+  assert.equal(image(BuildingType.MudTower, 2), end, "only gatehouses join a road");
 });

@@ -96,16 +96,19 @@ const MONUMENT_TYPES = new Set([
   BuildingType.FortCharioteers, BuildingType.MudGatehouse, BuildingType.BrickGatehouse, BuildingType.Gatehouse,
   BuildingType.MudGatehouseUp, BuildingType.BrickGatehouseUp, BuildingType.GatehouseUp, BuildingType.Roadblock,
   BuildingType.MudTower, BuildingType.BrickTower, BuildingType.Tower, BuildingType.Mausoleum,
-  BuildingType.AbuSimbel, BuildingType.Caesareum,
+  BuildingType.AbuSimbel, BuildingType.Caesareum, BuildingType.AlexandriaLibrary, BuildingType.Lighthouse,
+  BuildingType.Sphinx, BuildingType.SunTemple, BuildingType.SmallObelisk, BuildingType.LargeObelisk,
+  BuildingType.SmallRoyalTomb, BuildingType.MediumRoyalTomb, BuildingType.LargeRoyalTomb, BuildingType.GrandRoyalTomb,
+  BuildingType.TransportWharf, BuildingType.WarshipWharf,
 ]);
 
 /**
- * Whether a building type is a temple or shrine, shown by the god page (pages/templePage.js).
+ * Whether a building type is a temple, temple complex or shrine, shown by the god page (pages/templePage.js).
  * @param {number} type BuildingType value
- * @returns {boolean} true for temples and shrines
+ * @returns {boolean} true for temples, temple complexes and shrines
  */
 function isGodBuildingType(type) {
-  return (type >= BuildingType.ShrineOsiris && type <= BuildingType.ShrineGod9) || (type >= BuildingType.TempleOsiris && type <= BuildingType.TempleBast);
+  return (type >= BuildingType.ShrineOsiris && type <= BuildingType.ShrineGod9) || (type >= BuildingType.TempleOsiris && type <= BuildingType.TempleComplexBast);
 }
 
 /**

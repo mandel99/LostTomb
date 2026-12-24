@@ -10,7 +10,7 @@ import { openMessage, openMessageType, messageLayout } from "./messageDialog.js"
 import { messageListTitle } from "./messageText.js";
 import { ImageTag, HelpCloseOffset, windowImageButton } from "../buildingInfo/buildingInfoPage.js";
 import { topbarYear } from "../city/cityChrome.js";
-import { listScrollbar } from "../scrollbar.js";
+import { listScrollbar, panelDrag } from "../scrollbar.js";
 import { tagImageUrl } from "../uiTextures.js";
 import { NO_MESSAGE, MESSAGE_CAPACITY, sortMessages } from "../../sim/cityMessages.js";
 
@@ -191,14 +191,24 @@ function rowIconOffset(isRead, offset) {
 }
 
 /**
+ * Icon offset of a listed message in the message icon group.
+ * @param {Object} context game context with the message layouts
+ * @param {Object} record message record
+ * @returns {number} offset in the message icon group
+ */
+function rowIcon(context, record) {
+  return rowIconOffset(record.isRead, messageIconOffset(layoutKind(context, record.type)));
+}
+
+/**
  * Picture URLs of the row icons, resolved before the window opens.
  * @param {Object} context game context with the image tags
  * @param {Array<{index: number, record: Object}>} rows listed messages
- * @returns {Promise<Map<number, string>>} icon URL by record index
+ * @returns {Promise<Map<number, string>>} icon URL by icon offset
  */
 async function rowIconUrls(context, rows) {
-  const entries = await Promise.all(rows.map(async ({ index, record }) => [index, (await tagImageUrl(context,
-    MESSAGE_ICONS_TAG, rowIconOffset(record.isRead, messageIconOffset(layoutKind(context, record.type))))) ?? ""]));
+  const entries = await Promise.all([...new Set(rows.map(({ record }) => rowIcon(context, record)))].map(async (offset) => [offset,
+    (await tagImageUrl(context, MESSAGE_ICONS_TAG, offset)) ?? ""]));
   return new Map(entries);
 }
 
@@ -227,7 +237,8 @@ const KEPT_SUBTYPE = 4;
  */
 export function deleteOpenedMessages(context, state) {
   const queue = state.cityMessages;
-  for (const record of queue.records) {
+  // The native loop ends before the last record of the table.
+  for (const record of queue.records.slice(0, MESSAGE_CAPACITY - 1)) {
     if (record.type !== NO_MESSAGE && record.isRead && messageLayout(context, record.type)?.subtype !== KEPT_SUBTYPE) {
       record.type = NO_MESSAGE;
     }
@@ -238,14 +249,48 @@ export function deleteOpenedMessages(context, state) {
 }
 
 /**
- * Opens the message list window. Clicking a row opens that message's dialog (the list closes first); the
- * footer button deletes the opened messages. Resolves when the list closes.
+ * Deletes one message from the table, as a right click on its row does (CityMessageListDeleteRow). The table is sorted
+ * again and a scroll at or past the limit moves up by one row (MessageListSettle).
+ * @param {{cityMessages: Object}} state city state
+ * @param {number} index record index of the row, which is its place in the sorted table
+ * @returns {void}
+ */
+export function deleteListedMessage(state, index) {
+  const queue = state.cityMessages;
+  if (index >= queue.messagesUsed) return;
+  queue.records[index].type = NO_MESSAGE;
+  sortMessages(queue);
+  if (queue.listScroll >= queue.scrollLimit) queue.listScroll -= 1;
+  if (queue.listScroll < 0) queue.listScroll = 0;
+}
+
+/**
+ * Takes the right clicks over the list area, so that they do not close the window (the row buttons of the list take the
+ * release before the window does, WarningWindowInputLive).
+ * @param {HTMLElement} area list area or row
+ * @param {() => void} [action] what the right click does
+ * @returns {HTMLElement} the area
+ */
+function takeRightClick(area, action = () => {}) {
+  area.addEventListener("contextmenu", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    action();
+  });
+  return area;
+}
+
+/**
+ * Opens the message list window (CityMessageListOpen sorts the table first). Clicking a row opens that message's dialog
+ * (the list closes first), a right click deletes it; the footer button deletes the opened messages. Resolves when the
+ * list closes.
  * @param {Object} context game context
  * @param {{cityMessages: {records: Array<Object>, scroll?: number}}} state city state
  * @returns {Promise<void>} resolves when the list closes
  */
 export async function openMessageList(context, state) {
   let close = null;
+  sortMessages(state.cityMessages);
   const iconUrls = await rowIconUrls(context, listedMessages(state));
   const help = await windowImageButton(context, { tag: ImageTag.HelpClose, offset: HelpCloseOffset.Help, tipImage: HELP_TIP_IMAGE, x: HELP_BUTTON.x, y: HELP_BUTTON.y, width: HELP_BUTTON.size, height: HELP_BUTTON.size },
     "Help", () => void openMessageType(context, state, HELP_MESSAGE));
@@ -262,22 +307,25 @@ export async function openMessageList(context, state) {
       });
     };
     const onDelete = () => { deleteOpenedMessages(context, state); redraw(); };
+    const onDeleteRow = (index) => { deleteListedMessage(state, index); redraw(); };
     const nodes = [
       panel(0, PANEL_TOP, PANEL_WIDTH_BLOCKS, PANEL_HEIGHT_BLOCKS),
       centred(0, PANEL_TOP + TITLE_TOP, PANEL_WIDTH_BLOCKS * BLOCK, gameText(context, LIST_GROUP, 0), "Title"),
       innerPanel(INNER_LEFT, INNER_TOP, INNER_WIDTH_BLOCKS, INNER_HEIGHT_BLOCKS),
-      multiline(FOOTER_X, FOOTER_TOP, FOOTER_WIDTH, gameText(context, LIST_GROUP, FOOTER_ENTRY), "Black"),
-      deleteButton(context, onDelete),
-      deleteLabel(context),
+      takeRightClick(place(el("div", { class: "message-list-area" }), INNER_LEFT, INNER_TOP, INNER_WIDTH_BLOCKS * BLOCK, VISIBLE_ROWS * ROW_STEP)),
     ];
+    // An empty list shows neither its headings nor the footer and the delete button (MessageListDrawBackground).
     if (rows.length === 0) {
       nodes.push(multiline(INNER_LEFT + EMPTY_INSET, INNER_TOP + EMPTY_TOP,
         (INNER_WIDTH_BLOCKS - EMPTY_WIDTH_TRIM) * BLOCK, gameText(context, LIST_GROUP, 1), "Green"));
     } else {
       nodes.push(
+        multiline(FOOTER_X, FOOTER_TOP, FOOTER_WIDTH, gameText(context, LIST_GROUP, FOOTER_ENTRY), "Black"),
+        deleteButton(context, onDelete),
+        deleteLabel(context),
         text(INNER_LEFT + MONTH_COLUMN, INNER_TOP - HEADING_DROP, gameText(context, LIST_GROUP, 2), "Black"),
         text(INNER_LEFT + TITLE_COLUMN, INNER_TOP - HEADING_DROP, gameText(context, LIST_GROUP, 3), "Black"),
-        listRows(context, state, rows, onOpen, nodes, iconUrls),
+        listRows(context, state, rows, onOpen, onDeleteRow, nodes, iconUrls),
       );
     }
     const frame = place(el("div", { class: "message-list" }), 0, 0);
@@ -293,14 +341,15 @@ export async function openMessageList(context, state) {
  * @param {{cityMessages: {scroll?: number}}} state city state
  * @param {Array<{index: number, record: Object}>} rows listed messages
  * @param {(index: number) => void} onOpen opens the message at a record index
+ * @param {(index: number) => void} onDeleteRow deletes the message at a record index
  * @param {Array<Node>} nodes window nodes; the scrollbar is appended to it when it is ready
- * @param {Map<number, string>} iconUrls row icon URL by record index
+ * @param {Map<number, string>} iconUrls row icon URL by icon offset
  * @returns {HTMLElement} the placed list
  */
-function listRows(context, state, rows, onOpen, nodes, iconUrls) {
+function listRows(context, state, rows, onOpen, onDeleteRow, nodes, iconUrls) {
   const scroller = place(el("div", { class: "message-scroll" }), INNER_LEFT, INNER_TOP, INNER_WIDTH_BLOCKS * BLOCK, VISIBLE_ROWS * ROW_STEP);
   scroller.style.overflow = "hidden";
-  scroller.append(...rows.map((row, rowIndex) => rowElement(context, state, row, rowIndex, onOpen, iconUrls.get(row.index))));
+  scroller.append(...rows.map((row, rowIndex) => takeRightClick(rowElement(context, state, row, rowIndex, onOpen, iconUrls.get(rowIcon(context, row.record))), () => onDeleteRow(row.index))));
   const lastFirst = Math.max(0, rows.length - VISIBLE_ROWS);
   const first = Math.min(state.cityMessages.listScroll ?? 0, lastFirst);
   scroller.addEventListener("scroll", () => {
@@ -316,6 +365,8 @@ function listRows(context, state, rows, onOpen, nodes, iconUrls) {
       track: { x: SCROLL_X + 4, y: TRACK_TOP, widthBlocks: 2, heightBlocks: TRACK_BLOCKS },
       thumb: { x: THUMB_X, y: TRACK_TOP },
       travel: THUMB_TRAVEL,
+      drag: panelDrag(SCROLL_X, INNER_TOP, INNER_HEIGHT_BLOCKS),
+      holdArrows: true,
       rows: VISIBLE_ROWS,
       rowHeight: ROW_STEP,
     }).then((parts) => holder.append(...parts));

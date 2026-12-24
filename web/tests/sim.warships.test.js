@@ -188,3 +188,12 @@ test("the nearest enemy warship search takes only enemy warships nearer than the
   const near = placeShip(state, 5, 93, 7, 7);
   assert.equal(findNearestEnemyWarship(state, state.walkers[ship], 5), near);
 });
+
+test("findWarshipEnemy scores an enemy archer in missile range as the other soldiers", () => {
+  const state = makeState();
+  const ship = placeShip(state, 1, WARSHIP_TYPE, 5, 5);
+  const archer = placeShip(state, 2, 43, 7, 5);
+  assert.equal(findWarshipEnemy(state, state.walkers[ship], 10).id, archer);
+  state.walkers[archer].x = 16;
+  assert.equal(findWarshipEnemy(state, state.walkers[ship], 20), null);
+});

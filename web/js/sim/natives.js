@@ -7,7 +7,7 @@
  * game/walker/UpdateCycleLive.c (per-cycle reset of attackingNatives and the law breach countdown),
  * game/population/ServiceProvision.c (MissionaryVisit), game/walker/WalkerActionIds.h (IndigenousNativeAction).
  *
- * Not in the C reconstruction or not ported here:
+ * Two notes on the records:
  * - The alert destination is the destination of formation record 0 (native cityGuards, set by setEnemyDestination of
  *   enemyArmyPlan.js); state.cityGuards replaces it when the host supplies one.
  * - A missionary visit clears the shared byte that holds both native anger and house sentiment (a union in the record).

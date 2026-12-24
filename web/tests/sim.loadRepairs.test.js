@@ -1,7 +1,7 @@
 // Tests for the record repairs of a loaded game (js/sim/loadRepairs.js, native SavedGameInitialize steps).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkFerryPassengers, cleanRouteSlots, dropOutsideInvasionPoints, repairGranaries } from "../js/sim/loadRepairs.js";
+import { checkFerryPassengers, cleanRouteSlots, dropOutsideInvasionPoints, findFestivalSquareAnchor, repairGranaries } from "../js/sim/loadRepairs.js";
 import { WalkerState } from "../js/sim/cityState.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { FERRY_BOAT_TYPE } from "../js/sim/ferry.js";
@@ -36,4 +36,13 @@ test("invasion points outside the map diamond are unset", () => {
   const state = { mapWidth: 100, mapHeight: 100, invasionPoints: [{ x: 50, y: 50 }, { x: 0, y: 0 }, { x: -1, y: -1 }] };
   dropOutsideInvasionPoints(state);
   assert.deepEqual(state.invasionPoints, [{ x: 50, y: 50 }, { x: -1, y: -1 }, { x: -1, y: -1 }]);
+});
+
+test("the festival square position is found again after loading", () => {
+  const city = { festivalSquareX: 3, festivalSquareY: 4 };
+  const buildings = [null, { state: 0, buildingType: BuildingType.FestivalSquare, x: 9, y: 9 }, { state: 1, buildingType: BuildingType.FestivalSquare, x: 20, y: 31 }];
+  findFestivalSquareAnchor({ buildings, city });
+  assert.deepEqual([city.festivalSquareX, city.festivalSquareY], [20, 31]);
+  findFestivalSquareAnchor({ buildings: [null], city });
+  assert.deepEqual([city.festivalSquareX, city.festivalSquareY], [-1, -1]);
 });

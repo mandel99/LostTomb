@@ -12,8 +12,7 @@
  *
  * The demand counters (state.city) follow the native requirement checks; the children of a split come from the
  * house allocator (buildingAllocator.js). The garden and routing refresh follows a shrink or an expansion; the
- * full routing rebuild runs at the end of the house tick when an expansion set it. Not ported: the native warning
- * on a full record table, the water-nearby pattern of a new record (MapPatternHasWater) and the construction undo list.
+ * full routing rebuild runs at the end of the house tick when an expansion set it.
  */
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { BuildingField, BuildingState, linkRecordAliases } from "./cityState.js";
@@ -804,7 +803,7 @@ function shrinkHouse(ctx, id, n, parts, type, withParity) {
     ctx.grids.terrain[recordIndex(ctx, record.x + i, record.y + m)] |= TERRAIN_GARDEN;
   }
   refreshGardenImages(ctx.grids, ctx.imageContext, 0);
-  updateCitizenRect(routingState(ctx), record.x, record.y, record.x + m, record.y + m);
+  updateCitizenRect(routingState(ctx), record.x, record.y, record.x + m, record.y + m, 1);
   updateNoncitizenRect(routingState(ctx), record.x, record.y, record.x + m, record.y + m);
 }
 
@@ -1057,9 +1056,13 @@ export function repairHouseMapPosition(state, id, grids) {
   state.repairFailures = (state.repairFailures ?? 0) + 1;
 }
 
+/** Days of the month on which the houses consume their goods (native HouseTickEvolve). */
+const GOODS_CONSUMPTION_DAYS = Object.freeze([0, 7]);
+
 /**
  * Runs the daily house evolution (HouseCheckEvolutions by type, in building id order). Frozen houses only refresh
- * their image; otherwise each house tries to merge, evolve, expand, split or shrink by its level.
+ * their image; otherwise each house tries to merge, evolve, expand, split or shrink by its level. On days 0 and 7 of
+ * the month each house then consumes its goods (native HouseTickEvolve).
  * @param {Object} state city state with buildings, grids, the highest building id and optional houseModels
  * @param {Object} context host context: grids, houseModels, imageContext (game context for house images), housesFrozen,
  *   variantAt(index) for the tile variant (optional), foodResources, luxuryKindsAvailable
@@ -1075,6 +1078,7 @@ export function evolveHouses(state, context = {}) {
     if (record.buildingType < HOUSE_FIRST || record.buildingType > HOUSE_LAST) continue;
     repairHouseMapPosition(state, id, ctx.grids);
     evolveHouse(ctx, id);
+    if (GOODS_CONSUMPTION_DAYS.includes(state.day)) consumeHouseGoods(state, id, state.day, ctx.models);
   }
   if (ctx.routingDirty) {
     buildCitizenRouting(routingState(ctx));

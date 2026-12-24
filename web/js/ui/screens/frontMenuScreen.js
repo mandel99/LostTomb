@@ -40,7 +40,7 @@ export const frontMenuScreen = {
         context.screens.show("player-selection");
       }],
       [PROJECT_LABEL, () => open(PROJECT_WEBSITE, "_blank", "noopener")],
-      [3, () => context.screens.show("map-selection", { list: "custom", returnTo: "front-menu" })],
+      [3, () => context.screens.show("map-selection", { list: "custom", returnTo: "front-menu", editor: true })],
       [5, () => context.screens.show("high-scores")],
       [4, () => confirmQuit(context)],
     ];

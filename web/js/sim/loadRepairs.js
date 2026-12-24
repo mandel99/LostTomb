@@ -107,6 +107,18 @@ export function dropOutsideInvasionPoints(state) {
 }
 
 /**
+ * Stores the position of the first festival square in use in the city record, or -1 when there is none
+ * (CityFindFestivalSquareAnchor); the festival and undo code read it.
+ * @param {Object} state city state with buildings and city
+ * @returns {void}
+ */
+export function findFestivalSquareAnchor(state) {
+  const square = state.buildings.find((building) => building && building.state === BuildingState.InUse && building.buildingType === BuildingType.FestivalSquare);
+  state.city.festivalSquareX = square ? square.x : -1;
+  state.city.festivalSquareY = square ? square.y : -1;
+}
+
+/**
  * Runs the record repairs of a loaded game in the native order.
  * @param {Object} state city state after attachHostConfig
  * @param {number|null|undefined} fileVersion version word of the file (parsed.version)
@@ -123,6 +135,7 @@ export function repairLoadedState(state, fileVersion) {
   state.city.tutorialActiveA = 1;
   state.city.tutorialActiveB = 1;
   rebuildDestinationCounters(state);
+  findFestivalSquareAnchor(state);
   repairGranaries(state);
   if (state.scenarioMode) state.tutorialCounter = 0;
   updateExportKeep(state);

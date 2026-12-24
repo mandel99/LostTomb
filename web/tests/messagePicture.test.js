@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { installDomStub, stubContext, drawnTexts } from "./domStub.js";
 import { MessageSubtype } from "../js/sim/cityMessages.js";
 import { ResourceId } from "../js/sim/buildMenu.js";
+import { playMessageMovie } from "../js/ui/binkPlayer.js";
 import {
   pictureNumber, picturePlace, pictureTextLines, pictureWindowNodes, rememberDialogBody, usesPictureWindow,
 } from "../js/ui/messages/messagePicture.js";
@@ -54,4 +55,12 @@ test("a request shows its goods, and the months only while it is unanswered", as
   assert.ok(answered.some(({ text }) => text === "5"));
   assert.ok(answered.some(({ text }) => text === `23/${ResourceId.Weapons + 54}`));
   assert.ok(!answered.some(({ text }) => text.startsWith("12/2")));
+});
+
+test("a movie that the game folder does not hold leaves the field black", async () => {
+  const asked = [];
+  const gameFolder = { tryReadBytes: async (path) => { asked.push(path); return null; } };
+  const field = { isConnected: true };
+  assert.equal(await playMessageMovie(field, { gameFolder }, "smk\\Quake.smk"), false);
+  assert.deepEqual(asked, ["smk\\Quake.smk"]);
 });

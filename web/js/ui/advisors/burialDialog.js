@@ -9,6 +9,7 @@ import { el, hold, place } from "../dom.js";
 import { panel, innerPanel, border, sprite, text, centred, gameText, penLine } from "./advisorPage.js";
 import { runtimeImageUrl } from "../runtimeImage.js";
 import { burialDisplayAmount } from "../../sim/burialGoods.js";
+import { holdable } from "../holdRepeat.js";
 
 /** Text group of the monument texts and the shared button text group (Back). */
 const TEXTS = 199;
@@ -100,7 +101,7 @@ export async function burialPage(context, data) {
     node.style.justifyContent = "flex-start";
     node.addEventListener("pointerenter", () => arrow.labels.forEach((item) => item.setAttribute("data-font", "Red")));
     node.addEventListener("pointerleave", () => arrow.labels.forEach((item) => item.setAttribute("data-font", "White")));
-    nodes.push(place(node, arrow.box.x, arrow.box.y, arrow.box.width, arrow.box.height));
+    nodes.push(place(holdable(node), arrow.box.x, arrow.box.y, arrow.box.width, arrow.box.height));
   }
   return nodes;
 }

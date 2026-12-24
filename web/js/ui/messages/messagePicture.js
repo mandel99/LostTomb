@@ -4,10 +4,11 @@
  * a small frame below it and the title under that frame. The same message opened from the message list uses the ordinary
  * dialog (messageDialog.js).
  *
- * Not ported: the movies of the message layouts are Smacker files, which the game folder does not hold and no browser
- * plays; their field stays black, as in the original when the file is missing.
+ * The movie of a layout plays in its field; a file that is missing (as all ten that the layouts name are) or in a format the movie
+ * player cannot read leaves the field black, as in the original when a movie does not open.
  */
 import { el, place } from "../dom.js";
+import { playMessageMovie } from "../binkPlayer.js";
 import { panel, innerPanel, centred, text, gameText, runText, sprite, penLine } from "../advisors/advisorPage.js";
 import { topbarYear } from "../city/cityChrome.js";
 import { GameFont } from "../gameFont.js";
@@ -142,6 +143,18 @@ async function pictureNode(context, media) {
 }
 
 /**
+ * The field of a layout's movie, which starts once the window stands on the page.
+ * @param {Object} context game context with the game folder
+ * @param {string} path movie file of the layout
+ * @returns {HTMLElement} the placed field
+ */
+function movieNode(context, path) {
+  const field = place(el("div", { class: "message-movie" }), PICTURE.x, PICTURE_WINDOW_TOP + PICTURE.y, PICTURE.width, PICTURE.height);
+  requestAnimationFrame(() => void playMessageMovie(field, context, path));
+  return field;
+}
+
+/**
  * The date line: the month and year, then "To" with the player's name, or the amount of debens of a theft.
  * @param {Object} context game context
  * @param {Object} layout message layout record
@@ -228,7 +241,7 @@ export async function pictureWindowNodes(context, state, layout, record, texts) 
   const nodes = [
     panel(0, top, WINDOW.width, WINDOW.height),
     place(el("div", { class: "message-picture-back" }), BACK.x, top + BACK.y, BACK.width, BACK.height),
-    await pictureNode(context, layout.animation),
+    pictureNumber(layout.animation) === null ? movieNode(context, layout.animation) : await pictureNode(context, layout.animation),
     innerPanel(FRAME.x, top + FRAME.y, FRAME.width, FRAME.height),
     centred(TITLE.x, top + TITLE.y, TITLE.width, texts.title, "Small"),
     ...await dateLine(context, layout, record),

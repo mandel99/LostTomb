@@ -9,6 +9,8 @@ import { createCityState } from "../js/sim/cityState.js";
 import { advanceTick } from "../js/sim/simulationTick.js";
 import { TICKS_PER_DAY } from "../js/sim/gameTime.js";
 import { attachHostConfig } from "../js/sim/hostConfig.js";
+import { BuildingType } from "../js/sim/buildMenu.js";
+import { createMessageQueue, MessageId } from "../js/sim/cityMessages.js";
 
 /** Mission save of the local installation with a built city (151 buildings, 431 people). */
 const SAVE_PATH = "Missions/mission1-edited/Byblos_035.sav";
@@ -58,6 +60,14 @@ test("30 days of the daily steps on a loaded save keep population, treasury and 
     const startPopulation = city.population;
     const startTreasury = city.treasury;
 
+    // A new worker shortage posts the employees needed message (CityLaborUpdateUnemployment), and a silenced
+    // compliance notice has its dispatch.
+    const posted = createMessageQueue();
+    state.laborConfig.postEmployeesNeeded({ cityMessages: posted, year: 0, month: 0 });
+    assert.equal(posted.records[0].type, MessageId.EmployeesNeeded);
+    assert.equal(typeof state.onComplianceDispatch, "function");
+    // The temple complex bonuses know the god of a complex.
+    assert.equal(state.industryHooks.godGroup({ buildings: [{ buildingType: BuildingType.TempleComplexPtah }] }, 0), 2);
     assert.ok(state.laborConfig && state.sentimentConfig && state.healthConfig && state.foodConfig);
     assert.ok(Array.isArray(state.storages) && state.storages.length > 0);
     assert.ok(state.buildings.some((b) => b && b.state === 1), "the save has buildings in use");

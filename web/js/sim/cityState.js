@@ -360,6 +360,7 @@ export const CityField = Object.freeze({
   cultureExplanation: { offset: 17460, type: ValueType.I32 },
   prosperityExplanation: { offset: 17464, type: ValueType.I32 },
   kingdomExplanation: { offset: 17472, type: ValueType.I32 },
+  peaceExplanation: { offset: 17476, type: ValueType.I32 },
   /* Trade and resources, indexed by resource id (36 entries). */
   tradeStatus: { offset: 10278, type: ValueType.I16, count: 36 },
   tradeAmountHundreds: { offset: 10350, type: ValueType.I16, count: 36 },
@@ -533,6 +534,7 @@ export const BuildingField = Object.freeze({
   waterAccessState: { offset: 53, type: ValueType.U8 },
   /* The same byte read as the water access of wells, water supplies, lifts and docks (native farmWaterAccess). */
   farmWaterAccess: { offset: 53, type: ValueType.U8 },
+  waterDependency: { offset: 54, type: ValueType.U8 },
   /* Water lifts, shrines and statues: the orientation byte of the record (native orientation union, waterLifts.js). */
   orientation: { offset: 170, type: ValueType.U8 },
   /* Ferry landings, docks and industry: the same byte as the orientation union, read by ferry routes (native

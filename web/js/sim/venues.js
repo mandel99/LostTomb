@@ -17,10 +17,14 @@ import { BuildingType } from "./buildMenu.js";
 import { groupRuntimeId, roadImage } from "./buildingImages.js";
 import { allocateBuildingRecord } from "./buildingAllocator.js";
 import { captureUndoBuilding } from "./undoArming.js";
-import { placeSurfaceSquare, emptyGroundImage, refreshSurroundingEmpty } from "./surfaceImages.js";
+import {
+  placeSurfaceSquare, emptyGroundImage, refreshMarshImages, refreshMeadowImages, refreshSurroundingEmpty, refreshWaterShoreImages,
+} from "./surfaceImages.js";
+import { refreshFloodplainImages } from "./floodplainImages.js";
+import { sweepOfState } from "./mapSweep.js";
 import { inactiveFloodTiles } from "./farmTypes.js";
 import { floodListsOf } from "./floodBuild.js";
-import { refreshRubbleImages } from "./surfaceLoadPasses.js";
+import { refreshPavedImages, refreshRubbleImages } from "./surfaceLoadPasses.js";
 import { followLink } from "./fire.js";
 import { postCityWarning } from "./cityWarnings.js";
 import { TERRAIN_NOT_CLEAR_BITS, TERRAIN_KEPT_ON_CLEAR } from "./construction.js";
@@ -570,7 +574,7 @@ export function undoVenueRemove(state, main, kind, options = {}) {
       rubbleTypes.set(cell, kind);
       const at = gridTileOf(cell);
       if ((flags & TERRAIN_ROAD) !== 0) {
-        const image = roadImage(context, grids, at.x, at.y, { orientation, floodObjects: inactiveFloodTiles(state) });
+        const image = roadImage(context, grids, at.x, at.y, { orientation, floodObjects: inactiveFloodTiles(state), buildings: state.buildings });
         if (image !== 0) grids.images[cell] = image;
       } else if (options.pavedRefreshPending) {
         grids.images[cell] = emptyGroundImage(grids, at.x, at.y, context);
@@ -587,8 +591,15 @@ export function undoVenueRemove(state, main, kind, options = {}) {
     }
   }
   refreshSurroundingEmpty(grids, gridStart.x, gridStart.y, size, context, orientation, floodListsOf(state), state);
-  refreshRubbleImages(grids, context);
-  state.surfaceRefresh?.(state);
+  // The native region passes over the square of the venue and one tile past its far edges.
+  const rect = { left: gridStart.x, top: gridStart.y, right: gridStart.x + size, bottom: gridStart.y + size };
+  const sweep = sweepOfState(state);
+  refreshMeadowImages(grids, context, rect);
+  refreshFloodplainImages(grids, context, floodListsOf(state), sweep, rect);
+  refreshWaterShoreImages(grids, context, orientation, floodListsOf(state), rect, sweep);
+  refreshMarshImages(grids, context, orientation, rect, sweep);
+  refreshRubbleImages(grids, context, rect);
+  refreshPavedImages(grids, context, orientation, state.buildings, BuildingType.Roadblock);
 }
 
 /**

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { gameFile } from "./gameFiles.js";
 import { parseCampaign } from "../js/assets/campaignFile.js";
+import { CHOICE_ONLY_MISSION, periodStartScreen } from "../js/sim/campaign.js";
 import { parseEventMessages, parseReasonPhrases, REASON_ROW_COUNT, REASON_COLUMN_COUNT } from "../js/assets/eventMessages.js";
 import { parseMusic } from "../js/assets/musicFile.js";
 import { parseFigureModel, parseBuildingModel } from "../js/assets/modelFiles.js";
@@ -124,4 +125,9 @@ test("Save/highscore.jas: 100 slots and byte-identical round trip", { skip: !gam
   assert.equal(valid[0].score, 1302);
   assert.equal(valid[0].name, "Khensthoth");
   assertSameBytes(serializeHighScores(records), file);
+});
+
+test("a period that begins with a choice of cities opens the choice screen, the others the briefing", () => {
+  assert.equal(periodStartScreen({ missionId: CHOICE_ONLY_MISSION }), "mission-choice");
+  assert.equal(periodStartScreen({ missionId: 0 }), "briefing");
 });

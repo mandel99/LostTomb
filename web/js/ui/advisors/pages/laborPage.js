@@ -6,6 +6,7 @@
 import { el, hold, place } from "../../dom.js";
 import { panel, innerPanel, border, sprite, text, centred, gameText } from "../advisorPage.js";
 import { locateRuntimeImage } from "../../../core/startup.js";
+import { holdable } from "../../holdRepeat.js";
 
 /** Text group of the page. */
 const TEXTS = 50;
@@ -164,7 +165,7 @@ async function wageArrows(context, data) {
     const picture = el("img", { alt: "", src: await runtimePicture(context, arrow.image) });
     const node = el("button", { type: "button", class: "image-button", "aria-label": arrow.label,
       onclick: () => data.laborActions?.changeWage(arrow.step) }, picture);
-    return place(node, arrow.x, WAGE_ARROW_TOP, arrow.width, WAGE_ARROW_HEIGHT);
+    return place(holdable(node), arrow.x, WAGE_ARROW_TOP, arrow.width, WAGE_ARROW_HEIGHT);
   }));
 }
 

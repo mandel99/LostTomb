@@ -13,8 +13,8 @@
  * export destination), game/building/WalkerGenerationLive.c (DockSlots) and game/walker/WalkerActionIds.h (DockerAction).
  *
  * The pusher is drawn only with its cart (native CartImageLive, the Docker branch); the fighting, dying and ferry
- * states run the shared melee, corpse wait and ferry queue steps. Not ported: the native use of walker slot 0 when a
- * pusher unloads or loads after its ship has gone (the web does nothing then).
+ * states run the shared melee, corpse wait and ferry queue steps. A pusher that reaches the yard after its ship
+ * has gone still trades, as in the original: with the empty walker record 0 as the ship and empire city 0 as its city.
  */
 import { WalkerState, BuildingState } from "../cityState.js";
 import { BuildingType } from "../buildMenu.js";
@@ -303,6 +303,16 @@ function waitLoad(walker, dock) {
 }
 
 /**
+ * Empire city of the ship at a dock (native PusherShipCity).
+ * @param {Object} dock dock building record
+ * @param {Object} ship ship walker record, record 0 without a ship
+ * @returns {number} the city id, 0 without a ship
+ */
+function shipCityOf(dock, ship) {
+  return dock.boatWalkerId ? ship.tradeCityId ?? 0 : 0;
+}
+
+/**
  * Unloads the import at the yard after the work ticks (native PusherUnloadAtYard): a yard that takes the load sends the
  * pusher back at once and the pusher looks for an export; any other yard just sends it back.
  * @param {Object} state city state
@@ -314,10 +324,10 @@ function unloadAtYard(state, walker, dock) {
   setCartImage(walker);
   walker.waitTicks += 1;
   if (walker.waitTicks > YARD_WORK_TICKS) {
-    const ship = dock.boatWalkerId ? state.walkers[dock.boatWalkerId] : null;
+    const ship = state.walkers[dock.boatWalkerId ?? 0];
     const yard = state.buildings[walker.entertainmentBuildingId];
     if (ship && yard && isYardType(yard)
-      && shipBuyIntoYard(state, walker.entertainmentBuildingId, walker.resourceId, ship.tradeCityId ?? 0, ship)) {
+      && shipBuyIntoYard(state, walker.entertainmentBuildingId, walker.resourceId, shipCityOf(dock, ship), ship)) {
       returnToSource(state, walker);
       walker.resourceId = 0;
       exportDestination(state, walker, dock);
@@ -339,12 +349,12 @@ function unloadAtYard(state, walker, dock) {
  */
 function loadAtYard(state, walker, dock) {
   setCartImage(walker);
-  const ship = dock.boatWalkerId ? state.walkers[dock.boatWalkerId] : null;
+  const ship = state.walkers[dock.boatWalkerId ?? 0];
   walker.waitTicks += 1;
   if (walker.waitTicks > YARD_WORK_TICKS) {
     returnToSource(state, walker);
     walker.waitTicks = 0;
-    if (ship && shipSellFromYard(state, walker.entertainmentBuildingId, walker.resourceId, ship.tradeCityId ?? 0, ship)) {
+    if (ship && shipSellFromYard(state, walker.entertainmentBuildingId, walker.resourceId, shipCityOf(dock, ship), ship)) {
       walker.actionState = DockerAction.toShip;
     } else {
       exportDestination(state, walker, dock);

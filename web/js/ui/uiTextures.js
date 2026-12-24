@@ -141,9 +141,20 @@ const MENU_WIDTH = 640;
 const MENU_HEIGHT = 480;
 /** The city interface is laid out for this screen; it is never drawn below this scale (a landscape phone
  * shows the whole 768 pixel high sidebar down to 300 CSS pixels of height). */
-const CITY_WIDTH = 1024;
-const CITY_HEIGHT = 768;
+const citySize = { width: 1024, height: 768 };
 const CITY_MIN_SCALE = 0.4;
+
+/**
+ * Sets the screen that the city interface is fitted to (the screen of a display mode) and lays the page out again.
+ * @param {number} width screen width in game pixels
+ * @param {number} height screen height in game pixels
+ * @returns {void}
+ */
+export function setCityScreenSize(width, height) {
+  if (citySize.width === width && citySize.height === height) return;
+  Object.assign(citySize, { width, height });
+  dispatchEvent(new Event("resize"));
+}
 
 /**
  * Keeps `--px` (one game pixel in CSS pixels) equal to the scale of the menu pictures, which fill the
@@ -155,7 +166,7 @@ export function trackUiScale() {
   const update = () => {
     const scale = Math.min(innerWidth / MENU_WIDTH, innerHeight / MENU_HEIGHT);
     document.documentElement.style.setProperty("--px", String(Math.max(0.5, scale)));
-    const cityScale = Math.min(innerWidth / CITY_WIDTH, innerHeight / CITY_HEIGHT);
+    const cityScale = Math.min(innerWidth / citySize.width, innerHeight / citySize.height);
     document.documentElement.style.setProperty("--city-px", String(Math.max(CITY_MIN_SCALE, cityScale)));
     // The menu windows opened over the city keep the city's pixel size where the screen has room for it.
     document.documentElement.style.setProperty("--over-city-px", String(Math.min(Math.max(CITY_MIN_SCALE, cityScale), Math.max(0.5, scale))));

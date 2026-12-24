@@ -26,15 +26,15 @@ const MAP_SELECTION_LATE_ID_BASE = 19;
  * `library` defaults to MENU_LIBRARY when omitted.
  */
 export const MenuImage = Object.freeze({
-  /** Logo screen: C3title.BMP, 640x480 (group 7). */
+  /** Logo screen: C3title.BMP, 641152 (group 7). */
   Logo: Object.freeze({ group: 7, offset: 0 }),
-  /** Front menu: title.bmp, 640x480 temple picture (group 14). */
+  /** Front menu: title.bmp, 641152 temple picture (group 14). */
   FrontMenu: Object.freeze({ group: 14, offset: 0 }),
-  /** Player selection: FE_Registry.BMP, 640x480 (group 29). */
+  /** Player selection: FE_Registry.BMP, 641152 (group 29). */
   PlayerSelection: Object.freeze({ group: 29, offset: 0 }),
   /** Name input and name list draw over the front-menu hall (group 14), as the original shows them. */
   NameInput: Object.freeze({ group: 14, offset: 0 }),
-  /** Main (family) menu: FE_ChooseGame.BMP, 640x480 (group 31). */
+  /** Main (family) menu: FE_ChooseGame.BMP, 641152 (group 31). */
   FamilyMenu: Object.freeze({ group: 31, offset: 0 }),
   /** Options windows: Senate.bmp, 1024x768 (settings backdrop, group 11). */
   Options: Object.freeze({ group: 11, offset: 0 }),
@@ -72,9 +72,10 @@ export function campaignTitleImage(mode, period) {
 /**
  * Picture of a map-selection entry from its scenario image id.
  * @param {number} scenarioImageId value of the scenario's image field
- * @returns {{library: string, group: number, offset: number}}
+ * @returns {{library: string, group: number, offset: number} | null} the picture, null for a negative id (none is drawn)
  */
 export function mapSelectionImage(scenarioImageId) {
+  if (scenarioImageId < 0) return null;
   if (scenarioImageId <= MAP_SELECTION_EARLY_LAST_ID) {
     return { library: MENU_LIBRARY, group: PERIOD_TITLE_GROUP, offset: scenarioImageId };
   }

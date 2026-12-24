@@ -226,6 +226,8 @@ export async function openAdvisors(context, data, advisor) {
     void show();
   };
   data.requestActions ??= {
+    /** Makes a request the current one while its question is open (native currentRequest). */
+    select: (id) => { if (data.state) data.state.currentRequest = id; },
     /** Dispatches the goods or money of one kingdom request, then redraws the page. */
     dispatch: (id) => { dispatchRequest(data.state ?? {}, id); void show(); },
     /** Opens the donate window (RequestOpenDonate): the amount is kept within the savings. */

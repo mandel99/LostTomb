@@ -458,9 +458,6 @@ function collapseBuilding(state, id, b) {
   }
   if (hooks.dust) hooks.dust(state, b.x, b.y, b.size, true);
   destroyLinkedParts(state, id, 0);
-  // Surface refresh after a collapse, as requested for the port. No native collapse path calling MapRefreshAllTiles
-  // was found; the verified native callers are the monument removal and FloodsBuild.
-  if (state.surfaceRefresh) state.surfaceRefresh(state);
 }
 
 /**

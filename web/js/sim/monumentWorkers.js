@@ -4,7 +4,7 @@
  * Original owners: game/monuments/GuildSpawners.c (GuildSpawnStonemason, GuildSpawnBricklayer, GuildSpawnMonumentWorker and
  * the shared AllowedWalkers and Create rules), game/walker/WalkerTypeIds.h (type ids).
  *
- * Not ported here: the guild's stock word of the original is the guild's farmProgress field (the same record word).
+ * The guild's stock word of the original is the guild's farmProgress field (the same record word).
  * The labor seeker of a guild (spawnFloodplainWalker) runs through roadAccessChecked on every spawn check, as the native
  * AllowedWalkers does.
  */
@@ -63,6 +63,19 @@ function allowedGuildWalkers(state, guild, minOne) {
 }
 
 /**
+ * Count gate of a guild spawn (native MaySpawn): a guild that keeps fewer walkers than it is allowed clears its spawn delay and
+ * may spawn.
+ * @param {Object} guild guild building record (spawn delay cleared)
+ * @param {number} allowed walkers the guild allows
+ * @returns {boolean} true when the guild may spawn a walker
+ */
+function guildMaySpawn(guild, allowed) {
+  if (allowed === 0 || (guild.assignedWalkerCount ?? 0) >= allowed) return false;
+  guild.walkerSpawnDelay = 0;
+  return true;
+}
+
+/**
  * Spawns one carpenter of a guild (native GuildSpawnMonumentWorker): it needs the guild's material stock; the carpenter is
  * dispatched when a ramp job exists (the guild's stock is cleared and its stored amount drops by one load), and otherwise it
  * becomes a ghost in the dying state.
@@ -72,7 +85,7 @@ function allowedGuildWalkers(state, guild, minOne) {
  * @returns {boolean} true when a carpenter was created
  */
 function spawnCarpenter(state, guild, allowed) {
-  if (allowed === 0 || (guild.assignedWalkerCount ?? 0) >= allowed || (guild.farmProgress ?? 0) < CARPENTER_MATERIAL_NEEDED) return false;
+  if (!guildMaySpawn(guild, allowed) || (guild.farmProgress ?? 0) < CARPENTER_MATERIAL_NEEDED) return false;
   const walkerId = spawnAtRoad(state, guild, MasonWalkerType.carpenter, MASON_SPAWN_ACTION, true);
   if (walkerId === 0) return false;
   const walker = state.walkers[walkerId];
@@ -99,7 +112,7 @@ function spawnCarpenter(state, guild, allowed) {
  * @returns {boolean} true when an artisan was created
  */
 function spawnArtisan(state, guild, allowed) {
-  if (allowed === 0 || (guild.assignedWalkerCount ?? 0) >= allowed) return false;
+  if (!guildMaySpawn(guild, allowed)) return false;
   const walkerId = spawnAtRoad(state, guild, TombWorkerType.artisan, MASON_SPAWN_ACTION, true);
   if (walkerId === 0) return false;
   const walker = state.walkers[walkerId];
@@ -167,7 +180,7 @@ function spawnGuildWalker(state, guild) {
     spawnCarpenter(state, guild, allowed);
     return;
   }
-  if (allowed === 0 || (guild.assignedWalkerCount ?? 0) >= allowed) return;
+  if (!guildMaySpawn(guild, allowed)) return;
   const walkerId = spawnAtRoad(state, guild, type, MASON_SPAWN_ACTION, true);
   if (walkerId === 0) return;
   state.walkers[walkerId].roamLength = 0;

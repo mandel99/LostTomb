@@ -17,7 +17,7 @@
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
-import { adjustedLimit, cityObject, raTradeValues } from "./empire.js";
+import { adjustedLimit, cityObject, raTradeValues, shipTradeCity } from "./empire.js";
 import { TradeMode, countTraded } from "./empireTrade.js";
 import { countTraderTrade } from "./traderRecords.js";
 import { findRoadAccess } from "./walkerSpawn.js";
@@ -469,7 +469,7 @@ function routeQuotaLeft(state, tradingCity, resource) {
 export function shipBuyIntoYard(state, yardId, resource, cityId, ship) {
   const yard = state.buildings[yardId];
   if (!yard || !isYard(yard)) return false;
-  const tradingCity = cityObject(state.empire, cityId);
+  const tradingCity = shipTradeCity(state.empire, cityId);
   if (!tradingCity) return false;
   let limit = routeQuotaLeft(state, tradingCity, resource);
   if (limit >= PART_CAPACITY) limit = PART_CAPACITY;

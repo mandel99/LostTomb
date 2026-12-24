@@ -198,7 +198,7 @@ function removeBuildingTiles(state, id, ground) {
  * @param {number} id record index to free
  * @returns {void}
  */
-function freeRecord(state, id) {
+export function freeRecord(state, id) {
   // Native BuildingDelete: BuildingReleaseLinks detaches the city-wide references first.
   releaseBuildingLinks(state, id);
   const record = state.buildings[id];

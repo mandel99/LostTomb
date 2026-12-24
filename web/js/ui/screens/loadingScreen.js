@@ -12,6 +12,7 @@
 import { canvasUrl } from "../../assets/pictureEncoder.js";
 import { el, render } from "../dom.js";
 import { applyUiTextures, trackUiScale } from "../uiTextures.js";
+import { applyDisplayMode } from "../displayMode.js";
 import { installClickSound } from "../clickSound.js";
 import { installGameCursors } from "../gameCursor.js";
 import {
@@ -81,6 +82,7 @@ export const loadingScreen = {
       await runStartup(context, { onProgress });
       await drawing;
       await applyUiTextures(context);
+      applyDisplayMode(context.settings);
       installClickSound(context);
     } catch (error) {
       console.error(error);

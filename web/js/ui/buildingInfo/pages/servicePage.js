@@ -14,6 +14,7 @@ import {
   BLOCK, WIDTH_BLOCKS, ImageTag, frameTitle, hasRoad, noRoadNode, workersNodes, employmentNodes, innerPanel, sprite,
   text, centred, multiline, gameText, WIDTH, HINT_GROUP, HINT_RIGHT_CLICK,
 } from "../buildingInfoPage.js";
+import { holdable } from "../../holdRepeat.js";
 
 /**
  * Text group, title entry and help id of each service (the Start and Service calls of the native draws).
@@ -229,7 +230,7 @@ async function moneyAndTax(context, view, group, dx) {
       onclick: () => { changeTaxRate(view.state, arrow.step); void view.redraw?.(); },
     }, picture);
     button.style.justifyContent = "flex-start";
-    nodes.push(place(button, arrow.x, TAX_ARROW_TOP, arrow.width, TAX_ARROW_HEIGHT));
+    nodes.push(place(holdable(button), arrow.x, TAX_ARROW_TOP, arrow.width, TAX_ARROW_HEIGHT));
   }
   return nodes;
 }

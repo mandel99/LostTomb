@@ -4,9 +4,15 @@
  */
 import { EVENT_COUNT_BYTES, EVENT_RECORD_SIZE } from "../assets/saveFile.js";
 import { eventUsesResource } from "./eventFollowup.js";
+import { renumberEmpireCities, resetAllowedBuildings, resetEventReasons, resetWalkerRequests, setFloodDefaults } from "./oldSaveUpgrade.js";
 
 /** File versions before which each upgrade runs (the native version checks). */
 const Version = Object.freeze({
+  AllowedBuildings: 117,
+  EmpireObjectStates: 118,
+  FloodSettings: 125,
+  WalkerFields: 127,
+  EventReasons: 144,
   PredatorVariant: 151,
   EventResources: 152,
   EmpireObjectFlags: 153,
@@ -139,16 +145,20 @@ export function upgradeEventResources(events, prices) {
 
 /**
  * Applies the upgrades of an older map to the chunks read from it (the tail of native ScenarioStateRead).
- * Not ported: the steps for versions before 144 (empire object states, floodplain settings, walker and event fields),
- * since every shipped map is version 144 or later, and the zoo, square and workshop steps, which rewrite building and
- * player records that a map does not carry.
+ * The native zoo, square and workshop steps have nothing to change here: they rewrite building and player records, which a
+ * map does not carry and the new game has just cleared.
  * @param {Object<string, Uint8Array>} chunks chunk bytes by name, after the map's own chunks were copied in
  * @param {number} version the map's file version
  * @returns {void}
  */
 export function upgradeMapChunks(chunks, version) {
   const scenario = viewOf(chunks, "scenario");
+  if (version < Version.AllowedBuildings) resetAllowedBuildings(scenario);
   if (version < Version.PredatorVariant) scenario.setInt16(Scenario.predatorVariant, 0, true);
+  if (version < Version.EmpireObjectStates) renumberEmpireCities(viewOf(chunks, "empireObjects"));
+  if (version < Version.FloodSettings) setFloodDefaults(viewOf(chunks, "floodplain"));
+  if (version < Version.WalkerFields) resetWalkerRequests(viewOf(chunks, "walkers"));
+  if (version < Version.EventReasons) resetEventReasons(viewOf(chunks, "events"));
   if (version < Version.EventResources) upgradeEventResources(viewOf(chunks, "events"), viewOf(chunks, "resourcePrices"));
   if (version < Version.EmpireObjectFlags) upgradeEmpireObjectFlags(viewOf(chunks, "empireObjects"));
   if (version < Version.AllowedBuildingsTail) {

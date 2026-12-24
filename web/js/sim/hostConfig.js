@@ -16,7 +16,7 @@ import { findRoadAccess, patrolSetTarget } from "./walkerSpawn.js";
 import { bindRouteStatistics } from "./routeStatistics.js";
 import { createCriminalConfig } from "./criminalConfig.js";
 import { createRandomGenerator } from "./random.js";
-import { BuildingType, ResourceId } from "./buildMenu.js";
+import { BuildingType, ResourceId, buildingGroupIndex } from "./buildMenu.js";
 import { BuildingState, MESSAGE_COUNT_COLLAPSE, MESSAGE_COUNT_FIRE } from "./cityState.js";
 import { decodeFormations } from "./military/formations.js";
 import { createSoldierCombatHooks } from "./military/combat.js";
@@ -55,7 +55,8 @@ import { deleteWalker } from "./walkerDelete.js";
 import { collapseCell } from "./cellHeat.js";
 import { earthquakeBreakTile, earthquakeTileFree } from "./earthquake.js";
 import { ringTerrainSearch } from "./animalSearch.js";
-import { publish } from "./cityMessages.js";
+import { MessageId, publish } from "./cityMessages.js";
+import { dispatchRequest } from "./requests.js";
 import { mapGridGeometry } from "./mapGeometry.js";
 import { segmentMissingTile } from "./pyramidPlacement.js";
 import { PYRAMID_COMPLEX_TEMPLE_OFFSETS } from "./pyramidPlacementData.js";
@@ -387,6 +388,7 @@ function laborConfigOf(state, laborersByType) {
     isFloodplainFarm: (st, id) => isFloodplainFarm(st, id),
     resourcePermitted: (st, id) => (st.city.resourcePermissions?.[st.buildings[id].resourceId] ?? 0) !== 0,
     availableWorkers: (st) => st.city.laborAvailable ?? 0,
+    postEmployeesNeeded: (st) => { if (st.cityMessages) publish(st, MessageId.EmployeesNeeded); },
     get priorities() {
       return state.city.laborCategories.slice(0, RANKED_CATEGORY_COUNT).map((category) => category.priority);
     },
@@ -792,6 +794,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   if (sections.invasionSequence) state.invasionCounter = new DataView(sections.invasionSequence.data.buffer, sections.invasionSequence.data.byteOffset).getInt16(0, true);
   if (sections.nextBuildingSerial) state.allocation = { nextSerial: sectionInt32(sections.nextBuildingSerial) };
   state.houseTaxMultipliers = buildingModel.houses.map((row) => row.fields[HOUSE_MODEL_TAX_MULTIPLIER] ?? 0);
+  // An open-play scenario is never won or lost (native MissionOutcomeLive disabled cell).
+  state.victoryDisabled = info.kingdomFixed !== 0;
   state.scenario = {
     debtInterestRate: sectionInt32(sections.scenario, DEBT_INTEREST_RATE_OFFSET),
     startYear: info.startYear,
@@ -823,6 +827,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   state.walkerHooks.initRoaming ??= patrolSetTarget;
   state.criminalConfig = { ...createCriminalConfig(scenarioText?.(ROBBER_TEXT_GROUP, missionId) ?? ""), robberWarning: missionId };
   state.laborConfig = laborConfigOf(state, laborersByType);
+  // A compliance notice that the message policy silences sends the current request (native ScenarioRequestDispatch).
+  state.onComplianceDispatch = (eventId) => dispatchRequest(state, eventId);
   state.sentimentConfig = sentimentConfigOf(state, {
     difficulty,
     taxRows: models?.taxSentiment ?? [],
@@ -879,7 +885,12 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
     updateProsperityCap,
     get monumentValue() { return monumentGoalScore(state); },
   };
-  state.industryHooks = { ...state.industryHooks, templeUpgradePresent: templeUpgradeAt };
+  /* The temple complex bonuses of the industry and the plants ask for the god of the complex (native BuildingGroupIndex). */
+  state.industryHooks = {
+    ...state.industryHooks,
+    templeUpgradePresent: templeUpgradeAt,
+    godGroup: (st, id) => buildingGroupIndex(st.buildings[id]),
+  };
   /* Kingdom route repair (BuildingUpdateKingdomAccess repair loop, always active natively), the monument position
      finders (sun temple, library, Abu Simbel, Caesareum, lighthouse, mausoleum, royal tombs) and the removal of the
      highest building. The library reads its part widths here (native LibraryEntranceDefinition), and the pyramid entry

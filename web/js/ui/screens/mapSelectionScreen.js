@@ -26,10 +26,13 @@ const MAP_PAGE_ROWS = 15;
 /** Pictures of the two lists (1024 x 768): the campaign picture and the night picture of custom maps. */
 const CAMPAIGN_BACKGROUND = { group: 33, offset: 0 };
 const CUSTOM_BACKGROUND = { group: 32, offset: 0 };
+/** Picture of the custom maps when the mission editor picks one. */
+const EDITOR_BACKGROUND = { group: 15, offset: 0 };
 
 /** Texts of group 44. */
 const Text = Object.freeze({
   GoToCity: [44, 136],
+  EditMap: [44, 214],
   PlayMission: [44, 215],
   Exit: [44, 217],
   ShowPriorResults: [44, 220],
@@ -121,9 +124,9 @@ async function yearTexts({ texts, fonts }, year) {
   return () => [textAt(first, NUMBER_X, 105, { font: "Green" }), textAt(second, secondX, 105, { font: "Green" })];
 }
 
-/** DrawScenarioFacts: climate, size, enemies, rating, the win conditions and the difficulty. */
-function scenarioFacts(texts, info, difficulty) {
-  const lines = scenarioFactLines(info, { difficulty, invasionCount: info.invasionCount ?? 0, rating: info.rating ?? 0 });
+/** DrawScenarioFacts: climate, size, enemies, rating, the win conditions and the difficulty (not for the mission editor). */
+function scenarioFacts(texts, info, difficulty, editorActive) {
+  const lines = scenarioFactLines(info, { editorActive, difficulty, invasionCount: info.invasionCount ?? 0, rating: info.rating ?? 0 });
   const elements = [];
   lines.forEach((line, index) => {
     const label = texts.get(...line.text);
@@ -163,15 +166,16 @@ export const mapSelectionScreen = {
 
   /**
    * `params.list` is "custom" or "campaign"; `params.returnTo` is the screen Back opens
-   * (the front menu when entered from there, otherwise the family or campaign menu).
+   * (the front menu when the mission editor picks a map, otherwise always the family menu, HostMapSelectionBack). `params.editor` picks the map
+   * for the mission editor (native editorActive).
    */
-  async mount(root, context, { list = "custom", returnTo = "main-menu" } = {}) {
+  async mount(root, context, { list = "custom", returnTo = "main-menu", editor = false } = {}) {
     const { texts, gameFolder } = context;
     const settings = (context.settings ??= {});
     const campaign = list === "campaign";
     const layout = LAYOUT[campaign ? "campaign" : "custom"];
     root.classList.add("wide-backdrop");
-    await setMenuBackground(root, context, campaign ? CAMPAIGN_BACKGROUND : CUSTOM_BACKGROUND);
+    await setMenuBackground(root, context, campaign ? CAMPAIGN_BACKGROUND : editor ? EDITOR_BACKGROUND : CUSTOM_BACKGROUND);
     const entries = campaign ? individualMissionEntries(context.campaign) : await customMapEntries(gameFolder);
 
     const picture = place(el("img", { alt: "" }), 78, layout.pictureY)
@@ -199,7 +203,7 @@ export const mapSelectionScreen = {
       infoCaption?.classList.add("label-caption");
       for (const control of difficultyButtons) control.hidden = !showObjectives;
       let body;
-      if (showObjectives) body = scenarioFacts(texts, info, settings.difficulty ?? 2);
+      if (showObjectives) body = scenarioFacts(texts, info, settings.difficulty ?? 2, editor);
       else if (!record?.score) body = [textAt(texts.get(...NOT_PLAYED_TEXT), WRAP_X, 125, { wrap: INFO_WIDTH, font: "Green" })];
       else body = priorResults(texts, entry.missionIndex, record, goals);
       render(
@@ -217,8 +221,10 @@ export const mapSelectionScreen = {
     const activate = async (entry) => {
       const info = entry.kind === "custom" ? await loadCustomMapInfo(gameFolder, entry.name) : await loadCampaignMissionInfo(context, entry);
       selected = { entry, info, year: await yearTexts(context, info.startYear ?? 0) };
+      // A scenario without a picture (a negative id) draws none.
       const image = mapSelectionImage(info.scenarioImageId);
-      picture.src = await context.sprites.groupUrl(image.library, image.group, image.offset).catch(() => "");
+      picture.hidden = !image;
+      if (image) picture.src = await context.sprites.groupUrl(image.library, image.group, image.offset).catch(() => "");
       drawInformation();
     };
 
@@ -227,6 +233,7 @@ export const mapSelectionScreen = {
       if (!selected) return;
       context.music.stop();
       const { entry } = selected;
+      if (editor) return void context.screens.show("editor", { mapPath: `${MAPS_FOLDER}/${entry.name}${MAP_EXTENSION}` });
       context.screens.show(
         "city",
         entry.kind === "custom"
@@ -260,12 +267,13 @@ export const mapSelectionScreen = {
       track: { x: 286, y: layout.top + 22, widthBlocks: 2, heightBlocks: layout.rows - 3 },
       thumb: { x: 289, y: layout.top + 25 },
       travel: layout.rows * 16 - 76,
+      drag: { left: 280, right: 312, top: layout.top + 25, bottom: layout.top + 50 + layout.rows * 16 - 76, origin: layout.top + 25, range: layout.rows * 16 - 76 },
       rows: layout.rows,
       pageRows: MAP_PAGE_ROWS,
     });
 
     const exit = place(await imageButton(context, EXIT_ICON, texts.get(...Text.Exit), back), EXIT_ICON.x, EXIT_ICON.y);
-    difficultyButtons = [
+    difficultyButtons = editor ? [] : [
       place(await imageButton(context, DIFFICULTY_UP, "+", () => adjustDifficulty(1)), DIFFICULTY_UP.x, DIFFICULTY_UP.y),
       place(await imageButton(context, DIFFICULTY_DOWN, "-", () => adjustDifficulty(-1)), DIFFICULTY_DOWN.x, DIFFICULTY_DOWN.y),
     ];
@@ -274,7 +282,7 @@ export const mapSelectionScreen = {
       ? [exit, textAt(texts.get(...Text.Exit), 380, 446), textAt(texts.get(...Text.PlayMission), 460, 446)]
       : [
           exit,
-          textAt(texts.get(...Text.GoToCity), 505, 446),
+          editor ? textAt(texts.get(...Text.EditMap), 490, 446) : textAt(texts.get(...Text.GoToCity), 505, 446),
         ];
     const toggles = campaign
       ? [
@@ -309,7 +317,7 @@ export const mapSelectionScreen = {
         information,
         difficultyButtons,
         footer,
-        place(await imageButton(context, START_ARROW, texts.get(...(campaign ? Text.PlayMission : Text.GoToCity)), start), START_ARROW.x, START_ARROW.y),
+        place(await imageButton(context, START_ARROW, texts.get(...(campaign ? Text.PlayMission : editor ? Text.EditMap : Text.GoToCity)), start), START_ARROW.x, START_ARROW.y),
       ),
     );
     context.screens.setBack(back);

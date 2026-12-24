@@ -8,9 +8,9 @@
  * march that follows the landing are supplied by the optional shipHooks of the city state (landFarthestOnLine,
  * nearestFreeLand, legionMoveTo), which the native fills from the naval orders; without them a landing stays pending.
  *
- * Not ported: the calculateFigures refresh after a sink, and the route removal of soldiers (soldiers hold no routes).
+ * A soldier that boards gives up its route (native removeRoute).
  */
-import { WalkerDirection } from "./walkers.js";
+import { WalkerDirection, removeHeldRoute } from "./walkers.js";
 import { WalkerState } from "./cityState.js";
 import { SoldierAction, gridOffsetOf } from "./military/soldiers.js";
 import { WalkerAction } from "./military/combat.js";
@@ -76,6 +76,7 @@ export function boardLegion(state, formationId) {
     soldier.alternativeLocationIndex = 0;
     soldier.actionStateBeforeWait = soldier.actionState;
     soldier.actionState = SoldierAction.onShip;
+    removeHeldRoute(soldier);
     detachShipRoute(soldier);
     if (chain) detachFromTile(chain, soldier);
   }
@@ -108,16 +109,18 @@ export function landLegion(state, formationId, x, y) {
 }
 
 /**
- * Drowns the legion of a sinking transport at the drown tick: the ship lets go of the legion and its soldiers die
- * (native TransportSink, legion part).
+ * Drowns the legion of a sinking transport at the drown tick: the ship lets go of the legion and its soldiers die, then
+ * the formations are counted again (state.recruitHooks.recountFigures), with or without a legion (native TransportSink).
  * @param {Object} state city state with formations and walkers
  * @param {Object} ship sinking transport walker, updated in place
  * @returns {void}
  */
 export function drownLegion(state, ship) {
-  if (ship.waitTicks !== TRANSPORT_DROWN_TICK || !ship.hasLegionAboard) return;
-  const formation = state.formations[ship.shipFormationId];
-  if (!formation) return;
-  formation.shipWalkerId = 0;
-  for (const soldier of legionSoldiers(state, formation)) soldier.state = WalkerState.Dead;
+  if (ship.waitTicks !== TRANSPORT_DROWN_TICK) return;
+  const formation = ship.hasLegionAboard ? state.formations[ship.shipFormationId] : null;
+  if (formation) {
+    formation.shipWalkerId = 0;
+    for (const soldier of legionSoldiers(state, formation)) soldier.state = WalkerState.Dead;
+  }
+  state.recruitHooks?.recountFigures?.();
 }

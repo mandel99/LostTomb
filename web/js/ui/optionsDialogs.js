@@ -6,6 +6,7 @@
  * Everything is placed at the original's coordinates in the 640 x 480 area. Right-click and the phone
  * back gesture leave a window like its cancel row (or like accept where it has none).
  */
+import { GAME_OPTIONS_CLASS } from "./tickWindows.js";
 import { el, hold, place } from "./dom.js";
 import { nativeWindow } from "./dialogs.js";
 import { locateRuntimeImage } from "../core/startup.js";
@@ -13,7 +14,9 @@ import {
   Adjust, SoundToggle, GAME_OPTION_COUNT, captureDefaults, toggleSound, adjustVolume,
   cancelSound, adjustScrollSpeed, adjustGameSpeed, cancelSpeed, isGameOptionEnabled, toggleGameOption,
 } from "../sim/settingsActions.js";
+import { switchDisplayMode } from "./displayMode.js";
 import { saveSettings, applyMusicSettings } from "../core/settings.js";
+import { holdable } from "./holdRepeat.js";
 
 const DISPLAY_GROUP = 42;
 const SPEED_GROUP = 45;
@@ -98,7 +101,7 @@ function arrowButton(pictures, image, label, x, y, onclick) {
   const node = el("button", { type: "button", class: "image-button", "aria-label": label, onclick }, picture);
   node.addEventListener("pointerdown", () => (picture.src = pressed || normal));
   for (const end of ["pointerup", "pointerleave", "pointercancel"]) node.addEventListener(end, () => (picture.src = normal));
-  return place(node, x, y);
+  return place(holdable(node), x, y);
 }
 
 /** Panels of the options windows in blocks: sound, speed, display, difficulty and game options. */
@@ -211,8 +214,8 @@ export async function openSpeedOptions(context) {
 
 /**
  * Display options (DisplayOptionsDraw): the full-screen toggle, the three display modes and accept.
- * The browser's full-screen mode stands for the original's; a display mode only closes the window,
- * because the page scales to any window size.
+ * The browser's full-screen mode stands for the original's; a display mode closes the window and switches the city screen
+ * (SettingsPostDisplayMode with the F7 to F9 keys it posts).
  */
 export function openDisplayOptions(context) {
   const { texts } = context;
@@ -222,12 +225,17 @@ export function openDisplayOptions(context) {
     if (document.fullscreenElement) await document.exitFullscreen();
     else await document.documentElement.requestFullscreen();
   };
+  /** Display mode picked in the window, 0 for none. */
+  let picked = 0;
   return nativeWindow((redraw, close) => [
     place(el("div", { class: "panel" }), 96, 80, 18 * 16, 12 * 16),
     centredAt(text(DisplayText.Title), 128, 94, 224, "Title"),
     labelRow(text(document.fullscreenElement ? DisplayText.Windowed : DisplayText.FullScreen), 128, 136, 14, () => toggleFullScreen().then(close, close)),
-    Array.from({ length: DISPLAY_MODES + 1 }, (_, index) => labelRow(text(DisplayText.FirstMode + index), 128, 160 + index * 24, 14, close)),
-  ]);
+    Array.from({ length: DISPLAY_MODES + 1 }, (_, index) => labelRow(text(DisplayText.FirstMode + index), 128, 160 + index * 24, 14, () => {
+      picked = index < DISPLAY_MODES ? index + 1 : 0;
+      close();
+    })),
+  ]).then(() => (picked === 0 ? undefined : switchDisplayMode(context, picked)));
 }
 
 /**
@@ -299,5 +307,15 @@ export function openGameOptions(context) {
       void save(context);
     }),
     labelRow(text(GameOptionsText.Cancel), 128, GAME_OPTION_ROWS[13], 14, close),
-  ]);
+  ], undefined, GAME_OPTIONS_CLASS);
 }
+
+/**
+ * Closes the game options without storing them: a mission that ends meanwhile shows its own window instead.
+ * @param {{querySelectorAll: (selector: string) => ArrayLike<{close: () => void}>}} [root] document to look in
+ * @returns {void}
+ */
+export function leaveGameOptions(root = document) {
+  for (const dialog of root.querySelectorAll(`dialog.${GAME_OPTIONS_CLASS}[open]`)) dialog.close();
+}
+

@@ -8,7 +8,7 @@
  *
  * Inputs: state.buildings (by id), state.walkers, state.formations, state.grids (terrain, random), state.rng,
  * state.city, state.cities and state.currentCity. Hooks: state.fireHooks.refreshRouting(state) after a building is
- * destroyed, state.surfaceRefresh(state) is not used here (a collapse refreshes the surface, see fire.js).
+ * destroyed, the cleared tiles take their images from the tile hooks (destruction.js), without a surface refresh.
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";

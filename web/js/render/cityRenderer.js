@@ -46,6 +46,7 @@ import {
 } from "./cityGeometry.js";
 import { VIEW_TOP, cameraForCorner, clampCamera, cornerCell, settleCamera, terrainOnMap, viewBounds } from "./cameraBounds.js";
 import { countSlotDue, passesFor } from "./animationClock.js";
+import { cheatSession } from "../sim/cheatSession.js";
 
 /** Number of tiles in one city grid. */
 const CELL_COUNT = MAP_SIDE * MAP_SIDE;
@@ -399,6 +400,8 @@ export class CityRenderer {
     this.tileWalkers = null;
     /** Optional hook `(ctx, renderer, gridIndex) => void` that draws the raised walkers of a tile again over the city. */
     this.highWalkers = null;
+    /** Debug drawing over every frame (js/render/debugOverlay.js), or null. */
+    this.debugPass = null;
     /**
      * Optional hook `(renderer, gridOffset) => imageId | parts | null` (overlays.js overlayTileImage, bound to the active
      * overlay and city state by the owner). A returned image replaces the ground tile; null draws the tile's own picture
@@ -549,6 +552,8 @@ export class CityRenderer {
     this.footprints = readGrid(s.footprints, BYTES_PER_U8, false);
     this.terrain = readGrid(s.terrain, BYTES_PER_U32, false);
     this.edges = readGrid(s.edges, BYTES_PER_U8, false);
+    // Building type that burned or fell on a tile (native oldTypes view of the buildingTypes chunk), shown by the debug grid.
+    this.oldTypes = s.buildingTypes ? readGrid(s.buildingTypes, BYTES_PER_U8, false) : new Uint8Array(CELL_COUNT);
     // Canal water byte per tile (native canalWater); zero in saves without it, until the water lifts wet the canals.
     this.canalWater = readGrid(s.canalWater, BYTES_PER_U8, false);
     // Per-tile random bytes the fire and house steps read; absent in scenarios.
@@ -761,6 +766,46 @@ export class CityRenderer {
     // Native frame order: the placement ghost (drawn by the walker pass hook) comes before the raised walkers.
     if (this.walkerPass) this.walkerPass(this.ctx, this);
     this.#drawHighWalkers(width, height);
+    // The debug view: the grid values of the city drawing and the panels of the foreground.
+    if (this.debugPass) this.debugPass(this.ctx, this);
+  }
+
+  /**
+   * Visits the map tiles in view with the top-left pixel of their diamond picture (the scan of native CityDrawGridValues).
+   * @param {function(number, number, number): void} visit called with the grid offset, x and y
+   * @returns {void}
+   */
+  visitVisibleTiles(visit) {
+    const { width, height } = this.#size();
+    const cam = rotateTile(this.camera.x, this.camera.y, this.viewTurn);
+    const range = visibleDiagonalRange(width, height);
+    for (let sum = range.minSum; sum <= range.maxSum; sum++) {
+      for (let diff = range.minDiff; diff <= range.maxDiff; diff++) {
+        if (((sum + diff) & 1) !== 0) continue;
+        const tile = unrotateTile(Math.round(cam.a) + (sum + diff) / 2, Math.round(cam.b) + (sum - diff) / 2, this.viewTurn);
+        if (!insideMap(tile.x, tile.y)) continue;
+        const { sx, sy } = this.tileCentre(tile.x, tile.y);
+        visit(gridIndex(tile.x, tile.y), Math.round(sx - DIAMOND_LEFT), Math.round(sy - DIAMOND_TOP));
+      }
+    }
+  }
+
+  /**
+   * Grid offset of a map tile.
+   * @param {number} x map column
+   * @param {number} y map row
+   * @returns {number} the offset into the city grids
+   */
+  gridIndexOf(x, y) {
+    return gridIndex(x, y);
+  }
+
+  /**
+   * Height of the map canvas in game pixels, the height of the native screen.
+   * @returns {number} height in pixels
+   */
+  screenHeight() {
+    return this.#size().height;
   }
 
   /**
@@ -1044,6 +1089,7 @@ export class CityRenderer {
     this.walkerPass = null;
     this.tileWalkers = null;
     this.highWalkers = null;
+    this.debugPass = null;
     this.disposed = true;
   }
 
@@ -1606,7 +1652,7 @@ export class CityRenderer {
       housesWaterInRadius: source.housesWaterInRadius,
       isPalace: source.isPalace,
       mainBuilding: source.mainBuilding,
-      cheatAllowAll: false,
+      cheatAllowAll: cheatSession.allowAll,
     };
   }
 

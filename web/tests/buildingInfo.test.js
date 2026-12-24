@@ -74,3 +74,13 @@ test("industry and service specs reference defined resources and types", () => {
   assert.equal(INDUSTRY_SPECS.get(BuildingType.Brewery).raw, ResourceId.Barley);
   assert.equal(SERVICE_SPECS.get(BuildingType.Library).group, 87);
 });
+
+test("monuments, naval wharves and temple complexes have their own pages", () => {
+  for (const name of ["Sphinx", "SunTemple", "SmallObelisk", "LargeObelisk", "AlexandriaLibrary", "Lighthouse",
+    "SmallRoyalTomb", "MediumRoyalTomb", "LargeRoyalTomb", "GrandRoyalTomb", "TransportWharf", "WarshipWharf"]) {
+    assert.equal(buildingKind(BuildingType[name]), BuildingKind.Monument, name);
+  }
+  for (let type = BuildingType.TempleComplexOsiris; type <= BuildingType.TempleComplexBast; type++) {
+    assert.equal(buildingKind(type), BuildingKind.Temple);
+  }
+});

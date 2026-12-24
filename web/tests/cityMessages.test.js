@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import {
   MESSAGE_CAPACITY, QUEUE_DELAY_TICKS, MessageId, MessageOption, WarningId, createMessageQueue,
   createMessageRecord, findFreeRecord, formatMessageText, messageCategory, messageTextId, messageTokens,
-  processQueue, publish, shouldPopup,
+  processQueue, publish, shouldPopup, sortMessages,
 } from "../js/sim/cityMessages.js";
+import { deleteListedMessage } from "../js/ui/messages/messageList.js";
 
 /**
  * A city state with a fresh message queue.
@@ -14,6 +15,21 @@ import {
 function newState() {
   return { cityMessages: createMessageQueue(), messageOptions: 0, year: 1200, month: 3 };
 }
+
+test("a right click on a list row deletes the message and moves a scroll at the limit up by one", () => {
+  const state = newState();
+  const records = state.cityMessages.records;
+  for (let index = 0; index < 13; index++) Object.assign(records[index], { type: 1, sequence: index });
+  sortMessages(state.cityMessages);
+  assert.equal(state.cityMessages.scrollLimit, 3);
+  state.cityMessages.listScroll = 3;
+  deleteListedMessage(state, 0);
+  assert.equal(records[0].sequence, 11, "the newest message is gone");
+  assert.equal(state.cityMessages.messagesUsed, 12);
+  assert.equal(state.cityMessages.listScroll, 2);
+  deleteListedMessage(state, 12);
+  assert.equal(state.cityMessages.messagesUsed, 12, "an empty row deletes nothing");
+});
 
 test("text ids shift message ids into the text file numbering", () => {
   assert.equal(messageTextId(50), 149);

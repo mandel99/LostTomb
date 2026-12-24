@@ -318,7 +318,9 @@ function handBlockToSite(state, walker, hooks) {
     handCountedBlock(state, walker, kind);
     return;
   } else if (walker.actionState === LaborerAction.haulingToTomb) {
+    /* Native HaulToTomb: the delivery ends the laborer, nothing else is set. */
     hooks.deliverToTomb?.(state, walker);
+    return;
   } else {
     const site = (state.monumentSites ?? []).find((item) => item.buildingId === walker.entertainmentBuildingId);
     if (site) deliverStone(site, LOAD_AMOUNT);
@@ -941,7 +943,7 @@ export function updateLaborer(state, walker) {
   const hooks = { ...pyramidLaborerHooks, ...tombLaborerHooks, ...(state.laborerHooks ?? {}) };
   runAction(state, walker, home, hooks);
   if (walker.state === WalkerState.Dead) {
-    home.assignedWalkerCount = (home.assignedWalkerCount ?? 0) - 1;
+    home.assignedWalkerCount = ((home.assignedWalkerCount ?? 0) - 1) & 255;
   }
   refreshImage(state, walker);
 }

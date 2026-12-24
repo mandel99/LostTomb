@@ -545,6 +545,17 @@ function openSlots(view, city, buying) {
 }
 
 /**
+ * Vertical part of an open slot that shows its tooltip (EmpireTooltipColumnResource): the test squares are taller than
+ * the row step and the first slot that holds the pointer wins, so a slot below another starts where that one ends.
+ * @param {number} index slot index of the side, two per row
+ * @returns {{drop: number, height: number}} pixels below the slot top and the height of the box
+ */
+export function openTipSpan(index) {
+  const drop = index < 2 ? 0 : OPEN_TIP_SIZE - ROW_STEP;
+  return { drop, height: OPEN_TIP_SIZE - drop };
+}
+
+/**
  * Amounts of an open route: the traded amount, the separator and the limit, each placed where the pen of the previous
  * draws ended (OpenRow). A traded amount above the limit is shown as the limit.
  * @param {object} context the port context with the texts and fonts
@@ -632,11 +643,12 @@ function tradePanel(view) {
   for (const buying of [false, true]) {
     const headerEntry = buying ? Entry.OpenBuys : Entry.OpenSells;
     nodes.push(text(x + (buying ? BUY_HEADER_OFFSET : SELL_HEADER_OFFSET), y, texts(TRADE_TEXTS, headerEntry)));
-    for (const { resource, x: left, y: top, limit } of openSlots(view, city, buying)) {
+    for (const [index, { resource, x: left, y: top, limit }] of openSlots(view, city, buying).entries()) {
       nodes.push(inset(left, top + (buying ? 0 : 1)));
       nodes.push(picture(pictures.resources[resource], left + 1, top + (buying ? 1 : 2)));
       nodes.push(arrow(pictures, limit, left + 13, top));
-      nodes.push(tipBox(left, top, OPEN_TIP_SIZE, OPEN_TIP_SIZE, { resource, bought: buying, nameId: city.nameId }));
+      const span = openTipSpan(index);
+      nodes.push(tipBox(left, top + span.drop, OPEN_TIP_SIZE, span.height, { resource, bought: buying, nameId: city.nameId }));
     }
   }
   nodes.push(...view.penNodes);

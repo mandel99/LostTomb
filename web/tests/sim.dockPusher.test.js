@@ -329,3 +329,17 @@ test("the dock forgets a ship that leaves", () => {
   updateDockPusher(state, pusher);
   assert.equal(state.buildings[DOCK].boatWalkerId, 0);
 });
+
+test("a pusher that arrives after its ship has gone still unloads, with walker record 0 as the ship", () => {
+  const { state, pusher } = makeDockState({ status: TradeMode.import });
+  state.city.tradeAmountHundreds[WHEAT] = 10;
+  const none = { id: 0, shipImportBalance: 0, tradeLoadsHeld: 0 };
+  state.walkers[0] = none;
+  state.empire.cities = [{ routeId: ROUTE }];
+  state.buildings[DOCK].boatWalkerId = 0;
+  Object.assign(pusher, { actionState: DockerAction.unloadingAtYard, entertainmentBuildingId: YARD, resourceId: WHEAT, waitTicks: 10 });
+  updateDockPusher(state, pusher);
+  assert.equal(yardResourceAmount(state, YARD, WHEAT), 400);
+  assert.equal(state.empire.traded[ROUTE][WHEAT], 4);
+  assert.equal(pusher.actionState, DockerAction.returning);
+});

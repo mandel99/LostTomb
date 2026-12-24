@@ -15,8 +15,9 @@
  * (tombCanTakeWorkers), a worker pays the spot cost from the tomb's stock (filled by the laborers' goods), works the spot
  * until the remaining work of the stage is used up, and the stage then advances through the neighbour offsets of the part.
  *
- * A stage advance redraws the parts it changed (royalTombUpdateMap). Not ported: the walker route cache removal of the native (WalkerDetachSlot), which the route search of this port does not keep, and the spot work table
- * ids of the saved tombs (the spots start from the scene table values).
+ * A stage advance redraws the parts it changed (royalTombUpdateMap). The spots of a saved city, with the animation script
+ * of each, come from the save (loadSavedWorkSpots); the stage and walker type of a spot are fixed in the scene table. The
+ * route slot that the native frees by WalkerDetachSlot is the walker's held route here (removeHeldRoute).
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
@@ -477,7 +478,7 @@ export function updateTombArtisan(state, walker) {
     case Motion.dying:
       corpseWaitTick(state, walker);
       if (walker.state === WalkerState.Dead) {
-        home.assignedWalkerCount = Math.max(0, (home.assignedWalkerCount ?? 0) - 1);
+        home.assignedWalkerCount = ((home.assignedWalkerCount ?? 0) - 1) & 255;
         home.monumentWorkerId = 0;
       }
       break;
@@ -503,8 +504,9 @@ export function updateTombArtisan(state, walker) {
       moveToTomb(state, walker);
       if (walker.direction === WalkerDirection.arrived || walker.direction === WalkerDirection.lost
         || walker.direction === WalkerDirection.reroute) {
+        if (walker.direction === WalkerDirection.reroute) removeHeldRoute(walker);
         walker.state = WalkerState.Dead;
-        home.assignedWalkerCount = Math.max(0, (home.assignedWalkerCount ?? 0) - 1);
+        home.assignedWalkerCount = ((home.assignedWalkerCount ?? 0) - 1) & 255;
       }
       break;
     default: break;

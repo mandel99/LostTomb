@@ -15,6 +15,7 @@ import {
 import { border, hitArea, penLine, runText } from "../advisors/advisorPage.js";
 import { runtimeImageUrl } from "../runtimeImage.js";
 import { el, place } from "../dom.js";
+import { holdable } from "../holdRepeat.js";
 
 /** Storage order values (native StorageOrder: Accept 0, Refuse 1, Get 2, Empty 3). */
 export const StorageOrder = Object.freeze({ Accept: 0, Refuse: 1, Get: 2, Empty: 3 });
@@ -437,7 +438,7 @@ async function orderRow(context, layout, record, resource, row, actions) {
  * @returns {Promise<object[]>} the picture and the click area
  */
 async function scrollArrow(context, image, box, hitTop, label, onclick) {
-  return [place(el("img", { alt: "", class: "advisor-sprite", src: await runtimeImageUrl(context, image) }), box.x, box.y), namedHit(label, { ...box, y: hitTop }, onclick)];
+  return [place(el("img", { alt: "", class: "advisor-sprite", src: await runtimeImageUrl(context, image) }), box.x, box.y), holdable(namedHit(label, { ...box, y: hitTop }, onclick))];
 }
 
 /**

@@ -45,6 +45,8 @@ const LEGION_BASE_STRENGTH = 100;
 const CHARIOTEER_BASE_STRENGTH = 200;
 /** Percent scale of strengths and casualties. */
 const PERCENT = 100;
+/** Routes of the empire route table. */
+const ROUTE_LIMIT = 50;
 /** Months of a calendar year (native calendar arithmetic of EventMonthsRemaining). */
 const MONTHS_PER_YEAR = 12;
 /** Travel months used when the route gives none (DefaultTravelMonths). */
@@ -376,7 +378,11 @@ export function dispatchTroopsRequest(state, eventId) {
   event.state = RequestState.received;
   const travel = troopTravelMonths(state, event);
   event.monthsLeft = travel > 0 ? travel : DEFAULT_TRAVEL_MONTHS;
-  dispatchLegionsToRequest(state, eventId, state.eventHooks?.isSeaRoute?.(state, event.routeRuntimeValue) === true);
+  // A route outside the route table sends nobody (native FormationLegionsDispatchToRequest).
+  const route = event.routeRuntimeValue;
+  if (route >= 0 && route < ROUTE_LIMIT) {
+    dispatchLegionsToRequest(state, eventId, state.eventHooks?.isSeaRoute?.(state, route) === true);
+  }
   return true;
 }
 

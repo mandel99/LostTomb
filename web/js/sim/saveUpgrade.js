@@ -158,6 +158,30 @@ function turnStatues(state) {
 }
 
 /**
+ * Cuts the tile lists that lead back to their first walker (the walker pass of CityRebuildBuildingTilesAndWalkerChains, run on
+ * every load): the link that closes the ring is cleared.
+ * @param {{walkers: Array<Object>}} state city state
+ * @returns {void}
+ */
+export function cutWalkerChainRings(state) {
+  const { walkers } = state;
+  for (let id = 1; id < walkers.length; id += 1) {
+    if (!walkers[id] || walkers[id].state === WalkerState.Unused) continue;
+    let previous = id;
+    let next = walkers[id].nextWalkerIdOnSameTile ?? 0;
+    /* A ring the walker leads into but is not part of never ends in the original; the step count ends it here. */
+    for (let steps = 0; next !== 0 && steps < walkers.length; steps += 1) {
+      if (next === id) {
+        walkers[previous].nextWalkerIdOnSameTile = 0;
+        break;
+      }
+      previous = next;
+      next = walkers[next]?.nextWalkerIdOnSameTile ?? 0;
+    }
+  }
+}
+
+/**
  * Applies the record upgrades of a loaded file and the steps of every load: the walker names are repaired, the work spots of
  * absent monuments restart and the pyramid speedup is active while its countdown runs.
  * @param {Object} state city state after attachHostConfig
@@ -193,4 +217,5 @@ export function upgradeLoadedRecords(state, version, settings) {
     if (!types.some((type) => present.has(type))) resetMonumentSpots(state, group);
   }
   state.pyramidSpeedupActive = (state.pyramidSpeedupCountdown ?? 0) > 0 ? 1 : 0;
+  cutWalkerChainRings(state);
 }

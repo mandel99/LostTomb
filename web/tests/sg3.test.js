@@ -101,3 +101,11 @@ test("a linked image is mirrored one column to the right, as the native mirrored
   assert.deepEqual(pixel(mirrored, 2), pixel(source, 0));
   assert.deepEqual(pixel(mirrored, 1), pixel(source, 1));
 });
+
+test("a terrain diamond is one diamond high whatever its record says", { skip }, () => {
+  const sg3 = parseSg3(sg3Buffer);
+  // The ground of an empty storage room is such an image: its record holds 41 rows for a diamond of 30.
+  const index = findImage(sg3, (image) => image.kind === SG3_KIND.diamond && image.height !== 30);
+  assert.ok(index >= 0, "an image with a wrong height exists");
+  assert.equal(decodeSg3Image(sg3, index, pixelBuffer).height, 30);
+});

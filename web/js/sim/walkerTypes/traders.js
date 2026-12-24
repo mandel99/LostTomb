@@ -8,8 +8,8 @@
  * NativeCorpseGroup 83, NativeCartGroup 53), game/walker/CaravanDonkeyLive.c (WalkerCaravanDonkeyActionLive),
  * game/walker/WalkerActionIds.h (TradeCaravanAction, NativeTraderAction).
  *
- * Not ported here: the trade ship, the dock pusher and the docker walkers of TraderLive.c (ships and ports, see
- * fishingBoats.js for the water side), and the trade route tables (the route counters of TraderLive.c CountTraded).
+ * The trade ship is tradeShips.js, the dock pusher and the docker are dockPushers.js, and the route counters of
+ * TraderLive.c (CountTraded) are in empireTrade.js.
  * The trade system is state.tradeHooks: yardSearch(state, walker, resourceCity, region) returns a storage yard id or
  * 0, storageCanExport, storageCanImport, tradeExport and tradeImport(state, walker, yardId, city) return a resource id
  * (0 for none), and recordBought and recordSold count the goods. Without the hooks a caravan leaves the city and a native trader leaves when it finds no yard.

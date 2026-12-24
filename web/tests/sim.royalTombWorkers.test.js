@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   royalTombWorkerActive, royalTombFindSpot, royalTombCheckWork, royalTombFindWork, royalTombWork, dispatchTombArtisan,
-  TombWorkerType, TombArtisanAction,
+  updateTombArtisan, TombWorkerType, TombArtisanAction,
 } from "../js/sim/royalTombWorkers.js";
 import { createMonumentRegistry } from "../js/sim/monumentRegistry.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
@@ -93,4 +93,14 @@ test("the guild sends an artisan to a painting task and gives up one load, or ma
   dispatchTombArtisan(state, { secondaryInputStock: 0, storedAmount: 0 }, ghost);
   assert.equal(ghost.isGhost, 1);
   assert.equal(ghost.actionState, 4);
+});
+
+test("a dead artisan of a guild without a count wraps the guild count as the unsigned byte does", () => {
+  const state = makeState();
+  state.buildings[9] = { id: 9, state: BuildingState.InUse, buildingType: BuildingType.ArtisansGuild, assignedWalkerCount: 0 };
+  const walker = { id: 6, type: TombWorkerType.artisan, state: WalkerState.Alive, buildingId: 9, actionState: 4, waitTicks: 200, animationFrame: 0, direction: 0 };
+  state.walkers[6] = walker;
+  updateTombArtisan(state, walker);
+  assert.equal(walker.state, WalkerState.Dead);
+  assert.equal(state.buildings[9].assignedWalkerCount, 255);
 });

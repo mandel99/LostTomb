@@ -16,8 +16,8 @@
  * (ConstableTryEngageEnemy) and chases the one it finds until the target is lost.
  *
  * A fighting constable asks for the police attack sound (walker sound 10, slot 2) in its action step and again when its
- * image is set, as the native code does. Not ported: the text selection of the robber target search (TextSelect of text
- * 307, which has no other effect).
+ * image is set, as the native code does. The robber target search of the native also looks up
+ * text 307 (TextSelect) and drops the result.
  */
 import { BuildingState, WalkerState } from "../cityState.js";
 import { BuildingType } from "../buildMenu.js";

@@ -23,7 +23,7 @@ import { harborPage } from "./pages/harborPage.js";
 import { templePage } from "./pages/templePage.js";
 import { terrainPage, terrainHeightBlocks, TerrainInfo } from "./pages/terrainPage.js";
 import { terrainKindOf, TERRAIN_BUILDING, TERRAIN_KEEP } from "./terrainKind.js";
-import { fortPage } from "./pages/fortPage.js";
+import { legionPage } from "./pages/fortPage.js";
 import { transportPage, warshipPage } from "./pages/warshipPage.js";
 import { collectWalkers, selectedMilitary } from "./walkerInfo.js";
 import { openMessageType } from "../messages/messageDialog.js";
@@ -331,7 +331,7 @@ export async function openTileInfo(context, data, tile, placement = {}) {
  */
 function openMilitaryInfo(context, data, { formationId, ship }, placement) {
   const view = { state: data.state, walker: ship, building: { formationId }, buildingId: -1, heightBlocks: HeightBlocks.Default, helpId: null };
-  return showWindow(context, view, !ship ? fortPage : ship.type === WARSHIP_TYPE ? warshipPage : transportPage, placement);
+  return showWindow(context, view, !ship ? legionPage : ship.type === WARSHIP_TYPE ? warshipPage : transportPage, placement);
 }
 
 /**

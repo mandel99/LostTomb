@@ -205,6 +205,16 @@ export function startCampaignPeriod(campaign, period) {
 }
 
 /**
+ * The screen that opens a started period (CampaignMenuStartSelected): the choice of two cities when the period begins with
+ * a link that only offers a choice, otherwise the briefing of its first mission.
+ * @param {{missionId: number}} run run of startCampaignPeriod
+ * @returns {string} screen name
+ */
+export function periodStartScreen(run) {
+  return run.missionId === CHOICE_ONLY_MISSION ? "mission-choice" : "briefing";
+}
+
+/**
  * Message id of the briefing before a mission (CampaignBriefingMessageId).
  * `run` holds the campaign link, mission id and whether the scenario is a custom map.
  */
@@ -304,6 +314,20 @@ export function createCampaignProfile(name, campaignTxt) {
   view.setInt32(NAME_COUNT_POSITION, Math.min(missionNames.length, INDEX_CAPACITY), true);
   profile.missionNames = missionNames.slice(0, INDEX_CAPACITY);
   return profile;
+}
+
+/**
+ * Marks every mission of the campaign as played, in the campaign and in the index block of the family profile
+ * (native CampaignUnlockAll).
+ * @param {{links: Array<{played: boolean}>}} campaign campaign with its links
+ * @param {{raw: Uint8Array}|null} profile family profile, or null without one
+ * @returns {void}
+ */
+export function unlockCampaign(campaign, profile) {
+  campaign.links.forEach((link, index) => {
+    link.played = true;
+    if (profile?.raw) markProfileLinkPlayed(profile, index);
+  });
 }
 
 /**

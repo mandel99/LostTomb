@@ -8,12 +8,11 @@
  * Flood fill: the scan visits the map row by row; every road tile that is not water and not yet labelled starts a region.
  * The region spreads over the four cardinal neighbours whose citizen routing class is 0 to 2 (class 2 needs the access
  * ramp flag). The native labels are bytes, so region 256 wraps to label 0 and is labelled again later; this is kept.
- * Not ported: the shade grid (a display ordering of the flood) and the native ring queue beyond its 1000 entries, which
- * the ring buffer reproduces.
+ * The flood also numbers its order in state.grids.roadSegment, a new number after every 31 forward steps; only the debug
+ * grid shows it. The ring buffer wraps after 1000 entries as the native queue does.
  *
  * Citizen routing: when state.grids.citizenRouting is supplied (Int8Array, native routing classes) it decides the spread.
- * Without it the spread goes over road tiles only (class 0), which is the walker routing of the web port and not the
- * native routing grid; the regions can therefore be smaller than the native ones until the routing grid is ported.
+ * Without it (states built by hand, without routing grids) the spread goes over road tiles only.
  */
 import { MAP_SIDE } from "../render/cityGeometry.js";
 
@@ -27,6 +26,8 @@ export const TERRAIN_ACCESS_RAMP = 1024;
 export const ROAD_GRID_TILES = MAP_SIDE * MAP_SIDE;
 /** Capacity of the flood queue (native RoadQueueSize). */
 const ROAD_QUEUE_SIZE = 1000;
+/** Forward steps of the flood after which the segment number rises (native shadeSteps limit). */
+const SEGMENT_STEPS = 30;
 /** Number of ranked regions kept (native RoadNetworkRanks). */
 export const ROAD_NETWORK_RANKS = 10;
 /** Neighbour offsets of the flood: top, right, bottom, left (native table005CD678). */
@@ -51,9 +52,10 @@ export function citizenRoutingClass(grids, index) {
  * @param {Uint8Array} labels region label per tile (0 means unlabelled)
  * @param {number} start grid index of the first road tile
  * @param {number} label region label, stored as a byte
+ * @param {{grid: Uint8Array, number: number, steps: number}} segment segment number per tile and the running counters
  * @returns {number} the number of tiles in the region
  */
-function floodRegion(grids, labels, start, label) {
+function floodRegion(grids, labels, start, label, segment) {
   const queue = new Int32Array(ROAD_QUEUE_SIZE);
   let head = 0;
   let tail = 0;
@@ -63,6 +65,7 @@ function floodRegion(grids, labels, start, label) {
   for (;;) {
     let first = -1;
     labels[tile] = label;
+    segment.grid[tile] = segment.number;
     for (let direction = 0; direction < 4; direction += 1) {
       const neighbour = tile + NEIGHBOUR_DELTA[direction];
       const cls = citizenRoutingClass(grids, neighbour);
@@ -70,8 +73,10 @@ function floodRegion(grids, labels, start, label) {
       if (cls === 2 && (grids.terrain[neighbour] & TERRAIN_ACCESS_RAMP) === 0) continue;
       if (labels[neighbour] !== 0) continue;
       labels[neighbour] = label;
+      segment.grid[neighbour] = segment.number;
       size += 1;
       if (first < 0) {
+        segment.steps += 1;
         first = neighbour;
       } else {
         queue[tail] = neighbour;
@@ -82,6 +87,10 @@ function floodRegion(grids, labels, start, label) {
       if (head === tail) break;
       first = queue[head];
       head = (head + 1) % ROAD_QUEUE_SIZE;
+    }
+    if (segment.steps > SEGMENT_STEPS) {
+      segment.number += 1;
+      segment.steps = 0;
     }
     tile = first;
     steps += 1;
@@ -122,6 +131,9 @@ export function updateRoadNetworks(state) {
   }
   const labels = grids.roadNetwork;
   labels.fill(0);
+  if (grids.roadSegment?.length !== labels.length) grids.roadSegment = new Uint8Array(labels.length);
+  grids.roadSegment.fill(0);
+  const segment = { grid: grids.roadSegment, number: 1, steps: 0 };
   const origin = state.mapOrigin ?? 0;
   const width = state.mapWidth ?? MAP_SIDE;
   const height = state.mapHeight ?? MAP_SIDE;
@@ -130,7 +142,7 @@ export function updateRoadNetworks(state) {
     for (let column = 0; column < width; column += 1) {
       const tile = origin + row * MAP_SIDE + column;
       if ((grids.terrain[tile] & (TERRAIN_WATER | TERRAIN_ROAD)) !== TERRAIN_ROAD || labels[tile] !== 0) continue;
-      const size = floodRegion(grids, labels, tile, region % 256);
+      const size = floodRegion(grids, labels, tile, region % 256, segment);
       rankRegion(ranks, region, size);
       region += 1;
     }

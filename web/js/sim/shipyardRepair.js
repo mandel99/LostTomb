@@ -9,7 +9,7 @@
  * walker id of the ship below them.
  * The boat building branch (boat demand, wharf choice, launch and boat initialisation) is in this file and
  * shipwrightBoats.js.
- * The free repair of the cheat mode (native freeBoats) reads state.cheatAllowAll, which no web code sets.
+ * The free repair of the cheat mode (native freeBoats) reads state.cheatAllowAll, the allow-all switch of the debug keys (cheatSession.js).
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";

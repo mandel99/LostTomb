@@ -8,7 +8,7 @@
  * without a slot has no rank (-1).
  *
  * Ships choose a shipyard from these ranks (shipFindBestDock) and join its queue (enqueueShip, state.shipQueues).
- * Not ported: the debug message of a full queue (the native outputDebug).
+ * The native also writes a line to an attached debugger when the queue is full (outputDebug), which a page has no use for.
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";

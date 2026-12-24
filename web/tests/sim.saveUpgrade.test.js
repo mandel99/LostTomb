@@ -1,7 +1,7 @@
 // Tests for the upgrades of older saves and missions (js/sim/saveUpgrade.js, native SavedGameStateRead version steps).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { upgradeLoadedRecords, upgradeSavedGame } from "../js/sim/saveUpgrade.js";
+import { cutWalkerChainRings, upgradeLoadedRecords, upgradeSavedGame } from "../js/sim/saveUpgrade.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { WalkerField, createCityState } from "../js/sim/cityState.js";
 
@@ -50,4 +50,11 @@ test("a loaded walker keeps its hit points, passengers and flight setup", () => 
   assert.equal(state.walkers[1].hitPoints, 90);
   assert.equal(state.walkers[1].displacedPeople, 12);
   assert.equal(state.walkers[1].crossCountrySetup.targetX, 300);
+});
+
+test("a tile list that leads back to its first walker is cut where the ring closes", () => {
+  const walkers = [null, { state: 1, nextWalkerIdOnSameTile: 2 }, { state: 1, nextWalkerIdOnSameTile: 3 }, { state: 1, nextWalkerIdOnSameTile: 1 },
+    { state: 1, nextWalkerIdOnSameTile: 5 }, { state: 1, nextWalkerIdOnSameTile: 0 }];
+  cutWalkerChainRings({ walkers });
+  assert.deepEqual(walkers.slice(1).map((walker) => walker.nextWalkerIdOnSameTile), [2, 3, 0, 5, 0]);
 });

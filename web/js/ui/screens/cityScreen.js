@@ -60,12 +60,13 @@ import { ferryLandingPreview, cancelFerryLink } from "../../sim/ferry.js";
 import { drawMonumentPartsGhost, isMonumentPartsGhostType } from "../../render/monumentPartsGhost.js";
 import { monumentSiteGeometry } from "../../sim/monumentPlacement.js";
 import { drawFortGhost, isFortType } from "../../render/fortGhost.js";
+import { HAIL_FLASH_FRAMES, hailEffectOf, paintHailEffect } from "../../render/hailEffect.js";
 import { isVenueType } from "../../sim/venues.js";
 import { groundImage } from "../../sim/groundImages.js";
 import { WARNING_ORIENTATION, WARNING_NOT_AVAILABLE, clearCityWarnings, postCityWarning } from "../../sim/cityWarnings.js";
 import { commandsLocked } from "../../sim/military/legionOrders.js";
 import { legionCommandKey, shipKey } from "../../sim/military/unitCommandOrders.js";
-import { refreshRoadImages, refreshRotatedImages, refreshSurfaceImages, refreshSweepImages, refreshWaterImages } from "../../sim/rotationImages.js";
+import { refreshFloodTiles, refreshRoadImages, refreshRotatedImages, refreshSurfaceImages, refreshSweepImages, refreshWaterImages } from "../../sim/rotationImages.js";
 import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting, ensureRoutingGrids } from "../../sim/routingGrids.js";
 import { repairSentries } from "../../sim/military/towerSentry.js";
 import { LegionCommandMode, fighterAtTile, legionMapInput } from "../../sim/military/legionTarget.js";
@@ -94,7 +95,9 @@ import { bookmarkSlotOfKey, bookmarkTile, setBookmark } from "../../sim/cityBook
 import { parseMissionPak } from "../../assets/missionPak.js";
 import {
   openDisplayOptions, openSoundOptions, openSpeedOptions, openDifficultyOptions, openGameOptions, prepareOptionWindows,
+  leaveGameOptions,
 } from "../optionsDialogs.js";
+import { windowHoldsTicks } from "../tickWindows.js";
 import { confirmQuit, familyPopup } from "../popups.js";
 
 import { drawGatehouseAnnex } from "../../render/gatehouseAnnex.js";
@@ -116,6 +119,8 @@ import { saveSettings } from "../../core/settings.js";
 import { saveProfile } from "../../core/profiles.js";
 import { buildCityChrome } from "../city/cityChrome.js";
 import { missionStatus } from "../city/missionStatus.js";
+import { installCityCheatKeys } from "../city/cheatKeys.js";
+import { cheatSession } from "../../sim/cheatSession.js";
 import { installTooltips } from "../tooltip/tooltips.js";
 import { createCitySource } from "../tooltip/citySource.js";
 import { cityHintEntry } from "../city/cityHint.js";
@@ -215,7 +220,7 @@ let pointerY = 0;
  * @param {() => void} warn posts the orientation warning
  * @returns {void}
  */
-function rotateCityView(map, part, redraw, refresh, warn) {
+export function rotateCityView(map, part, redraw, refresh, warn) {
   // Native bridgeTurn: 1 after a right turn, else the left mapping of MapRotateBridgeSprites.
   let bridgeTurn = part;
   if (part === 0) {
@@ -247,10 +252,12 @@ const NATIVE_LEFT = 6;
 /**
  * Shows the map view in the canvas and lets the player scroll it by dragging with the mouse or a
  * finger, the arrow keys, and the minimap. A press released without dragging is a tap; `tools` receives
- * `hover(tile)`, `tap(tile)` and `cancel()` for the construction mode.
+ * `hover(tile)`, `tap(tile)` and `cancel()` for the construction mode. The city state gives the hailstorm drawn over it.
  */
-function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpeed = () => DEFAULT_SCROLL_SPEED) {
+export function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpeed = () => DEFAULT_SCROLL_SPEED, state = null) {
   let pending = false;
+  let flashFrames = 0;
+  let flashedAt = 0;
   let withMinimap = false;
   /**
    * Draws the map, and the minimap unless every request of the frame left it out, once on the next animation frame:
@@ -260,14 +267,41 @@ function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpeed = ()
    */
   const redraw = (options) => {
     if (options?.minimap !== false) withMinimap = true;
+    // The frames of a lightning flash come first, as the native shows them before the next city frame.
+    if (flashFrames > 0) return;
     if (pending) return;
     pending = true;
     requestAnimationFrame(() => {
       pending = false;
       map.draw();
+      drawHail();
       if (withMinimap) minimap.draw();
       withMinimap = false;
     });
+  };
+  /**
+   * Draws the hailstorm over the frame just drawn (native GraphicsRefreshScreen): white specks on a darkened view, or
+   * the first step of a lightning flash, whose further steps follow on the next frames. The native flash holds the game
+   * until it ends; here one countdown value flashes once.
+   * @returns {void}
+   */
+  const drawHail = () => {
+    const countdown = state?.hailstormCountdown ?? 0;
+    const wanted = hailEffectOf(countdown);
+    if (wanted === "none" || !state.rng || canvas.width === 0 || canvas.height === 0) return;
+    const effect = wanted === "flash" && flashedAt === countdown ? "hail" : wanted;
+    paintHailEffect(canvas, effect, state.rng);
+    if (effect !== "flash") return;
+    flashedAt = countdown;
+    flashFrames = HAIL_FLASH_FRAMES - 1;
+    const step = () => {
+      if (signal.aborted) return;
+      paintHailEffect(canvas, "flash", state.rng);
+      flashFrames -= 1;
+      if (flashFrames > 0) requestAnimationFrame(step);
+      else requestAnimationFrame(() => redraw());
+    };
+    requestAnimationFrame(step);
   };
   /** Sizes the backing store to the canvas in game pixels. */
   const fit = () => {
@@ -514,6 +548,8 @@ export const cityScreen = {
     const info = scenarioInfo(parsed);
     context.game = { parsed, info, params };
     const state = createCityState(parsed);
+    // The allow-all debug switch outlives the city (native cheatAllowAll), which reads it live.
+    Object.defineProperty(state, "cheatAllowAll", { get: () => cheatSession.allowAll, configurable: true });
     if (parsed.crtRandom) state.crtRandom = parsed.crtRandom;
     state.cityMessages = loadMessageQueue(parsed, { subtypeOf: (message) => context.messages.get(message)?.subtype ?? 0 });
     state.populationMilestones = milestonesFromSave(parsed);
@@ -605,6 +641,7 @@ export const cityScreen = {
 
     /** Runs a menu row or sidebar button of the original city window. */
     const buildMenu = {
+      get cheatAllowAll() { return cheatSession.allowAll; },
       missionId: new Int8Array(parsed.sections.missionId?.data ?? [0])[0] ?? 0,
       finalMissionId: MONUMENT_TUTORIAL_MISSION,
       isCustomScenario: (parsed.sections.isCustomScenario?.data?.[0] ?? 0) !== 0,
@@ -1369,7 +1406,7 @@ export const cityScreen = {
     // pictures of the rebuild below need the pyramid library.
     // The monument era byte (native animationSet) also picks the mausoleum floor group.
     state.monumentEra = info.monumentEra ?? 0;
-    await loadSceneMonumentLibraries(context, { monumentEra: info.monumentEra ?? 0, missionId: params.missionIndex ?? buildMenu.missionId, pyramidStyle: state.pyramidStyle });
+    await loadSceneMonumentLibraries(context, { monumentEra: info.monumentEra ?? 0, missionId: params.missionIndex ?? buildMenu.missionId, pyramidStyle: state.pyramidStyle, goalDefinitionIds: state.goalDefinitionIds });
     // The enemy nation's sprite library (SceneInitializeEnemyProperties; its rows went to the walker types in attachHostConfig).
     await loadEnemyLibrary(context, state.enemyKind ?? 0, loadSpriteLibrarySlot);
     // The pictures of the option windows and the world map are encoded in a worker while the map is prepared here.
@@ -1386,6 +1423,8 @@ export const cityScreen = {
     // bound before the load rebuild: the FloodsBuild of SavedGameInitialize ends with MapRefreshAllTiles, which draws the
     // floodplain again with the new flood lists.
     state.surfaceRefresh = (s) => refreshSurfaceImages(context, s, this.map, this.map.orientation);
+    // Each flood step refreshes the areas around the tiles it changed (floodWorld.js).
+    state.floodRefresh = (s, tiles) => refreshFloodTiles(context, s, this.map, this.map.orientation, tiles);
     // The monthly road pass of the day step (DayStepRoads).
     state.roadRefresh = (s) => refreshRoadImages(context, this.map, this.map.orientation, s);
     // The monthly water image pass of the day step (GameDayTick refreshWater).
@@ -1444,7 +1483,7 @@ export const cityScreen = {
     });
     loadGhostMask(context).then(() => this.redraw?.());
     this.redraw = startMapView(canvas, this.map, this.minimap, controller.signal, construction,
-      () => context.settings?.scrollSpeed);
+      () => context.settings?.scrollSpeed, state);
     // Hover tooltips (game/ui/TooltipHoverLive.c): the controller reads this city's map, state and overlay.
     const tooltipSource = createCitySource({ canvas, renderer: this.map, state, overlay: () => this.overlay });
     installTooltips(context).attachCity(tooltipSource);
@@ -1462,6 +1501,11 @@ export const cityScreen = {
       event.preventDefault();
       run("rotate", part);
     }, { signal: controller.signal });
+    installCityCheatKeys(context, state, {
+      signal: controller.signal, inFront: cityInFront, map: this.map, canvas, scale: cityScale,
+      pointerTile: () => construction.pointerTile ?? { x: 0, y: 0 }, redraw: () => this.redraw(), overlay: () => this.overlay,
+      refreshBuildMenu: () => this.chrome.setBuildEnabled(sidebarCategoryEnabled(buildMenu)),
+    });
         // Ctrl+F1..F4 store the tile at the middle of the view, F1..F4 centre the view on it (cityBookmarks.js).
     addEventListener("keydown", (event) => {
       const slot = bookmarkSlotOfKey(event.key);
@@ -1480,7 +1524,7 @@ export const cityScreen = {
       this.redraw();
     }, { signal: controller.signal });
     // The row passes of the renderer draw the walkers in the native order (bases, walkers, animations, walkers; with an
-    // overlay: walkers, tops and columns, animations), and any walker off the tile chain is drawn by the final pass.
+    // overlay: walkers, tops and columns, animations), and the final pass takes the listed walkers whose tile no row met.
     const drawnWalkers = new Set();
     const walkerBases = new Map();
     // A pyramid part is drawn whole with the walkers that work on it (native PyramidDrawPart).
@@ -1550,7 +1594,10 @@ export const cityScreen = {
     };
     state.onEvent = (name, data) => {
       this.chrome.update();
-      if (name === "victory" || name === "defeat") void handleOutcome(context, name, data, outcomeActions);
+      if (name === "victory" || name === "defeat") {
+        leaveGameOptions();
+        void handleOutcome(context, name, data, outcomeActions);
+      }
     };
     let lastTick = performance.now();
     // The P key toggles the pause of the city window (WM_CHAR in WindowProcedureKeys.c); a paused game runs no tick
@@ -1696,8 +1743,8 @@ export const cityScreen = {
       state.selectedWarshipActive = Boolean(state.selectedWarship && command.active);
       // The tick gate (GameTickGatePoll) also holds while a top menu is open, while a construction is dragged and while a
       // window that holds the ticks is still loading its pictures. The build menu, the overlay menu and the unit command
-      // windows let the ticks run.
-      if (document.querySelector("dialog[open]") || windowOpening || state.gamePaused || outcomeActions.busy || this.chrome.menuOpen()
+      // windows let the ticks run, and so does the game options window (tickWindows.js).
+      if (windowHoldsTicks() || windowOpening || state.gamePaused || outcomeActions.busy || this.chrome.menuOpen()
         || construction.dragFrom || construction.asking) lastTick = now;
       else if (!this.map.scrolling && ticksDue({ lastTickMs: lastTick, nowMs: now, gameSpeed: context.settings?.gameSpeed ?? 100 }).count > 0) {
         const due = ticksDue({ lastTickMs: lastTick, nowMs: now, gameSpeed: context.settings?.gameSpeed ?? 100 });

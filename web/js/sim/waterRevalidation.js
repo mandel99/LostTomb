@@ -58,7 +58,7 @@ const WET_VARIANT_FLAG = 128;
  * @param {Object} state city state with gridStart, mapWidth and mapHeight
  * @returns {{origin: number, width: number, height: number}} the geometry
  */
-function geometryOf(state) {
+export function geometryOf(state) {
   return { origin: state.gridStart ?? 0, width: state.mapWidth ?? MAP_SIDE, height: state.mapHeight ?? MAP_SIDE };
 }
 
@@ -149,12 +149,13 @@ function blockAround(map, x, y) {
  * Spreads the floodplain over the tiles around a floodplain tile that have no open floodplain or water corner (native
  * MapExtendFloodplain).
  * @param {Uint32Array} terrain the terrain grid
- * @param {Object} map the map geometry
+ * @param {{origin: number, width: number, height: number, changed?: (x: number, y: number, radius: number) => void}} map the
+ *   map geometry; `changed` is told each region that the native function redraws (MapRefreshPaintedRegion)
  * @param {number} x map column
  * @param {number} y map row
  * @returns {boolean} true when a tile changed
  */
-function extendFloodplain(terrain, map, x, y) {
+export function extendFloodplain(terrain, map, x, y) {
   const b = blockAround(map, x, y);
   let changed = false;
   for (let row = b.top; row <= b.bottom; row++) {
@@ -165,6 +166,7 @@ function extendFloodplain(terrain, map, x, y) {
       if (hasOpenCorner(terrain, cell, TERRAIN_WATER | TERRAIN_FLOODPLAIN, true)) continue;
       terrain[cell] = ((flags & (~TERRAIN_MASK_SURFACE_KINDS | TERRAIN_FLOODPLAIN | TERRAIN_MONUMENT_FLOOR)) | TERRAIN_FLOODPLAIN) >>> 0;
       changed = true;
+      map.changed?.(col, row, 2);
       extendFloodplain(terrain, map, col, row);
     }
   }
@@ -180,7 +182,7 @@ function extendFloodplain(terrain, map, x, y) {
  * @param {number} y map row
  * @returns {boolean} true when a tile changed
  */
-function removeBlockedFloodplain(terrain, map, x, y) {
+export function removeBlockedFloodplain(terrain, map, x, y) {
   const b = blockAround(map, x, y);
   let changed = false;
   for (let row = b.top; row <= b.bottom; row++) {
@@ -190,6 +192,7 @@ function removeBlockedFloodplain(terrain, map, x, y) {
       if ((flags & TERRAIN_FLOODPLAIN) === 0) continue;
       terrain[cell] = (flags & ~TERRAIN_FLOODPLAIN) >>> 0;
       changed = true;
+      map.changed?.(col, row, 1);
       if ((terrain[cell] & TERRAIN_MASK_FLOODPLAIN_OBSTACLE) !== 0) removeBlockedFloodplain(terrain, map, col, row);
     }
   }
@@ -205,7 +208,7 @@ function removeBlockedFloodplain(terrain, map, x, y) {
  * @param {number} y map row
  * @returns {boolean} true when a tile changed
  */
-function trimFloodplainSpurs(terrain, map, x, y) {
+export function trimFloodplainSpurs(terrain, map, x, y) {
   const cell = map.origin + y * MAP_SIDE + x;
   if ((terrain[cell] & TERRAIN_FLOODPLAIN) !== 0) return false;
   let direction = leastConnectedNeighbour(terrain, cell, TERRAIN_FLOODPLAIN);
@@ -214,7 +217,10 @@ function trimFloodplainSpurs(terrain, map, x, y) {
     const next = cell + direction;
     terrain[next] = ((terrain[next] & ~TERRAIN_FLOODPLAIN) | TERRAIN_GROUNDWATER) >>> 0;
     const relative = next - map.origin;
-    trimFloodplainSpurs(terrain, map, relative % MAP_SIDE, Math.trunc(relative / MAP_SIDE));
+    const column = relative % MAP_SIDE;
+    const row = Math.trunc(relative / MAP_SIDE);
+    trimFloodplainSpurs(terrain, map, column, row);
+    map.changed?.(column, row, 1);
     direction = leastConnectedNeighbour(terrain, cell, TERRAIN_FLOODPLAIN);
   } while (direction);
   return true;
@@ -226,7 +232,7 @@ function trimFloodplainSpurs(terrain, map, x, y) {
  * @param {Object} map the map geometry
  * @returns {boolean} true when a tile changed
  */
-function normalizeFloodplainAll(terrain, map) {
+export function normalizeFloodplainAll(terrain, map) {
   let changed = false;
   for (let row = 0; row <= map.height - 1; row++) {
     for (let col = 0; col <= map.width - 1; col++) {

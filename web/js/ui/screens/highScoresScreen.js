@@ -37,6 +37,17 @@ async function loadScores(gameFolder) {
   return bytes ? parseHighScores(bytes).map((record, slot) => ({ ...record, slot })).filter((record) => record.valid) : [];
 }
 
+/**
+ * Rows the list moves down at a scroll position (HighScoresDrawRows): the native scroll skips mission slots, not scores, so
+ * an empty slot above the first one shown leaves the scores in their place.
+ * @param {Array<{slot: number}>} scores valid scores in slot order
+ * @param {number} first scroll position, the first mission slot shown
+ * @returns {number} rows between the place in the full list and the place drawn
+ */
+export function scoreRowShift(scores, first) {
+  return first - scores.filter((record) => record.slot < first).length;
+}
+
 /** A text at a drawing position, in the given font; centred in `width` when given. */
 function textAt(text, x, y, { font, width } = {}) {
   const element = el("span", { class: width ? "centred" : null }, text);
@@ -61,14 +72,16 @@ export const highScoresScreen = {
   async mount(root, context) {
     const { texts, gameFolder } = context;
     root.style.backgroundImage = "";
-    const [scores, missionNames] = await Promise.all([loadScores(gameFolder), loadMissionNames(gameFolder)]);
+    const [records, missionNames] = await Promise.all([loadScores(gameFolder), loadMissionNames(gameFolder)]);
+    // Only the slots of the campaign's missions count (ClampedRecordCount).
+    const scores = records.filter((record) => record.slot < missionNames.length);
     const back = () => context.screens.show("front-menu");
 
     const rows = el("div", { class: "score-rows" });
     if (scores.length === 0) rows.append(textAt(texts.get(...Text.Empty), 0, TEXT_DROP, { font: "Green" }));
     for (const record of scores) {
       const cells = [
-        missionNames[record.slot] ?? String(record.slot),
+        missionNames[record.slot],
         `${texts.get(...Text.HouseOf)} ${record.name}`,
         texts.get(DIFFICULTY_GROUP, record.difficulty + 1),
         // The score has a blank prefix like every number the game draws.
@@ -77,12 +90,24 @@ export const highScoresScreen = {
       rows.append(el("div", {}, cells.map((text, column) => textAt(text, CELL_X[column] - CELL_X[0], TEXT_DROP, { font: "Small" }))));
     }
     const scroller = { element: rows };
+    rows.addEventListener("scroll", () => {
+      const rowHeight = rows.children[0].getBoundingClientRect().height;
+      const last = Math.max(0, scores.length - VISIBLE_ROWS);
+      const first = Math.round(rows.scrollTop / rowHeight);
+      if (first > last) {
+        rows.scrollTop = last * rowHeight;
+        return;
+      }
+      const shift = scoreRowShift(scores, first) * rowHeight;
+      for (const row of rows.children) row.style.transform = shift === 0 ? "" : `translateY(${shift}px)`;
+    });
     const scrollbar = await listScrollbar(context, scroller, {
       up: { x: 576, y: 96 },
       down: { x: 576, y: 424 },
       track: { x: 579, y: 123, widthBlocks: 2, heightBlocks: 19 },
       thumb: { x: 584, y: 130 },
       travel: 257,
+      drag: { left: 568, right: 600, top: 128, bottom: 401, origin: 128, range: 257 },
       rows: VISIBLE_ROWS,
     });
 

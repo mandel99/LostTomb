@@ -408,8 +408,8 @@ function backtrackWater(grids, goal, random, mode) {
 /**
  * Facings of the water route of a boat walker that moves with the walker route tick (native
  * WalkerRouteToDestinationLive boat branch, read by the fishing boats through GathererMove): the route of
- * findWaterRoute with the options of the boat, turned into one facing per step. The flood fill from the flood point
- * (native suppressFlood) is not ported.
+ * findWaterRoute with the options of the boat, turned into one facing per step. The native fills from the river entry
+ * instead while the map editor is active (suppressFlood), where no boat sails.
  * @param {Object} state city state with grids and rng
  * @param {Object} walker boat walker record (x, y, destinationX, destinationY, isBoat, type)
  * @returns {number[]|null} the facings, or null when the destination cannot be reached by water

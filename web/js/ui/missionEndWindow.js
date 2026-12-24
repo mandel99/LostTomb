@@ -6,8 +6,8 @@
  * button tables of both windows) and game/platform/WindowsStartupDispatch.c (IntermezzoFrame, the timed window 4).
  *
  * Every window returns the answer of the player; what follows (the next mission, the menu, a replay) is up to the caller.
- * Not ported: the Smacker victory movies themselves (the files are not part of this installation and the port has no
- * Smacker decoder), so the movie step is skipped when a movie is not a readable Bink file.
+ * The victory movies are files of the game folder: a movie that is missing or not a readable Bink file is skipped, as the
+ * original goes on when a movie does not open.
  */
 import { button, el, place } from "./dom.js";
 import { nativeWindow } from "./dialogs.js";

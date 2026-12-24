@@ -353,6 +353,18 @@ export function cityObject(empire, cityId) {
 }
 
 /**
+ * The owner of the trade route of a ship's city (native cities[city].routeId). City 0 stands for a ship that has left: the
+ * original reads the first city record for it like any other.
+ * @param {{objects?: object[], cities?: object[]}|undefined} empire empire data
+ * @param {number} cityId empire city id, or 0
+ * @returns {{routeId: number}|null} city object or record with the route, or null without empire data
+ */
+export function shipTradeCity(empire, cityId) {
+  if (cityId !== 0 || !empire) return cityObject(empire, cityId);
+  return empire.cities?.[0] ?? { routeId: 0 };
+}
+
+/**
  * The empire city id of a city object: its record id, or its object index without city records.
  * @param {{index: number, cityId?: number}} city city object
  * @returns {number} the city id

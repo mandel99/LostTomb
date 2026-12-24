@@ -7,6 +7,7 @@ import {
   monumentSpotDrawInfo, animateMonumentGroups,
 } from "../js/sim/monumentAnimation.js";
 import { createCrtRandom } from "../js/sim/random.js";
+import { resetMonumentSpots } from "../js/sim/monumentStageWork.js";
 
 const VIEW_COUNT = MONUMENT_ANIM_VIEWS;
 
@@ -126,4 +127,30 @@ test("the dispatch animates each group and an unfinished obelisk", () => {
   const none = { ...registry, obelisks: { ...registry.obelisks, findIncomplete: () => 0 } };
   animateMonumentGroups(none, scripts, [], random);
   assert.equal(small[0].spot.frame, 1, "no unfinished obelisk leaves the spots alone");
+});
+
+test("a start sets the first frame, the last one for a reversed sequence", () => {
+  const forward = { ...createMonumentSpot(0), frame: 9 };
+  monumentSpotStart(forward, MonumentSpotMode.transition, [testScript()], createCrtRandom(1));
+  assert.equal(forward.frame, 0, "a frame of an earlier sequence does not remain");
+  const script = { ...testScript(), transitions: [row(-1, 0, [{ sequence: 0, reverse: 1 }])] };
+  const backward = createMonumentSpot(0);
+  monumentSpotStart(backward, MonumentSpotMode.transition, [script], createCrtRandom(1));
+  assert.equal(backward.frame, 2, "a reversed sequence starts at its last frame");
+});
+
+test("the royal tomb reset starts its spots in group order", () => {
+  const choices = [0, 1, 0, 1].map((sequence) => ({ sequence }));
+  const scripts = [{ ...testScript(), transitions: [row(-1, 0, choices)] }];
+  const bindings = Array.from({ length: 6 }, () => ({ spot: createMonumentSpot(0), initialWorkRemaining: 100 }));
+  const grouped = [bindings.slice(3, 6), bindings.slice(0, 3)];
+  const state = { crtRandom: createCrtRandom(7), monumentAnimation: { scripts, royalTomb: grouped, royalTombBindings: bindings } };
+  resetMonumentSpots(state, "royalTombBindings");
+  const random = createCrtRandom(7);
+  for (const binding of grouped.flat()) {
+    const expected = createMonumentSpot(0);
+    monumentSpotStart(expected, MonumentSpotMode.idle, scripts, random);
+    assert.equal(binding.spot.sequence, expected.sequence);
+    assert.equal(binding.spot.workRemaining, 100);
+  }
 });

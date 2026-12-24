@@ -259,6 +259,13 @@ const TERRAIN_CANAL = 256;
 
 /** Terrain bit of a floodplain tile (native TerrainFlagFloodplain). */
 const TERRAIN_FLOODPLAIN = 65536;
+/** Terrain flag of a gatehouse tile (native TerrainFlagGatehouse). */
+const TERRAIN_GATEHOUSE = 32768;
+/** Gatehouse types whose passage continues a road (native MapAdjacentAddGatehouseFlags). */
+const ROAD_GATEHOUSES = new Set([
+  BuildingType.MudGatehouse, BuildingType.BrickGatehouse, BuildingType.Gatehouse,
+  BuildingType.MudGatehouseUp, BuildingType.BrickGatehouseUp, BuildingType.GatehouseUp,
+]);
 
 /** Group of the floodplain edge images whose sprites a road on floodplain keeps (native ImageGroupFloodplainEdge). */
 const FLOODPLAIN_EDGE_ROAD_GROUP = 528;
@@ -338,18 +345,25 @@ const DIRT_ROAD_ROWS = Object.freeze([
 
 /**
  * Reads the road flags of the eight neighbours of a tile, clockwise from north, as 0 or 1 (native
- * MapAdjacentTerrainAny followed by MapAdjacentFlagsNormalize). Tiles outside the map count as no road.
- * @param {Object} grids grid object with a terrain array
+ * MapAdjacentTerrainAny, MapAdjacentAddGatehouseFlags and MapAdjacentFlagsNormalize). Tiles outside the map count as no
+ * road. A straight neighbour that is a gatehouse counts as road when its passage points at the tile: subtype 1 for the
+ * north and south neighbours, 2 for the east and west ones.
+ * @param {Object} grids grid object with the terrain and buildingIds arrays
  * @param {number} x tile column
  * @param {number} y tile row
+ * @param {Object[]} [buildings] building records, for the gatehouses
  * @returns {number[]} eight 0/1 values in NEIGHBOUR_STEPS order
  */
-function neighbourRoadFlags(grids, x, y) {
-  return NEIGHBOUR_STEPS.map(([dx, dy]) => {
+function neighbourRoadFlags(grids, x, y, buildings) {
+  return NEIGHBOUR_STEPS.map(([dx, dy], slot) => {
     const nx = x + dx;
     const ny = y + dy;
     if (nx < 0 || ny < 0 || nx >= MAP_SIDE || ny >= MAP_SIDE) return 0;
-    return (grids.terrain[gridIndex(nx, ny)] & ROAD_NEIGHBOUR_MASK) !== 0 ? 1 : 0;
+    const index = gridIndex(nx, ny);
+    if ((grids.terrain[index] & ROAD_NEIGHBOUR_MASK) !== 0) return 1;
+    if (!buildings || slot % 2 !== 0 || (grids.terrain[index] & TERRAIN_GATEHOUSE) === 0) return 0;
+    const building = buildings[grids.buildingIds[index]];
+    return ROAD_GATEHOUSES.has(building?.buildingType) && building.subtype === (dx === 0 ? 1 : 2) ? 1 : 0;
   });
 }
 
@@ -408,9 +422,10 @@ function matchRoadRow(rows, adjacent) {
  * @param {number} x tile column
  * @param {number} y tile row
  * @param {number} orientation surface orientation
+ * @param {Object[]} [buildings] building records, for the gatehouses
  * @returns {number} runtime image id, or 0 when a group is not loaded or no row matches
  */
-function floodplainRoadImage(context, grids, x, y, orientation) {
+function floodplainRoadImage(context, grids, x, y, orientation, buildings) {
   const index = gridIndex(x, y);
   const edgeBase = groupRuntimeId(context, FLOODPLAIN_EDGE_ROAD_GROUP);
   if (edgeBase === null) return 0;
@@ -419,7 +434,7 @@ function floodplainRoadImage(context, grids, x, y, orientation) {
   if (crossing !== saved || (saved >= CROSSING_ALWAYS_FIRST && saved <= CROSSING_ALWAYS_LAST)) return edgeBase + crossing;
   const base = groupRuntimeId(context, FLOODPLAIN_ROAD_GROUP);
   if (base === null) return 0;
-  const row = matchRoadRow(DIRT_ROAD_ROWS, neighbourRoadFlags(grids, x, y));
+  const row = matchRoadRow(DIRT_ROAD_ROWS, neighbourRoadFlags(grids, x, y, buildings));
   if (row === null) return 0;
   return base + row[1][Math.floor(orientation / 2) % 4];
 }
@@ -435,8 +450,9 @@ function floodplainRoadImage(context, grids, x, y, orientation) {
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
  * @param {number} x tile column
  * @param {number} y tile row
- * @param {{orientation?: number, floodObjects?: Set<number>}} [options] surface orientation (default 0) and the grid indexes
- *   of the flood objects that are no floodplain (farmTypes.js inactiveFloodTiles)
+ * @param {{orientation?: number, floodObjects?: Set<number>, buildings?: Object[]}} [options] surface orientation
+ *   (default 0), the grid indexes of the flood objects that are no floodplain (farmTypes.js inactiveFloodTiles) and the
+ *   building records, which let a gatehouse continue the road
  * @returns {number} runtime image id, or 0 when the tile takes no road image
  */
 export function roadImage(context, grids, x, y, options = {}) {
@@ -448,11 +464,11 @@ export function roadImage(context, grids, x, y, options = {}) {
   const forcePaved = context?.forcePavedRoads === true;
   if (!forcePaved && (terrain & TERRAIN_CANAL) !== 0) return 0;
   if (!forcePaved && ((terrain & TERRAIN_FLOODPLAIN) !== 0 || options.floodObjects?.has(index))) {
-    return floodplainRoadImage(context, grids, x, y, options.orientation ?? 0);
+    return floodplainRoadImage(context, grids, x, y, options.orientation ?? 0, options.buildings);
   }
   const paved = forcePaved || isBuildableTile(context, grids, index);
   const rows = paved ? PAVED_ROAD_ROWS : DIRT_ROAD_ROWS;
-  const row = matchRoadRow(rows, neighbourRoadFlags(grids, x, y));
+  const row = matchRoadRow(rows, neighbourRoadFlags(grids, x, y, options.buildings));
   if (row === null) return 0;
   const base = groupRuntimeId(context, paved ? ImageGroup.PavedRoad : ImageGroup.DirtRoad);
   if (base === null) return 0;

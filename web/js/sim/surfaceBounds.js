@@ -99,15 +99,23 @@ export function forEachRectTile(grids, visit) {
 /**
  * Calls a visitor for each tile of a rectangle clipped to the map rectangle, row by row (the loops of MapRefreshWater and
  * MapRefreshMarshland: the corners are clamped to zero and to the last column and row). Without a rectangle the whole map
- * rectangle is visited.
+ * rectangle is visited. A list of rectangles visits each tile of their union once, row by row (the passes a flood step
+ * runs around each of its tiles).
  * @param {object} grids the city grids
- * @param {{left: number, top: number, right: number, bottom: number} | null | undefined} rect the corners, inclusive
+ * @param {{left: number, top: number, right: number, bottom: number} | Array<{left: number, top: number, right: number, bottom: number}> | null | undefined} rect
+ *   the corners, inclusive, or a list of rectangles
  * @param {(index: number, x: number, y: number) => void} visit called with the grid index and the grid column and row
  * @returns {void}
  */
 export function forEachClippedRectTile(grids, rect, visit) {
   if (!rect) {
     forEachRectTile(grids, visit);
+    return;
+  }
+  if (Array.isArray(rect)) {
+    const reached = new Set();
+    for (const one of rect) forEachClippedRectTile(grids, one, (index) => reached.add(index));
+    for (const index of Int32Array.from(reached).sort()) visit(index, index % MAP_SIDE, Math.trunc(index / MAP_SIDE));
     return;
   }
   const b = surfaceBoundsOf(grids);

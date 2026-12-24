@@ -8,9 +8,8 @@
  *
  * The four totals are the saved formationTotal0..3 chunks: [0] soldiers of the player legions (a charioteer legion adds half
  * its members again), [1] player legions with members, [2] soldiers of enemy companies, [3] enemy companies with members.
- * The strength update the counter triggers is soldierStrength.js (UpdateSoldierStrength). Not ported here: the
- * invasion event data (first formation id, formation count, ignore-soldiers flag) of the enemy update, which the event
- * records of the port do not name.
+ * The strength update the counter triggers is soldierStrength.js (UpdateSoldierStrength). The
+ * invasion event data of the enemy update is in armyUpdate.js (beginEnemyArmyTick) and enemyArmyPlan.js.
  */
 import { WalkerState } from "../cityState.js";
 import { FORMATION_FIELDS, LEGION_WALKER_COUNT } from "./formations.js";

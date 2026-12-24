@@ -109,18 +109,54 @@ export async function playBinkMovie(root, context, path) {
   const frame = el("div", { class: "native-frame movie-screen" },
     place(canvas, Math.trunc((SCREEN_WIDTH - movie.width) / 2), Math.trunc((SCREEN_HEIGHT - movie.height) / 2), movie.width, movie.height));
   render(root, frame);
+  let stopped = false;
+  const controller = new AbortController();
+  const stop = () => (stopped = true);
+  addEventListener("keydown", stop, { signal: controller.signal });
+  addEventListener("pointerdown", (event) => event.button === 0 && stop(), { signal: controller.signal, capture: true });
+  try {
+    await runMovie(movie, canvas, () => stopped);
+  } finally {
+    controller.abort();
+    render(root);
+  }
+  return true;
+}
+
+/**
+ * Plays the movie of a message in its window (native SmackerWindowVideoStart from the message window): the picture stands at
+ * its own size in the top left corner of the field, the window keeps its controls and closing it stops the movie. A
+ * file that is missing or cannot be read leaves the field black, as in the original.
+ * @param {HTMLElement} field element of the movie, in the open message window
+ * @param {Object} context game context with the game folder
+ * @param {string} path movie file named by the message layout
+ * @returns {Promise<boolean>} true when the movie was played
+ */
+export async function playMessageMovie(field, context, path) {
+  const movie = await openMovie(context.gameFolder, path);
+  if (!movie || movie.frames.length === 0) return false;
+  const canvas = el("canvas", { class: "movie", width: movie.width, height: movie.height });
+  render(field, place(canvas, 0, 0, movie.width, movie.height));
+  await nextFrame();
+  await runMovie(movie, canvas, () => !field.isConnected);
+  render(field);
+  return true;
+}
+
+/**
+ * Decodes a movie and shows it on a canvas by the clock of its sound, to its end or until it is stopped.
+ * @param {Object} movie parsed movie
+ * @param {HTMLCanvasElement} canvas canvas of the movie's size
+ * @param {() => boolean} isStopped tells whether the movie has to stop
+ * @returns {Promise<void>} resolves when the movie ended
+ */
+async function runMovie(movie, canvas, isStopped) {
   const graphics = canvas.getContext("2d");
   const video = new BinkVideoDecoder(movie);
   const secondsPerFrame = movie.fpsDenominator / movie.fpsNumerator;
   const frameCount = movie.frames.length;
   const aheadFrames = Math.max(1, Math.ceil(DECODE_AHEAD_SECONDS / secondsPerFrame));
   const sound = movieSound(movie);
-
-  let stopped = false;
-  const controller = new AbortController();
-  const stop = () => (stopped = true);
-  addEventListener("keydown", stop, { signal: controller.signal });
-  addEventListener("pointerdown", (event) => event.button === 0 && stop(), { signal: controller.signal, capture: true });
 
   const decoded = [];
   let nextToDecode = 0;
@@ -144,7 +180,7 @@ export async function playBinkMovie(root, context, path) {
     sound?.begin();
     const clock = () => (sound ? sound.clock() : (performance.now() - wallStart) / 1000);
     let shown = -1;
-    while (!stopped && (shown < frameCount - 1 || clock() < frameCount * secondsPerFrame)) {
+    while (!isStopped() && (shown < frameCount - 1 || clock() < frameCount * secondsPerFrame)) {
       // Each frame waits for its time on the movie clock (BinkWait); late frames are drawn at once.
       let latest = null;
       while (decoded.length > 0 && decoded[0].index * secondsPerFrame <= clock()) latest = decoded.shift();
@@ -156,9 +192,6 @@ export async function playBinkMovie(root, context, path) {
       await nextFrame();
     }
   } finally {
-    controller.abort();
     sound?.stop();
-    render(root);
   }
-  return true;
 }

@@ -14,8 +14,8 @@
  * GranaryGettingSourceLive and GranaryTakeFoodLive (warehouseSearch.js). The market buyer's shop and the delivery boys are in bazaar.js. Laborer walkers are in laborerWalkers.js. The cart pusher chooses its destination with the
  * warehouseman's native search (chooseDeliveryDestination).
  *
- * Walker fields that the walker record layout does not hold yet are kept as plain properties: resourceId,
- * carriedAmount, destinationBuildingId, cartImage. They are not saved with the city.
+ * The cart picture is kept as a plain property (cartImage: group and offset); a loaded city draws cartImageId instead until
+ * the walker sets its cart again.
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { moveAtTypeSpeed, removeHeldRoute, walkerFacing, WalkerDirection, DIRECTION_COUNT } from "./walkers.js";

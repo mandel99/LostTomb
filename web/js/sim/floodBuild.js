@@ -8,8 +8,8 @@
  * before the images are refreshed. The lists are kept in state.floodLists and in the flood world of the city
  * (state.flood, floodWorld.js), which the build creates or refills (the end of FloodsBuild).
  *
- * Not ported: MapRefreshSurroundingEmpty after each tile. The surface refresh that follows the build covers the
- * empty-ground images of the same tiles.
+ * The native also redraws the ground around each tile (MapRefreshSurroundingEmpty); the refresh of the whole map that ends
+ * the build writes the same pictures again, so only that one runs.
  */
 import { MAP_SIDE } from "../render/cityGeometry.js";
 import { installFloodWorld } from "./floodWorld.js";

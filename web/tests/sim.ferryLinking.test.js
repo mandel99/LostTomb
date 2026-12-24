@@ -294,3 +294,18 @@ test("a landing waiting for its partner is the existing first landing of the pre
   assert.deepEqual(state.ferryLink, { ferryState: FerryLink.existingFirst, firstFerry: 1 });
   assert.equal(ferryLandingPreview(state, 10, 10, 5, 0), null, "a later stage leaves the flag");
 });
+
+test("a boat spawned while all 49 boat paths are in use gets path 0", () => {
+  const grids = lakeGrids();
+  const state = makeState(grids);
+  placeLanding(state, 1, 10, 10);
+  linkFerryLanding(state, grids, 1);
+  placeLanding(state, 2, 20, 10);
+  linkFerryLanding(state, grids, 2);
+  state.ferryPaths = Array.from({ length: 50 }, (_, slot) => (slot === 0 ? null : { active: 1, children: [0, 0, 0, 0] }));
+  let boat = 0;
+  for (let tick = 0; tick < 4 && boat === 0; tick += 1) boat = spawnFerryBoat(state, 1);
+  assert.ok(boat > 0);
+  assert.equal(state.walkers[boat].formationId, 0);
+  assert.equal(state.ferryPaths.length, 50);
+});

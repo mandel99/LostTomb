@@ -9,8 +9,7 @@
  * float maximum so that the vertical and horizontal lines take the same branches as the native code.
  *
  * Provides the landing hooks of state.shipHooks: landFarthestOnLine(state, fromX, fromY, toX, toY) and
- * nearestFreeLand(state, x, y). Both return {x, y}. Not ported: legionMoveTo (FormationLegionMoveToNative needs the
- * citizen route search of the legion, which is not in the web port yet).
+ * nearestFreeLand(state, x, y). Both return {x, y}. The legionMoveTo hook is legionRoute.js.
  */
 import { MAP_SIDE } from "../render/cityGeometry.js";
 import { mapGridGeometry } from "./mapGeometry.js";

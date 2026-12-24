@@ -4,12 +4,10 @@
  * game/monuments/TempleWorkerLive.c (PyramidTempleWorkerLive), game/map/PyramidSurface.c (PyramidMapSegmentUpdate mode 3),
  * game/monuments/PyramidConstruction.c (PlaceComplexTemple, the speedup branch with no frontier left).
  *
- * After a piece is stamped the channel images of the whole map are refreshed (MapRefreshChannelRegion). Not ported (no web
- * owner): the segment redraw of PyramidMapSegmentUpdate at the temple cell (mode 3, only a search), the building-orientation draw anchor of
- * MapPlaceSurfaceSquare (the corner is the bottom-left tile as in construction.js) and the water footprint stamp of the
- * valley temple (MapBuildingTilesAddWaterSize2): the valley temple is stamped as a plain 2x2 building.
+ * After a piece is stamped the channel images of the whole map are refreshed (MapRefreshChannelRegion). The search
+ * for the next temple cell (PyramidMapSegmentUpdate mode 3) is in pyramidPlacement.js.
  */
-import { MAP_SIDE, gridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
+import { MAP_SIDE, mapTileOfGrid } from "../render/cityGeometry.js";
 import { mapGridGeometry } from "./mapGeometry.js";
 import { allocateBuildingRecord } from "./buildingAllocator.js";
 import { buildCitizenRouting, buildNoncitizenRouting, refreshCitizenRouting } from "./routingGrids.js";
@@ -18,9 +16,10 @@ import { refreshChannelRegion } from "./imageRefresh.js";
 import { BuildingType } from "./buildMenu.js";
 import { pyramidHasComplexTemple, segmentMissingTile, SegmentPieceKind } from "./pyramidPlacement.js";
 import { PYRAMID_COMPLEX_TEMPLE_OFFSETS } from "./pyramidPlacementData.js";
-import {
-  DRAW_TILE_FLAG, FOOTPRINT_KEPT_BITS, TERRAIN_KEPT_ON_BUILD, TERRAIN_BUILDING,
-} from "./construction.js";
+import { TERRAIN_BUILDING } from "./construction.js";
+import { placeSurfaceSquare } from "./surfaceImages.js";
+import { addWaterBuildingTiles } from "./rotatedBuildings.js";
+import { floodListsOf } from "./floodBuild.js";
 
 /** Ticks a builder waits at the missing piece before it places the building (native 200). */
 const TEMPLE_WORK_TICKS = 200;
@@ -80,7 +79,8 @@ export function claimMissingTemplePiece(state, walker, rootId) {
 
 /**
  * Stamps a complex temple piece on the map (native BuildingConstructionAddToMap for the mortuary temple, the causeway and
- * the valley temple: a 2x2 building square with the kind's image).
+ * the valley temple). The first two are plain 2x2 squares (MapPlaceSurfaceSquare); the valley temple keeps the water under
+ * it (MapBuildingTilesAddWaterSize2).
  * @param {Object} state city state with grids, lifecycleContext and cityOrientation
  * @param {number} id building record id
  * @param {number} gridX grid column of the piece's first tile
@@ -90,18 +90,16 @@ export function claimMissingTemplePiece(state, walker, rootId) {
  */
 function stampTemplePiece(state, id, gridX, gridY, kind) {
   const grids = state.grids;
-  const image = buildingImage(state.lifecycleContext ?? null, kind, { orientation: state.cityOrientation ?? 0 });
-  const corner = gridIndex(gridX, gridY + PIECE_SIZE - 1);
-  for (let row = 0; row < PIECE_SIZE; row += 1) {
-    for (let col = 0; col < PIECE_SIZE; col += 1) {
-      const index = gridIndex(gridX + col, gridY + row);
-      grids.terrain[index] = ((grids.terrain[index] & TERRAIN_KEPT_ON_BUILD) | TERRAIN_BUILDING) >>> 0;
-      grids.buildingIds[index] = id;
-      grids.footprints[index] = (grids.footprints[index] & FOOTPRINT_KEPT_BITS) | (PIECE_SIZE - 1);
-      grids.images[index] = image;
-      grids.edges[index] = index === corner ? DRAW_TILE_FLAG : 0;
-    }
+  const context = state.lifecycleContext ?? null;
+  const orientation = state.cityOrientation ?? 0;
+  const image = buildingImage(context, kind, { orientation });
+  if (kind === BuildingType.ValleyTemple) {
+    const at = mapTileOfGrid(gridX, gridY, state.gridStart);
+    addWaterBuildingTiles(state, grids, PIECE_SIZE, id, at.x, at.y, image, orientation);
+    return;
   }
+  placeSurfaceSquare(grids, gridX, gridY, PIECE_SIZE, PIECE_SIZE, image, TERRAIN_BUILDING, orientation, id,
+    { context, lists: floodListsOf(state) });
 }
 
 /**

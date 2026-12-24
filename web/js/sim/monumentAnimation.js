@@ -73,7 +73,8 @@ function pickChoice(row, count, random) {
 
 /**
  * Starts a work spot in a mode: it chooses a start sequence from the start row of its script (native
- * MonumentSpotStart). The spot stays without a sequence when the script has no usable start row.
+ * MonumentSpotStart) and its first frame, the last one when the sequence plays in reverse. The spot stays without a
+ * sequence when the script has no usable start row.
  * @param {Object} spot work spot (see createMonumentSpot)
  * @param {number} mode a MonumentSpotMode value
  * @param {Array<Object>} scripts all monument animation scripts
@@ -94,7 +95,11 @@ export function monumentSpotStart(spot, mode, scripts, random) {
   const choice = pickChoice(row, count, random);
   spot.sequence = choice.sequence;
   spot.reverse = choice.reverse;
-  if (spot.sequence < 0 || spot.sequence >= script.sequences.length) spot.sequence = -1;
+  if (spot.sequence < 0 || spot.sequence >= script.sequences.length) {
+    spot.sequence = -1;
+    return;
+  }
+  spot.frame = spot.reverse !== 0 ? script.sequences[spot.sequence].lastFrame : 0;
 }
 
 /**

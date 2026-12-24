@@ -110,6 +110,7 @@ export const playerSelectionScreen = {
       track: { x: 467, y: 146, widthBlocks: 2, heightBlocks: 10 },
       thumb: { x: 472, y: 145 },
       travel: 130,
+      drag: { left: 464, right: 496, top: 145, bottom: 300, origin: 145, range: 130 },
       rows: VISIBLE_ROWS,
       pageRows: VISIBLE_ROWS,
     });

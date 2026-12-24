@@ -5,9 +5,9 @@
  * stage constants of that file. The main part of a tomb is the part at index subtype 0; each part keeps its stage in
  * royalTombProgress and its remaining work per stage in royalTombRemainingWork[stage - 1].
  *
- * Not ported here: the part geometry of each tomb (the startup projection data of StartupGeometry.c is not in the
- * source), the work spot bindings and their animation (monumentAnimation.js), and the image updates, which the
- * functions return as the list of record ids to redraw instead of calling a callback.
+ * The part geometry of the tombs is in royalTombPartData.js, the work spots are in monumentRegistry.js and
+ * monumentAnimation.js. The functions return the list of record ids to redraw (royalTombImages.js) instead of calling a
+ * callback.
  */
 import { BuildingType } from "./buildMenu.js";
 import { findStoneSource } from "./pyramidStoneSleds.js";

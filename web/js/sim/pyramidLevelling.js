@@ -4,10 +4,6 @@
  * game/monuments/PyramidLevelWaitLive.c (PyramidLevelWaitLive), game/monuments/PyramidConstruction.c (PyramidFindLevelTile,
  * PyramidLevelTile), game/walker/Motion.c (WalkerCrossCountryAdvance), game/ui/WalkerPhraseLive.c
  * (WalkerPhraseProcessingBlocked) and game/walker/LaborerWorkLive.c (the pyramid candidate of CollectMonuments).
- *
- * Unresolved against the native code: WalkerPhraseProcessingBlocked reads a per-tile object table (the occupancy state's
- * objects, native address of the table in game/building/OccupancyQuery.c) that no web module holds; only its terrain flag test
- * is made here.
  */
 import { BuildingType } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
@@ -18,21 +14,15 @@ import { levelWaitTicks } from "./pyramidTileStage.js";
 import { setCrossCountry, crossCountryAdvance } from "./military/projectiles.js";
 import { attachToTile, detachFromTile } from "./tileChain.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
-import { isFarmType } from "./farms.js";
+import { isFarmType, onFloodplain } from "./farmTypes.js";
 import { FloodState } from "./flood.js";
 
 /** Pixels of one tile in the cross-country position (native cross-country tile size). */
 const PIXELS_PER_TILE = 15;
-/** Row length of the city grid. */
-const GRID_ROW = 228;
 /** Terrain flag of a tile that holds a building (native TerrainFlagBuilding). */
 const TERRAIN_BUILDING = 8;
-/** Terrain flag of a floodplain tile (native TerrainFlagFloodplain). */
-const TERRAIN_FLOODPLAIN = 65536;
 /** Ticks a cross-country walker stays raised after it crossed a building tile (native crossCountryTerrainTimer). */
 const TERRAIN_TIMER_TICKS = 8;
-/** Width and height of the farm area that is checked for occupants (native region of WalkerPhraseProcessingBlocked). */
-const FARM_REGION_SIZE = 3;
 /** Corner offsets in x and y of a part's four corners (native cornerDx and cornerDy). */
 const CORNER_DX = Object.freeze([0, 1, 0, 1]);
 const CORNER_DY = Object.freeze([0, 0, 1, 1]);
@@ -136,7 +126,7 @@ export function levelWait(state, walker) {
 
 /**
  * Tells whether a farm that has workers has a resource the city does not allow (native WalkerPhraseProcessingBlocked): it
- * never holds during the flood. A farm counts when floodplain lies under its area and no boat serves it.
+ * never holds during the flood. A farm counts when it stands on floodplain (onFloodplain) and no laborer serves it.
  * @param {Object} state city state with buildings, grids, flood and city (resourcePermissions)
  * @returns {boolean} true when such a farm exists
  */
@@ -148,25 +138,9 @@ export function processingBlocked(state) {
   for (let id = 1; id < state.buildings.length; id += 1) {
     const building = state.buildings[id];
     if (!building || building.state !== BuildingState.InUse || !isFarmType(building.buildingType)) continue;
-    if (!terrain || !farmAreaHasFloodplain(state, building)) continue;
+    if (!terrain || !onFloodplain(state, id)) continue;
     if (building.boatWalkerId !== 0 && building.boatWalkerId !== undefined) continue;
     if ((permissions?.[building.resourceId] ?? 0) === 0) return true;
-  }
-  return false;
-}
-
-/**
- * Tells whether the area of a farm holds a floodplain tile (native RegionHasActiveOccupant, terrain flag test).
- * @param {Object} state city state with grids and gridStart
- * @param {{x: number, y: number}} building farm record
- * @returns {boolean} true when a tile of the area is floodplain
- */
-function farmAreaHasFloodplain(state, building) {
-  const origin = mapTileGridIndex(building.x, building.y, state.gridStart ?? 0);
-  for (let row = 0; row < FARM_REGION_SIZE; row += 1) {
-    for (let column = 0; column < FARM_REGION_SIZE; column += 1) {
-      if ((state.grids.terrain[origin + row * GRID_ROW + column] & TERRAIN_FLOODPLAIN) !== 0) return true;
-    }
   }
   return false;
 }

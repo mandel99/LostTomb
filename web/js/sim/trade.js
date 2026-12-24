@@ -16,7 +16,6 @@
  * (StorageTradeImport, FinancePayForImport). The trade ships and their docks are in walkerTypes/tradeShips.js, their
  * pushers in walkerTypes/dockPushers.js and the yard trade of the ships in tradeYards.js.
  */
-import { BuildingType } from "./buildMenu.js";
 import { RESOURCE_COUNT, adjustedLimit, cityObject, empireCityList, raTradeValues } from "./empire.js";
 import { TradeMode } from "./empireTrade.js";
 import { countTraded } from "./empireTrade.js";
@@ -27,7 +26,7 @@ import { spawnTradeCaravans } from "./tradeSpawn.js";
 import { tradeCanImport, traderYardSearch, yardCanExportToTrader, yardCanImportFromTrader } from "./tradeYards.js";
 import {
   GOLD_RESOURCE, storageDeliver, storageWithdraw, storageyardResourceAmount,
-  storageRootOf,
+  storageRootOf, isStorageYard,
 } from "./storage.js";
 
 /** Goods moved by one trade: the native LoadAmount (WarehouseTrade.c). */
@@ -245,6 +244,7 @@ export const TRADE_HOOKS = Object.freeze({
    * @returns {number} the resource taken, or 0
    */
   tradeExport(state, walker, yardId) {
+    if (!isStorageYard(state.buildings[yardId])) return 0;
     const resource = exportableResource(state, yardId, walker);
     if (!resource) return 0;
     const root = storageRootOf(state, yardId);
@@ -264,7 +264,7 @@ export const TRADE_HOOKS = Object.freeze({
    */
   tradeImport(state, walker, yardId, trader = walker.tradeCityId ?? 0) {
     const city = state.city;
-    if (state.buildings[yardId]?.buildingType !== BuildingType.StorageYard) return 0;
+    if (!isStorageYard(state.buildings[yardId])) return 0;
     city.caravanImportResource ??= FIRST_CARAVAN_RESOURCE;
     city.caravanBackupImportResource ??= FIRST_CARAVAN_RESOURCE;
     const deliverNext = () => {

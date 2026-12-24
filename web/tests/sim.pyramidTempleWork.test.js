@@ -97,3 +97,20 @@ test("the temple work step ends at once when the piece is no longer the first mi
   pyramidTempleWork(state, 1, walker, StonemasonAction.goingHome);
   assert.equal(walker.actionState, StonemasonAction.goingHome);
 });
+
+test("the valley temple keeps the water under it", () => {
+  const state = makeState();
+  const start = START_Y * SIDE + START_X;
+  state.grids.buildingIds[start] = 9;
+  state.grids.buildingIds[start + 2] = 9;
+  state.grids.buildingIds[start + 4] = 9;
+  const walker = state.walkers[1];
+  claimMissingTemplePiece(state, walker, 1);
+  assert.equal(walker.destinationGridOffset, start + 6);
+  walker.waitTicks = 199;
+  pyramidTempleWork(state, 1, walker, StonemasonAction.goingHome);
+  const placed = state.grids.buildingIds[start + 7];
+  assert.equal(state.buildings[placed].buildingType, BuildingType.ValleyTemple);
+  assert.ok((state.grids.terrain[start + 7] & WATER) !== 0);
+  assert.equal(state.grids.terrain[start + 6] & WATER, 0);
+});

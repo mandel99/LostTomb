@@ -8,6 +8,7 @@ import {
 import { BuildingType, ResourceId } from "../js/sim/buildMenu.js";
 import { BuildingState } from "../js/sim/cityState.js";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
+import { registerFerryLinkUpdate } from "../js/sim/routingGrids.js";
 
 const CELLS = MAP_SIDE * MAP_SIDE;
 const GOODS_SLOTS = 12;
@@ -215,6 +216,20 @@ test("goods consumption takes the daily share from the house stock", () => {
   assert.equal(b.houseBeer, BEER_STOCK - 1);
 });
 
+test("the house tick consumes goods on days 0 and 7 of the month only", () => {
+  const levels = models();
+  levels[CRUDE_LEVEL].beer = 4;
+  for (const [day, left] of [[0, 19], [1, 20], [6, 20], [7, 19], [8, 20], [15, 20]]) {
+    const grids = emptyGrids();
+    const record = house(1, BuildingType.HouseCrudeHut, 20, 20, { housePopulation: 0, houseBeer: 20 });
+    paint(grids, 1, 20, 20, 1);
+    const state = stateOf([record]);
+    state.day = day;
+    evolveHouses(state, { grids, houseModels: levels });
+    assert.equal(record.houseBeer, left, `day ${day}`);
+  }
+});
+
 test("a one-tile house expands to a 2x2 square at the first direction that fits, from the square origin", () => {
   const grids = emptyGrids();
   const record = house(1, BuildingType.HouseSpaciousApartment, 40, 40, { housePopulation: 3 });
@@ -252,4 +267,21 @@ test("a merged house that empties splits into four vacant lots and an immigrant 
   assert.ok(ids.every((id) => id > 1 && state.buildings[id].buildingType === BuildingType.HouseCrudeHut));
   changeHouseType(state, 1, BuildingType.HouseCrudeHut);
   assert.equal(merged.subtype, 0);
+});
+
+test("a 3x3 house that shrinks refreshes the ferry links with its routing rectangle", () => {
+  const grids = emptyGrids();
+  const type = BuildingType.HouseCommonManor;
+  const record = house(1, type, 20, 20, { size: 3, houseSize: 3, houseDesirability: 0, housePopulation: 12 });
+  paint(grids, 1, 20, 20, 3);
+  const state = stateOf([record]);
+  const levels = models();
+  levels.forEach((m) => { m.devolveDesirability = 5; });
+  let updates = 0;
+  registerFerryLinkUpdate(() => { updates += 1; });
+  for (let tick = 1; tick <= DEVOLVE_TICKS; tick++) evolveHouses(state, { grids, houseModels: levels });
+  registerFerryLinkUpdate(null);
+  assert.equal(record.buildingType, BuildingType.HouseFancyResidence);
+  assert.equal(record.size, 2);
+  assert.ok(updates > 0);
 });

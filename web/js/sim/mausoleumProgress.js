@@ -8,8 +8,8 @@
  * Part kinds (MAUSOLEUM_PART_ROWS, low byte of the kind): 0 to 3 are block parts whose stage is a 16-bit subtile mask;
  * 4 to 12 are single parts that go from stage 0 (missing) to 1 (ground) to 2 (foundation).
  *
- * The laborer, stonemason and carpenter walkers that call these steps are in mausoleumWorkers.js. Not ported here: the
- * sprite-library images of the block parts (kinds 0 to 3, from the maus sprite libraries).
+ * The laborer, stonemason and carpenter walkers that call these steps are in mausoleumWorkers.js. The images of
+ * the block parts (mausoleumUpdateMap) are in monumentImages.js.
  */
 import { MAUSOLEUM_PART_ROWS, MAUSOLEUM_PART_COUNT } from "./mausoleumParts.js";
 import { mausoleumWorkerActive } from "./complexWorkers.js";

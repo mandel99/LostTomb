@@ -7,8 +7,8 @@
  * FloodTileLive.c (the tile refreshes and MoveStranded) and game/platform/WindowsSimulation.c (the season hooks).
  *
  * Surface refresh: the native flood tile update redraws the floodplain, water, road and canal images around the tile
- * at once. The web port marks the world as dirty and refreshes the surface once after the season update
- * (flushFloodSurface), which gives the same images because every refresh is a function of the terrain.
+ * at once. The web port keeps the changed tiles with their native margins and refreshes the areas around them once after
+ * the season update (flushFloodSurface); the rest of the map keeps its images.
  */
 import { createFloodWorld } from "./flood.js";
 import { refreshCitizenRouting } from "./routingGrids.js";
@@ -23,6 +23,18 @@ import { floodMoveWalkerToDryTile } from "./floodWalkers.js";
 const ROW_STRIDE = 228;
 /** Terrain flag of water (TerrainFlagWater). */
 const TERRAIN_WATER = 4;
+/**
+ * Margins of the image passes around a changed flood tile (the rectangles of native FloodTileUpdateLive): the floodplain
+ * pass before and after the tile, the water pass, and the road and canal passes. `farm` is the emptied field of a flooded
+ * farm, which only runs the floodplain and water passes.
+ * @type {Readonly<Record<string, {floodplain: number[], water: number, road: number}>>}
+ */
+export const FloodTileMargins = Object.freeze({
+  flooded: Object.freeze({ floodplain: [1, 1], water: 2, road: 2 }),
+  receded: Object.freeze({ floodplain: [2, 2], water: 2, road: 3 }),
+  dry: Object.freeze({ floodplain: [0, 1], water: 1, road: 2 }),
+  farm: Object.freeze({ floodplain: [2, 2], water: 2, road: 0 }),
+});
 /** Number of flood lists, the list count a world with no map starts at. */
 const LIST_COUNT = 30;
 /** The eight directions of the stranded-walker move, as steps in x and y (FloodTileLive.c MoveStranded). */
@@ -122,9 +134,9 @@ export function createFloodHooks() {
   return {
     buildingGroupIndex,
     /* RefreshRoutes of FloodTileLive.c over the tile and its eight neighbours; the images follow in flushFloodSurface. */
-    refreshTile: (state, tile) => {
+    refreshTile: (state, tile, change = "flooded") => {
       refreshCitizenRouting(state, tile.x - 1, tile.y - 1, tile.x + 1, tile.y + 1);
-      state.flood.surfaceDirty = true;
+      (state.flood.changedTiles ??= []).push({ x: tile.x, y: tile.y, margins: FloodTileMargins[change] });
     },
     killWalker: (state, id) => { state.walkers[id].state = WalkerState.Dead; },
     moveStrandedWalkers,
@@ -160,13 +172,14 @@ export function installFloodWorld(state, built) {
 }
 
 /**
- * Refreshes the surface images once when the season update changed a tile (see the module comment).
- * @param {Object} state city state with flood and surfaceRefresh
+ * Refreshes the images around the tiles the season update changed (see the module comment).
+ * @param {Object} state city state with flood and floodRefresh(state, tiles), refreshFloodTiles of rotationImages.js
  * @returns {void}
  */
 export function flushFloodSurface(state) {
   const world = state.flood;
-  if (!world?.surfaceDirty) return;
-  world.surfaceDirty = false;
-  state.surfaceRefresh?.(state);
+  if (!world?.changedTiles?.length) return;
+  const tiles = world.changedTiles;
+  world.changedTiles = [];
+  state.floodRefresh?.(state, tiles);
 }

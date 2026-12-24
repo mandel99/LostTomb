@@ -5,8 +5,8 @@
  * towers on thick walls, roadblocks on roads, water lifts and wells on groundwater, and docks next to water.
  *
  * Docks use the native water field from the river entry (dockAccess.js). The gatehouse seating is not a requirement here:
- * its strip test (GatehouseSiteFits) is gatehousePlacement.js, called by canPlace. Not ported: the forest and marshland
- * branches (the native dispatch never sets those flags), and the per-player statistics of the native warnings.
+ * its strip test (GatehouseSiteFits) is gatehousePlacement.js, called by canPlace. The forest and marshland
+ * branches of the native have no part here: its dispatch never sets their flags.
  */
 import { BuildingType } from "./buildMenu.js";
 import { buildingSize } from "./buildingSizes.js";

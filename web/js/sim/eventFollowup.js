@@ -6,7 +6,7 @@
  * phrase. Original owners: game/events/EventFollowup.c (EventScheduleFollowup), game/events/EventQueries.c
  * (ScenarioValueChoiceCount, EventUsesTradeCity, EventTypeUsesResource, EventResourceInRange, EventLinkDistinctResult),
  * game/runtime/NativeLeafQueries.c (EventDeferredAllows) and game/platform/WindowsSimulation.c (the chain hooks).
- * Not ported: the reset of the appended record (the native reset hook).
+ * The appended record draws its values again (ScenarioEventReset), as the native reset hook does.
  */
 import { ResourceId } from "./buildMenu.js";
 import { WalkerState } from "./cityState.js";

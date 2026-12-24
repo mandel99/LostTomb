@@ -13,7 +13,7 @@
  *   findRangedTarget(state, walker, range) {x, y} of a target in range, or null
  *   targetDirection(state, walker, x, y)   facing towards a tile
  *   projectileCreate(state, walker, x, y, targetX, targetY)   spear or arrow launch
- * Not ported: the enemy sound effects (native NativeReturnZero, a no-op) and the ghost flag of the regroup step.
+ * The regroup step of the native calls an empty sound routine (NativeReturnZero), which is left out.
  * Inputs (state): walkers, formations, walkerTypes, figureSpeeds, grids, city (enemiesInCity), soldierHooks.
  */
 import { generalDirection, moveAtTypeSpeed, RouteKind, WalkerDirection } from "../walkers.js";

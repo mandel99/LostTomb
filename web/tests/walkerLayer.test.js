@@ -22,6 +22,7 @@ import {
 } from "../js/render/walkerLayer.js";
 import { Orientation } from "../js/render/cityGeometry.js";
 import { WalkerState } from "../js/sim/cityState.js";
+import { attachToTile, ensureTileChain } from "../js/sim/tileChain.js";
 
 /** Walker type id of a plain infantry figure (WalkerTypeIds.h). */
 const INFANTRY = 12;
@@ -272,4 +273,25 @@ test("a selected walker is drawn alone and its corner is kept", async () => {
   drawWalkers(ctx, renderer, state);
   assert.equal(drawn.length, 1);
   assert.deepEqual([Math.round(renderer.selectedCorner.left), Math.round(renderer.selectedCorner.top)], drawn[0].slice(1));
+});
+
+test("a walker off its tile list, such as a soldier aboard a transport ship, is not drawn", async () => {
+  const drawn = [];
+  const ctx = { drawImage: (...args) => drawn.push(args) };
+  const renderer = {
+    disposed: false, viewTurn: Orientation.top, orientation: 0, imageTags: [],
+    runtimeImages: [{ name: "lib", count: 10, first: 1, last: 10, skip: 0 }],
+    sprites: { library: async () => ({ images: [{ animation: { offsetX: 0, offsetY: 0 } }] }), bitmap: async () => ({ close() {} }) },
+    tileCentre: () => ({ sx: 100, sy: 50 }),
+  };
+  const soldier = walker({ id: 1, imageId: 1, gridOffset: 5, type: 12, actionState: 18 });
+  const state = { walkers: [walker({ id: 0, state: WalkerState.Unused }), soldier], grids: {} };
+  walkerSprite(renderer, 1);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  drawWalkers(ctx, renderer, state);
+  assert.equal(drawn.length, 0);
+  soldier.actionState = 11;
+  attachToTile(ensureTileChain(state), soldier);
+  drawWalkers(ctx, renderer, state);
+  assert.equal(drawn.length, 1);
 });

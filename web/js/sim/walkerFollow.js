@@ -4,7 +4,7 @@
  * leader's monument travel leg.
  * Original owner: game/walker/FollowAndAttackLive.c (WalkerFollowCloselyLive).
  *
- * Not ported: the diagnostic text the native code writes when a follower leaves a pyramid (OutputDebugString only).
+ * The native also writes a line to an attached debugger when a follower leaves a pyramid (OutputDebugString).
  */
 import { advanceMonumentTravel } from "./monumentTravel.js";
 import { attachToTile, detachFromTile, ensureTileChain } from "./tileChain.js";

@@ -28,22 +28,28 @@ const MEETING_SIZE = 2;
 const MEETING_RADIUS = 6;
 const HUT_SIZE = 1;
 const HUT_RADIUS = 3;
+/** Extra tiles around the claimed land that the map editor clears instead. */
+const EDITOR_EXTRA_RADIUS = 2;
 
 /**
- * Marks the land around a native building as claimed (native NativeLandMark), clipped to the map.
+ * Marks the land around a native building as claimed (native NativeLandMark), clipped to the map. In the map editor the
+ * mark is taken off instead, two tiles further out (native NativeLandUnmark).
  * @param {Object} state city state with grids, gridStart, mapWidth and mapHeight
  * @param {number} x tile column of the building
  * @param {number} y tile row of the building
  * @param {number} size footprint size
- * @param {number} radius tiles around the footprint
+ * @param {number} claimed tiles around the footprint
  * @returns {void}
  */
-function markNativeLand(state, x, y, size, radius) {
+function markNativeLand(state, x, y, size, claimed) {
+  const radius = state.editorActive ? claimed + EDITOR_EXTRA_RADIUS : claimed;
   const right = Math.min(state.mapWidth - 1, x + size + radius - 1);
   const bottom = Math.min(state.mapHeight - 1, y + size + radius - 1);
   for (let row = Math.max(0, y - radius); row <= bottom; row += 1) {
     for (let column = Math.max(0, x - radius); column <= right; column += 1) {
-      state.grids.edges[state.gridStart + row * GRID_STRIDE + column] |= NATIVE_LAND_FLAG;
+      const tile = state.gridStart + row * GRID_STRIDE + column;
+      if (state.editorActive) state.grids.edges[tile] &= ~NATIVE_LAND_FLAG;
+      else state.grids.edges[tile] |= NATIVE_LAND_FLAG;
     }
   }
 }
@@ -126,7 +132,7 @@ export function buildNativeSettlements(state, context) {
     for (let x = 0; x < state.mapWidth; x += 1) {
       const index = state.gridStart + y * GRID_STRIDE + x;
       if ((grids.terrain[index] & TERRAIN_BUILDING) === 0 || grids.buildingIds[index] !== 0) continue;
-      const variant = (grids.random?.[index] ?? 0) & 1;
+      const variant = state.editorActive ? 0 : (grids.random?.[index] ?? 0) & 1;
       const building = nativeBuildingOf(grids.images[index], nativeImages, groups, variant);
       if (building) {
         convertNativeTile(state, index, x, y, building, variant);

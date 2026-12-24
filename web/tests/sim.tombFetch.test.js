@@ -6,6 +6,7 @@ import { BuildingType, ResourceId } from "../js/sim/buildMenu.js";
 import { addNativeYard } from "./storageFixture.js";
 import { storageyardResourceAmount } from "../js/sim/storage.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
+import { WalkerDirection } from "../js/sim/walkers.js";
 import {
   ABU_SIMBEL_SPECIAL_KIND, MonumentTerrain, abuSimbelTileIsFree, monumentDefinition,
 } from "../js/sim/monumentPlacement.js";
@@ -125,4 +126,17 @@ test("findLaborerWork tries the tomb fetch first", () => {
   const walker = laborer();
   assert.equal(findLaborerWork(state, walker), true);
   assert.equal(walker.actionState, LaborerAction.goingToStorage);
+});
+
+test("a laborer that reaches the tomb delivers and dies without going to rest", () => {
+  const state = tombCity(0);
+  const walker = { ...laborer(), id: 1, x: 12, y: 10, destinationX: 12, destinationY: 10, waitTicks: 7,
+    direction: WalkerDirection.arrived,
+    actionState: LaborerAction.haulingToTomb, entertainmentBuildingId: TOMB, targetBuildingId: TOMB };
+  state.walkers[1] = walker;
+  updateLaborer(state, walker);
+  assert.equal(walker.state, WalkerState.Dead);
+  assert.equal(walker.actionState, LaborerAction.haulingToTomb);
+  assert.equal(walker.waitTicks, 7);
+  assert.equal(state.buildings[TOMB].royalTombStock, TOMB_LOAD_AMOUNT);
 });

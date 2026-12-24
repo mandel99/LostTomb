@@ -10,8 +10,7 @@
  *
  * The hyena, asp, lion and scorpion of the same C file are walkerTypes/stalkers.js. The fight and die sounds are requests of
  * sim/walkerSoundRequests.js, which the city screen plays (ui/walkerSound.js); the hooks state.walkerHooks.sound and
- * state.walkerHooks.dieSound replace them when supplied. Not ported: the clock seed of the C random generator that the hunt takes from
- * the host, and the side-show cheat view of the hippo.
+ * state.walkerHooks.dieSound replace them when supplied.
  */
 import { WalkerState } from "../cityState.js";
 import { WalkerDirection, removeHeldRoute } from "../walkers.js";
@@ -22,6 +21,7 @@ import { ringTerrainSearch, spiralCallbackSearch, tileTarget, TERRAIN_WATER } fr
 import { moveWalker } from "./common.js";
 import { AnimalAction, countAnimal, findAnimalSpot } from "./herdAnimals.js";
 import { requestWalkerSound, walkerKindSound, MELEE_VARIANT } from "../walkerSoundRequests.js";
+import { cheatSession } from "../cheatSession.js";
 
 /** Walker types of the two predators ported here (WalkerTypeIds.h). */
 export const CROCODILE_TYPE = 82;
@@ -57,7 +57,7 @@ const NEIGHBOR_DY = Object.freeze([-1, -1, 0, 1, 1, 1, 0, -1]);
 const OUTSIDE_MAP = 524288;
 /** Image groups of the crocodile and the hippo (ImageGroups.h). */
 const CrocGroup = Object.freeze({ walk: 62, death: 63, attack: 64, swim: 65, swimIdle: 66, deathWater: 588 });
-const HippoGroup = Object.freeze({ walk: 599, death: 600, run: 601, swim: 602, dive: 603, swimIdle: 604, idle: 605 });
+const HippoGroup = Object.freeze({ walk: 599, death: 600, run: 601, swim: 602, dive: 603, swimIdle: 604, idle: 605, sideShow: 606 });
 /** The sixteen offsets around a herd point that the predators use for their spots (native herdShortOffsets). */
 const SHORT_SPOT_OFFSETS = Object.freeze([
   [0, 0], [0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1],
@@ -248,7 +248,7 @@ function fallbackAction(state, walker) {
  * @param {Object} walker walker record
  * @returns {void}
  */
-function searchTarget(state, walker) {
+export function searchTarget(state, walker) {
   if (!isDangerousAnimal(walker.type) || walker.state === WalkerState.Unused || walker.actionState === AnimalAction.killed
     || walker.actionState === DYING) return;
   const rule = predatorRule(state);
@@ -392,7 +392,7 @@ function crocodileImage(state, walker, swims) {
 }
 
 /**
- * Sets the image of the hippo (native HippoImage without the side-show cheat view).
+ * Sets the image of the hippo (native HippoImage). The side-show cheat replaces every view by the sheet of the dancing hippo.
  * @param {Object} state city state
  * @param {Object} walker walker record
  * @param {boolean} swims true when the hippo is in the water
@@ -400,8 +400,18 @@ function crocodileImage(state, walker, swims) {
  */
 function hippoImage(state, walker, swims) {
   const frame = walker.frameTick;
-  const dir = sheetDirection(state, walker);
   const set = (group, offset) => { walker.imageGroup = group; walker.imageOffset = offset; };
+  if (cheatSession.sideShow) {
+    if (walker.actionState !== DYING && walker.actionState !== AnimalAction.killed) {
+      walker.framesPerImage = 14;
+      set(HippoGroup.sideShow, frame + 5);
+    } else {
+      walker.framesPerImage = 18;
+      set(HippoGroup.sideShow, walker.waitTicks >= 18 ? 36 : walker.waitTicks + 19);
+    }
+    return;
+  }
+  const dir = sheetDirection(state, walker);
   switch (walker.actionState) {
     case DYING: case AnimalAction.killed:
       if (swims) set(CrocGroup.deathWater, walker.waitTicks >= 23 ? 22 : walker.waitTicks);

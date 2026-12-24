@@ -21,6 +21,8 @@ import { missionChoiceScreen } from "./ui/screens/missionChoiceScreen.js";
 import { fileDialogScreen } from "./ui/screens/fileDialogScreen.js";
 import { highScoresScreen } from "./ui/screens/highScoresScreen.js";
 import { cityScreen } from "./ui/screens/cityScreen.js";
+import { editorScreen } from "./ui/editor/editorScreen.js";
+import { installNativeKeys } from "./ui/nativeKeys.js";
 
 /** Creates the context object shared by all screens. */
 function createContext() {
@@ -33,6 +35,7 @@ function createContext() {
     screens: null,
   };
   context.screens = new ScreenManager(context);
+  installNativeKeys(context);
   return context;
 }
 
@@ -45,7 +48,7 @@ function main() {
   context.screens.register(
     folderScreen, loadingScreen, logoScreen, frontMenuScreen, playerSelectionScreen, nameInputScreen,
     familyMenuScreen, campaignMenuScreen, mapSelectionScreen, briefingScreen, missionChoiceScreen, fileDialogScreen,
-    highScoresScreen, cityScreen,
+    highScoresScreen, cityScreen, editorScreen,
   );
   context.screens.show("folder");
 }

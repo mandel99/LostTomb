@@ -25,6 +25,7 @@ import { attachToTile, detachFromTile, ensureTileChain } from "./tileChain.js";
 import { BuildingType } from "./buildMenu.js";
 import { postCityWarning } from "./cityWarnings.js";
 import { registerFerryLinkUpdate } from "./routingGrids.js";
+import { FERRY_RECORD_COUNT } from "./savedFerry.js";
 import { shorePattern, NO_SHORE_PATTERN, waterTileNextTo, roadAccessTile } from "./ferryLanding.js";
 import { ferryBoatImage } from "./walkerImages.js";
 import { sweepHasPassed, sweepOfState } from "./mapSweep.js";
@@ -859,20 +860,19 @@ export function enqueueFerryPassenger(state, slot, walkerId) {
 }
 
 /**
- * Allocates a boat path, reusing an inactive one (native ferryAllocate).
+ * Allocates the first inactive boat path (native FerryPathAllocate).
  * @param {Object} state city state with ferryPaths
- * @returns {number} the path index, from 1
+ * @returns {number} the path index, from 1, or 0 when all paths are in use
  */
 function allocateFerryPath(state) {
-  for (let path = 1; path < state.ferryPaths.length; path += 1) {
-    if (!state.ferryPaths[path].active) {
+  if (state.ferryPaths.length === 0) state.ferryPaths.push(null);
+  for (let path = 1; path < FERRY_RECORD_COUNT; path += 1) {
+    if (!state.ferryPaths[path]?.active) {
       state.ferryPaths[path] = { active: 1, children: new Array(FERRY_CAPACITY).fill(0) };
       return path;
     }
   }
-  if (state.ferryPaths.length === 0) state.ferryPaths.push(null);
-  state.ferryPaths.push({ active: 1, children: new Array(FERRY_CAPACITY).fill(0) });
-  return state.ferryPaths.length - 1;
+  return 0;
 }
 
 /**

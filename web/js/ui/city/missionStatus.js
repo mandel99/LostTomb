@@ -1,11 +1,13 @@
 /**
  * Mission status line under the top bar (CityDrawMissionStatus in game/ui/CityMissionStatus.c): the note of a royal tomb
  * tool or of a running countdown, the months left of a survival mission in outlined red, or the months left before a
- * deadline in red. The cheat and debug lines of the native function are not drawn.
+ * deadline in red, then the lines of the debug keys: "Allow All" and the picked god effect. The happiness and prosperity
+ * numbers of the native function have a switch that nothing in the program sets, so they never show.
  */
 import { el, place } from "../dom.js";
 import { GameFont } from "../gameFont.js";
 import { BuildingType } from "../../sim/buildMenu.js";
+import { cheatSession } from "../../sim/cheatSession.js";
 
 /** Text group of the lines and its entries. */
 const STATUS_GROUP = 6;
@@ -14,6 +16,11 @@ const StatusEntry = Object.freeze({ Survival: 2, Deadline: 3, Countdown: 5, Roya
 const Colour = Object.freeze({ Black: 0, Red: 63488, Note: 65338 });
 /** Extra years of a survival mission by difficulty (easy, normal); the harder ones add none. */
 const SURVIVAL_YEARS = Object.freeze([7, 2]);
+/** Text group with the god names of the debug lines, and the name of each god effect. */
+const GOD_GROUP = 157;
+const EFFECT_NAMES = Object.freeze(["", "Major Good", "Minor Good", "Major Bad", "Minor Bad"]);
+/** Colour of the debug lines. */
+const DEBUG_COLOUR = 65535;
 /** Tools of the royal tombs. */
 const ROYAL_TOMBS = new Set([BuildingType.SmallRoyalTomb, BuildingType.MediumRoyalTomb, BuildingType.LargeRoyalTomb, BuildingType.GrandRoyalTomb]);
 /** Pixels the game font draws above the native text y (see TOP_TEXT_Y in cityChrome.js). */
@@ -86,11 +93,47 @@ export function createMissionStatus(context) {
     ensureTintFilter();
     return place(el("div", { class: "city-status-band" }), x, y, width, height);
   };
-  /** Draws a status, or nothing for null; an unchanged status keeps its nodes. */
-  const show = async (status) => {
-    const key = status ? `${status.entry}/${status.months}` : "";
+  /**
+   * The lines of the debug keys (CityDrawMissionStatus after the months): each text starts at the pen of the one before.
+   * @returns {Promise<HTMLElement[]>} the texts
+   */
+  const debugLines = async () => {
+    const { allowAll, debugEffect, debugGod, debugUnused } = cheatSession;
+    const lines = [];
+    let pen = 0;
+    const write = async (x, y, words, before = 0) => {
+      lines.push(label(x + before, y, words.trim(), DEBUG_COLOUR));
+      pen += before + await context.fonts.penAdvance(words, GameFont.Small);
+    };
+    if (allowAll) await write(10, 61, "Allow All ");
+    if (debugEffect !== 0) {
+      pen = 0;
+      await write(0, 121, context.texts.get(GOD_GROUP, debugGod));
+      await write(pen + 1, 121, EFFECT_NAMES[debugEffect]);
+      await write(pen, 101, "Event");
+      const blank = await context.fonts.spaceWidth(GameFont.Small);
+      await write(pen + 2, 121, `${debugUnused}Level`, blank);
+    }
+    return lines;
+  };
+  /** Draws a status, or only the debug lines for null; an unchanged status keeps its nodes. */
+  const show = async (status, front = status !== null) => {
+    const { allowAll, debugEffect, debugGod, debugUnused } = cheatSession;
+    const debug = front && (allowAll || debugEffect !== 0) ? `/${allowAll}/${debugEffect}/${debugGod}/${debugUnused}` : "";
+    const key = (status ? `${status.entry}/${status.months}` : "") + debug;
     if (key === shown) return;
     shown = key;
+    if (debug !== "") {
+      const lines = await debugLines();
+      if (shown !== key) return undefined;
+      await draw(status, key);
+      if (shown === key) node.append(...lines);
+      return undefined;
+    }
+    return draw(status, key);
+  };
+  /** Draws the texts of a status; `key` is the shown state it belongs to. */
+  const draw = async (status, key) => {
     if (!status) return node.replaceChildren();
     const words = context.texts.get(STATUS_GROUP, status.entry);
     if (status.months === undefined) return node.replaceChildren(label(8, 47, words, Colour.Black), label(7, 46, words, Colour.Note));

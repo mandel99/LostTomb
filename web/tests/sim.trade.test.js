@@ -190,3 +190,18 @@ test("the export takes the last stocked room, not the largest stock", () => {
   state.buildings[3].storedAmount = 50;
   assert.equal(exportableResource(state, YARD), 0, "a short stock of the last room ends the walk");
 });
+
+test("a caravan trades at the upgraded storage yard and at no other building", () => {
+  const selling = makeCity();
+  selling.city.tradeStatus[WHEAT] = TradeMode.import;
+  selling.city.tradeAmountHundreds[WHEAT] = 10;
+  selling.city.treasury = 1000;
+  selling.buildings[YARD].buildingType = BuildingType.StorageYardUp;
+  const walker = { x: 0, y: 0, tradeCityId: 1 };
+  assert.equal(TRADE_HOOKS.tradeImport(selling, walker, YARD), WHEAT);
+  const buying = makeCity({ stock: 300 });
+  buying.buildings[YARD].buildingType = BuildingType.StorageYardUp;
+  assert.equal(TRADE_HOOKS.tradeExport(buying, walker, YARD), WHEAT);
+  buying.buildings[YARD].buildingType = BuildingType.Firehouse;
+  assert.equal(TRADE_HOOKS.tradeExport(buying, walker, YARD), 0);
+});

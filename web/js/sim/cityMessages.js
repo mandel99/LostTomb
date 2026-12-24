@@ -380,7 +380,8 @@ function isCityWindow(queue) {
 /**
  * Files a message (CityMessagePost). It is recorded in the table; if it pops up while the city window is
  * open it shows at once, if it pops up otherwise it waits in the queue, and if it does not pop up the
- * alert button is marked. Warnings and compliance dispatch from the policy are reported on the state.
+ * alert button is marked. Warnings and compliance dispatch from the policy are reported on the state. The dispatch sends
+ * state.currentRequest (0 at the start), which only a goods notice sets: a debens notice sends the last one, as natively.
  * @param {Object} state city state; its cityMessages table receives the message
  * @param {number} messageType message id
  * @param {{argument0?: number, argument1?: number, phrases?: number[] | null, forcePopup?: boolean, cityWindow?: boolean, options?: number, year?: number, month?: number}} [params] message values
@@ -393,7 +394,7 @@ export function publish(state, messageType, params = {}) {
   queue.popup = params.forcePopup ? true : decision.popup;
   const cityWindow = params.cityWindow !== false && isCityWindow(queue);
   if (decision.warning !== null) postCityWarning(state, decision.warning);
-  if (decision.dispatchCompliance) state.onComplianceDispatch?.(state.currentRequest ?? null);
+  if (decision.dispatchCompliance) state.onComplianceDispatch?.(state.currentRequest ?? 0);
   let index = findFreeRecord(queue.records);
   if (index === -1) return -1;
   requestEffectSound(state, MESSAGE_SOUND);

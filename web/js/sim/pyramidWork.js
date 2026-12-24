@@ -5,8 +5,8 @@
  * (pyramidWorkColumn), the target layers and the two ramp heights. The root part (subtype 0) holds the blocks still
  * to place in monumentRemainingBlocks.
  *
- * Not ported here: the walker side (claiming a piece, travel and the walker's action), the image update of a piece,
- * and the delays between blocks. The caller supplies the style, the layer flag table and the part count.
+ * The walker side (claiming a piece, travel, the delays between blocks) is in monumentBuilders.js and the images of a
+ * piece in pyramidImages.js. The caller supplies the style, the layer flag table and the part count.
  */
 import { PyramidStyle } from "./pyramidPlacement.js";
 

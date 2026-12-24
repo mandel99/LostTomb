@@ -363,7 +363,7 @@ export function processFloodList(state, list, mode, percent, all) {
  * Sets a floodplain tile flooded or drained (FloodTileUpdateLive). A flooded tile loses rubble and roads sink, its
  * fertility follows the depth, and buildings on it are destroyed (farms keep their footprint unless Osiris
  * protects them); walkers on it are killed. A drained tile loses its water and the stranded ships move off.
- * Map and routing refreshes go through `state.flood.hooks.refreshTile(state, tile)`.
+ * Map and routing refreshes go through `state.flood.hooks.refreshTile(state, tile, change)`.
  * @param {Object} state city state with grids (terrain, buildingIds, footprints, meadow), buildings, city, walkers
  * @param {{gridOffset: number, x: number, y: number, depth: number, isFloodplain: boolean}} tile floodplain tile
  * @param {boolean} flooded true to flood, false to drain
@@ -375,6 +375,7 @@ export function updateFloodTile(state, tile, flooded) {
   const terrain = grids.terrain;
   const o = tile.gridOffset;
   if (flooded) {
+    if (grids.tileDirection) grids.tileDirection[o] = 0;
     let t = (terrain[o] & ~TERRAIN.RUBBLE) | TERRAIN.WATER;
     terrain[o] = t;
     if (grids.meadow) {
@@ -387,7 +388,7 @@ export function updateFloodTile(state, tile, flooded) {
       terrain[o] = t;
     }
     refreshFloodDepthAround(state, tile.x, tile.y);
-    if (hooks.refreshTile) hooks.refreshTile(state, tile);
+    if (hooks.refreshTile) hooks.refreshTile(state, tile, "flooded");
     if ((masked & TERRAIN.BUILDING) !== 0 && id !== 0) floodBuilding(state, id, tile);
     killWalkersOnTile(state, o, hooks);
     return;
@@ -399,10 +400,10 @@ export function updateFloodTile(state, tile, flooded) {
     if (t & TERRAIN.SUBMERGED_ROAD) t = (t & ~TERRAIN.SUBMERGED_ROAD) | TERRAIN.ROAD;
     terrain[o] = t;
     refreshFloodDepthAround(state, tile.x, tile.y);
-    if (hooks.refreshTile) hooks.refreshTile(state, tile);
+    if (hooks.refreshTile) hooks.refreshTile(state, tile, "receded");
     if (hooks.moveStrandedWalkers) hooks.moveStrandedWalkers(state, o);
   } else if (hooks.refreshTile) {
-    hooks.refreshTile(state, tile);
+    hooks.refreshTile(state, tile, "dry");
   }
   if (id > 0 && isFarmType(state.buildings[id].buildingType) && hooks.regionHasWater &&
       !hooks.regionHasWater(state, id)) {
@@ -459,7 +460,7 @@ function floodBuilding(state, id, tile) {
   b.numWorkers = 0;
   b.assignedWalkerCount = 0;
   b.farmLaborDays = 0;
-  if (state.flood.hooks && state.flood.hooks.refreshTile) state.flood.hooks.refreshTile(state, tile);
+  if (state.flood.hooks && state.flood.hooks.refreshTile) state.flood.hooks.refreshTile(state, tile, "farm");
 }
 
 /**

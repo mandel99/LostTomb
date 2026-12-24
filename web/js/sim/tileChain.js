@@ -125,11 +125,27 @@ export function refreshTileOrdinal(chain, walker) {
 
 /** Walker type of the fish shoals (WalkerTypeIds.h FishWalker). */
 const FISH_SHOAL_TYPE = 95;
+/** Walker types of the legion soldiers (WalkerTypeIds.h Archer, Infantry, Charioteer). */
+const SOLDIER_TYPE_FIRST = 11;
+const SOLDIER_TYPE_LAST = 13;
+/** Action of a soldier aboard its transport ship (WalkerMotionIds.h SoldierActionOnShip). */
+const SOLDIER_ON_SHIP = 18;
+
+/**
+ * Tells whether a walker is a soldier aboard a transport ship: boarding took it off its tile (native
+ * TransportLegionBoard) and only the landing puts it back.
+ * @param {{type: number, actionState: number}} walker walker record
+ * @returns {boolean} true for a soldier aboard
+ */
+function isAboardShip(walker) {
+  return walker.type >= SOLDIER_TYPE_FIRST && walker.type <= SOLDIER_TYPE_LAST && walker.actionState === SOLDIER_ON_SHIP;
+}
 
 /**
  * Returns the tile chain of a city, building it from the live walkers on first use: every walker that is in use is
  * attached to its tile in id order. While the river of blood sweeps the map (sweepCountdown above 0) the fish shoals
  * stay off their tiles, as the original left them when the sweep began (CityHealthSweep); the sweep end attaches them.
+ * The soldiers aboard a transport ship of a loaded city stay off their tiles too.
  * The chain lives on the grids (grids.tileChain) so the tile step can reach it.
  * @param {{walkers?: Array<Object>, grids?: {terrain?: ArrayLike<number>, walkerIds?: Int16Array, tileChain?: TileChain}}} state city state
  * @returns {TileChain|null} the chain, or null when the city has no grids or walkers yet
@@ -154,6 +170,7 @@ export function ensureTileChain(state) {
     const walker = state.walkers[id];
     if (!walker || walker.state === WalkerState.Unused) continue;
     if (walker.type === FISH_SHOAL_TYPE && (state.sweepCountdown ?? 0) > 0) continue;
+    if (isAboardShip(walker)) continue;
     attachToTile(chain, walker);
   }
   return chain;

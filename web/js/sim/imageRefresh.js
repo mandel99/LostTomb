@@ -4,7 +4,7 @@
  * Regions are given in map tiles (the building record coordinates); the grid index is state.mapOrigin plus the row stride.
  *
  * The channel pass keeps the wet or dry variant of each canal image and writes the canal water byte from the matching
- * channel row (refreshCanalImage). Not ported: the refresh flag that forces the dry variant, which no native caller sets.
+ * channel row (refreshCanalImage). The native has a flag that forces the dry variant, which none of its callers sets.
  */
 import { createWallWork, refreshWallDitchTile, IRRIGATION_DITCH_GROUP } from "./irrigationDitchImages.js";
 import { groupRuntimeId } from "./buildingImages.js";

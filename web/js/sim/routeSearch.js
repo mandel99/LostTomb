@@ -407,7 +407,7 @@ function buildPath(start, destination, directions) {
  * rule fill, the animal fill or the weighted fill), the routing grid, the rule and whether a found route is built with the
  * four orthogonal facings first. A later attempt runs only when the earlier ones found no route.
  * @param {number} usage TerrainUsage
- * @returns {Array<{search: string, grid: string, rule: number, four: boolean}> | null} the attempts, or null for an unported usage
+ * @returns {Array<{search: string, grid: string, rule: number, four: boolean}> | null} the attempts, or null for a value that is no usage
  */
 function usageAttempts(usage) {
   const fill = (grid, rule, four) => ({ search: "fill", grid, rule, four });
@@ -432,7 +432,7 @@ function usageAttempts(usage) {
 }
 
 /**
- * Whether a terrain usage has a ported native search.
+ * Whether a terrain usage has a native search.
  * @param {number} usage TerrainUsage
  * @returns {boolean} true when nativeLandRoute handles the usage
  */
@@ -454,7 +454,7 @@ const GRID_FIELD = Object.freeze({ citizen: "citizenRouting", noncitizen: "nonci
  * @param {number} usage TerrainUsage of the walker
  * @param {Object | null} [state] city state; its walker tile chain serves the fighting tests (without it the chain of
  *   the grids is used when one exists)
- * @returns {Uint8Array | null} the facings, or null without a route or for an unported usage or a missing grid
+ * @returns {Uint8Array | null} the facings, or null without a route, without a usage or with a missing grid
  */
 export function nativeLandRoute(grids, start, destination, usage, state = null) {
   const attempts = usageAttempts(usage);

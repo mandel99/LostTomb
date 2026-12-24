@@ -18,6 +18,7 @@
  */
 import { publish } from "./cityMessages.js";
 import { floodSettingsOf } from "./floodSettings.js";
+import { crtRandom } from "./gods.js";
 import { increaseNextFloodQuality, decreaseNextFloodQuality } from "./flood.js";
 import { clampRating } from "./ratings.js";
 import { applyCityStatus, statusAnnouncement, statusChangeCity } from "./scenarioEffects.js";
@@ -394,7 +395,7 @@ function messageEvent(state, event) {
 
 /**
  * Next-flood quality change (FloodManagerOverrideNextFloodQuality): worse reduces, better raises the next flood.
- * @param {Object} state city state with flood.settings and rng
+ * @param {Object} state city state with flood.settings and the CRT random state
  * @param {Object} event event record
  * @param {number} amount 0 for a worse flood, FLOOD_BETTER for a better one
  * @returns {void}
@@ -403,7 +404,7 @@ function floodChange(state, event, amount) {
   if (state.editorActive === 1 || !isEventDue(state, event)) return;
   markFired(event);
   const settings = floodSettingsOf(state);
-  const crtNext = () => state.rng.advance().random1_15Bit;
+  const crtNext = () => crtRandom(state);
   const worse = amount === 0;
   if (settings) {
     if (worse) decreaseNextFloodQuality(settings, crtNext);

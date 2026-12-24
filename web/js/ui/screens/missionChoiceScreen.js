@@ -5,7 +5,7 @@
  * game/platform/WindowsMissionRuntime.c (WindowsMissionRuntimeMissionChoice) and game/scenario/CampaignContinue.c
  * (CampaignContinue, the choice branch).
  *
- * Not ported: the fanfare the original requests on a pick (its function returns at once).
+ * The original also requests a fanfare on a pick, from a function that returns at once.
  */
 import { el, render, place } from "../dom.js";
 import { MENU_LIBRARY, setMenuBackground } from "../menuImages.js";
@@ -29,6 +29,9 @@ const DESCRIPTION = Object.freeze({ x: 20, y: 440, width: 560 });
 const ACCEPT = Object.freeze({ x: 580, y: 410, tag: 461, offset: 0 });
 /** Bitmap text is drawn this many pixels below the position given to the elements here. */
 const TEXT_DROP = 3;
+
+/** Empty city data of a game in which no city was played yet. */
+const NO_CITY = Object.freeze({ city: Object.freeze({ personalSavings: 0 }), formations: [], buildings: [] });
 
 export const missionChoiceScreen = {
   name: "mission-choice",
@@ -69,8 +72,10 @@ export const missionChoiceScreen = {
     const proceed = async () => {
       const next = runAfterChoice({ run, campaign: context.campaign, choice: selected });
       if (!next) return;
-      storeMissionSavings(context, context.state);
-      await storeMonumentPlaces(context, context.state, run.missionId);
+      // A period can begin with this screen before any city was played; the original's city data is empty then.
+      const state = context.state?.city ? context.state : NO_CITY;
+      storeMissionSavings(context, state);
+      await storeMonumentPlaces(context, state, run.missionId);
       context.campaignRun = next;
       context.screens.show("briefing");
     };

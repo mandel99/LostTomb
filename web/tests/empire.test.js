@@ -10,7 +10,7 @@ import {
   hasTradeLimit, isTradingCity, openTradeRoute, tradeRoutePopup, rebuildRoutePath, raTradeValues, readEmpire, routeIsOpen,
 } from "../js/sim/empire.js";
 import {
-  clampScroll, objectAt, displayedAmount, invasionMarkerPlacement, namePlacement, nearestTarget, nextSpriteFrame, routeDrawn,
+  clampScroll, objectAt, displayedAmount, invasionMarkerPlacement, namePlacement, nearestTarget, nextSpriteFrame, openTipSpan, routeDrawn,
   routeInfoEntry, tradeRowResources,
 } from "../js/ui/empire/empireWindow.js";
 
@@ -167,6 +167,12 @@ test("scroll clamps to the map", () => {
   assert.equal(clampScroll(900, 1200, 608), 591);
   assert.equal(clampScroll(592, 1200, 608), 591);
   assert.equal(clampScroll(100, 1200, 608), 100);
+});
+
+test("the tooltip box of an open slot starts where the box of the slot above ends", () => {
+  assert.deepEqual([0, 1, 2, 5].map(openTipSpan), [
+    { drop: 0, height: 26 }, { drop: 0, height: 26 }, { drop: 6, height: 20 }, { drop: 6, height: 20 },
+  ]);
 });
 
 test("city names anchor to their picture", () => {

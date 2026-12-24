@@ -1,7 +1,8 @@
 /**
  * Typing rules of the game's text fields: which characters a field takes, how many, and how wide the text may get.
  *
- * Original owner: game/runtime/TextInputState.c (KeyboardCharacter, TextInputInsert, TextInputUpdateCursor).
+ * Original owner: game/runtime/TextInputState.c (KeyboardCharacter, KeyboardInsert, TextInputInsert,
+ * TextInputUpdateCursor).
  */
 import { GameFont } from "./gameFont.js";
 
@@ -9,6 +10,8 @@ import { GameFont } from "./gameFont.js";
 const ACCEPTED_RANGES = Object.freeze([[48, 57], [65, 90], [97, 122], [128, 154], [160, 167], [225, 225]]);
 /** Punctuation that only an unrestricted field takes. */
 const FREE_PUNCTUATION = ",.?!";
+/** Whether typing moves the later text aside, for every field; off until the Insert key is pressed (native insertMode). */
+let insertMode = false;
 
 /**
  * Whether a field takes a typed character (KeyboardCharacter).
@@ -35,6 +38,28 @@ export function acceptedText(typed, room, restricted = true) {
 }
 
 /**
+ * Changes what typing does in every text field (KeyboardInsert).
+ * @returns {boolean} true when typing now inserts, false when it writes over the text
+ */
+export function toggleInsertMode() {
+  insertMode = !insertMode;
+  return insertMode;
+}
+
+/**
+ * Types characters into the text of a field (TextInputInsert). Outside the insert mode each one overwrites the text at the
+ * cursor and ends it there, so the later text is lost.
+ * @param {string} text text of the field
+ * @param {string} typed accepted characters
+ * @param {number} from start of the selection (the cursor)
+ * @param {number} to end of the selection
+ * @returns {string} the new text; the cursor follows the typed characters
+ */
+export function typedText(text, typed, from, to) {
+  return text.slice(0, from) + typed + (insertMode ? text.slice(to) : "");
+}
+
+/**
  * Applies the rules of a native text field to an input element. Text that is wide enough takes no more characters.
  * @param {HTMLInputElement} input the text input
  * @param {{maxLength: number, width: number, fonts?: Object}} field longest text, its width in game pixels and the game fonts
@@ -48,15 +73,20 @@ export function applyTextInputRules(input, { maxLength, width, fonts }) {
     if (text === input.value) full = measured >= width;
   };
   input.addEventListener("input", () => void measure());
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Insert" && !event.ctrlKey && !event.shiftKey) toggleInsertMode();
+  });
   input.addEventListener("beforeinput", (event) => {
     const typed = event.data ?? event.dataTransfer?.getData("text/plain");
     if (!typed || !event.cancelable) return;
     const { selectionStart, selectionEnd } = input;
-    const accepted = full ? "" : acceptedText(typed, maxLength - (input.value.length - (selectionEnd - selectionStart)));
-    if (accepted === typed) return;
+    const kept = insertMode ? input.value.length - (selectionEnd - selectionStart) : selectionStart;
+    const accepted = full ? "" : acceptedText(typed, maxLength - kept);
+    if (accepted === typed && (insertMode || selectionEnd === input.value.length)) return;
     event.preventDefault();
     if (accepted === "") return;
-    input.setRangeText(accepted, selectionStart, selectionEnd, "end");
+    input.value = typedText(input.value, accepted, selectionStart, selectionEnd);
+    input.setSelectionRange(selectionStart + accepted.length, selectionStart + accepted.length);
     input.dispatchEvent(new Event("input"));
   });
   // A phone keyboard composes a word before it can be refused: the refused characters leave with the finished word.

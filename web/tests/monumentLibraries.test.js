@@ -2,7 +2,7 @@
 // a swapped library slot (loadSpriteLibrarySlot in js/sim/spriteSlots.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sceneMonumentLibraries } from "../js/sim/monumentLibraries.js";
+import { goalMonumentLibraries, sceneMonumentLibraries, reloadObeliskLibrary } from "../js/sim/monumentLibraries.js";
 import { loadSpriteLibrarySlot } from "../js/sim/spriteSlots.js";
 import { PyramidStyle } from "../js/sim/pyramidPlacement.js";
 
@@ -46,4 +46,23 @@ test("a slot swap with the parsed library rewrites the slot's tags in place", ()
   const changed = loadSpriteLibrarySlot(context, 0, "B", { groups: [{ group: 1, firstImage: 4 }, { group: 2, firstImage: 7 }] });
   assert.equal(changed, true);
   assert.deepEqual(context.imageTags.map((tag) => tag.library + tag.imageIndex), ["Z0", "B3", "B6"]);
+});
+
+test("the goals load the extra library and the obelisk stages", () => {
+  const [sphinx, smallObelisk, largeObelisk, sunTemple, mausoleumLarge, lighthouse] = [21, 22, 23, 24, 27, 28];
+  assert.deepEqual(goalMonumentLibraries([0, 0, 0]), [[9, "SPHINX_EXTRA"]]);
+  assert.deepEqual(goalMonumentLibraries([lighthouse, mausoleumLarge, 0]), [[9, "MAUSOLEUM2_EXTRA"]]);
+  assert.deepEqual(goalMonumentLibraries([sunTemple, sphinx, 0]), [[9, "SUN_TEMPLE_EXTRA"]]);
+  assert.deepEqual(goalMonumentLibraries([lighthouse, sphinx, mausoleumLarge]), [[9, "SPHINX_EXTRA"]]);
+  assert.deepEqual(goalMonumentLibraries([largeObelisk, 0, smallObelisk]),
+    [[9, "OBELISK_EXTRA"], [5, "Obelisk5x5a"], [7, "Obelisk3x3a"]]);
+});
+
+test("a removed obelisk loads the first stage of its goal again", () => {
+  const [smallObelisk, lighthouse] = [22, 28];
+  const runtimeImages = Array.from({ length: 8 }, () => ({ name: "Obelisk3x3d", count: 5 }));
+  const state = { goalDefinitionIds: [lighthouse, smallObelisk, 0], spriteSlotContext: { runtimeImages, imageTags: [] } };
+  reloadObeliskLibrary(state, 0);
+  reloadObeliskLibrary(state, 1);
+  assert.deepEqual([5, 6, 7].map((slot) => runtimeImages[slot].name), ["Obelisk3x3d", "Obelisk3x3a", "Obelisk3x3d"]);
 });

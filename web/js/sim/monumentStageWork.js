@@ -206,9 +206,12 @@ export function handCountedBlock(state, walker, kind) {
  */
 export function resetMonumentSpots(state, group) {
   state.crtRandom ??= createCrtRandom(state.crtSeed ?? 0);
-  for (const entry of state.monumentAnimation?.[group] ?? []) {
+  const registry = state.monumentAnimation;
+  // The royal tomb spots are started group by group, which is not their table order (native RoyalTombResetWorkSpots).
+  const bindings = group === "royalTombBindings" && registry?.royalTomb ? registry.royalTomb.flat() : registry?.[group];
+  for (const entry of bindings ?? []) {
     entry.spot.walkerId = 0;
-    monumentSpotStart(entry.spot, MonumentSpotMode.idle, state.monumentAnimation.scripts ?? [], state.crtRandom);
+    monumentSpotStart(entry.spot, MonumentSpotMode.idle, registry.scripts ?? [], state.crtRandom);
     entry.spot.workRemaining = entry.initialWorkRemaining;
   }
   if (group !== "abuSimbel" && group !== "royalTombBindings") {

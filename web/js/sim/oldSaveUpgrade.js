@@ -164,7 +164,7 @@ function movePlayerTables(view, version) {
  * @param {DataView} view empireObjects chunk
  * @returns {void}
  */
-function renumberEmpireCities(view) {
+export function renumberEmpireCities(view) {
   for (let index = 0; index < EmpireObject.count; index += 1) {
     const at = index * EmpireObject.size;
     if (view.getUint8(at + EmpireObject.inUse) === 0 || view.getUint8(at + EmpireObject.kind) !== EmpireObject.cityKind) continue;
@@ -197,6 +197,48 @@ function upgradeMessages(view, version) {
 }
 
 /**
+ * Allows the first buildings and forbids the others (the oldest files hold no allowance table).
+ * @param {DataView} view scenario chunk
+ * @returns {void}
+ */
+export function resetAllowedBuildings(view) {
+  for (let i = 0; i < META.allowedBuildingSlots; i += 1) view.setUint16(META.allowedBuildings + i * 2, i < ALLOWED_AT_FIRST ? 1 : 0, true);
+}
+
+/**
+ * Clears the kingdom service and the request of every walker (SaveStepWalkerFields).
+ * @param {DataView} view walkers chunk
+ * @returns {void}
+ */
+export function resetWalkerRequests(view) {
+  for (let at = WALKER_RECORD_SIZE; at + WALKER_RECORD_SIZE <= view.byteLength; at += WALKER_RECORD_SIZE) {
+    view.setUint8(at + WalkerField.kingdomService.offset, 0);
+    view.setInt16(at + WalkerField.requestEventId.offset, -1, true);
+  }
+}
+
+/**
+ * Unsets the four reason phrases of every scenario event.
+ * @param {DataView} view events chunk
+ * @returns {void}
+ */
+export function resetEventReasons(view) {
+  for (let i = 0; i < EVENT_COUNT; i += 1) {
+    const at = EVENT_COUNT_BYTES + i * EVENT_RECORD_SIZE + EVENT_REASONS.offset;
+    for (let reason = 0; reason < EVENT_REASONS.count; reason += 1) view.setUint8(at + reason, EVENT_REASONS.unset);
+  }
+}
+
+/**
+ * Writes the default flood season (FloodplainSettingsSetDefaults).
+ * @param {DataView} view floodplain chunk
+ * @returns {void}
+ */
+export function setFloodDefaults(view) {
+  for (const [name, value] of Object.entries(FLOOD_DEFAULTS)) view.setInt32(FLOOD_SETTINGS_FIELDS.indexOf(name) * 4, value, true);
+}
+
+/**
  * Upgrades the flood settings (FloodplainSettingsSetDefaults, FloodplainSettingsResetNextQuality and the last quality).
  * @param {DataView} view floodplain chunk
  * @param {number} version file version
@@ -204,9 +246,7 @@ function upgradeMessages(view, version) {
  */
 function upgradeFloodSettings(view, version) {
   const at = (name) => FLOOD_SETTINGS_FIELDS.indexOf(name) * 4;
-  if (version < Version.FloodSettings) {
-    for (const [name, value] of Object.entries(FLOOD_DEFAULTS)) view.setInt32(at(name), value, true);
-  }
+  if (version < Version.FloodSettings) setFloodDefaults(view);
   if (version < Version.NextFloodQuality) view.setInt32(at("nextQuality"), view.getInt32(at("initialQuality"), true), true);
   view.setInt32(at("lastQuality"), view.getInt32(at("quality"), true), true);
 }
@@ -224,11 +264,7 @@ export function upgradeOldChunks(edit, version) {
     const view = edit(name);
     if (view) step(view, new Uint8Array(view.buffer, view.byteOffset, view.byteLength));
   };
-  if (version < Version.AllowedBuildings) {
-    on("scenario", (view) => {
-      for (let i = 0; i < META.allowedBuildingSlots; i += 1) view.setUint16(META.allowedBuildings + i * 2, i < ALLOWED_AT_FIRST ? 1 : 0, true);
-    });
-  }
+  if (version < Version.AllowedBuildings) on("scenario", resetAllowedBuildings);
   if (version < Version.EmpireObjectStates) on("empireObjects", renumberEmpireCities);
   if (version < Version.PlayerCounts) on("cities", (view) => movePlayerTables(view, version));
   if (version < Version.RecordLayouts) {
@@ -238,26 +274,12 @@ export function upgradeOldChunks(edit, version) {
     on("storages", (_, data) => relayoutRecords(data, STORAGE.size, STORAGE.count, STORAGE_RUNS));
   }
   on("floodplain", (view) => upgradeFloodSettings(view, version));
-  if (version < Version.WalkerFields) {
-    on("walkers", (view) => {
-      for (let at = WALKER_RECORD_SIZE; at + WALKER_RECORD_SIZE <= view.byteLength; at += WALKER_RECORD_SIZE) {
-        view.setUint8(at + WalkerField.kingdomService.offset, 0);
-        view.setInt16(at + WalkerField.requestEventId.offset, -1, true);
-      }
-    });
-  }
+  if (version < Version.WalkerFields) on("walkers", resetWalkerRequests);
   if (version < Version.ServiceVisits) on("serviceVisits", (_, data) => data.fill(0));
   if (version < Version.MessageTexts) on("messages", (view) => upgradeMessages(view, version));
   if (version < Version.Replay) on("gameIsReplay", (view) => view.setUint8(0, 0));
   if (version < Version.Bookmarks) on("cityBookmarks", (_, data) => data.fill(255));
-  if (version < Version.EventReasons) {
-    on("events", (_, data) => {
-      for (let i = 0; i < EVENT_COUNT; i += 1) {
-        const at = EVENT_COUNT_BYTES + i * EVENT_RECORD_SIZE + EVENT_REASONS.offset;
-        data.fill(EVENT_REASONS.unset, at, at + EVENT_REASONS.count);
-      }
-    });
-  }
+  if (version < Version.EventReasons) on("events", resetEventReasons);
 }
 
 /**

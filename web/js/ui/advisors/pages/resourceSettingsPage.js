@@ -13,6 +13,7 @@ import { canExportResource, canImportResource, TradeMode } from "../../../sim/em
 import { canProduceResource, supplyFromState } from "../../../sim/resourceSupply.js";
 import { canExportPotentially, canImportPotentially, industryIndex } from "../../../sim/resourceSettings.js";
 import { isSpecialResource, isUnitResource, tradePage } from "./tradePage.js";
+import { holdable } from "../../holdRepeat.js";
 
 /** Text groups: the trade texts, the resource names and the amount words. */
 const TEXTS = 54;
@@ -241,7 +242,7 @@ export async function resourceSettingsPage(context, data) {
     const picture = el("img", { alt: "", src: await runtimePicture(context, arrow.image) });
     const button = el("button", { type: "button", class: "image-button", "aria-label": arrow.parameter === 1 ? "Less" : "More",
       onclick: () => actions.amount?.(arrow.parameter) }, picture);
-    nodes.push(place(button, arrow.x, ARROW_Y, ARROW_SIZE, ARROW_SIZE));
+    nodes.push(place(holdable(button), arrow.x, ARROW_Y, ARROW_SIZE, ARROW_SIZE));
   }
   return nodes;
 }

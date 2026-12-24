@@ -53,7 +53,7 @@ const SHORT_RULES = Object.freeze([
   Object.freeze({ walkerType: 104, memberCount: 2 }),
 ]);
 /** The sixteen member offsets around a predator point (native herdShortOffsets). */
-const SHORT_OFFSETS = Object.freeze([
+export const SHORT_OFFSETS = Object.freeze([
   [0, 0], [0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1],
   [-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 0],
 ]);

@@ -12,6 +12,7 @@ import { canExportPotentially, canImportPotentially } from "../../../sim/resourc
 import { countLuxuryKinds, LUXURY_KIND_COUNT } from "../../../sim/luxuryKinds.js";
 import { adjustByPercentage, scaleValueToPercent } from "../../../sim/percentage.js";
 import { locateRuntimeImage } from "../../../core/startup.js";
+import { holdable } from "../../holdRepeat.js";
 
 /** Text groups: the trade page texts, the resource names and the amount words. */
 const TEXTS = 54;
@@ -282,7 +283,7 @@ async function scrollNodes(context, data, count, scroll) {
     const picture = el("img", { alt: "", src: await runtimePicture(context, image) });
     const node = el("button", { type: "button", class: "image-button", "aria-label": label,
       onclick: () => data.tradeActions?.scroll(direction) }, picture);
-    return place(node, x, y, S.size, S.size);
+    return place(holdable(node), x, y, S.size, S.size);
   };
   const nodes = [
     await arrow(S.upImage, S.upX, S.upY, 0, "Scroll up"),

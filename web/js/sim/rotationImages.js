@@ -21,7 +21,7 @@ import { refreshFloodplainImages } from "./floodplainImages.js";
 import { sweepOfState } from "./mapSweep.js";
 import { updateDeepWater } from "./deepWater.js";
 import { floodListsOf } from "./floodBuild.js";
-import { attachSurfaceBounds, forEachDiamondTile, forEachRectTile, surfaceBoundsOf } from "./surfaceBounds.js";
+import { attachSurfaceBounds, forEachClippedRectTile, forEachDiamondTile, surfaceBoundsOf } from "./surfaceBounds.js";
 import { placeEntryExitFlags, refreshPavedImages, refreshRubbleImages } from "./surfaceLoadPasses.js";
 import { refreshIrrigationDitches } from "./irrigationDitchImages.js";
 import { refreshChannelRegion } from "./imageRefresh.js";
@@ -101,16 +101,45 @@ function withoutFlagTiles(state, grids, pass) {
  * @param {object} grids the city grids (the map renderer)
  * @param {number} orientation the native city orientation (0, 2, 4 or 6)
  * @param {Object | null} [state] city state whose flood objects that are no floodplain take the floodplain pictures
+ * @param {Object | Object[] | null} [rect] grid corners of a region pass (native MapRefreshRoadRegion), or the whole map
  * @returns {void}
  */
-export function refreshRoadImages(context, grids, orientation, state = null) {
+export function refreshRoadImages(context, grids, orientation, state = null, rect = null) {
   const floodObjects = state ? inactiveFloodTiles(state) : undefined;
-  forEachRectTile(grids, (index, x, y) => {
+  forEachClippedRectTile(grids, rect, (index, x, y) => {
     if ((grids.terrain[index] & TERRAIN_ROAD) === 0 || (grids.terrain[index] & (TERRAIN_WATER | TERRAIN_BUILDING)) !== 0) return;
     if (grids.buildingIds[index] !== 0) return;
-    const image = roadImage(context, grids, x, y, { orientation, floodObjects });
+    const image = roadImage(context, grids, x, y, { orientation, floodObjects, buildings: state?.buildings });
     if (image !== 0) grids.images[index] = image;
   });
+}
+
+/**
+ * Refreshes the images around the tiles of one flood step (the region passes of native FloodTileUpdateLive): floodplain,
+ * water, roads and canals, each over its own margin around each tile. The rest of the map keeps its images.
+ * @param {object} context game context with imageTags and runtimeImages
+ * @param {object} state city state holding the flood lists and the map sweep
+ * @param {object} grids the city grids (the map renderer)
+ * @param {number} orientation the native city orientation (0, 2, 4 or 6)
+ * @param {Array<{x: number, y: number, margins: {floodplain: number[], water: number, road: number}}>} tiles changed flood
+ *   tiles in map coordinates; the floodplain margin has a value before and one after the tile
+ * @returns {void}
+ */
+export function refreshFloodTiles(context, state, grids, orientation, tiles) {
+  const lists = floodListsOf(state);
+  const sweep = sweepOfState(state);
+  const { left, top } = attachSurfaceBounds(grids, state);
+  const around = (tile, before, after = before) => ({
+    left: left + tile.x - before, top: top + tile.y - before, right: left + tile.x + after, bottom: top + tile.y + after,
+  });
+  refreshFloodplainImages(grids, context, lists, sweep, tiles.map((tile) => around(tile, ...tile.margins.floodplain)));
+  refreshWaterShoreImages(grids, context, orientation, lists, tiles.map((tile) => around(tile, tile.margins.water)), sweep);
+  // An emptied farm field (road margin 0) runs neither the road nor the canal pass.
+  const roadTiles = tiles.filter((tile) => tile.margins.road > 0);
+  refreshRoadImages(context, grids, orientation, state, roadTiles.map((tile) => around(tile, tile.margins.road)));
+  for (const { x, y, margins } of roadTiles) {
+    refreshChannelRegion(state, x - margins.road, y - margins.road, x + margins.road, y + margins.road, grids);
+  }
 }
 
 /**

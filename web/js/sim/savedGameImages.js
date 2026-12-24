@@ -57,7 +57,7 @@ export function shrubsToTrees(grids) {
 
 /**
  * Marks the garden tiles (native MapTerrainMarkGardens): a diamond tile whose image lies in the first eight images of the
- * garden group gets the garden terrain flag and loses the fixed-image property bit.
+ * garden group gets the garden terrain flag, loses the fixed-image property bit and its canal water is cleared.
  * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array}} grids city grids with surface bounds
  * @param {object | null} context game context with imageTags and runtimeImages
  * @returns {void}
@@ -70,6 +70,7 @@ export function markGardens(grids, context) {
     if (image < first || image >= first + GARDEN_IMAGE_COUNT) return;
     grids.terrain[index] = (grids.terrain[index] | TERRAIN_GARDEN) >>> 0;
     grids.footprints[index] &= ~PROPERTY_FIXED_IMAGE;
+    if (grids.canalWater) grids.canalWater[index] = 0;
   });
 }
 

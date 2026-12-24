@@ -7,7 +7,7 @@ import {
   advanceGiftNames, isPendingRequest, REQUEST_REMINDER_MONTHS,
 } from "../js/sim/requests.js";
 import { createEventHooks } from "../js/sim/scenarioHooks.js";
-import { createMessageQueue } from "../js/sim/cityMessages.js";
+import { createMessageQueue, MessageId, MessageOption, publish } from "../js/sim/cityMessages.js";
 
 /**
  * Builds a request event record with default fields.
@@ -150,4 +150,20 @@ test("a dispatched request is delivered when its months run out", () => {
   assert.equal(event.state, RequestState.finished);
   assert.equal(event.flags & EventFlag.fired, EventFlag.fired);
   assert.deepEqual(linked, [[3, 0]]);
+});
+
+test("a debens notice posts its warning and dispatches the current request, a goods notice only with its option set", () => {
+  const debens = makeRequest({ id: 0, isActive: 1 });
+  const goods = makeRequest({ id: 1, isActive: 1, itemRuntimeValue: 5, amountRuntimeValue: 1 });
+  for (const [message, options, dispatched] of [
+    [MessageId.CompliancePossibleDebens, 0, [1]], [MessageId.CompliancePossibleStorageYards, 0, []],
+    [MessageId.CompliancePossibleStorageYards, MessageOption.Compliance, [1]],
+  ]) {
+    const state = makeState({}, [debens, goods]);
+    const sent = [];
+    Object.assign(state, { cityMessages: createMessageQueue(), messageOptions: options, currentRequest: 1,
+      onComplianceDispatch: (id) => sent.push(id) });
+    publish(state, message, { phrases: new Array(16).fill(-1) });
+    assert.deepEqual(sent, dispatched);
+  }
 });

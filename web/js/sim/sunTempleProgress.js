@@ -4,8 +4,8 @@
  * temple part table (SUN_TEMPLE_PARTS of monumentPlacement.js).
  * Original owner: game/monuments/ComplexProgress.c (SunTempleProgress).
  * With the city state the pass also releases each part whose worker no longer works (SunTempleMonumentWorkerActive), as
- * every native call does. Not ported: the worker counts of the native report (outputs 7 to 10, which only feed the
- * information window).
+ * every native call does. The worker counts of the native report (outputs 7 to 10) are sunTempleWorkerCounts in
+ * sunTempleWorkers.js.
  */
 import { SUN_TEMPLE_PARTS } from "./monumentPlacement.js";
 import { sunTempleWorkerActive } from "./complexWorkers.js";

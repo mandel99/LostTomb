@@ -62,18 +62,20 @@ test("the first flood build creates the world with the saved settings and later 
   assert.equal(world.hasFloodplain, false);
 });
 
-test("the surface is refreshed once after a tile refresh marked the world", () => {
+test("the areas around the changed flood tiles are refreshed once, with the native margins", () => {
   const state = makeState();
   let refreshes = 0;
-  state.surfaceRefresh = () => { refreshes += 1; };
+  let changed = [];
+  state.floodRefresh = (_, tiles) => { refreshes += 1; changed = tiles; };
   installFloodWorld(state, { lists: [], hasFloodplain: true, progress: 1 });
   flushFloodSurface(state);
   assert.equal(refreshes, 0);
   state.flood.hooks.refreshTile(state, { x: 11, y: 11 });
-  state.flood.hooks.refreshTile(state, { x: 12, y: 11 });
+  state.flood.hooks.refreshTile(state, { x: 12, y: 11 }, "receded");
   flushFloodSurface(state);
   flushFloodSurface(state);
   assert.equal(refreshes, 1);
+  assert.deepEqual(changed.map(({ x, margins }) => [x, margins.floodplain, margins.water, margins.road]), [[11, [1, 1], 2, 2], [12, [2, 2], 2, 3]]);
 });
 
 test("a farm is on floodplain when a tile of its 3 by 3 area is floodplain or a non-floodplain flood tile", () => {

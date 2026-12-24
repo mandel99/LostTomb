@@ -8,7 +8,7 @@
  * (routingGrids.js ensureRoutingGrids), and updateFloodTile (flood.js) refreshes the 3 by 3 tiles around a flooded or
  * drained tile. The grid index of a tile is the grid offset gridStart + y * MAP_SIDE + x (mapTileGridIndex).
  *
- * Not ported: the native tile-direction blocks (values -1 and -3 from tileDirection), which the city grid does not hold.
+ * The pieces of a bridge (grids.tileDirection) block a tile or close it.
  */
 import { MAP_SIDE, mapTileGridIndex } from "../render/cityGeometry.js";
 
@@ -20,6 +20,11 @@ export const ROUTE_NOT_WATER = -4;
 export const ROUTE_BLOCKED = -1;
 /** Routing value of a water tile on the outer ring of the map. */
 export const ROUTE_OUTER_RING = -2;
+/** Routing value of a water tile closed by a bridge piece. */
+export const ROUTE_UNDER_BRIDGE = -3;
+/** Bridge piece that blocks its water tile, and the two pieces that close it (native tileDirection 13, 5 and 2). */
+const BRIDGE_PIECE_BLOCKED = 13;
+const BRIDGE_PIECES_CLOSED = Object.freeze([5, 2]);
 /** Neighbour offsets of the eight tiles around a tile. */
 const NEIGHBOURS_EIGHT = Object.freeze([[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1]]);
 
@@ -35,9 +40,9 @@ function insideMap(state, x, y) {
 }
 
 /**
- * Computes the routing value of a map tile from the terrain flags (native MapRoutingUpdateWaterRect, without the
- * tile-direction blocks).
- * @param {Object} state city state with grids.terrain, mapWidth, mapHeight and gridStart
+ * Computes the routing value of a map tile from the terrain flags and the bridge pieces (native
+ * MapRoutingUpdateWaterRect).
+ * @param {Object} state city state with grids.terrain, grids.tileDirection, mapWidth, mapHeight and gridStart
  * @param {number} x map column
  * @param {number} y map row
  * @returns {number} the routing value: 0 for an open water tile, a negative blocking value otherwise
@@ -57,6 +62,9 @@ export function waterRoutingValue(state, x, y) {
   const width = state.mapWidth ?? MAP_SIDE;
   const height = state.mapHeight ?? MAP_SIDE;
   if (y < 1 || x < 1 || y > height - 2 || x > width - 2) return ROUTE_OUTER_RING;
+  const piece = state.grids.tileDirection?.[mapTileGridIndex(x, y, origin)] ?? 0;
+  if (piece === BRIDGE_PIECE_BLOCKED) return ROUTE_BLOCKED;
+  if (BRIDGE_PIECES_CLOSED.includes(piece)) return ROUTE_UNDER_BRIDGE;
   return 0;
 }
 

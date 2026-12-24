@@ -91,9 +91,12 @@ test("drownLegion kills the legion only at the drown tick", () => {
 
 test("drownLegion does nothing for a ship with no legion aboard", () => {
   const state = makeState([1]);
+  let recounts = 0;
+  state.recruitHooks = { recountFigures: () => { recounts += 1; } };
   state.walkers[40].waitTicks = TRANSPORT_DROWN_TICK;
   drownLegion(state, state.walkers[40]);
   assert.equal(state.walkers[1].state, WalkerState.Alive);
+  assert.equal(recounts, 1, "the formations are counted again all the same");
 });
 
 test("boarding takes the soldiers off their tile chain and landing puts them on the landing tile (TransportBoats.c)", () => {

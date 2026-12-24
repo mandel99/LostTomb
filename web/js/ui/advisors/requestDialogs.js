@@ -11,6 +11,7 @@ import { runtimeImageUrl } from "../runtimeImage.js";
 import { GameFont } from "../gameFont.js";
 import { giftCosts } from "../../sim/requests.js";
 import { SALARY_BY_RANK } from "../../sim/ratings.js";
+import { holdable } from "../holdRepeat.js";
 
 /** Text group of the windows and the shared button text group (Back). */
 const TEXTS = 52;
@@ -144,7 +145,7 @@ export async function donatePage(context, data) {
     const picture = el("img", { alt: "", src: await runtimeImageUrl(context, arrow.image) });
     const node = el("button", { type: "button", class: "image-button", "aria-label": arrow.label, onclick: () => actions.stepDonation?.(arrow.step) }, picture);
     node.style.justifyContent = "flex-start";
-    nodes.push(place(node, arrow.x, DONATE.arrowTop, arrow.width, DONATE.arrowHeight));
+    nodes.push(place(holdable(node), arrow.x, DONATE.arrowTop, arrow.width, DONATE.arrowHeight));
   }
   return nodes;
 }

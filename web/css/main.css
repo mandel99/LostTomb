@@ -81,8 +81,10 @@ html, body {
   background: #3a2a14 left top / auto calc(30px * var(--px));
   background-repeat: no-repeat, no-repeat, repeat-x;
   background-position: right top, right calc(var(--header-right, 0) * var(--px) * 1px) top, left top;
-  background-size: calc(24px * var(--px)) auto, auto calc(30px * var(--px)), auto calc(30px * var(--px));
+  background-size: calc(var(--header-right, 24) * var(--px) * 1px) auto, auto calc(30px * var(--px)), auto calc(30px * var(--px));
 }
+/* Month, year and era of the smallest screen, moved closer together (cityChrome.js). */
+.city-date > :nth-child(n+2) { margin-left: calc(var(--part-gap, 0) * var(--px) * 1px); }
 .city-topbar .city-compass { position: absolute; }
 .city-stat { position: absolute; top: calc(var(--text-y, 2) * var(--px) * 1px); display: flex; white-space: nowrap; }
 /* Top-bar words sit at the top of their line (the picture is drawn from the bar's top edge). */
@@ -108,18 +110,18 @@ html, body {
   overflow-x: hidden; overflow-y: auto; scrollbar-width: none;
   background: linear-gradient(transparent calc(30px * var(--px)), #2a1d0c 0);
 }
-.city-sidebar-frame { position: absolute; right: 0; top: 0; width: calc(186px * var(--px)); height: calc(768px * var(--px)); }
+.city-sidebar-frame { position: absolute; right: 0; top: 0; width: calc(var(--w, 186) * var(--px) * 1px); height: calc(768px * var(--px)); }
 /* Collapsed or sliding sidebar (CitySidebarSlide): the dark fill under the picture belongs to the open sidebar only; the open
    part slides right by the slide offset and the strip down the right edge stays on top of it. */
 .city-screen.sidebar-collapsed .city-sidebar, .city-screen.sidebar-sliding .city-sidebar { background: none; }
 .city-sidebar-expanded, .city-sidebar-collapsed { position: absolute; top: 0; height: 100%; }
 .city-sidebar-expanded { left: 0; width: 100%; transform: translateX(calc(var(--slide, 0) * var(--px) * 1px)); }
-.city-sidebar-collapsed { left: calc(120px * var(--px)); width: calc(66px * var(--px)); z-index: 2; }
+.city-sidebar-collapsed { left: calc(120px * var(--px)); width: calc((var(--w, 186) - 120) * var(--px) * 1px); z-index: 2; }
 .city-sidebar-frame .city-edge { z-index: 1; }
 /* The bottom 9 rows of the layout are filled black over the edge strip; the sidebar picture covers 6 of them (SidebarDrawBackground). */
-.city-sidebar-frame .city-edge { clip-path: inset(0 0 calc(9px * var(--px)) 0); }
+.city-sidebar-frame .city-edge { clip-path: inset(0 0 calc(var(--edge-clip, 9) * var(--px) * 1px) 0); }
 .city-screen:not(.sidebar-collapsed, .sidebar-sliding) .city-sidebar-frame {
-  background: linear-gradient(#000, #000) right bottom / calc(24px * var(--px)) calc(9px * var(--px)) no-repeat,
+  background: linear-gradient(#000, #000) right bottom / calc(var(--edge-width, 24) * var(--px) * 1px) calc(var(--edge-clip, 9) * var(--px) * 1px) no-repeat,
     linear-gradient(#000, #000) right bottom / 100% calc(3px * var(--px)) no-repeat;
 }
 .city-sidebar-frame [hidden] { display: none; }
@@ -135,7 +137,7 @@ html, body {
 @supports (left: round(1.4px, 1px)) {
   /* The frame hangs from the right screen edge: a width of whole device pixels puts its left edge, and so every
      piece snapped inside it, on the device grid as well (a fractional frame edge blurs each piece's borders). */
-  .city-sidebar-frame { width: round(up, calc(186px * var(--px)), var(--device-px, 1px)); }
+  .city-sidebar-frame { width: round(up, calc(var(--w, 186) * var(--px) * 1px), var(--device-px, 1px)); }
   /* The sidebar column, the map beside it and the top bar end on the same device pixel grid, so no partly
      covered pixel column or row shows between them. */
   .city-sidebar-collapsed {
@@ -146,7 +148,7 @@ html, body {
   .city-screen .map-canvas { width: calc(100% - round(up, calc(var(--map-sidebar, 186) * var(--px) * 1px), var(--device-px, 1px))); }
   .city-topbar {
     height: round(calc(30px * var(--px)), var(--device-px, 1px));
-    background-size: calc(24px * var(--px)) auto, auto round(calc(30px * var(--px)), var(--device-px, 1px)), auto round(calc(30px * var(--px)), var(--device-px, 1px));
+    background-size: calc(var(--header-right, 24) * var(--px) * 1px) auto, auto round(calc(30px * var(--px)), var(--device-px, 1px)), auto round(calc(30px * var(--px)), var(--device-px, 1px));
   }
   .city-sidebar-frame [style*="--x"] {
     left: round(calc(var(--x) * var(--px) * 1px), var(--device-px, 1px));
@@ -160,8 +162,8 @@ html, body {
   }
 }
 .city-sidebar-frame .glyph-word[style*="--lead"] { margin-left: calc(var(--lead) * var(--px) * 1px); }
-/* The layout ends 3 pixels above the bottom of the screen; the rest is black (SidebarDrawBackground). */
-.city-screen::after { content: ""; position: absolute; inset: auto 0 0 0; height: calc(3px * var(--px)); background: #000; pointer-events: none; }
+/* The large layout ends 3 pixels above the bottom of the screen; the rest is black (SidebarDrawBackground). */
+.city-screen::after { content: ""; position: absolute; inset: auto 0 0 0; height: calc(var(--black-rows, 3) * var(--px) * 1px); background: #000; pointer-events: none; }
 .city-screen img.sprite { image-rendering: pixelated; }
 .sprite-button { all: unset; cursor: pointer; display: block; }
 .sprite-button img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
@@ -584,6 +586,8 @@ body:has(dialog.city-file-dialog[open]) .city-screen :is(.city-hint, .city-pause
 /* City windows (advisors and others) are drawn at the city scale; the 640 x 480 area is centred. */
 dialog.city-window { --px: var(--city-px, 1); }
 dialog.city-window::backdrop { background: #000; }
+/* The display mode question stands on a cleared screen (js/ui/displayMode.js). */
+dialog.display-confirm::backdrop { background: #000; }
 /* The mission review of the ankh button fills the window with the briefing backdrop. */
 dialog.mission-review > .menu-screen { width: 100%; height: 100%; }
 .native-frame .advisor-sprite { zoom: var(--px, 1); image-rendering: pixelated; }
@@ -652,3 +656,19 @@ dialog.native-modal.mission-end {
 /* Grey area of the advisor help panels (UnitPanelGreyRect, js/ui/advisors/helpPanels.js) and the layer that keeps the page from clicks. */
 .advisor-grey { position: absolute; backdrop-filter: url(#advisor-grey-filter); pointer-events: none; }
 .advisor-modal-block { position: absolute; background: transparent; }
+
+/* ==== Editor windows (js/ui/editor/windows, js/ui/editor/empire) ==== */
+/* A window opened from another one hides it, as the original shows one at a time. */
+dialog.editor-covered .native-frame { visibility: hidden; }
+dialog.editor-window::backdrop { background: transparent; }
+.native-frame .editor-title-input { opacity: 0; border: 0; padding: 0; background: none; }
+.native-frame .centred:has(+ .editor-title-input:focus)::after {
+  content: ""; width: calc(4px * var(--px, 1)); height: calc(2px * var(--px, 1));
+  margin-top: calc(18px * var(--px, 1)); background: white; animation: caret-blink 600ms step-end infinite;
+}
+.native-frame .editor-keypad-display { background: black; }
+.native-frame .editor-scroll-bar { cursor: pointer; touch-action: none; }
+.native-frame .editor-raised { box-sizing: border-box; pointer-events: none; border: calc(var(--px, 1) * 1px) solid; border-color: white rgb(132, 130, 132) rgb(132, 130, 132) white; }
+.native-frame .editor-fill { pointer-events: none; }
+.editor-empire-panel { display: contents; }
+/* ==== End of the editor windows ==== */

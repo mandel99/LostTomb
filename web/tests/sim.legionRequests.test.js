@@ -137,6 +137,14 @@ test("a troop request without any legion reports no legions and is still receive
   assert.equal(state.walkers[1].actionState, 0);
 });
 
+test("a troop request with a route outside the route table sends nobody", () => {
+  const state = makeState(2);
+  state.scenarioEvents[0].routeRuntimeValue = 50;
+  assert.equal(dispatchRequest(state, 0), true);
+  assert.equal(state.formations[1].requestEventId, -1);
+  assert.equal(state.walkers[1].actionState, 0);
+});
+
 test("the due months of a troop request follow the calendar and count down month by month", () => {
   const state = makeState(4);
   const event = state.scenarioEvents[0];

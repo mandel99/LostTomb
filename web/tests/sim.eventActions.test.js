@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createMessageQueue } from "../js/sim/cityMessages.js";
+import { createCrtRandom, crtRandomNext } from "../js/sim/random.js";
 import { EventType, EventFlag, invasionCalledOff, processScenarioEvent } from "../js/sim/events.js";
 
 /**
@@ -123,4 +124,12 @@ test("the land trade problem phrase follows the low byte of the climate", () => 
   assert.equal(phrasesFor(2)[1], 223);
   assert.equal(phrasesFor(2 + 256)[1], 223);
   assert.equal(phrasesFor(0)[1], 243);
+});
+
+test("a flood event draws its change from the CRT random and leaves the game generator alone", () => {
+  const change = (crtRandomNext(createCrtRandom(7)) % 8 + 3) * 10;
+  const settings = { nextQuality: 0 };
+  const state = makeState({ crtSeed: 7, flood: { settings } });
+  processScenarioEvent(state, makeEvent({ type: EventType.floodBetter }));
+  assert.equal(settings.nextQuality, Math.min(100, change));
 });

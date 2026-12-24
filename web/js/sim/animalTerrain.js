@@ -69,7 +69,8 @@ export function predatorVariant(state) {
 }
 
 /**
- * Tells whether a terrain word is allowed for an animal kind (native EditorTerrainKindResult outside the editor).
+ * Tells whether a terrain word is allowed for an animal kind (native EditorTerrainKindResult). In the map editor a kind
+ * with allowed ground stands only on that ground.
  * @param {Object} state city state with scenarioMetadata
  * @param {number} terrain terrain flags of the tile
  * @param {number} mode 1 for the herd animals (prey rows), 0 for the predators
@@ -81,10 +82,21 @@ export function animalTerrainAllowed(state, terrain, mode) {
   if ((terrain & FORBIDDEN) !== 0) return false;
   const masked = (terrain & CHECKED) >>> 0;
   if (allowed !== 0 || masked !== 0) {
+    if (state.editorActive) return (masked & allowed) !== 0;
     if ((masked & FLAG.water) !== 0 && (allowed & FLAG.water) === 0) return false;
     if ((masked & FLAG.marshland) !== 0 && (allowed & FLAG.marshland) === 0) return false;
   }
   return true;
+}
+
+/**
+ * Tells whether a land point of the scenario may stand on a terrain word (native EditorTerrainAllowed).
+ * @param {number} terrain terrain flags of the tile
+ * @returns {boolean} true when the tile is allowed
+ */
+export function landPointAllowed(terrain) {
+  if ((terrain & FORBIDDEN) !== 0) return false;
+  return (terrain & CHECKED & (FLAG.water | FLAG.marshland)) === 0;
 }
 
 /**

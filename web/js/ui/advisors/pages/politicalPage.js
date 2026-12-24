@@ -220,7 +220,8 @@ export function requestRowAction(status) {
  * @param {object} context render context with the texts
  * @param {{id: number}} request request event of the row
  * @param {number} status dispatch status of the row
- * @param {{dispatch?: Function}} actions request actions of the advisor
+ * @param {{select?: Function, dispatch?: Function}} actions request actions of the advisor; select makes the request the
+ *   current one when its question opens
  * @param {{militaryCounts?: number[]}} [city] player record
  * @returns {Promise<void>} resolves when the popup flow ends
  */
@@ -232,6 +233,7 @@ export async function requestRowClick(context, request, status, actions, city = 
     await familyPopup(context, action.id, { buttons: 0 });
     return;
   }
+  actions.select?.(request.id);
   if (await familyPopup(context, action.id, { ask: true })) actions.dispatch?.(request.id);
 }
 

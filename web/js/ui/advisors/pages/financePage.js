@@ -7,6 +7,7 @@ import { el, place } from "../../dom.js";
 import { GameFont } from "../../gameFont.js";
 import { runtimeImageUrl } from "../../runtimeImage.js";
 import { buildingGroupIndex } from "../../buildingInfo/walkerPhrase.js";
+import { holdable } from "../../holdRepeat.js";
 
 /** Text groups of the page and the amount suffix (Db). */
 const TEXTS = 60;
@@ -105,7 +106,7 @@ function taxArrows(context, data) {
     const picture = el("img", { alt: "", src: await runtimeImageUrl(context, arrow.image) });
     const node = el("button", { type: "button", class: "image-button", "aria-label": arrow.label,
       onclick: () => data.financeActions?.changeTax(arrow.step) }, picture);
-    return place(node, arrow.x, TAX_ARROW_TOP, arrow.width, TAX_ARROW_HEIGHT);
+    return place(holdable(node), arrow.x, TAX_ARROW_TOP, arrow.width, TAX_ARROW_HEIGHT);
   }));
 }
 

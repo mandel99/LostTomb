@@ -139,7 +139,7 @@ export function moveToDestination(state, walker) {
 function endBuilder(state, walker) {
   walker.state = WalkerState.Dead;
   const guild = state.buildings[walker.buildingId];
-  if (guild) guild.assignedWalkerCount = Math.max(0, (guild.assignedWalkerCount ?? 0) - 1);
+  if (guild) guild.assignedWalkerCount = ((guild.assignedWalkerCount ?? 0) - 1) & 255;
 }
 
 /**
@@ -480,7 +480,7 @@ function dyingBuilder(state, walker) {
   corpseWaitTick(state, walker);
   if (walker.state !== WalkerState.Dead) return;
   const guild = state.buildings[walker.buildingId];
-  if (guild) guild.assignedWalkerCount = Math.max(0, (guild.assignedWalkerCount ?? 0) - 1);
+  if (guild) guild.assignedWalkerCount = ((guild.assignedWalkerCount ?? 0) - 1) & 255;
 }
 
 /**

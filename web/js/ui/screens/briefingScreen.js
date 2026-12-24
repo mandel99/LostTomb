@@ -9,7 +9,7 @@
 import { el, render, place } from "../dom.js";
 import { MenuImage, setMenuBackground } from "../menuImages.js";
 import { imageButton } from "../uiTextures.js";
-import { listScrollbar } from "../scrollbar.js";
+import { listScrollbar, panelDrag } from "../scrollbar.js";
 import { richTextLines } from "../richText.js";
 import { GameFont } from "../gameFont.js";
 import { campaignBriefingMessageId, campaignHasChoices, loadCampaignMissionInfo } from "../../sim/campaign.js";
@@ -155,11 +155,13 @@ export async function drawBriefing(root, context, { run, info, hint, accept, mod
   const scrollbar =
     lines.length > VISIBLE_LINES
       ? await listScrollbar(context, { element: body }, {
-          up: { x: PANEL + 554, y: PANEL + 166 },
-          down: { x: PANEL + 554, y: PANEL + 378 },
+          up: { x: PANEL + 554, y: PANEL + 168 },
+          down: { x: PANEL + 554, y: PANEL + 382 },
           track: { x: PANEL + 557, y: PANEL + 192, widthBlocks: 2, heightBlocks: 12 },
-          thumb: { x: PANEL + 562, y: PANEL + 191 },
-          travel: 12 * 16 - 30,
+          thumb: { x: PANEL + 560, y: PANEL + 196 },
+          travel: 15 * 16 - 77,
+          drag: panelDrag(PANEL - 6 + 35 * 16, PANEL + 170, 15),
+          holdArrows: true,
           rows: VISIBLE_LINES,
         })
       : [];

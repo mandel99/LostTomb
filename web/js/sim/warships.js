@@ -42,7 +42,7 @@ export const TRANSPORT_SHIP_TYPE = 77;
 
 /** Enemy and Egyptian ship and soldier types that a warship may shoot at (WarshipFindEnemyAt). */
 const EnemyType = Object.freeze({
-  enemyInfantry: 44, enemyChariot: 45, egyptianInfantry: 54, egyptianArcher: 55, egyptianChariot: 56,
+  enemyArcher: 43, enemyInfantry: 44, enemyChariot: 45, egyptianInfantry: 54, egyptianArcher: 55, egyptianChariot: 56,
   bedouinInfantry: 99, enemyTransport: 92, egyptianTransport: 101, enemyWarship: 93, egyptianWarship: 100,
 });
 
@@ -149,8 +149,8 @@ export function findWarshipEnemy(state, walker, range) {
     const distance = chebyshev(walker.x, walker.y, other.x, other.y);
     let score;
     switch (other.type) {
-      case EnemyType.enemyInfantry: case EnemyType.enemyChariot: case EnemyType.egyptianInfantry:
-      case EnemyType.egyptianArcher: case EnemyType.egyptianChariot: case EnemyType.bedouinInfantry:
+      case EnemyType.enemyArcher: case EnemyType.enemyInfantry: case EnemyType.enemyChariot:
+      case EnemyType.egyptianInfantry: case EnemyType.egyptianArcher: case EnemyType.egyptianChariot: case EnemyType.bedouinInfantry:
         if (distance > missileRange) continue;
         score = 17;
         break;

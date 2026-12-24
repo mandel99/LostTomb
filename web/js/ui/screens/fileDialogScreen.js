@@ -51,9 +51,31 @@ const NOTICE_FRAMES = 100;
 /** Bitmap text is drawn this many pixels below the position given to the elements here. */
 const TEXT_DROP = 3;
 
-/** Strips a typed ".sav" so the extension is always added exactly once. */
-function baseName(name) {
-  return name.trim().replace(/\.sav$/i, "");
+/**
+ * Strips a typed extension so it is always added exactly once.
+ * @param {string} name typed name
+ * @param {string} extension extension of the listed files
+ * @returns {string} the name without it
+ */
+function baseName(name, extension) {
+  const trimmed = name.trim();
+  return trimmed.toLowerCase().endsWith(extension) ? trimmed.slice(0, -extension.length) : trimmed;
+}
+
+/**
+ * The saved games of the family, the files the dialog shows by default.
+ * @param {object} context game context
+ * @returns {{folder: string, extension: string, titles: Object, titleX: number, list: () => Promise<string[]>, name: () => string,
+ *   remember: (name: string) => void}} folder, extension, dialog titles and their left edge, the names, and the name last used
+ */
+function savedGameFiles(context) {
+  const { texts, gameFolder, playerName } = context;
+  return {
+    folder: familyFolder(playerName), extension: SAVE_EXTENSION, titles: TITLES, titleX: 160,
+    list: () => listSavedGames(gameFolder, playerName),
+    name: () => context.lastSaveName ?? texts.get(...Text.DefaultName),
+    remember: (name) => { context.lastSaveName = name; },
+  };
 }
 
 /** Characters a Windows file name cannot hold; a name with one would reach another folder or no file at all. */
@@ -83,58 +105,59 @@ function afterFrames(frames, done) {
 /**
  * Builds the dialog with its list of saved games.
  * @param {object} context game context with the texts, images, game folder and family name
- * @param {{mode: string, back: () => void, load: (path: string) => void, reopen: () => void, save?: (path: string) => Promise<unknown>}} actions
+ * @param {{mode: string, back: () => void, load: (path: string) => void, reopen: () => void, save?: (path: string) => Promise<unknown>, files?: Object}} actions
  *   mode "load", "save" or "delete"; `back` leaves the dialog, `load` starts a saved game, `save` writes the running game and
- *   `reopen` lists the games again after one was deleted
+ *   `reopen` lists the games again after one was deleted; `files` describes other files than the saved games (savedGameFiles)
  * @returns {Promise<{form: HTMLElement, focus: () => void}>} the dialog and the action that puts the text cursor in its name field
  */
-async function buildFileDialog(context, { mode, back, load, reopen, save }) {
-  const { texts, gameFolder, playerName } = context;
-  const names = await listSavedGames(gameFolder, playerName);
+async function buildFileDialog(context, { mode, back, load, reopen, save, files = savedGameFiles(context) }) {
+  const { texts, gameFolder } = context;
+  const names = await files.list();
+  const titles = files.titles;
 
   // The name field: a transparent text input over the typed name, so phones open their keyboard.
-  const input = el("input", { type: "text", autocomplete: "off", class: "typing", "aria-label": texts.get(...TITLES[mode]) });
-  input.value = context.lastSaveName ?? texts.get(...Text.DefaultName);
+  const input = el("input", { type: "text", autocomplete: "off", class: "typing", "aria-label": texts.get(...titles[mode]) });
+  input.value = files.name();
   const shown = el("span", { class: "typed-name", "data-font": "White" });
   const showName = () => (shown.textContent = input.value);
   input.addEventListener("input", showName);
   showName();
   const rules = applyTextInputRules(input, { maxLength: MAX_NAME_LENGTH, width: NAME_WIDTH, fonts: context.fonts });
 
-  const title = place(el("h1", {}, texts.get(...TITLES[mode])), 160, 50 - TEXT_DROP, 304);
+  const title = place(el("h1", {}, texts.get(...titles[mode])), files.titleX, 50 - TEXT_DROP, 304);
   /** Shows the red "file missing" title for a while (the dialog's error countdown). */
   const showMissing = () => {
     title.textContent = texts.get(...Text.FileMissing);
     title.dataset.font = "Red";
     afterFrames(NOTICE_FRAMES, () => {
-      title.textContent = texts.get(...TITLES[mode]);
+      title.textContent = texts.get(...titles[mode]);
       delete title.dataset.font;
     });
   };
 
   /** Accepts the typed name like FileDialogConfirm. */
   const confirm = async () => {
-    const name = baseName(input.value);
+    const name = baseName(input.value, files.extension);
     if (!name) return;
     if (!isPlainFileName(name)) return mode === "save" ? undefined : showMissing();
-    const path = `${familyFolder(playerName)}/${name}${SAVE_EXTENSION}`;
+    const path = `${files.folder}/${name}${files.extension}`;
     const exists = await gameFolder.has(path);
     if (mode !== "save" && !exists) return showMissing();
     if (mode === "load") {
       context.music.stop();
-      context.lastSaveName = name;
+      files.remember(name);
       load(path);
       return;
     }
     if (mode === "delete") {
       await gameFolder.deleteFile(path);
-      context.lastSaveName = name;
+      files.remember(name);
       reopen();
       return;
     }
     if (exists && !(await askPopup(context, Popup.FileExists))) return;
     await save(path);
-    context.lastSaveName = name;
+    files.remember(name);
     back();
   };
 
@@ -162,6 +185,7 @@ async function buildFileDialog(context, { mode, back, load, reopen, save }) {
     track: { x: 467, y: 144, widthBlocks: 2, heightBlocks: 10 },
     thumb: { x: 472, y: 145 },
     travel: 130,
+    drag: { left: 464, right: 496, top: 145, bottom: 300, origin: 145, range: 130 },
     rows: VISIBLE_ROWS,
     pageRows: VISIBLE_ROWS,
   });
@@ -178,7 +202,7 @@ async function buildFileDialog(context, { mode, back, load, reopen, save }) {
     place(shown, ROW_X, 90 - TEXT_DROP),
     place(input, 144, 80, 20 * 16, 2 * 16),
     textAt(texts.get(...Text.Proceed), 224, 342),
-    place(await imageButton(context, Buttons.Cancel, texts.get(...TITLES[mode]), back), Buttons.Cancel.x, Buttons.Cancel.y),
+    place(await imageButton(context, Buttons.Cancel, texts.get(...titles[mode]), back), Buttons.Cancel.x, Buttons.Cancel.y),
     place(await imageButton(context, Buttons.Accept, texts.get(...Text.Proceed), confirm), Buttons.Accept.x, Buttons.Accept.y),
   );
   const focus = () => {
@@ -193,22 +217,25 @@ async function buildFileDialog(context, { mode, back, load, reopen, save }) {
  * stands still under it, and leaving the dialog shows it again (LoadSaveEnterLoad, FileDialogConfirm).
  * @param {object} context game context
  * @param {HTMLElement} cityRoot section of the city screen, whose picture stays behind the dialog while another game loads
- * @param {{mode: string, save?: (path: string) => Promise<unknown>}} options dialog mode and the writer of the running game
+ * @param {{mode: string, save?: (path: string) => Promise<unknown>, files?: Object, open?: (path: string) => Promise<unknown>}} options
+ *   dialog mode, the writer of the running game, and for other files than saved games their description and what opens one
  * @returns {Promise<void>} resolves when the dialog closes
  */
-export async function openCityFileDialog(context, cityRoot, { mode, save }) {
+export async function openCityFileDialog(context, cityRoot, {
+  mode, save, files, open = (path) => context.screens.show("city", { savePath: path }),
+}) {
   const holder = el("div", {});
   let close = null;
   /** Lists the saved games again in the open dialog. */
   const fill = async () => {
     const { form, focus } = await buildFileDialog(context, {
-      mode, save, back: () => close(true), reopen: () => void fill(),
+      mode, save, files, back: () => close(true), reopen: () => void fill(),
       load: async (path) => {
         const dialog = holder.closest("dialog");
         const picture = screenPicture(cityRoot);
         dialog.classList.add("over-city");
         dialog.prepend(picture);
-        await context.screens.show("city", { savePath: path });
+        await open(path);
         close(true);
       },
     });

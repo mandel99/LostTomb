@@ -5,6 +5,7 @@ import { gameFile } from "./gameFiles.js";
 import { parseSaveGame } from "../js/assets/saveFile.js";
 import { createCityState } from "../js/sim/cityState.js";
 import {
+  updatePeaceExplanation,
   clampRating, truncateToLowWord, updateMonumentRating, updateProsperityRating, updateKingdomRating,
   smoothSenateUnemployment, updateRatings, updateProsperityExplanation,
 } from "../js/sim/ratings.js";
@@ -174,4 +175,16 @@ test("the prosperity explanation names the cause of the highest priority", () =>
   city.prosperityRating = 0;
   updateProsperityExplanation(city, { year: 1600, startYear: 1600 });
   assert.deepEqual([city.prosperityTrend, city.prosperityExplanation], [2, 0]);
+});
+
+test("the peace explanation names enemies, soldiers and rioters before the band of the rating", () => {
+  const city = { enemiesInCity: 1, kingdomSoldiersPresent: 1, rioters: 1, peaceRating: 50 };
+  assert.equal(updatePeaceExplanation(city), 8);
+  city.enemiesInCity = 0;
+  assert.equal(updatePeaceExplanation(city), 7);
+  city.kingdomSoldiersPresent = 0;
+  assert.equal(updatePeaceExplanation(city), 6);
+  city.rioters = 0;
+  const bands = [[9, 0], [10, 1], [30, 2], [60, 3], [90, 4], [100, 5]];
+  for (const [peaceRating, reason] of bands) assert.equal(updatePeaceExplanation({ ...city, peaceRating }), reason);
 });

@@ -4,8 +4,8 @@
  * its road network, and otherwise creates a recruit for the legion that asks for one (createRecruitSoldier).
  *
  * The spawn marks the no-houses problem, waits for road access (keeping the labor seeker of the recruiter) and for the
- * spawn delay of the labor share (spawnDelayPassed). Not ported: the native road query side effects on the shared
- * result tile.
+ * spawn delay of the labor share (spawnDelayPassed). The road query returns its
+ * tile here; the native leaves it in a shared cell that its next caller overwrites.
  */
 import { BuildingState, WalkerState } from "../cityState.js";
 import { BuildingType } from "../buildMenu.js";

@@ -392,7 +392,8 @@ export class GameFonts {
       let width = 0;
       for (const character of text) {
         if (character === " ") width += WRAP_SPACE_WIDTH;
-        else width += (font?.glyphs.get(glyphOf(character))?.width ?? -1) + 1;
+        // The word measure gives a dollar sign no width (BitmapWrappedWordWidth).
+        else if (character !== "$") width += (font?.glyphs.get(glyphOf(character))?.width ?? -1) + 1;
       }
       return width;
     };

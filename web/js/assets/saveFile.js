@@ -163,10 +163,54 @@ function readChunkStream(buffer, layout) {
   return { sections, chunkCount, schemaRecords, consumedBytes: reader.pos, trailingBytes: reader.remaining };
 }
 
+/** Stored sizes of the two chunks whose old records do not simply grow (native messageMigrations and eventMigrations). */
+const OLD_MESSAGE = Object.freeze({ size: 44, newSize: 48 });
+const OLD_EVENTS = Object.freeze({ size: 15628, newSize: 18628, count: 150, countBytes: 4, record: 104, newRecord: 124, listState: 10 });
+
+/**
+ * Moves the message records of a file before version 136 to the current record (native CityMessageUpgradeRecord): the
+ * second parameter grows from a word to a double word and moves before the year.
+ * @param {Uint8Array} data stored records
+ * @param {number} count current record count; records past the stored ones are zero
+ * @returns {Uint8Array} the current records
+ */
+function upgradeMessageRecords(data, count) {
+  const upgraded = new Uint8Array(OLD_MESSAGE.newSize * count);
+  const records = Math.min(count, Math.floor(data.length / OLD_MESSAGE.size));
+  for (let record = 0; record < records; record += 1) {
+    const old = data.subarray(record * OLD_MESSAGE.size, (record + 1) * OLD_MESSAGE.size);
+    const at = record * OLD_MESSAGE.newSize;
+    upgraded.set(old.subarray(0, 4), at);
+    upgraded.set(old.subarray(6, 8), at + 4);
+    upgraded.set(old.subarray(4, 6), at + 8);
+    upgraded.set(old.subarray(8), at + 10);
+  }
+  return upgraded;
+}
+
+/**
+ * Moves the event table of a file before version 130 to the current one (native EventManagerUpgradeRecord): each of the 150
+ * events keeps its bytes in a longer record whose new fields are zero, and the list state follows the longer table.
+ * @param {Uint8Array} data stored event table
+ * @returns {Uint8Array} the current event table
+ */
+function upgradeEventTable(data) {
+  const { count, countBytes, record, newRecord, listState } = OLD_EVENTS;
+  const upgraded = new Uint8Array(OLD_EVENTS.newSize);
+  upgraded.set(data.subarray(0, countBytes));
+  for (let event = 0; event < count; event += 1) {
+    const from = countBytes + event * record;
+    upgraded.set(data.subarray(from, from + record), countBytes + event * newRecord);
+  }
+  const from = countBytes + count * record;
+  upgraded.set(data.subarray(from, from + listState), countBytes + count * newRecord);
+  return upgraded;
+}
+
 /**
  * Widens a chunk stored with an older record size to the current record size, as ChunkReadMigrate does when the stored
  * descriptor differs from the current one: every record keeps its stored bytes and gets zeros after them, missing records are
- * zero. The stored section stays in `original` so a writer that wants the file's own bytes can still reach them.
+ * zero; the messages and events of old files are rebuilt instead. The stored section stays in `original` so a writer that wants the file's own bytes can still reach them.
  * @param {Object} section section read from the stream
  * @param {readonly [string, number, number, number, number]|undefined} row current chunk table row of the section
  * @returns {Object} the widened section, or the same section when its shape is current or is not widened by the native loader
@@ -174,12 +218,15 @@ function readChunkStream(buffer, layout) {
 export function widenSection(section, row) {
   if (!row || (section.elementSize === row[2] && section.elementCount === row[3])) return section;
   if (section.codec !== row[1] || section.elementSize > row[2]) return section;
+  const resized = (data) => ({ ...section, original: section, data, elementSize: row[2], elementCount: row[3] });
+  if (row[0] === "messages" && section.elementSize === OLD_MESSAGE.size) return resized(upgradeMessageRecords(section.data, row[3]));
+  if (row[0] === "events" && section.elementSize === OLD_EVENTS.size) return resized(upgradeEventTable(section.data));
   const widened = new Uint8Array(row[2] * row[3]);
   const records = Math.min(row[3], section.elementCount);
   for (let record = 0; record < records; record += 1) {
     widened.set(section.data.subarray(record * section.elementSize, (record + 1) * section.elementSize), record * row[2]);
   }
-  return { ...section, original: section, data: widened, elementSize: row[2], elementCount: row[3] };
+  return resized(widened);
 }
 
 /** Builds the named section map and header fields from a chunk stream. */

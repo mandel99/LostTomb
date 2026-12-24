@@ -7,6 +7,7 @@
 import { el, place } from "../dom.js";
 import { tagImageUrl } from "../uiTextures.js";
 import { GameFont } from "../gameFont.js";
+import { DisplayMode, displayModeOf } from "../displayMode.js";
 import { createWarningStrips } from "./warningStrip.js";
 import { createMissionStatus } from "./missionStatus.js";
 
@@ -22,34 +23,49 @@ const ImageGroup = Object.freeze({
 });
 
 /** Pictures of the Sidebar group, after its first image. */
-const SidebarPicture = Object.freeze({ Expanded: 0, Collapsed: 1, Extension: 4, CollapsedExtension: 5, Header: 8 });
+const SidebarPicture = Object.freeze({ Expanded: 0, Collapsed: 1, Header: 8 });
 
 /** Image offsets after a button's own picture: pointer over it, activated, disabled (ImageButtonsDraw). */
 const ButtonState = Object.freeze({ Focused: 1, Activated: 2, Disabled: 3 });
 
-/** Width of the sidebar column (the 1024 layout places it at x 838, SidebarInitPositions) and of the layout. */
-const SIDEBAR_WIDTH = 186;
-const LAYOUT_WIDTH = 1024;
-/** Decorative strip down the right edge of the screen, drawn 1000 pixels from the left (SidebarDrawRightEdge1024). */
-const RIGHT_EDGE = Object.freeze({ offset: 2, x: 162, y: 0 });
+/**
+ * Layout of the city screen per display mode, everything measured from the right edge of the screen: the open and the
+ * collapsed sidebar with its strip (SidebarInitPositions), the picture of the strip and of the two sidebar extensions
+ * (SidebarDrawBackground, none on the smallest screen), the width of the map view, the texts of the top bar with the gaps
+ * between a label and its number (CityDrawTopbar), the compass (47 pixels left of the date's x, 10 on the smallest screen),
+ * the pixels the year and the era move left, the rows under the view that stay black and the rows the black fill cuts from the
+ * strip.
+ */
+const SCREEN_LAYOUTS = Object.freeze({
+  [DisplayMode.small]: Object.freeze({
+    sidebar: 162, collapsed: 42, edge: null, edgeWidth: 0, extension: null, collapsedExtension: null, width: 640, view: 480,
+    funds: 390, fundsGap: 7, population: 265, populationGap: 4, date: 125, compass: 165, yearShift: 11, black: 0, edgeClip: 0,
+  }),
+  [DisplayMode.medium]: Object.freeze({
+    sidebar: 202, collapsed: 82, edge: 3, edgeWidth: 40, extension: 6, collapsedExtension: 7, width: 800, view: 600,
+    funds: 457, fundsGap: 8, population: 330, populationGap: 8, date: 145, compass: 195, yearShift: 0, black: 0, edgeClip: 6,
+  }),
+  [DisplayMode.large]: Object.freeze({
+    sidebar: 186, collapsed: 66, edge: 2, edgeWidth: 24, extension: 4, collapsedExtension: 5, width: 1024, view: 840,
+    funds: 529, fundsGap: 18, population: 379, populationGap: 18, date: 141, compass: 186, yearShift: 0, black: 3, edgeClip: 9,
+  }),
+});
+/** Place of the strip down the right edge of the screen in the sidebar. */
+const RIGHT_EDGE = Object.freeze({ x: 162, y: 0 });
 /** Sidebar picture top; its buttons are placed from here (SidebarDrawButtons origin). */
 const SIDEBAR_TOP = 30;
 /** Height of the sidebar picture and of the extension drawn below it on taller screens. */
 const SIDEBAR_HEIGHT = 450;
 
 /**
- * Header picture of the top bar (CityHeaderBackgroundDraw): 1000 pixels drawn from x 0 at the 1024 layout, so its
- * right part (from x 838) joins the sidebar. The native draws nothing for wider screens; here the picture keeps its
+ * Header picture of the top bar (CityHeaderBackgroundDraw): 1000 pixels that end where the strip of the right edge starts, so
+ * its right part (from x 838) joins the sidebar. The native draws nothing for wider screens; here the picture keeps its
  * place against the sidebar and its bordered part left of the sidebar (the first 838 columns) repeats to the left edge.
  */
-const HEADER = Object.freeze({ width: 1000, fillWidth: 838 });
+const HEADER = Object.freeze({ fillWidth: 838 });
 
 /** Text groups of the top bar: labels (6), months (25), "BC"/"AD" (20) and the menu titles 1-4. */
 const TopText = Object.freeze({ Funds: [6, 0], Population: [6, 1], Months: 25, Era: 20 });
-/** Top-bar texts at the 1024-pixel layout, as distances from the right edge (CityDrawTopbar). */
-const TOP_RIGHT = Object.freeze({ funds: LAYOUT_WIDTH - 495, population: LAYOUT_WIDTH - 645, date: LAYOUT_WIDTH - 883 });
-/** Gaps between a label and its number (the number positions less the label positions). */
-const TOP_GAP = Object.freeze({ funds: 18, population: 18 });
 /**
  * Top-bar text tops and the first menu title (nativeGameMenu: left 10; each title is followed by the 10 pixels of CityMenuBarDraw plus the 6-pixel end space of the drawn text). The native draws its
  * glyphs 3 pixels above the given y (BitmapFontDrawGlyph), and the web word pictures sit 3 pixels lower than
@@ -124,8 +140,6 @@ const COLLAPSED_BUILD = Object.freeze([
   [21, 35, 0], [57, 34, 4], [92, 36, 8], [129, 33, 12], [163, 34, 16], [198, 34, 20],
   [233, 32, 24], [266, 35, 28], [302, 34, 32], [338, 35, 36], [374, 31, 40], [406, 39, 44],
 ]);
-/** Left edge of the collapsed sidebar at the 1024 layout (SidebarInitPositions). */
-const SIDEBAR_COLLAPSED_X = 958;
 /** Distance of the collapsed sidebar from the left edge of the open one (SidebarInitPositions: 958 less 838). */
 const COLLAPSED_LEFT = 120;
 /** Sidebar offsets of the slide, one per step (the pinned table sidebarSlideOffsets without its final zero). */
@@ -146,8 +160,8 @@ const HIT_SHIFT = 6;
 /** Interface effect 6 (audio\wavs\menu.wav) plays when the slide starts (CitySidebarCollapse). */
 const MENU_SOUND = "audio/wavs/menu.wav";
 
-/** Compass button left of the date (CityMenuButtonDraw; its x is the date's x less 47, its y is 0). */
-const COMPASS = Object.freeze({ x: 838, y: 0, width: 36, height: 21, offset: 0, action: "rotate" });
+/** Compass button left of the date (CityMenuButtonDraw). */
+const COMPASS = Object.freeze({ y: 0, width: 36, height: 21, offset: 0, action: "rotate" });
 /** Category whose picture a city shows at the start: the last button SidebarUpdateBuildButtons leaves selected. */
 const START_CATEGORY = 11;
 /** Category picture shown under the advisors (SidebarDrawCategory offsets by category). */
@@ -168,7 +182,7 @@ const HINT = Object.freeze({ centreOffset: 319, y: 30, width: 464, height: 20, l
  * city view (840 pixels of the 1024 layout, the screen less 184) at y 40, with its text (group 13, entry 2) centred 18 pixels below the panel top (native y 58, less
  * the 3-pixel glyph offset). While the game is paused the hint strip moves 70 pixels down (WarningDrawLive).
  */
-const PAUSED = Object.freeze({ viewWidth: 840, width: 448, height: 48, y: 40, textY: 15, group: 13, entry: 2, hintShift: 70 });
+const PAUSED = Object.freeze({ width: 448, height: 48, y: 40, textY: 15, group: 13, entry: 2, hintShift: 70 });
 /** Message count drawn over the messages button: native y 453 less the 3-pixel glyph offset (see TOP_TEXT_Y). */
 const MESSAGE_COUNT = Object.freeze({ x: 47, y: 450, width: 32 });
 /** The count is drawn in white with a black shadow one pixel up-left (SidebarDrawMessageCount). */
@@ -222,7 +236,7 @@ export function topbarYear(texts, year) {
  * @param {number} clientX pointer x in viewport pixels
  * @returns {number} 0, 1 or 2
  */
-function compassPart(node, clientX) {
+export function compassPart(node, clientX) {
   const rect = node.getBoundingClientRect();
   const fraction = (clientX - rect.left) / rect.width;
   if (fraction < 1 / 3) return 1;
@@ -262,7 +276,7 @@ export function stepButtonAnimation(animation) {
   return { animation: (((phase + 63) * 4) | variant) & 255, variant };
 }
 
-async function spriteButton(context, group, offset, label, onPress, tipImage, radio = null) {
+export async function spriteButton(context, group, offset, label, onPress, tipImage, radio = null) {
   const urls = await Promise.all([0, ButtonState.Focused, ButtonState.Activated, ButtonState.Disabled]
     .map((state) => tagImageUrl(context, group, offset + state)));
   const picture = el("img", { alt: "", draggable: "false" });
@@ -315,7 +329,7 @@ async function spriteButton(context, group, offset, label, onPress, tipImage, ra
  * @param {string} url header picture URL
  * @returns {Promise<string>} PNG data URL of the cut part
  */
-async function headerFill(url) {
+export async function headerFill(url) {
   const image = new Image();
   image.src = url;
   await image.decode();
@@ -327,7 +341,7 @@ async function headerFill(url) {
 }
 
 /** Sets a picture and sizes it in game pixels once it is decoded. */
-async function setPicture(image, url) {
+export async function setPicture(image, url) {
   image.src = url ?? "";
   if (!url) return;
   await image.decode().catch(() => null);
@@ -336,7 +350,7 @@ async function setPicture(image, url) {
 }
 
 /** A sprite picture placed at native coordinates. */
-async function sprite(context, group, offset, x, y) {
+export async function sprite(context, group, offset, x, y) {
   const image = place(el("img", { alt: "", draggable: "false", class: "sprite" }), x, y);
   await setPicture(image, await tagImageUrl(context, group, offset));
   return image;
@@ -361,10 +375,10 @@ function rowEntry(context, entry, action) {
 }
 
 /** Menu actions whose window is drawn over the open dropdown: the native window does not draw the city again. */
-const KEEPS_DROPDOWN = new Set(["display", "sound", "speed", "gameOptions", "difficulty", "load", "save", "delete"]);
+const KEEPS_DROPDOWN = new Set(["display", "sound", "speed", "gameOptions", "difficulty", "load", "save", "delete", "newMap", "loadMap", "saveMap"]);
 
 /** Opens a dropdown of one game menu under its title; `run(action, parameter)` runs a chosen row. */
-function openDropdown(context, menu, title, run, close, widthBlocks) {
+export function openDropdown(context, menu, title, run, close, widthBlocks) {
   const rows = menu.rows.map(([entry, action, parameter]) => {
     const row = el("button", { type: "button", role: "menuitem", "data-font": "Black" }, context.texts.get(menu.group, rowEntry(context, entry, action)));
     // The row under the pointer is drawn in the Red font (highlightFont, tag 638); the others in Black.
@@ -462,14 +476,12 @@ export async function buildCityChrome(root, context, map, city) {
   const funds = el("span", { "data-font": "Black" });
   const population = el("span", { "data-font": "Black" });
   const date = el("span", { "data-font": "Black" });
+  /** Month, year and era as single texts for the screen that draws them closer together. */
+  const dateParts = Array.from({ length: 3 }, () => el("span", { "data-font": "Black" }));
+  const dateHolder = el("span", { class: "city-date" }, date);
   /** Number of the top-bar figure (funds 1, population 2, date 3), the focus the hover rules read. */
   let statIndex = 0;
-  const stat = (label, value, right, gap) => {
-    const node = el("span", { class: "city-stat", "data-tip-top-info": ++statIndex }, el("span", { "data-font": "Black" }, label), value);
-    node.style.setProperty("--right", right);
-    node.style.setProperty("--gap", gap);
-    return node;
-  };
+  const stat = (label, value) => el("span", { class: "city-stat", "data-tip-top-info": ++statIndex }, el("span", { "data-font": "Black" }, label), value);
   /**
    * Opens a help message on a right click of a button or a figure; an open build menu takes the click itself.
    * @param {HTMLElement} node the button or figure
@@ -484,19 +496,13 @@ export async function buildCityChrome(root, context, map, city) {
     });
     return node;
   };
-  const topbar = el("header", { class: "city-topbar" }, menus,
-    withHelp(stat(texts.get(...TopText.Funds), funds, TOP_RIGHT.funds, TOP_GAP.funds), HelpMessage.funds),
-    withHelp(stat(texts.get(...TopText.Population), population, TOP_RIGHT.population, TOP_GAP.population), HelpMessage.population),
-    withHelp(stat("", date, TOP_RIGHT.date, 0), HelpMessage.date));
-  if (header) {
-    // The right edge strip starts at the screen top, beside the header picture (SidebarDrawRightEdge1024).
-    const edge = await tagImageUrl(context, ImageGroup.Sidebar, RIGHT_EDGE.offset);
-    topbar.style.backgroundImage = `url("${edge}"), url("${header}"), url("${await headerFill(header)}")`;
-    topbar.style.setProperty("--header-right", LAYOUT_WIDTH - HEADER.width);
-  }
+  const fundsStat = withHelp(stat(texts.get(...TopText.Funds), funds), HelpMessage.funds);
+  const populationStat = withHelp(stat(texts.get(...TopText.Population), population), HelpMessage.population);
+  const dateStat = withHelp(stat("", dateHolder), HelpMessage.date);
+  const topbar = el("header", { class: "city-topbar" }, menus, fundsStat, populationStat, dateStat);
+  const headerRepeat = header ? await headerFill(header) : null;
   const compass = await spriteButton(context, ImageGroup.SidebarButtons, COMPASS.offset, "", (event) => city.run(COMPASS.action, compassPart(compass, event.clientX)));
   compass.classList.add("city-compass");
-  compass.style.left = `calc(100% - ${LAYOUT_WIDTH - COMPASS.x} * var(--px) * 1px)`;
   compass.style.top = `calc(${COMPASS.y} * var(--px) * 1px)`;
   compass.style.width = `calc(${COMPASS.width} * var(--px) * 1px)`;
   compass.style.height = `calc(${COMPASS.height} * var(--px) * 1px)`;
@@ -514,9 +520,12 @@ export async function buildCityChrome(root, context, map, city) {
   /* The expanded and collapsed build tables are separate image-button tables, so separate radio groups. */
   const expandedRadio = [];
   const collapsedRadio = [];
+  /** Extensions under the two sidebars; the layout of the display mode picks their pictures. */
+  const extensionPicture = place(el("img", { alt: "", draggable: "false", class: "sprite", hidden: true }), 0, SIDEBAR_TOP + SIDEBAR_HEIGHT);
+  const collapsedExtension = place(el("img", { alt: "", draggable: "false", class: "sprite", hidden: true }), 0, SIDEBAR_TOP + SIDEBAR_HEIGHT);
   const parts = await Promise.all([
     sprite(context, ImageGroup.Sidebar, SidebarPicture.Expanded, 0, SIDEBAR_TOP),
-    sprite(context, ImageGroup.Sidebar, SidebarPicture.Extension, 0, SIDEBAR_TOP + SIDEBAR_HEIGHT),
+    extensionPicture,
     ...EXTRA_BUTTONS.map(async ([action, x, y, w, h, group, offset], index) => {
       const node = await spriteButton(context, group, offset, tooltip(Tooltip.Extra + index), action === "collapse" ? () => toggleSidebar() : () => city.run(action), TipImage.Extra + index);
       node.dataset.action = action;
@@ -565,7 +574,6 @@ export async function buildCityChrome(root, context, map, city) {
   }));
   hintBar.append(...hintCaps, hintText);
   const pausedBanner = el("div", { class: "panel city-paused", hidden: true });
-  pausedBanner.style.left = `calc(50% - ${(LAYOUT_WIDTH - PAUSED.viewWidth + PAUSED.width) / 2} * var(--px) * 1px)`;
   pausedBanner.style.top = `calc(${PAUSED.y} * var(--px) * 1px)`;
   pausedBanner.style.width = `calc(${PAUSED.width} * var(--px) * 1px)`;
   pausedBanner.style.height = `calc(${PAUSED.height} * var(--px) * 1px)`;
@@ -582,8 +590,7 @@ export async function buildCityChrome(root, context, map, city) {
   const messageShadow = place(el("span", { class: "centred city-caption", "data-font": "Small", "data-colour": "0" }), countX + MESSAGE_SHADOW.dx, countY + MESSAGE_SHADOW.dy, MESSAGE_COUNT.width);
   const messageCount = place(el("span", { class: "centred city-caption", "data-font": "Small", "data-colour": "65535" }), countX, countY, MESSAGE_COUNT.width);
   messageButton.node.append(messageShadow, messageCount);
-  const rightEdge = await sprite(context, ImageGroup.Sidebar, RIGHT_EDGE.offset, RIGHT_EDGE.x, RIGHT_EDGE.y);
-  rightEdge.classList.add("city-edge");
+  const rightEdge = place(el("img", { alt: "", draggable: "false", class: "sprite city-edge", hidden: true }), RIGHT_EDGE.x, RIGHT_EDGE.y);
   const slideFill = place(el("div", { class: "city-slide-fill", hidden: true }), SLIDE_FILL.x, SLIDE_FILL.y, SLIDE_FILL.width, SLIDE_FILL.height);
   slideFill.style.background = "black";
   const expanded = el("div", { class: "city-sidebar-expanded" }, ...parts, minimap, categoryPicture, slideFill);
@@ -592,7 +599,7 @@ export async function buildCityChrome(root, context, map, city) {
   // build buttons, positioned from the collapsed sidebar's left edge.
   const collapsedParts = await Promise.all([
     sprite(context, ImageGroup.Sidebar, SidebarPicture.Collapsed, 0, SIDEBAR_TOP),
-    sprite(context, ImageGroup.Sidebar, SidebarPicture.CollapsedExtension, 0, SIDEBAR_TOP + SIDEBAR_HEIGHT),
+    collapsedExtension,
     (async () => {
       const node = await spriteButton(context, ImageGroup.SidebarButtons, COLLAPSED_EXPAND.offset, tooltip(Tooltip.Extra), () => toggleSidebar(), TipImage.Extra);
       node.classList.add("hit-shifted");
@@ -607,22 +614,22 @@ export async function buildCityChrome(root, context, map, city) {
   const collapsedGroup = el("div", { class: "city-sidebar-collapsed", hidden: true }, ...collapsedParts);
   frame.append(collapsedGroup, expanded, rightEdge);
   const sidebar = el("aside", { class: "city-sidebar" }, frame);
-  frame.style.setProperty("--w", SIDEBAR_WIDTH);
 
   root.classList.add("city-screen");
   const missionLine = createMissionStatus(context);
   root.replaceChildren(map, missionLine.node, topbar, sidebar, hintBar, pausedBanner);
 
   // Open/collapse state and the slide between them (CitySidebarCollapse, CitySidebarSlide).
-  const collapsedWidth = LAYOUT_WIDTH - (SIDEBAR_COLLAPSED_X);
+  /** Layout of the current display mode. */
+  let layout = SCREEN_LAYOUTS[displayModeOf(context.settings)];
   let collapsed = false;
   let sliding = false;
   /** Applies the settled layout: which sidebar shows and how much room the map leaves it. */
   const settle = () => {
     root.classList.toggle("sidebar-collapsed", collapsed);
     root.classList.remove("sidebar-sliding");
-    root.style.setProperty("--sidebar-w", collapsed ? collapsedWidth : SIDEBAR_WIDTH);
-    root.style.setProperty("--map-sidebar", collapsed ? collapsedWidth : SIDEBAR_WIDTH);
+    root.style.setProperty("--sidebar-w", collapsed ? layout.collapsed : layout.sidebar);
+    root.style.setProperty("--map-sidebar", collapsed ? layout.collapsed : layout.sidebar);
     expanded.hidden = collapsed;
     collapsedGroup.hidden = !collapsed;
     expanded.style.setProperty("--slide", 0);
@@ -630,15 +637,67 @@ export async function buildCityChrome(root, context, map, city) {
     minimap.style.visibility = "";
     messageCount.hidden = messageShadow.hidden = false;
   };
-  settle();
+  /** Draws the date; the smallest screen moves the year and the era to the left (BitmapTextDrawYearNative). */
+  const showDate = () => {
+    const { month, year } = city.date();
+    const name = texts.get(TopText.Months, month);
+    if (layout.yearShift === 0) {
+      date.textContent = `${name}  ${topbarYear(texts, year)}`;
+      if (dateHolder.firstChild !== date) dateHolder.replaceChildren(date);
+      return;
+    }
+    // The era of a year before the common one also moves; after it the era comes first and only the pair moves.
+    const words = year < 0 ? [name, String(-year), texts.get(TopText.Era, 0)] : [name, topbarYear(texts, year), ""];
+    dateParts.forEach((part, index) => {
+      if (part.dataset.words === words[index]) return;
+      part.dataset.words = words[index];
+      part.textContent = words[index];
+    });
+    if (dateHolder.firstChild !== dateParts[0]) dateHolder.replaceChildren(...dateParts);
+  };
+  /** Lays the screen out for the display mode: the strip, the extensions, the top bar and the paused banner. */
+  const applyLayout = async () => {
+    layout = SCREEN_LAYOUTS[displayModeOf(context.settings)];
+    const chosen = layout;
+    frame.style.setProperty("--w", layout.sidebar);
+    frame.style.setProperty("--edge-clip", layout.edgeClip);
+    frame.style.setProperty("--edge-width", layout.edgeWidth);
+    root.style.setProperty("--black-rows", layout.black);
+    for (const [node, right, gap] of [[fundsStat, layout.funds, layout.fundsGap], [populationStat, layout.population, layout.populationGap], [dateStat, layout.date, 0]]) {
+      node.style.setProperty("--right", right);
+      node.style.setProperty("--gap", gap);
+    }
+    compass.style.left = `calc(100% - ${layout.compass} * var(--px) * 1px)`;
+    pausedBanner.style.left = `calc(50% - ${(layout.width - layout.view + PAUSED.width) / 2} * var(--px) * 1px)`;
+    topbar.style.setProperty("--header-right", layout.edgeWidth);
+    if (!sliding) settle();
+    showDate();
+    const space = layout.yearShift === 0 || !context.fonts ? 0 : await context.fonts.spaceWidth(GameFont.Black);
+    // A blank ends each text and another one starts the number.
+    dateHolder.style.setProperty("--part-gap", 2 * space - layout.yearShift);
+    const pictures = [[rightEdge, layout.edge], [extensionPicture, layout.extension], [collapsedExtension, layout.collapsedExtension]];
+    for (const [node, offset] of pictures) {
+      node.hidden = offset === null;
+      if (offset !== null) await setPicture(node, await tagImageUrl(context, ImageGroup.Sidebar, offset));
+      if (chosen !== layout) return;
+    }
+    if (!header) return;
+    // The right edge strip starts at the screen top, beside the header picture (SidebarDrawRightEdge1024).
+    const edge = layout.edge === null ? null : await tagImageUrl(context, ImageGroup.Sidebar, layout.edge);
+    if (chosen === layout) topbar.style.backgroundImage = `${edge ? `url("${edge}")` : "none"}, url("${header}"), url("${headerRepeat}")`;
+  };
+  await applyLayout();
+  addEventListener("resize", () => {
+    if (layout !== SCREEN_LAYOUTS[displayModeOf(context.settings)]) void applyLayout();
+  }, { signal: city.signal });
   /** Steps per frame by the frame duration (CitySidebarSlide). */
   const slideIncrement = (duration) => SLIDE_INCREMENTS.find(([limit]) => duration <= limit)?.[1] ?? SLIDE_INCREMENT_SLOW;
   toggleSidebar = () => {
     if (sliding) return;
     sliding = true;
     // The map takes the width without the sidebar at once (CityViewSetViewportWithoutSidebar).
-    root.style.setProperty("--map-sidebar", collapsedWidth);
-    root.style.setProperty("--sidebar-w", SIDEBAR_WIDTH);
+    root.style.setProperty("--map-sidebar", layout.collapsed);
+    root.style.setProperty("--sidebar-w", layout.sidebar);
     root.classList.add("sidebar-sliding");
     expanded.hidden = false;
     collapsedGroup.hidden = false;
@@ -743,7 +802,7 @@ export async function buildCityChrome(root, context, map, city) {
     messageShadow.hidden = countHidden;
     // The mission status is drawn only in the city view itself (CityDrawMissionStatus).
     showPausedBanner();
-    void missionLine.show(countHidden ? null : city.missionStatus?.() ?? null);
+    void missionLine.show(countHidden ? null : city.missionStatus?.() ?? null, !countHidden);
   };
   // A window opening or closing (a dialog added to the page or shown, the overlay menu or the build popup in the city
   // screen) refreshes these parts.
@@ -764,8 +823,7 @@ export async function buildCityChrome(root, context, map, city) {
     funds.textContent = ` ${money}`;
     funds.dataset.font = money < 0 ? "Red" : "Black";
     population.textContent = ` ${city.population()}`;
-    const { month, year } = city.date();
-    date.textContent = `${texts.get(TopText.Months, month)}  ${topbarYear(texts, year)}`;
+    showDate();
     const messages = city.messages?.() ?? 0;
     messageCount.textContent = messages > 0 ? ` ${messages}` : "";
     messageShadow.textContent = messageCount.textContent;

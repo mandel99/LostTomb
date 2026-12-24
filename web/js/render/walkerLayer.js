@@ -519,9 +519,6 @@ export function drawHighTileWalkers(ctx, renderer, state, tile, shown = null) {
   }
 }
 
-/** Walker type of the fish shoals (WalkerTypeIds.h FishWalker). */
-const FISH_WALKER_TYPE = 95;
-
 /**
  * Draws every alive walker after the buildings. Figures whose image is not decoded yet are skipped; the
  * renderer's onImageReady redraws them once the sprite arrives. Walkers that the row passes already drew
@@ -542,8 +539,9 @@ export function drawWalkers(ctx, renderer, state, drawn = new Set(), shown = nul
     if ((walker.monumentWalkMode ?? 0) !== 0) continue;
     /* A ghost is drawn only by the high layer, when its height timer runs (drawHighTileWalkers). */
     if (walker.isGhost) continue;
-    /* A fish shoal off its tile list (the river of blood took it off) is not drawn, as the native tile walk skips it. */
-    if (walker.type === FISH_WALKER_TYPE && chain && !isOnTile(chain, walker)) continue;
+    /* A walker off its tile list is not drawn, as the native tile walk never meets it: a fish shoal that the river of
+       blood took off, a soldier aboard a transport ship (native TransportLegionBoard detaches it). */
+    if (chain && !isOnTile(chain, walker)) continue;
     if (shown && !shown(walker)) continue;
     drawFigure(ctx, renderer, state, walker, baseCache);
   }
