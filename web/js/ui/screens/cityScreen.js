@@ -322,8 +322,14 @@ export function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpe
     const width = Math.max(1, Math.round(canvas.clientWidth / scale));
     const height = Math.max(1, Math.round(canvas.clientHeight / scale));
     // Setting a size empties the canvas, whose pixels the next frame may still show.
+    const resized = canvas.width !== width || canvas.height !== height;
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
+    // The observer runs after this frame's animation callbacks, so an emptied canvas is drawn here, before the paint.
+    if (resized && flashFrames === 0) {
+      map.draw();
+      drawHail();
+    }
     redraw();
   };
   const observer = new ResizeObserver(fit);
