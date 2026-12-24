@@ -33,7 +33,7 @@ void CheatTreasureChest(const TreasureChestState *state)
 }
 
 enum { CheatForced = 1, LocustMessage = 0x1e3, FrogMessage = 0x1e4, HailMessage = 0x1e5, BloodMessage = 0x1e6,
-    FrogStrength = 6, BloodStrength = 5, JailBreakCriminals = 3, MummyMessage = 0x1f0, MummyEffect = 10, MummyActive = 1 };
+    FrogStrength = 6, BloodStrength = 5, JailBreakCriminals = 3, MummyMessage = 0x1f0, MummyEffect = 10, EditorRunning = 1 };
 
 static void GodCheat(const CheatEventOperations *o, int32_t god, int32_t effect)
 {
@@ -96,10 +96,11 @@ void CheatJailBreak(const CheatEventOperations *o)
     o->spawnCriminals(o->userData, JailBreakCriminals);
 }
 
-/* The mummy event is announced only when it is not already running; the flag is set either way. */
+/* Native 0x0041CCB0 announces the mummy event unless the editor DWORD
+   0x00605A3C is 1; the flag is set either way. */
 void CheatMummysRevenge(const CheatEventOperations *o)
 {
-    if (*o->mummyState != MummyActive) {
+    if (*o->editorActive != EditorRunning) {
         PostUrgent(o, MummyMessage);
         o->spawnEffect(o->userData, MummyEffect);
     }

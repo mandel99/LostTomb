@@ -37,7 +37,7 @@ typedef struct CheatEventOperations {
     void (*spawnCriminals)(void *userData, int32_t count); /* 0x00469C60 */
     void (*spawnEffect)(void *userData, int32_t effect); /* 0x004E7AC0 */
     int32_t *messageUrgent; /* 0x00E950DC */
-    const int32_t *mummyState; /* 0x00605A3C */
+    const int32_t *editorActive; /* 0x00605A3C */
     uint8_t *mummyRevenge; /* 0x00EA137C */
 } CheatEventOperations;
 void CheatLifeFromDeath(const CheatEventOperations *o); /* 0x0041CA80 */

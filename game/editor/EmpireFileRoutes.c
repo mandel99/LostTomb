@@ -87,6 +87,9 @@ void EmpireFileLoadSlot(const EmpireFileContext *c,
     }
     MemoryCopyForwardWords64(c->slotHeaders + (size_t)slot * 0x20u,
         c->slotHeaders + (size_t)*c->currentSlot * 0x20u, 0x20);
+    /* Native (0x004442B2, 0x00444036) reads 200 objects of 0x4C bytes
+       from 0x500 for every slot, but 0x0044451C saves the 0x62-byte
+       records whole at slot * 0x4C90 + 0x500: the mismatch is native. */
     for (int32_t i = 0, offset = 0x500; offset < 0x4060; ++i, offset += ObjectFileBytes) {
         o->readPart(o->userData, *c->fileName, &c->objects[i], ObjectFileBytes, offset);
     }
@@ -148,6 +151,9 @@ void EmpireFileOpen(const EmpireFileContext *c,
     }
     o->readPart(o->userData, file, c->slotHeaders, 0x500, 0);
     MemoryFillBytes((uint32_t *)(void *)c->objects, 0x4c90u, 0);
+    /* Native (0x004442B2, 0x00444036) reads 200 objects of 0x4C bytes
+       from 0x500 for every slot, but 0x0044451C saves the 0x62-byte
+       records whole at slot * 0x4C90 + 0x500: the mismatch is native. */
     for (int32_t i = 0, offset = 0x500; offset < 0x4060; ++i, offset += ObjectFileBytes) {
         o->readPart(o->userData, *c->fileName, &c->objects[i], ObjectFileBytes, offset);
     }

@@ -72,7 +72,7 @@ typedef struct TickPhaseContext {
     const uint32_t *currentPlayer;      /* 0x00EAAC28 */
     int32_t *phaseFlag;                 /* 0x00F53FD0 */
     int32_t *soundCountdowns[3];        /* 0x0078D79C, 0x0078D7A8, 0x0078D7A0 (needs 0x00E38DDA == 1) */
-    const uint8_t *lastWarning;         /* 0x00E38DDA */
+    const uint8_t *currentWindow;       /* 0x00E38DDA */
     int32_t *soundPlaying;              /* 0x00F55B94 */
     int32_t *sweepCountdown;            /* 0x0078D7B0 */
     const int32_t *sweepTotal;          /* 0x0078D7AC */

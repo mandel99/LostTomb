@@ -1,4 +1,5 @@
 /* City simulation tick phase dispatcher. */
+#include "ui/WindowIds.h"
 #include "simulation/TickPhases.h"
 #include "walker/WalkerTypeIds.h"
 
@@ -104,7 +105,8 @@ void CityTickPhase(const TickPhaseContext *c, const TickPhaseOperations *o)
 {
     RunPhase(c, o);
     for (int32_t i = 0; i < 3; ++i) {
-        if (i == 2 && *c->lastWarning != 1) {
+        /* Native 0x00452012: the hailstorm sound only counts in the city. */
+        if (i == 2 && *c->currentWindow != WindowCity) {
             break;
         }
         if (CountDown(c->soundCountdowns[i])) {

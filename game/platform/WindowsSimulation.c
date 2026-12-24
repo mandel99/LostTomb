@@ -2355,7 +2355,7 @@ int WindowsSimulationCheatOperations(WindowsSimulation *s,
         .hailstorm = CheatHailstorm, .healthSweep = CheatHealthSweep,
         .spawnCriminals = CheatCriminals, .spawnEffect = CheatSpawnEffect,
         .messageUrgent = (int32_t *)(void *)&s->g.eventPopup,
-        .mummyState = (const int32_t *)(const void *)view->event54SuppressFlood,
+        .editorActive = (const int32_t *)(const void *)view->event54SuppressFlood,
         .mummyRevenge = MissionSceneMummyRevenge(s->scene)};
     return 1;
 }
@@ -5519,7 +5519,7 @@ static void Bind(WindowsSimulation *s)
         .phaseFlag = &s->g.phaseFlag,
         .soundCountdowns = {Saved(s, ChunkLocustCountdown), Saved(s, ChunkFrogsCountdown),
             Saved(s, ChunkHailstormCountdown)},
-        .lastWarning = &s->host->currentWindowId, .soundPlaying = &s->g.soundPlaying,
+        .currentWindow = &s->host->currentWindowId, .soundPlaying = &s->g.soundPlaying,
         .sweepCountdown = Saved(s, ChunkSweepCountdown), .sweepTotal = Saved(s, ChunkSweepTotal),
         .mapWidth = &s->g.mapWidth, .mapHeight = &s->g.mapHeight,
         .walkers = v->walkers, .redraw = &s->host->graphics.redrawRequested,
