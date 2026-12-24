@@ -57,6 +57,9 @@ const FORT_GROUP = 335;
 const FORT_GROUND = Object.freeze({ side: 4, x: 3, y: -1 });
 const FORTS = new Set([BuildingType.Fort, BuildingType.FortCharioteers, BuildingType.FortArchers, BuildingType.FortInfantry]);
 
+/** Side of the pavilion stage in tiles (the Booth and Pavilion case of BuildingConstructionAddToMap). */
+const PAVILION_SIDE = 2;
+
 /** Lowest and highest house BuildingType values. */
 const FIRST_HOUSE = BuildingType.HouseCrudeHut;
 const LAST_HOUSE = BuildingType.HousePalatialEstate;
@@ -277,6 +280,10 @@ function writeBuildingTiles(context, state, grids, saved, orientation) {
     const random = building.buildingType === BuildingType.NativeHut && state.crtRandom ? crtRandomNext(state.crtRandom) : grids.random?.[anchor] ?? 0;
     const image = portedBuildingImage(context, building, random, orientation);
     const size = building.size || 1;
+    // A venue part takes its tiles back from the plaza of its first part, which has written its own id there.
+    if (building.buildingType === BuildingType.Booth || building.buildingType === BuildingType.Pavilion) {
+      publish(context, state, grids, building.id, building.x, building.y, building.buildingType === BuildingType.Pavilion ? PAVILION_SIDE : size, image, orientation);
+    }
     for (let row = 0; row < size; row++) {
       for (let col = 0; col < size; col++) {
         const tile = gridTileOfMap(building.x + col, building.y + row, state.gridStart ?? 0);

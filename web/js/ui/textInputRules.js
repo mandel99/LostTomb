@@ -60,12 +60,31 @@ export function typedText(text, typed, from, to) {
 }
 
 /**
+ * Text and cursor of a field after a key that every window handles the same way (KeyDown): the Enter key first deletes the
+ * character at the cursor, and in a window without a list the down key moves the cursor right and the up key left.
+ * @param {string} key name of the key
+ * @param {string} text text of the field
+ * @param {number} cursor cursor position
+ * @param {boolean} vertical whether the up and down keys belong to the field
+ * @returns {{text: string, cursor: number}|null} the new text and cursor, or null for another key
+ */
+export function windowKeyText(key, text, cursor, vertical) {
+  if (key === "Enter") return { text: text.slice(0, cursor) + text.slice(cursor + 1), cursor };
+  if (!vertical) return null;
+  if (key === "ArrowDown") return { text, cursor: Math.min(text.length, cursor + 1) };
+  if (key === "ArrowUp") return { text, cursor: Math.max(0, cursor - 1) };
+  return null;
+}
+
+/**
  * Applies the rules of a native text field to an input element. Text that is wide enough takes no more characters.
  * @param {HTMLInputElement} input the text input
- * @param {{maxLength: number, width: number, fonts?: Object}} field longest text, its width in game pixels and the game fonts
+ * @param {{maxLength: number, width: number, fonts?: Object, windowKeys?: boolean, verticalCursor?: boolean}} field longest
+ *   text, its width in game pixels and the game fonts; `windowKeys` false for a field that answers its keys itself (the cheat
+ *   prompt), `verticalCursor` true when the up and down keys move its cursor
  * @returns {{measure: function(): Promise<void>}} `measure` is called after the text is set by the program
  */
-export function applyTextInputRules(input, { maxLength, width, fonts }) {
+export function applyTextInputRules(input, { maxLength, width, fonts, windowKeys = true, verticalCursor = false }) {
   let full = false;
   const measure = async () => {
     const text = input.value;
@@ -75,6 +94,14 @@ export function applyTextInputRules(input, { maxLength, width, fonts }) {
   input.addEventListener("input", () => void measure());
   input.addEventListener("keydown", (event) => {
     if (event.key === "Insert" && !event.ctrlKey && !event.shiftKey) toggleInsertMode();
+    const next = windowKeys && !event.isComposing ? windowKeyText(event.key, input.value, input.selectionStart, verticalCursor) : null;
+    if (!next) return;
+    if (event.key !== "Enter") event.preventDefault();
+    if (next.text !== input.value) {
+      input.value = next.text;
+      input.dispatchEvent(new Event("input"));
+    }
+    input.setSelectionRange(next.cursor, next.cursor);
   });
   input.addEventListener("beforeinput", (event) => {
     const typed = event.data ?? event.dataTransfer?.getData("text/plain");

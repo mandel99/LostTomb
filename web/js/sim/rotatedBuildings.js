@@ -202,15 +202,16 @@ export function sphinxImage(context, subtype, orientation) {
  * @param {Object} grids city grids
  * @param {Object} building building record
  * @param {number} orientation native city orientation
+ * @param {boolean} [placing] true for a new building (native ConstructionPublishWaterfront): an upgraded dock takes the dock picture
  * @returns {void}
  */
-export function waterBuildingUpdateMap(context, state, grids, building, orientation) {
+export function waterBuildingUpdateMap(context, state, grids, building, orientation, placing = false) {
   const type = building.buildingType;
   const d = relativeDirection(building, orientation);
   let image;
-  if (type === BuildingType.DockUp) image = groupBase(context, DOCK_UP_GROUP) + d;
+  if (type === BuildingType.DockUp && !placing) image = groupBase(context, DOCK_UP_GROUP) + d;
   else {
-    const [normal, blood] = WATER_GROUPS.get(type);
+    const [normal, blood] = WATER_GROUPS.get(type === BuildingType.DockUp ? BuildingType.Dock : type);
     image = groupBase(context, sweepHasPassed(sweepOfState(state), building.x) ? blood : normal) + d;
   }
   const size = type === BuildingType.FishingWharf || type === BuildingType.TransportWharf || type === BuildingType.FerryLanding ? 2 : 3;

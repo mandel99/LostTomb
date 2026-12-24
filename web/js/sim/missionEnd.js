@@ -22,6 +22,7 @@ import { COMPLEX_ROWS } from "./monumentCompletion.js";
 import { campaignFindMission, campaignLinkOfMission, markProfileLinkPlayed } from "./campaign.js";
 import { parseHighScores, serializeHighScores, HIGH_SCORE_SLOTS } from "../assets/highScores.js";
 import { saveProfile } from "../core/profiles.js";
+import { estimateSalary } from "./advisorFinance.js";
 
 /** Path of the high-score table in the game folder (HighScoreUpdateLive). */
 export const HIGH_SCORE_FILE = "Save/highscore.jas";
@@ -40,7 +41,7 @@ export const RunKind = Object.freeze({ none: 0, family: 1, explore: 2, single: 3
 /** Points of each monument definition (first word of each row of the native table at the mission end). */
 const MONUMENT_POINTS = Object.freeze([
   0, 4, 10, 4, 12, 26, 48, 80, 3, 9, 20, 36, 60, 4, 12, 26, 48, 80, 2, 3, 11, 10, 1, 3, 4, 5, 5, 5, 8, 12, 10, 5, 5, 4,
-  12, 26, 48,
+  12, 26, 48, 48,
 ]);
 /** Months of the countdown a continue grants: the button parameter 1 is two years, 2 is five years. */
 const CONTINUE_MONTHS = Object.freeze({ 1: 24, 2: 60 });
@@ -224,6 +225,7 @@ export function continueGoverning(state, parameter) {
     city.countdownExtensionMonths = months;
     city.salary = 0;
     city.rankClamped = 0;
+    estimateSalary(state);
   }
   state.forceWin = false;
   state.outcome = 0;

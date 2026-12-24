@@ -98,7 +98,7 @@ export const nameInputScreen = {
     const shown = el("span", { class: "typed-name", "data-font": "White" });
     const showName = () => (shown.textContent = input.value);
     input.addEventListener("input", showName);
-    const rules = applyTextInputRules(input, { maxLength: MAX_NAME_LENGTH, width: NAME_WIDTH, fonts: context.fonts });
+    const rules = applyTextInputRules(input, { maxLength: MAX_NAME_LENGTH, width: NAME_WIDTH, fonts: context.fonts, verticalCursor: true });
     const accept = () => acceptName(context, input.value);
     const choices = el("div", { class: "name-choices-layer" });
 

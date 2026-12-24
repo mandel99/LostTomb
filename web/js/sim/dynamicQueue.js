@@ -129,12 +129,18 @@ export class DynamicQueueList extends Array {
 
   /**
    * Writes the snapshot (HistoryExport): the count, ring size (at most 200), head, tail, flag and the ring words of the ring size.
+   * The original first wraps the live head, tail and also the count into the ring size, so a queue as long as its ring is
+   * emptied by a save.
    * @param {DataView} view bytes of the snapshot chunk
    * @param {number} at start of this queue's snapshot
    * @returns {void}
    */
   snapshot(view, at) {
     const capacity = Math.min(this.ringCapacity, QUEUE_SNAPSHOT_WORDS);
+    this.ringCapacity = capacity;
+    this.ringHead = this.wrap(this.ringHead);
+    this.ringTail = this.wrap(this.ringTail);
+    super.length = this.wrap(this.length);
     view.setInt32(at + SNAPSHOT.count, this.length, true);
     view.setInt32(at + SNAPSHOT.capacity, capacity, true);
     view.setInt32(at + SNAPSHOT.head, this.ringHead, true);

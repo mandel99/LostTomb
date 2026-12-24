@@ -125,13 +125,16 @@ async function buildFileDialog(context, { mode, back, load, reopen, save, files 
   const rules = applyTextInputRules(input, { maxLength: MAX_NAME_LENGTH, width: NAME_WIDTH, fonts: context.fonts });
 
   const title = place(el("h1", {}, texts.get(...titles[mode])), files.titleX, 50 - TEXT_DROP, 304);
-  /** Shows the red "file missing" title for a while (the dialog's error countdown). */
+  let notice = 0;
+  /**
+   * Shows the "file missing" title for a while (the dialog's error countdown, which starts again with every miss). The
+   * native red text colour does not show: the glyphs of the title font keep their own pixels.
+   */
   const showMissing = () => {
     title.textContent = texts.get(...Text.FileMissing);
-    title.dataset.font = "Red";
+    const shown = ++notice;
     afterFrames(NOTICE_FRAMES, () => {
-      title.textContent = texts.get(...titles[mode]);
-      delete title.dataset.font;
+      if (shown === notice) title.textContent = texts.get(...titles[mode]);
     });
   };
 

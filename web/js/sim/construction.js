@@ -1036,7 +1036,7 @@ export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y
     for (const partId of ids.partIds) updatePart(state, grids, context, partId, state.cityOrientation ?? 0);
   }
   // Native MapBuildingTilesAddWaterSize3 and Size2: the waterside footprint takes the picture turned to the shore.
-  if (waterSide) waterBuildingUpdateMap(state.spriteSlotContext ?? state.lifecycleContext ?? null, state, grids, record, grids.orientation ?? 0);
+  if (waterSide) waterBuildingUpdateMap(state.spriteSlotContext ?? state.lifecycleContext ?? null, state, grids, record, grids.orientation ?? 0, true);
   if (gateStrip) gatehouseUpdateMap(state.spriteSlotContext ?? state.lifecycleContext ?? null, state, grids, id, state.godConfig?.godStatus ?? state.godStatus ?? null);
   if (state) {
     const tiles = gateStrip ? gatehouseSiteTiles(grids, state, x, y, state.buildRotation ?? 0)

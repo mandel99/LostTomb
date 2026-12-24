@@ -54,3 +54,24 @@ test("a cattle ranch places its square and a load publishes yards, forts and obe
   assert.equal(grids.images[39 * 228 + 46], base(335) + 1);
   assert.equal(grids.images[52 * 228 + 52], base(565));
 });
+
+test("the booth of a pavilion takes its tile back from the plaza that the first part laid over it", () => {
+  const cells = 228 * 228;
+  const grids = {
+    terrain: new Uint32Array(cells), buildingIds: new Uint16Array(cells), footprints: new Uint8Array(cells), images: new Uint32Array(cells),
+    edges: new Uint8Array(cells), random: new Uint8Array(cells), canalWater: new Uint8Array(cells), meadow: new Uint8Array(cells), elevation: new Uint8Array(cells), orientation: 0,
+  };
+  const at = (x, y) => y * 228 + x;
+  const record = (id, buildingType, x, y, size, more) => ({ id, state: 1, buildingType, x, y, size, gridOffset: at(x, y), nextPartBuildingId: 0, prevPartBuildingId: 0, ...more });
+  const buildings = [null,
+    record(1, BuildingType.Pavilion, 20, 20, 2, { nextPartBuildingId: 2, venueHasPlaza: 1, venueGridOffset: at(20, 20) }),
+    record(2, BuildingType.Booth, 23, 23, 1, { prevPartBuildingId: 1 })];
+  for (let y = 20; y < 24; y += 1) for (let x = 20; x < 24; x += 1) grids.buildingIds[at(x, y)] = 1;
+  grids.buildingIds[at(23, 23)] = 2;
+  const state = { buildings, grids, gridStart: 0, mapOrigin: 0, mapWidth: 100, mapHeight: 100, evolveContext: { imageContext: context }, city: {}, walkers: [] };
+  rebuildMapImages(context, state, grids, 0);
+  assert.equal(grids.images[at(23, 23)], base(383));
+  assert.equal(grids.buildingIds[at(23, 23)], 2);
+  assert.equal(grids.images[at(21, 21)], base(317));
+  assert.equal(grids.images[at(22, 23)], base(328), "a plaza tile beside the road is garden");
+});

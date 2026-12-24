@@ -76,6 +76,9 @@ html, body {
   position: absolute; left: 0; top: 0; display: block;
   width: calc(100% - var(--map-sidebar, 186) * var(--px) * 1px); height: 100%;
 }
+/* The hail over the menus and banners on the map, and the black surround of a window that the lightning turns grey (js/ui/hailCovers.js). */
+.city-screen .city-hail { z-index: 21; pointer-events: none; }
+dialog.city-window.hail-flash { background: #000; }
 .city-topbar {
   position: absolute; z-index: 5; inset: 0 0 auto 0; height: calc(30px * var(--px));
   background: #3a2a14 left top / auto calc(30px * var(--px));
@@ -501,6 +504,7 @@ dialog:not(.native-modal) button { font: inherit; padding: 0.4em 1em; background
 }
 .game-textures .painted:is(button) { background-origin: border-box; }
 .game-textures button.painted:is(:hover, :focus-visible, .selected) { background-image: var(--paint-hover, var(--paint)) !important; }
+.game-textures .native-frame button.label.locked.painted { background-image: var(--paint) !important; }
 /* Screens laid out in a native frame fill the window like their picture. */
 .menu-screen:has(> .native-frame) { padding: 0; }
 /* Family registry list: rows 16 pixels high from (160, 128) on the inner panel; no browser scrollbar. */

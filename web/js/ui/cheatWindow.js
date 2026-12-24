@@ -41,7 +41,7 @@ export async function openCheatWindow(context, state, pointer) {
       cheatSession.text = input.value;
       shown.textContent = input.value;
     });
-    const rules = applyTextInputRules(input, { maxLength: TEXT_LENGTH, width: TEXT_WIDTH, fonts: context.fonts });
+    const rules = applyTextInputRules(input, { maxLength: TEXT_LENGTH, width: TEXT_WIDTH, fonts: context.fonts, windowKeys: false });
     void rules.measure();
     input.addEventListener("keydown", (event) => {
       event.stopPropagation();

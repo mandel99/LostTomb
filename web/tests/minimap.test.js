@@ -40,7 +40,7 @@ function fakeCanvas() {
 function fakeRenderer() {
   const n = MAP_SIDE * MAP_SIDE;
   return {
-    images: new Array(n).fill(1),
+    images: new Array(n).fill(100),
     buildingIds: new Uint16Array(n),
     terrain: new Uint32Array(n),
     edges: new Uint8Array(n),
@@ -114,4 +114,19 @@ test("a mouse press picks once, its release and click do not pick again, the rig
   assert.equal(picks, 2);
   listeners[0](at);
   assert.equal(picks, 3);
+});
+
+test("a click on a cell without a valid map image picks nothing (MinimapMouseGrid)", () => {
+  const { canvas, presses } = fakeCanvas();
+  const renderer = fakeRenderer();
+  const minimap = new Minimap(canvas, renderer);
+  minimap.draw();
+  const picked = [];
+  minimap.onPick((t) => picked.push(t));
+  const press = { clientX: BOX.width / 2, clientY: BOX.height / 2, pointerType: "mouse", button: 0 };
+  presses[0](press);
+  assert.equal(picked.length, 1);
+  renderer.images[gridIndex(picked[0].x, picked[0].y)] = 5;
+  presses[0](press);
+  assert.equal(picked.length, 1);
 });

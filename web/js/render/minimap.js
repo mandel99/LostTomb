@@ -713,7 +713,8 @@ export class Minimap {
     const py = Math.floor(((event.clientY - rect.top) / rect.height) * this.canvas.height);
     const shift = py & 1 ? -1 : 0;
     const tile = this.#tileAt(this.#frame, Math.floor((px - shift) / 2), py);
-    if (tile < 0) return;
+    // Native MinimapMouseGrid: tile 0 and a cell whose map image is no valid image (outside the playable map) pick nothing.
+    if (tile <= 0 || this.renderer.images[tile] < VALID_IMAGE_MINIMUM) return;
     const x = tile % MAP_SIDE;
     const y = (tile - x) / MAP_SIDE;
     if (insideMap(x, y)) this.pickCallback({ x, y });

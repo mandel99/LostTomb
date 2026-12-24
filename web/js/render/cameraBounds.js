@@ -171,7 +171,9 @@ export function clampCamera(camera, orientation, bounds, width, height, viewport
   let dColumn = 0;
   if (corner.row < bounds.minRow) dRow = bounds.minRow - corner.row;
   if (corner.column < bounds.minColumn) dColumn = bounds.minColumn - corner.column;
-  if (corner.row + dRow + viewport.heightTiles > bounds.maxRow) dRow = bounds.maxRow - viewport.heightTiles - corner.row;
+  // The native keeps the camera row even after the limits (the cameraY mask), so a view of an odd height stops a row earlier.
+  const lastRow = (bounds.maxRow - viewport.heightTiles) & ~1;
+  if (corner.row + dRow > lastRow) dRow = lastRow - corner.row;
   if (corner.column + dColumn + viewport.widthTiles > bounds.maxColumn) {
     dColumn = bounds.maxColumn - viewport.widthTiles - corner.column;
   }

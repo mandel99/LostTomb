@@ -75,6 +75,9 @@ export function templeComplexAreaClear(state, buildingId) {
       }
       const tile = gridStart + ty * MAP_SIDE + tx;
       if (!templeDecorationUsed(row * AREA_COLUMNS + column)) continue;
+      // The parts freed after their root ask for the area of the zeroed root record, whose corner lies above the first
+      // tile of a large map. The native code reads the memory before the grid there; no tile of the complex is met.
+      if (tile < 0 || tile >= grids.buildingIds.length) continue;
       if (buildingId !== 0) {
         const owner = grids.buildingIds[tile];
         if (owner !== buildingId && followLink(buildings, owner) !== buildingId) continue;

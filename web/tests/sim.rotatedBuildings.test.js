@@ -1,7 +1,8 @@
 // Tests for the view-dependent building images (js/sim/rotatedBuildings.js), translated from RotatedBuildings.c.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addWaterBuildingTiles, sphinxImage, statueImage } from "../js/sim/rotatedBuildings.js";
+import { addWaterBuildingTiles, sphinxImage, statueImage, waterBuildingUpdateMap } from "../js/sim/rotatedBuildings.js";
+import { sweepHasPassed } from "../js/sim/mapSweep.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 
 /** Context whose native group g starts at runtime image g * 100. */
@@ -175,4 +176,20 @@ test("the enemy rows of the scenario's nation go to the five enemy walker types"
   assert.equal(types[1].speed, 5);
   assert.equal(enemyNationOf(15), 11);
   assert.equal(applyEnemyProperties({}, { enemies }, 20)[92].category, 5900);
+});
+
+test("a new upgraded dock takes the dock picture and a turned view the upgraded one", () => {
+  const cells = 228 * 228;
+  const grids = { terrain: new Uint32Array(cells), buildingIds: new Uint16Array(cells), footprints: new Uint8Array(cells), images: new Uint32Array(cells), edges: new Uint8Array(cells) };
+  const state = { gridStart: 0, mapWidth: 228, mapHeight: 228 };
+  const dock = { id: 3, buildingType: BuildingType.DockUp, x: 20, y: 20, orientation: 1 };
+  const tile = 20 * 228 + 20;
+  waterBuildingUpdateMap(context, state, grids, dock, 0, true);
+  assert.equal(grids.images[tile], base(546) + 1);
+  waterBuildingUpdateMap(context, { ...state, sweepCountdown: 1, sweepTotal: 500 }, grids, dock, 0, true);
+  const passed = sweepHasPassed({ countdown: 1, start: 500 }, dock.x);
+  assert.equal(passed, true);
+  assert.equal(grids.images[tile], base(729) + 1);
+  waterBuildingUpdateMap(context, state, grids, dock, 0);
+  assert.equal(grids.images[tile], base(524) + 1);
 });

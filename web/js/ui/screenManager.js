@@ -29,6 +29,8 @@ export class ScreenManager {
   #current = null;
   #context;
   #back = null;
+  /** Number of the last request to show a screen; an older one that ends later reveals nothing. */
+  #request = 0;
   /** True while a back action runs because of the browser's back (gesture or button). */
   #historyBack = false;
 
@@ -129,6 +131,7 @@ export class ScreenManager {
     if (!next) throw new Error(`Unknown screen: ${name}`);
     this.#current?.unmount?.();
     this.#current = next;
+    const request = ++this.#request;
     this.#back = null;
     const root = this.#sectionOf(next);
     // The old screen stays visible until the new one is drawn.
@@ -138,7 +141,7 @@ export class ScreenManager {
     if (next.revealWhenMounted) await mounting;
     else await Promise.race([mounting, new Promise((resolve) => setTimeout(resolve, REVEAL_AFTER_MS))]);
     await whenPainted(root);
-    if (this.#current === next) {
+    if (this.#request === request) {
       for (const section of document.querySelectorAll("[data-screen]")) if (section !== root) section.hidden = true;
       root.classList.remove("preparing");
     }

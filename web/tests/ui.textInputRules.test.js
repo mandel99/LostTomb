@@ -1,7 +1,7 @@
 // Tests for the typing rules of the text fields (js/ui/textInputRules.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { acceptedText, acceptsCharacter, applyTextInputRules, toggleInsertMode, typedText } from "../js/ui/textInputRules.js";
+import { acceptedText, acceptsCharacter, applyTextInputRules, toggleInsertMode, typedText, windowKeyText } from "../js/ui/textInputRules.js";
 
 test("a name takes letters, digits, space and hyphen, no punctuation", () => {
   assert.equal(acceptedText("Tut-ankh 2._/\\!", 32), "Tut-ankh 2");
@@ -36,4 +36,17 @@ test("a full text still takes a character before its end", () => {
   assert.equal(prevented, true);
   assert.equal(input.value, "az");
   assert.equal(input.selectionStart, 2);
+});
+
+test("Enter deletes the character at the cursor before the field is accepted", () => {
+  assert.deepEqual(windowKeyText("Enter", "Ramose", 2, false), { text: "Raose", cursor: 2 });
+  assert.deepEqual(windowKeyText("Enter", "Ramose", 6, false), { text: "Ramose", cursor: 6 });
+});
+
+test("the up and down keys move the cursor only in a field that owns them", () => {
+  assert.deepEqual(windowKeyText("ArrowDown", "Ramose", 5, true), { text: "Ramose", cursor: 6 });
+  assert.deepEqual(windowKeyText("ArrowDown", "Ramose", 6, true), { text: "Ramose", cursor: 6 });
+  assert.deepEqual(windowKeyText("ArrowUp", "Ramose", 0, true), { text: "Ramose", cursor: 0 });
+  assert.equal(windowKeyText("ArrowUp", "Ramose", 3, false), null);
+  assert.equal(windowKeyText("a", "Ramose", 3, true), null);
 });

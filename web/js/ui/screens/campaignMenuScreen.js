@@ -15,6 +15,8 @@ import { CampaignMenuMode, PERIOD_COUNT, PERIODS_WITH_MOVIE, periodStartScreen, 
 
 /** Text group of the campaign menu; each period owns four entries starting at period * 4. */
 const CAMPAIGN_TEXT = 294;
+/** Text group of the period names on the rows, one entry per period. */
+const PERIOD_NAMES_TEXT = 27;
 const Text = Object.freeze({
   Begin: 36,
   Play: 37,
@@ -142,10 +144,11 @@ export const campaignMenuScreen = {
       context.screens.show("briefing");
     };
 
-    // Family mode writes the periods other than the latest one in the red font (CampaignMenuDraw).
+    // Family mode writes the periods other than the latest one in the red font and never lights them (CampaignMenuDraw).
     const periodRows = PERIOD_RECTS.map((rect, period) => {
       const locked = !explore && period !== menu.latestPeriod;
-      const row = placeRect(button(el("span", { "data-font": locked ? "Red" : "Black" }, text(period * 4)), () => select(period), { className: "label" }), rect);
+      const row = placeRect(button(el("span", { "data-font": locked ? "Red" : "Black" }, texts.get(PERIOD_NAMES_TEXT, period)), () => select(period),
+        { className: locked ? "label locked" : "label" }), rect);
       row.dataset.period = String(period);
       row.addEventListener("dblclick", () => start());
       return row;

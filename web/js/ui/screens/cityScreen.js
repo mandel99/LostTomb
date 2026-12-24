@@ -9,6 +9,7 @@ import { CityRenderer } from "../../render/cityRenderer.js";
 import { MAP_SIDE, mapTileOfGrid } from "../../render/cityGeometry.js";
 import { Minimap } from "../../render/minimap.js";
 import { ensureTileChain } from "../../sim/tileChain.js";
+import { adoptSavedTileChain } from "../../render/savedTileChain.js";
 import { sidebarProblem } from "../../sim/cityProblem.js";
 import { createCityState } from "../../sim/cityState.js";
 import { updateTutorialMissionMessages } from "../../sim/tutorialFlags.js";
@@ -60,7 +61,8 @@ import { ferryLandingPreview, cancelFerryLink } from "../../sim/ferry.js";
 import { drawMonumentPartsGhost, isMonumentPartsGhostType } from "../../render/monumentPartsGhost.js";
 import { monumentSiteGeometry } from "../../sim/monumentPlacement.js";
 import { drawFortGhost, isFortType } from "../../render/fortGhost.js";
-import { HAIL_FLASH_FRAMES, HAIL_FRAME_MS, hailEffectOf, paintHailEffect } from "../../render/hailEffect.js";
+import { HAIL_FLASH_FRAMES, HAIL_FRAME_MS, cityFrameFrozen, hailEffectOf, isHailSpeck, paintHailEffect } from "../../render/hailEffect.js";
+import { hailCovers } from "../hailCovers.js";
 import { isVenueType } from "../../sim/venues.js";
 import { groundImage } from "../../sim/groundImages.js";
 import { WARNING_ORIENTATION, WARNING_NOT_AVAILABLE, clearCityWarnings, postCityWarning } from "../../sim/cityWarnings.js";
@@ -97,7 +99,7 @@ import {
   openDisplayOptions, openSoundOptions, openSpeedOptions, openDifficultyOptions, openGameOptions, prepareOptionWindows,
   leaveGameOptions,
 } from "../optionsDialogs.js";
-import { cityWindowId, windowHoldsTicks } from "../tickWindows.js";
+import { TickWindow, cityWindowId, windowHoldsTicks } from "../tickWindows.js";
 import { confirmQuit, familyPopup } from "../popups.js";
 
 import { drawGatehouseAnnex } from "../../render/gatehouseAnnex.js";
@@ -260,6 +262,10 @@ export function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpe
   /** Effect of the last drawn frame and the time of its drawing. */
   let hailShown = "none";
   let hailDrawnAt = 0;
+  const covers = hailCovers(canvas, cityScale);
+  signal.addEventListener("abort", () => covers.clear());
+  /** Window in front for the hailstorm; a shown tooltip is a window of its own (native WindowTooltip). */
+  const hailWindow = () => (document.querySelector(".game-tooltip:not([hidden])") ? TickWindow.Tooltip : state?.currentWindowId);
   let withMinimap = false;
   /**
    * Draws the map, and the minimap unless every request of the frame left it out, once on the next animation frame:
@@ -275,7 +281,10 @@ export function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpe
     pending = true;
     requestAnimationFrame(() => {
       pending = false;
-      map.draw();
+      // A dialog flashes on over the frozen city frame, which keeps the steps of the flash before.
+      const frozen = hailShown === "flash" && cityFrameFrozen(state.currentWindowId)
+        && hailEffectOf(state.hailstormCountdown, hailWindow()) === "flash";
+      if (!frozen) map.draw();
       drawHail();
       if (withMinimap) minimap.draw();
       withMinimap = false;
@@ -288,16 +297,21 @@ export function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpe
    * @returns {void}
    */
   const drawHail = () => {
-    const effect = hailEffectOf(state?.hailstormCountdown ?? 0, state?.currentWindowId);
+    const effect = hailEffectOf(state?.hailstormCountdown ?? 0, hailWindow());
+    if (hailShown !== "none") covers.clear();
     hailShown = effect;
     if (effect === "none" || !state.rng || canvas.width === 0 || canvas.height === 0) return;
     hailDrawnAt = performance.now();
-    paintHailEffect(canvas, effect, state.rng);
-    if (effect !== "flash") return;
+    const drawn = paintHailEffect(canvas, effect, state.rng);
+    if (effect !== "flash") {
+      covers.hail(drawn, isHailSpeck);
+      return;
+    }
+    covers.flash(drawn);
     flashFrames = HAIL_FLASH_FRAMES - 1;
     const step = () => {
       if (signal.aborted) return;
-      paintHailEffect(canvas, "flash", state.rng);
+      covers.flash(paintHailEffect(canvas, "flash", state.rng));
       flashFrames -= 1;
       if (flashFrames > 0) requestAnimationFrame(step);
       else requestAnimationFrame(() => redraw());
@@ -313,7 +327,7 @@ export function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpe
    * @returns {void}
    */
   redraw.hailFrame = (now) => {
-    const wanted = hailEffectOf(state?.hailstormCountdown ?? 0, state?.currentWindowId);
+    const wanted = hailEffectOf(state?.hailstormCountdown ?? 0, hailWindow());
     if (wanted === "flash" || wanted !== hailShown || (wanted === "hail" && now - hailDrawnAt >= HAIL_FRAME_MS)) redraw({ minimap: false });
   };
   /** Sizes the backing store to the canvas in game pixels. */
@@ -552,7 +566,13 @@ export const cityScreen = {
   async mount(root, context, params = {}) {
     this.context = context;
     const { gameFolder } = context;
+    // A city that leaves the screen while it still loads (a second load over it) must not start: its frame loop would
+    // tick on after the maps are released. Every wait below ends the mount when the screen was left meanwhile.
+    const controller = new AbortController();
+    this.controller = controller;
+    const left = () => controller.signal.aborted;
     let parsed = await loadGameFile(gameFolder, params);
+    if (left()) return;
     // A custom map starts the native new game (ScenarioNewGameSetup), which fills every chunk the map does not hold.
     if (params.mapPath) {
       parsed = newGameFromMap(parsed, { difficulty: context.settings?.difficulty ?? 2, playerName: context.settings?.playerName ?? "" });
@@ -630,9 +650,6 @@ export const cityScreen = {
         difficulty: context.settings?.difficulty ?? 2, personalSavingsLastMission: carriedSavings(context, params.missionIndex),
       });
     }
-    const controller = new AbortController();
-    this.controller = controller;
-
     /** Every game that is running can be saved: a loaded save, a mission start and a scenario start. */
     const saved = true;
     /** Top-left cell of the view that the camera chunks store (settleCamera's whole column and even row). */
@@ -1380,11 +1397,13 @@ export const cityScreen = {
       hint: () => cityHintEntry(state, info, buildMenu.missionId, state.tutorialFlags),
       missionStatus: () => missionStatus(state, state.buildingTool ?? 0),
     });
+    if (left()) return;
 
     this.chrome.setBuildEnabled(sidebarCategoryEnabled(buildMenu));
 
     this.map = new CityRenderer(canvas, context);
     await this.map.load(parsed);
+    if (left()) return;
     // The native city orientation (cityOrientation, 0, 2, 4 or 6) that the map updates read follows the view.
     // The walker, routing and work tile code reads the same native value under its shorter names.
     for (const name of ["cityOrientation", "orientation", "mapOrientation"]) {
@@ -1392,6 +1411,13 @@ export const cityScreen = {
     }
     // The walkers move on the map grids that the renderer holds.
     state.grids = this.map;
+    // The walker grid of the save blocks the empty-ground squares (native MapEmptyRectangleFits reads walkerIds) and heads
+    // the walker lists of the tiles.
+    const loadedWalkers = parsed.sections.walkerIds?.data;
+    if (loadedWalkers) {
+      this.map.loadWalkerIds = new Int16Array(loadedWalkers.buffer.slice(loadedWalkers.byteOffset, loadedWalkers.byteOffset + loadedWalkers.byteLength));
+      adoptSavedTileChain(state, this.map, this.map.loadWalkerIds.slice());
+    }
     // The one desirability grid of the native game: the saved values stand until the first desirability step.
     state.desirabilityGrid = this.map.desirability;
     // A scenario map start creates the fish of the fishing points and the herds of the animal points (the first final steps
@@ -1418,9 +1444,6 @@ export const cityScreen = {
       });
     }
     // Native MapLoadResetLive: the flood lists of the map, then the surface images (MapRefreshAllTiles).
-    // The walker grid of the save blocks the empty-ground squares (native MapEmptyRectangleFits reads walkerIds).
-    const loadedWalkers = parsed.sections.walkerIds?.data;
-    if (loadedWalkers) this.map.loadWalkerIds = new Int16Array(loadedWalkers.buffer.slice(loadedWalkers.byteOffset, loadedWalkers.byteOffset + loadedWalkers.byteLength));
     // The scene's monument libraries by era (native SceneLoadMonumentLibraries): the royal tomb pictures of the tomb missions; the pyramid
     // pictures of the rebuild below need the pyramid library.
     // The monument era byte (native animationSet) also picks the mausoleum floor group.
@@ -1428,6 +1451,7 @@ export const cityScreen = {
     await loadSceneMonumentLibraries(context, { monumentEra: info.monumentEra ?? 0, missionId: params.missionIndex ?? buildMenu.missionId, pyramidStyle: state.pyramidStyle, goalDefinitionIds: state.goalDefinitionIds, title: info.title });
     // The enemy nation's sprite library (SceneInitializeEnemyProperties; its rows went to the walker types in attachHostConfig).
     await loadEnemyLibrary(context, state.enemyKind ?? 0, loadSpriteLibrarySlot);
+    if (left()) return;
     // The pictures of the option windows and the world map are encoded in a worker while the map is prepared here.
     const windowPictures = Promise.all([prepareOptionWindows(context), prepareEmpireWindow(context, parsed, state)]);
     windowPictures.catch(() => null); // reported where it is awaited below
@@ -1489,9 +1513,11 @@ export const cityScreen = {
     loadSavedMonumentLibraries(context, state);
     // The native loading step has every city picture in memory before the view opens; decode them now, not while drawing.
     await this.map.preload();
+    if (left()) return;
     await preloadWalkerSprites(this.map, state.walkers, this.map.orientation);
     await loadCostFont(context);
     await windowPictures;
+    if (left()) return;
     state.lifecycleContext = { ...context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) };
     this.minimap = new Minimap(this.chrome.minimap, this.map);
     this.minimap.cityState = () => state;

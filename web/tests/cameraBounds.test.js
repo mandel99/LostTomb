@@ -67,3 +67,10 @@ test("settling puts the corner on a whole column and an even row, inside the lim
   assert.equal(Math.round(corner.row) % 2, 0, "even row");
   assert.ok(corner.row >= b.minRow && corner.row + VIEW.heightTiles <= b.maxRow);
 });
+
+test("a view of an odd height stops on an even row at the bottom edge", () => {
+  const b = viewBounds(Orientation.top, () => true);
+  const view = { widthTiles: 14, heightTiles: 49 };
+  const clamped = clampCamera({ x: 900, y: 900 }, Orientation.top, b, WIDTH, HEIGHT, view);
+  assert.ok(Math.abs(cornerCell(clamped, Orientation.top, WIDTH, HEIGHT).row - (b.maxRow - 50)) < 1e-9);
+});

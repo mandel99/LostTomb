@@ -594,14 +594,15 @@ export class CityRenderer {
   /**
    * Converts the saved view to a camera. The saved cameraY and cameraX are the projected cell of the view's
    * top-left cell (rows and columns of the native projection, not map tiles). That cell is placed at the
-   * top-left corner of the canvas, as the native pass starts its rows and columns there.
+   * top-left corner of the canvas, as the native pass starts its rows and columns there. The row is rounded down to an even
+   * one, as the native CityViewCheckCameraBoundaries does.
    * @param {number} cellRow saved cameraY (projected row)
    * @param {number} cellColumn saved cameraX (projected column)
    * @returns {{x: number, y: number}} camera in map tiles, the map centre when the cell is not on the map
    */
   #savedCamera(cellRow, cellColumn) {
     const { width, height } = this.#size();
-    return cameraForCorner(cellRow, cellColumn, this.viewTurn, width, height);
+    return cameraForCorner(cellRow & EVEN_ROW_MASK, cellColumn, this.viewTurn, width, height);
   }
 
   /**

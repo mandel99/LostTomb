@@ -128,3 +128,15 @@ test("clearing a complex frees its decoration tiles but not its part tiles", () 
   assert.equal(state.rubbleTypes.get(gridIndex(20, 18)), BuildingType.TempleComplexOsiris);
   assert.equal(grids.buildingIds[gridIndex(21, 21)], result.id);
 });
+
+test("the later parts of a demolished complex meet their zeroed root at the corner of a large map", () => {
+  const state = emptyState();
+  const grids = emptyGrids();
+  grids.random = new Array(CELLS).fill(0);
+  state.grids = grids;
+  const result = placeBuilding(grids, state, BuildingType.TempleComplexOsiris, 20, 20, {});
+  Object.assign(state.buildings[result.id], { x: 0, y: 0, orientation: 0, buildingType: 0 });
+  state.gridStart = 229; // first tile of a map 226 tiles wide
+  assert.doesNotThrow(() => templeComplexAreaClear(state, result.id));
+  assert.equal(grids.buildingIds[gridIndex(20, 18)], result.id);
+});

@@ -36,3 +36,11 @@ test("heat above the threshold collapses the building", () => {
   assert.equal(state.buildings[1].state, BuildingState.Rubble);
   assert.equal(state.city.collapseCount, 1);
 });
+
+test("the theft count of a collapsed treasury building stays a signed 16-bit value", () => {
+  const state = makeState(BuildingType.TaxCollector);
+  state.city.robberyCount = 32767;
+  for (let i = 0; i < 11; i += 1) addHeat(state, 229, 10);
+  assert.equal(state.buildings[1].state, BuildingState.Rubble);
+  assert.equal(state.city.robberyCount, -32768);
+});

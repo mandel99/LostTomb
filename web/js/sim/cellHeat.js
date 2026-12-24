@@ -98,7 +98,7 @@ function robberyLosses(state, id) {
   if (amount === 0) return;
   (state.fireHooks?.refreshMoneyValues ?? stepMoneyValues)(state);
   state.eventPopup = 1;
-  city.robberyCount = ((city.robberyCount ?? 0) + 1) | 0;
+  city.robberyCount = ((city.robberyCount ?? 0) + 1) << 16 >> 16;
   city.stolenAmountTotal = (city.stolenAmountTotal ?? 0) + amount;
   city.criminals = (city.criminals ?? 0) + amount; /* native union: stolenAmountCurrentYear shares the criminals field */
   city.treasury -= amount;
