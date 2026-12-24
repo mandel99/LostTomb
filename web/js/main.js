@@ -6,7 +6,6 @@ import { EventBus } from "./core/events.js";
 import { createGameState } from "./core/gameState.js";
 import { ScreenManager } from "./ui/screenManager.js";
 import { installAudioUnlock } from "./assets/audioOutput.js";
-import { installPhoneMode } from "./platform/phoneMode.js";
 import { folderScreen } from "./ui/screens/folderScreen.js";
 import { loadingScreen } from "./ui/screens/loadingScreen.js";
 import { logoScreen } from "./ui/screens/logoScreen.js";
@@ -43,7 +42,6 @@ function createContext() {
 function main() {
   // First, so every later press handler may already play sound.
   installAudioUnlock();
-  installPhoneMode();
   const context = createContext();
   context.screens.register(
     folderScreen, loadingScreen, logoScreen, frontMenuScreen, playerSelectionScreen, nameInputScreen,

@@ -10,6 +10,7 @@ import {
   getRememberedFolderHandle,
   reopenGameFolder,
 } from "../../platform/gameFolder.js";
+import { installPhoneMode } from "../../platform/phoneMode.js";
 import { openFromFileList, openFromDrop, openStoredCopy, hasStoredCopy } from "../../platform/fallbackFolder.js";
 import {
   isBrowserStorageSupported,
@@ -56,9 +57,10 @@ export const folderScreen = {
       fallback.hidden = false;
     };
 
-    /** Continues to the loading screen with the opened folder. */
+    /** Continues to the loading screen with the opened folder; a touch device turns to fullscreen landscape from here on. */
     const proceed = (folder) => {
       context.gameFolder = folder;
+      installPhoneMode();
       context.screens.show("loading");
     };
 

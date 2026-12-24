@@ -1,7 +1,8 @@
 /**
- * Phone mode: touch devices play fullscreen and in landscape. The first tap enters fullscreen and asks the
- * browser to lock the landscape orientation (the lock only works in fullscreen); after the player leaves
- * fullscreen the next tap asks again. Where the lock is not available (iOS Safari) and the device is held
+ * Phone mode: touch devices play fullscreen and in landscape. It starts once the game folder is chosen, so the
+ * folder screen keeps the orientation of the device. Fullscreen and the landscape lock (which only works in
+ * fullscreen) are asked for at once and, where the browser wants a fresh gesture, on the next tap; after the
+ * player leaves fullscreen the next tap asks again. Where the lock is not available (iOS Safari) and the device is held
  * upright, a full-screen "rotate" notice replaces the game view. Desktop browsers are not affected.
  */
 
@@ -59,7 +60,7 @@ function createNotice() {
   return notice;
 }
 
-/** Starts phone mode on a touch device; does nothing elsewhere. Safe to call more than once. */
+/** Starts phone mode on a touch device (called when the game folder is chosen); does nothing elsewhere. Safe to call more than once. */
 export function installPhoneMode() {
   if (installPhoneMode.active || !isTouchDevice()) return;
   installPhoneMode.active = true;
@@ -69,6 +70,8 @@ export function installPhoneMode() {
   matchMedia(PORTRAIT_QUERY).addEventListener("change", update);
   addEventListener("resize", update);
   update();
+  // The choice of the folder may still count as the gesture that fullscreen needs.
+  void enterLandscapeFullscreen();
 
   // Every tap while the page is not fullscreen asks again (the first one, and the first one after leaving).
   const arm = () => {
