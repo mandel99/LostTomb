@@ -52,6 +52,7 @@ typedef struct EmpireEditorButtons {
     int32_t *newObject;                /* 0x005D2A30 */
     EmpireObjectRecord *objects;                   /* 0x0077F748 */
     EmpireRoute *routes;                /* 0x00776FB0 */
+    EmpireTradeAmounts *tradeAmountDefaults; /* 0x0077646C, 20 rows before the routes */
     const int32_t *imageBase;          /* 0x00F56A0C */
     const int32_t *imageLimit;         /* 0x00F56A14 */
     const uint8_t *currentWindow;      /* 0x00E38DDA */

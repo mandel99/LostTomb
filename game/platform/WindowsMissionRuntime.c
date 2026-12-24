@@ -1165,7 +1165,7 @@ static uint32_t NavigationClock(void *data)
 static const int32_t tickWindowSuppression[GameTickWindowCount]={
     1,0,0,1,1,1,0,1,0,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,1,1,0,
     1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
-    1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0};
+    0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1};
 static const int32_t tickSpeedDelays[GameTickSpeedLevelCount]={
     0,20,35,55,80,110,160,240,350,500};
 
@@ -1743,6 +1743,9 @@ int32_t WindowsMissionRuntimeGameFrame(
        Options menu rows. They run their own input over the frozen city. */
     if(WindowsCityUiOptionsInput(h,mouseX,mouseY)||
        WindowsCityUiEditorWindowInput(h)) {
+        /* The tick gate 0x004DDCB0 also runs here: of these windows the
+           0x005E1C50 table lets Game Options (0x56) tick. */
+        if(tickWindowSuppression[entryWindow]==0) RunSimulation(r);
         WindowsCityUiDrawForeground(h);
         WindowsStartupHostEndGameFrame(h);
         r->diagnosticFrameStatus=1;

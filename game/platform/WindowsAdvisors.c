@@ -4392,6 +4392,7 @@ static EmpireEditorButtons EmpireButtonsState(WindowsAdvisors *a)
         .objectCount=&e->empireNextObject,.selectedObject=&e->empireObject,
         .selectedImage=&e->empireImage,.tool=&e->empireTool,.newObject=&e->empireRoute,
         .objects=a->worldMap.objects,.routes=a->worldMap.routes,
+        .tradeAmountDefaults=EmpireStorage(a)->destinations[ChunkTradeLimits],
         .imageBase=EmpireTag(a,EmpireOrnamentFirstTag),.imageLimit=EmpireTag(a,EmpireOrnamentLastTag),
         .currentWindow=a->currentWindow,.redrawRequested=&h->graphics.redrawRequested,
         .noOperation=NULL,.userData=a,.foodKindsValid=EmpireFoodValid,.openPopup=EmpirePopup,

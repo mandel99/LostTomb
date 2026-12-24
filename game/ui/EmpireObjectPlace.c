@@ -144,10 +144,18 @@ void EmpireEditorTool(const EmpireEditorButtons *b)
     if (button == 14) {
         const int32_t slot = b->freeSlot(b->userData);
         *b->newObject = slot;
-        EmpireRoute *placement =
-            b->routes + slot;
-        placement->pointCount = 0;
-        placement->pathLength = 0;
+        if (slot < 0) {
+            /* A full route pool: native 0x004073CF clears route -1, whose
+               pointCount and pathLength overlay trade default row 18
+               (0x00776EAD, byte 1 of resource 8; 0x00776EA0, resource 5). */
+            EmpireTradeAmounts *const row = &b->tradeAmountDefaults[18];
+            ((uint8_t *)&row->resource[8])[1] = 0;
+            row->resource[5] = 0;
+        } else {
+            EmpireRoute *placement = b->routes + slot;
+            placement->pointCount = 0;
+            placement->pathLength = 0;
+        }
     } else if (button == 15) {
         *b->newObject = 1;
         *b->redrawRequested = 1;
