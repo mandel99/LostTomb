@@ -11,6 +11,7 @@
  */
 import { WalkerDirection } from "../walkers.js";
 import { meleeTick, corpseWaitTick } from "../military/combat.js";
+import { setImage } from "../walkerImages.js";
 import { ANIMAL_SPOT_OFFSETS, AnimalAction, countAnimal } from "./herdAnimals.js";
 import {
   PredatorAction, FINISHED, REACHED, FIGHTING, DYING, ANIMATION_FRAMES, KILLED_TICKS, REST_UNIT_TICKS,
@@ -104,7 +105,7 @@ function hyenaImage(state, walker) {
   if (walker.frameTick >= walker.framesPerImage || walker.frameTick < 0) walker.frameTick = 0;
   const dir = sheetDirection(state, walker);
   const frame = walker.frameTick;
-  const set = (group, offset) => { walker.imageGroup = group; walker.imageOffset = offset; };
+  const set = (group, offset) => setImage(walker, group, offset);
   switch (walker.actionState) {
     case DYING: case AnimalAction.killed:
       set(HyenaGroup.death, walker.waitTicks >= DEATH_FRAMES ? DEATH_LAST_FRAME : walker.waitTicks);
@@ -134,7 +135,7 @@ function smallStalkerImage(state, walker, walk, chooseWalks) {
   if (walker.frameTick >= walker.framesPerImage || walker.frameTick < 0) walker.frameTick = 0;
   const dir = sheetDirection(state, walker);
   const frame = walker.frameTick;
-  const set = (group, offset) => { walker.imageGroup = group; walker.imageOffset = offset; };
+  const set = (group, offset) => setImage(walker, group, offset);
   switch (walker.actionState) {
     case DYING: case AnimalAction.killed:
       set(walk + 3, walker.waitTicks >= DEATH_FRAMES ? DEATH_LAST_FRAME : walker.waitTicks);
@@ -162,7 +163,7 @@ function lionImage(state, walker) {
   if (walker.frameTick >= walker.framesPerImage || walker.frameTick < 0) walker.frameTick = 0;
   const dir = sheetDirection(state, walker);
   const frame = walker.frameTick;
-  const set = (group, offset) => { walker.imageGroup = group; walker.imageOffset = offset; };
+  const set = (group, offset) => setImage(walker, group, offset);
   switch (walker.actionState) {
     case DYING: case AnimalAction.killed:
       set(LionGroup.death, (walker.waitTicks >= DEATH_FRAMES ? DEATH_LAST_FRAME : walker.waitTicks) * 8 + dir);
@@ -221,7 +222,7 @@ export function stalkerTick(state, walker) {
         walker.framesPerImage = 8;
         walker.actionState = AnimalAction.idle;
       }
-      walker.imageGroup = 0;
+      setImage(walker, 0, 0);
       return;
     case AnimalAction.idle:
       walker.framesPerImage = p.chooseCycle;

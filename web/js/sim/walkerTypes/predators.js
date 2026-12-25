@@ -18,7 +18,7 @@ import { createCrtRandom, crtRandomSeed } from "../random.js";
 import { meleeTick, corpseWaitTick, isDangerousAnimal } from "../military/combat.js";
 import { predatorRule } from "../animalTerrain.js";
 import { ringTerrainSearch, spiralCallbackSearch, tileTarget, TERRAIN_WATER } from "../animalSearch.js";
-import { moveWalker } from "./common.js";
+import { moveWalker, setImage } from "./common.js";
 import { AnimalAction, countAnimal, findAnimalSpot } from "./herdAnimals.js";
 import { requestWalkerSound, walkerKindSound, MELEE_VARIANT } from "../walkerSoundRequests.js";
 import { cheatSession } from "../cheatSession.js";
@@ -80,7 +80,6 @@ export function roll(state) {
  */
 export function detach(walker) {
   removeHeldRoute(walker);
-  walker.destinationGridOffset = 0;
 }
 
 /**
@@ -372,7 +371,7 @@ export function sheetDirection(state, walker) {
 function crocodileImage(state, walker, swims) {
   const frame = walker.frameTick;
   const dir = sheetDirection(state, walker);
-  const set = (group, offset) => { walker.imageGroup = group; walker.imageOffset = offset; };
+  const set = (group, offset) => setImage(walker, group, offset);
   switch (walker.actionState) {
     case DYING:
       if (swims) set(CrocGroup.deathWater, walker.waitTicks >= 23 ? 22 : walker.waitTicks);
@@ -400,7 +399,7 @@ function crocodileImage(state, walker, swims) {
  */
 function hippoImage(state, walker, swims) {
   const frame = walker.frameTick;
-  const set = (group, offset) => { walker.imageGroup = group; walker.imageOffset = offset; };
+  const set = (group, offset) => setImage(walker, group, offset);
   if (cheatSession.sideShow) {
     if (walker.actionState !== DYING && walker.actionState !== AnimalAction.killed) {
       walker.framesPerImage = 14;
@@ -492,7 +491,7 @@ export function crocodileTick(state, walker) {
         walker.framesPerImage = 8;
         walker.actionState = AnimalAction.idle;
       }
-      walker.imageGroup = 0;
+      setImage(walker, 0, 0);
       return;
     case AnimalAction.idle: chooseAction(state, walker); break;
     case AnimalAction.moving: case AnimalAction.movingAlt: case PredatorAction.movingAlt2:
@@ -576,7 +575,7 @@ export function hippoTick(state, walker) {
         walker.framesPerImage = 8;
         walker.actionState = AnimalAction.idle;
       }
-      walker.imageGroup = 0;
+      setImage(walker, 0, 0);
       return;
     case PredatorAction.yawning:
       if (walker.frameTick === walker.framesPerImage >> 1) {

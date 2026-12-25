@@ -213,6 +213,7 @@ const EMPIRE_OBJECT_LAYOUT = Object.freeze({
 const EMPIRE_ROUTE_LAYOUT = Object.freeze({
   step: { offset: ROUTE.step, type: "u8" },
   kind: { offset: ROUTE.kind, type: "u8" },
+  pathLength: { offset: ROUTE.pathLength, type: "i32" },
   firstObject: { offset: ROUTE.firstObject, type: "i16" },
   lastObject: { offset: ROUTE.lastObject, type: "i16" },
   pointCount: { offset: ROUTE.pointCount, type: "u8" },
@@ -233,7 +234,7 @@ const EMPIRE_CITY_LAYOUT = Object.freeze({
 
 /** Path pointer and capacity cells of an empire route record that ClearRouteBuffers empties before the write. */
 const ROUTE_PATH_CELLS = Object.freeze({
-  path: { offset: 4, type: "u32" },
+  path: { offset: ROUTE.pathBuffer, type: "u32" },
   pathLength: { offset: ROUTE.pathLength, type: "i32" },
   pathCapacity: { offset: ROUTE.pathCapacity, type: "i32" },
 });
@@ -324,7 +325,10 @@ function encodeEmpireObjects(ctx) {
   if (!Array.isArray(objects)) return null;
   const bytes = ctx.baseline();
   const live = [];
-  for (const object of objects) live[object.index] = { ...object, isOpen: object.scenarioIsOpen ?? (object.isOpen ? 1 : 0) };
+  // The records in use behind the first unused one take part in the picture refresh of a load, so they are written too.
+  for (const object of [...objects, ...(ctx.state.empire.strayObjects ?? [])]) {
+    live[object.index] = { ...object, isOpen: object.scenarioIsOpen ?? (object.isOpen ? 1 : 0) };
+  }
   return overlayTable(bytes, live, OBJECT_BYTES, OBJECT_CAPACITY, EMPIRE_OBJECT_LAYOUT);
 }
 
@@ -383,15 +387,15 @@ function tradeTable(key) {
 }
 
 /**
- * Encodes the monument work spots of one group (the monument spot chunks).
- * @param {{count: number, spots: (registry: Object) => Array<{spot: Object}>}} group registry group
+ * Encodes the monument work spots of one group (the monument spot chunks), record by record in the order of the spot table.
+ * @param {{count: number, spots: (registry: Object) => (Array<Object>|undefined)}} group registry group
  * @returns {(ctx: Object) => (Uint8Array|null)} the encoder
  */
 function monumentSpots(group) {
   return (ctx) => {
     const registry = ctx.state?.monumentAnimation;
-    const bindings = registry ? group.spots(registry) : null;
-    if (!bindings || bindings.length < group.count) return null;
+    const spots = registry ? group.spots(registry) : null;
+    if (!spots || spots.length < group.count) return null;
     const bytes = ctx.baseline();
     const view = new DataView(bytes.buffer);
     const fields = [
@@ -400,9 +404,9 @@ function monumentSpots(group) {
       ["walkerId", SAVED_SPOT.walkerId, "i16"], ["walkerAction", SAVED_SPOT.walkerAction, "u8"],
       ["reverse", SAVED_SPOT.reverse, "u8"],
     ];
-    bindings.slice(0, group.count).forEach((binding, index) => {
+    spots.slice(0, group.count).forEach((spot, index) => {
       for (const [name, offset, type] of fields) {
-        const value = binding.spot[name];
+        const value = spot[name];
         if (value !== undefined && readStored(view, index * SAVED_SPOT.size, { offset, type }) !== value) {
           writeValue(view, index * SAVED_SPOT.size, { offset, type }, value);
         }
@@ -757,7 +761,7 @@ function joinParts(parts) {
  * Decodes the per-tile grids of a parsed saved game into the arrays the live city holds (host helper: the arrays the renderer would read).
  * @param {Object} parsed parsed saved game
  * @returns {Object} grids with images, edges, buildingIds, terrain, canalWater, walkerIds, footprints, tileDirection, random,
- *   desirability, meadow, fertility, variation and orientation
+ *   desirability, meadow, fertility, variation, oldTypes, serviceVisits, heat, elevation and orientation
  */
 export function savedGridsOf(parsed) {
   const read = (name, ArrayType) => {
@@ -781,6 +785,10 @@ export function savedGridsOf(parsed) {
     meadow: read("meadow", Uint8Array),
     fertility: read("fertility", Uint8Array),
     variation: read("variation", Uint8Array),
+    oldTypes: read("buildingTypes", Uint8Array),
+    serviceVisits: read("serviceVisits", Uint32Array),
+    heat: read("heat", Int16Array),
+    elevation: read("elevation", Uint8Array),
     orientation: orientation ? new DataView(orientation.buffer, orientation.byteOffset, orientation.byteLength).getUint32(0, true) : 0,
   };
 }

@@ -188,7 +188,6 @@ export function moveStep(state, walker, speed) {
   const move = hookOf(state, "move", null);
   if (move) move(state, walker, speed);
   else {
-    walker.destinationGridOffset = gridOffsetOf(state, walker.destinationX, walker.destinationY);
     moveAtTypeSpeed(state, walker, RouteKind.citizen, speed);
   }
 }
@@ -379,6 +378,7 @@ function setMarchDestination(state, walker, formation) {
     walker.destinationX += tx;
     walker.destinationY += ty;
   }
+  // The native action stores the grid offset of the spot with it; the route search reads the tile pair only.
   walker.destinationGridOffset = gridOffsetOf(state, walker.destinationX, walker.destinationY);
 }
 
@@ -395,6 +395,7 @@ function returnToRest(state, walker, speed) {
   walker.formationAtRest = 1;
   walker.destinationX = walker.formationPositionX;
   walker.destinationY = walker.formationPositionY;
+  // WalkToSpot of the native action stores the grid offset of the rest spot with the tile pair.
   walker.destinationGridOffset = gridOffsetOf(state, walker.destinationX, walker.destinationY);
   moveStep(state, walker, speed);
   if (walker.direction === WalkerDirection.arrived) {
@@ -500,7 +501,6 @@ function dismissTick(state, walker, speed) {
   walker.formationAtRest = 1;
   walker.destinationX = walker.sourceX;
   walker.destinationY = walker.sourceY;
-  walker.destinationGridOffset = gridOffsetOf(state, walker.destinationX, walker.destinationY);
   moveStep(state, walker, speed);
   if (walker.direction === WalkerDirection.arrived) {
     walker.state = WalkerState.Dead;
@@ -521,7 +521,6 @@ function leaveForKingdomTick(state, walker, speed) {
   walker.formationAtRest = 0;
   walker.destinationX = state.city?.kingdomExitX ?? walker.destinationX;
   walker.destinationY = state.city?.kingdomExitY ?? walker.destinationY;
-  walker.destinationGridOffset = gridOffsetOf(state, walker.destinationX, walker.destinationY);
   moveStep(state, walker, speed);
   if (walker.direction === WalkerDirection.arrived || walker.direction === WalkerDirection.reroute ||
       walker.direction === WalkerDirection.lost) {

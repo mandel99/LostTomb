@@ -74,3 +74,28 @@ test("a loaded game starts the warship wharf count from the wharves in use (Buil
   repairLoadedState(state, null);
   assert.equal(state.warshipWharfCount, 1, "the count stops at the highest record id");
 });
+
+test("a loaded game gives every storage slot back to the building that names it (the link resets of a load)", () => {
+  const yard = { id: 1, state: 1, buildingType: BuildingType.StorageYard, x: 10, y: 10, storageId: 2 };
+  const slot = () => ({ inUse: 0, buildingId: 0, resourceState: new Array(36).fill(0), acceptAmount: new Array(36).fill(0), getAmount: new Array(36).fill(0) });
+  const storages = [null, slot(), slot()];
+  /* A stale link: slot 1 names the yard, the yard names slot 2. */
+  storages[1].buildingId = 1;
+  const state = {
+    mapWidth: 100, mapHeight: 100, invasionPoints: [], buildings: [null, yard], walkers: [null], storages, city: {}, foodConfig: {},
+  };
+  repairLoadedState(state, null);
+  assert.equal(storages[1].buildingId, 0);
+  assert.equal(storages[2].buildingId, 1);
+  assert.equal(storages[2].inUse, 1);
+  assert.equal(yard.storageId, 2);
+});
+
+test("a loaded game gets the lists of known resources and foods (InitResources)", () => {
+  const state = {
+    mapWidth: 100, mapHeight: 100, invasionPoints: [], buildings: [null], walkers: [null], storages: [null], city: {}, foodConfig: {},
+  };
+  repairLoadedState(state, null);
+  assert.ok(Array.isArray(state.city.resourceKnown));
+  assert.ok(Array.isArray(state.city.foodKnown));
+});

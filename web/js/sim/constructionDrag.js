@@ -18,6 +18,7 @@ import { bridgePreview } from "./waterBridges.js";
 import { isWallType, wallPreview } from "./wallPlacement.js";
 import { housingPlotAllowed } from "./housingConstruction.js";
 import { gardenTileAllowed, isPaintType, pavedTileAllowed, pavedTileIsNew } from "./surfacePaint.js";
+import { countRouteSearch } from "./routeStatistics.js";
 
 /** Types laid tile by tile along a route from the first to the last pressed tile. */
 export const LINEAR_TYPES = Object.freeze(new Set([BuildingType.Road, BuildingType.Wall, BuildingType.IrrigationDitch]));
@@ -175,6 +176,8 @@ export function roadDistanceField(grids, state, start, mode, checked = true) {
   const objects = nonFloodplainObjects(state);
   if (cost === COST_CANAL_OBJECT && (mode !== 0 || !canPlaceRoadOnCanalObject(grids, start, objects))) return null;
   if (mode !== 0 && (flags & TERRAIN_ROAD) !== 0 && !canPlaceCanalOnRoad(grids, state, start)) return null;
+  /* A fill whose start tile is accepted is one counted route search, as every distance fill of the routing. */
+  countRouteSearch();
   const distance = new Int32Array(terrain.length);
   const queue = new Int32Array(terrain.length);
   distance[start] = 1;

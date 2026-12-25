@@ -83,7 +83,10 @@ export function tradeWeight(city, empire, ra) {
  */
 function spawnCaravan(state, city) {
   const entry = state.city;
-  const leaderSpec = { x: entry.kingdomEntryX, y: entry.kingdomEntryY, direction: WalkerDirection.top, owner: 0, maxRoamLength: 0 };
+  // The traders belong to the current player, like every walker the city creates.
+  const leaderSpec = {
+    x: entry.kingdomEntryX, y: entry.kingdomEntryY, direction: WalkerDirection.top, owner: state.currentPlayer ?? 0, maxRoamLength: 0,
+  };
   const leader = createWalkerRecord(state, { type: TraderType.tradeCaravan, ...leaderSpec });
   const caravan = spawnedRecord(state, leader);
   if (leader !== 0) createTraderRecord(state, caravan);
@@ -112,7 +115,7 @@ function spawnShip(state, city) {
   const entry = state.city;
   const ship = createWalkerRecord(state, {
     type: TRADE_SHIP_TYPE, x: entry.riverEntryX, y: entry.riverEntryY, direction: WalkerDirection.top,
-    owner: 0, maxRoamLength: 0,
+    owner: state.currentPlayer ?? 0, maxRoamLength: 0,
   });
   const record = spawnedRecord(state, ship);
   if (ship !== 0) createTraderRecord(state, record);

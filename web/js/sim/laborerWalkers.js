@@ -1,29 +1,20 @@
 /**
- * Monument laborers: a laborer leaves its work camp, finds a monument site that still needs stone, hauls one load to
- * it, rests, and returns to the camp when it roams too long. WALKER_UPDATES maps the walker type id to its update.
+ * Laborers of the work camps: a laborer leaves its camp across the ground to a road tile, looks for work (a farm of the
+ * floodplain first, a monument otherwise), fetches a load at a storage and hauls it with its team and sled to the monument,
+ * or works on a monument part, rests and looks again. WALKER_UPDATES maps the walker type id to its update.
  *
  * Original owners: game/walker/LaborerLive.c (WalkerLaborerActionLive and its helpers LeaveCamp, Roam, GoToFarm,
- * GoToStorage, HaulToSite-style steps, ReturnToWork, WorkSite, Resting), game/walker/LaborerWorkLive.c
+ * GoToStorage, LaborerAtStorage, HeadForSite, LoadPyramidSled, HaulToPyramid, WaitForTeam, WaitForMason, BoardPyramid,
+ * TravelOnPyramid, WaitOnLevel, HaulToTomb, ReturnToWork, WorkSite), game/walker/LaborerWorkLive.c
  * (LaborerFindWorkLive: candidate scan, distance, assignment), game/walker/WalkerActionIds.h (LaborerAction).
  *
- * Ported here: the idle and camp-leaving steps, the roam and return home, the walk to a monument site, the stone
- * delivery to a monument site (deliverStone in monuments.js), the rest, the ferry wait, the dying walker and the image
- * group per action (LaborerImageGroup in walkerImages.js).
+ * The farm part of the work search is in farmLabor.js, the work checks of the monuments in their own modules
+ * (mausoleumWorkers.js, sunTempleWorkers.js, monumentMaterialChecks.js, royalTombProgress.js), the levelling of a pyramid
+ * in pyramidLevelling.js, the sled team in pyramidStoneSleds.js and the route slots in walkerRouteSlots.js.
  *
- * The levelling phase of a pyramid runs on the native states: the laborer walks to the pyramid, retargets to the next free
- * corner, crosses to it over open ground and waits on it until the corner is levelled (pyramidLevelling.js). Route slots
- * (walkerRouteSlots.js) give the team wait and the route-gap check their route lengths.
- *
- * Hook-driven (state.laborerHooks, every hook optional) or not in this module:
- * - Storage: a pyramid laborer walks to a yard, takes one load and spawns its sled team (takePyramidLoad). A laborer of
- *   another monument still walks straight to the site (no GoingToStorage / AtStorage load).
- * - Pyramid ramp (findWork and pyramidStep, supplied by pyramidLaborerHooks), mason waits, team waits, counted
- *   blocks (library, caesareum, lighthouse), tomb deliveries and
- *   work-site steps run through hooks: pyramidStep, workSite, deliverToTomb, releaseSite, detachSlot, melee,
- *   corpseTick, arriveAtFarm, queuedForFerry, crossCountryAdvance, crossCountrySetup, roadWithin, leaveTile, roamTarget,
- *   findWork. Without a hook the native step of this module runs.
- * - Farm laborers are assigned by the farm part of the work search (farmLabor.js).
- * - The laborer image uses the walk, haul, work and corpse groups of LaborerImageGroup; the corpse shows its frame by the wait ticks.
+ * state.laborerHooks may replace single steps (every hook optional): pyramidStep, teamStep, atStorage, workSite,
+ * deliverToTomb, releaseSite, detachSlot, melee, corpseTick, arriveAtFarm, queuedForFerry, crossCountryAdvance,
+ * crossCountrySetup, roadWithin, leaveTile, roamTarget, findWork. Without a hook the native step of this module runs.
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
@@ -37,13 +28,12 @@ import { WalkerMotion } from "./cargoWalkers.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { SledWalkerType } from "./sledWalkers.js";
 import { findStoneSource, spawnLaborerTeam, spawnSled } from "./pyramidStoneSleds.js";
-import { LaborerImageGroup, MIGRANT_CORPSE_OFFSETS } from "./walkerImages.js";
+import { LaborerImageGroup, MIGRANT_CORPSE_OFFSETS, setImage } from "./walkerImages.js";
 import { corpseWaitTick, meleeTick } from "./military/combat.js";
 import { findRoadWithin } from "./walkerTypes/common.js";
-import { deliverStone, monumentIsReady } from "./monuments.js";
-import { mausoleumAccessTile, mausoleumCheckWork, mausoleumFindWork, mausoleumWork, mausoleumWorkerActive } from "./mausoleumWorkers.js";
+import { mausoleumCheckWork, mausoleumFindWork, mausoleumWork, mausoleumWorkerActive } from "./mausoleumWorkers.js";
 import { sunTempleCheckWork, sunTempleFindWork, sunTempleWork, sunTempleWorkerActive } from "./sunTempleWorkers.js";
-import { royalTombSizeIndex, royalTombWorkerActive } from "./royalTombWorkers.js";
+import { royalTombCheckWork, royalTombSizeIndex, royalTombWorkerActive } from "./royalTombWorkers.js";
 import { royalTombUpdatePartImages } from "./royalTombImages.js";
 import {
   caesareumCheckWork, caesareumWorkerActive, libraryCheckWork, libraryFindWork, libraryWorkerActive, lighthouseCheckWork,
@@ -51,7 +41,7 @@ import {
 } from "./monumentMaterialChecks.js";
 import { handCountedBlock, libraryWork } from "./monumentStageWork.js";
 import {
-  deliverTombGoods, findTombGoodsSource, isRoyalTombType, tombWantsGoods, TOMB_LOAD_AMOUNT,
+  deliverTombGoods, findTombGoodsSource, isRoyalTombType, TOMB_FETCH_LIMIT, TOMB_LOAD_AMOUNT,
 } from "./royalTombProgress.js";
 import { ResourceId } from "./buildMenu.js";
 import { storageDeliver, storageWithdraw } from "./storage.js";
@@ -126,11 +116,6 @@ const HOME_ROAD_RADIUS = 2;
 const LOAD_AMOUNT = 400;
 /** Initial nearest-distance bound of the work search (native LaborerFindWorkLive bestDistance). */
 const NO_DISTANCE = 10000;
-/** Monument kinds a laborer hauls to, mapped to the haul action of their site (see haulActionFor). */
-const HAUL_ACTION_BY_KIND = Object.freeze({
-  pyramid: LaborerAction.haulingToPyramid,
-  mastaba: LaborerAction.haulingToPyramid,
-});
 /** Ticks a laborer pauses at a storage yard before it takes the load (native StoragePauseTicks). */
 const STORAGE_PAUSE_TICKS = 4;
 /** Ticks between the checks of a laborer waiting for its team (native TeamWaitStep). */
@@ -175,11 +160,8 @@ const RETURN_TO_WORK = Object.freeze(new Map([
   [LaborerAction.returningToMausoleum, LaborerAction.workingMausoleum],
   [LaborerAction.returningToLibrary, LaborerAction.workingLibrary],
 ]));
-/** Work checks of the monuments with counted hauls, by building type (native WorkCheck table of the laborer). */
-const COMPLEX_CHECKS = new Map([
-  [BuildingType.Caesareum, caesareumCheckWork], [BuildingType.Lighthouse, lighthouseCheckWork],
-  [BuildingType.AlexandriaLibrary, libraryCheckWork],
-]);
+/** Most candidates of one work search (the native candidate table of the laborer). */
+const CANDIDATE_LIMIT = 500;
 /** Haul action of each monument with counted hauls, by building type (native LaborerAtStorage switch). */
 const COMPLEX_HAUL_ACTIONS = new Map([
   [BuildingType.Caesareum, LaborerAction.haulingToCaesareum], [BuildingType.Lighthouse, LaborerAction.haulingToLighthouse],
@@ -246,27 +228,6 @@ function moveOnSite(state, walker) {
 }
 
 /**
- * Sets the walker's route destination to a road tile of its home or site.
- * @param {Object} walker laborer walker record (destinationX, destinationY, destinationGridOffset are updated)
- * @param {{x: number, y: number, gridOffset: number}} tile destination tile
- * @returns {void}
- */
-function setRoute(walker, tile) {
-  walker.destinationX = tile.x;
-  walker.destinationY = tile.y;
-  walker.destinationGridOffset = tile.gridOffset;
-}
-
-/**
- * Chooses the haul action for a monument site kind.
- * @param {string} kind a MonumentKind value
- * @returns {number|null} the LaborerAction, or null when laborers do not haul to this kind
- */
-export function haulActionFor(kind) {
-  return HAUL_ACTION_BY_KIND[kind] ?? null;
-}
-
-/**
  * Walks the laborer to its target with the haul action of its site and walks it back to the camp when the camp is
  * not on the road any more. Failed haul legs keep the native rules: a blocked laborer drops its slot (detachSlot),
  * a lost laborer goes idle.
@@ -276,8 +237,9 @@ export function haulActionFor(kind) {
  * @returns {void}
  */
 function haulToSite(state, walker, hooks) {
-  const direction = moveOnSite(state, walker);
   const tomb = walker.actionState === LaborerAction.haulingToTomb;
+  if (tomb) walker.terrainUsage = SITE_TERRAIN_USAGE;
+  const direction = tomb ? moveAlongRoute(state, walker) : moveOnSite(state, walker);
   if (direction === WalkerDirection.arrived) {
     handBlockToSite(state, walker, hooks);
     /* Native DeliverToTomb is followed by the death of the laborer. */
@@ -297,7 +259,7 @@ function haulToSite(state, walker, hooks) {
 /**
  * Delivers one load to the monument site the laborer hauls to and starts the rest (native HandBlockToMason).
  * The counted haul actions and the tomb haul deliver through their hooks instead.
- * @param {Object} state city state with monumentSites
+ * @param {Object} state city state with walkers
  * @param {Object} walker laborer walker record (entertainmentBuildingId names the site)
  * @param {Object} hooks state.laborerHooks (or an empty object)
  * @returns {void}
@@ -321,9 +283,6 @@ function handBlockToSite(state, walker, hooks) {
     /* Native HaulToTomb: the delivery ends the laborer, nothing else is set. */
     hooks.deliverToTomb?.(state, walker);
     return;
-  } else {
-    const site = (state.monumentSites ?? []).find((item) => item.buildingId === walker.entertainmentBuildingId);
-    if (site) deliverStone(site, LOAD_AMOUNT);
   }
   walker.actionState = LaborerAction.resting;
   walker.waitTicks = 0;
@@ -375,7 +334,9 @@ function leaveCamp(state, walker, home, hooks) {
   const tile = hooks.leaveTile ? hooks.leaveTile(state, walker, home) : road;
   if (!tile) return;
   walker.actionState = LaborerAction.leavingCamp;
-  setRoute(walker, tile);
+  // The destination is the road tile alone; the destination grid offset keeps its value (native LeaveCamp).
+  walker.destinationX = tile.x;
+  walker.destinationY = tile.y;
   walker.roamLength = 0;
   if (hooks.crossCountrySetup) {
     hooks.crossCountrySetup(state, walker, tile);
@@ -419,7 +380,9 @@ function roam(state, walker, home, hooks) {
       return;
     }
     walker.actionState = LaborerAction.returningHome;
-    setRoute(walker, hooks.roamTarget ? hooks.roamTarget(state, walker, home) : road);
+    const target = hooks.roamTarget ? hooks.roamTarget(state, walker, home) : road;
+    walker.destinationX = target.x;
+    walker.destinationY = target.y;
   }
   if (state.grids) roamTick(walker, state.grids);
 }
@@ -496,10 +459,10 @@ function goToStorage(state, walker, hooks) {
 }
 
 /**
- * Finds the monument site a laborer should haul to (native LaborerFindWorkLive). A candidate is a monument site that
- * still needs stone, whose building is in use and whose kind laborers haul to. The nearest candidate by the larger of
- * the x and y distance wins; the first one wins a tie. A laborer with no candidate dies.
- * @param {Object} state city state with monumentSites and buildings
+ * Finds work for a laborer (native LaborerFindWorkLive): a farm of the floodplain first; without a farm candidate a
+ * monument that can take the laborer. The nearest candidate by the larger of the x and y distance wins; the first one wins
+ * a tie. A laborer with no candidate dies.
+ * @param {Object} state city state with buildings and walkers
  * @param {Object} walker laborer walker record (its position is the search origin)
  * @returns {boolean} true when the laborer was assigned to a site or a tomb fetch
  */
@@ -511,122 +474,119 @@ export function findLaborerWork(state, walker) {
 }
 
 /**
- * The monument part of the laborer's work search (CollectMonuments and the nearest candidate); see findLaborerWork.
- * @param {Object} state city state with monumentSites and buildings
+ * Work check of a royal tomb for a laborer (native RoyalTombCheckWorkForWalker). A part an active walker holds has no
+ * work. The main part of a tomb whose kind has no load on its way and whose stock is under the fetch limit sends the
+ * laborer to the storage yard that holds Lamps, when there is one. Every other case is the work spot test of the masons
+ * and tomb artisans (royalTombCheckWork), whose spots no laborer fits.
+ * @param {Object} state city state with buildings, walkers, storages and tombFetchBusy
+ * @param {number} id royal tomb part id
  * @param {Object} walker laborer walker record
- * @returns {boolean} true when the laborer was assigned
+ * @param {boolean} assign true to send the laborer
+ * @returns {boolean} true when the laborer has work at the part
  */
-function findMonumentWork(state, walker) {
-  let best = null;
-  let bestDistance = NO_DISTANCE;
-  let bestId = Infinity;
-  /* Native LaborerFindWorkLive: one nearest candidate over all building types, ties to the lowest building id. */
-  const consider = (id, distance, apply) => {
-    if (distance > bestDistance || (distance === bestDistance && id >= bestId)) return;
-    bestDistance = distance;
-    bestId = id;
-    best = apply;
-  };
-  /* Native CollectMonuments, pyramid: with blocks to lay a candidate only while a mason waits for a laborer, in the
-   * levelling phase while a corner is left to level. */
-  const buildings = state.buildings ?? [];
-  for (let id = 1; id < buildings.length; id += 1) {
-    const root = buildings[id];
-    if (!root || root.state !== BuildingState.InUse || root.buildingType !== BuildingType.Pyramid || root.subtype !== 0) continue;
-    const distance = Math.max(Math.abs(walker.x - root.x), Math.abs(walker.y - root.y));
-    if ((root.pyramidWorkPhase ?? 0) > 1) {
-      if (hasFreeLevelTile(state, id)) consider(id, distance, () => assignLevelling(state, walker, id));
-      continue;
-    }
-    const mason = findWaitingMason(state, id, false);
-    if (mason === 0) continue;
-    consider(id, distance, () => assignPyramidLoad(state, walker, id, mason));
+function royalTombLaborerCheck(state, id, walker, assign) {
+  if (royalTombWorkerActive(state, id)) return false;
+  const tomb = state.buildings[id];
+  const busy = state.tombFetchBusy?.[royalTombSizeIndex(tomb.buildingType)] ?? 0;
+  if (tomb.subtype === 0 && !busy && (tomb.royalTombStock ?? 0) < TOMB_FETCH_LIMIT) {
+    const source = findTombGoodsSource(state, id, ResourceId.Lamps);
+    if (source === 0) return false;
+    if (assign) assignTombFetch(state, walker, id, source);
+    return true;
   }
-  for (const site of state.monumentSites ?? []) {
-    if (site.complete || monumentIsReady(site)) continue;
-    const building = state.buildings?.[site.buildingId];
-    if (!building || building.state !== BuildingState.InUse) continue;
-    const action = haulActionFor(site.kind);
-    if (action === null) continue;
-    if (building.buildingType === BuildingType.Pyramid) continue;
-    const distance = Math.max(Math.abs(walker.x - building.x), Math.abs(walker.y - building.y));
-    consider(site.buildingId, distance, () => assignLaborer(state, walker, { site, building, action }));
-  }
-  /* Native CollectMonuments, mausoleum: every in-use part the laborer can work is a candidate (WorkCheck without assign). */
-  for (let id = 1; id < buildings.length; id += 1) {
-    const part = buildings[id];
-    if (!part || part.state !== BuildingState.InUse || part.buildingType !== BuildingType.Mausoleum) continue;
-    if (!mausoleumCheckWork(state, id, walker, false)) continue;
-    const distance = Math.max(Math.abs(walker.x - part.x), Math.abs(walker.y - part.y));
-    consider(id, distance, () => {
-      if (!mausoleumCheckWork(state, id, walker, true)) walker.state = WalkerState.Dead;
-    });
-  }
-  /* Native CollectMonuments, sun temple: every in-use part the laborer can work is a candidate (WorkCheck without assign). */
-  for (let id = 1; id < buildings.length; id += 1) {
-    const part = buildings[id];
-    if (!part || part.state !== BuildingState.InUse || part.buildingType !== BuildingType.SunTemple) continue;
-    if (!sunTempleCheckWork(state, id, walker, false)) continue;
-    const distance = Math.max(Math.abs(walker.x - part.x), Math.abs(walker.y - part.y));
-    consider(id, distance, () => {
-      if (!sunTempleCheckWork(state, id, walker, true)) walker.state = WalkerState.Dead;
-    });
-  }
-  /* Native CollectMonuments, Caesareum, lighthouse and library: every in-use part the laborer can work is a candidate. */
-  for (let id = 1; id < buildings.length; id += 1) {
-    const part = buildings[id];
-    const check = part && part.state === BuildingState.InUse ? COMPLEX_CHECKS.get(part.buildingType) : undefined;
-    if (!check || !check(state, id, walker, false)) continue;
-    const distance = Math.max(Math.abs(walker.x - part.x), Math.abs(walker.y - part.y));
-    consider(id, distance, () => {
-      if (!check(state, id, walker, true)) walker.state = WalkerState.Dead;
-    });
-  }
-  for (const { id, source, building } of tombFetchCandidates(state)) {
-    const distance = Math.max(Math.abs(walker.x - building.x), Math.abs(walker.y - building.y));
-    consider(id, distance, () => assignTombFetch(state, walker, id, source));
-  }
-  if (!best) {
-    walker.state = WalkerState.Dead;
-    return false;
-  }
-  best();
-  return true;
+  return royalTombCheckWork(state, id, walker, assign);
 }
 
+/** Work checks of the monuments a laborer works at, by building type (native WorkCheck of LaborerWorkLive). */
+const WORK_CHECKS = new Map([
+  [BuildingType.SunTemple, sunTempleCheckWork], [BuildingType.Caesareum, caesareumCheckWork],
+  [BuildingType.Lighthouse, lighthouseCheckWork], [BuildingType.AlexandriaLibrary, libraryCheckWork],
+  [BuildingType.Mausoleum, mausoleumCheckWork], [BuildingType.SmallRoyalTomb, royalTombLaborerCheck],
+  [BuildingType.MediumRoyalTomb, royalTombLaborerCheck], [BuildingType.LargeRoyalTomb, royalTombLaborerCheck],
+  [BuildingType.GrandRoyalTomb, royalTombLaborerCheck],
+]);
+
 /**
- * Royal tombs that want goods and have a storage yard holding Lamps, in building order (native RoyalTombCheckWorkForWalker,
- * fetch branch, as one candidate of the laborer's nearest-job search).
- * @param {Object} state city state with buildings and storages
- * @returns {Array<{id: number, source: number, building: Object}>} the candidate tombs with their yard
+ * Monuments that can take a laborer, in building order (native CollectMonuments). A pyramid that lays blocks is a
+ * candidate while a mason waits for a laborer, one in its levelling phase while a corner is left to level; the records
+ * after it are stepped over by the part count of its size. Every other in-use record is asked through the work check of
+ * its type. The table holds at most 500 candidates.
+ * @param {Object} state city state with buildings, walkers and pyramidStyle
+ * @param {Object} walker laborer walker record
+ * @returns {Array<{id: number, mason: number}>} the candidates with the waiting mason of a pyramid (0 for none)
  */
-function tombFetchCandidates(state) {
+function collectMonuments(state, walker) {
   const buildings = state.buildings ?? [];
+  const last = Math.min(state.highestBuildingId ?? buildings.length - 1, buildings.length - 1);
   const candidates = [];
-  for (let id = 1; id < buildings.length; id++) {
-    const tomb = buildings[id];
-    if (!tomb || tomb.state !== BuildingState.InUse || !isRoyalTombType(tomb.buildingType)) continue;
-    if (state.tombFetchBusy?.[royalTombSizeIndex(tomb.buildingType)] || royalTombWorkerActive(state, id)) continue;
-    if (!tombWantsGoods(buildings, id)) continue;
-    const source = findTombGoodsSource(state, id, ResourceId.Lamps);
-    if (source === 0) continue;
-    candidates.push({ id, source, building: tomb });
+  for (let id = 1; id <= last; id += 1) {
+    const b = buildings[id];
+    if (!b || b.state !== BuildingState.InUse) continue;
+    if (b.buildingType === BuildingType.Pyramid) {
+      let mason = 0;
+      let eligible;
+      if ((b.pyramidWorkPhase ?? 0) <= 1) {
+        mason = findWaitingMason(state, id, false);
+        eligible = mason !== 0;
+      } else {
+        eligible = hasFreeLevelTile(state, id);
+      }
+      if (eligible && candidates.length < CANDIDATE_LIMIT) candidates.push({ id, mason });
+      // A size without a part count would hold the native loop on this record; the port goes on with the next one.
+      id += Math.max(pyramidPartCount(state.pyramidStyle ?? 0, b.pyramidSizeVariant) - 1, 0);
+    } else {
+      const check = WORK_CHECKS.get(b.buildingType);
+      if (check && check(state, id, walker, false) && candidates.length < CANDIDATE_LIMIT) candidates.push({ id, mason: 0 });
+    }
   }
   return candidates;
 }
 
 /**
- * Finds a goods fetch for a laborer among the royal tombs (native RoyalTombCheckWorkForWalker, fetch branch): the first
- * in-use tomb main part, in building order, that wants goods and has a storage yard holding Lamps.
- * @param {Object} state city state with buildings and storages
+ * Sends a laborer to the monument chosen for it (native Assign of LaborerWorkLive without the farm branch): a pyramid in
+ * its levelling phase gets the laborer at its entry, a pyramid that lays blocks pairs it with the waiting mason, and every
+ * other monument runs its work check with the assignment; a laborer the check refuses dies.
+ * @param {Object} state city state
  * @param {Object} walker laborer walker record
- * @returns {boolean} true when the laborer was sent to a yard for a tomb load
+ * @param {number} id building id of the candidate
+ * @param {number} mason the waiting mason of a pyramid candidate
+ * @returns {void}
  */
-export function findTombFetchWork(state, walker) {
-  const first = tombFetchCandidates(state)[0];
-  if (!first) return false;
-  assignTombFetch(state, walker, first.id, first.source);
-  return true;
+function assignMonument(state, walker, id, mason) {
+  const b = state.buildings[id];
+  if (b.buildingType === BuildingType.Pyramid) {
+    if ((b.pyramidWorkPhase ?? 0) > 1) assignLevelling(state, walker, id);
+    else assignPyramidLoad(state, walker, id, mason);
+    return;
+  }
+  const check = WORK_CHECKS.get(b.buildingType);
+  if (check && !check(state, id, walker, true)) walker.state = WalkerState.Dead;
+}
+
+/**
+ * The monument part of the laborer's work search (native LaborerFindWorkLive after CollectMonuments): the first candidate
+ * with the smallest distance, the larger of the x and y distance to its record, is assigned. A laborer with no candidate
+ * dies.
+ * @param {Object} state city state with buildings and walkers
+ * @param {Object} walker laborer walker record
+ * @returns {boolean} true when the laborer was sent to work
+ */
+function findMonumentWork(state, walker) {
+  let best = null;
+  let bestDistance = NO_DISTANCE;
+  for (const candidate of collectMonuments(state, walker)) {
+    const b = state.buildings[candidate.id];
+    const distance = Math.max(Math.abs(walker.x - b.x), Math.abs(walker.y - b.y));
+    if (distance >= bestDistance) continue;
+    bestDistance = distance;
+    best = candidate;
+  }
+  if (!best) {
+    walker.state = WalkerState.Dead;
+    return false;
+  }
+  assignMonument(state, walker, best.id, best.mason);
+  return walker.state !== WalkerState.Dead;
 }
 
 /**
@@ -648,26 +608,11 @@ function assignTombFetch(state, walker, tomb, source) {
   walker.targetBuildingId = tomb;
   walker.waitTicks = 0;
   walker.actionState = LaborerAction.goingToStorage;
-  setRoute(walker, roadTileOf(state.buildings[source], state));
+  walker.destinationX = state.buildings[source].roadAccessX;
+  walker.destinationY = state.buildings[source].roadAccessY;
   walker.destinationGridOffset = state.buildings[source].gridOffset;
   walker.roamLength = 0;
   (state.tombFetchBusy ??= [0, 0, 0, 0])[royalTombSizeIndex(state.buildings[tomb].buildingType)] = 1;
-}
-
-/**
- * Assigns a laborer to a monument site: the haul action of the site and the road tile of the site as destination.
- * @param {Object} state city state with the grid start
- * @param {Object} walker laborer walker record
- * @param {{site: Object, building: Object, action: number}} target the chosen site, its building and haul action
- * @returns {void}
- */
-function assignLaborer(state, walker, target) {
-  walker.entertainmentBuildingId = target.site.buildingId;
-  walker.leadingWalkerId = 0;
-  walker.waitTicks = 0;
-  walker.actionState = target.action;
-  setRoute(walker, roadTileOf(target.building, state));
-  walker.roamLength = 0;
 }
 
 /**
@@ -803,7 +748,8 @@ function runAction(state, walker, home, hooks) {
       break;
     case WalkerMotion.fighting:
       (hooks.melee ?? meleeTick)(state, walker);
-      walker.animationFrame = (walker.animationFrame + 1) % FIGHT_FRAME_COUNT;
+      walker.animationFrame += 1;
+      if (walker.animationFrame >= FIGHT_FRAME_COUNT) walker.animationFrame = 0;
       break;
     case WalkerMotion.onFerry:
       break;
@@ -897,13 +843,11 @@ function runSiteAction(state, walker, hooks) {
  */
 function refreshImage(state, walker) {
   const action = walker.actionState;
-  if (walker.state === WalkerState.Dead) return;
   let direction = walker.direction - (state.orientation ?? 0);
   if (direction < 0) direction += DIRECTION_COUNT;
   walker.imageDirection = direction;
   if (action === WalkerMotion.dying) {
-    walker.imageGroup = LaborerImageGroup.corpse;
-    walker.imageOffset = MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2) & (MIGRANT_CORPSE_OFFSETS.length - 1)];
+    setImage(walker, LaborerImageGroup.corpse, MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2) & (MIGRANT_CORPSE_OFFSETS.length - 1)]);
     return;
   }
   let group = LaborerImageGroup.walk;
@@ -918,8 +862,7 @@ function refreshImage(state, walker) {
     group = LaborerImageGroup.work;
     frame = Math.floor(walker.animationFrame / 2);
   }
-  walker.imageGroup = group;
-  walker.imageOffset = frame * DIRECTION_COUNT + direction;
+  setImage(walker, group, frame * DIRECTION_COUNT + direction);
 }
 
 /**
@@ -933,8 +876,10 @@ export function updateLaborer(state, walker) {
   walker.terrainUsage = ROAM_TERRAIN_USAGE;
   walker.maxRoamLength = MAX_ROAM_LENGTH;
   walker.useCrossCountry = 0;
-  walker.animationFrame = (walker.animationFrame + 1) % FRAME_COUNT;
-  walker.laborerCycle = (walker.laborerCycle + 1) % CYCLE_LENGTH;
+  walker.animationFrame += 1;
+  if (walker.animationFrame >= FRAME_COUNT) walker.animationFrame = 0;
+  walker.laborerCycle = (walker.laborerCycle ?? 0) + 1;
+  if (walker.laborerCycle >= CYCLE_LENGTH) walker.laborerCycle = 0;
   const home = state.buildings?.[walker.buildingId];
   if (!home || home.state !== BuildingState.InUse) {
     walker.state = WalkerState.Dead;
@@ -1033,7 +978,8 @@ function assignPyramidLoad(state, walker, rootId, masonId) {
   walker.leadingWalkerId = masonId;
   walker.actionState = LaborerAction.goingToStorage;
   walker.waitTicks = 0;
-  setRoute(walker, { x: source.x, y: source.y, gridOffset: mapTileGridIndex(source.x, source.y, state.gridStart ?? 0) });
+  walker.destinationX = source.x;
+  walker.destinationY = source.y;
   walker.roamLength = 0;
   detachRouteSlot(state, walker);
   mason.leadingWalkerId = walker.id;
@@ -1135,8 +1081,8 @@ function takePyramidLoad(state, walker) {
 }
 
 /**
- * Starts the haul of a sandstone load to a mausoleum part (native LaborerAtStorage, MausoleumType case): the laborer heads
- * for the part's access tile with its team of pullers and the sled behind it.
+ * Starts the haul of a sandstone load to a mausoleum part (native LaborerAtStorage, MausoleumType case, HeadForSite): the
+ * laborer heads for the part's road access with its team of pullers and the sled behind it.
  * @param {Object} state city state with buildings and walkers
  * @param {Object} walker laborer walker record carrying the load
  * @param {number} tile the mausoleum part the carrier stonemason waits at
@@ -1144,11 +1090,10 @@ function takePyramidLoad(state, walker) {
  */
 function haulToMausoleum(state, walker, tile) {
   const part = state.buildings[tile];
-  const access = mausoleumAccessTile(state, tile);
-  walker.destinationX = access.x;
+  walker.destinationX = part.roadAccessX;
   walker.actionState = LaborerAction.haulingToMausoleum;
-  walker.destinationY = access.y;
-  walker.destinationGridOffset = access.gridOffset;
+  walker.destinationY = part.roadAccessY;
+  walker.destinationGridOffset = part.gridOffset;
   walker.roamLength = 0;
   const player = part.player ?? 0;
   spawnSled(state, walker, player, spawnLaborerTeam(state, walker, player), false);
@@ -1567,7 +1512,8 @@ function withdrawTombLoad(state, walker) {
   detachRouteSlot(state, walker);
   walker.entertainmentBuildingId = walker.targetBuildingId;
   walker.actionState = LaborerAction.haulingToTomb;
-  setRoute(walker, roadTileOf(tomb, state));
+  walker.destinationX = tomb.roadAccessX;
+  walker.destinationY = tomb.roadAccessY;
   walker.destinationGridOffset = tomb.gridOffset;
   walker.leadingWalkerId = 0;
   walker.waitTicks = 0;

@@ -80,9 +80,11 @@ test("the chain is built from the live walkers on first use and kept while they 
   assert.equal(b.gridOffset, from + 1);
   assert.equal(a.nextWalkerIdOnSameTile, 0, "the mover left the old tile list");
   assert.equal(chain.gridHeads[b.gridOffset], b.id, "and heads its new tile");
-  b.destinationGridOffset = b.gridOffset + 3;
-  for (let tick = 0; tick < 100 && b.gridOffset !== b.destinationGridOffset; tick++) routeTick(b, state.grids);
-  assert.equal(chain.gridHeads[b.destinationGridOffset], b.id);
+  const target = b.gridOffset + 3;
+  b.destinationX = b.x + 3;
+  b.destinationY = b.y;
+  for (let tick = 0; tick < 100 && b.gridOffset !== target; tick++) routeTick(b, state.grids);
+  assert.equal(chain.gridHeads[target], b.id);
   assert.equal(chain.gridHeads[from + 1], 0);
 });
 

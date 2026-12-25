@@ -6,7 +6,7 @@ import { gameFile } from "./gameFiles.js";
 import { parseSaveGame } from "../js/assets/saveFile.js";
 import {
   OBJECT_BYTES, ROUTE_BYTES, TRADE_TABLE_BYTES, EmpireCityType, EmpireObjectKind, EmpireRouteKind,
-  adjustTradeQuota, adjustedLimit, linkCityRecords, decodeEmpireObjects, decodeEmpireRoutes, decodeTradeTable,
+  adjustTradeQuota, adjustedLimit, linkCityRecords, decodeEmpireObjects, decodeStrayEmpireObjects, decodeEmpireRoutes, decodeTradeTable,
   hasTradeLimit, isTradingCity, openTradeRoute, tradeRoutePopup, rebuildRoutePath, raTradeValues, readEmpire, routeIsOpen,
 } from "../js/sim/empire.js";
 import {
@@ -106,6 +106,22 @@ test("object table stops at the first unused record", () => {
   assert.deepEqual(objects[0].sold, [8]);
   assert.deepEqual(objects[0].bought, [5]);
   assert.equal(objects[1].kind, EmpireObjectKind.Label);
+});
+
+test("the records in use behind the first unused record are read apart, with their table index", () => {
+  const data = joinBytes([
+    objectRecord({ kind: EmpireObjectKind.City }),
+    objectRecord({ inUse: 0 }),
+    objectRecord({ kind: EmpireObjectKind.Ornament, inUse: 176, x: 7 }),
+    objectRecord({ inUse: 0, kind: EmpireObjectKind.City }),
+    objectRecord({ kind: EmpireObjectKind.City, x: 9 }),
+  ]);
+  assert.deepEqual(decodeEmpireObjects(data).map((object) => object.index), [0]);
+  const stray = decodeStrayEmpireObjects(data);
+  assert.deepEqual(stray.map((object) => [object.index, object.kind, object.inUse, object.x]), [
+    [2, EmpireObjectKind.Ornament, 176, 7], [4, EmpireObjectKind.City, 1, 9],
+  ]);
+  assert.deepEqual(decodeStrayEmpireObjects(joinBytes([objectRecord({ kind: EmpireObjectKind.City })])), []);
 });
 
 test("route rebuild samples every step along each segment, its end included", () => {
@@ -254,7 +270,9 @@ test("routes draw only when open and rebuilt", () => {
 
 test("readEmpire returns empty tables for a missing save section", () => {
   const empty = readEmpire({ sections: {} });
-  assert.deepEqual(empty, { objects: [], routes: [], cities: [], limits: [], traded: [], scroll: { x: 0, y: 0 }, selected: -1 });
+  assert.deepEqual(empty, {
+    objects: [], strayObjects: [], routes: [], cities: [], limits: [], traded: [], scroll: { x: 0, y: 0 }, selected: -1,
+  });
 });
 
 test("openTradeRoute pays the cost once and opens a closed trading city", () => {

@@ -16,6 +16,7 @@ import { setCrossCountry, walkerCrossCountryAdvance } from "../military/projecti
 import { patrolSetTarget } from "../walkerSpawn.js";
 import { setDead, setImage, imageFacing, advanceAnimation, findRoadWithin } from "./common.js";
 import { CORPSE_FRAMES } from "./herdAnimals.js";
+import { CART_IMAGE_PENDING } from "../walkerImages.js";
 
 /** Walker type id of the plagued citizen (game/walker/WalkerTypeIds.h PlaguedCitizen). */
 export const PLAGUED_CITIZEN_TYPE = 98;
@@ -64,7 +65,7 @@ function drawCitizen(state, walker) {
  */
 export function updatePlagueCitizen(state, walker) {
   walker.cartImage = { group: SHADOW_GROUP, offset: 0 };
-  walker.cartImageId = 1;
+  walker.cartImageId = CART_IMAGE_PENDING;
   walker.terrainUsage = TERRAIN_USAGE_ROADS;
   walker.useCrossCountry = 0;
   walker.maxRoamLength = walker.waitTicks;

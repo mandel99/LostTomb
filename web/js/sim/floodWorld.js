@@ -26,12 +26,13 @@ const TERRAIN_WATER = 4;
 /**
  * Margins of the image passes around a changed flood tile (the rectangles of native FloodTileUpdateLive): the floodplain
  * pass before and after the tile, the water pass, and the road and canal passes. `farm` is the emptied field of a flooded
- * farm, which only runs the floodplain and water passes.
- * @type {Readonly<Record<string, {floodplain: number[], water: number, road: number}>>}
+ * farm, which only runs the floodplain and water passes. A tile the water left first gives the canals around it their
+ * image with water (`channelSet`, native MapUpdateChannelImages).
+ * @type {Readonly<Record<string, {floodplain: number[], water: number, road: number, channelSet?: number}>>}
  */
 export const FloodTileMargins = Object.freeze({
   flooded: Object.freeze({ floodplain: [1, 1], water: 2, road: 2 }),
-  receded: Object.freeze({ floodplain: [2, 2], water: 2, road: 3 }),
+  receded: Object.freeze({ floodplain: [2, 2], water: 2, road: 3, channelSet: 3 }),
   dry: Object.freeze({ floodplain: [0, 1], water: 1, road: 2 }),
   farm: Object.freeze({ floodplain: [2, 2], water: 2, road: 0 }),
 });

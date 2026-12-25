@@ -23,7 +23,7 @@ import { storageRecordOf } from "./storage.js";
 import { granaryRemoveResource, withdrawFromYardChain, yardResourceAmount } from "./warehouseSearch.js";
 import { followLink } from "./fire.js";
 import { groupRuntimeId } from "./buildingImages.js";
-import { MIGRANT_CORPSE_OFFSETS } from "./walkerImages.js";
+import { MIGRANT_CORPSE_OFFSETS, setImage } from "./walkerImages.js";
 import { placeSurfaceSquare } from "./surfaceImages.js";
 import { ensureRoutingGrids } from "./routingGrids.js";
 import { followChainStep, registerWalkerUpdate, WalkerDirection } from "./walkers.js";
@@ -522,17 +522,15 @@ export function findMarketDestination(state, bazaarId, goods, routes) {
 }
 
 /**
- * Sets a walker's route destination to a map tile.
- * @param {Object} state city state with mapOrigin
+ * Sets a walker's destination tile (native destinationX and destinationY, which the route search reads).
  * @param {Object} walker walker record
  * @param {number} x map column
  * @param {number} y map row
  * @returns {void}
  */
-function setDestination(state, walker, x, y) {
+function setDestination(walker, x, y) {
   walker.destinationX = x;
   walker.destinationY = y;
-  walker.destinationGridOffset = (state.mapOrigin ?? 0) + y * GRID_WIDTH + x;
 }
 
 /**
@@ -590,11 +588,11 @@ function spawnMarketBuyer(state, bazaar, slotName, goods, serial, routes, cells)
     state.mapOrigin ?? 0, state);
   if (targetRoad || wideRoad) {
     const found = targetRoad ?? wideRoad;
-    setDestination(state, buyer, found.x, found.y);
+    setDestination(buyer, found.x, found.y);
     Object.assign(cells, { x: found.x, y: found.y });
   } else {
     buyer.actionState = ACTION_RETURN_HOME;
-    setDestination(state, buyer, buyer.x, buyer.y);
+    setDestination(buyer, buyer.x, buyer.y);
   }
 }
 
@@ -770,10 +768,10 @@ function setBuyerDestination(state, walker, building) {
   walker.direction = WalkerDirection.top;
   const road = entryRoad(state, source);
   if (road) {
-    setDestination(state, walker, road.x, road.y);
+    setDestination(walker, road.x, road.y);
   } else {
     walker.actionState = ACTION_RETURN_HOME;
-    setDestination(state, walker, walker.sourceX, walker.sourceY);
+    setDestination(walker, walker.sourceX, walker.sourceY);
   }
 }
 
@@ -798,7 +796,7 @@ function finishShopping(state, walker) {
  */
 export function sendBuyerHome(state, walker) {
   walker.actionState = ACTION_RETURN_HOME;
-  setDestination(state, walker, walker.sourceX, walker.sourceY);
+  setDestination(walker, walker.sourceX, walker.sourceY);
   state.cargoHooks?.detachSlot?.(state, walker);
 }
 
@@ -998,13 +996,9 @@ export function carrierTick(state, carrier) {
   // A dying carrier draws the corpse frames after the 96 walk images of the carrier sprite group (native corpseFrames).
   if (carrier.actionState === ACTION_DYING) {
     const frame = CARRIER_CORPSE_OFFSETS[Math.trunc(carrier.waitTicks / 2)];
-    if (frame !== undefined) {
-      carrier.imageGroup = CARRIER_SPRITE_GROUP;
-      carrier.imageOffset = CARRIER_CORPSE_BASE + frame;
-    }
-  } else {
-    carrier.imageGroup = 0;
+    if (frame !== undefined) setImage(carrier, CARRIER_SPRITE_GROUP, CARRIER_CORPSE_BASE + frame);
   }
+  // A living carrier stores no picture here: the image tail of the walker tick gives it the walk frame of its type.
 }
 
 registerWalkerUpdate(BazaarWalkerType.deliveryBoy, carrierTick);

@@ -170,3 +170,27 @@ test("wells get their water access in the lift pass", () => {
   stepWaterLifts(state);
   assert.equal(state.buildings[1].waterAccessState, 1);
 });
+
+test("the canal walk reads the canal water bytes as its visited flags: a canal tile under the flood is neither marked nor entered", () => {
+  const state = makeState();
+  const { terrain, images } = state.grids;
+  state.grids.canalWater = new Uint8Array(CELLS);
+  const start = 20 * MAP_SIDE + 20;
+  const flooded = start + 1;
+  const below = start + MAP_SIDE;
+  const end = below + MAP_SIDE;
+  for (const tile of [start, below, end]) {
+    terrain[tile] = CANAL;
+    images[tile] = DRY_CANAL;
+  }
+  // The reset clears the byte of a dry canal tile only, so the canal tile under the flood keeps the byte it had.
+  terrain[flooded] = CANAL | WATER;
+  state.grids.canalWater[flooded] = 6;
+  state.flood = { currentList: 0, lists: Array.from({ length: 30 }, () => ({ tiles: [], recedePasses: 0 })) };
+  state.flood.lists[0].tiles.push({ gridOffset: start });
+  stepWaterLifts(state);
+  assert.deepEqual([images[start], images[below], images[end]], [WET_CANAL, WET_CANAL, WET_CANAL], "the walk goes on past the flooded tile");
+  assert.equal(state.grids.canalWater[flooded], 6, "the flooded canal tile keeps its byte");
+  assert.equal(terrain[20 * MAP_SIDE + 23] & IRRIGATED, 0, "the square around the flooded canal tile is not marked");
+  assert.notEqual(terrain[22 * MAP_SIDE + 22] & IRRIGATED, 0, "the square around a walked canal tile is marked");
+});

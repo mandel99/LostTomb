@@ -1,7 +1,8 @@
 /** Tests of the service visit grid: the packed counts, the visit at a tile end and the crossing choice of roamers. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { serviceVisitGet, serviceVisitIncrement, decayPackedVisits } from "../js/sim/serviceDecay.js";
+import { serviceVisitGet, serviceVisitIncrement, decayPackedVisits, decayServiceVisits, SERVICE_VISIT_DECAY_DAYS } from "../js/sim/serviceDecay.js";
+import { diamondRows } from "../js/sim/surfaceBounds.js";
 import { provideServiceVisit } from "../js/sim/serviceProvision.js";
 import { chooseRoamDirection } from "../js/sim/walkers.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
@@ -93,4 +94,29 @@ test("a plagued citizen spreads the plague to the houses it passes", () => {
     diseaseHooks: { infectHouse: (_state, id) => infected.push(id) } };
   provideServiceVisit(state, { type: 98, x: 5, y: 5, gridOffset: 5 * SIDE + 5, buildingId: 0 });
   assert.deepEqual(infected, [1]);
+});
+
+test("the decay walks the map rows only: a count outside them stays as the save brought it", () => {
+  const size = 20;
+  const rows = diamondRows(size, size);
+  const grid = new Uint32Array(SIDE * SIDE).fill(2);
+  const state = { mapWidth: size, mapHeight: size, serviceDecayCounter: SERVICE_VISIT_DECAY_DAYS - 2, grids: { serviceVisits: grid } };
+  assert.equal(decayServiceVisits(state), false, "the counter is one short of the period");
+  assert.equal(grid[rows[0].start], 2);
+  assert.equal(decayServiceVisits(state), true);
+  assert.equal(state.serviceDecayCounter, 0);
+  for (const row of rows) {
+    assert.equal(grid[row.start], 1, "the first tile of a map row decays");
+    assert.equal(grid[row.start + row.count - 1], 1, "the last tile of a map row decays");
+    assert.equal(grid[row.start - 1], 2, "the tile before a map row keeps its count");
+    assert.equal(grid[row.start + row.count], 2, "the tile behind a map row keeps its count");
+  }
+  assert.equal(grid[0], 2, "a tile outside the map keeps its count");
+});
+
+test("a grid without a map size decays as a whole", () => {
+  const grid = new Uint32Array(8).fill(3);
+  const state = { serviceDecayCounter: SERVICE_VISIT_DECAY_DAYS - 1, grids: { serviceVisits: grid } };
+  assert.equal(decayServiceVisits(state), true);
+  assert.deepEqual(Array.from(grid), new Array(8).fill(2));
 });

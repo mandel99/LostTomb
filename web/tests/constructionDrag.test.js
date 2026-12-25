@@ -8,6 +8,7 @@ import { placeRoadTiles } from "../js/sim/construction.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { costLabelColour, drawGhost, drawGhostCost, loadCostFont } from "../js/render/constructionGhost.js";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
+import { bindRouteStatistics } from "../js/sim/routeStatistics.js";
 
 const CELLS = MAP_SIDE * MAP_SIDE;
 const TREE = 1;
@@ -55,6 +56,22 @@ test("plannedRoute lays the straight row when the way is open and null when the 
   assert.deepEqual(open.map((tile) => tile.x).sort((a, b) => a - b), [3, 4, 5, 6]);
   for (let y = 0; y < MAP_SIDE; y++) grids.terrain[gridIndex(9, y)] = TREE;
   assert.equal(plannedRoute(grids, emptyState(), BuildingType.Road, 3, 5, 9, 5), null);
+});
+
+test("the distance fill of a road route is one counted route search, a refused start tile counts none", () => {
+  const grids = emptyGrids();
+  const counters = { routeSearchCount: 0 };
+  bindRouteStatistics(counters);
+  try {
+    assert.ok(plannedRoute(grids, emptyState(), BuildingType.Road, 3, 5, 6, 5));
+    assert.equal(counters.routeSearchCount, 1);
+    grids.terrain[gridIndex(3, 5)] = TREE;
+    grids.citizenRouting[gridIndex(3, 5)] = -1;
+    assert.equal(plannedRoute(grids, emptyState(), BuildingType.Road, 3, 5, 6, 5), null);
+    assert.equal(counters.routeSearchCount, 1);
+  } finally {
+    bindRouteStatistics(null);
+  }
 });
 
 test("areaAnchors steps by the footprint and covers the dragged rectangle", () => {

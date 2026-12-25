@@ -23,7 +23,6 @@ import { spotWorkTick } from "./monumentSpotWork.js";
 import { redrawMonumentParts } from "./monumentImages.js";
 import { MonumentSpotMode, monumentSpotStart } from "./monumentAnimation.js";
 import { createCrtRandom } from "./random.js";
-import { mapTileGridIndex } from "../render/cityGeometry.js";
 
 /** Walker type ids (walker/WalkerTypeIds.h: Carpenter, StoneMason, Laborer). */
 const LABORER_TYPE = SledWalkerType.laborer;
@@ -238,7 +237,6 @@ function laborerFetch(state, buildingId, walker, assign, preferRoads) {
   walker.waitTicks = 0;
   walker.destinationX = source.x;
   walker.destinationY = source.y;
-  walker.destinationGridOffset = mapTileGridIndex(source.x, source.y, state.gridStart ?? 0);
   if (preferRoads) walker.terrainUsage = ROAD_TERRAIN_USAGE;
   carrier.leadingWalkerId = walker.id;
   return true;

@@ -18,7 +18,9 @@ import { WalkerState } from "../sim/cityState.js";
 import { locateRuntimeImage } from "../core/startup.js";
 import { DIAMOND_LEFT, Orientation } from "./cityGeometry.js";
 import { SG3_LAYER } from "../assets/sg3.js";
-import { walkerImage, walkerImageGroups, cartSpriteGroup, WALKER_ANIMATION_FRAMES, WALKER_DIRECTION_COUNT } from "../sim/walkerImages.js";
+import {
+  walkerImage, walkerImageGroups, cartSpriteGroup, WALKER_ANIMATION_FRAMES, WALKER_DIRECTION_COUNT, CART_IMAGE_PENDING,
+} from "../sim/walkerImages.js";
 import { groupRuntimeId } from "../sim/buildingImages.js";
 import { ensureTileChain, isOnTile } from "../sim/tileChain.js";
 import { drawFlagNumber } from "./flagNumber.js";
@@ -255,22 +257,13 @@ export function walkerSprite(renderer, imageId) {
 }
 
 /**
- * Runtime image id a walker draws with. A type with a verified walk group (walkerImages.js) takes its group's
- * first runtime image plus the group offset for its facing and frame; other types keep the imageId of their record.
- * @param {{imageTags: Array, runtimeImages: Array}} renderer city renderer holding the image tables
+ * Runtime image id a walker draws with: the id its action stored in the record (native imageId; the walker tick keeps it,
+ * walkerImages.js storeWalkerImages). Zero draws nothing: a walker no tick has updated yet, or one its action hides.
  * @param {Object} walker walker record fields
- * @param {Map<number, number|null>} baseCache group base per group number, shared by one draw pass
- * @param {number} orientation city orientation (Orientation value)
  * @returns {number} runtime image id, or 0 when the walker has no image
  */
-export function walkerRuntimeImageId(renderer, walker, baseCache, orientation) {
-  const image = walkerImage(walker, { orientation });
-  if (!image) return walker.imageId;
-  if (!baseCache.has(image.group)) {
-    baseCache.set(image.group, groupRuntimeId({ imageTags: renderer.imageTags, runtimeImages: renderer.runtimeImages }, image.group));
-  }
-  const base = baseCache.get(image.group);
-  return base === null ? walker.imageId : base + image.offset;
+export function walkerRuntimeImageId(walker) {
+  return walker.imageId > 0 ? walker.imageId : 0;
 }
 
 /** Walker type ids of the cart draw cases (WalkerTypeIds.h). */
@@ -310,20 +303,13 @@ export function flagNumber(id) {
 }
 
 /**
- * Runtime image id of the cart or shadow a walker draws with: the picture of its load (group and offset set by the cart
- * code) or the runtime image id the walker code stored in cartImageId.
- * @param {Object} renderer the city renderer
+ * Runtime image id of the cart or shadow a walker draws with: the id its action stored in cartImageId (native cartImageId).
+ * A cart picture that is still pending (its group is in no loaded library) draws nothing.
  * @param {Object} walker walker record
- * @param {Map<number, number|null>} baseCache group base per group number
  * @returns {number} runtime image id, 0 when the walker has no cart
  */
-function cartRuntimeImageId(renderer, walker, baseCache) {
-  if (!walker.cartImageId) return 0;
-  if (!walker.cartImage) return walker.cartImageId > 1 ? walker.cartImageId : 0;
-  const { group, offset } = walker.cartImage;
-  if (!baseCache.has(group)) baseCache.set(group, groupRuntimeId({ imageTags: renderer.imageTags, runtimeImages: renderer.runtimeImages }, group));
-  const base = baseCache.get(group);
-  return base === null ? 0 : base + offset;
+function cartRuntimeImageId(walker) {
+  return walker.cartImageId > CART_IMAGE_PENDING ? walker.cartImageId : 0;
 }
 
 /**
@@ -368,7 +354,7 @@ export function ballistaRaise(state, walker) {
  * @returns {void}
  */
 export function drawFigure(ctx, renderer, state, walker, baseCache, centreOverride = null) {
-  const imageId = walkerRuntimeImageId(renderer, walker, baseCache, renderer.orientation);
+  const imageId = walkerRuntimeImageId(walker);
   if (imageId <= 0) return;
   const sprite = walkerSprite(renderer, imageId);
   if (!sprite) return;
@@ -382,7 +368,7 @@ export function drawFigure(ctx, renderer, state, walker, baseCache, centreOverri
     if (walker !== renderer.selectedWalker) return;
     renderer.selectedCorner = { left, top };
   }
-  const cartId = cartRuntimeImageId(renderer, walker, baseCache);
+  const cartId = cartRuntimeImageId(walker);
   const cart = cartId > 0 ? walkerSprite(renderer, cartId) : null;
   if (!cart) {
     // Without a cart picture (none, or still loading) the spear case still draws nothing before its shadow is ready.

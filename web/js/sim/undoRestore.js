@@ -184,9 +184,7 @@ export function performUndo(state) {
   }
   if (grids.wallRouting) buildWallRouting(state);
   undo.count = 0;
-  storageResetLinks(state);
-  ferryResetLinks(state);
-  repairResetLinks(state);
+  resetSlotLinks(state);
   // Native CityUndoLive: the monument slots are rebuilt before the tiles are refreshed.
   rebuildMonumentSlots(state);
   state.surfaceRefresh?.(state);
@@ -291,6 +289,18 @@ function restoreBuilding(state, id) {
     city.templeComplexUpgrades = 2;
     city.templeComplexBuildingId = id;
   }
+}
+
+/**
+ * Relinks the storage, ferry queue and repair slots to their buildings, in the native order (the three link resets that end
+ * an undo and a load).
+ * @param {Object} state city state with storages, ferryQueues, repairQueue and buildings
+ * @returns {void}
+ */
+export function resetSlotLinks(state) {
+  storageResetLinks(state);
+  ferryResetLinks(state);
+  repairResetLinks(state);
 }
 
 /**

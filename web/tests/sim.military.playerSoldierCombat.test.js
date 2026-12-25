@@ -218,3 +218,12 @@ test("the contact scan pairs an armed soldier with an enemy on a neighbour tile"
   assert.equal(foe.opponentId, 1);
   assert.equal(foe.attackerCount, 1);
 });
+
+test("a soldier that joins its legion stores the tile pair of its rest spot and its grid offset", () => {
+  const walker = { ...soldier(12, 3, 4, SoldierAction.joiningLegion), formationPositionX: 14, formationPositionY: 9, destinationGridOffset: 4321 };
+  const state = makeState([walker]);
+  state.gridStart = 1000;
+  playerSoldierCombatTick(state, walker);
+  assert.deepEqual([walker.destinationX, walker.destinationY], [14, 9]);
+  assert.equal(walker.destinationGridOffset, 1000 + 14 + 9 * MAP_SIDE);
+});

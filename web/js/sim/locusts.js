@@ -65,17 +65,6 @@ export function floodPreviousMonth(currentMonth) {
 }
 
 /**
- * Grid index of a map tile.
- * @param {Object} state city state with mapOrigin
- * @param {number} x map x
- * @param {number} y map y
- * @returns {number} grid index
- */
-function tileOffset(state, x, y) {
-  return (state.mapOrigin ?? 0) + y * MAP_SIDE + x;
-}
-
-/**
  * Starts the swarm when the event is armed and the flood month matches (native LocustEventStartLive): the countdown
  * is set, each farm gets nine locusts that fly from the far side of the map, and the farm laborer leaves.
  * @param {Object} state city state with rng, walkers, buildings, month, mapWidth, flood.seasonMonth
@@ -138,7 +127,6 @@ function spawnFarmSwarm(state, farmId, farm, width) {
     walker.terrainUsage = TERRAIN_USAGE_UNRESTRICTED;
     walker.destinationX = farm.x + Math.trunc(j / 3);
     walker.destinationY = farm.y + (j % 3);
-    walker.destinationGridOffset = tileOffset(state, walker.destinationX, walker.destinationY);
   }
 }
 
@@ -160,7 +148,6 @@ function eat(state, walker, farm) {
   const r = state.rng.advance().random1_15Bit % Math.max(1, Math.trunc(width / 4));
   walker.destinationX = Math.trunc((width * 3) / 8) - r + 2;
   walker.destinationY = Math.trunc((width * 7) / 8) - r - 2;
-  walker.destinationGridOffset = tileOffset(state, walker.destinationX, walker.destinationY);
   walker.roamLength = 0;
 }
 
@@ -197,7 +184,6 @@ function travel(state, walker, farm) {
     walker.actionState = LocustAction.eat;
     walker.destinationX = farm.x;
     walker.destinationY = farm.y;
-    walker.destinationGridOffset = tileOffset(state, farm.x, farm.y);
   }
 }
 

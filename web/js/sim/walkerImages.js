@@ -219,8 +219,18 @@ export function walkerImageFacing(facing, orientation) {
  * @returns {{group: number, offset: number} | null} group and offset, or null when the type has no verified group
  */
 export function walkerImage(walker, context = {}) {
-  const orientation = context.orientation ?? 0;
   if (walker.imageGroup) return { group: walker.imageGroup, offset: walker.imageOffset ?? 0 };
+  return walkTableImage(walker, context.orientation ?? 0);
+}
+
+/**
+ * Walk picture of a walker whose action stores none: the corpse frames while it dies, else the walk frame of its type for
+ * its facing (the image tail of the roaming service walkers, the cart pushers and the bazaar walkers).
+ * @param {{type: number, direction: number, previousDirection: number, animationFrame: number, actionState?: number, waitTicks?: number}} walker walker record fields
+ * @param {number} orientation city orientation
+ * @returns {{group: number, offset: number} | null} group and offset, or null when the type has no walk group here
+ */
+function walkTableImage(walker, orientation) {
   const entry = walkerImageGroups[walker.type];
   if (!entry) return null;
   const corpseGroup = MIGRANT_CORPSE_GROUPS[walker.type] ?? SERVICE_CORPSE_GROUPS[walker.type];
@@ -230,6 +240,74 @@ export function walkerImage(walker, context = {}) {
   const frame = walker.animationFrame % entry.frames;
   const facing = walkerImageFacing(walkerFacing(walker), orientation);
   return { group: entry.group, offset: frame * entry.directions + facing };
+}
+
+/** Value of imageId while a walker's action runs: an action that stores no picture leaves it (updateWalkers). */
+export const IMAGE_UNSET = -1;
+/** Value of imageId of a picture chosen as group and offset (setImage) until storeWalkerImages resolves it. */
+export const IMAGE_PENDING = -2;
+/**
+ * Walker types whose action stores every picture itself: a tick that stores none keeps the last picture, because the native
+ * action returns before its image tail (the herd animals that choose where to graze, HerdActionsLive.c).
+ */
+const SELF_IMAGED_TYPES = Object.freeze(new Set([69, 70]));
+
+/**
+ * Sets the picture a walker's action chose: an image group and an offset inside it. The image tail of the walker tick
+ * (storeWalkerImages) turns them into the runtime image id that the native action writes. Group 0 hides the walker
+ * (native imageId 0).
+ * @param {Object} walker walker record (imageGroup, imageOffset and imageId are updated)
+ * @param {number} group image group number (game/assets/ImageGroups.h), 0 for no picture
+ * @param {number} offset image offset inside the group
+ * @returns {void}
+ */
+export function setImage(walker, group, offset) {
+  walker.imageGroup = group;
+  walker.imageOffset = offset;
+  walker.imageId = group ? IMAGE_PENDING : 0;
+}
+/** Value of cartImageId of a cart picture kept as group and offset (cartImage) until storeWalkerImages resolves it. */
+export const CART_IMAGE_PENDING = 1;
+
+/**
+ * First runtime image of an image group through the host's lookup, remembered for one pass over the walkers.
+ * @param {{groupBaseOf?: ((group: number) => number|null)|null}} state city state
+ * @param {number} group image group number
+ * @param {Map<number, number|null>} bases group bases resolved in this pass
+ * @returns {number|null} first runtime image id, or null when no loaded library holds the group
+ */
+function passGroupBase(state, group, bases) {
+  if (!bases.has(group)) bases.set(group, state.groupBaseOf ? state.groupBaseOf(group) ?? null : null);
+  return bases.get(group);
+}
+
+/**
+ * Stores the pictures of a walker after its action. The native action routines end by writing a runtime image id into
+ * imageId and cartImageId, and the city draws those ids (zero draws nothing). An action that wrote no image id itself draws
+ * the group and offset it chose (setImage) or the walk image of its type; a cart picture kept as group and offset becomes
+ * its runtime image id. A picture whose group no loaded library holds keeps the id the record held.
+ * @param {{groupBaseOf?: ((group: number) => number|null)|null, orientation?: number}} state city state
+ * @param {Object} walker walker record (imageId and cartImageId are updated)
+ * @param {number} stored image id the record held before the action
+ * @param {Map<number, number|null>} bases group bases resolved in this pass
+ * @returns {void}
+ */
+export function storeWalkerImages(state, walker, stored, bases) {
+  let image = null;
+  if (walker.imageId === IMAGE_PENDING || (walker.imageId === IMAGE_UNSET && stored === IMAGE_PENDING)) {
+    // A picture chosen this tick, or one chosen outside the walker tick that no tick has stored yet.
+    image = { group: walker.imageGroup, offset: walker.imageOffset ?? 0 };
+  } else if (walker.imageId === IMAGE_UNSET && !SELF_IMAGED_TYPES.has(walker.type)) {
+    image = walkTableImage(walker, state.orientation ?? 0);
+  }
+  if (walker.imageId === IMAGE_UNSET || walker.imageId === IMAGE_PENDING) {
+    const base = image ? passGroupBase(state, image.group, bases) : null;
+    walker.imageId = base === null ? Math.max(stored, 0) : base + image.offset;
+  }
+  if (walker.cartImageId === CART_IMAGE_PENDING && walker.cartImage) {
+    const base = passGroupBase(state, walker.cartImage.group, bases);
+    if (base !== null) walker.cartImageId = base + walker.cartImage.offset;
+  }
 }
 
 /**

@@ -16,7 +16,6 @@
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { WalkerDirection, registerWalkerUpdate, moveAtTypeSpeed, removeHeldRoute } from "./walkers.js";
-import { gridOffsetOf } from "./migration.js";
 import { hasValidSlot, registerBuildingSpawn, spawnAtRoad } from "./walkerSpawn.js";
 import { setDead, advanceAnimation } from "./walkerTypes/common.js";
 import { NATIVE_SENTRY_IMAGE_GROUP, dyingSoldierImage } from "./walkerImages.js";
@@ -85,17 +84,15 @@ function lostOrArrived(direction) {
 }
 
 /**
- * Sets the walker's route to a tile (the destination grid offset of the route tick).
- * @param {Object} state city state with gridStart
+ * Sets the walker's destination tile (native destinationX and destinationY, which the route search reads).
  * @param {Object} walker walker record
  * @param {number} x destination tile x
  * @param {number} y destination tile y
  * @returns {void}
  */
-function routeTo(state, walker, x, y) {
+function routeTo(walker, x, y) {
   walker.destinationX = x;
   walker.destinationY = y;
-  walker.destinationGridOffset = gridOffsetOf(x, y, state.gridStart ?? 0);
 }
 
 /**
@@ -106,7 +103,6 @@ function routeTo(state, walker, x, y) {
  * @returns {number} the walker direction after the move
  */
 function moveGuard(state, walker) {
-  if (!walker.destinationGridOffset) return walker.direction;
   return moveAtTypeSpeed(state, walker);
 }
 
@@ -202,7 +198,7 @@ function setAlertRoute(state, walker) {
   const target = state.cityGuards ?? state.formations?.[0];
   if (!target) return false;
   walker.actionState = IndigenousNativeAction.goingToAlert;
-  routeTo(state, walker, target.destinationX ?? target.x, target.destinationY ?? target.y);
+  routeTo(walker, target.destinationX ?? target.x, target.destinationY ?? target.y);
   walker.criminalTargetId = target.destinationBuildingId ?? target.buildingId ?? 0;
   return true;
 }
@@ -254,7 +250,7 @@ export function updateIndigenousNative(state, walker) {
           const post = permittedNeighbourTile(state, meeting.x, meeting.y, meeting.size);
           if (post) {
             walker.actionState = IndigenousNativeAction.goingToPost;
-            routeTo(state, walker, post.x, post.y);
+            routeTo(walker, post.x, post.y);
           }
         }
         removeHeldRoute(walker);
@@ -266,7 +262,7 @@ export function updateIndigenousNative(state, walker) {
         setDead(walker);
       } else if (direction === WalkerDirection.arrived) {
         walker.actionState = IndigenousNativeAction.returning;
-        routeTo(state, walker, walker.sourceX, walker.sourceY);
+        routeTo(walker, walker.sourceX, walker.sourceY);
       }
       break;
     }

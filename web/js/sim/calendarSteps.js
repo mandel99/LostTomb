@@ -38,7 +38,7 @@ const FINE_LEVEL_MIN = 13;
  * @param {Object} state city state
  * @returns {number} highest building id
  */
-function highestBuildingIdOf(state) {
+export function highestBuildingIdOf(state) {
   return state.highestBuildingId ?? BUILDING_CAPACITY - 1;
 }
 

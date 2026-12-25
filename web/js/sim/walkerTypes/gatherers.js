@@ -16,7 +16,7 @@
  * walker.
  */
 import { BuildingState, WalkerState } from "../cityState.js";
-import { WalkerDirection } from "../walkers.js";
+import { WalkerDirection, removeHeldRoute } from "../walkers.js";
 import { buildingOf } from "../storage.js";
 import { setDead, setImage, rawImageFacing, moveWalker, advanceAnimation } from "./common.js";
 import { meleeTick, corpseWaitTick } from "../military/combat.js";
@@ -286,7 +286,7 @@ export function updateLumberjack(state, walker) {
       else if (walker.direction === WalkerDirection.lost) {
         walker.actionState = DYING;
         walker.waitTicks = 0;
-      } else if (walker.direction === WalkerDirection.reroute) walker.destinationGridOffset = 0;
+      } else if (walker.direction === WalkerDirection.reroute) removeHeldRoute(walker);
       break;
     case LumberjackAction.cutting:
       walker.waitTicks += 1;
@@ -307,7 +307,7 @@ export function updateLumberjack(state, walker) {
       } else if (walker.direction === WalkerDirection.lost) {
         walker.actionState = DYING;
       } else if (walker.direction === WalkerDirection.reroute) {
-        walker.destinationGridOffset = 0;
+        removeHeldRoute(walker);
       }
       break;
     default:
@@ -406,7 +406,7 @@ export function updateReedGatherer(state, walker) {
       } else if (walker.direction === WalkerDirection.lost) {
         setDead(walker);
       } else if (walker.direction === WalkerDirection.reroute) {
-        walker.destinationGridOffset = 0;
+        removeHeldRoute(walker);
         walker.direction = walker.previousDirection;
       }
       break;
@@ -428,7 +428,7 @@ export function updateReedGatherer(state, walker) {
       } else if (walker.direction === WalkerDirection.lost) {
         setDead(walker);
       } else if (walker.direction === WalkerDirection.reroute) {
-        walker.destinationGridOffset = 0;
+        removeHeldRoute(walker);
         walker.direction = walker.previousDirection;
       }
       break;

@@ -2,9 +2,10 @@
  * Service visit decay (TickStepServiceDecay, tick phase 45). Every twenty ticks each packed visit cell loses one
  * from every nonzero channel. Native owner: game/map/ServiceVisit.c (MapServiceVisitDecay) with the grid of
  * ChunkServiceVisits and the counter of game/platform/WindowsSimulation.c.
- * The native pass walks only the map rows; cells outside them are never written and stay zero, and a zero cell is
- * left unchanged, so the pass runs over the whole grid with the same result.
+ * The native pass walks only the map rows (the row spans of MapGridInitialize, game/map/SceneGrid.c). A cell outside
+ * them is never decayed: a save can hold counts there, and they stay as they are.
  */
+import { diamondRows } from "./surfaceBounds.js";
 
 /** Number of visit channels packed into one cell (ServiceVisitChannels). */
 export const SERVICE_VISIT_CHANNELS = 10;
@@ -83,10 +84,31 @@ export function decayPackedVisits(packed) {
   return cell;
 }
 
+/** Row spans of the map by its size, built once per size (the native row tables of MapGridInitialize). */
+const rowSpansBySize = new Map();
+
+/**
+ * Row spans of the city map (native MapGridInitialize tables), or null for a state without a map size.
+ * @param {Object} state city state with mapWidth and mapHeight
+ * @returns {Array<{start: number, count: number}> | null} one span per map row: the grid index of its first tile and
+ *   its tile count
+ */
+function mapRowSpans(state) {
+  const width = state.mapWidth;
+  const height = state.mapHeight;
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0) return null;
+  const key = `${width}:${height}`;
+  let rows = rowSpansBySize.get(key);
+  if (!rows) rowSpansBySize.set(key, rows = diamondRows(width, height));
+  return rows;
+}
+
 /**
  * Service visit decay of one tick: the counter advances every tick and the grid decays when it reaches the decay
- * period (MapServiceVisitDecay). The grid is state.grids.serviceVisits when the host provides it.
- * @param {Object} state city state with serviceDecayCounter (optional) and grids.serviceVisits (optional Uint32Array)
+ * period (MapServiceVisitDecay). The pass walks the map rows only; a state without a map size (a grid built by hand)
+ * decays the whole grid. The grid is state.grids.serviceVisits when the host provides it.
+ * @param {Object} state city state with serviceDecayCounter (optional), grids.serviceVisits (optional Uint32Array) and
+ *   the map size (mapWidth, mapHeight)
  * @returns {boolean} true when the grid decayed on this tick
  */
 export function decayServiceVisits(state) {
@@ -96,8 +118,12 @@ export function decayServiceVisits(state) {
   state.serviceDecayCounter = 0;
   const grid = state.grids?.serviceVisits;
   if (!grid) return true;
-  for (let i = 0; i < grid.length; i += 1) {
-    if (grid[i] !== 0) grid[i] = decayPackedVisits(grid[i]);
+  const rows = mapRowSpans(state) ?? [{ start: 0, count: grid.length }];
+  for (const row of rows) {
+    const end = row.start + row.count;
+    for (let i = row.start; i < end; i += 1) {
+      if (grid[i] !== 0) grid[i] = decayPackedVisits(grid[i]);
+    }
   }
   return true;
 }

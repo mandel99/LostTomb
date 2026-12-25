@@ -212,3 +212,25 @@ test("soldier walk images use the walk group of the type with 12 frames of 8 fac
   assert.equal(walkerImage({ type: SOLDIER_TYPES.infantry, direction: 0, previousDirection: 0, animationFrame: 0 }).group, 103);
   assert.equal(walkerImage({ type: SOLDIER_TYPES.charioteer, direction: 0, previousDirection: 0, animationFrame: 0 }).group, 106);
 });
+
+test("a soldier that walks back to rest stores the tile pair of its rest spot and its grid offset", () => {
+  const walker = soldier({ x: 0, y: 0, actionState: SoldierAction.returningToRest, destinationGridOffset: 4321 });
+  const state = makeState([walker]);
+  state.gridStart = 1000;
+  state.soldierHooks = { move: () => {} };
+  updateSoldier(state, walker);
+  const [x, y] = spotOf(spotRow(walker.type, FormationLayout.AtRest), walker.indexInFormation);
+  assert.deepEqual([walker.destinationX, walker.destinationY], [x + 10, y + 10]);
+  assert.equal(walker.destinationGridOffset, 1000 + walker.destinationX + walker.destinationY * 228);
+});
+
+test("a marching soldier stores the grid offset of its spot at the ordered tile", () => {
+  const walker = soldier({ actionState: SoldierAction.marching, formationAtRest: 0, destinationGridOffset: 4321 });
+  const state = makeState([walker]);
+  state.gridStart = 1000;
+  state.soldierHooks = { move: () => {} };
+  updateSoldier(state, walker);
+  const [x, y] = spotOf(spotRow(walker.type, FormationLayout.Column), walker.indexInFormation);
+  assert.deepEqual([walker.destinationX, walker.destinationY], [x + 20, y + 20]);
+  assert.equal(walker.destinationGridOffset, 1000 + walker.destinationX + walker.destinationY * 228);
+});

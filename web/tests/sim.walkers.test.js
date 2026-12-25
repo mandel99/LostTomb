@@ -6,6 +6,7 @@ import {
   selectWalkerImage, speedScheduleStep, waitScheduleStep, WalkerDirection, WalkerType, ROAMING_TYPES, PROGRESS_PER_TILE, PROGRESS_MOVE_TILE,
 } from "../js/sim/walkers.js";
 import { WalkerState } from "../js/sim/cityState.js";
+import { walkerImageGroups } from "../js/sim/walkerImages.js";
 
 const SIZE = 228;
 /** Road flag of the terrain grid (TerrainFlag.road). */
@@ -127,8 +128,7 @@ test("a routed walker walks to its destination and is marked arrived", () => {
   const roads = [];
   for (let x = 10; x <= 12; x += 1) roads.push([x, 10]);
   const grids = makeGrids(roads);
-  const walker = makeWalker(10, 10, { type: 85, direction: WalkerDirection.arrived,
-    destinationGridOffset: 10 * SIZE + 12 });
+  const walker = makeWalker(10, 10, { type: 85, direction: WalkerDirection.arrived, destinationX: 12, destinationY: 10 });
   for (let tick = 0; tick < 100 && walker.gridOffset !== 10 * SIZE + 12; tick += 1) routeTick(walker, grids);
   assert.equal(walker.gridOffset, 10 * SIZE + 12);
   /* The arrival is recognised at the end of the tile, not when the half tile step reaches it. */
@@ -139,7 +139,7 @@ test("a routed walker walks to its destination and is marked arrived", () => {
 
 test("a routed walker with no route to its destination is lost and left to its action", () => {
   const grids = makeGrids([[10, 10]]);
-  const walker = makeWalker(10, 10, { type: 85, destinationGridOffset: 40 * SIZE + 40 });
+  const walker = makeWalker(10, 10, { type: 85, destinationX: 40, destinationY: 40 });
   for (let tick = 0; tick < 2 * PROGRESS_PER_TILE; tick += 1) routeTick(walker, grids);
   assert.equal(walker.direction, WalkerDirection.lost);
   assert.equal(walker.state, WalkerState.Alive);
@@ -166,25 +166,28 @@ test("the image of a walker is its group base plus facing and animation frame", 
   assert.equal(selectWalkerImage(arrived, { base: 1000, frames: 4 }), 1000 + 4 * 4);
 });
 
-test("updateWalkers moves roamers, walks routed walkers, skips dead ones and sets images of grouped types", () => {
+test("updateWalkers roams the service walkers, moves no walker without an action, skips unused records and stores images", () => {
   const roads = [];
   for (let x = 10; x <= 12; x += 1) roads.push([x, 10]);
   const grids = makeGrids(roads);
-  const roamer = makeWalker(10, 10, { type: WalkerType.taxCollector, direction: WalkerDirection.right,
+  const roamer = makeWalker(10, 10, { type: WalkerType.teacher, direction: WalkerDirection.right,
     previousDirection: WalkerDirection.right });
-  const routed = makeWalker(10, 10, { type: 85, direction: WalkerDirection.arrived, progressOnTile: PROGRESS_PER_TILE,
-    destinationGridOffset: 10 * SIZE + 12 });
-  const dead = makeWalker(10, 10, { state: WalkerState.Unused, destinationGridOffset: 10 * SIZE + 12 });
-  const state = {
-    grids, walkers: [undefined, roamer, routed, dead],
-    walkerImageGroups: { [WalkerType.taxCollector]: { base: 500, frames: 2 } },
-  };
+  /* The walker cycle only runs the action of a type: a type without one here is not walked to its destination. */
+  const idle = makeWalker(10, 10, { type: 85, direction: WalkerDirection.arrived, progressOnTile: PROGRESS_PER_TILE,
+    destinationX: 12, destinationY: 10 });
+  const unused = makeWalker(10, 10, { state: WalkerState.Unused, destinationX: 12, destinationY: 10 });
+  /** First runtime image of the fixture's image groups. */
+  const groupBaseOf = (group) => group * 1000;
+  const state = { grids, walkers: [undefined, roamer, idle, unused], groupBaseOf };
   for (let tick = 0; tick < PROGRESS_MOVE_TILE + 1; tick += 1) updateWalkers(state);
   assert.equal(roamer.x, 11);
-  assert.equal(routed.gridOffset, 10 * SIZE + 11);
-  assert.equal(dead.gridOffset, 10 * SIZE + 10);
-  assert.equal(roamer.imageId, 500 + WalkerDirection.right * 2 + 1);
-  assert.equal(routed.imageId, 0);
+  assert.equal(idle.gridOffset, 10 * SIZE + 10);
+  assert.equal(unused.gridOffset, 10 * SIZE + 10);
+  /* The stored picture is a runtime image id: the first image of the walk group, then frame and facing. */
+  const walk = walkerImageGroups[WalkerType.teacher];
+  const frame = roamer.animationFrame % walk.frames;
+  assert.equal(roamer.imageId, groupBaseOf(walk.group) + frame * walk.directions + WalkerDirection.right);
+  assert.equal(unused.imageId, 0);
 });
 
 test("updateWalkers does nothing without the terrain grids", () => {

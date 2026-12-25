@@ -10,6 +10,7 @@ import { FloodState } from "./flood.js";
 import { findRoadAccess } from "./walkerSpawn.js";
 import { findRoadWithin } from "./walkerTypes/common.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
+import { ReachRule, landReachable } from "./routeSearch.js";
 
 /** Largest distance of a farm candidate (CollectFarms), the farm labor days limit, and the candidate table size. */
 const FARM_DISTANCE_LIMIT = 40;
@@ -26,15 +27,11 @@ const FARM_LABOR_DAYS = 96;
 const GOING_TO_FARM = 10;
 /** Labor days a laborer arrival leaves on a camp whose site is no farm (LaborerArriveAtFarm). */
 const MONUMENT_LABOR_DAYS = 32;
-/** Map side, ring size of the reachability queue and the routing cost range of a road (ReachRoad: 0 to 2). */
-const GRID_SIDE = 228;
-const ROAD_COST_MAX = 2;
-const STEPS = Object.freeze([-GRID_SIDE, 1, GRID_SIDE, -1]);
 
 /**
- * Whether a land road connects two tiles (MapReachableLandRoad): a flood fill over the land routing grid from the first
- * tile that enters tiles with a cost from 0 to 2, up to the destination tile.
- * @param {Object} state city state with grids.noncitizenRouting and gridStart
+ * Whether a land road connects two tiles (MapReachableLandRoad): the counted distance fill of the route searches over the
+ * land routing grid of the walkers (grids.citizenRouting), entering tiles with a cost from 0 to 2, up to the destination.
+ * @param {Object} state city state with grids (terrain, citizenRouting) and gridStart
  * @param {number} x start column
  * @param {number} y start row
  * @param {number} destX destination column
@@ -42,27 +39,8 @@ const STEPS = Object.freeze([-GRID_SIDE, 1, GRID_SIDE, -1]);
  * @returns {boolean} true when the destination is reached
  */
 export function reachableLandRoad(state, x, y, destX, destY) {
-  const routing = state.grids?.noncitizenRouting;
-  if (!routing) return false;
   const origin = state.gridStart ?? state.mapOrigin ?? 0;
-  const source = mapTileGridIndex(x, y, origin);
-  const destination = mapTileGridIndex(destX, destY, origin);
-  const visited = new Uint8Array(routing.length);
-  const queue = [source];
-  visited[source] = 1;
-  for (let head = 0; head < queue.length; head += 1) {
-    const tile = queue[head];
-    if (tile === destination) return true;
-    for (const step of STEPS) {
-      const next = tile + step;
-      if (next < 0 || next >= routing.length || visited[next] !== 0) continue;
-      const cost = routing[next];
-      if (cost < 0 || cost > ROAD_COST_MAX) continue;
-      visited[next] = 1;
-      queue.push(next);
-    }
-  }
-  return false;
+  return landReachable(state.grids, mapTileGridIndex(x, y, origin), mapTileGridIndex(destX, destY, origin), ReachRule.road, state);
 }
 
 /**
@@ -119,7 +97,6 @@ function assignFarm(state, walker, id) {
   walker.actionState = GOING_TO_FARM;
   walker.destinationX = road.x;
   walker.destinationY = road.y;
-  walker.destinationGridOffset = mapTileGridIndex(road.x, road.y, state.gridStart ?? 0);
   walker.roamLength = 0;
 }
 

@@ -36,7 +36,7 @@ export const OBJECT = Object.freeze({
 });
 /** Field offsets of a route record. */
 export const ROUTE = Object.freeze({
-  step: 0, points: 8, pathLength: 308, pathCapacity: 312, firstObject: 316,
+  step: 0, pathBuffer: 4, points: 8, pathLength: 308, pathCapacity: 312, firstObject: 316,
   lastObject: 318, kind: 320, pointCount: 321, inUse: 322,
 });
 
@@ -66,6 +66,52 @@ export function isTradingCity(cityType) {
 }
 
 /**
+ * Decodes one record of the object table.
+ * @param {DataView} view view of the section data of empireObjects
+ * @param {number} index native object index
+ * @returns {object} the object record
+ */
+function decodeEmpireObject(view, index) {
+  const base = index * OBJECT_BYTES;
+  return {
+    index,
+    kind: view.getUint8(base + OBJECT.kind),
+    animationFrame: view.getUint8(base + OBJECT.animationFrame),
+    x: view.getInt16(base + OBJECT.x, true),
+    y: view.getInt16(base + OBJECT.y, true),
+    imageWidth: view.getInt16(base + OBJECT.imageWidth, true),
+    imageHeight: view.getInt16(base + OBJECT.imageHeight, true),
+    imageId: view.getUint16(base + OBJECT.imageId, true),
+    imageOffset: view.getUint16(base + OBJECT.imageOffset, true),
+    inUse: view.getUint8(base + OBJECT.inUse),
+    textAlign: view.getUint8(base + OBJECT.textAlign),
+    cityType: view.getUint8(base + OBJECT.cityType),
+    nameId: view.getUint8(base + OBJECT.nameId),
+    routeId: view.getUint8(base + OBJECT.routeId),
+    isOpen: view.getUint8(base + OBJECT.isOpen) !== 0,
+    // The object's own flag stays as loaded; the live flag is the city record's (linkCityRecords).
+    scenarioIsOpen: view.getUint8(base + OBJECT.isOpen),
+    costToOpen: view.getInt16(base + OBJECT.costToOpen, true),
+    sold: Array.from({ length: SOLD_SLOTS }, (_, i) => view.getUint8(base + OBJECT.soldResources + i)).filter(Boolean),
+    bought: Array.from({ length: BOUGHT_SLOTS }, (_, i) => view.getUint8(base + OBJECT.boughtResources + i)).filter(Boolean),
+    invasionPathId: view.getUint8(base + OBJECT.invasionPathId),
+    invasionYears: view.getUint8(base + OBJECT.invasionYears),
+  };
+}
+
+/**
+ * Number of leading records of the object table that are in use: the table of the map loop ends at the first unused one.
+ * @param {DataView} view view of the section data of empireObjects
+ * @param {number} count records the data holds
+ * @returns {number} index of the first unused record, or the count
+ */
+function listedObjectCount(view, count) {
+  let index = 0;
+  while (index < count && view.getUint8(index * OBJECT_BYTES + OBJECT.inUse) !== 0) index += 1;
+  return index;
+}
+
+/**
  * Decodes the object table. Like the native map loop, the table ends at the first unused record.
  * @param {Uint8Array} data section data of empireObjects
  * @returns {Array<object>} object records; the array index is the native object index
@@ -73,36 +119,25 @@ export function isTradingCity(cityType) {
 export function decodeEmpireObjects(data) {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   const count = Math.min(OBJECT_CAPACITY, Math.floor(data.byteLength / OBJECT_BYTES));
-  const objects = [];
-  for (let index = 0; index < count; index += 1) {
-    const base = index * OBJECT_BYTES;
-    if (view.getUint8(base + OBJECT.inUse) === 0) break;
-    objects.push({
-      index,
-      kind: view.getUint8(base + OBJECT.kind),
-      animationFrame: view.getUint8(base + OBJECT.animationFrame),
-      x: view.getInt16(base + OBJECT.x, true),
-      y: view.getInt16(base + OBJECT.y, true),
-      imageWidth: view.getInt16(base + OBJECT.imageWidth, true),
-      imageHeight: view.getInt16(base + OBJECT.imageHeight, true),
-      imageId: view.getUint16(base + OBJECT.imageId, true),
-      imageOffset: view.getUint16(base + OBJECT.imageOffset, true),
-      inUse: view.getUint8(base + OBJECT.inUse),
-      textAlign: view.getUint8(base + OBJECT.textAlign),
-      cityType: view.getUint8(base + OBJECT.cityType),
-      nameId: view.getUint8(base + OBJECT.nameId),
-      routeId: view.getUint8(base + OBJECT.routeId),
-      isOpen: view.getUint8(base + OBJECT.isOpen) !== 0,
-      // The object's own flag stays as loaded; the live flag is the city record's (linkCityRecords).
-      scenarioIsOpen: view.getUint8(base + OBJECT.isOpen),
-      costToOpen: view.getInt16(base + OBJECT.costToOpen, true),
-      sold: Array.from({ length: SOLD_SLOTS }, (_, i) => view.getUint8(base + OBJECT.soldResources + i)).filter(Boolean),
-      bought: Array.from({ length: BOUGHT_SLOTS }, (_, i) => view.getUint8(base + OBJECT.boughtResources + i)).filter(Boolean),
-      invasionPathId: view.getUint8(base + OBJECT.invasionPathId),
-      invasionYears: view.getUint8(base + OBJECT.invasionYears),
-    });
+  const listed = listedObjectCount(view, count);
+  return Array.from({ length: listed }, (_, index) => decodeEmpireObject(view, index));
+}
+
+/**
+ * Decodes the records behind the first unused record that are marked in use. The map loop never reaches them, but the
+ * steps of a load and of a save that walk the whole table (the picture refresh, the search of the cities at the ends of a
+ * route) read and change them as any other record. Such records are left-over memory of the program that wrote the file.
+ * @param {Uint8Array} data section data of empireObjects
+ * @returns {Array<object>} object records in table order, each with its native object index
+ */
+export function decodeStrayEmpireObjects(data) {
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  const count = Math.min(OBJECT_CAPACITY, Math.floor(data.byteLength / OBJECT_BYTES));
+  const stray = [];
+  for (let index = listedObjectCount(view, count) + 1; index < count; index += 1) {
+    if (view.getUint8(index * OBJECT_BYTES + OBJECT.inUse) !== 0) stray.push(decodeEmpireObject(view, index));
   }
-  return objects;
+  return stray;
 }
 
 /**
@@ -114,24 +149,34 @@ export function decodeEmpireObjects(data) {
  */
 export function rebuildRoutePath(route) {
   const samples = [];
-  for (let i = 1; i < route.points.length; i += 1) {
-    const from = route.points[i - 1];
-    const to = route.points[i];
-    const dx = to.x - from.x;
-    const dy = to.y - from.y;
-    const length = Math.fround(Math.sqrt(dx * dx + dy * dy));
-    if (length === 0 || route.step === 0) continue;
-    const ratioX = Math.fround(dx / length);
-    const ratioY = Math.fround(dy / length);
-    for (let distance = 0; distance <= length; distance += route.step) {
-      samples.push({
-        x: Math.trunc(from.x + ratioX * distance),
-        y: Math.trunc(from.y + ratioY * distance),
-        segment: i - 1,
-      });
-    }
-  }
+  for (let i = 1; i < route.points.length; i += 1) appendSegmentSamples(samples, route, i);
   return samples;
+}
+
+/**
+ * Appends the samples of one route segment, from the point before `pointIndex` to that point (one pass of the segment
+ * loop of SavedRouteRebuild).
+ * @param {Array<{x: number, y: number, segment: number}>} samples path samples, appended to
+ * @param {{step: number, points: Array<{x: number, y: number}>}} route route with its points
+ * @param {number} pointIndex index of the point the segment ends at (1 or more)
+ * @returns {void}
+ */
+export function appendSegmentSamples(samples, route, pointIndex) {
+  const from = route.points[pointIndex - 1];
+  const to = route.points[pointIndex];
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.fround(Math.sqrt(dx * dx + dy * dy));
+  if (length === 0 || route.step === 0) return;
+  const ratioX = Math.fround(dx / length);
+  const ratioY = Math.fround(dy / length);
+  for (let distance = 0; distance <= length; distance += route.step) {
+    samples.push({
+      x: Math.trunc(from.x + ratioX * distance),
+      y: Math.trunc(from.y + ratioY * distance),
+      segment: pointIndex - 1,
+    });
+  }
 }
 
 /**
@@ -156,6 +201,11 @@ export function decodeEmpireRoutes(data) {
       pointCount,
       points,
       pathLength: view.getInt32(base + ROUTE.pathLength, true),
+      // The cells the saved-game read tests before it samples a route again (empireLoad.js): the stored point count and the
+      // sample buffer cells, which a written file holds empty.
+      storedPointCount: view.getUint8(base + ROUTE.pointCount),
+      pathBuffer: view.getUint32(base + ROUTE.pathBuffer, true),
+      pathCapacity: view.getInt32(base + ROUTE.pathCapacity, true),
       firstObject: view.getInt16(base + ROUTE.firstObject, true),
       lastObject: view.getInt16(base + ROUTE.lastObject, true),
       inUse: view.getUint8(base + ROUTE.inUse) !== 0 && pointCount >= 2,
@@ -486,8 +536,9 @@ export function routeFindForCity(empire, cityId) {
  * `scroll` is the saved map offset and `selected` the selected object's index (-1 when none);
  * the saved selection is 1-based, as the native window reads it.
  * @param {{sections: object}} parsed parsed save (parseSaveGame result)
- * @returns {{objects: object[], routes: object[], cities: object[], limits: number[][], traded: number[][],
- *   scroll: {x: number, y: number}, selected: number}} empire data
+ * @returns {{objects: object[], strayObjects: object[], routes: object[], cities: object[], limits: number[][],
+ *   traded: number[][], scroll: {x: number, y: number}, selected: number}} empire data; strayObjects are the records in use
+ *   behind the first unused one (decodeStrayEmpireObjects)
  */
 export function readEmpire(parsed) {
   const sections = parsed?.sections ?? {};
@@ -497,6 +548,7 @@ export function readEmpire(parsed) {
   linkCityRecords(objects, cities);
   return {
     objects,
+    strayObjects: sections.empireObjects ? decodeStrayEmpireObjects(sections.empireObjects.data) : [],
     routes: sections.empireRoutes ? decodeEmpireRoutes(sections.empireRoutes.data) : [],
     cities,
     limits: sections.tradeLimits ? decodeTradeTable(sections.tradeLimits.data) : [],

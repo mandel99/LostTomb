@@ -21,10 +21,12 @@ test("enemyPanelKind leaves the other kinds to the default panel", () => {
   assert.equal(enemyPanelKind(WalkerKind.DeliveryMan), null);
 });
 
-test("walkerRuntimeId falls back to the record image id when the type has no walk group", () => {
-  const context = { imageTags: [], runtimeImages: [] };
-  assert.equal(walkerRuntimeId(context, { type: 1, imageId: 321, direction: 0, previousDirection: 0, animationFrame: 0 }), 321);
-  assert.equal(walkerRuntimeId(context, { type: 1 }), 0);
+test("walkerRuntimeId is the image id the record stores, and none for a record without a picture", () => {
+  assert.equal(walkerRuntimeId({ type: 1, imageId: 321, direction: 0, previousDirection: 0, animationFrame: 0 }), 321);
+  assert.equal(walkerRuntimeId({ type: 1 }), 0);
+  assert.equal(walkerRuntimeId({ type: 1, imageId: 0 }), 0);
+  /* A picture the walker tick has not stored yet draws nothing. */
+  assert.equal(walkerRuntimeId({ type: 1, imageId: -2 }), 0);
 });
 
 test("captureOrigin starts the crop at the walker sprite corner and clamps it to the view", () => {

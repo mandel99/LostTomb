@@ -454,7 +454,9 @@ export function stepWaterLifts(state) {
     const b = state.buildings[id];
     b.waterAccessState = !liftsDisabled && liftHasIntake(terrain, b) ? 2 : 0;
   }
-  const visited = new Uint8Array(terrain.length);
+  // The visited flags of the canal walk are the canal water bytes themselves (native FloodCanalContext visited): the reset
+  // cleared them on the dry canal tiles only, so a canal tile under the flood keeps its byte and is not walked or marked.
+  const visited = grids.canalWater ?? new Uint8Array(terrain.length);
   fillCanalsFromFloods(grids, state, visited);
   const onWaterLift = (id) => markLiftWaterAccess(grids, state, id);
   let changed;

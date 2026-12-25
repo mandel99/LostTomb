@@ -30,9 +30,8 @@ import { royalTombUpdateMap } from "./royalTombImages.js";
 import { METADATA_DELIVERED, METADATA_REQUIRED, metadataValue } from "./exportKeep.js";
 import { registerWalkerUpdate, moveAtTypeSpeed, removeHeldRoute, roamTick, WalkerDirection } from "./walkers.js";
 import { findRoadWithin } from "./walkerTypes/common.js";
-import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { meleeTick, corpseWaitTick } from "./military/combat.js";
-import { BuilderImageGroup, WALKER_DIRECTION_COUNT, MIGRANT_CORPSE_OFFSETS } from "./walkerImages.js";
+import { BuilderImageGroup, WALKER_DIRECTION_COUNT, MIGRANT_CORPSE_OFFSETS, setImage } from "./walkerImages.js";
 
 /** Walker type ids (walker/WalkerTypeIds.h): the stone mason, the laborer and the tomb artisan. */
 export const TombWorkerType = Object.freeze({ stoneMason: 81, laborer: 85, artisan: 108 });
@@ -142,7 +141,7 @@ export function royalTombFindSpot(state, buildingId, walker) {
 
 /**
  * Checks whether a stone mason or tomb artisan has work at a part and sends it there (native RoyalTombCheckWorkForWalker,
- * the work spot branch; the laborers' goods fetch is findTombFetchWork in laborerWalkers.js). The part must not be held by an
+ * the work spot branch; the laborers' goods fetch is royalTombLaborerCheck in laborerWalkers.js). The part must not be held by an
  * active walker, the tomb's stock must cover the spot cost and a spot must be free. With assign the cost is paid, the part is
  * claimed and the walker is sent to the part's road access.
  * @param {Object} state city state with buildings, walkers and monumentAnimation
@@ -370,10 +369,7 @@ function artisanLookForTask(state, walker, home) {
  */
 function moveToTomb(state, walker) {
   if (!state.grids?.terrain) return;
-  const building = walker.destinationGridOffset;
-  walker.destinationGridOffset = mapTileGridIndex(walker.destinationX, walker.destinationY, state.gridStart ?? 0);
   moveAtTypeSpeed(state, walker);
-  walker.destinationGridOffset = building;
 }
 
 /**
@@ -444,14 +440,11 @@ function artisanImage(state, walker) {
   if (direction < 0) direction += WALKER_DIRECTION_COUNT;
   walker.imageDirection = direction;
   if (walker.actionState === Motion.dying) {
-    walker.imageGroup = ARTISAN_IMAGE_GROUP.corpse;
-    walker.imageOffset = MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2)];
+    setImage(walker, ARTISAN_IMAGE_GROUP.corpse, MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2)]);
   } else if (walker.actionState === TombArtisanAction.working) {
-    walker.imageGroup = ARTISAN_IMAGE_GROUP.work;
-    walker.imageOffset = (walker.animationFrame >> 1) * WALKER_DIRECTION_COUNT + direction;
+    setImage(walker, ARTISAN_IMAGE_GROUP.work, (walker.animationFrame >> 1) * WALKER_DIRECTION_COUNT + direction);
   } else {
-    walker.imageGroup = ARTISAN_IMAGE_GROUP.walk;
-    walker.imageOffset = walker.animationFrame * WALKER_DIRECTION_COUNT + direction;
+    setImage(walker, ARTISAN_IMAGE_GROUP.walk, walker.animationFrame * WALKER_DIRECTION_COUNT + direction);
   }
 }
 

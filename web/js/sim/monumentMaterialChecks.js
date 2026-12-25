@@ -20,7 +20,6 @@ import { SledWalkerType } from "./sledWalkers.js";
 import { LIBRARY_PARTS, LIGHTHOUSE_PARTS } from "./monumentPlacement.js";
 import { monumentPartTable } from "./projectionRecords.js";
 import { findStoneSource } from "./pyramidStoneSleds.js";
-import { mapTileGridIndex } from "../render/cityGeometry.js";
 
 /** Walker type ids (walker/WalkerTypeIds.h: Carpenter, StoneMason, Laborer). */
 const CARPENTER_TYPE = 79;
@@ -167,8 +166,8 @@ function carrierReady(state, partnerId, busyAction) {
 
 /**
  * Sends a laborer to the nearest yard that holds a load of the resource, for the waiting carrier (native FetchMaterial);
- * without a source the laborer is removed. Both outcomes report success. The destination grid offset is derived from the
- * yard's access tile for the port's route (the native walker keeps the destination tile only).
+ * without a source the laborer is removed. Both outcomes report success. Only the destination tile is written; the
+ * destination offset of the laborer keeps its old value.
  * @param {Object} state city state with buildings, walkers, storages and gridStart
  * @param {number} buildingId part id the load is for
  * @param {Object} walker laborer record
@@ -190,7 +189,6 @@ function fetchMaterial(state, buildingId, walker, partnerId, resource) {
   walker.waitTicks = 0;
   walker.destinationX = source.x;
   walker.destinationY = source.y;
-  walker.destinationGridOffset = mapTileGridIndex(source.x, source.y, state.gridStart ?? 0);
   state.walkers[partnerId].leadingWalkerId = walker.id;
   return true;
 }

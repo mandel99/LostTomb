@@ -19,7 +19,7 @@
 import { generalDirection, moveAtTypeSpeed, RouteKind, WalkerDirection } from "../walkers.js";
 import { WalkerState } from "../cityState.js";
 import { WalkerAction } from "./combat.js";
-import { spotOf, gridOffsetOf } from "./soldiers.js";
+import { spotOf } from "./soldiers.js";
 import { InvaderType } from "./invasionLaunch.js";
 
 /** Walker action states of the invading soldiers (game/walker/WalkerActionIds.h, EnemyAction*). */
@@ -120,8 +120,6 @@ function isStopDirection(direction) {
  * @returns {void}
  */
 function moveOne(state, walker, speed) {
-  /* The native route reads the destination tile coordinates; the port's route reads the destination grid index. */
-  walker.destinationGridOffset = gridOffsetOf(state, walker.destinationX, walker.destinationY);
   const move = hookOf(state, "move");
   if (move) move(state, walker, speed);
   else moveAtTypeSpeed(state, walker, RouteKind.citizen, speed);

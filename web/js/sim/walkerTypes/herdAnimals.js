@@ -93,7 +93,6 @@ export function moveAnimal(state, walker, factor) {
  */
 function removeRoute(walker) {
   removeHeldRoute(walker);
-  walker.destinationGridOffset = 0;
 }
 
 /**
@@ -316,7 +315,7 @@ function commonAction(state, walker, due, ostrich) {
         walker.framesPerImage = 8;
         walker.actionState = AnimalAction.idle;
       }
-      walker.imageGroup = 0;
+      setImage(walker, 0, 0);
       if (!ostrich) walker.isGhost = 1;
       return true;
     default:

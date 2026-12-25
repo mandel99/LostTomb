@@ -21,12 +21,12 @@
  */
 import { BuildingState, WalkerState } from "../cityState.js";
 import { BuildingType } from "../buildMenu.js";
-import { WalkerDirection, roamTick } from "../walkers.js";
+import { WalkerDirection, roamTick, removeHeldRoute } from "../walkers.js";
 import { buildingOf } from "../storage.js";
 import { setDead, setImage, imageFacing, rawImageFacing, moveWalker, advanceAnimation, findRoadWithin } from "./common.js";
 import { meleeTick, corpseWaitTick } from "../military/combat.js";
-import { routeToClosest } from "../warehousemanDeliveries.js";
-import { createLandRouting, routeFindLandFallbackIndex } from "../vegetationGrowth.js";
+import { routeToClosest } from "../routeClosest.js";
+import { createLandRouting } from "../vegetationGrowth.js";
 import { postCityWarning } from "../cityWarnings.js";
 import { changeKingdomRating } from "../debtSteps.js";
 import { stepMoneyValues } from "../cityPhases.js";
@@ -248,11 +248,8 @@ function findRobberTarget(state, walker) {
     tiles.push(tileOf(state, tile.x, tile.y));
   }
   if (ids.length === 0) return 0;
-  let chosen = routeToClosest(state, walker, tiles);
-  if (!chosen && state.grids?.citizenRouting) {
-    chosen = routeFindLandFallbackIndex(createLandRouting(state), walker.x, walker.y, Int32Array.from(tiles), 0,
-      tiles.length, state.mapOrigin ?? 0);
-  }
+  // The robber prefers roads, so the search falls back to the land search by itself (routeClosest.js).
+  const chosen = routeToClosest(state, walker, tiles);
   return chosen > 0 ? ids[chosen - 1] : 0;
 }
 
@@ -628,7 +625,7 @@ function constableTryEngage(state, walker) {
   walker.actionState = LawWalkerAction.chasing;
   walker.destinationX = enemy.x;
   walker.destinationY = enemy.y;
-  walker.destinationGridOffset = 0;
+  removeHeldRoute(walker);
   walker.targetWalkerId = enemyId;
   enemy.targetedByWalkerId = walker.id;
   walker.targetWalkerCreatedSequence = enemy.createdSequence;
@@ -678,7 +675,7 @@ function returnHome(state, walker, home) {
   walker.actionState = LawWalkerAction.returning;
   walker.destinationX = road.x;
   walker.destinationY = road.y;
-  walker.destinationGridOffset = 0;
+  removeHeldRoute(walker);
   return true;
 }
 
@@ -768,7 +765,7 @@ function lawWalkerAction(state, walker, constable) {
         const target = state.walkers[walker.targetWalkerId];
         walker.destinationX = target?.x ?? walker.destinationX;
         walker.destinationY = target?.y ?? walker.destinationY;
-        walker.destinationGridOffset = 0;
+        removeHeldRoute(walker);
       }
       break;
     default:

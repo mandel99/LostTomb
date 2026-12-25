@@ -22,6 +22,7 @@ import { dockOrderRank } from "./shipyardQueue.js";
 import { floodMoveWalkerToDryTile } from "./floodWalkers.js";
 import { attachToTile, detachFromTile, ensureTileChain } from "./tileChain.js";
 import { ROUTE_STEP_LIMIT, routeBytes, releaseRouteSlot, firstAvailableSlot, storeSlotRoute } from "./routeSlotTable.js";
+import { setBoatRouteSearch } from "./routeClosest.js";
 
 /** Terrain flag bit of a water tile (native TerrainFlagWater). */
 export const TERRAIN_WATER = 4;
@@ -480,6 +481,7 @@ export function nextShipFacing(state, walker) {
 }
 
 setBoatFacingHook(nextShipFacing);
+setBoatRouteSearch(boatRouteDirections);
 
 /**
  * Moves a ship onto the next tile of its facing (native WalkerMoveToNextTile): it leaves the tile chain of the old tile and

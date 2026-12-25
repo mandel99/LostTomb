@@ -921,6 +921,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
     invasionInputsOf(sections.scenario)?.enemyKind ?? 0);
   state.figureSpeeds = Object.fromEntries(Object.entries(state.walkerTypes).map(([type, row]) => [type, row.speed]));
   state.imageGroupBases = imageGroupBasesOf(groupBase);
+  /* First runtime image of any image group: the image tail of the walker actions stores runtime image ids (walkerImages.js). */
+  state.groupBaseOf = groupBase ?? null;
   /* Scenario events of the save (records with named fields), the price table and the event and victory hooks. */
   state.scenarioEvents = sections.events ? decodeScenarioEvents(sections.events) : [];
   /* Invasion launch inputs (entry, exit, point slots, sea landings, enemy kind and the difficulty percentages). */

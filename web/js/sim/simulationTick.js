@@ -19,7 +19,7 @@ import { runSentimentStep } from "./sentiment.js";
 import { stepWaterLifts as runWaterLiftsStep } from "./waterLifts.js";
 import { runHealthStep } from "./health.js";
 import { runFoodStep, runGranarySupplyStep, runHouseFoodStep } from "./food.js";
-import { updateWalkers, registerWalkerUpdate, setRouteArrivalHook, setTerrainCheckHook, setMoveContactHook, setGenericCombatHook } from "./walkers.js";
+import { updateWalkers, registerWalkerUpdate, setTerrainCheckHook, setMoveContactHook, setGenericCombatHook } from "./walkers.js";
 import { checkNextTerrain } from "./walkerRouteSlots.js";
 import * as migration from "./migration.js";
 import { CARGO_WALKER_UPDATES } from "./cargoWalkers.js";
@@ -48,7 +48,7 @@ import { WALKER_UPDATES as TRADE_SHIP_UPDATES } from "./walkerTypes/tradeShips.j
 import { DOCK_PUSHER_UPDATES } from "./walkerTypes/dockPushers.js";
 import { beginNativeCycle } from "./natives.js";
 import "./military/towerSentry.js";
-import { FERRY_BOAT_TYPE, createFerryBoatUpdate, createFerryHooks, ferryRouteArrival } from "./ferry.js";
+import { FERRY_BOAT_TYPE, createFerryBoatUpdate, createFerryHooks } from "./ferry.js";
 import { stepTraders as runTradersStep, yearlyTrade } from "./trade.js";
 import { stepMonuments as runMonumentsStep, advancePyramidSpeedupCountdown } from "./monuments.js";
 import { stepPyramidConstruction } from "./pyramidConstructionTick.js";
@@ -138,7 +138,6 @@ for (const [type, update] of Object.entries(TRADER_UPDATES)) registerWalkerUpdat
 for (const [type, update] of Object.entries(TRADE_SHIP_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(DOCK_PUSHER_UPDATES)) registerWalkerUpdate(Number(type), update);
 registerWalkerUpdate(FERRY_BOAT_TYPE, createFerryBoatUpdate(createFerryHooks));
-setRouteArrivalHook(ferryRouteArrival);
 setTerrainCheckHook(checkNextTerrain);
 for (const [type, update] of Object.entries(GATHERER_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(CRIME_UPDATES)) registerWalkerUpdate(Number(type), update);

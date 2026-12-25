@@ -30,7 +30,8 @@ function makeScenario() {
   ensureTileChain(state);
   const leader = walkers[createWalkerRecord(state, { type: 85, x: 2, y: 10, direction: 0, owner: 0, maxRoamLength: 0 })];
   const follower = walkers[createWalkerRecord(state, { type: 96, x: 2, y: 10, direction: 0, owner: 0, maxRoamLength: 0 })];
-  leader.destinationGridOffset = 10 * GRID_SIZE + 50;
+  leader.destinationX = 50;
+  leader.destinationY = 10;
   return { state, leader, follower };
 }
 

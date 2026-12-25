@@ -34,6 +34,8 @@ function mausoleumCity() {
     buildings[ROOT + k] = {
       id: ROOT + k, state: BuildingState.InUse, buildingType: BuildingType.Mausoleum, subtype: k,
       monumentStage: 0, complexProgressFlags: 0, x: 10 + k, y: 20, gridOffset: 1000 + k,
+      /* The road access a part gets from the building access pass: a tile of its own here, so a wrong source shows. */
+      roadAccessX: 40 + k, roadAccessY: 21,
       nextPartBuildingId: k + 1 < MAUSOLEUM_PART_COUNT ? ROOT + k + 1 : 0,
     };
   }
@@ -91,7 +93,8 @@ test("a laborer is sent to a single part and raises it from stage 0 to ground af
   const claimed = state.buildings.findIndex((b) => b && b.monumentWorkerId === laborer.id);
   assert.ok(claimed > 0);
   assert.equal(laborer.actionState, LABORER_RETURNING_TO_MAUSOLEUM);
-  assert.equal(laborer.destinationX, state.buildings[claimed].x);
+  assert.equal(laborer.destinationX, state.buildings[claimed].roadAccessX);
+  assert.equal(laborer.destinationY, state.buildings[claimed].roadAccessY);
   assert.equal(laborer.destinationGridOffset, state.buildings[claimed].gridOffset);
   for (let t = 0; t < 49; t++) mausoleumWork(state, claimed, laborer, 8);
   assert.equal(state.buildings[claimed].monumentStage, 0, "the part waits for the work ticks");
@@ -142,8 +145,11 @@ test("a laborer fetches sandstone for a waiting stonemason and links to it", () 
   mason.actionState = MASON_WAITING;
   state.buildings[part].monumentWorkerId = mason.id;
   const laborer = addWalker(state, LABORER);
+  laborer.destinationGridOffset = 4321;
   assert.equal(mausoleumCheckWork(state, part, laborer, true), true);
   assert.equal(laborer.actionState, LABORER_GOING_TO_STORAGE);
+  /* The fetch writes the yard's road access tile only; the destination offset keeps its old value. */
+  assert.deepEqual([laborer.destinationX, laborer.destinationY, laborer.destinationGridOffset], [5, 6, 4321]);
   assert.equal(laborer.carrierStockIndex, ResourceId.Sandstone);
   assert.equal(laborer.entertainmentBuildingId, YARD);
   assert.equal(laborer.leadingWalkerId, mason.id);

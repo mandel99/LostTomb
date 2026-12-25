@@ -10,7 +10,7 @@ import { WalkerDirection } from "../js/sim/walkers.js";
 import {
   ABU_SIMBEL_SPECIAL_KIND, MonumentTerrain, abuSimbelTileIsFree, monumentDefinition,
 } from "../js/sim/monumentPlacement.js";
-import { LaborerAction, findLaborerWork, findTombFetchWork, tombLaborerHooks, updateLaborer } from "../js/sim/laborerWalkers.js";
+import { LaborerAction, findLaborerWork, tombLaborerHooks, updateLaborer } from "../js/sim/laborerWalkers.js";
 import { deliverTombGoods, findTombGoodsSource, TOMB_LOAD_AMOUNT } from "../js/sim/royalTombProgress.js";
 
 const ROCK_BITS = MonumentTerrain.rock | MonumentTerrain.monumentRock;
@@ -69,27 +69,48 @@ test("a tomb laborer is sent to the yard holding Lamps and the tomb is marked bu
   const state = tombCity(400);
   const walker = laborer();
   assert.equal(findTombGoodsSource(state, TOMB, ResourceId.Lamps), YARD);
-  assert.equal(findTombFetchWork(state, walker), true);
+  assert.equal(findLaborerWork(state, walker), true);
   assert.equal(walker.actionState, LaborerAction.goingToStorage);
   assert.equal(walker.entertainmentBuildingId, YARD);
   assert.equal(walker.targetBuildingId, TOMB);
   assert.equal(walker.destinationX, 6);
   assert.equal(walker.destinationY, 7);
-  assert.deepEqual(state.tombFetchBusy.includes(1), true);
+  /* The destination tile is the yard's record tile, not the tile of its road access. */
+  assert.equal(walker.destinationGridOffset, state.buildings[YARD].gridOffset);
+  assert.deepEqual(state.tombFetchBusy, [1, 0, 0, 0]);
 });
 
 test("no tomb fetch when the yard is empty or its tomb kind already has a fetch on its way", () => {
   const empty = tombCity(0);
-  assert.equal(findTombFetchWork(empty, laborer()), false);
+  const idle = laborer();
+  assert.equal(findLaborerWork(empty, idle), false);
+  assert.equal(idle.state, WalkerState.Dead);
   const busy = tombCity(400);
   busy.tombFetchBusy = [1, 1, 1, 1];
-  assert.equal(findTombFetchWork(busy, laborer()), false);
+  assert.equal(findLaborerWork(busy, laborer()), false);
+});
+
+test("the tomb check clears the claim of a walker that is gone before it reads the fetch flag", () => {
+  const state = tombCity(400);
+  state.tombFetchBusy = [1, 0, 0, 0];
+  state.walkers[5] = { state: WalkerState.Unused };
+  state.buildings[TOMB].monumentWorkerId = 5;
+  assert.equal(findLaborerWork(state, laborer()), false);
+  assert.equal(state.buildings[TOMB].monumentWorkerId, 0);
+});
+
+test("a part other than the main part and a tomb with a full stock send no laborer", () => {
+  const part = tombCity(400);
+  part.buildings[TOMB].subtype = 1;
+  part.buildings[TOMB - 1] = { state: BuildingState.InUse, buildingType: BuildingType.SmallRoyalTomb, subtype: 0, x: 11, y: 9, royalTombStock: 400 };
+  assert.equal(findLaborerWork(part, laborer()), false);
+  assert.equal(part.tombFetchBusy, undefined);
 });
 
 test("a full load is withdrawn at the yard and hauled to the tomb", () => {
   const state = tombCity(400);
   const walker = laborer();
-  findTombFetchWork(state, walker);
+  findLaborerWork(state, walker);
   walker.state = WalkerState.Alive;
   walker.actionState = LaborerAction.atStorage;
   updateLaborer(state, walker);
@@ -113,12 +134,10 @@ test("a short load goes back to the yard and the laborer gives up", () => {
   assert.equal(walker.carriedAmount, 0);
 });
 
-test("delivering tomb goods adds the load and clears the pending fetch", () => {
+test("delivering tomb goods adds the load to the stock of the main part", () => {
   const state = tombCity(0);
-  state.buildings[TOMB].royalTombFetchPending = 1;
   deliverTombGoods(state.buildings, TOMB);
   assert.equal(state.buildings[TOMB].royalTombStock, TOMB_LOAD_AMOUNT);
-  assert.equal(state.buildings[TOMB].royalTombFetchPending, 0);
 });
 
 test("findLaborerWork tries the tomb fetch first", () => {

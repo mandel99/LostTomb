@@ -16,7 +16,6 @@ const AGE_COUNT = 100;
 const WORKING_AGE_BUCKET = 30;
 const KINGDOM_EXIT_X = 3;
 const KINGDOM_EXIT_Y = 4;
-const GRID_STRIDE = 228;
 const ACTION_START = 8;
 const ACTION_ENTERING = 10;
 const ACTION_LEAVING = 11;
@@ -203,7 +202,8 @@ test("a homeless walker with no house to join leaves by the kingdom exit", () =>
   updateHomeless(state, walker);
   assert.equal(walker.actionState, ACTION_LEAVING);
   assert.equal(walker.waitTicks, 0);
-  assert.equal(walker.destinationGridOffset, KINGDOM_EXIT_Y * GRID_STRIDE + KINGDOM_EXIT_X);
+  assert.deepEqual([walker.destinationX, walker.destinationY], [KINGDOM_EXIT_X, KINGDOM_EXIT_Y]);
+  assert.equal(walker.destinationGridOffset, 0);
 });
 
 test("a homeless walker skips houses without entry distance, room or a free walker slot", () => {

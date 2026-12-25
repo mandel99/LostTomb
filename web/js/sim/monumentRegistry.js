@@ -42,24 +42,26 @@ export function firstUnfinishedObelisk(state) {
 /** Byte size and field offsets of one saved work spot (native MonumentSpotAnimation: five words, then mode, walker, action, reverse). */
 export const SAVED_SPOT = Object.freeze({ size: 24, script: 0, sequence: 4, frame: 8, workRemaining: 12, mode: 16, walkerId: 18, walkerAction: 20, reverse: 21 });
 /**
- * Registry groups restored from the saved game, with their section names and spot counts. The sphinx, obelisk and sun temple
- * spots keep the script of the scene table (SavedGameStateRead puts the script ids back after the load).
+ * Registry groups restored from the saved game, with their section names and spot counts. A section holds the spot states of
+ * its group in the order of the spot table, which is not the order of the bindings for the caesareum and the lighthouse.
+ * The sphinx, obelisk and sun temple spots keep the script of the scene table (SavedGameStateRead puts the script ids back
+ * after the load).
  */
 export const SAVED_SPOT_GROUPS = Object.freeze([
-  { section: "sphinxSpots", keepScript: true, count: 22, spots: (registry) => registry.sphinx },
-  { section: "smallObeliskSpots", keepScript: true, count: 10, spots: (registry) => registry.obelisks.small },
-  { section: "largeObeliskSpots", keepScript: true, count: 18, spots: (registry) => registry.obelisks.large },
-  { section: "sunTempleSpots", keepScript: true, count: 13, spots: (registry) => registry.sunTemple },
-  { section: "librarySpots", count: 27, spots: (registry) => registry.library },
-  { section: "caesareumSpots", count: 27, spots: (registry) => registry.caesareum },
-  { section: "lighthouseSpots", count: 15, spots: (registry) => registry.lighthouse },
-  { section: "abuSimbelSpots", count: 56, spots: (registry) => registry.abuSimbel },
-  { section: "royalTombSpots", count: 75, spots: (registry) => registry.royalTombBindings },
+  { section: "sphinxSpots", keepScript: true, count: 22, spots: (registry) => registry.spotStates?.sphinx },
+  { section: "smallObeliskSpots", keepScript: true, count: 10, spots: (registry) => registry.spotStates?.smallObelisk },
+  { section: "largeObeliskSpots", keepScript: true, count: 18, spots: (registry) => registry.spotStates?.largeObelisk },
+  { section: "sunTempleSpots", keepScript: true, count: 13, spots: (registry) => registry.spotStates?.sunTemple },
+  { section: "librarySpots", count: 27, spots: (registry) => registry.spotStates?.library },
+  { section: "caesareumSpots", count: 27, spots: (registry) => registry.spotStates?.caesareum },
+  { section: "lighthouseSpots", count: 15, spots: (registry) => registry.spotStates?.lighthouse },
+  { section: "abuSimbelSpots", count: 56, spots: (registry) => registry.spotStates?.abuSimbel },
+  { section: "royalTombSpots", count: 75, spots: (registry) => registry.spotStates?.royalTomb },
 ]);
 
 /**
- * Restores the work spots of the sphinx and the two obelisks from the saved game sections (native saved monumentData
- * sphinx, smallObelisk and largeObelisk). A section that is missing or too short leaves the scene table values.
+ * Restores the work spots of every monument group from the saved game sections (the native saved monument spot tables),
+ * record by record in the order of the spot table. A section that is missing or too short leaves the scene table values.
  * @param {Object} registry monument animation registry (see createMonumentRegistry)
  * @param {Object} sections parsed saved game sections, each {data: Uint8Array}
  * @returns {void}
@@ -67,12 +69,13 @@ export const SAVED_SPOT_GROUPS = Object.freeze([
 export function loadSavedWorkSpots(registry, sections) {
   for (const group of SAVED_SPOT_GROUPS) {
     const data = sections?.[group.section]?.data;
-    if (!data || data.byteLength < group.count * SAVED_SPOT.size) continue;
+    const spots = group.spots(registry);
+    if (!spots || !data || data.byteLength < group.count * SAVED_SPOT.size) continue;
     const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
-    group.spots(registry).slice(0, group.count).forEach((binding, index) => {
+    spots.slice(0, group.count).forEach((spot, index) => {
       const at = index * SAVED_SPOT.size;
-      Object.assign(binding.spot, {
-        script: group.keepScript ? binding.spot.script : view.getInt32(at + SAVED_SPOT.script, true),
+      Object.assign(spot, {
+        script: group.keepScript ? spot.script : view.getInt32(at + SAVED_SPOT.script, true),
         sequence: view.getInt32(at + SAVED_SPOT.sequence, true),
         frame: view.getInt32(at + SAVED_SPOT.frame, true),
         workRemaining: view.getInt32(at + SAVED_SPOT.workRemaining, true),
@@ -90,7 +93,8 @@ export function loadSavedWorkSpots(registry, sections) {
  * switch its positions variant without changing the shared tables.
  * @param {Object} state city state (buildings, city.monumentBuildingIds) read lazily by the obelisk lookup
  * @returns {Object} registry with scripts, the spot bindings of each group, royalTomb (25 groups of three bindings),
- *   royalTombBindings (flat list), libraryVariant, and obelisks {findIncomplete, buildingTypeOf, small, large, smallType}
+ *   royalTombBindings (flat list), libraryVariant, obelisks {findIncomplete, buildingTypeOf, small, large, smallType} and
+ *   spotStates (the spot states of each group in the order of its spot table, the order of the saved sections)
  */
 export function createMonumentRegistry(state) {
   const scripts = MONUMENT_ANIM_SCRIPTS.map((script) => ({ ...script }));
@@ -99,8 +103,10 @@ export function createMonumentRegistry(state) {
   const royalTombBindings = groups.royalTomb.bindings;
   const royalTomb = ROYAL_TOMB_GROUP_STARTS.map((start) =>
     royalTombBindings.slice(start, start + ROYAL_TOMB_GROUP_BINDINGS));
+  const spotStates = Object.fromEntries(Object.entries(groups).map(([key, group]) => [key, group.spots]));
   return {
     scripts,
+    spotStates,
     libraryVariant: 0,
     sphinx: groups.sphinx.bindings,
     sunTemple: groups.sunTemple.bindings,

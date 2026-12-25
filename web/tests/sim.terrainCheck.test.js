@@ -122,7 +122,7 @@ test("the route tick passes the reroute of the terrain check on and keeps its ro
   const state = makeState();
   setTerrainCheckHook(checkNextTerrain);
   try {
-    const walker = { ...makeWalker(), progressOnTile: 14, destinationGridOffset: 10 * SIDE + 14, animationFrame: 0, previousDirection: RIGHT };
+    const walker = { ...makeWalker(), progressOnTile: 14, destinationX: 14, destinationY: 10, animationFrame: 0, previousDirection: RIGHT };
     state.grids.terrain[10 * SIDE + 11] = TERRAIN_BUILDING;
     routeTick(walker, state.grids, undefined, state);
     assert.equal(walker.direction, WalkerDirection.reroute);

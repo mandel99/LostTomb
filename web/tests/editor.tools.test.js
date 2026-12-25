@@ -236,6 +236,26 @@ test("fishing and landing points", () => {
   assert.deepEqual(mapPoint(e.state.scenarioMetadata, "landing", 1), { x: C, y: C });
 });
 
+test("a point stands on clear ground only: every bit but the six free ones refuses it", () => {
+  const e = editor();
+  const allowed = (flags) => {
+    e.grids.terrain[e.at(C, C)] = flags;
+    return pointAllowed(e.state, e.cells, EditorTool.EarthquakePoint, C, C);
+  };
+  const WELL_ACCESS = 8192;
+  const IRRIGATED = 2 ** 24;
+  const MONUMENT_SITE = 2 ** 28;
+  const free = Terrain.Groundwater | Terrain.Meadow | WELL_ACCESS | Terrain.Floodplain | IRRIGATED | MONUMENT_SITE;
+  assert.equal(allowed(0), true);
+  assert.equal(allowed(free), true);
+  assert.equal(allowed(Terrain.Road), true, "a road is left out of the test");
+  for (let bit = 0; bit < 32; bit += 1) {
+    const flag = 2 ** bit;
+    if ((free & flag) !== 0 || flag === Terrain.Road) continue;
+    assert.equal(allowed(flag), false, `terrain bit ${bit} refuses the point`);
+  }
+});
+
 test("animal points stand on the ground of their climate", () => {
   const humid = editor(0);
   humid.cells.animalPoint = 1;

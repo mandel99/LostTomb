@@ -2,7 +2,8 @@
  * Record repairs that end the loading of a saved game or of a mission (the steps of SavedGameInitialize that are not image
  * or routing work): the invasion points outside the map are unset, the day tutorial announcements count as shown, the
  * granaries get round order amounts and their free space, stale route slots are freed, the delivery counters are counted
- * again and lost ferry passengers die.
+ * again, the goods on offer are marked known, lost ferry passengers die and the storage, ferry and repair slots are linked
+ * to their buildings again.
  * Original owners: game/scenario/SavedGameInitialize.c, game/commerce/GranaryRepair.c (RepairGranaryRecords),
  * game/scenario/SceneIndustry.c (GameFileUpgradeFarmProgress) and game/scenario/SceneRecordRebuild.c (WalkerRouteClean,
  * BuildingDestinationCountersRebuild, FerryCheckPassengers).
@@ -16,6 +17,8 @@ import { updateExportKeep } from "./exportKeep.js";
 import { isFarmType } from "./farmTypes.js";
 import { FERRY_BOAT_TYPE } from "./ferry.js";
 import { runGranarySupplyStep } from "./food.js";
+import { determineAvailable, supplyFromState } from "./resourceSupply.js";
+import { resetSlotLinks } from "./undoRestore.js";
 import { gridIsInside, mapGridGeometry } from "./mapGeometry.js";
 import { DRAW_TILE_FLAG } from "./buildingTiles.js";
 import { MAP_SIDE, mapTileGridIndex } from "../render/cityGeometry.js";
@@ -184,5 +187,11 @@ export function repairLoadedState(state, fileVersion) {
   repairGranaries(state);
   if (state.scenarioMode) state.tutorialCounter = 0;
   updateExportKeep(state);
+  // InitResources: the goods the empire offers now are marked known in the city record.
+  state.city.resourceKnown ??= [];
+  state.city.foodKnown ??= [];
+  determineAvailable(supplyFromState(state), state.city);
   checkFerryPassengers(state);
+  // The native load ends with the link resets of the undo (SavedGameLoadFile after SavedGameInitialize).
+  resetSlotLinks(state);
 }

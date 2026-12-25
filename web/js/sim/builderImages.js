@@ -7,7 +7,7 @@
  * The image offset is frame * DIRECTION_COUNT plus the facing relative to the city orientation; the host adds the group's
  * first image (walkerImage in walkerImages.js reads imageGroup and imageOffset).
  */
-import { WALKER_DIRECTION_COUNT, BuilderImageGroup, MIGRANT_CORPSE_OFFSETS } from "./walkerImages.js";
+import { WALKER_DIRECTION_COUNT, BuilderImageGroup, MIGRANT_CORPSE_OFFSETS, setImage } from "./walkerImages.js";
 import { createCrtRandom, crtRandomNext } from "./random.js";
 import { CarpenterAction, BricklayerAction, StonemasonAction } from "./pyramidWorkerSelection.js";
 
@@ -59,10 +59,7 @@ function imageFacing(state, walker) {
  */
 function waitingImage(state, walker, groups, phase, direction) {
   const step = (walker.waitTicks >> 1) + walker.id * WAIT_STEP_ID_FACTOR;
-  const pose = (offset) => {
-    walker.imageGroup = groups.carry;
-    walker.imageOffset = offset;
-  };
+  const pose = (offset) => setImage(walker, groups.carry, offset);
   switch (Math.trunc(step / phase) & 3) {
     case 0: pose(((step >> 2) & 1) * WALKER_DIRECTION_COUNT + direction); break;
     case 1: pose((step % phase) * WALKER_DIRECTION_COUNT + direction); break;
@@ -85,7 +82,7 @@ function waitingImage(state, walker, groups, phase, direction) {
 /**
  * Sets the image of a builder at the end of its tick (native image selection of the three builder actions).
  * @param {Object} state city state with orientation
- * @param {Object} walker builder record (imageGroup, imageOffset, animationFrame and direction may change)
+ * @param {Object} walker builder record (its picture, animationFrame and direction may change)
  * @param {{groups: Object, waiting?: number, working: number}} kind BuilderKind entry
  * @param {boolean} started true when the block step began the pyramid phase in this tick (native `started`)
  * @returns {void}
@@ -96,33 +93,26 @@ export function refreshBuilderImage(state, walker, kind, started) {
   walker.imageDirection = direction;
   const action = walker.actionState;
   if (action === ACTION_DYING) {
-    walker.imageGroup = groups.corpse;
-    walker.imageOffset = MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2)];
+    setImage(walker, groups.corpse, MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2)]);
   } else if (kind.waiting !== undefined && action === kind.waiting) {
     waitingImage(state, walker, groups, kind === BuilderKind.bricklayer ? WAIT_PHASE_BRICKLAYER : WAIT_PHASE_STONEMASON, direction);
   } else if (action === kind.working && kind !== BuilderKind.carpenter) {
     if (kind === BuilderKind.bricklayer) {
       if (started && walker.waitTicks < BUILD_DELAY) {
         if (walker.animationFrame >= BRICKLAYER_CARRY_FRAMES) walker.animationFrame = 0;
-        walker.imageGroup = groups.carry;
-        walker.imageOffset = walker.animationFrame * WALKER_DIRECTION_COUNT + direction;
+        setImage(walker, groups.carry, walker.animationFrame * WALKER_DIRECTION_COUNT + direction);
       } else {
-        walker.imageGroup = groups.work;
-        walker.imageOffset = (walker.waitTicks % BRICKLAYER_WORK_FRAMES) * WALKER_DIRECTION_COUNT + direction;
+        setImage(walker, groups.work, (walker.waitTicks % BRICKLAYER_WORK_FRAMES) * WALKER_DIRECTION_COUNT + direction);
       }
     } else if (started && walker.waitTicks < BUILD_DELAY) {
-      walker.imageGroup = groups.carry;
-      walker.imageOffset = walker.animationFrame * WALKER_DIRECTION_COUNT + direction;
+      setImage(walker, groups.carry, walker.animationFrame * WALKER_DIRECTION_COUNT + direction);
     } else {
       if (walker.animationFrame >= STONEMASON_WORK_FRAMES) walker.animationFrame = 0;
-      walker.imageGroup = groups.work;
-      walker.imageOffset = walker.animationFrame * WALKER_DIRECTION_COUNT + direction;
+      setImage(walker, groups.work, walker.animationFrame * WALKER_DIRECTION_COUNT + direction);
     }
   } else if (action === kind.working) {
-    walker.imageGroup = groups.work;
-    walker.imageOffset = (walker.animationFrame >> 1) * WALKER_DIRECTION_COUNT + direction;
+    setImage(walker, groups.work, (walker.animationFrame >> 1) * WALKER_DIRECTION_COUNT + direction);
   } else {
-    walker.imageGroup = groups.walk;
-    walker.imageOffset = walker.animationFrame * WALKER_DIRECTION_COUNT + direction;
+    setImage(walker, groups.walk, walker.animationFrame * WALKER_DIRECTION_COUNT + direction);
   }
 }

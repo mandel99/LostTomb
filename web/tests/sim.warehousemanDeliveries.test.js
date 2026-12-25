@@ -70,6 +70,19 @@ test("a workshop destination takes the reachable workshop with the least stock a
   assert.equal(state.buildings[1].destinationWalkerCount, 1);
 });
 
+test("a workshop search that chooses nothing writes the result pair from building record zero", () => {
+  const state = makeCity();
+  state.buildings[0] = { roadAccessX: 0, roadAccessY: 0 };
+  add(state, { buildingType: BuildingType.Brickworks, subtype: 5, storedAmount: 0, x: 8, y: ROW + 1,
+    roadAccessX: 8, roadAccessY: ROW, secondaryResourceModel: 0, roadNetworkId: 2 });
+  const result = destinationResult(state);
+  result.x = 77;
+  result.y = 78;
+  assert.equal(industryDestination(state, { x: 2, y: ROW, carriedAmount: 100 }, ResourceId.Clay, 1, result), 0);
+  assert.deepEqual([result.x, result.y], [0, 0]);
+  assert.equal(state.buildings[1].destinationWalkerCount, undefined);
+});
+
 test("a storage destination finds a staffed storage room and reports its yard road access", () => {
   const state = makeCity();
   state.storages[0].resourceState[ResourceId.Grain] = 0;

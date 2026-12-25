@@ -67,7 +67,8 @@ test("a restless city sends the guard to the city guards after its rest", () => 
   guard.waitTicks = 11;
   updateIndigenousNative(state, guard);
   assert.equal(guard.actionState, IndigenousNativeAction.goingToAlert);
-  assert.equal(guard.destinationGridOffset, 20 + 21 * 228);
+  assert.deepEqual([guard.destinationX, guard.destinationY], [20, 21]);
+  assert.equal(guard.destinationGridOffset, 0);
   assert.equal(guard.criminalTargetId, 9);
 });
 

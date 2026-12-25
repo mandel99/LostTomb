@@ -33,6 +33,17 @@ test("two separate road segments form two regions ranked by size", () => {
   assert.equal(state.largestRoadNetworks, ranks);
 });
 
+test("the ranked regions are the rows of the city record, which a save holds", () => {
+  const state = stateWithRoads([[2, 2], [3, 2], [4, 2], [2, 8]]);
+  state.city = { largestRoadNetworks: Array.from({ length: ROAD_NETWORK_RANKS }, () => ({ id: 9, size: 99 })) };
+  const ranks = updateRoadNetworks(state);
+  assert.equal(state.city.largestRoadNetworks, ranks);
+  assert.deepEqual(state.city.largestRoadNetworks.slice(0, 3), [{ id: 1, size: 3 }, { id: 2, size: 1 }, { id: 0, size: 0 }]);
+  state.grids.terrain[2 * SIDE + 5] = TERRAIN_ROAD;
+  updateRoadNetworks(state);
+  assert.deepEqual(state.city.largestRoadNetworks[0], { id: 1, size: 4 }, "a road tile more counts at the next rebuild");
+});
+
 test("water road tiles and empty tiles are not labelled", () => {
   const state = stateWithRoads([[2, 2], [3, 2]]);
   state.grids.terrain[2 * SIDE + 4] = TERRAIN_ROAD | TERRAIN_WATER;

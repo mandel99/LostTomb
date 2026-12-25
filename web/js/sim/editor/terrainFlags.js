@@ -17,8 +17,9 @@ export const MONUMENT_ROCK = Terrain.Rock | Terrain.MonumentRock;
 export const SURFACE_KINDS = 1714751871;
 /** Bits kept when the ground kind changes. */
 export const KEPT = ~SURFACE_KINDS;
-/** Bits that make a tile not clear for a point (native TerrainMaskNotClear). */
-export const NOT_CLEAR = 4008630143;
+/** Bits that make a tile not clear for a point (native TerrainMaskNotClear): every bit but groundwater, meadow, well
+ * access, floodplain, irrigation and a monument site. */
+export const NOT_CLEAR = 4009678719;
 /** Bits that stop the floodplain (native TerrainMaskFloodplainObstacle). */
 export const FLOODPLAIN_OBSTACLE = 573839923;
 /** Elevated land. */

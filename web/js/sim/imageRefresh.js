@@ -1,6 +1,7 @@
 /**
  * Region refreshes of the wall and channel images after construction, demolition and collapse: the native
- * MapRefreshWallRegion (game/map/ConstructionRegionImages.c) and MapRefreshChannelRegion (game/map/ChannelImages.c).
+ * MapRefreshWallRegion (game/map/ConstructionRegionImages.c), MapRefreshChannelRegion and MapUpdateChannelImages
+ * (game/map/ChannelImages.c).
  * Regions are given in map tiles (the building record coordinates); the grid index is state.mapOrigin plus the row stride.
  *
  * The channel pass keeps the wet or dry variant of each canal image and writes the canal water byte from the matching
@@ -9,7 +10,7 @@
 import { createWallWork, refreshWallDitchTile, IRRIGATION_DITCH_GROUP } from "./irrigationDitchImages.js";
 import { groupRuntimeId } from "./buildingImages.js";
 import { refreshSurroundingEmpty } from "./surfaceImages.js";
-import { refreshCanalImage } from "./canalRouting.js";
+import { CanalRefresh, refreshCanalImage } from "./canalRouting.js";
 import { floodListsOf } from "./floodBuild.js";
 
 /** Row stride of the grids, and the canal water byte limit of the channel pass (native canalWater <= 15). */
@@ -19,6 +20,8 @@ const CANAL_WATER_LIMIT = 15;
 const TERRAIN_WATER = 4;
 const TERRAIN_BUILDING = 8;
 const TERRAIN_CANAL = 256;
+/** Property bit of a tile whose image is fixed, a plaza road (native propertyFlags 128). */
+const PROPERTY_FIXED_IMAGE = 128;
 
 /**
  * Image context kept by the UI (state.evolveContext.imageContext), or null before the images are loaded.
@@ -106,6 +109,39 @@ export function refreshChannelRegion(state, leftIn, topIn, rightIn, bottomIn, gr
       if ((flags & TERRAIN_CANAL) === 0 || (flags & (TERRAIN_WATER | TERRAIN_BUILDING)) !== 0) continue;
       if (grids.canalWater && grids.canalWater[index] > CANAL_WATER_LIMIT) continue;
       refreshCanalImage(grids, state, context, index);
+    }
+  }
+}
+
+/**
+ * Gives the canal tiles of a rectangle their channel image with water (native MapUpdateChannelImages): the rectangle is
+ * clipped to the map; a canal tile without water, a building or a fixed image takes the wet image of its neighbours and
+ * the canal water byte of the matching channel row.
+ * @param {Object} state city state with grids, mapOrigin, mapWidth and mapHeight
+ * @param {number} leftIn first map column
+ * @param {number} topIn first map row
+ * @param {number} rightIn last map column
+ * @param {number} bottomIn last map row
+ * @param {Object} [grids] city grids; default state.grids
+ * @returns {void}
+ */
+export function updateChannelImages(state, leftIn, topIn, rightIn, bottomIn, grids = state.grids) {
+  if (!grids?.terrain) return;
+  const width = state.mapWidth ?? GRID_STRIDE;
+  const height = state.mapHeight ?? GRID_STRIDE;
+  const left = leftIn < 0 ? 0 : leftIn;
+  const top = topIn < 0 ? 0 : topIn;
+  const right = rightIn >= width ? width - 1 : rightIn;
+  const bottom = bottomIn >= height ? height - 1 : bottomIn;
+  const context = imageContextOf(state);
+  const origin = state.mapOrigin ?? 0;
+  for (let row = top; row <= bottom; row += 1) {
+    for (let column = left; column <= right; column += 1) {
+      const index = origin + row * GRID_STRIDE + column;
+      const flags = grids.terrain[index];
+      if ((flags & TERRAIN_CANAL) === 0 || (flags & (TERRAIN_WATER | TERRAIN_BUILDING)) !== 0) continue;
+      if (((grids.footprints?.[index] ?? 0) & PROPERTY_FIXED_IMAGE) !== 0) continue;
+      refreshCanalImage(grids, state, context, index, CanalRefresh.set);
     }
   }
 }

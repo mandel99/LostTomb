@@ -91,12 +91,13 @@ test("emigrant without a road walks on and dies (native sets the walking action 
 });
 
 test("homeless without a house leaves at the kingdom exit, keeping direction and progress", () => {
-  const walker = makeWalker(3, ACTION_START, { waitTicks: 51 });
+  const walker = makeWalker(3, ACTION_START, { waitTicks: 51, destinationGridOffset: 4321 });
   updateHomeless(makeState(0, [null]), walker);
   assert.equal(walker.actionState, ACTION_LEAVING);
   assert.equal(walker.destinationX, KINGDOM_EXIT_X);
   assert.equal(walker.destinationY, KINGDOM_EXIT_Y);
-  assert.equal(walker.destinationGridOffset, KINGDOM_EXIT_Y * GRID_ROW + KINGDOM_EXIT_X);
+  // The native writes the destination tile only; the grid offset of the record is not a route input and stays.
+  assert.equal(walker.destinationGridOffset, 4321);
   assert.equal(walker.roamLength, 0);
   assert.equal(walker.waitTicks, 0);
   assert.equal(walker.direction, OTHER_DIRECTION);

@@ -24,9 +24,9 @@ import { buyerShop, marketTraderStock, sendBuyerHome } from "./bazaar.js";
 import { buildingOf, storageDeliver, storageRecordOf, STORAGE_POLICY_GET } from "./storage.js";
 import { addWorkshopInput } from "./workshopInput.js";
 import {
-  WalkerTypeNumber, cartImageFor, STONE_RESOURCES, walkerImageFacing, MIGRANT_CORPSE_OFFSETS, CART_OFFSETS,
+  WalkerTypeNumber, cartImageFor, STONE_RESOURCES, walkerImageFacing, MIGRANT_CORPSE_OFFSETS, CART_OFFSETS, CART_IMAGE_PENDING,
+  setImage,
 } from "./walkerImages.js";
-import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { BuildingType } from "./buildMenu.js";
 import { meleeTick, corpseWaitTick } from "./military/combat.js";
 import {
@@ -123,17 +123,15 @@ export const WalkerMotion = Object.freeze({ dying: 4, fighting: 5, onFerry: 6, w
 const ROAMING_ACTION = 1;
 
 /**
- * Sets the walker's route destination to a tile.
- * @param {Object} walker walker record (destinationX, destinationY, destinationGridOffset are updated)
+ * Sets the walker's destination tile (native destinationX and destinationY, which the route search reads).
+ * @param {Object} walker walker record (destinationX and destinationY are updated)
  * @param {number} x destination column
  * @param {number} y destination row
- * @param {number} gridStart grid index of map tile (0, 0) (state.gridStart)
  * @returns {void}
  */
-function setRoute(walker, x, y, gridStart) {
+function setRoute(walker, x, y) {
   walker.destinationX = x;
   walker.destinationY = y;
-  walker.destinationGridOffset = mapTileGridIndex(x, y, gridStart);
 }
 
 /** Trade status values of a resource that keep the cart route (native CartPusherLive ChooseDestination tests 2 and 4). */
@@ -168,7 +166,7 @@ function advanceFrame(walker) {
  */
 function refreshCart(walker) {
   const cart = cartImageFor(walker) ?? { group: carriesStone(walker) ? EMPTY_STONE_CART_GROUP : EMPTY_CART_GROUP, offset: 0 };
-  walker.cartImageId = 1;
+  walker.cartImageId = CART_IMAGE_PENDING;
   walker.cartImage = { group: cart.group, offset: cart.offset };
 }
 
@@ -209,8 +207,7 @@ function finishCartImage(state, walker) {
  * @returns {void}
  */
 function setCorpseImage(walker, group) {
-  walker.imageGroup = group;
-  walker.imageOffset = MIGRANT_CORPSE_OFFSETS[Math.trunc((walker.waitTicks ?? 0) / 2) & (MIGRANT_CORPSE_OFFSETS.length - 1)];
+  setImage(walker, group, MIGRANT_CORPSE_OFFSETS[Math.trunc((walker.waitTicks ?? 0) / 2) & (MIGRANT_CORPSE_OFFSETS.length - 1)]);
 }
 
 /**
@@ -228,8 +225,7 @@ function setMarketImage(state, walker, groups) {
   }
   let facing = walker.direction - (state.orientation ?? 0);
   if (facing < 0) facing += DIRECTION_COUNT;
-  walker.imageGroup = groups.walk;
-  walker.imageOffset = walker.animationFrame * DIRECTION_COUNT + facing;
+  setImage(walker, groups.walk, walker.animationFrame * DIRECTION_COUNT + facing);
 }
 
 /**
@@ -288,7 +284,7 @@ function chooseCartDestination(state, walker) {
   }
   const result = destinationResult(state);
   walker.actionState = actionToward(state, target);
-  setRoute(walker, result.x, result.y, state.gridStart);
+  setRoute(walker, result.x, result.y);
   walker.animationFrame = 0;
   return true;
 }
@@ -371,7 +367,7 @@ function finishDelivery(state, walker, delivered) {
   if (delivered === load) {
     walker.actionState = CartPusherAction.returning;
     walker.waitTicks = 0;
-    setRoute(walker, walker.sourceX ?? walker.x, walker.sourceY ?? walker.y, state.gridStart);
+    setRoute(walker, walker.sourceX ?? walker.x, walker.sourceY ?? walker.y);
     walker.carriedAmount = 0;
     return;
   }
@@ -385,7 +381,7 @@ function finishDelivery(state, walker, delivered) {
   const result = destinationResult(state);
   walker.actionState = actionToward(state, target);
   walker.waitTicks = 0;
-  setRoute(walker, result.x, result.y, state.gridStart);
+  setRoute(walker, result.x, result.y);
 }
 
 /**
@@ -526,7 +522,7 @@ function travelOrEnd(state, walker) {
  * @returns {void}
  */
 function headHome(state, walker) {
-  setRoute(walker, walker.sourceX ?? walker.x, walker.sourceY ?? walker.y, state.gridStart);
+  setRoute(walker, walker.sourceX ?? walker.x, walker.sourceY ?? walker.y);
   removeHeldRoute(walker);
 }
 
@@ -590,7 +586,7 @@ function headTo(state, walker, building, action) {
   walker.entertainmentBuildingId = building;
   walker.actionState = action;
   walker.waitTicks = 0;
-  setRoute(walker, result.x, result.y, state.gridStart);
+  setRoute(walker, result.x, result.y);
 }
 
 /**
@@ -603,7 +599,7 @@ function unloadHooks(state) {
     leaveAction: WarehousemanAction.leave,
     deliverAction: WarehousemanAction.deliver,
     idleAction: WarehousemanAction.idle,
-    setRoute: (walker, x, y) => setRoute(walker, x, y, state.gridStart),
+    setRoute,
   };
 }
 
@@ -642,7 +638,7 @@ function carryLoad(state, walker) {
     walker.entertainmentBuildingId = homeId;
     walker.actionState = WarehousemanAction.deliver;
     walker.waitTicks = 0;
-    setRoute(walker, home.x, home.y, state.gridStart);
+    setRoute(walker, home.x, home.y);
     return;
   }
   found = monumentDestination(state, resource, network, result);
@@ -715,7 +711,7 @@ function yardIdle(state, walker) {
   walker.actionState = source.buildingType === BuildingType.StorageYard
     ? WarehousemanAction.toYardSource : WarehousemanAction.toGranarySource;
   walker.waitTicks = 0;
-  setRoute(walker, source.roadAccessX, source.roadAccessY, state.gridStart);
+  setRoute(walker, source.roadAccessX, source.roadAccessY);
   walker.terrainUsage = TerrainUsage.preferRoads;
   return true;
 }

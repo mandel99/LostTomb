@@ -6,8 +6,6 @@
 import { WalkerState } from "../../sim/cityState.js";
 import { ensureTileChain } from "../../sim/tileChain.js";
 import { scaleValueToPercent } from "../../sim/percentage.js";
-import { walkerImage } from "../../sim/walkerImages.js";
-import { groupRuntimeId } from "../../sim/buildingImages.js";
 import { locateRuntimeImage } from "../../core/startup.js";
 import { el, place } from "../dom.js";
 import { WalkerKind } from "./walkerPhrase.js";
@@ -170,19 +168,13 @@ export function enemyPanelKind(type) {
 }
 
 /**
- * Runtime image id a walker draws with (native InfoPrepareWalkerPictures): the base of its group plus the group offset
- * for a type with a verified walk group, otherwise the image id of its record.
- * @param {object} context game context with the image tags and runtime images
- * @param {{type: number, imageId?: number}} walker walker record
- * @param {number} [orientation] city orientation (Orientation value)
+ * Runtime image id a walker draws with (native InfoPrepareWalkerPictures): the image id of its record, which its action
+ * stores each tick.
+ * @param {{imageId?: number}} walker walker record
  * @returns {number} runtime image id, or 0 when the walker has none
  */
-export function walkerRuntimeId(context, walker, orientation = 0) {
-  const fallback = walker.imageId ?? 0;
-  const image = walkerImage(walker, { orientation });
-  if (!image) return fallback;
-  const base = groupRuntimeId(context, image.group);
-  return base === null ? fallback : base + image.offset;
+export function walkerRuntimeId(walker) {
+  return walker.imageId > 0 ? walker.imageId : 0;
 }
 
 /**
@@ -235,12 +227,11 @@ export function captureWalkerStrip(renderer, walker) {
  * @param {object} walker walker record
  * @param {number} x left of the strip in window pixels
  * @param {number} y top of the strip in window pixels
- * @param {number} [orientation] city orientation
  * @param {Function} [onClick] click handler of the strip
  * @param {object | null} [renderer] city renderer the crop is taken from
  * @returns {Promise<object>} the placed strip
  */
-export async function walkerPreviewNode(context, walker, x, y, orientation = 0, onClick = null, renderer = null) {
+export async function walkerPreviewNode(context, walker, x, y, onClick = null, renderer = null) {
   const strip = el("div", { class: "walker-preview-strip" });
   strip.style.overflow = "hidden";
   if (renderer?.canvas) {
@@ -252,7 +243,7 @@ export async function walkerPreviewNode(context, walker, x, y, orientation = 0, 
   picture.style.position = "absolute";
   picture.style.maxWidth = "none";
   picture.style.maxHeight = "none";
-  const location = locateRuntimeImage(context.runtimeImages ?? [], walkerRuntimeId(context, walker, orientation));
+  const location = locateRuntimeImage(context.runtimeImages ?? [], walkerRuntimeId(walker));
   if (location) {
     const decoded = await context.sprites.decode(location.library, location.imageIndex);
     picture.src = (await context.sprites.imageUrl(location.library, location.imageIndex)) ?? "";

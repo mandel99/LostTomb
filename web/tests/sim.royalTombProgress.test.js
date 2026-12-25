@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import {
   RoyalTombStage, TOMB_CHAMBER_GROUND, TOMB_KEPT_SERIAL, ROYAL_TOMB_PART_COUNTS, advanceRoyalTombPart,
   completeRoyalTomb, deliverTombGoods, isRoyalTombType, royalTombStageFinished, royalTombTakeWork, royalTombWorkerRow,
-  royalTombWorkUnit, spendTombSpot, tombWantsGoods, TOMB_LOAD_AMOUNT, TOMB_SPOT_COST,
+  royalTombWorkUnit, spendTombSpot, TOMB_LOAD_AMOUNT, TOMB_SPOT_COST,
 } from "../js/sim/royalTombProgress.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { ROYAL_TOMB_PART_DATA } from "../js/sim/royalTombPartData.js";
@@ -115,17 +115,13 @@ test("completing a tomb fills its stock, finishes the parts past the ground and 
   assert.equal(buildings[12].royalTombCompletionShown, 1);
 });
 
-test("a tomb load raises the main part's stock, clears the busy flag and lists the tomb parts", () => {
+test("a tomb load raises the main part's stock and lists the tomb parts", () => {
   const buildings = tombRecords(3, [-1, -1, -1, -1, -1, -1]);
-  buildings[12].royalTombBusy = 1;
-  assert.equal(tombWantsGoods(buildings, 10), true);
   const result = deliverTombGoods(buildings, 12);
   assert.equal(result.main, 10);
   assert.equal(result.updated.length, ROYAL_TOMB_PART_COUNTS[BuildingType.SmallRoyalTomb]);
   assert.equal(result.updated[2], 12);
   assert.equal(buildings[10].royalTombStock, TOMB_LOAD_AMOUNT);
-  assert.equal(buildings[12].royalTombBusy, 0);
-  assert.equal(tombWantsGoods(buildings, 10), false);
 });
 
 test("a site that is not a royal tomb part takes no load", () => {

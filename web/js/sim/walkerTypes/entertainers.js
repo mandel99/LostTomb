@@ -20,12 +20,13 @@ import { BuildingState } from "../cityState.js";
 import { buildingOf } from "../storage.js";
 import { WalkerMotion } from "../cargoWalkers.js";
 import { entertainerDistances } from "../bazaar.js";
-import { routeToClosest } from "../warehousemanDeliveries.js";
+import { routeToClosest } from "../routeClosest.js";
 import { setDead, advanceAnimation, setImage, imageFacing, findRoadWithin, moveWalker } from "./common.js";
 import { meleeTick, corpseWaitTick } from "../military/combat.js";
 import { setCrossCountry } from "../military/projectiles.js";
 import { advanceCrossCountry } from "../pyramidLevelling.js";
 import { isQueuedForFerry } from "../military/playerSoldierCombat.js";
+import { CART_IMAGE_PENDING } from "../walkerImages.js";
 
 /** Pixels per tile of the cross-country position (native destination * 15 of LeaveHome). */
 const CROSS_COUNTRY_TILE = 15;
@@ -313,7 +314,9 @@ function setEntertainerImage(state, walker) {
  * @returns {void}
  */
 export function updateEntertainer(state, walker) {
-  walker.cartImageId = CART_GROUP;
+  // Native: the first image of the cart group (resolved by the image tail of the walker tick).
+  walker.cartImage = { group: CART_GROUP, offset: 0 };
+  walker.cartImageId = CART_IMAGE_PENDING;
   walker.terrainUsage = TERRAIN_USAGE_ROADS;
   walker.useCrossCountry = 0;
   walker.maxRoamLength = ROAM_LENGTH;

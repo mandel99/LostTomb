@@ -468,6 +468,8 @@ function countDemand(city, key) {
   if (city) city[key] = (city[key] ?? 0) + 1;
 }
 
+/** Pairs of unused demand cells whose first value the demand reset clears (native CityHousesResetDemands). */
+const UNUSED_DEMAND_PAIRS = 4;
 /** City demand counters that the house tick clears before the evolve pass (native CityHousesResetDemands). */
 const HOUSE_DEMAND_COUNTERS = Object.freeze([
   "housesMissingWater", "housesMissingWell", "housesMissingMoreEntertainment", "housesMissingEntertainment",
@@ -488,6 +490,10 @@ export function resetHouseDemands(state) {
   const city = state.city;
   if (!city) return;
   for (const key of HOUSE_DEMAND_COUNTERS) city[key] = 0;
+  // The native reset also clears a counter nothing counts and the first value of four unused pairs.
+  city.unusedHouseDemand = 0;
+  const spare = city.unusedDemandCounters;
+  if (spare) for (let pair = 0; pair < UNUSED_DEMAND_PAIRS; pair += 1) spare[pair * 2] = 0;
 }
 
 /**

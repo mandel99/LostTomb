@@ -4,6 +4,10 @@
  * falling distances. Original owners: game/map/ReachabilityVariants.c (Search and the MapReachable variants),
  * game/map/RouteExtensions.c (MapReachableUnrestricted, MapReachableLandCostSix), game/map/RouteTargetsAndPaths.c
  * (MapRouteBuildLand) and the terrain usage switch of game/walker/RouteToDestinationLive.c.
+ * The searches for the closest of several target tiles are here too (closestTargetRoute): the target variants of Search and
+ * LandSearch, MapRouteFindRoad, MapRouteFindCitizenFallback, MapRouteFindLandFallback, MapRoutingCitizenFindFirstOfAny
+ * (game/map/RoutingSearch.c), MapFindWeightedTargetLive (game/map/WeightedTargetLive.c) and the terrain usage switch of
+ * game/walker/RouteClosest.c.
  *
  * The fills that test the fighting of friendly soldiers (Extended, ExcludeThree, RoadOrFive, ExtendedExcludeThree, CostSix and
  * the legion fill) read the walker tile chain (tileChain.js) as native MapNoFightingFriendly does; the attack usage
@@ -458,7 +462,8 @@ const GRID_FIELD = Object.freeze({ citizen: "citizenRouting", noncitizen: "nonci
  */
 export function nativeLandRoute(grids, start, destination, usage, state = null) {
   const attempts = usageAttempts(usage);
-  if (!attempts || !grids?.terrain || start === destination) return null;
+  // A walker on its destination tile searches too (the fill is counted); its route has no step.
+  if (!attempts || !grids?.terrain) return null;
   const chain = (state ? ensureTileChain(state) : null) ?? grids.tileChain ?? null;
   let four = false;
   let found = false;
@@ -479,4 +484,205 @@ export function nativeLandRoute(grids, start, destination, usage, state = null) 
   let path = four ? buildPath(start, destination, 4) : null;
   if (!path || path.length === 0) path = buildPath(start, destination, 8);
   return path && path.length > 0 ? path : null;
+}
+
+/**
+ * The 1 based index of the target on a tile (the target scan of the native target searches): the targets are compared from
+ * the last one, so of several targets on one tile the last listed wins.
+ * @param {ArrayLike<number>} targets grid indices of the target tiles
+ * @param {number} tile grid index
+ * @returns {number} the 1 based index, or 0 when no target lies on the tile
+ */
+function targetOn(targets, tile) {
+  for (let i = targets.length - 1; i >= 0; i -= 1) if (targets[i] === tile) return i + 1;
+  return 0;
+}
+
+/**
+ * Fills the distance grid from a start tile until one of the target tiles is dequeued (native Search and LandSearch with
+ * several targets, MapRouteFindRoad, MapRouteFindCitizenFallback and MapRoutingCitizenFindFirstOfAny, which differ in
+ * the routing grid and the cost rule). The search is counted also without a target.
+ * @param {{terrain: ArrayLike<number>, buildingIds?: ArrayLike<number>}} grids city grids
+ * @param {ArrayLike<number>} costGrid routing grid read by the rule
+ * @param {number} rule ReachRule
+ * @param {number} start grid index of the start tile
+ * @param {ArrayLike<number>} targets grid indices of the target tiles
+ * @param {{gridHeads: Int16Array, walkers: Array<Object>} | null} chain walker tile chain for the fighting test
+ * @returns {number} the 1 based index of the target reached first, or 0 when none is reached
+ */
+function fillToTargets(grids, costGrid, rule, start, targets, chain) {
+  countRouteSearch();
+  distance.fill(0);
+  distance[start] = 1;
+  queue[0] = start;
+  let head = 0;
+  let tail = 1;
+  const terrain = grids.terrain;
+  const buildingIds = grids.buildingIds;
+  const fighting = FIGHTING_RULES.has(rule);
+  while (head < tail) {
+    const tile = queue[head++];
+    const reached = targetOn(targets, tile);
+    if (reached) return reached;
+    const next = distance[tile] + 1;
+    for (let k = 0; k < FILL_FACINGS.length; k += 1) {
+      const cell = tile + FACING_DELTA[FILL_FACINGS[k]];
+      if (cell < 0 || cell >= GRID_CELLS || distance[cell] !== 0) continue;
+      if (fighting && !noFighting(chain, cell, 1)) continue;
+      if (!costAllowed(rule, costGrid[cell], terrain[cell], buildingIds?.[cell] ?? 0)) continue;
+      distance[cell] = next;
+      queue[tail++] = cell;
+    }
+  }
+  return 0;
+}
+
+/**
+ * The land fallback search for the closest target (native MapRouteFindLandFallback): every target tile is marked with a
+ * negative value first, and the fill over the citizen grid (the extended rule without class 3, no tile where a friendly
+ * soldier fights) ends when it steps onto a marked tile. The step to the left returns before the tile gets its distance,
+ * so the path build finds no route to such a target. Without a target the search is not counted.
+ * @param {{terrain: ArrayLike<number>, citizenRouting: ArrayLike<number>}} grids city grids
+ * @param {number} start grid index of the start tile
+ * @param {ArrayLike<number>} targets grid indices of the target tiles
+ * @param {{gridHeads: Int16Array, walkers: Array<Object>} | null} chain walker tile chain for the fighting test
+ * @returns {number} the 1 based index of the target reached first, or 0 when none is reached
+ */
+function findLandFallback(grids, start, targets, chain) {
+  distance.fill(0);
+  if (targets.length <= 0) return 0;
+  for (let i = 0; i < targets.length; i += 1) distance[targets[i]] = -1 - i;
+  countRouteSearch();
+  distance[start] = 1;
+  queue[0] = start;
+  let head = 0;
+  let tail = 1;
+  const costGrid = grids.citizenRouting;
+  const terrain = grids.terrain;
+  const lastFacing = FILL_FACINGS.length - 1;
+  while (head < tail) {
+    const tile = queue[head++];
+    const next = distance[tile] + 1;
+    for (let k = 0; k < FILL_FACINGS.length; k += 1) {
+      const cell = tile + FACING_DELTA[FILL_FACINGS[k]];
+      if (cell < 0 || cell >= GRID_CELLS || distance[cell] > 0) continue;
+      if (!noFighting(chain, cell, 1)) continue;
+      if (!costAllowed(ReachRule.extendedExcludeThree, costGrid[cell], terrain[cell], 0)) continue;
+      const marked = -1 - distance[cell];
+      if (k === lastFacing && marked >= 0) return marked + 1;
+      distance[cell] = next;
+      if (marked >= 0) return marked + 1;
+      queue[tail++] = cell;
+    }
+  }
+  return 0;
+}
+
+/**
+ * The weighted search for the closest target of the attack usage (native MapFindWeightedTargetLive without a building):
+ * the cheapest queued tile is expanded first over the noncitizen grid, classes 0 to 4 enter (class 3 costs 40 more, class 1
+ * costs 10 more), a tile where an enemy fights is refused, and the search gives up after the step limit.
+ * @param {ArrayLike<number>} costGrid noncitizen routing grid
+ * @param {number} start grid index of the start tile
+ * @param {ArrayLike<number>} targets grid indices of the target tiles
+ * @param {{gridHeads: Int16Array, walkers: Array<Object>} | null} chain walker tile chain for the fighting test
+ * @param {number} [limit] step limit of the search (default: the attack limit)
+ * @returns {number} the 1 based index of the target reached first, or 0 when none is reached
+ */
+function findWeightedTarget(costGrid, start, targets, chain, limit = WEIGHTED_STEP_LIMIT) {
+  countWeightedSearch();
+  distance.fill(0);
+  distance[start] = 1;
+  queue[0] = start;
+  let head = 0;
+  let tail = 1;
+  const best = { value: 0 };
+  let steps = 0;
+  do {
+    const pick = pickCheapest(head, tail, best);
+    const tile = queue[pick];
+    if (pick !== head) queue[pick] = queue[head];
+    const reached = targetOn(targets, tile);
+    if (reached) return reached;
+    steps += 1;
+    if (steps > limit) return 0;
+    const next = distance[tile] + 1;
+    for (let k = 0; k < FILL_FACINGS.length; k += 1) {
+      const cell = tile + FACING_DELTA[FILL_FACINGS[k]];
+      if (cell < 0 || cell >= GRID_CELLS || distance[cell] !== 0 || !noFighting(chain, cell, 0)) continue;
+      const cost = costGrid[cell];
+      if (cost < 0 || cost >= 5) continue;
+      distance[cell] = next + (cost === 3 ? WEIGHT_CLASS_THREE : cost === 1 ? WEIGHT_CLASS_ONE : 0);
+      queue[tail] = cell;
+      tail += 1;
+      if (tail > RING_LAST) tail = 0;
+    }
+    head += 1;
+    if (head > RING_LAST) head = 0;
+  } while (head !== tail);
+  return 0;
+}
+
+/**
+ * Finds the closest of several target tiles for a walker and the route to it (the land branch of native
+ * WalkerRouteToClosest): the terrain usage picks the search, and the route is built over the distances the search left,
+ * with the four orthogonal facings first for the road and wall usages. A target can be chosen without a route to it.
+ * @param {{terrain: ArrayLike<number>, buildingIds?: ArrayLike<number>, citizenRouting?: ArrayLike<number>,
+ *   noncitizenRouting?: ArrayLike<number>, wallRouting?: ArrayLike<number>, tileChain?: Object}} grids city grids
+ * @param {number} start grid index of the walker's tile
+ * @param {ArrayLike<number>} targets grid indices of the target tiles
+ * @param {number} usage TerrainUsage of the walker
+ * @param {Object | null} [state] city state; its walker tile chain serves the fighting tests
+ * @returns {{choice: number, path: Uint8Array | null}} the 1 based index of the chosen target (0 when none is reached, the
+ *   usage has no search or its grid is missing) and the facings of the route (null when none could be built)
+ */
+export function closestTargetRoute(grids, start, targets, usage, state = null) {
+  const none = { choice: 0, path: null };
+  if (!grids?.terrain) return none;
+  const chain = (state ? ensureTileChain(state) : null) ?? grids.tileChain ?? null;
+  const land = grids.citizenRouting;
+  let choice = 0;
+  let eight = true;
+  switch (usage) {
+    case TerrainUsage.attack:
+      if (!grids.noncitizenRouting) return none;
+      choice = findWeightedTarget(grids.noncitizenRouting, start, targets, chain);
+      if (!choice) choice = fillToTargets(grids, grids.noncitizenRouting, ReachRule.nonnegative, start, targets, chain);
+      break;
+    case TerrainUsage.walls:
+      if (!grids.wallRouting) return none;
+      eight = false;
+      choice = fillToTargets(grids, grids.wallRouting, ReachRule.road, start, targets, chain);
+      break;
+    case TerrainUsage.any:
+    case TerrainUsage.animal:
+      if (!land) return none;
+      choice = fillToTargets(grids, land, ReachRule.extended, start, targets, chain);
+      break;
+    case TerrainUsage.roads:
+    case TerrainUsage.preferRoads:
+      if (!land) return none;
+      eight = false;
+      choice = fillToTargets(grids, land, ReachRule.road, start, targets, chain);
+      if (!choice && usage === TerrainUsage.preferRoads) {
+        eight = true;
+        choice = findLandFallback(grids, start, targets, chain);
+      }
+      break;
+    case TerrainUsage.legion:
+      if (!land) return none;
+      choice = fillToTargets(grids, land, ReachRule.legionTarget, start, targets, chain);
+      break;
+    case TerrainUsage.soldier:
+      if (!land) return none;
+      choice = fillToTargets(grids, land, ReachRule.costSix, start, targets, chain);
+      break;
+    default:
+      return none;
+  }
+  if (!choice) return none;
+  const destination = targets[choice - 1];
+  let path = eight ? null : buildPath(start, destination, 4);
+  if (!path || path.length === 0) path = buildPath(start, destination, 8);
+  return { choice, path: path && path.length > 0 ? path : null };
 }

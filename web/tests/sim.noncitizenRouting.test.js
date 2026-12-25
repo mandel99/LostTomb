@@ -65,3 +65,23 @@ test("noncitizen cost blocks water tiles and keeps road and open ground cheap", 
   assert.equal(noncitizenCostAt(state, 2), BLOCKED);
   assert.equal(noncitizenCostAt(state, 3), 0);
 });
+
+test("a dry floodplain tile is open ground for the noncitizens, a flooded one is blocked", () => {
+  const FLOODPLAIN = 65536;
+  const WATER = 4;
+  const MEADOW = 2048;
+  const IRRIGATED = 2 ** 24;
+  const ELEVATION = 512;
+  const state = {
+    grids: { terrain: new Int32Array(SIDE * SIDE), buildingIds: new Int16Array(SIDE * SIDE) },
+    buildings: [], mapOrigin: 0, mapWidth: SIDE, mapHeight: SIDE,
+  };
+  state.grids.terrain[1] = FLOODPLAIN;
+  state.grids.terrain[2] = FLOODPLAIN | WATER;
+  state.grids.terrain[3] = FLOODPLAIN | MEADOW | IRRIGATED;
+  state.grids.terrain[4] = ELEVATION;
+  assert.equal(noncitizenCostAt(state, 1), 0);
+  assert.equal(noncitizenCostAt(state, 2), BLOCKED);
+  assert.equal(noncitizenCostAt(state, 3), 0, "meadow and irrigation do not close a tile");
+  assert.equal(noncitizenCostAt(state, 4), BLOCKED, "an elevation tile stays closed");
+});

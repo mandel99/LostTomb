@@ -21,7 +21,7 @@ import { detachRouteSlot } from "./walkerRouteSlots.js";
 import { sweepHasPassed, sweepOfState } from "./mapSweep.js";
 import { MIGRANT_CORPSE_OFFSETS, CART_OFFSETS } from "./walkerImages.js";
 import {
-  MigrantAction, addDisplacedToCensus, changeCityPopulation, gridOffsetOf, houseCapacity, isHouseType,
+  MigrantAction, addDisplacedToCensus, changeCityPopulation, houseCapacity, isHouseType,
   isPlagued, joinHouse, limitWalkerGroup, num, roadNear,
 } from "./migration.js";
 
@@ -74,23 +74,21 @@ function crossCountryToDestination(walker) {
  * @returns {void}
  */
 function crossCountryToHouse(state, walker, house) {
-  setDestinationTile(state, walker, house.x, house.y);
+  setDestinationTile(walker, house.x, house.y);
   crossCountryToDestination(walker);
 }
 
 /**
- * Sets the destination of a walker to a map tile (native destinationX and destinationY). The grid offset is kept
- * with it for the route tick; no route, direction or progress is touched (native SetRoadDestination does not).
- * @param {Object} state city state with the map origin
- * @param {Object} walker walker record (destinationX, destinationY and destinationGridOffset are updated)
+ * Sets the destination of a walker to a map tile (native destinationX and destinationY); no route, direction or progress
+ * is touched (native SetRoadDestination does not).
+ * @param {Object} walker walker record (destinationX and destinationY are updated)
  * @param {number} x map tile x
  * @param {number} y map tile y
  * @returns {void}
  */
-function setDestinationTile(state, walker, x, y) {
+function setDestinationTile(walker, x, y) {
   walker.destinationX = num(x);
   walker.destinationY = num(y);
-  walker.destinationGridOffset = gridOffsetOf(walker.destinationX, walker.destinationY, state.mapOrigin ?? state.gridStart ?? 0);
 }
 
 /**
@@ -105,7 +103,6 @@ function setRoadDestination(state, walker, road) {
   const tile = road - num(state.gridStart);
   walker.destinationX = tile % GRID_ROW;
   walker.destinationY = Math.floor(tile / GRID_ROW);
-  walker.destinationGridOffset = road;
 }
 
 /**
@@ -407,7 +404,7 @@ function actEmigrant(state, walker) {
     if (advanceCrossCountry(state, walker) === 1) {
       const city = state.cities[state.currentCity];
       walker.actionState = MigrantAction.entering;
-      setDestinationTile(state, walker, city.kingdomEntryX, city.kingdomEntryY);
+      setDestinationTile(walker, city.kingdomEntryX, city.kingdomEntryY);
       walker.roamLength = 0;
       walker.progressOnTile = PROGRESS_PER_TILE;
     }
@@ -459,7 +456,7 @@ function actHomeless(state, walker) {
     if (houseId === 0) {
       const city = state.cities[state.currentCity];
       walker.actionState = MigrantAction.leaving;
-      setDestinationTile(state, walker, city.kingdomExitX, city.kingdomExitY);
+      setDestinationTile(walker, city.kingdomExitX, city.kingdomExitY);
       walker.roamLength = 0;
       walker.waitTicks = 0;
     } else if (!goToHouse(state, walker, houseId)) {

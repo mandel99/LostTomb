@@ -20,6 +20,7 @@ const Version = Object.freeze({
   PredatorVariant: 151,
   EventResources: 152,
   EmpireObjectFlags: 153,
+  MissionRecords: 154,
   AllowedBuildingsTail: 155,
   WorkshopTables: 156,
   Countdowns: 157,
@@ -32,6 +33,11 @@ const Version = Object.freeze({
 const PREDATOR_VARIANT_AT = 700;
 const ALLOWED_TAIL_AT = 1122;
 const ALLOWED_TAIL_BYTES = 110;
+/**
+ * The saved part of the mission records after their reset (MissionRecordsReset): no carried savings, then the first legion
+ * record with no legion (255) and no experience (-1). A file older than the records starts with these.
+ */
+const RESET_MISSION_RECORDS = Object.freeze([0, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255]);
 /** Mummy limit set for older files. */
 const OLD_FILE_MUMMY_LIMIT = 10;
 /** Workshop entries of the older tables. */
@@ -84,6 +90,8 @@ export function upgradeSavedGame(parsed) {
     upgradeEventResources(edit("events"), edit("resourcePrices"));
   }
   if (version < Version.EmpireObjectFlags && sections.empireObjects) upgradeEmpireObjectFlags(edit("empireObjects"));
+  // The read of an older file stops before the mission records and resets them.
+  if (version < Version.MissionRecords) sections.missionRecords = { ...sections.missionRecords, data: Uint8Array.from(RESET_MISSION_RECORDS) };
   if (version < Version.AllowedBuildingsTail && edit("scenario")) {
     sections.scenario.data.fill(0, ALLOWED_TAIL_AT, ALLOWED_TAIL_AT + ALLOWED_TAIL_BYTES);
   }

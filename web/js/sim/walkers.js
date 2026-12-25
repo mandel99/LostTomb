@@ -9,7 +9,7 @@
  * prepare step does. The cross-country moves are in military/projectiles.js (setCrossCountry, crossCountryAdvance),
  * the walker contact and combat in military/contact.js and military/combat.js; the speed and wait schedules
  * (speedScheduleStep, waitScheduleStep) are called by the walker types that use them.
- * Image groups are read from state.walkerImageGroups when the city screen supplies them; otherwise imageId is kept.
+ * After each action the record holds the runtime image id the city draws (walkerImages.js storeWalkerImages).
  */
 import { WALKER_CAPACITY, WalkerState } from "./cityState.js";
 import { provideServiceVisit } from "./serviceProvision.js";
@@ -18,7 +18,10 @@ import { nativeLandRoute, hasNativeLandRoute, TerrainUsage } from "./routeSearch
 import { attachToTile, detachFromTile, ensureTileChain } from "./tileChain.js";
 import { SERVICE_VISIT_CHANNEL_BY_TYPE, serviceVisitGet } from "./serviceDecay.js";
 import { BuildingType } from "./buildMenu.js";
-import { ROUTE_STEP_LIMIT, firstAvailableSlot, releaseRouteSlot, storeSlotRoute } from "./routeSlotTable.js";
+import { IMAGE_UNSET, storeWalkerImages } from "./walkerImages.js";
+import {
+  ROUTE_STEP_LIMIT, firstAvailableSlot, releaseRouteSlot, storeSlotRoute, routeOwners, routeBytes,
+} from "./routeSlotTable.js";
 
 /** Route search kinds: citizen grid (destination walkers), road tiles only (service roamers), noncitizen grid (enemies). */
 export const RouteKind = Object.freeze({ citizen: 0, road: 1, noncitizen: 2 });
@@ -444,7 +447,6 @@ export function roamTick(walker, grids, state = null) {
    * runs WalkerSpeedScheduleLive); arrival, a reroute or a lost route starts the roam, and a lost route does not end it. */
   if (!walker.roamChoseDestination) {
     const owner = state ?? stateOfGrids.get(grids) ?? null;
-    walker.destinationGridOffset = (owner?.mapOrigin ?? owner?.gridStart ?? 0) + walker.destinationY * GRID_SIZE + walker.destinationX;
     const mode = (owner?.figureSpeeds && owner.figureSpeeds[walker.type]) || 0;
     // Native walker move mode: 1 while the roamer routes to its target (WalkerServiceRoamLive). Only the route ticks clear
     // it (WalkerRouteTicksLive), so a tick without a step of the speed schedule leaves it set for the next moving walker.
@@ -531,7 +533,6 @@ export function serviceRoamTick(state, walker) {
     walker.roamLength = 0;
     walker.destinationX = road.x;
     walker.destinationY = road.y;
-    walker.destinationGridOffset = road.gridOffset;
     routeTick(walker, grids, RouteKind.road);
     return;
   }
@@ -669,14 +670,14 @@ export function advanceMovementPixels(walker, heading) {
 }
 
 /**
- * Native routes the walkers hold: {path, index, cell, destination}. The route is also stored in a route slot, the part of it
- * that a saved game keeps.
+ * Routes of the walkers that stand outside a city's walker table (tools and tests): {path, index}. A walker of a city keeps
+ * its route in its route slot alone (slotLinkId, routeProgress, routeLength), as the native game does, so a walker of a
+ * loaded game goes on along the route it was saved with.
  */
 const heldRoutes = new WeakMap();
 
 /**
- * Gives up the route a walker holds and its route slot (native removeRoute, WalkerDetachSlot): the next step searches a new
- * route.
+ * Gives up the route of a walker and its route slot (native WalkerDetachSlotLink): the next step searches a new route.
  * @param {Object} walker walker record
  * @returns {void}
  */
@@ -686,39 +687,125 @@ export function removeHeldRoute(walker) {
 }
 
 /**
- * Stores a new route in the first free route slot (the end of native WalkerRouteToDestinationLive).
+ * Whether a walker keeps its route in a route slot of its city: it is a record of the city's walker table.
  * @param {Object | null} state city state
  * @param {Object} walker walker record
- * @param {Uint8Array} path facing of every step, at least one
- * @returns {void}
+ * @returns {boolean} true for a record of state.walkers
  */
-function storeHeldRoute(state, walker, path) {
-  if (!state?.walkers || !(walker.id > 0) || path.length === 0 || path.length > ROUTE_STEP_LIMIT) return;
-  const slot = firstAvailableSlot(state, walker);
-  if (slot !== 0) storeSlotRoute(state, walker, slot, path);
+function usesRouteSlots(state, walker) {
+  return Boolean(state?.walkers) && walker.id > 0 && state.walkers[walker.id] === walker;
 }
 
 /**
- * Takes up the route that a loaded walker keeps in its route slot, when the rest of it leads from the tile of the walker to
- * its destination.
- * @param {Object | null} state city state
- * @param {Object} walker walker record at the end of a tile
- * @returns {{path: Uint8Array, index: number, cell: number, destination: number} | undefined} the route, or undefined when
- *   the walker holds no slot or the slot holds another way
+ * Grid index of the destination tile of a walker, counted from the walker's own tile (the native route search reads the
+ * destination column and row, never a grid offset).
+ * @param {Object} walker walker record (x, y, gridOffset, destinationX, destinationY)
+ * @returns {number} grid index of the destination tile
  */
-function heldRouteOfSlot(state, walker) {
-  const slot = walker.slotLinkId ?? 0;
-  if (slot <= 0 || state?.routeOwners?.[slot] !== walker.id || !state.routeBytes) return undefined;
-  const start = slot * ROUTE_STEP_LIMIT;
-  const path = state.routeBytes.slice(start, start + Math.min(walker.routeLength ?? 0, ROUTE_STEP_LIMIT));
-  const index = walker.routeProgress ?? 0;
-  let cell = walker.gridOffset;
-  for (let step = index; step < path.length; step += 1) {
-    if (path[step] >= DIRECTION_COUNT) return undefined;
-    cell += DIRECTION_DELTA[path[step]];
+export function destinationCellOf(walker) {
+  return walker.gridOffset + (walker.destinationY - walker.y) * GRID_SIZE + (walker.destinationX - walker.x);
+}
+
+/**
+ * Whether a walker stands on its destination tile (native MapGeneralDirection giving 8).
+ * @param {Object} walker walker record
+ * @returns {boolean} true on the destination tile
+ */
+function standsOnDestination(walker) {
+  return generalDirection(walker.x, walker.y, walker.destinationX, walker.destinationY) === WalkerDirection.arrived;
+}
+
+/**
+ * Searches the route of a walker from its tile to its destination tile (native WalkerRouteToDestinationLive, land branch).
+ * A city without routing grids has no native route, so the web shortest route stands in.
+ * @param {Object} walker walker record
+ * @param {Object} grids city grids
+ * @param {number} kind route kind (RouteKind)
+ * @param {Object | null} state city state for the fighting tests of the search
+ * @returns {Uint8Array | null} the facing of every step, or null without a route
+ */
+function searchRoute(walker, grids, kind, state) {
+  const usage = walker.terrainUsage ? walker.terrainUsage : undefined;
+  const destination = destinationCellOf(walker);
+  const native = nativePath(grids, walker.gridOffset, destination, kind, usage, state);
+  if (native !== undefined) return native;
+  const cells = routeCellsTo(grids, walker.gridOffset, destination, kind);
+  if (!cells || cells.length === 0 || cells.length >= ROUTE_STEP_LIMIT) return null;
+  let previous = walker.gridOffset;
+  return Uint8Array.from(cells, (cell) => {
+    const facing = DIRECTION_DELTA.indexOf(cell - previous);
+    previous = cell;
+    return facing;
+  });
+}
+
+/**
+ * Starts the route of a city walker (native WalkerRouteToDestinationLive): the slot, the progress and the length are
+ * cleared, and a found route is stored in the first free route slot. Without a free slot or a route the walker keeps none.
+ * @param {Object} walker walker record of state.walkers
+ * @param {Object} grids city grids
+ * @param {number} kind route kind (RouteKind)
+ * @param {Object} state city state
+ * @returns {void}
+ */
+function startSlotRoute(walker, grids, kind, state) {
+  walker.slotLinkId = 0;
+  walker.routeProgress = 0;
+  walker.routeLength = 0;
+  const slot = firstAvailableSlot(state, walker);
+  if (slot === 0) return;
+  const path = searchRoute(walker, grids, kind, state);
+  if (path && path.length > 0) storeSlotRoute(state, walker, slot, path);
+}
+
+/**
+ * The next facing of a city walker, read from its route slot (the route start of native WalkerRouteTicksLive, then
+ * WalkerUpdateRouteDirection): a walker without a slot searches a route; one that still has none has arrived when it stands
+ * on its destination tile and is lost anywhere else; a walker that used up its steps gives the slot up and has arrived.
+ * The slot is followed to its end whatever the destination tile is by then, as in the native game.
+ * @param {Object} walker walker record of state.walkers
+ * @param {Object} grids city grids
+ * @param {number} kind route kind (RouteKind)
+ * @param {Object} state city state
+ * @returns {number} the facing 0 to 7, or the arrived or lost direction
+ */
+function slotRouteFacing(walker, grids, kind, state) {
+  if ((walker.slotLinkId ?? 0) <= 0) startSlotRoute(walker, grids, kind, state);
+  const slot = walker.slotLinkId;
+  if (slot <= 0) return standsOnDestination(walker) ? WalkerDirection.arrived : WalkerDirection.lost;
+  if (walker.routeProgress >= walker.routeLength) {
+    releaseRouteSlot(walker, routeOwners(state));
+    return WalkerDirection.arrived;
   }
-  if (index >= path.length || cell !== walker.destinationGridOffset) return undefined;
-  return { path, index, cell: walker.gridOffset, destination: cell };
+  return routeBytes(state)[slot * ROUTE_STEP_LIMIT + walker.routeProgress];
+}
+
+/**
+ * The next facing of a walker outside a city's walker table: the rules of slotRouteFacing, with the route kept in heldRoutes.
+ * @param {Object} walker walker record
+ * @param {Object} grids city grids
+ * @param {number} kind route kind (RouteKind)
+ * @param {Object | null} state city state for the fighting tests of the search
+ * @returns {number} the facing 0 to 7, or the arrived or lost direction
+ */
+function heldRouteFacing(walker, grids, kind, state) {
+  let held = heldRoutes.get(walker);
+  if (!held) {
+    walker.routeProgress = 0;
+    walker.routeLength = 0;
+    const path = searchRoute(walker, grids, kind, state);
+    if (path && path.length > 0) {
+      held = { path, index: 0 };
+      heldRoutes.set(walker, held);
+      walker.routeLength = path.length;
+    }
+  }
+  if (!held) return standsOnDestination(walker) ? WalkerDirection.arrived : WalkerDirection.lost;
+  if (held.index >= held.path.length) {
+    heldRoutes.delete(walker);
+    return WalkerDirection.arrived;
+  }
+  return held.path[held.index];
 }
 
 /** City state of each grids object, set by updateWalkers; the terrain check of the route tick reads buildings and queues from it. */
@@ -752,7 +839,7 @@ export function setBoatFacingHook(hook) {
 /**
  * The route link of a held route, as the ferry branch of the terrain check reads and moves it.
  * @param {Object} walker walker record
- * @param {{path: Uint8Array, index: number, cell: number, destination: number}} held the route the walker holds
+ * @param {{path: Uint8Array, index: number}} held the route the walker holds
  * @returns {Object} the link (progress, length, facingAt, detach, advance)
  */
 function heldLink(walker, held) {
@@ -767,63 +854,12 @@ function heldLink(walker, held) {
         walker.direction = WalkerDirection.arrived;
       } else {
         walker.direction = held.path[held.index];
-        held.cell = walker.gridOffset + DIRECTION_DELTA[walker.direction];
       }
       walker.previousDirection = walker.direction;
       held.index += 1;
       walker.routeProgress = held.index;
     },
   };
-}
-
-/**
- * The route step of a walker. The walker keeps the route found at the start of its way (native route slot) and follows its
- * stored facings; a new route is searched when it has none, stands elsewhere than the route expects, has a new
- * destination or used up its steps. The step is committed by commitRouteStep after the terrain check. Kinds without a
- * native search use the web shortest route.
- * @param {Object} walker walker record fields (gridOffset, destinationGridOffset, terrainUsage)
- * @param {Object} grids city grids
- * @param {number} kind route kind (RouteKind)
- * @param {Object | null} state city state for the fighting tests of the search
- * @returns {{facing: number, held: Object | null}} the facing (0 to 7, or -1 when no route exists) and the held route
- */
-function nextRouteFacing(walker, grids, kind, state) {
-  const usage = walker.terrainUsage ? walker.terrainUsage : undefined;
-  const destination = walker.destinationGridOffset;
-  let held = heldRoutes.get(walker);
-  if (!held) {
-    held = heldRouteOfSlot(state, walker);
-    if (held) heldRoutes.set(walker, held);
-  }
-  const usable = held && held.destination === destination && held.cell === walker.gridOffset && held.index < held.path.length;
-  if (!usable) {
-    const path = nativePath(grids, walker.gridOffset, destination, kind, usage, state);
-    if (path === undefined) return { facing: routeFirstDirection(grids, walker.gridOffset, destination, kind, usage), held: null };
-    if (path === null) {
-      removeHeldRoute(walker);
-      return { facing: -1, held: null };
-    }
-    held = { path, index: 0, cell: walker.gridOffset, destination };
-    heldRoutes.set(walker, held);
-    walker.routeProgress = 0;
-    walker.routeLength = path.length;
-    storeHeldRoute(state, walker, path);
-  }
-  return { facing: held.path[held.index], held };
-}
-
-/**
- * Counts the route step that the terrain check let pass (native routeProgress increment): the held route moves on and
- * expects the walker on the next tile.
- * @param {Object} walker walker record
- * @param {Object | null} held the route the step was read from
- * @returns {void}
- */
-function commitRouteStep(walker, held) {
-  if (!held || heldRoutes.get(walker) !== held) return;
-  held.index += 1;
-  walker.routeProgress = held.index;
-  held.cell = walker.gridOffset + (walker.direction < DIRECTION_COUNT ? DIRECTION_DELTA[walker.direction] : 0);
 }
 
 /**
@@ -876,10 +912,11 @@ export function moveAtTypeSpeed(state, walker, kind = RouteKind.citizen, speed =
 }
 
 /**
- * One route tick of a walker that moves toward its route destination. It chooses the next facing at each tile end, where
- * it arrives when it stands on the destination and is lost when no route exists, and gets the direction reroute (9) when
- * the native terrain check refuses the next tile (the walker action decides what follows, as in the native code).
- * @param {Object} walker walker record fields (gridOffset, destinationGridOffset, direction)
+ * One route tick of a walker that moves toward its destination tile (destinationX, destinationY). At each tile end it reads
+ * the next facing of its route, where it arrives when the route is used up and is lost when no route exists, and gets the
+ * direction reroute (9) when the native terrain check refuses the next tile (the walker action decides what follows, as in
+ * the native code).
+ * @param {Object} walker walker record fields (x, y, gridOffset, destinationX, destinationY, direction)
  * @param {{terrain: ArrayLike<number>}} grids city grids holding the terrain flags
  * @param {number} [kind=RouteKind.citizen] route kind, as in routeFirstDirection
  * @param {Object | null} [state] city state; default: the state updateWalkers last ran for these grids
@@ -904,20 +941,17 @@ function routeStepOnce(walker, grids, kind, owner) {
       walker.direction = boatFacingHook(owner, walker);
       if (walker.direction >= DIRECTION_COUNT) return false;
     } else {
-      if (walker.gridOffset === walker.destinationGridOffset) {
-        removeHeldRoute(walker);
-        walker.direction = WalkerDirection.arrived;
-        return false;
-      }
-      const step = nextRouteFacing(walker, grids, kind, owner);
-      if (step.facing < 0) {
-        walker.direction = WalkerDirection.lost;
-        return false;
-      }
-      walker.direction = step.facing;
-      if (terrainCheckHook) terrainCheckHook(owner ?? { grids }, walker, step.held ? heldLink(walker, step.held) : null);
+      const slots = usesRouteSlots(owner, walker);
+      walker.direction = slots ? slotRouteFacing(walker, grids, kind, owner) : heldRouteFacing(walker, grids, kind, owner);
+      const held = slots ? null : heldRoutes.get(walker) ?? null;
+      if (terrainCheckHook) terrainCheckHook(owner ?? { grids }, walker, held ? heldLink(walker, held) : null);
       if (walker.direction >= DIRECTION_COUNT) return false;
-      commitRouteStep(walker, step.held);
+      if (slots) {
+        walker.routeProgress = (walker.routeProgress ?? 0) + 1;
+      } else if (held && heldRoutes.get(walker) === held) {
+        held.index += 1;
+        walker.routeProgress = held.index;
+      }
     }
     walker.previousDirection = walker.direction;
     walker.progressOnTile = 0;
@@ -1062,18 +1096,6 @@ export function selectWalkerImage(walker, group) {
   return (group.base + walkerFacing(walker) * frames + frame) | 0;
 }
 
-/** Hook run before a route walker moves: (state, walkerId) => true when the walker holds its position this tick. */
-let routeArrivalHook = null;
-
-/**
- * Installs the route arrival hook (the ferry landing step of ferry.js, set by the simulation tick).
- * @param {((state: Object, walkerId: number) => boolean) | null} hook hook, or null to remove it
- * @returns {void}
- */
-export function setRouteArrivalHook(hook) {
-  routeArrivalHook = hook;
-}
-
 /** Per-type walker actions registered by other modules (migrants, cargo walkers), by walker type id. */
 const walkerUpdates = new Map();
 
@@ -1115,10 +1137,9 @@ function releaseStaleTargeting(walkers, walker) {
 }
 
 /**
- * Runs the walker tick for every live walker of the city, in record order: roaming service walkers roam, walkers
- * with a route destination walk to it, and finished walkers are removed. Image ids are updated for the types that
- * have an image group in state.walkerImageGroups. A walker that another one marked dead runs its action once more and is
- * then deleted, as in the native cycle.
+ * Runs the walker tick for every live walker of the city, in record order: each walker runs the action of its type
+ * (the roaming service walkers roam), its picture is stored as a runtime image id, and finished walkers are removed.
+ * A walker that another one marked dead runs its action once more and is then deleted, as in the native cycle.
  * @param {Object} state city state with walkers, and grids (terrain) once the city screen sets them
  * @returns {void}
  */
@@ -1129,13 +1150,16 @@ export function updateWalkers(state) {
   stateOfGrids.set(grids, state);
   // The tile lists of a city just loaded: the actions read the heads of the tiles (native walkerIds grid).
   if (!grids.walkerIds) ensureTileChain(state);
-  const groups = state.walkerImageGroups || {};
+  const imageBases = new Map();
   for (let id = 1; id < walkers.length; id += 1) {
     const walker = walkers[id];
     if (!walker || !walker.state) continue;
     releaseStaleTargeting(walkers, walker);
     /* Native currentWalkerId: the walker whose action runs (read by the sentry repair of a collapse). */
     state.currentWalkerId = id;
+    /* The action ends by storing its picture; an action that writes no image id leaves the mark for storeWalkerImages. */
+    const storedImage = walker.imageId;
+    walker.imageId = IMAGE_UNSET;
     const custom = walkerUpdates.get(walker.type);
     if (custom) {
       custom(state, walker);
@@ -1145,13 +1169,8 @@ export function updateWalkers(state) {
       // Native RoamerWithHomeWalker: the walk frame advances every tick (the movement itself keeps the frame).
       advanceWalkFrame(walker);
       serviceRoamTick(state, walker);
-    } else if (walker.destinationGridOffset !== 0) {
-      advanceWalkFrame(walker);
-      const holds = routeArrivalHook ? routeArrivalHook(state, id) : false;
-      if (!holds) routeTick(walker, grids);
-      // A type without a walker action of its own (not in the native game) ends with its route.
-      if (walker.direction === WalkerDirection.lost) walker.state = WalkerState.Dead;
     }
+    storeWalkerImages(state, walker, storedImage, imageBases);
     /* Native UpdateCycleLive: a walker that died this tick is deleted, which frees its building's walker slot. */
     if (walker.state === WalkerState.Dead) {
       if (state.deleteWalker) {
@@ -1160,11 +1179,7 @@ export function updateWalkers(state) {
         if (grids.tileChain) detachFromTile(grids.tileChain, walker);
         walker.state = WalkerState.Unused;
       }
-      continue;
     }
-    if (walker.state !== WalkerState.Alive) continue;
-    const group = groups[walker.type];
-    if (group) walker.imageId = selectWalkerImage(walker, group);
   }
   // The native loop leaves currentWalkerId one past the last record: no walker is current between two ticks.
   state.currentWalkerId = WALKER_CAPACITY;

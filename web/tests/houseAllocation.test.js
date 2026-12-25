@@ -90,6 +90,16 @@ test("houseRequirementsMet counts the unmet water requirement and resetHouseDema
   assert.equal(state.city.housesMissingWater, 0);
 });
 
+test("resetHouseDemands also clears the cell nothing counts and the first value of the four unused pairs", () => {
+  const state = { city: { housesMissingFood: 12, housesMissingSecondLuxury: 3, unusedHouseDemand: 9, unusedDemandCounters: [1, 2, 3, 4, 5, 6, 7, 8] } };
+  resetHouseDemands(state);
+  assert.equal(state.city.housesMissingFood, 0);
+  assert.equal(state.city.unusedHouseDemand, 0);
+  assert.deepEqual(state.city.unusedDemandCounters, [0, 2, 0, 4, 0, 6, 0, 8]);
+  /* The second luxury counter is not in the native reset. */
+  assert.equal(state.city.housesMissingSecondLuxury, 3);
+});
+
 test("houseRequirementsMet counts a missing education level as unmet", () => {
   const state = { city: {} };
   const ctx = { state, models: [{ education: 1 }], luxuryKinds: 2 };

@@ -5,9 +5,11 @@
  * game/map/BuildingAccessQueries.c (MapRoadExistsWithinDistance, ported in migration.js roadNear).
  */
 import { WalkerState } from "../cityState.js";
-import { removeHeldRoute, walkerFacing, moveAtTypeSpeed, RouteKind } from "../walkers.js";
-import { gridOffsetOf, roadNear } from "../migration.js";
-import { walkerImageFacing } from "../walkerImages.js";
+import { walkerFacing, moveAtTypeSpeed, RouteKind } from "../walkers.js";
+import { roadNear } from "../migration.js";
+import { walkerImageFacing, setImage } from "../walkerImages.js";
+
+export { setImage };
 
 /** Width of the city grid in cells (game/map: 228 cells per row). */
 const GRID_SIZE = 228;
@@ -30,18 +32,6 @@ export function setDead(walker) {
 export function advanceAnimation(walker, frames) {
   walker.animationFrame += 1;
   if (walker.animationFrame >= frames) walker.animationFrame = 0;
-}
-
-/**
- * Sets the image a walker draws with: an image group and an offset inside it (walkerImage reads both).
- * @param {Object} walker walker record (imageGroup and imageOffset are updated)
- * @param {number} group image group number (game/assets/ImageGroups.h)
- * @param {number} offset image offset inside the group
- * @returns {void}
- */
-export function setImage(walker, group, offset) {
-  walker.imageGroup = group;
-  walker.imageOffset = offset;
 }
 
 /**
@@ -75,7 +65,6 @@ export function rawImageFacing(walker, state) {
  * @returns {number} the walker direction after the move
  */
 export function routeStep(state, walker) {
-  walker.destinationGridOffset = gridOffsetOf(walker.destinationX, walker.destinationY, state.gridStart ?? state.mapOrigin ?? 0);
   return moveAtTypeSpeed(state, walker);
 }
 
@@ -90,10 +79,6 @@ export function routeStep(state, walker) {
  */
 export function moveWalker(state, walker, factor = 1) {
   if (!state.grids?.terrain) return walker.direction;
-  // A cleared destination is how the walker actions give up their route (native RemoveRoute after a reroute): the route
-  // found before is dropped, so the next step searches a new one around the obstacle.
-  if (walker.destinationGridOffset === 0) removeHeldRoute(walker);
-  walker.destinationGridOffset = gridOffsetOf(walker.destinationX, walker.destinationY, state.mapOrigin ?? state.gridStart ?? 0);
   const mode = Math.trunc(((state.figureSpeeds && state.figureSpeeds[walker.type]) || 0) * factor);
   return moveAtTypeSpeed(state, walker, RouteKind.citizen, mode);
 }

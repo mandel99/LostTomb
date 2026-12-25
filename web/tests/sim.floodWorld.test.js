@@ -6,6 +6,7 @@ import { FloodState } from "../js/sim/flood.js";
 import { onFloodplain } from "../js/sim/farmTypes.js";
 import { reduceFarmFertility, buildingRegionHasWater, createFarmHooks } from "../js/sim/farmOperations.js";
 import { findFarmWork, clearFarmMarks, laborerArriveAtFarm, reachableLandRoad } from "../js/sim/farmLabor.js";
+import { bindRouteStatistics } from "../js/sim/routeStatistics.js";
 import { updateFarms } from "../js/sim/industrySpawn.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
@@ -32,7 +33,7 @@ function makeState(overrides = {}) {
     city: { resourcePermissions: new Array(36).fill(0), osirisFloodDestroysFarms: 0 },
     grids: {
       terrain: new Uint32Array(cells), buildingIds: new Uint16Array(cells), footprints: new Uint8Array(cells),
-      meadow: new Uint8Array(cells).fill(50), noncitizenRouting: new Int8Array(cells).fill(-1),
+      meadow: new Uint8Array(cells).fill(50), citizenRouting: new Int8Array(cells).fill(-1),
     },
     buildings: [undefined, farm],
     walkers: [undefined],
@@ -76,6 +77,8 @@ test("the areas around the changed flood tiles are refreshed once, with the nati
   flushFloodSurface(state);
   assert.equal(refreshes, 1);
   assert.deepEqual(changed.map(({ x, margins }) => [x, margins.floodplain, margins.water, margins.road]), [[11, [1, 1], 2, 2], [12, [2, 2], 2, 3]]);
+  // Only a tile the water left asks for the canals around it to take their image with water first.
+  assert.deepEqual(changed.map(({ margins }) => margins.channelSet), [undefined, 3]);
 });
 
 test("a farm is on floodplain when a tile of its 3 by 3 area is floodplain or a non-floodplain flood tile", () => {
@@ -107,7 +110,7 @@ test("the farm search skips farms while the flood is imminent, rising or at its 
 test("a laborer is sent to the nearest reachable farm and arriving gives the farm its workers", () => {
   const state = makeState({ flood: { state: FloodState.None }, locustCountdown: 0 });
   state.grids.terrain[10 * SIDE + 9] = 64;
-  state.grids.noncitizenRouting.fill(1);
+  state.grids.citizenRouting.fill(1);
   state.buildings[3] = { id: 3, state: BuildingState.InUse, buildingType: BuildingType.WorkCamp, farmLaborDays: 0, monumentLaborDays: 0 };
   const walker = { id: 2, x: 8, y: 10, state: WalkerState.Alive, buildingId: 3, entertainmentBuildingId: 0 };
   state.walkers[2] = walker;
@@ -120,6 +123,24 @@ test("a laborer is sent to the nearest reachable farm and arriving gives the far
   const farm = state.buildings[1];
   assert.deepEqual([farm.farmLaborDays, farm.assignedWalkerCount, farm.farmLaborerId, farm.numWorkers], [96, 1, 0, 10]);
   assert.equal(state.buildings[3].farmLaborDays, 32);
+});
+
+test("the route test of a farm is a counted search over the land grid of the walkers, on costs 0 to 2", () => {
+  const state = makeState({ flood: { state: FloodState.None }, routeSearchCount: 0 });
+  bindRouteStatistics(state);
+  try {
+    const row = 10 * SIDE;
+    /* A road from x 5 to x 9, with a tile of cost 3 at x 7. */
+    for (let x = 5; x <= 9; x += 1) state.grids.citizenRouting[row + x] = 0;
+    assert.equal(reachableLandRoad(state, 5, 10, 9, 10), true);
+    state.grids.citizenRouting[row + 7] = 3;
+    assert.equal(reachableLandRoad(state, 5, 10, 9, 10), false);
+    state.grids.citizenRouting[row + 7] = 2;
+    assert.equal(reachableLandRoad(state, 5, 10, 9, 10), true);
+    assert.equal(state.routeSearchCount, 3);
+  } finally {
+    bindRouteStatistics(null);
+  }
 });
 
 test("a farm without a land route is marked and the marks are cleared at the end of the search", () => {

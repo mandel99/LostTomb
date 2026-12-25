@@ -16,7 +16,7 @@
  */
 import { BuildingState, WalkerState } from "../cityState.js";
 import { BuildingType, buildingGroupIndex } from "../buildMenu.js";
-import { WalkerDirection } from "../walkers.js";
+import { WalkerDirection, removeHeldRoute } from "../walkers.js";
 import { TerrainUsage } from "../routeSearch.js";
 import { createCrtRandom, crtRandomNext } from "../random.js";
 import { buildingOf } from "../storage.js";
@@ -163,7 +163,7 @@ function chase(state, walker, preyId) {
   walker.destinationX = prey.x;
   walker.destinationY = prey.y;
   walker.hunterPreyId = preyId;
-  walker.destinationGridOffset = 0;
+  removeHeldRoute(walker);
   if (prey.actionState === HunterAction.returning) return;
   prey.hunterBuildingId = walker.buildingId;
   walker.actionState = HunterAction.chasing;
@@ -178,7 +178,7 @@ function chase(state, walker, preyId) {
  */
 function closeIn(state, walker, preyId) {
   const prey = state.walkers[preyId];
-  walker.destinationGridOffset = 0;
+  removeHeldRoute(walker);
   walker.destinationX = prey.x;
   walker.destinationY = prey.y;
   if (prey.actionState === HunterAction.returning) return;
@@ -221,7 +221,7 @@ function hunterImage(state, walker, shotFrame) {
       setImage(walker, groups[GROUP.carry], walker.animationFrame * 8 + direction);
       return;
     case HunterAction.resting:
-      walker.imageGroup = 0;
+      setImage(walker, 0, 0);
       return;
     case HunterAction.shooting:
       setImage(walker, groups[GROUP.shoot], shotFrame * 8 + direction);
@@ -280,13 +280,13 @@ export function updateHunter(state, walker) {
         setDead(walker);
         return;
       }
-      walker.destinationGridOffset = 0;
+      removeHeldRoute(walker);
       break;
     }
     case HunterAction.chasing:
       moveWalker(state, walker);
       if (walker.direction === WalkerDirection.reroute) {
-        walker.destinationGridOffset = 0;
+        removeHeldRoute(walker);
         walker.actionState = HunterAction.searching;
         walker.waitTicks = RETRY_TICKS;
       } else if (walker.direction === WalkerDirection.lost) {
@@ -322,7 +322,7 @@ export function updateHunter(state, walker) {
           walker.waitTicks = RETRY_TICKS;
         }
       } else if (walker.direction === WalkerDirection.reroute) {
-        walker.destinationGridOffset = 0;
+        removeHeldRoute(walker);
         walker.actionState = HunterAction.searching;
         walker.waitTicks = 0;
       } else if (walker.direction === WalkerDirection.lost) {
@@ -334,7 +334,7 @@ export function updateHunter(state, walker) {
       walker.waitTicks += 1;
       if (walker.waitTicks > limit) {
         goHome(state, walker, HunterAction.returning);
-        walker.destinationGridOffset = 0;
+        removeHeldRoute(walker);
       }
       break;
     }
@@ -354,7 +354,7 @@ export function updateHunter(state, walker) {
         if (prey) chase(state, walker, prey);
       }
       if (walker.direction === WalkerDirection.arrived) {
-        walker.destinationGridOffset = 0;
+        removeHeldRoute(walker);
         setDead(walker);
         walker.waitTicks = 0;
       } else {
@@ -401,7 +401,7 @@ function advanceWrapped(walker, frames) {
  * @returns {void}
  */
 function routeEnd(walker) {
-  if (walker.direction === WalkerDirection.reroute) walker.destinationGridOffset = 0;
+  if (walker.direction === WalkerDirection.reroute) removeHeldRoute(walker);
   else if (walker.direction === WalkerDirection.lost) setDead(walker);
 }
 
@@ -496,7 +496,7 @@ export function updateFestivalPriest(state, walker) {
       walker.terrainUsage = TerrainUsage.any;
       if (festival.x === -1 || festival.y === -1) {
         setDead(walker);
-        walker.imageGroup = 0;
+        setImage(walker, 0, 0);
         return;
       }
       do {
@@ -513,7 +513,7 @@ export function updateFestivalPriest(state, walker) {
       } else if (walker.direction === WalkerDirection.lost) {
         setDead(walker);
       } else if (walker.direction === WalkerDirection.reroute) {
-        walker.destinationGridOffset = 0;
+        removeHeldRoute(walker);
         walker.direction = walker.previousDirection;
         walker.actionState = FestivalPriestAction.dancing;
         walker.festivalWaitTicks = 0;

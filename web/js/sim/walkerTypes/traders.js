@@ -22,7 +22,7 @@ import { buildingOf } from "../storage.js";
 import { setDead, setImage, routeStep, imageFacing, advanceAnimation } from "./common.js";
 import { CORPSE_FRAMES } from "./herdAnimals.js";
 import { TerrainUsage } from "../routeSearch.js";
-import { CART_OFFSETS } from "../walkerImages.js";
+import { CART_OFFSETS, CART_IMAGE_PENDING } from "../walkerImages.js";
 import { donkeyLeader } from "../warships.js";
 import { meleeTick, corpseWaitTick } from "../military/combat.js";
 
@@ -386,7 +386,7 @@ export function updateNativeTrader(state, walker) {
   } else {
     setImage(walker, TRADER_IMAGES.native, walker.animationFrame * 8 + dir);
   }
-  walker.cartImageId = 1;
+  walker.cartImageId = CART_IMAGE_PENDING;
   walker.cartImage = { group: TRADER_IMAGES.nativeCart, offset: ((walker.resourceId ?? 0) + 1) * 8 + dir };
   walker.cartOffsetX = CART_OFFSETS[dir][0];
   walker.cartOffsetY = CART_OFFSETS[dir][1];
@@ -415,7 +415,7 @@ export function updateCaravanDonkey(state, walker) {
   if (leader && leader.isGhost) walker.isGhost = 1;
   const dir = imageDir(state, walker);
   if (caravanAction === ON_FERRY) {
-    walker.imageGroup = 0;
+    setImage(walker, 0, 0);
     return;
   }
   if (caravanAction === WAITING_FOR_FERRY) walker.animationFrame = 0;

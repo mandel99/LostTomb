@@ -22,7 +22,7 @@ import { registerWalkerUpdate } from "./walkers.js";
 import { followClosely } from "./walkerFollow.js";
 import { leaderKeepsPuller, leaderKeepsSled, pullerFollowGap, SledAction, SledWalkerType, sledFacing,
   sledFollowGap, sledImageGroup } from "./sledWalkers.js";
-import { SledPullerImageGroup, WALKER_DIRECTION_COUNT } from "./walkerImages.js";
+import { SledPullerImageGroup, WALKER_DIRECTION_COUNT, setImage } from "./walkerImages.js";
 
 /** Stone one laborer load brings from the yards (native LoadAmount of game/walker/LaborerLive.c). */
 export const SLED_LOAD_AMOUNT = 400;
@@ -221,8 +221,7 @@ export function updateSledWalker(state, walker) {
 function refreshSledImage(state, walker, laborer) {
   if (laborer.actionState === SledAction.waiting) walker.isGhost = 1;
   const moving = Boolean(walker.monumentWalkMode) && walker.monumentFromPosition < walker.monumentToPosition;
-  walker.imageGroup = sledImageGroup(walker.resourceId, moving);
-  walker.imageOffset = sledFacing(toInt8(walker.direction), state.orientation ?? 0);
+  setImage(walker, sledImageGroup(walker.resourceId, moving), sledFacing(toInt8(walker.direction), state.orientation ?? 0));
 }
 
 /**
@@ -251,9 +250,8 @@ export function updateSledPuller(state, walker) {
   }
   if (!attached) walker.state = WalkerState.Dead;
   if (laborer.actionState === SledAction.waiting) walker.isGhost = 1;
-  walker.imageGroup = walker.resourceId ? SledPullerImageGroup.haul : SledPullerImageGroup.walk;
-  walker.imageOffset = (walker.animationFrame ?? 0) * WALKER_DIRECTION_COUNT
-    + sledFacing(toInt8(walker.direction), state.orientation ?? 0);
+  setImage(walker, walker.resourceId ? SledPullerImageGroup.haul : SledPullerImageGroup.walk,
+    (walker.animationFrame ?? 0) * WALKER_DIRECTION_COUNT + sledFacing(toInt8(walker.direction), state.orientation ?? 0));
 }
 
 registerWalkerUpdate(SledWalkerType.sled, updateSledWalker);

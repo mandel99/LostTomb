@@ -29,7 +29,6 @@ import { libraryFindWork, caesareumFindWork, lighthouseFindWork } from "./monume
 import { libraryWork, caesareumWork, lighthouseWork } from "./monumentStageWork.js";
 import { abuSimbelFindWork, abuSimbelWork } from "./abuSimbelWorkers.js";
 import { BuildingType } from "./buildMenu.js";
-import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { moveAtTypeSpeed, removeHeldRoute, roamTick, WalkerDirection } from "./walkers.js";
 import { TerrainUsage } from "./routeSearch.js";
 import { findRoadWithin } from "./walkerTypes/common.js";
@@ -123,11 +122,7 @@ export function resetMonumentTravel(state, walker) {
  */
 export function moveToDestination(state, walker) {
   if (!state.grids?.terrain) return walker.direction;
-  const building = walker.destinationGridOffset;
-  walker.destinationGridOffset = mapTileGridIndex(walker.destinationX, walker.destinationY, state.gridStart ?? 0);
-  moveAtTypeSpeed(state, walker);
-  walker.destinationGridOffset = building;
-  return walker.direction;
+  return moveAtTypeSpeed(state, walker);
 }
 
 /**

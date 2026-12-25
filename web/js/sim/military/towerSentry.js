@@ -100,7 +100,6 @@ function originOf(state) {
  */
 function moveSentry(state, walker) {
   const mode = state.figureSpeeds?.[SENTRY_WALKER_TYPE] ?? 0;
-  walker.destinationGridOffset = originOf(state) + walker.destinationY * GRID_WIDTH + walker.destinationX;
   return moveAtTypeSpeed(state, walker, RouteKind.citizen, mode);
 }
 

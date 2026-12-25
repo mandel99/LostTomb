@@ -65,7 +65,9 @@ function markIrrigatedArea(terrain, index) {
 /**
  * Walks the canal tiles connected to a start tile and irrigates them (native CanalFloodFill). The walk visits each canal
  * tile once (a tile queued from two sides is walked twice): the visited array is shared between calls of one rebuild, as
- * the native visited flags are. The waiting tiles sit in a ring of fixed size, which looks empty when it is exactly full.
+ * the native visited flags are. The city passes the canal water bytes as that array, like the native: a byte that is not
+ * zero (a canal tile under the flood keeps the byte it had) counts as visited.
+ * The waiting tiles sit in a ring of fixed size, which looks empty when it is exactly full.
  * A canal tile on a water tile stops the walk, as the native loop does. Canal tiles that hold a building other than the
  * canal building, or a plaza road, keep their image.
  * @param {Object} grids grid object with terrain, images, buildingIds, footprints and imageBases

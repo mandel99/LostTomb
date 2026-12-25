@@ -79,6 +79,16 @@ test("an open land city sends a caravan with two donkeys from the kingdom entry"
   assert.equal(state.empire.objects[1].traderEntryDelay, 4);
 });
 
+test("the caravan and its donkeys belong to the current player", () => {
+  const state = makeState();
+  state.currentPlayer = 1;
+  const leader = spawnTradeCaravans(state);
+  const made = state.walkers.filter((w) => w.type === TraderType.tradeCaravan || w.type === TraderType.caravanDonkey);
+  assert.equal(made.length, 3);
+  assert.ok(made.every((w) => w.owner === 1));
+  assert.equal(state.walkers[leader].owner, 1);
+});
+
 test("the entry delay counts down before the next caravan", () => {
   const state = makeState();
   state.empire.objects[1].traderEntryDelay = 2;

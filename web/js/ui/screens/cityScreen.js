@@ -21,6 +21,7 @@ import { processConstruction } from "../../sim/finance.js";
 import { rebuildMonumentSlots } from "../../sim/monumentSlots.js";
 import { repairHouseTilePlaces, repairLoadedState } from "../../sim/loadRepairs.js";
 import { upgradeLoadedRecords, upgradeSavedGame } from "../../sim/saveUpgrade.js";
+import { rebuildRoutesAfterSave, refreshLoadedEmpire } from "../../sim/empireLoad.js";
 import { beginConstructionCommit } from "../../sim/constructionWarnings.js";
 import { constructionBegin } from "../../sim/undoArming.js";
 import { canUndo, sidebarUndo } from "../../sim/undoRestore.js";
@@ -654,6 +655,14 @@ export const cityScreen = {
     }
     const info = scenarioInfo(parsed);
     context.game = { parsed, info, params };
+    // The difficulty chunk of a game is the settings cell itself: a loaded game brings its difficulty, and the load reads the
+    // models of that difficulty (SavedGameInitialize: BuildingModelLoad, FigureModelLoad and TaxSentimentModelLoad).
+    const loadedDifficulty = sectionDword(parsed, "difficulty");
+    if (context.settings && loadedDifficulty !== undefined && loadedDifficulty !== context.settings.difficulty) {
+      context.settings.difficulty = loadedDifficulty;
+      await reloadDifficultyModels(context);
+      if (left()) return;
+    }
     const state = createCityState(parsed);
     // The allow-all debug switch outlives the city (native cheatAllowAll), which reads it live.
     Object.defineProperty(state, "cheatAllowAll", { get: () => cheatSession.allowAll, configurable: true });
@@ -697,6 +706,10 @@ export const cityScreen = {
       reasonTable: context.reasonTable, tradeRecommendations: context.tradeRecommendations,
       scenarioText: (group, entry) => context.texts.getUntrimmed(group, entry),
     });
+    // The read samples the trade routes again and binds their ends with the picture ids of the file; the load then gives the
+    // empire objects their pictures (empireLoad.js).
+    await refreshLoadedEmpire(context, state.empire, state.city.initialRank ?? 0);
+    if (left()) return;
     // The record upgrades of an older file (SavedGameStateRead), then the repairs that end every native load (SavedGameInitialize).
     upgradeLoadedRecords(state, parsed.version, context.settings);
     repairLoadedState(state, parsed.version);
@@ -723,7 +736,12 @@ export const cityScreen = {
     /** Top-left cell of the view that the camera chunks store (settleCamera's whole column and even row). */
     const cameraCell = () => this.map.savedViewCell;
     /** Writes the live game into a saved-game file of the game folder (month-end autosave). */
-    const save = async (path) => gameFolder.writeBytes(path, await serializeLiveSaveGameInBackground({ parsed, state, grids: this.map, cameraCell }));
+    const save = async (path) => {
+      // The picture of the state is taken at once; a native write then samples the routes again and binds their ends.
+      const bytes = serializeLiveSaveGameInBackground({ parsed, state, grids: this.map, cameraCell });
+      await rebuildRoutesAfterSave(context, state.empire);
+      return gameFolder.writeBytes(path, await bytes);
+    };
     // Month-end autosave of the day tick (native "last.sav" of the game folder).
     // The host settings the simulation reads live (native settings cells): the autosave, the warnings, the message filter and
     // the cells of the gods mood step.
@@ -1317,7 +1335,9 @@ export const cityScreen = {
      * @returns {Promise<void>} resolves when the files are written
      */
     const saveByHand = async (path) => {
-      await gameFolder.writeBytes(path, serializeLiveSaveGame({ parsed, state, grids: this.map, cameraCell }));
+      const bytes = serializeLiveSaveGame({ parsed, state, grids: this.map, cameraCell });
+      await rebuildRoutesAfterSave(context, state.empire);
+      await gameFolder.writeBytes(path, bytes);
       const { profile } = context;
       if (context.missionRun.kind !== RunKind.family || !profile) return;
       profile.savedGamePath = path;

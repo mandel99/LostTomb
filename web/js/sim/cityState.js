@@ -197,6 +197,12 @@ export const CityField = Object.freeze({
   kingdomRatingLast: { offset: 17804, type: ValueType.I32 },
   kingdomChange: { offset: 17808, type: ValueType.I32 },
   prosperityCap: { offset: 18088, type: ValueType.I32 },
+  /* The ten largest road networks, largest first: the region id and its tile count (RoadNetworkRank rows written by
+   * CityRebuildRoadNetworks; roadNetworks.js). */
+  largestRoadNetworks: { offset: 18092, count: 10, stride: 8, fields: {
+    id: { offset: 0, type: ValueType.U32 },
+    size: { offset: 4, type: ValueType.U32 },
+  } },
   /* Months left of the trade and export effects of Ra (CityRecord raExportsBonusMonths, raNoTradeMonths,
    * raTradeBonusMonths, raTradePenaltyMonths, raTradeMinorPenaltyMonths); -1 when the effect is off. */
   raExportsBonusMonths: { offset: 17868, type: ValueType.I32 },
@@ -322,6 +328,20 @@ export const CityField = Object.freeze({
   housesMissingAnyCourthouse: { offset: 18252, type: ValueType.I32 },
   housesMissingDentist: { offset: 17188, type: ValueType.I32 },
   housesMissingHealth: { offset: 17212, type: ValueType.I32 },
+  /* The other counters of the house requirement check (HouseCheckRequirements), cleared before every evolve pass. */
+  housesMissingWater: { offset: 17156, type: ValueType.I32 },
+  housesMissingWell: { offset: 17160, type: ValueType.I32 },
+  housesMissingFood: { offset: 17196, type: ValueType.I32 },
+  housesMissingMoreHealth: { offset: 17216, type: ValueType.I32 },
+  housesRequiringDentist: { offset: 17220, type: ValueType.I32 },
+  housesRequiringCourthouse: { offset: 17224, type: ValueType.I32 },
+  housesRequiringHealth: { offset: 17228, type: ValueType.I32 },
+  housesRequiringMoreCourthouse: { offset: 18248, type: ValueType.I32 },
+  /* Houses that miss a second luxury kind; the evolve pass does not clear it (HouseCheckRequirements). */
+  housesMissingSecondLuxury: { offset: 18172, type: ValueType.I32 },
+  /* Cells that only the demand reset writes: one counter, and four pairs whose first value is cleared (CityHousesResetDemands). */
+  unusedHouseDemand: { offset: 17184, type: ValueType.I32 },
+  unusedDemandCounters: { offset: 17060, type: ValueType.I32, count: 8 },
   housesMissingMoreEducation: { offset: 17168, type: ValueType.I32 },
   housesMissingEducation: { offset: 17172, type: ValueType.I32 },
   housesMissingReligion: { offset: 17232, type: ValueType.I32 },

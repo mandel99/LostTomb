@@ -411,6 +411,8 @@ const FOOTPRINT_WITHOUT_PLAZA = 127;
 export function refreshCanalImage(grids, state, context, index, mode = CanalRefresh.region) {
   const flags = terrainAt(grids, index);
   if ((flags & TERRAIN_CANAL) === 0 || (flags & (TERRAIN_WATER | TERRAIN_BUILDING)) !== 0) return false;
+  // Native MapSetChannelImage leaves a tile that holds a building id; the region pass has no such test.
+  if (mode !== CanalRefresh.region && (grids.buildingIds?.[index] ?? 0) !== 0) return false;
   const base = grids.imageBases?.canal;
   if (!Number.isFinite(base)) return false;
   let alternate = mode === CanalRefresh.dry ? CANAL_DRY_SHIFT : 0;

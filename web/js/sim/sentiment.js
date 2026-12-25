@@ -6,6 +6,7 @@
  * warning poster come from `state.sentimentConfig`, supplied by the host. Without it the step is skipped.
  */
 import { BuildingState } from "./cityState.js";
+import { calculateHousePopulationTypes, highestBuildingIdOf } from "./calendarSteps.js";
 
 /** Mood cause value that means no cause (game/city/MoodCauseIds.h: LowMoodCauseNone). */
 const LOW_MOOD_CAUSE_NONE = 0;
@@ -59,17 +60,13 @@ function isHouse(building) {
 }
 
 /**
- * Sums the population of every occupied house (the native census callback when no host callback is given).
- * @param {Object} state city state
+ * The population of the houses, counted as the native census callback counts it (HousePopulationCalculateTypes): the
+ * count also renews the city totals of the people in huts, poor housing, residences and fine housing.
+ * @param {Object} state city state with city and buildings
  * @returns {number} the house population
  */
 function housePopulationOf(state) {
-  let total = 0;
-  for (let id = 1; id < HOUSE_SCAN_LIMIT; id += 1) {
-    const building = state.buildings[id];
-    if (isHouse(building)) total = (total + (building.housePopulation ?? 0)) | 0;
-  }
-  return total;
+  return calculateHousePopulationTypes(state, highestBuildingIdOf(state));
 }
 
 /**

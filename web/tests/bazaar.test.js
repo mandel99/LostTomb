@@ -206,7 +206,8 @@ test("a buyer that reaches its source shops and goes home with its load", () => 
   buyer.x = 20;
   buyer.y = ROAD_ROW;
   buyer.gridOffset = ROAD_ROW * GRID_SIZE + 20;
-  buyer.destinationGridOffset = buyer.gridOffset;
+  buyer.destinationX = buyer.x;
+  buyer.destinationY = buyer.y;
   buyer.buyerSourceCount = 3;
   updateMarketBuyer(state, buyer);
   assert.equal(buyer.buyerAmounts[0], 200);

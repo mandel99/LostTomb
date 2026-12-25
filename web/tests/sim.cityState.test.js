@@ -46,6 +46,17 @@ test("createCityState decodes time, treasury and ratings of a real save", (t) =>
   }
 });
 
+test("the house demand counters of the evolve pass sit in the city record", () => {
+  /* Counters without a place in the record would be lost by a save (HouseCheckRequirements, CityHousesResetDemands). */
+  const offsets = {
+    housesMissingWater: 17156, housesMissingWell: 17160, unusedHouseDemand: 17184, housesMissingFood: 17196,
+    housesMissingMoreHealth: 17216, housesRequiringDentist: 17220, housesRequiringCourthouse: 17224, housesRequiringHealth: 17228,
+    housesMissingSecondLuxury: 18172, housesRequiringMoreCourthouse: 18248, unusedDemandCounters: 17060,
+  };
+  for (const [name, offset] of Object.entries(offsets)) assert.equal(CityField[name]?.offset, offset, name);
+  assert.equal(CityField.unusedDemandCounters.count, 8);
+});
+
 test("createCityState reads named fields from synthetic CityRecord bytes", () => {
   const cityBytes = section(CITY_RECORD_SIZE * 2, (v) => {
     const base = CITY_RECORD_SIZE;
@@ -142,6 +153,9 @@ test("labor categories decode as five-word rows and walker image fields are name
     v.setInt32(row + 4, 5, true);
     v.setInt32(row + 16, 2, true);
     v.setInt32(CityField.happiness.offset, 61, true);
+    const rank = CityField.largestRoadNetworks.offset + 2 * CityField.largestRoadNetworks.stride;
+    v.setUint32(rank, 12, true);
+    v.setUint32(rank + 4, 345, true);
   });
   const walkers = section(WALKER_RECORD_SIZE, (v) => {
     v.setInt32(WalkerField.imageId.offset, 930, true);
@@ -155,6 +169,9 @@ test("labor categories decode as five-word rows and walker image fields are name
   assert.equal(state.cities[0].laborCategories.length, 10);
   assert.deepEqual(state.cities[0].laborCategories[3], { demand: 7, allocated: 5, covered: 0, buildingCount: 0, priority: 2 });
   assert.equal(state.cities[0].happiness, 61);
+  assert.equal(state.cities[0].largestRoadNetworks.length, 10);
+  assert.deepEqual(state.cities[0].largestRoadNetworks[2], { id: 12, size: 345 });
+  assert.deepEqual(state.cities[0].largestRoadNetworks[3], { id: 0, size: 0 });
   const w = state.walkers[0];
   assert.equal(w.imageId, 930);
   assert.equal(w.progressOnTile, -4);

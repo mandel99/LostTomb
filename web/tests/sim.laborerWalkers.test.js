@@ -1,20 +1,19 @@
-// Tests for the monument laborers (js/sim/laborerWalkers.js): the site search, the camp leave, the haul and rest
+// Tests for the laborers of the work camps (js/sim/laborerWalkers.js): the work search, the camp leave, the haul and rest
 // steps, the death rules and the image group per action.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 import { WalkerDirection } from "../js/sim/walkers.js";
-import { LABORER_TYPE, LaborerAction, WALKER_UPDATES, findLaborerWork, haulActionFor, updateLaborer } from "../js/sim/laborerWalkers.js";
+import { LABORER_TYPE, LaborerAction, WALKER_UPDATES, findLaborerWork, updateLaborer } from "../js/sim/laborerWalkers.js";
 import { LaborerImageGroup } from "../js/sim/walkerImages.js";
-import { MonumentKind, createMonumentSite } from "../js/sim/monuments.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 
 /**
- * Builds a city state with one work camp (building 1) and a pyramid site (building 2) that still needs stone.
- * @param {Object} [options] overrides: site stone needed and the camp state
+ * Builds a city state with one work camp (building 1) and one other building (building 2) that offers no work.
+ * @param {Object} [options] overrides: the camp state
  * @returns {Object} city state
  */
-function makeState({ stoneNeeded = 1000, campState = BuildingState.InUse, kind = MonumentKind.pyramid } = {}) {
+function makeState({ campState = BuildingState.InUse } = {}) {
   const buildings = [null,
     { id: 1, state: campState, x: 5, y: 5, roadAccessX: 5, roadAccessY: 6, gridOffset: 0, assignedWalkerCount: 1 },
     { id: 2, state: BuildingState.InUse, x: 20, y: 20, roadAccessX: 20, roadAccessY: 21, gridOffset: 0 },
@@ -22,7 +21,6 @@ function makeState({ stoneNeeded = 1000, campState = BuildingState.InUse, kind =
   return {
     buildings,
     walkers: [null],
-    monumentSites: [createMonumentSite(2, kind, stoneNeeded)],
     orientation: 0,
   };
 }
@@ -47,36 +45,34 @@ test("the laborer update is registered for the laborer walker type", () => {
   assert.equal(WALKER_UPDATES[85], updateLaborer);
 });
 
-test("the search picks the nearest monument site that needs stone", () => {
+test("a laborer without a farm or a monument that takes it dies", () => {
   const state = makeState();
-  state.monumentSites.push(createMonumentSite(3, MonumentKind.pyramid, 50));
-  state.buildings[3] = { id: 3, state: BuildingState.InUse, x: 8, y: 8, roadAccessX: 8, roadAccessY: 9, gridOffset: 0 };
-  const walker = makeLaborer();
-  assert.equal(findLaborerWork(state, walker), true);
-  assert.equal(walker.entertainmentBuildingId, 3);
-  assert.equal(walker.actionState, LaborerAction.haulingToPyramid);
-  assert.equal(walker.destinationX, 8);
-});
-
-test("a finished, ready or unsupported site is not a candidate", () => {
-  const state = makeState({ kind: MonumentKind.obelisk });
   const walker = makeLaborer();
   assert.equal(findLaborerWork(state, walker), false);
   assert.equal(walker.state, WalkerState.Dead);
-  assert.equal(haulActionFor(MonumentKind.obelisk), null);
-  /* The sun temple has no stone counter: its laborers fetch for the waiting mason (sunTempleWorkers.js). */
-  assert.equal(haulActionFor(MonumentKind.sunTemple), null);
 });
 
-test("a laborer leaves its camp, then finds work, when the camp is on the road", () => {
+test("a laborer leaves its camp for the road tile and keeps its destination grid offset, then looks for work", () => {
   const state = makeState();
-  const walker = makeLaborer();
+  const walker = makeLaborer({ destinationGridOffset: 777 });
   state.walkers.push(walker);
   updateLaborer(state, walker);
   assert.equal(walker.actionState, LaborerAction.leavingCamp);
+  assert.deepEqual([walker.destinationX, walker.destinationY], [5, 6]);
+  assert.equal(walker.destinationGridOffset, 777);
+  assert.equal(walker.isGhost, 1);
   updateLaborer(state, walker);
-  assert.equal(walker.actionState, LaborerAction.haulingToPyramid);
-  assert.equal(walker.entertainmentBuildingId, 2);
+  /* No farm and no monument: the search ends the laborer, and its camp gets the place back. */
+  assert.equal(walker.state, WalkerState.Dead);
+  assert.equal(state.buildings[1].assignedWalkerCount, 0);
+});
+
+test("the animation counters restart at zero once they pass their limit", () => {
+  const state = makeState();
+  const walker = makeLaborer({ actionState: LaborerAction.resting, animationFrame: 30, laborerCycle: 200 });
+  updateLaborer(state, walker);
+  assert.equal(walker.animationFrame, 0);
+  assert.equal(walker.laborerCycle, 0);
 });
 
 test("a laborer whose camp is no longer in use dies and frees no slot", () => {
@@ -88,14 +84,13 @@ test("a laborer whose camp is no longer in use dies and frees no slot", () => {
 });
 
 test("arrival at the sun temple hands the load to the waiting mason and the laborer rests, then goes idle", () => {
-  const state = makeState({ stoneNeeded: 1000, kind: MonumentKind.sunTemple });
+  const state = makeState();
   state.walkers.push(null, { id: 2, type: 81, state: WalkerState.Alive, actionState: 10, waitTicks: 5 });
   const walker = makeLaborer({
     actionState: LaborerAction.haulingToSunTemple, entertainmentBuildingId: 2, leadingWalkerId: 2,
     direction: WalkerDirection.arrived,
   });
   updateLaborer(state, walker);
-  assert.equal(state.monumentSites[0].stoneDelivered, 0);
   assert.equal(state.walkers[2].actionState, 11);
   assert.equal(state.walkers[2].waitTicks, 0);
   assert.equal(walker.actionState, LaborerAction.resting);
@@ -114,7 +109,6 @@ test("a blocked haul calls the detach hook and keeps the laborer", () => {
   updateLaborer(state, walker);
   assert.equal(detached, 1);
   assert.equal(walker.state, WalkerState.Alive);
-  assert.equal(state.monumentSites[0].stoneDelivered, 0);
 });
 
 test("a lost haul sends the laborer idle", () => {
@@ -137,11 +131,11 @@ test("the haul image uses the haul group and the facing offset", () => {
   assert.equal(walker.imageOffset, 4 * 8 + 2);
 });
 
-test("a farm walk whose farm is gone looks for monument work", () => {
+test("a farm walk whose farm is gone looks for work again and ends without any", () => {
   const state = makeState();
   const walker = makeLaborer({ actionState: LaborerAction.goingToFarm, laborerSiteId: 9 });
   updateLaborer(state, walker);
-  assert.equal(walker.actionState, LaborerAction.haulingToPyramid);
+  assert.equal(walker.state, WalkerState.Dead);
 });
 
 test("a laborer keeps waiting for a mason that moved on to a complex with blocks left, and idles at a mausoleum", () => {

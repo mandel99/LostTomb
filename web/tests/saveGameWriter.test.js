@@ -149,6 +149,8 @@ test("changed live values reach the file: records, grids, time, random state, me
   walker.x = 31;
   state.city.treasury += 12345;
   state.cities[0].population += 11;
+  // The ranked road networks are rows of the city record (the road network step writes them there).
+  state.city.largestRoadNetworks = Array.from({ length: 10 }, (_, rank) => ({ id: rank + 1, size: 400 - rank }));
   state.day = 17;
   state.month = 5;
   state.year = -1234;
@@ -163,6 +165,9 @@ test("changed live values reach the file: records, grids, time, random state, me
   state.storages[1].acceptAmount[2] = 321;
   state.empire.traded[0][3] = 9000;
   state.empire.limits[1][4] = 8000;
+  // A record in use behind the first unused record of the object table is written like the objects of the map.
+  const stray = state.empire.strayObjects[0];
+  if (stray) stray.imageId = 4321;
   state.messageDelays[2] = 6;
   state.populationMilestones[0] = 1;
   state.locustCountdown = 4;
@@ -174,6 +179,8 @@ test("changed live values reach the file: records, grids, time, random state, me
   assert.equal(again.walkers[walker.id].x, 31);
   assert.equal(again.cities[0].treasury, state.cities[0].treasury);
   assert.equal(again.cities[0].population, state.cities[0].population);
+  assert.deepEqual(again.city.largestRoadNetworks[0], { id: 1, size: 400 });
+  assert.deepEqual(again.city.largestRoadNetworks[9], { id: 10, size: 391 });
   assert.deepEqual([again.day, again.month, again.year, again.tick], [17, 5, -1234, 41]);
   assert.deepEqual(again.random, { first: 123456789, second: 987654321 });
   assert.equal(again.grids.terrain[1000], 77);
@@ -183,6 +190,7 @@ test("changed live values reach the file: records, grids, time, random state, me
   assert.equal(again.cityMessages.nextSequence, state.cityMessages.nextSequence);
   assert.equal(again.empire.traded[0][3], 9000);
   assert.equal(again.empire.limits[1][4], 8000);
+  if (stray) assert.deepEqual([again.empire.strayObjects[0].index, again.empire.strayObjects[0].imageId], [stray.index, 4321]);
   assert.equal(again.messageDelays[2], 6);
   assert.equal(again.populationMilestones[0], 1);
   assert.equal(new DataView(reparsed.sections.locustCountdown.data.buffer, reparsed.sections.locustCountdown.data.byteOffset).getInt32(0, true), 4);

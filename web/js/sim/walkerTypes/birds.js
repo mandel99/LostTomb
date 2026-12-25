@@ -161,8 +161,7 @@ export function updateBird(state, walker) {
         walker.framesPerImage = 8;
         walker.actionState = AnimalAction.idle;
       }
-      walker.imageGroup = 0;
-      walker.imageOffset = 0;
+      setImage(walker, 0, 0);
       return;
     default:
       walker.actionState = AnimalAction.idle;
@@ -178,7 +177,7 @@ export function updateBird(state, walker) {
  */
 function setBirdImage(walker) {
   if (walker.actionState === DYING || walker.actionState === AnimalAction.killed) {
-    if (walker.waitTicks >= DEATH_FRAMES) walker.imageGroup = 0;
+    if (walker.waitTicks >= DEATH_FRAMES) setImage(walker, 0, 0);
     else setImage(walker, DEATH_GROUP, walker.waitTicks);
     return;
   }

@@ -596,7 +596,9 @@ export class CityRenderer {
     this.variation = s.variation ? readGrid(s.variation, BYTES_PER_U8, false) : new Uint8Array(CELL_COUNT).fill(255);
     // The save holds the native city orientation (0, 2, 4 or 6); the view keeps its quarter turn.
     this.viewTurn = Math.trunc(readSingleU32(s.cityOrientation, 0) / 2);
-    this.spriteFrames = new Uint8Array(CELL_COUNT);
+    // The native keeps the animation frame of a building tile and the bridge piece of a water tile in one saved grid, so a
+    // loaded building goes on from its saved frame.
+    this.spriteFrames = this.tileDirection;
     this.animationFrames = new Uint8Array(CELL_COUNT);
     this.buildingTypes = decodeBuildingTypes(s.buildings);
     // The saved cell is placed once the canvas has its real size (see #applySavedCamera).

@@ -24,6 +24,15 @@ test("an old mission gets trade levels, prices and event resources, and the read
   assert.equal(upgradeSavedGame(current), current);
 });
 
+test("a file older than the mission records gets them reset, a newer one keeps its own", () => {
+  const stored = Uint8Array.from([7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7]);
+  const sectionsOf = () => ({ missionRecords: { data: stored.slice() } });
+  const old = upgradeSavedGame({ format: "save", version: 153, sections: sectionsOf() });
+  assert.deepEqual([...old.sections.missionRecords.data], [0, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255]);
+  const kept = upgradeSavedGame({ format: "save", version: 154, sections: sectionsOf() });
+  assert.deepEqual([...kept.sections.missionRecords.data], [...stored]);
+});
+
 test("old records split the storage id, turn the statues and link the ships again", () => {
   const building = (buildingType, extra = {}) => ({ state: 1, buildingType, storageId: 3, orientation: 0, houseZooAccess: 7, ...extra });
   const buildings = [null, building(BuildingType.FerryLanding), building(BuildingType.Shipwright), building(BuildingType.Granary),

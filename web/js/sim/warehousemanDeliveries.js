@@ -3,22 +3,21 @@
  * UnloadAt, WalkerWarehousemanUnloadLive, IndustryDelivery.c, StorageDeliveryDestination.c, RouteClosest.c).
  * The destination search runs in the native order: the monument recruiter, a workshop that takes the kind, a granary
  * that takes a food kind, a granary that gets the kind, a storage yard, a building that requests the kind. Each search
- * lists candidate tiles and WalkerRouteToClosest picks the one that the road route reaches first.
+ * lists candidate tiles and WalkerRouteToClosest (routeClosest.js) picks the one that the road route reaches first and
+ * starts the walker's route to it.
  *
- * Original owners: game/walker/RouteClosest.c (WalkerRouteToClosest), game/map/RouteTargetsAndPaths.c
- * (MapRouteFindRoad), game/commerce/IndustryDelivery.c (IndustryDeliveryDestination, IndustryMonumentDestination),
+ * Original owners: game/commerce/IndustryDelivery.c (IndustryDeliveryDestination, IndustryMonumentDestination),
  * game/commerce/StorageDeliveryDestination.c (StorageDeliveryDestination, FoodDeliveryDestination),
  * game/walker/WarehousemanLive.c (GranaryGettingDestinationLive, BuildingRequestDestinationLive,
  * WalkerWarehousemanUnloadLive), game/population/HouseEconomy.c (BuildingRecruiterAddInput),
  * game/commerce/GranaryRepair.c (GranaryAddResource).
  *
- * Not modelled, with the reason: the route slot of WalkerRouteToClosest (the web builds the route while it walks, see
- * walkers.js routeTick), and the kingdom grain supply flag that stops the food searches (the web
+ * Not modelled, with the reason: the kingdom grain supply flag that stops the food searches (the web
  * keeps no such flag, so the food searches run). The pending delivery counters destinationWalkerCount and
  * destinationPayloadTotal of the receiving buildings are plain properties that are not saved with the city.
  */
 import { BuildingState, WalkerState } from "./cityState.js";
-import { countRouteSearch } from "./routeStatistics.js";
+import { routeToClosest } from "./routeClosest.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { buildingOf, storageRecordOf, storageRootOf, storageDeliver, storageAccepts, STORAGE_POLICY_GET }
   from "./storage.js";
@@ -28,12 +27,6 @@ import { acceptsIndustryGoods, industryCapacity } from "./storageWalkerSpawn.js"
 
 /** Row length of the city grid (native 228 tiles per row). */
 const GRID_WIDTH = 228;
-/** Number of grid cells. */
-const GRID_CELLS = GRID_WIDTH * GRID_WIDTH;
-/** Neighbour steps of the road search in native order: up, right, down, left (MapRouteFindRoad steps). */
-const ROAD_STEPS = [-GRID_WIDTH, 1, GRID_WIDTH, -1];
-/** Highest citizen routing cost the road search enters (MapRouteFindRoad: costs 0 to 2). */
-const ROAD_COST_LIMIT = 2;
 /** Stock step of one load (native IndustryDelivery: 100 per load). */
 const LOAD_STEP = 100;
 /** Food kinds a granary takes (native Grain to GameMeat). */
@@ -52,9 +45,7 @@ const GRANARY_ACCESS_SIZE = 4;
 /** Candidate tile offset of a getter granary: one tile right and one down of its corner (native + 229). */
 const GRANARY_CENTER_OFFSET = GRID_WIDTH + 1;
 
-const visitStamp = new Uint32Array(GRID_CELLS);
-const searchQueue = new Int32Array(GRID_CELLS);
-let searchGeneration = 0;
+export { routeToClosest };
 
 /** Resource of every workshop input model (native IndustryMaterialResource), the inverse of WORKSHOP_INPUT_MODEL. */
 const MODEL_RESOURCE = new Map(Object.entries(WORKSHOP_INPUT_MODEL).map(([resource, model]) => [model, Number(resource)]));
@@ -87,44 +78,6 @@ function tileIndex(state, x, y) {
  */
 function stopped(state, resource) {
   return (state.city?.resourceStockpiled?.[resource] ?? 0) !== 0;
-}
-
-/**
- * Finds the first candidate tile that the road search reaches (native WalkerRouteToClosest for the road terrain usage,
- * MapRouteFindRoad): a breadth search over the citizen routing grid from the walker's tile in the steps up, right, down,
- * left, entering tiles of cost 0 to 2. When several candidates share a tile the last one listed wins.
- * @param {Object} state city state with grids.citizenRouting and mapOrigin
- * @param {{x: number, y: number}} walker the walker that searches
- * @param {number[]} tiles candidate grid indices
- * @returns {number} the 1 based index of the reached candidate, or 0 when none is reached
- */
-export function routeToClosest(state, walker, tiles) {
-  const routing = state.grids?.citizenRouting;
-  if (!routing || tiles.length === 0) return 0;
-  const source = tileIndex(state, walker.x, walker.y);
-  countRouteSearch();
-  searchGeneration += 1;
-  let head = 0;
-  let tail = 1;
-  searchQueue[0] = source;
-  visitStamp[source] = searchGeneration;
-  while (head !== tail) {
-    const tile = searchQueue[head];
-    for (let i = tiles.length - 1; i >= 0; i -= 1) {
-      if (tiles[i] === tile) return i + 1;
-    }
-    for (const step of ROAD_STEPS) {
-      const next = tile + step;
-      if (next < 0 || next >= GRID_CELLS || visitStamp[next] === searchGeneration) continue;
-      const cost = routing[next];
-      if (cost < 0 || cost > ROAD_COST_LIMIT) continue;
-      visitStamp[next] = searchGeneration;
-      searchQueue[tail] = next;
-      tail = (tail + 1) % GRID_CELLS;
-    }
-    head = (head + 1) % GRID_CELLS;
-  }
-  return 0;
 }
 
 /**
@@ -240,7 +193,8 @@ export function monumentDestination(state, resource, network, result) {
  * @param {Object} walker the carrying walker
  * @param {number} resource goods kind carried
  * @param {number} network road network of the walker
- * @param {{x: number, y: number}} result result pair, written with the workshop's road access tile
+ * @param {{x: number, y: number}} result result pair, written with the workshop's road access tile (with the one of
+ *   building record zero when the search ran and chose nothing)
  * @returns {number} the workshop building id, or 0 when none takes the load
  */
 export function industryDestination(state, walker, resource, network, result) {
@@ -283,16 +237,15 @@ export function industryDestination(state, walker, resource, network, result) {
   }
   const index = routeToClosest(state, walker, tiles);
   const selected = index !== 0 ? ids[index - 1] : 0;
-  const b = buildingOf(state, selected);
-  if (!b) return 0;
-  result.x = b.roadAccessX;
-  result.y = b.roadAccessY;
-  if (selected !== 0) {
-    if (b.buildingType === BuildingType.Brickworks && resource === industryMaterialResource(b.secondaryResourceModel)) {
-      bump(b, "destinationPayloadTotal", 1);
-    } else {
-      bump(b, "destinationWalkerCount", 1);
-    }
+  /* With nothing chosen the native still writes the result pair, from the unused building record zero. */
+  const b = state.buildings[selected];
+  result.x = b?.roadAccessX ?? 0;
+  result.y = b?.roadAccessY ?? 0;
+  if (selected === 0 || !b) return 0;
+  if (b.buildingType === BuildingType.Brickworks && resource === industryMaterialResource(b.secondaryResourceModel)) {
+    bump(b, "destinationPayloadTotal", 1);
+  } else {
+    bump(b, "destinationWalkerCount", 1);
   }
   return selected;
 }

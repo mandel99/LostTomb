@@ -25,7 +25,7 @@ import {
   openTradeRoute, raTradeValues, readEmpire, routeIsOpen, routeTravelMonths, tradeRoutePopup,
 } from "../../sim/empire.js";
 import { familyPopup } from "../popups.js";
-import { empireCityImage, refreshEmpireCityDimensions, refreshEmpireObjectImages } from "../../sim/empireCityImage.js";
+import { refreshLoadedEmpire } from "../../sim/empireLoad.js";
 import { groupRuntimeId } from "../../sim/buildingImages.js";
 import { tradeRouteOpenedWindow } from "./tradeRouteOpened.js";
 
@@ -837,54 +837,19 @@ function windowButtons(pictures, actions) {
   ];
 }
 
-/** Image groups of the empire ornaments: the first image and the image limit (native ImageGroupEmpireOrnamentFirst and Last). */
-const ORNAMENT_GROUP = Object.freeze({ first: 459, last: 460 });
-
-/** Empires whose object images were refreshed after their load. */
-const refreshedEmpires = new WeakSet();
 /** Map animation counter (worldAnimation), kept between openings. */
 let mapAnimation = 0;
 
 /**
- * Size of a runtime image, or null when no library holds it.
- * @param {object} context render context with runtimeImages and sprites
- * @param {number} id runtime image id
- * @returns {Promise<{width: number, height: number}|null>} the image record's size
- */
-async function runtimeImageSize(context, id) {
-  const location = locateRuntimeImage(context.runtimeImages, id);
-  return location ? (await context.sprites.library(location.library)).images[location.imageIndex] ?? null : null;
-}
-
-/**
- * The empire the window shows: the live one of the city, or the one of a save without a running city. Its first use
- * refreshes the object images as the native load does (EmpireRefreshObjectImages, EmpireRefreshCityImageDimensions): the
- * cities take their city image and its size, the ornaments their offset from the first ornament image, up to the limit.
+ * The empire the window shows: the live one of the city, which its load refreshed, or the one of a save without a running
+ * city, which takes the empire steps of a load here (empireLoad.js): the routes are bound and the objects get their pictures.
  * @param {object} context render context with the image tags
  * @param {object} parsed parsed save with the empire sections
  * @param {object|null} state city state whose city record holds the scenario rank
  * @returns {Promise<object>} the empire of readEmpire with refreshed images
  */
 async function loadedEmpire(context, parsed, state) {
-  const empire = state?.empire ?? readEmpire(parsed);
-  // Without the image tags (no game folder read) the saved ids stay.
-  if (!context?.imageTags || refreshedEmpires.has(empire)) return empire;
-  refreshedEmpires.add(empire);
-  const scenarioRank = state?.city?.initialRank ?? 0;
-  refreshEmpireObjectImages(empire.objects, {
-    context, scenarioRank,
-    defaultImageBase: groupRuntimeId(context, ORNAMENT_GROUP.first) ?? 0,
-    defaultImageLimit: groupRuntimeId(context, ORNAMENT_GROUP.last) ?? 0,
-  });
-  const images = {};
-  const cities = empire.objects.filter((object) => object.kind === EmpireObjectKind.City);
-  for (const id of new Set([0, ...cities.map((city) => empireCityImage(context, city, scenarioRank))])) {
-    images[id] = await runtimeImageSize(context, id);
-  }
-  // An id past the last loaded image takes the size of image 0.
-  const imageCount = Math.max(0, ...context.runtimeImages.filter((entry) => entry.count > 0).map((entry) => entry.last + 1));
-  refreshEmpireCityDimensions(empire.objects, { context, scenarioRank, images, imageCount });
-  return empire;
+  return refreshLoadedEmpire(context, state?.empire ?? readEmpire(parsed), state?.city?.initialRank ?? 0);
 }
 
 /**

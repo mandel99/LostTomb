@@ -164,20 +164,8 @@ export const TOMB_SPOT_COST = 100;
 export const TOMB_FETCH_LIMIT = 400;
 
 /**
- * Tells whether a tomb's main part wants another load of goods (native RoyalTombCheckWorkForWalker fetch test): the
- * part is the main part, nothing is already on its way, and its stock is below the fetch limit.
- * @param {Array<Object>} buildings building records by id
- * @param {number} main id of the main part
- * @returns {boolean} true when a laborer should fetch goods for this tomb
- */
-export function tombWantsGoods(buildings, main) {
-  const root = buildings[main];
-  return root.subtype === 0 && !root.royalTombFetchPending && (root.royalTombStock ?? 0) < TOMB_FETCH_LIMIT;
-}
-
-/**
- * Delivers one load of tomb goods to the part a laborer hauled to (native DeliverToTomb): the laborer's busy flag on
- * the site is cleared, the load is added to the main part's stock, and the tomb's part ids are returned for redraw.
+ * Delivers one load of tomb goods to the part a laborer hauled to (native DeliverToTomb): the load is added to the main
+ * part's stock, and the tomb's part ids are returned for redraw. The caller clears the fetch flag of the tomb kind.
  * @param {Array<Object>} buildings building records by id
  * @param {number} site id of the part the laborer delivers to (any part of the tomb)
  * @returns {{main: number, updated: number[]} | null} the main part and the record ids to redraw, or null when the
@@ -187,9 +175,7 @@ export function deliverTombGoods(buildings, site) {
   const part = buildings[site];
   if (!part || !isRoyalTombType(part.buildingType)) return null;
   const main = site - part.subtype;
-  part.royalTombBusy = 0;
   buildings[main].royalTombStock = (buildings[main].royalTombStock ?? 0) + TOMB_LOAD_AMOUNT;
-  buildings[main].royalTombFetchPending = 0;
   const count = ROYAL_TOMB_PART_COUNTS[part.buildingType];
   const updated = [];
   for (let i = 0; i < count; i++) updated.push(main + i);

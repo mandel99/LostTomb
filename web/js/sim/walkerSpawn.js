@@ -359,7 +359,6 @@ export function patrolSetTarget(state, walker) {
   if (road >= 0) {
     walker.destinationX = (road - map.origin) % GRID_SIZE;
     walker.destinationY = Math.trunc((road - map.origin) / GRID_SIZE);
-    walker.destinationGridOffset = road;
     return { x: walker.destinationX, y: walker.destinationY };
   }
   walker.roamChoseDestination = 1;

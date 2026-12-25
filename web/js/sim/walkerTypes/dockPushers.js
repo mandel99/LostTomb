@@ -20,11 +20,12 @@ import { WalkerState, BuildingState } from "../cityState.js";
 import { BuildingType } from "../buildMenu.js";
 import { createWalkerRecord, roadAccessChecked, laborShare, spawnedRecord } from "../walkerSpawn.js";
 import { WalkerDirection, isRoadTile } from "../walkers.js";
-import { mapTileGridIndex } from "../../render/cityGeometry.js";
 import { routeStep, setDead } from "./common.js";
 import { TradeShipAction, TRADE_SHIP_TYPE } from "./tradeShips.js";
 import { traderRecordOf } from "../traderRecords.js";
-import { cartSpriteGroup, STONE_RESOURCES, MIGRANT_CORPSE_OFFSETS, CART_OFFSETS, walkerImageFacing } from "../walkerImages.js";
+import {
+  cartSpriteGroup, STONE_RESOURCES, MIGRANT_CORPSE_OFFSETS, CART_OFFSETS, walkerImageFacing, CART_IMAGE_PENDING, setImage,
+} from "../walkerImages.js";
 import { corpseWaitTick, meleeTick } from "../military/combat.js";
 import { TerrainUsage } from "../routeSearch.js";
 import {
@@ -110,17 +111,15 @@ function isYardType(building) {
 }
 
 /**
- * Sets the route of a pusher to a tile.
+ * Sets the destination tile of a pusher (native destinationX and destinationY, which the route search reads).
  * @param {Object} walker pusher walker record
  * @param {number} x destination column
  * @param {number} y destination row
- * @param {number} gridStart grid index of map tile (0, 0) (state.gridStart)
  * @returns {void}
  */
-function setRoute(walker, x, y, gridStart) {
+function setRoute(walker, x, y) {
   walker.destinationX = x;
   walker.destinationY = y;
-  walker.destinationGridOffset = mapTileGridIndex(x, y, gridStart);
 }
 
 /**
@@ -143,7 +142,7 @@ function importDestination(state, walker, dock) {
   walker.waitTicks = 0;
   ship.shipImportBalance = (((ship.shipImportBalance | 0) - IMPORT_BALANCE_STEP) << 16) >> 16;
   walker.actionState = DockerAction.waitingToUnload;
-  setRoute(walker, found.x, found.y, state.gridStart);
+  setRoute(walker, found.x, found.y);
   walker.resourceId = state.city.tradeImportResource;
   return true;
 }
@@ -166,7 +165,7 @@ function exportDestination(state, walker, dock) {
   walker.entertainmentBuildingId = found.yard;
   walker.actionState = DockerAction.toExportYard;
   walker.waitTicks = 0;
-  setRoute(walker, found.x, found.y, state.gridStart);
+  setRoute(walker, found.x, found.y);
   walker.resourceId = state.city.tradeExportResource;
   return true;
 }
@@ -180,7 +179,7 @@ function exportDestination(state, walker, dock) {
 function returnToSource(state, walker) {
   walker.actionState = DockerAction.returning;
   walker.waitTicks = 0;
-  setRoute(walker, walker.sourceX, walker.sourceY, state.gridStart);
+  setRoute(walker, walker.sourceX, walker.sourceY);
 }
 
 /**
@@ -203,7 +202,7 @@ function setCartImage(walker) {
   } else {
     walker.cartImage = { group: cartSpriteGroup(resource), offset: 0 };
   }
-  walker.cartImageId = 1;
+  walker.cartImageId = CART_IMAGE_PENDING;
 }
 
 /**
@@ -460,18 +459,15 @@ function setPusherImage(state, walker) {
   const facing = direction < 8 ? direction : (walker.previousDirection ?? 0);
   const dir = walkerImageFacing(facing, state.orientation ?? 0);
   if (walker.actionState === DYING) {
-    walker.imageGroup = DOCK_PUSHER_CORPSE_GROUP;
-    walker.imageOffset = MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2) & 63];
+    setImage(walker, DOCK_PUSHER_CORPSE_GROUP, MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2) & 63]);
     walker.cartImageId = 0;
   } else if (walker.actionState !== ON_FERRY) {
-    walker.imageGroup = DOCK_PUSHER_IMAGE_GROUP;
-    walker.imageOffset = walker.animationFrame * 8 + dir;
+    setImage(walker, DOCK_PUSHER_IMAGE_GROUP, walker.animationFrame * 8 + dir);
   }
   if (!walker.cartImageId) {
     walker.imageId = 0;
     return;
   }
-  walker.imageId = 1;
   walker.cartImage = { group: walker.cartImage.group, offset: walker.cartImage.offset + dir };
   let index = dir;
   if (STONE_RESOURCES.includes(walker.resourceId ?? 0)) index = (index + 4) % 8;

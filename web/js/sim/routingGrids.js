@@ -290,6 +290,9 @@ const NONCITIZEN_WALL = 3;
 const NONCITIZEN_FORT = 5;
 /** Native noncitizen mask 33816593: dune, marshland, shrub and tree tiles cost 0. */
 const NONCITIZEN_OPEN_MASK = 33816593;
+/** Native TerrainMaskNotClear: the flags that make a tile unroutable for the noncitizens. The floodplain flag is not one of
+ * them, so a dry floodplain tile is open ground for animals and enemies. */
+const MASK_NOT_CLEAR = 4009678719;
 /** Building types that block a noncitizen walker (native NoncitizenBlockedBuildingType). */
 const NONCITIZEN_BLOCKED_TYPES = new Set([
   "NativeHut", "NativeMeeting", "NativeCrops", "BurningRuin", "FerryLanding", "Pyramid", "SmallObelisk",
@@ -334,7 +337,7 @@ export function noncitizenCostAt(state, index) {
   if ((flags & FLAG_WALL) !== 0) return NONCITIZEN_WALL;
   if ((flags & NONCITIZEN_OPEN_MASK) !== 0) return 0;
   if ((flags & FLAG_RUBBLE) !== 0) return 0;
-  return (flags & MASK_NOT_CLEAR_OR_FLOODPLAIN) !== 0 ? NONCITIZEN_BLOCKED : 0;
+  return (flags & MASK_NOT_CLEAR) !== 0 ? NONCITIZEN_BLOCKED : 0;
 }
 
 /**

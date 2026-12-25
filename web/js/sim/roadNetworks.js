@@ -1,6 +1,7 @@
 /**
  * Road networks of the city: the connected road regions, labelled per tile in state.grids.roadNetwork, and the ten
- * largest regions (state.largestRoadNetworks), used by the kingdom access and the road-bound walkers.
+ * largest regions (state.largestRoadNetworks), used by the kingdom access and the road-bound walkers. The ranked regions
+ * are rows of the player's city record, so a save holds them.
  *
  * Original owners: game/map/RoadNetwork.c (CityRebuildRoadNetworks, MapColorRoadRegion), game/platform/WindowsSimulation.c
  * (the TickStepRoadNetworks init step, InitRoadNetwork).
@@ -117,13 +118,16 @@ function rankRegion(ranks, id, size) {
 /**
  * Rebuilds the road regions of the city: labels every road region in state.grids.roadNetwork and ranks them
  * (native CityRebuildRoadNetworks, phase 7 of the tick).
- * @param {Object} state city state with grids.terrain, mapOrigin, and optionally mapWidth, mapHeight
+ * @param {Object} state city state with grids.terrain, mapOrigin, and optionally mapWidth, mapHeight and the city record
  * @returns {{id: number, size: number}[]} the ranked regions, largest first; also stored as state.largestRoadNetworks
+ *   and in the city record
  */
 export function updateRoadNetworks(state) {
   const grids = state.grids;
   const ranks = Array.from({ length: ROAD_NETWORK_RANKS }, () => ({ id: 0, size: 0 }));
   state.largestRoadNetworks = ranks;
+  // The native ranks are the rows of the current player's record: the same rows are kept there and saved with it.
+  if (state.city) state.city.largestRoadNetworks = ranks;
   state.roadNetworkCount = 0;
   if (!grids?.terrain) return ranks;
   if (!grids.roadNetwork || grids.roadNetwork.length !== grids.terrain.length) {

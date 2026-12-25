@@ -1,7 +1,10 @@
 /** Tests of the canal and bridge images, the plaza road crossing test, the canal irrigation fill and the route margin. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bridgeImageAt, canalImageAt, canPlaceCanalOnRoad, refreshCanalImage } from "../js/sim/canalRouting.js";
+import { bridgeImageAt, canalImageAt, canPlaceCanalOnRoad, CanalRefresh, refreshCanalImage } from "../js/sim/canalRouting.js";
+import { refreshChannelRegion, updateChannelImages } from "../js/sim/imageRefresh.js";
+import { refreshFloodTiles } from "../js/sim/rotationImages.js";
+import { FloodTileMargins } from "../js/sim/floodWorld.js";
 import { irrigateCanalsFrom } from "../js/sim/canalIrrigation.js";
 import { canPlaceRoadTile } from "../js/sim/construction.js";
 import { plannedRoute } from "../js/sim/constructionDrag.js";
@@ -168,4 +171,70 @@ test("a planned road keeps off the map-edge margin", () => {
   const s = state();
   assert.equal(plannedRoute(g, s, BuildingType.Road, 3, 10, 5, 10) !== null, true);
   assert.equal(plannedRoute(g, s, BuildingType.Road, 2, 10, 5, 10), null);
+});
+
+/**
+ * Builds a city state over the grids of the fixture, for the region passes.
+ * @param {Object} g city grids
+ * @returns {Object} city state with the grids and the full map size
+ */
+function regionState(g) {
+  return { ...state(), grids: g, mapOrigin: 0, mapWidth: MAP_SIDE, mapHeight: MAP_SIDE };
+}
+
+test("the channel update gives the dry canals of its rectangle their image with water, the region pass keeps the dry one", () => {
+  const g = grids();
+  canalColumn(g, 10);
+  for (let y = 0; y < MAP_SIDE; y++) g.images[gridIndex(10, y)] = CANAL_BASE + 1 + DRY;
+  const city = regionState(g);
+  refreshChannelRegion(city, 10, 100, 10, 100, g);
+  assert.equal(g.images[gridIndex(10, 100)], CANAL_BASE + 1 + DRY, "the region pass keeps the variant of the image");
+  updateChannelImages(city, 10 - 3, 100 - 3, 10 + 3, 100 + 3, g);
+  for (let y = 97; y <= 103; y++) assert.equal(g.images[gridIndex(10, y)], CANAL_BASE + 1, `row ${y} takes the image with water`);
+  assert.equal(g.images[gridIndex(10, 96)], CANAL_BASE + 1 + DRY, "a canal above the rectangle keeps its image");
+  assert.equal(g.images[gridIndex(10, 104)], CANAL_BASE + 1 + DRY, "a canal below the rectangle keeps its image");
+});
+
+test("the channel update leaves a canal tile under water, under a building or with a fixed image", () => {
+  const g = grids();
+  canalColumn(g, 10);
+  for (let y = 0; y < MAP_SIDE; y++) g.images[gridIndex(10, y)] = CANAL_BASE + 1 + DRY;
+  g.terrain[gridIndex(10, 99)] |= WATER;
+  g.terrain[gridIndex(10, 100)] |= 8;
+  g.footprints[gridIndex(10, 101)] = PLAZA;
+  g.buildingIds[gridIndex(10, 102)] = 3;
+  updateChannelImages(regionState(g), 10, 98, 10, 103, g);
+  assert.equal(g.images[gridIndex(10, 98)], CANAL_BASE + 1);
+  assert.equal(g.images[gridIndex(10, 99)], CANAL_BASE + 1 + DRY, "under water");
+  assert.equal(g.images[gridIndex(10, 100)], CANAL_BASE + 1 + DRY, "under a building");
+  assert.equal(g.images[gridIndex(10, 101)], CANAL_BASE + 1 + DRY, "a fixed image");
+  assert.equal(g.images[gridIndex(10, 102)], CANAL_BASE + 1 + DRY, "a tile that holds a building id");
+  assert.equal(g.images[gridIndex(10, 103)], CANAL_BASE + 1);
+});
+
+test("the set and dry re-image leave a canal tile that holds a building id, the region re-image takes it", () => {
+  const g = grids();
+  canalColumn(g, 10);
+  const index = gridIndex(10, 100);
+  g.buildingIds[index] = 3;
+  g.images[index] = CANAL_BASE + 1 + DRY;
+  assert.equal(refreshCanalImage(g, state(), null, index, CanalRefresh.set), false);
+  assert.equal(refreshCanalImage(g, state(), null, index, CanalRefresh.dry), false);
+  assert.equal(g.images[index], CANAL_BASE + 1 + DRY);
+  g.images[index] = 0;
+  assert.equal(refreshCanalImage(g, state(), null, index, CanalRefresh.region), true);
+  assert.equal(g.images[index], CANAL_BASE + 1 + DRY, "an image below the canal group counts as dry");
+});
+
+test("a tile the flood water left gives the canals within three tiles their image with water; a flooded or dry tile keeps them", () => {
+  for (const [change, wet] of [["receded", true], ["flooded", false], ["dry", false]]) {
+    const g = grids();
+    canalColumn(g, 10);
+    for (let y = 0; y < MAP_SIDE; y++) g.images[gridIndex(10, y)] = CANAL_BASE + 1 + DRY;
+    const city = { ...regionState(g), gridStart: 0 };
+    refreshFloodTiles(null, city, g, 0, [{ x: 12, y: 100, margins: FloodTileMargins[change] }]);
+    const expected = wet ? CANAL_BASE + 1 : CANAL_BASE + 1 + DRY;
+    assert.deepEqual([97, 100, 103].map((y) => g.images[gridIndex(10, y)]), [expected, expected, expected], change);
+    assert.equal(g.images[gridIndex(10, 96)], CANAL_BASE + 1 + DRY, `${change}: a canal four rows away keeps its image`);
+  }
 });

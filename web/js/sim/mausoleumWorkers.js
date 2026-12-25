@@ -20,8 +20,6 @@ import { SledWalkerType } from "./sledWalkers.js";
 import { MAUSOLEUM_PART_ROWS, MAUSOLEUM_PART_COUNT } from "./mausoleumParts.js";
 import { MausoleumFlag, MausoleumStage, MAUSOLEUM_DONE, MausoleumWorker, mausoleumWorkTick } from "./mausoleumProgress.js";
 import { findStoneSource } from "./pyramidStoneSleds.js";
-import { mausoleumWorkTile } from "./buildingAccess.js";
-import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { mausoleumUpdateMap } from "./monumentImages.js";
 import { mausoleumWorkerActive } from "./complexWorkers.js";
 
@@ -110,18 +108,6 @@ export function mausoleumWorkerCounts(state, rootId) {
 }
 
 /**
- * Road access tile of a mausoleum part: the part's own position (native MausoleumGetWorkTile), with the grid index of the
- * part's tile as the destination offset.
- * @param {Object} state city state with buildings and gridStart
- * @param {number} buildingId mausoleum part id
- * @returns {{x: number, y: number, gridOffset: number}} the tile
- */
-export function mausoleumAccessTile(state, buildingId) {
-  const tile = mausoleumWorkTile(state.buildings, buildingId);
-  return { x: tile.x, y: tile.y, gridOffset: state.buildings[buildingId].gridOffset ?? mapTileGridIndex(tile.x, tile.y, state.gridStart ?? 0) };
-}
-
-/**
  * Redraws a part on the map after a stage change (native MausoleumUpdateMap), when the city has grids.
  * @param {Object} state city state with grids and the sprite slot context
  * @param {number} id part record id
@@ -133,7 +119,8 @@ function updatePartMap(state, id) {
 }
 
 /**
- * Sends a walker to a part (native MausoleumSend): the action, the part's worker claim and the destination.
+ * Sends a walker to a part (native MausoleumSend): the action, the part's worker claim and the destination at the part's
+ * road access (the building access pass stores the part's own position there) with the part's tile as destination offset.
  * @param {Object} state city state
  * @param {number} buildingId mausoleum part id
  * @param {Object} walker walker record
@@ -141,12 +128,12 @@ function updatePartMap(state, id) {
  * @returns {void}
  */
 function sendToPart(state, buildingId, walker, action) {
-  const tile = mausoleumAccessTile(state, buildingId);
+  const part = state.buildings[buildingId];
   walker.actionState = action;
-  state.buildings[buildingId].monumentWorkerId = walker.id;
-  walker.destinationX = tile.x;
-  walker.destinationY = tile.y;
-  walker.destinationGridOffset = tile.gridOffset;
+  part.monumentWorkerId = walker.id;
+  walker.destinationX = part.roadAccessX;
+  walker.destinationY = part.roadAccessY;
+  walker.destinationGridOffset = part.gridOffset;
   walker.roamLength = 0;
 }
 
@@ -218,7 +205,6 @@ export function mausoleumCheckWork(state, buildingId, walker, assign) {
       walker.waitTicks = 0;
       walker.destinationX = source.x;
       walker.destinationY = source.y;
-      walker.destinationGridOffset = mapTileGridIndex(source.x, source.y, state.gridStart ?? 0);
       carrier.leadingWalkerId = walker.id;
     }
     return true;

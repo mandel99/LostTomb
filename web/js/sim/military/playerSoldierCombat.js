@@ -688,6 +688,7 @@ function joiningTick(state, walker, speed) {
   walker.formationAtRest = 1;
   walker.destinationX = walker.formationPositionX;
   walker.destinationY = walker.formationPositionY;
+  // The native join walk stores the grid offset of the rest spot with the tile pair.
   walker.destinationGridOffset = gridOffsetOf(state, walker.destinationX, walker.destinationY);
   moveStep(state, walker, speed);
   if (walker.direction === WalkerDirection.arrived) walker.actionState = SoldierAction.atRest;
