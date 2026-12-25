@@ -122,7 +122,18 @@ test("advanceAnimation keeps the public renderer API and needs no loaded grids",
   assert.doesNotThrow(() => renderer.advanceAnimation(1));
   assert.doesNotThrow(() => renderer.advanceAnimation());
   assert.equal(renderer.gatingDirty, true);
+  assert.equal(renderer.waterDue, false, "simulation ticks do not step the water");
+});
+
+test("advanceFrame steps the water on the millisecond clock, not on the ticks", () => {
+  const renderer = new CityRenderer({ getContext: () => null, width: 0, height: 0 }, { sprites: null });
+  assert.equal(renderer.advanceFrame(1000), true, "the first frame steps the water");
   assert.equal(renderer.waterDue, true);
+  renderer.waterDue = false;
+  renderer.advanceFrame(1060);
+  assert.equal(renderer.waterDue, false, "sixty milliseconds are not enough");
+  renderer.advanceFrame(1061);
+  assert.equal(renderer.waterDue, true, "the water steps once more than sixty milliseconds have passed");
 });
 
 test("decodeBuildingTypes reads the type field of each building record", () => {

@@ -4,10 +4,10 @@
  * Draw order: first every tile without a building (ground, full sprites), then the building bodies, then the
  * diamond tops of the buildings, each pass from the back of the view to the front, as the native city pass
  * repeats the top parts above their neighbours. A multi-tile building piece is drawn at its footprint offset.
- * Ground pass (CityDrawGround / DrawNormalTile): water tiles cycle through their animation frames once per game
- * frame (see `advanceAnimation`), footprint bit 16 draws the cleared-land image, royal tomb images in the window
+ * Ground pass (CityDrawGround / DrawNormalTile): water tiles cycle through their animation frames on the millisecond
+ * clock of the frame (see `advanceFrame`), footprint bit 16 draws the cleared-land image, royal tomb images in the window
  * from +48 to +72 of the monument image are left to the tomb pass, and cells holding the invalid-tile value draw
- * their own image. Sprite animations of buildings are advanced by `advanceAnimation` and drawn by `#drawAnimation`.
+ * their own image. Sprite animations of buildings are advanced by `advanceFrame` and drawn by `#drawAnimation`.
  * The walker layer is left as the `walkerPass` hook.
  */
 import { locateRuntimeImage, locateTagImage } from "../core/startup.js";
@@ -45,7 +45,7 @@ import {
   visibleDiagonalRange,
 } from "./cityGeometry.js";
 import { VIEW_TOP, cameraForCorner, clampCamera, cornerCell, settleCamera, terrainOnMap, viewBounds, widenedBounds } from "./cameraBounds.js";
-import { countSlotDue, passesFor } from "./animationClock.js";
+import { countSlotDue, passesFor, waterStepDue } from "./animationClock.js";
 import { cheatSession } from "../sim/cheatSession.js";
 
 /** Number of tiles in one city grid. */
@@ -505,7 +505,9 @@ export class CityRenderer {
     this.lastFrameMs = null;
     /** Set by a simulation tick; the next advanceFrame re-reads the building gating. */
     this.gatingDirty = false;
-    /** Set by advanceAnimation; the next draw() moves the water tiles on and clears it. */
+    /** Clock of the water cycle: the reading of its last step (native lastAnimationTick of CityRender). */
+    this.water = { lastStepMs: 0 };
+    /** Set by advanceFrame when the water clock is due; the next draw() moves the water tiles in view on and clears it. */
     this.waterDue = false;
     /** Animation frame byte of every tile (AdvanceSprite's `c->sprites`); 0 until the first advance. */
     this.spriteFrames = new Uint8Array(CELL_COUNT);
@@ -524,15 +526,14 @@ export class CityRenderer {
   }
 
   /**
-   * Starts one game frame of animation. Call it once per game frame, from the city screen's frame loop, before
-   * draw(): it updates the animation slots (native AnimationFrameStateUpdate) and marks the frame as due for
-   * the water cycles. Building sprite frames advance on the slot of their speed id, as in the native code.
-   * Several draw() calls between two frames show the same water frame.
-   * @param {number} [tick] the game tick counter of this frame; when omitted, an internal frame counter is used
+   * Without a tick: notes that simulation ticks ran, so the next animation frame reads the building gating (workers,
+   * stock) again. With a clock reading: runs one animation frame on it (native AnimationFrameStateUpdate and the sprite
+   * pass); building sprite frames advance on the slot of their speed id. The water does not step here: it follows the
+   * millisecond clock of advanceFrame, whatever the game speed.
+   * @param {number} [tick] clock reading of the animation frame; omitted after simulation ticks
    * @returns {void}
    */
   advanceAnimation(tick) {
-    this.waterDue = true;
     if (tick === undefined) {
       // Simulation tick: the building gating (workers, stock) is re-read on the next animation frame.
       this.gatingDirty = true;
@@ -543,14 +544,16 @@ export class CityRenderer {
   }
 
   /**
-   * Advances the building animations by real time (GameFrameLive: AnimationFrameStateUpdate with the millisecond clock
-   * on every frame, independent of the game speed). Call it once per browser frame.
+   * Advances the building animations and the water by real time (GameFrameLive: AnimationFrameStateUpdate with the
+   * millisecond clock on every frame; CityRender: the water step), independent of the game speed. Call it once per
+   * browser frame. Several draw() calls between two water steps show the same water frame.
    * @param {number} nowMs clock reading in milliseconds (performance.now)
-   * @returns {boolean} true when a building frame may have changed and the view needs a redraw
+   * @returns {boolean} true when a building or water frame may have changed and the view needs a redraw
    */
   advanceFrame(nowMs) {
     const now = Math.floor(nowMs) >>> 0;
     const counts = countSlotDue(this.animation, this.lastFrameMs, now);
+    if (waterStepDue(this.water, this.lastFrameMs, now)) this.waterDue = true;
     this.lastFrameMs = now;
     const passes = Math.max(passesFor(counts), this.gatingDirty ? 1 : 0);
     this.gatingDirty = false;
@@ -558,7 +561,7 @@ export class CityRenderer {
       for (let slot = 0; slot < ANIMATION_SLOT_COUNT; slot++) this.animation.updateDue[slot] = counts[slot] > pass ? 1 : 0;
       this.#advanceSprites();
     }
-    return passes > 0;
+    return passes > 0 || this.waterDue;
   }
 
   /**
