@@ -89,6 +89,8 @@ export async function createWarningStrips(context, root) {
     const finish = (textWidth) => {
       entry.boxWidth = warningBoxWidth(textWidth);
       box.style.width = caption.style.width = px(entry.boxWidth);
+      // The width the original centres the text in (BitmapTextDrawCenteredNative).
+      caption.style.setProperty("--w", entry.boxWidth);
       box.style.left = `calc(50% - ${CENTRE_OFFSET + entry.boxWidth / 2 - 1} * var(--px) * 1px)`;
       caption.style.left = "0";
       caption.style.top = px(TEXT_TOP);

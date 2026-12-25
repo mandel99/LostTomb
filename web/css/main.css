@@ -114,6 +114,10 @@ dialog.city-window.hail-flash { background: #000; }
   background: linear-gradient(transparent calc(30px * var(--px)), #2a1d0c 0);
 }
 .city-sidebar-frame { position: absolute; right: 0; top: 0; width: calc(var(--w, 186) * var(--px) * 1px); height: calc(var(--screen-h, 768) * var(--px) * 1px); }
+/* The original draws the sidebar after the top bar: the overlay button, 5 rows higher than the sidebar picture, covers the
+   lowest rows of the bar. Above the first sidebar row (the hit rows of the collapsed buttons) the bar shows and takes
+   the pointer; the edge strip starts under the bar. */
+.city-sidebar-frame { z-index: 6; clip-path: inset(calc(24px * var(--px)) 0 0 0); }
 /* Collapsed or sliding sidebar (CitySidebarSlide): the dark fill under the picture belongs to the open sidebar only; the open
    part slides right by the slide offset and the strip down the right edge stays on top of it. */
 .city-screen.sidebar-collapsed .city-sidebar, .city-screen.sidebar-sliding .city-sidebar { background: none; }
@@ -122,7 +126,7 @@ dialog.city-window.hail-flash { background: #000; }
 .city-sidebar-collapsed { left: calc(120px * var(--px)); width: calc((var(--w, 186) - 120) * var(--px) * 1px); z-index: 2; }
 .city-sidebar-frame .city-edge { z-index: 1; }
 /* The bottom 9 rows of the layout are filled black over the edge strip; the sidebar picture covers 6 of them (SidebarDrawBackground). */
-.city-sidebar-frame .city-edge { clip-path: inset(0 0 calc(var(--edge-clip, 9) * var(--px) * 1px) 0); }
+.city-sidebar-frame .city-edge { clip-path: inset(calc(30px * var(--px)) 0 calc(var(--edge-clip, 9) * var(--px) * 1px) 0); }
 .city-screen:not(.sidebar-collapsed, .sidebar-sliding) .city-sidebar-frame {
   background: linear-gradient(#000, #000) right bottom / calc(var(--edge-width, 24) * var(--px) * 1px) calc(var(--edge-clip, 9) * var(--px) * 1px) no-repeat,
     linear-gradient(#000, #000) right bottom / 100% calc(3px * var(--px)) no-repeat;
@@ -197,6 +201,8 @@ body:has(.city-overlay-menu) .city-screen .city-paused { display: none; }
 .city-paused .centred { position: absolute; left: 0; white-space: nowrap; text-align: center; line-height: 0; }
 .city-hint .centred { top: calc(4px * var(--px)); white-space: nowrap; text-align: center; line-height: 0; }
 .city-paused .glyph-word, .city-hint .glyph-word { vertical-align: top; margin-top: calc(-1px * var(--headroom, 0) * var(--px, 1)); }
+/* Their texts start where the original puts them: half the measured free width in from the left, in whole pixels. */
+.city-paused .centred-text, .city-hint .centred-text { text-align: left; padding-left: calc(var(--text-x) * var(--px) * 1px); }
 /* Build popup: label strips 20 pixels high, 24 apart, ending 5 pixels left of the sidebar (x 838); the text 8 pixels
    in and the cost 77 pixels from the right end; the monument strips end 10 pixels left of the sidebar with the text 32
    pixels in, and the temple upgrade names start at the strip (CityBuildPopupDrawForeground). */

@@ -45,6 +45,7 @@ import {
   visibleDiagonalRange,
 } from "./cityGeometry.js";
 import { VIEW_TOP, cameraForCorner, clampCamera, cornerCell, settleCamera, terrainOnMap, viewBounds, widenedBounds } from "./cameraBounds.js";
+import { croppedDiamondRepeats } from "./croppedDiamond.js";
 import { countSlotDue, passesFor, waterStepDue } from "./animationClock.js";
 import { cheatSession } from "../sim/cheatSession.js";
 
@@ -995,7 +996,22 @@ export class CityRenderer {
     const bitmap = this.#bitmap(imageId, SG3_LAYER.full);
     if (!bitmap) return;
     const tiles = footprintTiles(bitmap.width);
-    this.ctx.drawImage(bitmap, Math.round(x - (tiles - 1) * (TILE_STEP / 2)), Math.round(y - (bitmap.height - tiles * DIAMOND_ROWS)));
+    this.#drawFootprintBitmap(bitmap, Math.round(x - (tiles - 1) * (TILE_STEP / 2)), Math.round(y - (bitmap.height - tiles * DIAMOND_ROWS)));
+  }
+
+  /**
+   * Draws a picture whose bottom rows hold a footprint, then repeats the pixels the native blit draws from the wrong
+   * place in a diamond that the left edge of the view crops (croppedDiamond.js).
+   * @param {ImageBitmap} bitmap decoded picture with its footprint (the whole picture or its body layer)
+   * @param {number} left canvas column of the picture
+   * @param {number} top canvas row of the picture
+   * @returns {void}
+   */
+  #drawFootprintBitmap(bitmap, left, top) {
+    this.ctx.drawImage(bitmap, left, top);
+    for (const run of croppedDiamondRepeats(bitmap.width, bitmap.height, left)) {
+      this.ctx.drawImage(bitmap, run.fromX, run.y, run.width, 1, left + run.toX, top + run.y, run.width, 1);
+    }
   }
 
   /**
@@ -1011,7 +1027,10 @@ export class CityRenderer {
     const bitmap = this.#bitmap(imageId, layer);
     if (!bitmap) return;
     const tiles = footprintTiles(bitmap.width);
-    this.ctx.drawImage(bitmap, Math.round(x - (tiles - 1) * (TILE_STEP / 2)), Math.round(y - (bitmap.height - tiles * DIAMOND_ROWS)));
+    const left = Math.round(x - (tiles - 1) * (TILE_STEP / 2));
+    const top = Math.round(y - (bitmap.height - tiles * DIAMOND_ROWS));
+    if (layer === SG3_LAYER.top) this.ctx.drawImage(bitmap, left, top);
+    else this.#drawFootprintBitmap(bitmap, left, top);
   }
 
   /**
@@ -1548,7 +1567,8 @@ export class CityRenderer {
       const tiles = footprintTiles(bitmap.width);
       const left = sx - DIAMOND_LEFT + part.dx - (tiles - 1) * (TILE_STEP / 2);
       const top = sy - DIAMOND_TOP + part.dy - (bitmap.height - tiles * DIAMOND_ROWS);
-      this.ctx.drawImage(bitmap, Math.round(left), Math.round(top));
+      if (layer === SG3_LAYER.top) this.ctx.drawImage(bitmap, Math.round(left), Math.round(top));
+      else this.#drawFootprintBitmap(bitmap, Math.round(left), Math.round(top));
     }
   }
 
@@ -1669,7 +1689,7 @@ export class CityRenderer {
     if (image === null) return;
     const bitmap = this.#bitmap(image, SG3_LAYER.full);
     if (!bitmap) return;
-    this.ctx.drawImage(bitmap, Math.round(sx - DIAMOND_LEFT), Math.round(sy - DIAMOND_TOP));
+    this.#drawFootprintBitmap(bitmap, Math.round(sx - DIAMOND_LEFT), Math.round(sy - DIAMOND_TOP));
   }
 
   /**
@@ -1683,7 +1703,7 @@ export class CityRenderer {
   #drawInvalid(index, sx, sy) {
     const bitmap = this.#bitmap(this.images[index] - INVALID_TILE_BIAS, SG3_LAYER.full);
     if (!bitmap) return;
-    this.ctx.drawImage(bitmap, Math.round(sx - DIAMOND_LEFT), Math.round(sy - DIAMOND_TOP));
+    this.#drawFootprintBitmap(bitmap, Math.round(sx - DIAMOND_LEFT), Math.round(sy - DIAMOND_TOP));
   }
 
   /**
@@ -1889,7 +1909,8 @@ export class CityRenderer {
     const topTileTop = sy - DIAMOND_TOP - offset.dy;
     const left = topTileLeft - (tiles - 1) * (TILE_STEP / 2);
     const top = topTileTop - (bitmap.height - tiles * DIAMOND_ROWS);
-    this.ctx.drawImage(bitmap, Math.round(left), Math.round(top));
+    if (layer === SG3_LAYER.top) this.ctx.drawImage(bitmap, Math.round(left), Math.round(top));
+    else this.#drawFootprintBitmap(bitmap, Math.round(left), Math.round(top));
   }
 
   /**

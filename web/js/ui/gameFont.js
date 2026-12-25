@@ -536,10 +536,13 @@ export class GameFonts {
 
 /**
  * Width and extra offset for an element whose text the original centres in a native frame: placed
- * headings and button labels with a width. Returns null for other text.
+ * headings and button labels with a width, and the texts of the city's hint strip, warnings and paused banner.
+ * Returns null for other text.
+ * @param {HTMLElement} element text element
+ * @returns {{width: number, dx: number} | null} the width the text is centred in and its extra offset in pixels
  */
-function centringBox(element) {
-  if (!element.closest(".native-frame, .city-sidebar-frame, .city-build-popup, .city-overlay-menu")) return null;
+export function centringBox(element) {
+  if (!element.closest(".native-frame, .city-sidebar-frame, .city-build-popup, .city-overlay-menu, .city-hint, .city-paused")) return null;
   // A text placed by its own position inside a button (a list row's columns) is drawn where it is placed.
   const placed = element.style.getPropertyValue("--x") !== "" && !element.matches("button, h1, h2, h3, .centred");
   const box = placed ? null : element.closest("button, h1, h2, h3, .centred");

@@ -612,6 +612,8 @@ export async function buildCityChrome(root, context, map, city) {
   hintText.style.left = "0";
   hintText.style.top = `calc(${HINT.textY} * var(--px) * 1px)`;
   hintText.style.width = `calc(${HINT.textWidth} * var(--px) * 1px)`;
+  // The width the original centres the text in (BitmapTextDrawCenteredNative).
+  hintText.style.setProperty("--w", HINT.textWidth);
   const hintCaps = await Promise.all(HINT.capX.map(async (x) => {
     const cap = el("img", { alt: "", draggable: "false", class: "sprite hint-cap" });
     cap.style.left = `calc(${x} * var(--px) * 1px)`;
@@ -627,6 +629,7 @@ export async function buildCityChrome(root, context, map, city) {
   const pausedText = el("span", { class: "centred", "data-font": "Black" }, texts.get(PAUSED.group, PAUSED.entry));
   pausedText.style.top = `calc(${PAUSED.textY} * var(--px) * 1px)`;
   pausedText.style.width = `calc(${PAUSED.width} * var(--px) * 1px)`;
+  pausedText.style.setProperty("--w", PAUSED.width);
   pausedBanner.append(pausedText);
   const categoryPicture = place(el("img", { alt: "", class: "sprite" }), CATEGORY_PICTURE.x, CATEGORY_PICTURE.y);
   // The count is the small font: black (colour 0) one pixel up-right, white (65535) over it (SidebarDrawMessageCount).
