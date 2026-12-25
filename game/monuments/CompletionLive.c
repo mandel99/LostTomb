@@ -29,7 +29,9 @@ void MonumentCheckCompletionLive(const MonumentCompletionContext *c)
 {
     static const int16_t pyramidPhrases[5]={CompletionPhraseBentPyramid,CompletionPhraseMudbrickPyramid,
         CompletionPhraseSteppedPyramid,CompletionPhraseTruePyramid,CompletionPhraseMastaba}; /* 0x0046F79C */
-    int16_t phrases[15];
+    /* Native stack bytes past slot 2 are uninitialized; the original
+       saves hold zeros there (30 MonumentComplete records checked). */
+    int16_t phrases[15]={0};
     phrases[0]=phrases[1]=phrases[2]=-1;
     for(int32_t id=1;id<4000;++id){
         BuildingRecord *b=&c->buildings[id];

@@ -33,8 +33,9 @@ void TutorialUpdateMissionMessages(
     if(infantry || archers || chariots){
         /* Native 0x00417B40 reserves 32 stack bytes, then 0x004E0CF0 copies
            the first 30.  Only slots 0, 1 and 8 are initialized before that
-           copy; the remaining packet bytes have no declared C input. */
-        union { uint8_t bytes[30]; int16_t words[15]; } parameters;
+           copy; the remaining packet bytes have no declared C input and
+           are zeroed, as in the monument-completion packets of the original saves. */
+        union { uint8_t bytes[30]; int16_t words[15]; } parameters={{0}};
         const int16_t body=585,title=584;
         const int16_t legionBody=LegionMessageBody(infantry,archers,chariots);
         memcpy(parameters.bytes,&body,sizeof body);
