@@ -8718,7 +8718,7 @@ static void GenBoatCombat(void *data, int32_t walker) /* 0x00461F90 */
 static int32_t GenFerryAllocate(void *data) /* 0x0046F140 */
 {
     return FerryPathAllocate((FerryPathRecord *)(void *)
-        SIM(data)->generation.ferryPathWords);
+        Saved(SIM(data), ChunkFerryPaths)); /* 0x009784D8 */
 }
 
 static int32_t GenTempleRoad(void *data, int32_t x, int32_t y, int32_t orientation) /* 0x00480460 */
@@ -8957,7 +8957,7 @@ static void BindWalkerGeneration(WindowsSimulation *s, const int32_t (*groups)[2
         .random = &s->host->gameRandomGenerator,
         .freeBoats = MissionSceneCheatAllowAll(s->scene), /* 0x00605A0C */
         .walkerTypes = s->host->figureModels, /* 0x00709648 */
-        .ferryPathWords = (int32_t *)(void *)paths,
+        .ferryPathWords = (int32_t *)(void *)((uint8_t *)paths + 4), /* 0x009784DC, 0x00466C32 */
         .boatDestination = GenBoatDestination, .boatNeeded = GenBoatNeeded,
         .boatOrderPop = GenBoatOrderPop, .waterNext = GenWaterNext,
         .boatInitTransport = InvasionTransport, .boatInitCombat = GenBoatCombat,
