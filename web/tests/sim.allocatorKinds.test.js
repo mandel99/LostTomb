@@ -10,6 +10,11 @@ import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 import { EmpireCityType } from "../js/sim/empire.js";
 import { WorkshopInput } from "../js/sim/workshopInputIds.js";
 import { MAP_SIDE } from "../js/render/cityGeometry.js";
+import { buildCitizenRouting, buildNoncitizenRouting } from "../js/sim/routingGrids.js";
+
+/** Terrain bits of a rock tile and of a building tile. */
+const ROCK = 2;
+const BUILDING = 8;
 
 /**
  * Builds a state with a free record table and grids.
@@ -86,6 +91,42 @@ test("the first gold mine in use turns to rubble and disables the undo", () => {
   assert.equal(destroyFirstBuilding(state, "goldMine"), 99);
   assert.equal(state.buildings[5].state, BuildingState.Rubble);
   assert.equal(state.undoTimer.mode, 0);
+});
+
+test("the destroyed first building refreshes the routes one building size around it", () => {
+  const state = freshState();
+  const mine = { state: BuildingState.InUse, buildingType: BuildingType.GoldMine, x: 10, y: 10, size: 2, gridOffset: 10 * MAP_SIDE + 10 };
+  Object.assign(state.buildings[5], mine);
+  state.highestBuildingId = 5;
+  state.grids.buildingIds = new Int16Array(MAP_SIDE * MAP_SIDE);
+  state.grids.images = new Uint16Array(MAP_SIDE * MAP_SIDE);
+  for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+    const index = (mine.y + dy) * MAP_SIDE + mine.x + dx;
+    state.grids.terrain[index] = BUILDING;
+    state.grids.buildingIds[index] = 5;
+  }
+  buildCitizenRouting(state);
+  buildNoncitizenRouting(state);
+  const own = mine.y * MAP_SIDE + mine.x;
+  /** A tile at the rim of the refreshed square (two tiles from the building's first tile) and one just past it. */
+  const rim = (mine.y + mine.size) * MAP_SIDE + mine.x + mine.size;
+  const past = (mine.y + mine.size + 1) * MAP_SIDE + mine.x + mine.size + 1;
+  const standing = state.grids.citizenRouting[own];
+  const open = state.grids.citizenRouting[rim];
+  const openNoncitizen = state.grids.noncitizenRouting[rim];
+  assert.notEqual(standing, open);
+  // Rock laid without a routing update shows which tiles the destruction refreshed.
+  state.grids.terrain[rim] = ROCK;
+  state.grids.terrain[past] = ROCK;
+  const sounds = [];
+  state.fireHooks = { sound: (_state, effect) => sounds.push(effect) };
+  assert.equal(destroyFirstBuilding(state, "goldMine"), mine.gridOffset);
+  assert.deepEqual(sounds, [17]);
+  assert.notEqual(state.grids.citizenRouting[own], standing);
+  assert.notEqual(state.grids.citizenRouting[rim], open);
+  assert.notEqual(state.grids.noncitizenRouting[rim], openNoncitizen);
+  assert.equal(state.grids.citizenRouting[past], open);
+  assert.equal(state.grids.noncitizenRouting[past], openNoncitizen);
 });
 
 test("the river of blood raises house risks, sends boats home and starts the sweep countdown", () => {

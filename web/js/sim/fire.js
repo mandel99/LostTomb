@@ -35,7 +35,7 @@ const BURNING_LIST_MAX = 499;
 const PART_CHAIN_LIMIT = 525;
 /** Building records scanned (BuildingRecordCount). */
 const BUILDING_LIMIT = 4000;
-/** Difficulty of the hard setting, which adds fire risk and speeds up ruin spread. */
+/** Climate of a scenario (the scenario's climate byte) that adds fire risk and lets a ruin spread its fire more often. */
 const FIRE_CLIMATE = 2;
 const HARD_FIRE_BONUS = 3;
 /** Tutorial flag indices (fire, collapse). */

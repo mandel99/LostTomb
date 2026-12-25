@@ -138,11 +138,16 @@ test("minor Ptah curse removes sixteen loads from the fullest yard's rooms", () 
   assert.equal(state.buildings[room].storedAmount, 4);
 });
 
-test("minor Ptah curse with destroy 1 destroys the fullest yard", () => {
+test("minor Ptah curse with destroy 1 destroys the fullest yard, with the collapse sound and no whole-map route rebuild", () => {
   const state = makeState();
   const yard = addBuilding(state, { buildingType: BuildingType.StorageYard });
+  const sounds = [];
+  let rebuilds = 0;
+  state.fireHooks = { sound: (_state, slot) => sounds.push(slot), refreshRouting: () => { rebuilds += 1; } };
   ptahMinorCurse(state, 1);
   assert.notEqual(state.buildings[yard].buildingType, BuildingType.StorageYard);
+  assert.deepEqual(sounds, [17]);
+  assert.equal(rebuilds, 0);
 });
 
 test("major Ptah curse destroys every building of one present industry", () => {
@@ -151,10 +156,13 @@ test("major Ptah curse destroys every building of one present industry", () => {
   const mine2 = addBuilding(state, { buildingType: BuildingType.GoldMine, numWorkers: 1 });
   const clay = addBuilding(state, { buildingType: BuildingType.ClayPit, numWorkers: 1 });
   const sounds = [];
-  state.fireHooks = { sound: (_state, slot) => sounds.push(slot) };
+  let rebuilds = 0;
+  state.fireHooks = { sound: (_state, slot) => sounds.push(slot), refreshRouting: () => { rebuilds += 1; } };
   countActiveBuildings(state);
   assert.equal(ptahMajorCurse(state), 1);
   assert.deepEqual(sounds, [17]);
+  // The routes of the whole map are rebuilt once, after the last building fell.
+  assert.equal(rebuilds, 1);
   const destroyed = [mine1, mine2, clay].filter((id) => state.buildings[id].buildingType !== BuildingType.GoldMine ||
     state.buildings[id].state !== BuildingState.InUse);
   assert.ok(destroyed.includes(mine1) && destroyed.includes(mine2));

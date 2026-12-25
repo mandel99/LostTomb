@@ -14,7 +14,7 @@ import { groupRuntimeId } from "./buildingImages.js";
 import { sweepOfState } from "./mapSweep.js";
 import { allocateBuildingRecord } from "./buildingAllocator.js";
 import { undoRecordOf } from "./undoArming.js";
-import { refreshCitizenRouting } from "./routingGrids.js";
+import { buildCitizenRouting, buildNoncitizenRouting } from "./routingGrids.js";
 import { removePeopleFromCensus } from "./migration.js";
 import { setTutorialFlag } from "./tutorialFlags.js";
 
@@ -116,7 +116,6 @@ export function clearBuildingRect(state, id, x, y, width, height) {
       }
     }
   }
-  markRoutingDirty(state, x, y, x + width - 1, y + height - 1);
 }
 
 /**
@@ -151,7 +150,6 @@ function paintRubbleTile(state, id, x, y) {
   const index = gridIndexOf(state, x, y);
   placeSurfaceSquare(grids, index % GRID_STRIDE, Math.trunc(index / GRID_STRIDE), 1, 1, image, TERRAIN_BUILDING,
     grids.orientation ?? 0, id, { context, lists: state.flood?.lists });
-  markRoutingDirty(state, x, y, x, y);
 }
 
 /**
@@ -261,39 +259,15 @@ export function complexToRubble(state, id) {
 }
 
 /**
- * Records the map rectangle of a destroyed or cleared tile area in state.routingDirty (the union of the rectangles
- * since the last routing refresh). Coordinates are map tiles, as the building records hold them.
- * @param {Object} state city state; routingDirty is created or widened
- * @param {number} x1 left column
- * @param {number} y1 top row
- * @param {number} x2 right column
- * @param {number} y2 bottom row
+ * Rebuilds the citizen and the noncitizen routing grid of the whole map (native MapRoutingInitializeCitizen followed by
+ * MapRoutingInitializeNoncitizen: the calls that end a collapse, a ruin that burnt out, a fire that spread and the major
+ * curse of Ptah). The wall grid is left as it is, as in the native. Does nothing for a grid that is not built yet.
+ * @param {Object} state city state with grids
  * @returns {void}
  */
-function markRoutingDirty(state, x1, y1, x2, y2) {
-  const d = state.routingDirty;
-  if (!d) {
-    state.routingDirty = { x1, y1, x2, y2 };
-    return;
-  }
-  d.x1 = Math.min(d.x1, x1);
-  d.y1 = Math.min(d.y1, y1);
-  d.x2 = Math.max(d.x2, x2);
-  d.y2 = Math.max(d.y2, y2);
-}
-
-/**
- * Rebuilds the citizen routing grid around the tiles destroyed since the last refresh (native routing refresh after a
- * fire or a curse): the recorded rectangle grows by one tile, because a tile's cost depends on its neighbours. Does
- * nothing when no tile was destroyed or the routing grid is not built.
- * @param {Object} state city state with routingDirty and grids
- * @returns {void}
- */
-export function refreshDirtyRouting(state) {
-  const d = state.routingDirty;
-  if (!d) return;
-  state.routingDirty = null;
-  refreshCitizenRouting(state, d.x1 - 1, d.y1 - 1, d.x2 + 1, d.y2 + 1, 1);
+export function rebuildRoutingAfterDestruction(state) {
+  if (state.grids?.citizenRouting) buildCitizenRouting(state);
+  if (state.grids?.noncitizenRouting) buildNoncitizenRouting(state);
 }
 
 /**
@@ -313,7 +287,6 @@ export function createFireHooks() {
       const record = state.buildings[id];
       clearOwnedTiles(state.grids, id, record, clearedSurfaceOf(state, imageContextOf(state)),
         state.gridStart ?? state.mapOrigin ?? 0, { x, y }, (state.rubbleTypes ??= new Map()));
-      markRoutingDirty(state, x, y, x + (record.size || 1) - 1, y + (record.size || 1) - 1);
     },
     clearBuildingRect,
     complexToRubble,
@@ -344,11 +317,11 @@ export function createFireHooks() {
       removePeopleFromCensus(state, state.currentCity ?? 0, count);
     },
     /**
-     * Refreshes the citizen routing grid around the tiles destroyed since the last call (routingGrids.js).
+     * Rebuilds the citizen and the noncitizen routing grid of the whole map (rebuildRoutingAfterDestruction).
      * @returns {void}
      */
     refreshRouting(state) {
-      refreshDirtyRouting(state);
+      rebuildRoutingAfterDestruction(state);
     },
     /**
      * Sets a tutorial flag of the city (TutorialSetFlag): the rule's message pops up and the build menu items it

@@ -15,6 +15,7 @@ import { FISHING_BOAT_TYPE, FishingBoatAction } from "./walkerTypes/fishingBoats
 import { EmpireCityType, EmpireObjectKind, RESOURCE_COUNT, refreshCityTradeFlags, routeCity, setCityOpen } from "./empire.js";
 import { clearUnavailableTradeStatus } from "./empireTrade.js";
 import { detachFromTile, ensureTileChain } from "./tileChain.js";
+import { updateCitizenRect, updateNoncitizenRect } from "./routingGrids.js";
 
 /** Sound id of a collapse (native CityDestroyFirstOfType plays 17). */
 const COLLAPSE_SOUND = 17;
@@ -47,9 +48,10 @@ const PHRASE_STEP = 4;
 const DESTROY_KINDS = Object.freeze({ goldMine: BuildingType.GoldMine, clayPit: BuildingType.ClayPit });
 
 /**
- * Destroys the first building in use of a kind: it turns to rubble, its tiles are cleared and the undo is disabled
- * (CityDestroyFirstOfType; the routing refresh runs from the dirty rectangle of the cleared tiles).
- * @param {Object} state city state with buildings
+ * Destroys the first building in use of a kind (CityDestroyFirstOfType): the undo is disabled, the building turns to
+ * rubble, its tiles are cleared, the collapse sounds, and the citizen routes (with the ferry links) and the noncitizen
+ * routes are refreshed one building size around it.
+ * @param {Object} state city state with buildings, grids and fireHooks (sound)
  * @param {string} kind kind name ("goldMine" or "clayPit")
  * @returns {number} the grid offset of the destroyed building, or 0 when none was found
  */
@@ -64,6 +66,9 @@ export function destroyFirstBuilding(state, kind) {
     b.state = BuildingState.Rubble;
     clearBuildingRect(state, id, b.x, b.y, b.size, b.size);
     state.fireHooks?.sound?.(state, COLLAPSE_SOUND);
+    const size = b.size;
+    if (state.grids?.citizenRouting) updateCitizenRect(state, b.x - size, b.y - size, b.x + size, b.y + size, 1);
+    if (state.grids?.noncitizenRouting) updateNoncitizenRect(state, b.x - size, b.y - size, b.x + size, b.y + size);
     return grid;
   }
   return 0;

@@ -8,7 +8,7 @@ import { buildVenue, VenueKind } from "../js/sim/venues.js";
 import { commitSurfacePaint } from "../js/sim/surfacePaint.js";
 import { commitCanal } from "../js/sim/canalPlacement.js";
 import { placeWallStrip } from "../js/sim/wallPlacement.js";
-import { refreshDirtyRouting } from "../js/sim/destruction.js";
+import { createFireHooks } from "../js/sim/destruction.js";
 import { undoRecordOf } from "../js/sim/undoArming.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { BuildingState } from "../js/sim/cityState.js";
@@ -126,10 +126,7 @@ test("a commit and a destruction drop the road flag of water without a bridge", 
     garden: (state) => commitSurfacePaint(state.grids, state, null, BuildingType.Gardens, { x: 30, y: 30 }, { x: 32, y: 30 }, MODELS),
     canal: (state) => commitCanal(state.grids, state, null, { x: 30, y: 31 }, { x: 32, y: 31 }, MODELS),
     wall: (state) => placeWallStrip(state.grids, state, BuildingType.MudWall, 30, 31, 32, 31, MODELS),
-    destruction: (state) => {
-      state.routingDirty = { x1: 30, y1: 31, x2: 32, y2: 31 };
-      refreshDirtyRouting(state);
-    },
+    destruction: (state) => createFireHooks().refreshRouting(state),
   };
   for (const [name, commit] of Object.entries(commits)) {
     const state = openCity();

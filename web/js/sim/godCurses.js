@@ -7,8 +7,9 @@
  * (BuildingAdjustHouseSentiment).
  *
  * Inputs: state.buildings (by id), state.walkers, state.formations, state.grids (terrain, random), state.rng,
- * state.city, state.cities and state.currentCity. Hooks: state.fireHooks.refreshRouting(state) after a building is
- * destroyed, the cleared tiles take their images from the tile hooks (destruction.js), without a surface refresh.
+ * state.city, state.cities and state.currentCity. Hooks: state.fireHooks.sound(state, effect) for the collapse sound
+ * and state.fireHooks.refreshRouting(state) for the whole-map rebuild that ends the major curse of Ptah; the cleared
+ * tiles take their images from the tile hooks (destruction.js), without a surface refresh.
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
@@ -24,6 +25,7 @@ import { isDangerousAnimal } from "./military/combat.js";
 import { TERRAIN_WATER, TERRAIN_MARSHLAND } from "./constructionRequirements.js";
 import { WalkerDirection } from "./walkers.js";
 import { ringTerrainSearch } from "./animalSearch.js";
+import { updateCitizenRect, updateNoncitizenRect } from "./routingGrids.js";
 
 /** Building record count of the native tables (BuildingRecordCount): the id scans stop before it. */
 const RECORD_COUNT = 4000;
@@ -142,8 +144,11 @@ export function cityLocustsStart(state) {
 
 /**
  * Destroys a building the way the curses do (native DestroyWithRouting): the building and its linked parts are
- * destroyed, then the routing is refreshed around it.
- * @param {Object} state city state
+ * destroyed, the collapse sounds, and the citizen and the noncitizen routes are refreshed around the record. The record
+ * is read after the destruction, when a ruin on land has shrunk to one tile: the refreshed square then reaches one tile
+ * around the building's first tile, and the other tiles of a larger building keep their routes until a later refresh.
+ * A building that stood on water keeps its size. The wall grid is left as it is.
+ * @param {Object} state city state with buildings, grids and fireHooks (sound)
  * @param {number} id building id
  * @returns {void}
  */
@@ -151,11 +156,15 @@ export function destroyWithRouting(state, id) {
   if (state.disaster) state.disaster.messageFlag = false;
   destroyByFire(state, id, 0);
   destroyLinkedParts(state, id, 1);
-  finishCollapse(state);
+  state.fireHooks?.sound?.(state, COLLAPSE_SOUND);
+  const b = state.buildings[id];
+  const size = b.size;
+  if (state.grids?.citizenRouting) updateCitizenRect(state, b.x - size, b.y - size, b.x + size, b.y + size, 1);
+  if (state.grids?.noncitizenRouting) updateNoncitizenRect(state, b.x - size, b.y - size, b.x + size, b.y + size);
 }
 
 /**
- * Plays the collapse sound and refreshes the routing after buildings were destroyed.
+ * Plays the collapse sound and rebuilds the routes of the whole map (the end of native PtahMajorCurse).
  * @param {Object} state city state with fireHooks (sound, refreshRouting)
  * @returns {void}
  */

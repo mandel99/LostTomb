@@ -10,7 +10,7 @@
 import { MAP_SIDE, mapTileOfGrid } from "../render/cityGeometry.js";
 import { mapGridGeometry } from "./mapGeometry.js";
 import { allocateBuildingRecord } from "./buildingAllocator.js";
-import { buildCitizenRouting, buildNoncitizenRouting, refreshCitizenRouting } from "./routingGrids.js";
+import { buildCitizenRouting, buildNoncitizenRouting, updateCitizenRect, updateNoncitizenRect } from "./routingGrids.js";
 import { buildingImage } from "./buildingImages.js";
 import { refreshChannelRegion } from "./imageRefresh.js";
 import { BuildingType } from "./buildMenu.js";
@@ -133,8 +133,12 @@ export function pyramidTempleWork(state, buildingId, walker, next) {
   if (id === 0) return;
   stampTemplePiece(state, id, gridX, gridY, type);
   refreshAllChannels(state);
+  // The citizen routes (with the ferry links) and the noncitizen routes one piece size around it; the wall grid is left
+  // alone, as in the native.
   const piece = state.buildings[id];
-  refreshCitizenRouting(state, piece.x - piece.size, piece.y - piece.size, piece.x + piece.size, piece.y + piece.size, 1);
+  const size = piece.size;
+  if (state.grids?.citizenRouting) updateCitizenRect(state, piece.x - size, piece.y - size, piece.x + size, piece.y + size, 1);
+  if (state.grids?.noncitizenRouting) updateNoncitizenRect(state, piece.x - size, piece.y - size, piece.x + size, piece.y + size);
   walker.actionState = next;
 }
 

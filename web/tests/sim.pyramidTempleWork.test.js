@@ -6,11 +6,14 @@ import { pyramidTempleWork, claimMissingTemplePiece } from "../js/sim/pyramidTem
 import { BuildingState } from "../js/sim/cityState.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { StonemasonAction } from "../js/sim/pyramidWorkerSelection.js";
+import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting } from "../js/sim/routingGrids.js";
 
 /** Grid side. */
 const SIDE = 228;
 /** Terrain water flag. */
 const WATER = 4;
+/** Terrain flag of a rock tile. */
+const ROCK = 2;
 /** Start column and row of the segment walk. */
 const START_X = 40;
 const START_Y = 60;
@@ -86,6 +89,34 @@ test("the temple work step places the piece after 200 ticks and ends the walker'
   assert.equal(state.buildings[placed].buildingType, BuildingType.MortuaryTemple);
   assert.equal(state.grids.buildingIds[(START_Y + 1) * SIDE + START_X + 1], placed);
   assert.equal(walker.actionState, StonemasonAction.goingHome);
+});
+
+test("a placed temple piece refreshes the routes one piece size around it and leaves the wall grid alone", () => {
+  const state = makeState();
+  const walker = state.walkers[1];
+  claimMissingTemplePiece(state, walker, 1);
+  buildCitizenRouting(state);
+  buildNoncitizenRouting(state);
+  buildWallRouting(state);
+  const walls = state.grids.wallRouting;
+  const start = START_Y * SIDE + START_X;
+  /** The piece is two tiles wide: the square reaches two tiles around its first tile. */
+  const rim = (START_Y - 2) * SIDE + START_X - 2;
+  const past = (START_Y - 3) * SIDE + START_X - 3;
+  const open = state.grids.citizenRouting[start];
+  const openNoncitizen = state.grids.noncitizenRouting[start];
+  // Rock laid without a routing update shows which tiles the placement refreshed.
+  state.grids.terrain[rim] = ROCK;
+  state.grids.terrain[past] = ROCK;
+  walker.waitTicks = 199;
+  pyramidTempleWork(state, 1, walker, StonemasonAction.goingHome);
+  assert.ok(state.grids.buildingIds[start] > 1);
+  assert.notEqual(state.grids.citizenRouting[start], open);
+  assert.notEqual(state.grids.noncitizenRouting[start], openNoncitizen);
+  assert.notEqual(state.grids.citizenRouting[rim], open);
+  assert.equal(state.grids.citizenRouting[past], open);
+  assert.equal(state.grids.noncitizenRouting[past], openNoncitizen);
+  assert.equal(state.grids.wallRouting, walls);
 });
 
 test("the temple work step ends at once when the piece is no longer the first missing one", () => {
