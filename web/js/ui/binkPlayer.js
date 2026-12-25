@@ -1,9 +1,10 @@
 /**
  * Plays a Bink movie of the game the way the original video player does (VideoPlayerPlay and
  * VideoPlayerPlayLoop in game/runtime/VideoPlayer.c): the music, city and speech streams stop, the
- * movie is drawn at its own size in the middle of a black screen with the cursor hidden, its sound comes
+ * movie is drawn in the middle of a black screen with the cursor hidden, its sound comes
  * from the movie itself at full volume (the original sets no movie volume), and a key press or a left
- * mouse press (a touch on phones) ends it.
+ * mouse press (a touch on phones) ends it. The original draws the movie at its own size; here it grows to the
+ * screen and keeps its proportions.
  *
  * Frames and sound are decoded a little ahead of the picture shown, so a slow frame never delays the
  * sound; the picture follows the sound as it is heard.
@@ -12,9 +13,6 @@ import { el, place, render } from "./dom.js";
 import { BinkAudioDecoder, BinkVideoDecoder, parseBink, yuvToRgba } from "../assets/bink/index.js";
 import { audioOutput, outputDelay } from "../assets/audioOutput.js";
 
-/** Size of the area the interface is laid out in; the movie is centred in it. */
-const SCREEN_WIDTH = 640;
-const SCREEN_HEIGHT = 480;
 /** Seconds of movie decoded ahead of the picture shown. */
 const DECODE_AHEAD_SECONDS = 0.5;
 /** Longest decoding work per animation frame, in milliseconds, so the page stays responsive. */
@@ -106,8 +104,9 @@ export async function playBinkMovie(root, context, path) {
   context.speech?.stop();
 
   const canvas = el("canvas", { class: "movie", width: movie.width, height: movie.height });
-  const frame = el("div", { class: "native-frame movie-screen" },
-    place(canvas, Math.trunc((SCREEN_WIDTH - movie.width) / 2), Math.trunc((SCREEN_HEIGHT - movie.height) / 2), movie.width, movie.height));
+  // The movie fills the screen and keeps its proportions; the original shows it at its own size in the middle of a
+  // black screen.
+  const frame = el("div", { class: "movie-screen" }, canvas);
   render(root, frame);
   let stopped = false;
   const controller = new AbortController();

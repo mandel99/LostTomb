@@ -285,7 +285,11 @@ body:has(.city-overlay-menu) .city-screen .city-paused { display: none; }
 /* Movies (binkPlayer.js) play over a cleared black screen with the cursor hidden. */
 .screen:has(.movie-screen) { background: #000 !important; cursor: none; }
 :root.game-cursor .screen:has(.movie-screen), :root.game-cursor .screen:has(.movie-screen) * { cursor: none !important; }
-.movie-screen canvas { image-rendering: pixelated; }
+/* A movie of its own covers the screen and keeps its proportions. */
+.movie-screen { position: fixed; inset: 0; background: #000; }
+.movie-screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+/* The box of the screens, measured for the interface scale (uiTextures.js). */
+.viewport-probe { position: fixed; inset: 0; visibility: hidden; pointer-events: none; }
 
 /* Loading screen (StartupAssetSetup, DrawLoadingStatusText): black window, 641152 stage picture in the
    middle, status line in the system font on a white box. Sizes follow the menu picture scale. */

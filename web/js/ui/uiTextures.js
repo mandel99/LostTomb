@@ -185,10 +185,21 @@ export const cityScreenSize = Object.freeze({
 export function trackUiScale() {
   if (trackUiScale.active) return;
   trackUiScale.active = true;
+  // The box every full screen of the game is laid out in. Its size is measured in place of the window's: a phone that
+  // hides its bars (entering fullscreen, turning to landscape) can report the window's size late or not announce it, and
+  // the sidebar then ends above the bottom of the screen.
+  const viewport = document.createElement("div");
+  viewport.className = "viewport-probe";
+  document.documentElement.append(viewport);
+  /** Size the scales were last set for. */
+  const used = { width: 0, height: 0 };
   const update = () => {
-    const scale = Math.min(innerWidth / MENU_WIDTH, innerHeight / MENU_HEIGHT);
+    const width = viewport.clientWidth || innerWidth;
+    const height = viewport.clientHeight || innerHeight;
+    Object.assign(used, { width, height });
+    const scale = Math.min(width / MENU_WIDTH, height / MENU_HEIGHT);
     document.documentElement.style.setProperty("--px", String(Math.max(0.5, scale)));
-    const cityScale = Math.min(innerWidth / citySize.width, innerHeight / citySize.height);
+    const cityScale = Math.min(width / citySize.width, height / citySize.height);
     document.documentElement.style.setProperty("--city-px", String(Math.max(CITY_MIN_SCALE, cityScale)));
     // The menu windows opened over the city keep the city's pixel size where the screen has room for it.
     document.documentElement.style.setProperty("--over-city-px", String(Math.min(Math.max(CITY_MIN_SCALE, cityScale), Math.max(0.5, scale))));
@@ -197,4 +208,8 @@ export function trackUiScale() {
   };
   update();
   addEventListener("resize", update);
+  // A size the window did not announce is announced here, so every part that lays itself out on a resize follows.
+  new ResizeObserver(() => {
+    if (viewport.clientWidth !== used.width || viewport.clientHeight !== used.height) dispatchEvent(new Event("resize"));
+  }).observe(viewport);
 }

@@ -32,6 +32,9 @@ class StubElement {
 
   /** @returns {string} the text of the element and its children */
   get textContent() { return this.children.map((child) => (typeof child === "string" ? child : child.textContent)).join(""); }
+
+  /** Replaces the children with one text. */
+  set textContent(value) { this.children = [String(value)]; }
 }
 
 /** Installs the stub document as the global one. */

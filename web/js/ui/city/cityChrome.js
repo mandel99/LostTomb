@@ -414,7 +414,10 @@ function rowEntry(context, entry, action) {
 /** Menu actions whose window is drawn over the open dropdown: the native window does not draw the city again. */
 const KEEPS_DROPDOWN = new Set(["display", "sound", "speed", "gameOptions", "difficulty", "load", "save", "delete", "newMap", "loadMap", "saveMap"]);
 
-/** Opens a dropdown of one game menu under its title; `run(action, parameter)` runs a chosen row. */
+/**
+ * Opens a dropdown of one game menu under its title; `run(action, parameter)` runs a chosen row. A row closes the menu,
+ * except the rows that switch a setting.
+ */
 export function openDropdown(context, menu, title, run, close, widthBlocks) {
   const rows = menu.rows.map(([entry, action, parameter]) => {
     const row = el("button", { type: "button", role: "menuitem", "data-font": "Black" }, context.texts.get(menu.group, rowEntry(context, entry, action)));
@@ -425,6 +428,13 @@ export function openDropdown(context, menu, title, run, close, widthBlocks) {
     row.addEventListener("focus", () => mark(true));
     row.addEventListener("blur", () => mark(false));
     row.addEventListener("click", () => {
+      if (SETTING_ENTRIES[action]) {
+        // A row that switches a setting leaves the menu open and shows the new setting at once: the Menu* toggles of
+        // MenuSystemActions.c set the cell MenuDropdownHandleInput reads before it closes the menu.
+        void run(action, parameter);
+        row.textContent = context.texts.get(menu.group, rowEntry(context, entry, action));
+        return;
+      }
       mark(true);
       list.inert = true;
       close();
