@@ -10,6 +10,7 @@
  * Dock water, vegetation and service decay are not in this module.
  */
 import { BuildingState, BUILDING_CAPACITY } from "./cityState.js";
+import { writeSharedId } from "./sharedIdList.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { findRoadAccess } from "./walkerSpawn.js";
 import {
@@ -153,8 +154,8 @@ function markWellAccess(state, wellId) {
 
 /**
  * Water access of the wells, the farms and the houses (native CityUpdateWaterAccess). Each tick the well list is
- * rebuilt; a well marks the buildings around it, a farm is watered when irrigated land lies in its square, and a
- * house takes its water service as its access.
+ * rebuilt in the shared id list; a well marks the buildings around it, a farm is watered when irrigated land lies in its
+ * square, and a house takes its water service as its access.
  * @param {Object} state city state with grids, buildings, mapOrigin, mapWidth and mapHeight
  * @returns {void}
  */
@@ -168,6 +169,7 @@ export function stepWaterAccess(state) {
     if (!b || b.state !== BuildingState.InUse) continue;
     if (b.buildingType === BuildingType.Well) {
       wellList[wellCount] = id;
+      writeSharedId(state, wellCount, id);
       wellCount += 1;
       if (wellCount > MAX_WELLS) wellCount = MAX_WELLS;
     } else if (!b.houseSize) {

@@ -51,6 +51,7 @@ import { partHasPendingWork } from "./pyramidProgress.js";
 import { beginMonumentTravel, advanceMonumentTravel } from "./monumentTravel.js";
 import { resetMonumentTravel } from "./monumentBuilders.js";
 import { findFarmWork, clearFarmMarks, laborerArriveAtFarm } from "./farmLabor.js";
+import { writeSharedId } from "./sharedIdList.js";
 import {
   BricklayerAction, StonemasonAction, WorkerType, findWaitingMason, laborerDeliverBlock, laborerPairWithMason,
   pyramidWorkerClaimActive, walkOnPyramidRamp,
@@ -510,7 +511,7 @@ const WORK_CHECKS = new Map([
  * Monuments that can take a laborer, in building order (native CollectMonuments). A pyramid that lays blocks is a
  * candidate while a mason waits for a laborer, one in its levelling phase while a corner is left to level; the records
  * after it are stepped over by the part count of its size. Every other in-use record is asked through the work check of
- * its type. The table holds at most 500 candidates.
+ * its type. The table holds at most 500 candidates; their ids are listed in the shared id list from its first entry on.
  * @param {Object} state city state with buildings, walkers and pyramidStyle
  * @param {Object} walker laborer walker record
  * @returns {Array<{id: number, mason: number}>} the candidates with the waiting mason of a pyramid (0 for none)
@@ -531,12 +532,18 @@ function collectMonuments(state, walker) {
       } else {
         eligible = hasFreeLevelTile(state, id);
       }
-      if (eligible && candidates.length < CANDIDATE_LIMIT) candidates.push({ id, mason });
+      if (eligible && candidates.length < CANDIDATE_LIMIT) {
+        writeSharedId(state, candidates.length, id);
+        candidates.push({ id, mason });
+      }
       // A size without a part count would hold the native loop on this record; the port goes on with the next one.
       id += Math.max(pyramidPartCount(state.pyramidStyle ?? 0, b.pyramidSizeVariant) - 1, 0);
     } else {
       const check = WORK_CHECKS.get(b.buildingType);
-      if (check && check(state, id, walker, false) && candidates.length < CANDIDATE_LIMIT) candidates.push({ id, mason: 0 });
+      if (check && check(state, id, walker, false) && candidates.length < CANDIDATE_LIMIT) {
+        writeSharedId(state, candidates.length, id);
+        candidates.push({ id, mason: 0 });
+      }
     }
   }
   return candidates;

@@ -105,3 +105,17 @@ test("the loaded city supplies the ram sound and the four dust clouds of a ramme
     state.shipHooks.dust(state, 30, 30);
     assert.equal(explosions() - before, 4);
   });
+
+test("the loaded city supplies the bailout amount and the debt interest of its scenario",
+  { skip: !gameFile(SAVE_PATH) && "no game files" }, () => {
+    const parsed = parseSaveGame(gameFile(SAVE_PATH));
+    const level = difficultyOf(parsed);
+    const models = {
+      building: parseBuildingModel(gameFile(BUILDING_MODEL_FILES[level])),
+      figure: parseFigureModel(gameFile(FIGURE_MODEL_FILES[level])),
+      taxSentiment: parseBraceRows(gameFile(TAX_MODEL_FILES[level])),
+    };
+    const state = attachHostConfig(createCityState(parsed), { parsed, info: scenarioInfo(parsed), models });
+    assert.equal(state.scenario.bailoutAmount, 5000, "the money the kingdom pays once to this city in debt");
+    assert.equal(state.scenario.debtInterestRate, 20);
+  });

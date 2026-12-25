@@ -194,6 +194,7 @@ test("a small pyramid completes from the stone of the yard through laborer teams
   }
   assert.ok(sawTeam, "a laborer led a sled team");
   assert.equal(state.buildings[ROOT].monumentRemainingBlocks, 0, "the masons laid every block");
+  assert.equal(state.sharedIds[0], ROOT, "the work search listed the pyramid in the shared id list");
   const stored = state.buildings.slice(BAY, BAY + BAY_COUNT).reduce((sum, bay) => sum + bay.storedAmount, 0);
   assert.ok(stored < BAY_STONE * BAY_COUNT, "the laborers took stone from the yard");
 });

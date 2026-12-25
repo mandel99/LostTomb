@@ -49,7 +49,6 @@ export const SAVED_CHUNK_EVIDENCE = Object.freeze({
   citySounds: ["host", "audio timers started from the host clock (SoundCityInitialize, timeGetTime)"],
   cityBookmarks: ["written", "state.cityBookmarks, loaded and saved; Ctrl+F1..F4 store the tile at the middle of the view and F1..F4 centre on it (cityBookmarks.js, cityScreen.js)"],
   burningScratch: ["written", "state.burning.scratch: cleared by the burning ruins pass (Fire.c FireManagerProcessBurningBuildings), the only reference in the C"],
-  wellList: ["remaining", "one scratch id list shared by the water access pass (Lifecycle.c CityUpdateWaterAccess), the meeting search and the laborer candidate search (WindowsSimulation.c); the bytes depend on the order of the last user, and the port has no such lists"],
   waterLiftList: ["remaining", "one 4000-entry scratch list shared by the house rebuild, migration, the frog plague and the water lift rebuild (WindowsSimulation.c); the port keeps its lists locally"],
   formationTotal0: ["written", "state.formationTotals from the formation recount (military/formationFigures.js, FormationCalculateFigures), run by every army step"],
   formationTotal1: ["written", "state.formationTotals from the formation recount (military/formationFigures.js, FormationCalculateFigures), run by every army step"],

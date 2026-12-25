@@ -8,6 +8,8 @@
  *  - the ten shipyard repair queues (ChunkHistory): DynamicQueuePush and DynamicQueuePop through building.repairQueueId;
  *  - industryTotal and industryActive: the building count pass (CityRebuildBuildingCounts, cultureCoverage.js);
  *  - burningList and burningTotal: the burning ruins pass (Fire.c, fire.js updateBurningRuins);
+ *  - wellList: the id list the water access pass, the meeting place search and the laborer's work search share
+ *    (state.sharedIds, sharedIdList.js);
  *  - messageCounts: slot 1 fire count, 2 collapse count (PostDisaster in Fire.c), 4 blocked ship
  *    messages (TraderLive.c), 10 dock warning timer (TraderSpawn.c);
  *  - legionCount and highestFormationId: FormationCalculateLegionTotals and FormationCreateLive over the formations;
@@ -16,6 +18,7 @@
 import { WALKER_NAME_CHUNKS } from "./walkerNames.js";
 import { encodeShipQueues } from "./dynamicQueue.js";
 import { encodeFloodSettings, floodSettingsOf } from "./floodSettings.js";
+import { SHARED_ID_ENTRIES } from "./sharedIdList.js";
 import { BuildingState, MESSAGE_COUNT_FIRE, MESSAGE_COUNT_COLLAPSE, MESSAGE_COUNT_BLOCKED_SHIP,
   MESSAGE_COUNT_DOCK_TIMER } from "./cityState.js";
 
@@ -66,16 +69,18 @@ function serviceCounts(key) {
 }
 
 /**
- * Encodes the burning list chunk: the 16-bit building ids the burning pass listed.
+ * Encodes a chunk of 16-bit building ids: the entries the live list holds are written over the loaded bytes, so an entry
+ * no pass wrote keeps its bytes.
  * @param {Object} ctx encoder context
- * @returns {Uint8Array|null} chunk bytes
+ * @param {Array<number>|undefined} list live ids by entry index
+ * @param {number} entries entries of the chunk
+ * @returns {Uint8Array|null} chunk bytes, null without a live list
  */
-function encodeBurningList(ctx) {
-  const list = ctx.state?.burning?.list;
+function encodeIdList(ctx, list, entries) {
   if (!Array.isArray(list)) return null;
   const bytes = ctx.baseline();
   const view = new DataView(bytes.buffer);
-  for (let index = 0; index < Math.min(list.length, BURNING_LIST_ENTRIES); index += 1) {
+  for (let index = 0; index < Math.min(list.length, entries); index += 1) {
     if (list[index] !== undefined) view.setInt16(index * 2, list[index], true);
   }
   return bytes;
@@ -191,7 +196,8 @@ export const AUXILIARY_ENCODERS = Object.freeze({
   history: (ctx) => (ctx.state?.shipQueues ? encodeShipQueues(ctx.baseline(), ctx.state.shipQueues) : null),
   industryTotal: serviceCounts("serviceTotals"),
   industryActive: serviceCounts("serviceActives"),
-  burningList: encodeBurningList,
+  burningList: (ctx) => encodeIdList(ctx, ctx.state?.burning?.list, BURNING_LIST_ENTRIES),
+  wellList: (ctx) => encodeIdList(ctx, ctx.state?.sharedIds, SHARED_ID_ENTRIES),
   burningScratch: (ctx) => (ctx.state?.burning?.scratch === undefined ? null : writeWords(ctx.baseline(), [[0, ctx.state.burning.scratch]])),
   burningTotal: (ctx) => (ctx.state?.burning ? writeWords(ctx.baseline(), [[0, ctx.state.burning.total]]) : null),
   messageCounts: encodeMessageCounts,

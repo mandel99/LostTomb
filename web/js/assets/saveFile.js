@@ -328,6 +328,8 @@ export const META = Object.freeze({
   deadlineYears: 892,
   populationGoalEnabled: 896,
   populationGoal: 900,
+  /* Money the kingdom pays once to a city in debt (ScenarioMetadata bailoutAmount). */
+  bailoutAmount: 956,
   ratingMilestoneYears: 960,
   milestoneSlots: 3,
   /* Image ids of the painted native huts, meeting place and crops (ScenarioMetadata hutImage, meetingImage, cropsImage). */

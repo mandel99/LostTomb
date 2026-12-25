@@ -1438,7 +1438,7 @@ export function createCityState(parsed) {
     /** Message delay counters (ChunkMessageDelays), counted down monthly by decrementMessageDelays. */
     messageDelays: loadMessageDelays(sections.messageDelays),
     random: { first: firstU32(sections.randomFirst), second: firstU32(sections.randomSecond) },
-    /** Scenario inputs the host supplies (debtInterestRate, startYear, kingdomFixed, robberWarning, scenarioPenalty, milestoneYears, ratingGoals, populationGoal). */
+    /** Scenario inputs the host supplies (debtInterestRate, bailoutAmount, startYear, kingdomFixed, robberWarning, scenarioPenalty, milestoneYears, ratingGoals, populationGoal). */
     scenario: null,
     /** House tax multipliers by tier (HouseModel.taxMultiplier, 20 entries), supplied by the host. */
     houseTaxMultipliers: [],

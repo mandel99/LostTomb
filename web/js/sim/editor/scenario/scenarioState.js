@@ -46,7 +46,7 @@ export const SCENARIO_FIELDS = Object.freeze({
   deadlineYears: { offset: META.deadlineYears, type: "i32" },
   populationGoalEnabled: { offset: META.populationGoalEnabled, type: "i32" },
   populationGoal: { offset: META.populationGoal, type: "i32" },
-  bailoutAmount: { offset: 956, type: "i32" },
+  bailoutAmount: { offset: META.bailoutAmount, type: "i32" },
   ratingMilestoneYears: { offset: META.ratingMilestoneYears, type: "i32", count: META.milestoneSlots },
   climate: { offset: META.climate, type: "u8" },
   empireExpanded: { offset: 988, type: "i32" },

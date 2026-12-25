@@ -130,6 +130,7 @@ test("a laborer is sent to the nearest reachable farm and arriving gives the far
   const walker = { id: 2, x: 8, y: 10, state: WalkerState.Alive, buildingId: 3, entertainmentBuildingId: 0 };
   state.walkers[2] = walker;
   assert.equal(findFarmWork(state, walker), true);
+  assert.deepEqual(state.sharedIds, [1], "the farm candidate is listed in the shared id list");
   assert.equal(walker.entertainmentBuildingId, 1);
   assert.equal(walker.actionState, 10);
   assert.equal(state.buildings[1].farmLaborerId, 2);

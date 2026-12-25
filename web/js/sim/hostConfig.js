@@ -30,7 +30,7 @@ import {
 } from "./walkerImages.js";
 import "./warships.js";
 import { scaleValueToPercent } from "./percentage.js";
-import { decodeScenarioEvents } from "../assets/saveFile.js";
+import { META, decodeScenarioEvents } from "../assets/saveFile.js";
 import { createEventHooks, createEventTrade, createVictoryHooks } from "./scenarioHooks.js";
 import { readEmpire } from "./empire.js";
 import { createGodEffects } from "./godEffects.js";
@@ -67,7 +67,6 @@ import { pyramidStyleOfGoals } from "./pyramidPlacement.js";
 import { mausoleumSizeOfGoals } from "./mausoleumProgress.js";
 import { ensureRoutingGrids } from "./routingGrids.js";
 import { createMonumentRegistry, loadSavedWorkSpots } from "./monumentRegistry.js";
-import { linkNativeHuts } from "./natives.js";
 import { repairKingdomRoute, removeHighestBuilding } from "./kingdomAccess.js";
 import { monumentAccessPosition, buildingSpecialEntry } from "./buildingAccess.js";
 import { LIBRARY_PART_WIDTHS } from "./monumentPlacement.js";
@@ -798,6 +797,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   state.victoryDisabled = info.kingdomFixed !== 0;
   state.scenario = {
     debtInterestRate: sectionInt32(sections.scenario, DEBT_INTEREST_RATE_OFFSET),
+    /* Money of the one bailout of a city in debt (native ScenarioMetadata bailoutAmount, read by CityDebtBailoutTick). */
+    bailoutAmount: sectionInt32(sections.scenario, META.bailoutAmount),
     startYear: info.startYear,
     kingdomFixed: info.kingdomFixed,
     milestoneYears: info.milestoneYears,
@@ -1005,8 +1006,6 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   if (Number.isFinite(state.gridStart)) state.mapOrigin = state.gridStart;
   /* The water routes and the ship and landing searches only get the grids, so the origin is kept on them too. */
   if (state.grids) state.grids.mapOrigin = state.mapOrigin;
-  /* Native huts link to their nearest meeting place once the buildings are read (NativeSettlementsBuild). */
-  linkNativeHuts(state);
   attachShipServices(state);
   /* A ram of a warship (native RamTarget): the ram sound request and four dust clouds on the rammed ship's tile. */
   state.shipHooks.sound ??= requestEffectSound;

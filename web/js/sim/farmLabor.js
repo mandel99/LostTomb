@@ -5,6 +5,7 @@
  * game/map/ReachabilityVariants.c (MapReachableLandRoad, used as the route test of a farm).
  */
 import { BuildingState, WalkerState } from "./cityState.js";
+import { writeSharedId } from "./sharedIdList.js";
 import { isFarmType, onFloodplain } from "./farmTypes.js";
 import { FloodState } from "./flood.js";
 import { findRoadAccess } from "./walkerSpawn.js";
@@ -55,7 +56,8 @@ function resourceStopped(state, building) {
 
 /**
  * Farms a laborer may walk to (CollectFarms): in use, on floodplain, without a laborer, resource not stopped, with a
- * road, no more than 40 tiles away, no locusts and fewer than 48 labor days.
+ * road, no more than 40 tiles away, no locusts and fewer than 48 labor days. The candidates are listed in the shared id
+ * list from its first entry on.
  * @param {Object} state city state with buildings, grids and locustCountdown
  * @param {Object} walker laborer walker record
  * @returns {Array<number>} building ids in building order, at most 499
@@ -71,6 +73,7 @@ function collectFarms(state, walker) {
         !findRoadAccess(state.grids, b, origin, state)) continue;
     if (Math.max(Math.abs(walker.x - b.x), Math.abs(walker.y - b.y)) > FARM_DISTANCE_LIMIT ||
         (state.locustCountdown ?? 0) > 0 || b.farmLaborDays >= FARM_LABOR_DAYS_LIMIT) continue;
+    writeSharedId(state, ids.length, id);
     ids.push(id);
     if (ids.length >= CANDIDATE_LIMIT) ids.length = CANDIDATE_LIMIT - 1;
   }

@@ -14,6 +14,7 @@
  * The missionary walker itself is a service roamer (walkerTypes/serviceRoamers.js).
  */
 import { BuildingState, WalkerState } from "./cityState.js";
+import { writeSharedId } from "./sharedIdList.js";
 import { BuildingType } from "./buildMenu.js";
 import { WalkerDirection, registerWalkerUpdate, moveAtTypeSpeed, removeHeldRoute } from "./walkers.js";
 import { hasValidSlot, registerBuildingSpawn, spawnAtRoad } from "./walkerSpawn.js";
@@ -358,15 +359,18 @@ registerBuildingSpawn(BuildingType.NativeMeeting, spawnNativeSettlement);
 /**
  * Links each native hut to the nearest native meeting place (native NativeSettlementsBuild). The distance is the larger
  * of the two axis differences; the first meeting place wins ties, and a hut with no meeting place within the limit keeps
- * subtype 0. Only the first MAX_MEETINGS meeting places take part.
+ * subtype 0. Only the first MAX_MEETINGS meeting places take part. The meeting places are listed in the shared id list;
+ * the native count stops at MAX_MEETINGS, so every further meeting place is written into the entry after the last one.
  * @param {Object} state city state with buildings
  * @returns {void}
  */
 export function linkNativeHuts(state) {
   const meetings = [];
-  for (let id = 1; id < state.buildings.length && meetings.length < MAX_MEETINGS; id += 1) {
+  for (let id = 1; id < state.buildings.length; id += 1) {
     const b = state.buildings[id];
-    if (b && b.state === BuildingState.InUse && b.buildingType === BuildingType.NativeMeeting) meetings.push(id);
+    if (!b || b.state !== BuildingState.InUse || b.buildingType !== BuildingType.NativeMeeting) continue;
+    writeSharedId(state, meetings.length, id);
+    if (meetings.length < MAX_MEETINGS) meetings.push(id);
   }
   if (meetings.length === 0) return;
   const city = state.cities?.[state.currentCity ?? 0];
