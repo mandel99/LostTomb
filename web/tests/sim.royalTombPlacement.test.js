@@ -1,11 +1,11 @@
 // Tests for the royal tomb site rule (royalTombSiteCheck in js/sim/monumentPlacement.js) and the royal tomb part
 // records (js/sim/royalTombRecords.js): the special part's probe, the rock bits of the other parts, the margin, and
-// the contiguous record run of a tomb.
+// the part fields of a tomb.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
 import { MonumentTerrain, royalTombSiteCheck, royalTombTileIsAllowed } from "../js/sim/monumentPlacement.js";
-import { royalTombRecordIds, writeRoyalTombRecords } from "../js/sim/royalTombRecords.js";
+import { writeRoyalTombPart } from "../js/sim/royalTombRecords.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { BuildingState } from "../js/sim/cityState.js";
 
@@ -101,21 +101,13 @@ test("a tomb with no parts is placeable", () => {
   assert.deepEqual(royalTombSiteCheck(freeGrid(), [], 0, 50, 50), { ok: true, reason: null });
 });
 
-test("royal tomb record ids take a contiguous free run and refuse a used record", () => {
-  const state = { buildings: Array.from({ length: 300 }, (_, id) => ({ id, state: BuildingState.Unused })) };
-  assert.equal(royalTombRecordIds(state, 5, 167).length, 167);
-  state.buildings[20].state = BuildingState.InUse;
-  assert.equal(royalTombRecordIds(state, 5, 167), null);
-});
-
 test("writing tomb records stores each part's size, subtype, tile and default stage data", () => {
   const state = { buildings: Array.from({ length: 10 }, (_, id) => ({ id, state: BuildingState.Unused })), gridStart: 0 };
-  const ids = royalTombRecordIds(state, 1, 2);
   const parts = [
     { size: 2, tiles: [{ x: 50, y: 50 }, { x: 51, y: 50 }, { x: 50, y: 51 }, { x: 51, y: 51 }] },
     { size: 1, tiles: [{ x: 52, y: 50 }], chamberKind: 3 },
   ];
-  writeRoyalTombRecords(state, BuildingType.MediumRoyalTomb, ids, parts, 1);
+  parts.forEach((part, k) => writeRoyalTombPart(state, BuildingType.MediumRoyalTomb, 1 + k, k, part, 1));
   const root = state.buildings[1];
   assert.equal(root.state, BuildingState.Created, "a new record keeps the created state until the lifecycle step");
   assert.equal(root.buildingType, BuildingType.MediumRoyalTomb);

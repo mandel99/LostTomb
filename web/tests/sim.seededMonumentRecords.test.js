@@ -1,8 +1,9 @@
 // Tests for the Abu Simbel and Caesareum part records (js/sim/seededMonumentRecords.js) and their placement
-// definitions (js/sim/monumentPlacement.js): part counts, the free-run check, the chain links, and the stone rule.
+// definitions (js/sim/monumentPlacement.js): part counts, the part fields, and the stone rule.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SEEDED_MONUMENT_PART_COUNT, seededMonumentRecordIds, writeSeededMonumentRecords } from "../js/sim/seededMonumentRecords.js";
+import { SEEDED_MONUMENT_PART_COUNT, writeSeededMonumentPart } from "../js/sim/seededMonumentRecords.js";
+import { writeChainedParts } from "./monumentRecordFixture.js";
 import { monumentDefinition, monumentFootprint, monumentStockCovers } from "../js/sim/monumentPlacement.js";
 import { monumentPartTable } from "../js/sim/projectionRecords.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
@@ -24,27 +25,18 @@ test("seeded monuments take their native part counts", () => {
   assert.equal(monumentPartTable("caesareum").length, 9);
 });
 
-test("a seeded monument needs a free run of records and a known type", () => {
+test("writing a part sets the type, the part index, the size and the tile", () => {
   const state = emptyState(40);
-  assert.equal(seededMonumentRecordIds(state, 5, BuildingType.Caesareum).length, 9);
-  assert.equal(seededMonumentRecordIds(state, 5, BuildingType.AbuSimbel).length, 16);
-  assert.equal(seededMonumentRecordIds(state, 5, BuildingType.Mausoleum), null);
-  state.buildings[12].state = BuildingState.InUse;
-  assert.equal(seededMonumentRecordIds(state, 5, BuildingType.Caesareum), null);
-});
-
-test("writing records links the parts in order and sets the type and part index", () => {
-  const state = emptyState(40);
-  const ids = seededMonumentRecordIds(state, 5, BuildingType.Caesareum);
-  const parts = ids.map((id, k) => ({ size: 2, tiles: [{ x: 10 + k, y: 20 }] }));
-  writeSeededMonumentRecords(state, BuildingType.Caesareum, ids, parts, 1);
+  const count = SEEDED_MONUMENT_PART_COUNT[BuildingType.Caesareum];
+  const parts = Array.from({ length: count }, (_, k) => ({ size: 2, tiles: [{ x: 10 + k, y: 20 }] }));
+  writeChainedParts(state, 5, count, (id, part) => writeSeededMonumentPart(state, BuildingType.Caesareum, id, part, parts[part], 1));
   const root = state.buildings[5];
   assert.equal(root.buildingType, BuildingType.Caesareum);
-  assert.equal(root.prevPartBuildingId, 0);
-  assert.equal(root.nextPartBuildingId, 6);
+  assert.equal(root.subtype, 0);
+  assert.equal(root.monumentIsRoot, 1);
   assert.equal(state.buildings[13].subtype, 8);
-  assert.equal(state.buildings[13].prevPartBuildingId, 12);
-  assert.equal(state.buildings[13].nextPartBuildingId, 0);
+  assert.equal(state.buildings[13].size, 2);
+  assert.deepEqual([state.buildings[13].x, state.buildings[13].y], [18, 20]);
   assert.equal(state.buildings[5].state, BuildingState.Created, "a new record keeps the created state until the lifecycle step");
 });
 

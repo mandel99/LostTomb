@@ -19,6 +19,7 @@ import {
 import { PYRAMID_PART_COUNTS, MASTABA_PART_COUNTS, PYRAMID_PIECE_OFFSETS, PYRAMID_PART_LAYOUTS } from "../js/sim/pyramidPlacementData.js";
 import { TERRAIN_ROAD } from "../js/sim/constructionRequirements.js";
 import { canPlace, placeBuilding } from "../js/sim/construction.js";
+import { undoRecordOf } from "../js/sim/undoArming.js";
 import { checkPlacement } from "../js/sim/constructionRequirements.js";
 import { BuildingType, ResourceId } from "../js/sim/buildMenu.js";
 import { BuildingState } from "../js/sim/cityState.js";
@@ -363,6 +364,28 @@ test("the sun temple keeps the monument slot in every part", () => {
   assert.equal(state.buildings[id].sunTempleVariant, 1);
   assert.equal(state.buildings[id + 99].sunTempleVariant, 1);
   assert.equal(yardStockOf(state, ResourceId.Sandstone), 0);
+});
+
+test("every part of a sun temple is allocated on its own and joins the undo list", () => {
+  const grids = emptyGrids();
+  const state = emptyState();
+  const firstSerial = 40;
+  state.allocation = { nextSerial: firstSerial };
+  addYard(state, 300, 22000, ResourceId.Sandstone);
+  const definition = monumentDefinitionForBuilding({ ...state, buildings: [null, { buildingType: BuildingType.SunTemple }] }, 1);
+  state.goalDefinitionIds = [0, definition, 0];
+  const { id } = placeBuilding(grids, state, BuildingType.SunTemple, 60, 60, null);
+  const parts = state.buildings.slice(id, id + SUN_TEMPLE_PARTS.length);
+  // Native BuildingAllocate runs for every part: the next serial number and the starting sentiment.
+  assert.deepEqual(parts.map((part) => part.serialNumber), parts.map((_, k) => firstSerial + k));
+  assert.equal(parts.every((part) => part.houseSentiment === 50), true);
+  assert.deepEqual([parts[0].prevPartBuildingId, parts[0].nextPartBuildingId], [0, id + 1]);
+  assert.deepEqual([parts.at(-1).prevPartBuildingId, parts.at(-1).nextPartBuildingId], [id + parts.length - 2, 0]);
+  // Native MapBuildingUndoCapture: the root and every further part, each copied before the next part is linked to it.
+  const undo = undoRecordOf(state);
+  assert.deepEqual(Array.from(undo.ids.slice(0, parts.length)), parts.map((_, k) => id + k));
+  assert.deepEqual([undo.snapshot[1].subtype, undo.snapshot[1].prevPartBuildingId, undo.snapshot[1].nextPartBuildingId], [1, id, 0]);
+  assert.equal(undo.snapshot[1].sunTempleVariant, 1);
 });
 
 test("a refused monument site names its own warning and an unfinished library refuses the next one in the scanned ids", () => {

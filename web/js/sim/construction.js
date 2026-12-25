@@ -25,11 +25,11 @@ import { BuildingType, BuildMenuRow } from "./buildMenu.js";
 import { inactiveFloodTiles } from "./farmTypes.js";
 import { MAP_SIDE, gridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
 import { createFortLegion, fortGroundOffset, isFortKind } from "./fortLegion.js";
-import { mausoleumRecordIds, writeMausoleumRecords } from "./mausoleumRecords.js";
-import { sunTempleRecordIds, writeSunTempleRecords } from "./sunTempleRecords.js";
+import { writeMausoleumPart } from "./mausoleumRecords.js";
+import { writeSunTemplePart } from "./sunTempleRecords.js";
 import { resetSunTempleSpots } from "./sunTempleWorkers.js";
 import { resetMonumentSpots } from "./monumentStageWork.js";
-import { royalTombPartTotal, royalTombRecordIds, writeRoyalTombRecords } from "./royalTombRecords.js";
+import { writeRoyalTombPart } from "./royalTombRecords.js";
 import { royalTombUpdateMap } from "./royalTombImages.js";
 import { markPyramidCorners, refreshPyramidPartImages } from "./pyramidImages.js";
 import { isRoyalTombType } from "./royalTombProgress.js";
@@ -84,7 +84,7 @@ import {
   sphinxSiteCheck, writeSphinxRecords,
 } from "./sphinxPlacement.js";
 import { loadSphinxStageLibraries, sphinxResetWorkSpots } from "./sphinxWork.js";
-import { SEEDED_MONUMENT_PART_COUNT, seededMonumentRecordIds, writeSeededMonumentRecords } from "./seededMonumentRecords.js";
+import { SEEDED_MONUMENT_PART_COUNT, writeSeededMonumentPart } from "./seededMonumentRecords.js";
 import { abuSimbelUpdateMap, caesareumUpdateMap, libraryUpdateMap, lighthouseUpdateMap, mausoleumUpdateMap, sunTempleUpdateMap } from "./monumentImages.js";
 import {
   pyramidSpecOf, pyramidPreviewIsAllowed, registerPyramidSite, pyramidPartPlan, pyramidBlockTotal,
@@ -595,6 +595,71 @@ function createPyramidParts(state, grids, rootId, spec, plan) {
 }
 
 /**
+ * Writes the part fields of one record of a new monument of several records, as its native constructor does before the
+ * record joins the undo list: the fields of its kind, the monument slot (Abu Simbel keeps none, native
+ * InitMonumentFields) and, for Abu Simbel and the library, the tile its workers walk to (native FinishPart).
+ * @param {Object} state city state with buildings, gridStart and currentCity
+ * @param {number} type BuildingType of the monument
+ * @param {number} id record id of the part
+ * @param {number} index part index, 0 for the root
+ * @param {{size: number, tiles: Array<{x: number, y: number}>}} part part footprint from monumentFootprint
+ * @param {number} slot monument slot of the registry
+ * @param {{x: number, y: number}} origin map tile of the placement anchor
+ * @returns {void}
+ */
+function writeMonumentPart(state, type, id, index, part, slot, origin) {
+  const player = state.currentCity;
+  if (type === BuildingType.Mausoleum) writeMausoleumPart(state, id, index, part, player, state.cityOrientation ?? 0, origin);
+  else if (type === BuildingType.SunTemple) writeSunTemplePart(state, id, index, part, player);
+  else if (isRoyalTombType(type)) writeRoyalTombPart(state, type, id, index, part, player);
+  else writeSeededMonumentPart(state, type, id, index, part, player);
+  state.buildings[id].sunTempleVariant = type === BuildingType.AbuSimbel ? 0 : slot;
+  if (type === BuildingType.AbuSimbel || type === BuildingType.AlexandriaLibrary) {
+    const access = monumentAccessPosition(state, id);
+    if (access) Object.assign(state.buildings[id], { roadAccessX: access.x, roadAccessY: access.y });
+  }
+}
+
+/**
+ * Makes the part records of a new monument of several records after its root (native SunTempleConstructLive,
+ * MausoleumPlace, the royal tomb ConstructParts, PlaceParts and LighthouseConstructLive): the root takes its part fields
+ * and joins the undo list; every further part is allocated in the record after the previous one at its own tile, joins
+ * the part chain, takes its part fields and joins the undo list. The run of free records was found by the allocation of
+ * the root, so every part gets its record.
+ * @param {Object} state city state with buildings, gridStart and currentCity
+ * @param {Object} grids city grids of the allocator (terrain and random)
+ * @param {number} rootId record id of the root part
+ * @param {number} type BuildingType of the monument; every part is a record of this type
+ * @param {Array<{size: number, tiles: Array<{x: number, y: number}>}>} parts part footprints from monumentFootprint, root first
+ * @param {number} slot monument slot of the registry
+ * @param {{x: number, y: number}} origin map tile of the placement anchor
+ * @returns {{partIds: number[], entryId: number}} record ids of the parts, root first
+ */
+function createMonumentParts(state, grids, rootId, type, parts, slot, origin) {
+  state.buildings[rootId].prevPartBuildingId = 0;
+  writeMonumentPart(state, type, rootId, 0, parts[0], slot, origin);
+  captureUndoBuilding(state, rootId);
+  const partIds = [rootId];
+  let previous = rootId;
+  for (let index = 1; index < parts.length; index++) {
+    const corner = parts[index].tiles[0];
+    const tile = mapTileOfGrid(corner.x, corner.y, state.gridStart);
+    const id = allocateBuildingRecord(state, state.currentCity, type, tile.x, tile.y, 0, previous + 1, null, grids);
+    // The record after a part is free: the root asked the allocator for the whole run.
+    if (id <= 0) break;
+    const record = state.buildings[id];
+    record.prevPartBuildingId = previous;
+    state.buildings[previous].nextPartBuildingId = id;
+    record.nextPartBuildingId = 0;
+    writeMonumentPart(state, type, id, index, parts[index], slot, origin);
+    captureUndoBuilding(state, id);
+    partIds.push(id);
+    previous = id;
+  }
+  return { partIds, entryId: 0 };
+}
+
+/**
  * Makes the entry tile of a new pyramid (native PyramidCreateEntryTile): a record of its own is allocated at the entry
  * tile and joins the undo list, the tile is published as a building on a road with the entry picture, and the record
  * keeps the root in its subtype. A full record table leaves record 0, as the native does.
@@ -903,17 +968,10 @@ export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y
   if (!record) return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
   if (!UNDO_SKIP_TYPES.has(type)) captureUndoBuilding(state, allocated);
   const id = record.id;
-  const ids = plan ? createPyramidParts(state, grids, id, pyramid, plan)
-    : type === BuildingType.Mausoleum ? { partIds: mausoleumRecordIds(state, id) ?? [], entryId: 0 }
-    : type === BuildingType.SunTemple ? { partIds: sunTempleRecordIds(state, id) ?? [], entryId: 0 }
-    : isRoyalTombType(type) ? { partIds: royalTombRecordIds(state, id, royalTombPartTotal(type)) ?? [], entryId: 0 }
-    : SEEDED_MONUMENT_PART_COUNT[type] !== undefined ? { partIds: seededMonumentRecordIds(state, id, type) ?? [], entryId: 0 } : null;
-  const seeded = SEEDED_MONUMENT_PART_COUNT[type] !== undefined;
-  if ((plan || type === BuildingType.Mausoleum || type === BuildingType.SunTemple || isRoyalTombType(type) || seeded)
-    && (!ids || ids.partIds.length === 0)) {
-    record.state = BuildingState.Unused;
-    return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
-  }
+  const pyramidIds = plan ? createPyramidParts(state, grids, id, pyramid, plan) : null;
+  // The monuments whose constructor makes a run of part records (the pyramid makes its own above).
+  const partRun = type === BuildingType.Mausoleum || type === BuildingType.SunTemple || isRoyalTombType(type)
+    || SEEDED_MONUMENT_PART_COUNT[type] !== undefined;
 
   const parts = isMonumentPlacementType(type)
     ? monumentFootprint(type, x, y, state.cityOrientation ?? 0)
@@ -954,20 +1012,11 @@ export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y
   // Native BuildingConstructionAddToMap (creating): the city record keeps the palace, mansion, academy and similar places.
   recordPlacedBuilding(state, id);
   // Native ConstructionMonumentRegister: the slot is taken before the records, and every part keeps it (not Abu Simbel).
-  const slot = ids ? monumentRegister(state, id) : -1;
-  if (ids && type === BuildingType.Mausoleum) writeMausoleumRecords(state, ids.partIds, parts, state.currentCity, state.cityOrientation ?? 0, mapTileOfGrid(x, y, state.gridStart));
-  if (ids && type === BuildingType.SunTemple) writeSunTempleRecords(state, ids.partIds, parts, state.currentCity);
-  if (ids && isRoyalTombType(type)) writeRoyalTombRecords(state, type, ids.partIds, parts, state.currentCity);
-  if (ids && seeded) writeSeededMonumentRecords(state, type, ids.partIds, parts, state.currentCity);
-  if (ids && !plan && type !== BuildingType.AbuSimbel) for (const partId of ids.partIds) state.buildings[partId].sunTempleVariant = slot;
-  if (type === BuildingType.AbuSimbel || type === BuildingType.AlexandriaLibrary) {
-    // Native FinishPart: these two keep the tile their workers walk to in every part.
-    state.libraryWidths ??= LIBRARY_PART_WIDTHS;
-    for (const partId of ids?.partIds ?? []) {
-      const access = monumentAccessPosition(state, partId);
-      if (access) Object.assign(state.buildings[partId], { roadAccessX: access.x, roadAccessY: access.y });
-    }
-  }
+  const slot = pyramidIds || partRun ? monumentRegister(state, id) : -1;
+  // Native FinishPart: Abu Simbel and the library keep the tile their workers walk to in every part.
+  if (type === BuildingType.AbuSimbel || type === BuildingType.AlexandriaLibrary) state.libraryWidths ??= LIBRARY_PART_WIDTHS;
+  const ids = pyramidIds
+    ?? (partRun ? createMonumentParts(state, grids, id, type, parts, slot, mapTileOfGrid(x, y, state.gridStart)) : null);
   // Each part is a square (or a monument part list); the draw corner is the first part's bottom-left tile. A pyramid
   // stamps each part with its own record id; its entry tile is made after the corner parts are marked. A mausoleum draws
   // every part at its own corner (its stage images are drawn there), and only the root keeps the building top image.

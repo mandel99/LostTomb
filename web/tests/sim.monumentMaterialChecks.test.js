@@ -11,7 +11,8 @@ import {
 import {
   caesareumWork, handCountedBlock, libraryAdvanceStage, libraryWork, lighthouseAdvanceStage, lighthouseWork, resetMonumentSpots,
 } from "../js/sim/monumentStageWork.js";
-import { seededMonumentRecordIds, writeSeededMonumentRecords } from "../js/sim/seededMonumentRecords.js";
+import { writeSeededMonumentPart } from "../js/sim/seededMonumentRecords.js";
+import { writeChainedParts } from "./monumentRecordFixture.js";
 import { monumentFootprint } from "../js/sim/monumentPlacement.js";
 
 const LABORER = 85;
@@ -171,15 +172,15 @@ test("placement writes the library and lighthouse part records and resets the sp
   const state = { buildings: [null], gridStart: 0, monumentAnimation: makeState(BuildingType.Lighthouse, 2).monumentAnimation };
   for (let id = 1; id <= 40; id++) state.buildings.push({ id, state: BuildingState.Unused });
   state.buildings[1].state = BuildingState.InUse;
-  const library = seededMonumentRecordIds(state, 1, BuildingType.AlexandriaLibrary);
+  const library = monumentFootprint(BuildingType.AlexandriaLibrary, 40, 40);
   assert.equal(library.length, 25);
-  writeSeededMonumentRecords(state, BuildingType.AlexandriaLibrary, library, monumentFootprint(BuildingType.AlexandriaLibrary, 40, 40), 0);
+  writeChainedParts(state, 1, library.length, (id, part) => writeSeededMonumentPart(state, BuildingType.AlexandriaLibrary, id, part, library[part], 0));
   assert.equal(state.buildings[25].subtype, 24);
   assert.equal(state.buildings[3].monumentStage, 1);
   assert.equal(state.buildings[3].monumentIsRoot, 1);
-  const lighthouse = [30, 31];
+  const lighthouse = monumentFootprint(BuildingType.Lighthouse, 80, 80);
   state.buildings[30].state = BuildingState.InUse;
-  writeSeededMonumentRecords(state, BuildingType.Lighthouse, lighthouse, monumentFootprint(BuildingType.Lighthouse, 80, 80), 0);
+  writeChainedParts(state, 30, lighthouse.length, (id, part) => writeSeededMonumentPart(state, BuildingType.Lighthouse, id, part, lighthouse[part], 0));
   assert.equal(state.buildings[31].prevPartBuildingId, 30);
   assert.equal(state.buildings[31].monumentIsRoot, 0);
   state.monumentAnimation.lighthouse[0].spot.workRemaining = 0;

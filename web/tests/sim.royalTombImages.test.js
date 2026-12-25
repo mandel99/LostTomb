@@ -3,7 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
 import { royalTombQueryImage, royalTombUpdateMap } from "../js/sim/royalTombImages.js";
-import { writeRoyalTombRecords, royalTombRecordIds } from "../js/sim/royalTombRecords.js";
+import { writeRoyalTombPart } from "../js/sim/royalTombRecords.js";
+import { writeChainedParts } from "./monumentRecordFixture.js";
 import { ROYAL_TOMB_IMAGE_DATA } from "../js/sim/royalTombImageData.js";
 import { crtRandomNext, createCrtRandom } from "../js/sim/random.js";
 import { redrawMonumentParts } from "../js/sim/monumentImages.js";
@@ -13,6 +14,31 @@ import { BuildingState, decodeRecord, BuildingField } from "../js/sim/cityState.
 
 /** Context whose group images start at 10000 + group * 1000. */
 const CONTEXT = { imageTags: [], runtimeImages: [] };
+/** Number of parts of the medium royal tomb and the record of its main part in the tests. */
+const MEDIUM_TOMB_PARTS = 158;
+const TOMB_ROOT = 1;
+/** Parts per row of the test tomb. */
+const PARTS_PER_ROW = 100;
+
+/**
+ * One-tile parts of the medium tomb laid out in rows from tile (20, 20).
+ * @returns {Array<{size: number, tiles: Array<{x: number, y: number}>}>} the part footprints
+ */
+function tombRows() {
+  return Array.from({ length: MEDIUM_TOMB_PARTS },
+    (_, k) => ({ size: 1, tiles: [{ x: 20 + (k % PARTS_PER_ROW), y: 20 + Math.floor(k / PARTS_PER_ROW) }] }));
+}
+
+/**
+ * Writes the chained part records of a medium tomb from the root record on.
+ * @param {Object} state city state
+ * @param {Array<{size: number, tiles: Array<{x: number, y: number}>}>} parts part footprints
+ * @returns {number[]} the record ids, root first
+ */
+function writeMediumTomb(state, parts) {
+  return writeChainedParts(state, TOMB_ROOT, parts.length,
+    (id, part) => writeRoyalTombPart(state, BuildingType.MediumRoyalTomb, id, part, parts[part], 0));
+}
 
 /**
  * Builds a state with grids and empty building records.
@@ -64,9 +90,8 @@ test("the royal tomb fields of a saved part record are decoded", () => {
 
 test("placed tomb parts carry the stored view and images", () => {
   const state = makeState();
-  const ids = royalTombRecordIds(state, 1, 158);
-  const parts = ids.map((_, k) => ({ size: 1, tiles: [{ x: 20 + k, y: 20 }] }));
-  writeRoyalTombRecords(state, BuildingType.MediumRoyalTomb, ids, parts, 0);
+  const parts = Array.from({ length: MEDIUM_TOMB_PARTS }, (_, k) => ({ size: 1, tiles: [{ x: 20 + k, y: 20 }] }));
+  writeMediumTomb(state, parts);
   const data = ROYAL_TOMB_IMAGE_DATA.medium;
   for (const k of [0, 5, 40, 157]) {
     assert.equal(state.buildings[1 + k].royalTombView, Number(data.views[k]));
@@ -77,9 +102,7 @@ test("placed tomb parts carry the stored view and images", () => {
 
 test("an unstarted ground part draws its tombground variant and marks its tiles as building", () => {
   const state = makeState();
-  const ids = royalTombRecordIds(state, 1, 158);
-  const parts = ids.map((_, k) => ({ size: 1, tiles: [{ x: 20 + (k % 100), y: 20 + Math.floor(k / 100) }] }));
-  writeRoyalTombRecords(state, BuildingType.MediumRoyalTomb, ids, parts, 0);
+  writeMediumTomb(state, tombRows());
   const part = state.buildings[1 + 60];
   assert.equal(part.royalTombProgress, 0);
   part.x = 30;
@@ -94,9 +117,7 @@ test("an unstarted ground part draws its tombground variant and marks its tiles 
 
 test("the root at stage one redraws the rock of its parts", () => {
   const state = makeState();
-  const ids = royalTombRecordIds(state, 1, 158);
-  const parts = ids.map((_, k) => ({ size: 1, tiles: [{ x: 20 + (k % 100), y: 20 + Math.floor(k / 100) }] }));
-  writeRoyalTombRecords(state, BuildingType.MediumRoyalTomb, ids, parts, 0);
+  writeMediumTomb(state, tombRows());
   state.buildings[1].monumentStage = 1;
   const part = state.buildings[3];
   part.x = 40;
@@ -109,9 +130,7 @@ test("the root at stage one redraws the rock of its parts", () => {
 test("the tomb parts are chained and a stage advance redraws its part", () => {
   const state = makeState();
   state.spriteSlotContext = CONTEXT;
-  const ids = royalTombRecordIds(state, 1, 158);
-  const parts = ids.map((_, k) => ({ size: 1, tiles: [{ x: 20 + (k % 100), y: 20 + Math.floor(k / 100) }] }));
-  writeRoyalTombRecords(state, BuildingType.MediumRoyalTomb, ids, parts, 0);
+  writeMediumTomb(state, tombRows());
   const links = (id) => [state.buildings[id].prevPartBuildingId, state.buildings[id].nextPartBuildingId];
   assert.deepEqual([links(1), links(2), links(158)], [[0, 2], [1, 3], [157, 0]]);
   Object.assign(state.buildings[200], {
