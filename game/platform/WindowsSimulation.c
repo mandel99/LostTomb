@@ -9232,7 +9232,7 @@ static void BindShips(WindowsSimulation *s, const int32_t (*groups)[2])
         .exitPointX = exitX, .exitPointY = exitY, .orientation = surface->orientation,
         .selectedWarship = s->selectedWarship != NULL ? s->selectedWarship : &s->g.selectedWarship,
         .selectedWarshipActive = s->warshipActive != NULL ? s->warshipActive : &s->g.warshipSelected,
-        .sailImage = &groups[ImageGroupCarpenterWalk][0], .sinkImage = &groups[ImageGroupCarpenterCorpse][0], .idleImage = &groups[ImageGroupCarpenterWork][0],
+        .sailImage = &groups[ImageGroupWarshipWalkerSail][0], .sinkImage = &groups[ImageGroupWarshipWalkerSink][0], .idleImage = &groups[ImageGroupWarshipWalkerIdle][0],
         .wreckImage = &groups[ImageGroupSinkingShip][0], .markerImage = &groups[ImageGroupShipMarker][0],
         .walkerTypes = walkerTypes, .buildings = v->buildings, .walkers = v->walkers};
     walkerActions[77] = HostTransportShipAction;
@@ -9404,7 +9404,7 @@ static void BindCart(WindowsSimulation *s, const int32_t (*groups)[2])
     s->cart.tutorialFlags = flags;
     s->cart.image = (CartImageContext){.walkers = v->walkers,
         .groups = (const CartImageGroup *)(const void *)groups,
-        .defaultImage = &groups[ImageGroupResourceCart][0], .specialImage = &groups[ImageGroupBricklayerCorpse][0]};
+        .defaultImage = &groups[ImageGroupResourceCart][0], .specialImage = &groups[ImageGroupSpecialResourceCart][0]};
     s->cart.industryOps = (IndustryDeliveryOperations){.userData = s,
         .resourceBlocked = ProductionResourceBlocked, .nearest = CartNearest,
         .roadAccess = CartRoadAccess};
