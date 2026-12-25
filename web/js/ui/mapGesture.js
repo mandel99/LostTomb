@@ -170,7 +170,11 @@ function createTouchGesture({ drawing, dragTool = () => true, tileAt = () => nul
   let press = null;
   /** Centre of the last two-finger move, or null with fewer than two fingers. */
   let pan = null;
-  /** A press of several fingers that may end as a two- or three-finger tap: the most fingers down, the movement and the centre of the fingers. */
+  /**
+   * A press of several fingers that may end as a two- or three-finger tap: the most fingers down, the farthest a finger
+   * went from where it was when the fingers came together (`moved`), how far the first finger had gone before that
+   * (`before`), and the centre of the fingers.
+   */
   let multi = null;
   /** Running inertia {vx, vy, time}, or null. */
   let inertia = null;
@@ -316,11 +320,13 @@ function createTouchGesture({ drawing, dragTool = () => true, tileAt = () => nul
       inertia = null;
       edgeTime = null;
       const moved = press ? travel(touches.get(press.id)) : 0;
-      touches.set(e.id, { x: e.x, y: e.y, downX: e.x, downY: e.y });
+      touches.set(e.id, { x: e.x, y: e.y, downX: e.x, downY: e.y, tapX: e.x, tapY: e.y });
       const actions = [{ kind: "capture", id: e.id }];
       if (touches.size > 1) {
+        // A tap of several fingers is measured from where each finger was when the fingers came together.
+        if (!multi) for (const p of touches.values()) Object.assign(p, { tapX: p.x, tapY: p.y });
         // The first finger's movement before the second one came counts against a two-finger tap.
-        multi = { fingers: Math.max(multi?.fingers ?? 0, touches.size), moved: multi?.moved ?? moved, before: multi?.before ?? moved, time: multi?.time ?? e.time, centre: centre() };
+        multi = { fingers: Math.max(multi?.fingers ?? 0, touches.size), moved: multi?.moved ?? 0, before: multi?.before ?? moved, time: multi?.time ?? e.time, centre: centre() };
         if (press?.building) press.paused = true;
         else press = null;
         pan = grip();
@@ -341,15 +347,16 @@ function createTouchGesture({ drawing, dragTool = () => true, tileAt = () => nul
     move(e) {
       const p = touches.get(e.id);
       if (!p) return [];
-      if (multi) multi.moved += Math.hypot(p.x - e.x, p.y - e.y) * scale();
       p.x = e.x;
       p.y = e.y;
+      // How far the finger is from its place, not the length of its path: a finger that rests on the glass trembles.
+      if (multi) multi.moved = Math.max(multi.moved, Math.hypot(p.x - p.tapX, p.y - p.tapY) * scale());
       if (touches.size > 1) {
         // Two fingers pan by the movement of their centre, every move event, pixel by pixel.
         const next = grip();
         const actions = [{ kind: "scroll", dx: pan.x - next.x, dy: pan.y - next.y }];
         // Fingers moving apart or together zoom the map about their centre, once they moved too far for a two-finger tap.
-        if (multi.moved >= TOUCH_TAP_DISTANCE && pan.spread * scale() >= PINCH_MIN_SPREAD && next.spread * scale() >= PINCH_MIN_SPREAD && next.spread !== pan.spread) {
+        if (Math.max(multi.moved, multi.before) >= TOUCH_TAP_DISTANCE && pan.spread * scale() >= PINCH_MIN_SPREAD && next.spread * scale() >= PINCH_MIN_SPREAD && next.spread !== pan.spread) {
           actions.push({ kind: "zoom", factor: next.spread / pan.spread, x: next.x, y: next.y });
         }
         pan = next;
@@ -392,7 +399,7 @@ function createTouchGesture({ drawing, dragTool = () => true, tileAt = () => nul
       multi = null;
       const actions = done ? finish(done, e) : [];
       // A drag under way counts only the movement since the second finger came, and only a quick tap whose drag was not committed.
-      const tapMoved = fingers ? fingers.moved - (done?.building ? fingers.before : 0) : Infinity;
+      const tapMoved = fingers ? Math.max(fingers.moved, done?.building ? 0 : fingers.before) : Infinity;
       const uncommitted = !done?.building || (actions[0]?.kind === "dragCancel" && e.time - fingers.time <= TAP_TIME);
       if (uncommitted && tapMoved < TOUCH_TAP_DISTANCE) {
         // Two fingers tapped together are the right mouse button at their centre; three turn the building being placed.
@@ -414,7 +421,7 @@ function createTouchGesture({ drawing, dragTool = () => true, tileAt = () => nul
       edgeTime = null;
       pan = touches.size > 1 ? grip() : null;
       // The fingers left can no longer make a two-finger tap.
-      multi = touches.size > 0 ? { fingers: Infinity, moved: Infinity } : null;
+      multi = touches.size > 0 ? { fingers: Infinity, moved: Infinity, before: Infinity } : null;
       return tool ? [{ kind: "dragCancel" }] : [];
     },
 

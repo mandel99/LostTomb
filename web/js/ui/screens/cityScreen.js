@@ -98,6 +98,7 @@ import { parseScenarioFile, parseSaveGame, scenarioInfo } from "../../assets/sav
 import { serializeLiveSaveGame, serializeLiveSaveGameInBackground } from "../../sim/saveGameWriter.js";
 import { openCityFileDialog } from "./fileDialogScreen.js";
 import { createMapGesture, placementVibration } from "../mapGesture.js";
+import { TWO_FINGER_TAP_EVENT, fingerOfWiderTap } from "../twoFingerRightClick.js";
 import { limitMapZoom, mapZoomLimits, wheelZoom, zoomScroll } from "../mapZoom.js";
 import { bookmarkSlotOfKey, bookmarkTile, setBookmark } from "../../sim/cityBookmarks.js";
 import { parseMissionPak } from "../../assets/missionPak.js";
@@ -488,7 +489,10 @@ export function startMapView(canvas, map, minimap, signal, tools = {}, scrollSpe
     animate();
   }, { signal });
   canvas.addEventListener("pointerup", (event) => {
-    run(gesture.up(gestureEvent(event)), event.pointerType === "touch");
+    const actions = gesture.up(gestureEvent(event));
+    // A finger tapped together with one beside the map is half of a right click: it places nothing by itself.
+    const tapsAlone = event.pointerType !== "touch" || !fingerOfWiderTap(event.timeStamp);
+    run(tapsAlone ? actions : actions.filter((a) => a.kind !== "tap"), event.pointerType === "touch");
     // The end of a pinch close to the plain view settles on it.
     if (event.pointerType === "touch" && !gesture.panning()) zoomBy(1, event.clientX, event.clientY, true);
     animate();
@@ -1304,6 +1308,12 @@ export const cityScreen = {
     construction.threeFingerTap = pressRotate;
     // Two fingers tapped together on the map are the right mouse button.
     construction.twoFingerTap = (tile) => construction.rightClick(tile);
+    // Tapped anywhere else on the city screen they end the construction tool when one is chosen, and nothing more.
+    root.addEventListener(TWO_FINGER_TAP_EVENT, (event) => {
+      if (construction.type === null || document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      construction.rightClick(null);
+    }, { signal: controller.signal });
     addEventListener("keydown", (event) => {
       // The key is read while the city draws its preview, so a letter typed in a window over it does not count.
       if ((event.key !== "r" && event.key !== "R") || event.repeat || document.querySelector("dialog[open]")) return;

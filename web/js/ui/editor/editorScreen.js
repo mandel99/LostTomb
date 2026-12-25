@@ -53,6 +53,7 @@ import { CommonText } from "../popups.js";
 import { openDisplayOptions, openGameOptions, openSoundOptions, openSpeedOptions } from "../optionsDialogs.js";
 import { windowHoldsTicks } from "../tickWindows.js";
 import { rotateCityView, startMapView } from "../screens/cityScreen.js";
+import { TWO_FINGER_TAP_EVENT } from "../twoFingerRightClick.js";
 import { chooseItem, screenPoint } from "./windows/shared.js";
 import { openEditorWindow } from "./windows/index.js";
 import { buildEditorChrome } from "./editorChrome.js";
@@ -391,6 +392,12 @@ export const editorScreen = {
       showInfo: (tile) => void openWindow(() => openTileInfo(context, { state, info, parsed }, tile, { orientation: map.viewTurn, renderer: map })),
     });
     this.redraw = startMapView(canvas, map, minimap, signal, tools, () => context.settings?.scrollSpeed, state);
+    // Two fingers tapped together beside the map end the tool when one is chosen, as on the map.
+    root.addEventListener(TWO_FINGER_TAP_EVENT, (event) => {
+      if (tools.type === null || document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      tools.rightClick(null);
+    }, { signal });
     context.goToTile = (tile) => {
       map.focusTile(tile.x, tile.y);
       this.redraw();

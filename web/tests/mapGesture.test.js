@@ -112,6 +112,40 @@ test("a two-finger tap gives the tile at the centre of the fingers and a three-f
   assert.deepEqual(g.up({ id: 3, type: "touch", tile: null }), [{ kind: "threeFingerTap" }]);
 });
 
+test("fingers that tremble on the glass still make a two-finger tap", () => {
+  const g = createMapGesture({ drawing: () => true });
+  g.down({ id: 1, type: "touch", x: 100, y: 100, tile: null });
+  g.down({ id: 2, type: "touch", x: 160, y: 120, tile: null });
+  // Many small moves around the press points: their path is long, but no finger leaves its place.
+  for (let step = 0; step < 12; step++) {
+    g.move({ id: 1, type: "touch", x: 100 + (step % 2) * 3, y: 100 + (step % 3), tile: null });
+    g.move({ id: 2, type: "touch", x: 160 - (step % 2) * 3, y: 120 + (step % 2) * 2, tile: null });
+  }
+  g.up({ id: 1, type: "touch", tile: null });
+  assert.deepEqual(kinds(g.up({ id: 2, type: "touch", tile: null })), ["twoFingerTap"]);
+});
+
+test("a finger that slid away from its place and back made no two-finger tap", () => {
+  const g = createMapGesture({ drawing: () => true });
+  g.down({ id: 1, type: "touch", x: 100, y: 100, tile: null });
+  g.down({ id: 2, type: "touch", x: 160, y: 120, tile: null });
+  g.move({ id: 2, type: "touch", x: 190, y: 120, tile: null });
+  g.move({ id: 2, type: "touch", x: 160, y: 120, tile: null });
+  g.up({ id: 1, type: "touch", tile: null });
+  assert.deepEqual(g.up({ id: 2, type: "touch", tile: null }), []);
+});
+
+test("a finger that panned before the second one came makes no two-finger tap, and its pinch zooms at once", () => {
+  const g = createMapGesture({ drawing: () => false });
+  g.down({ id: 1, type: "touch", x: 100, y: 100, tile: null });
+  g.move({ id: 1, type: "touch", x: 160, y: 100, tile: null });
+  g.down({ id: 2, type: "touch", x: 260, y: 100, tile: null });
+  // The fingers part by two pixels each: less than a tap allows, yet the first finger had already moved.
+  assert.ok(kinds(g.move({ id: 2, type: "touch", x: 264, y: 100, tile: null })).includes("zoom"));
+  g.up({ id: 1, type: "touch", tile: null });
+  assert.deepEqual(g.up({ id: 2, type: "touch", tile: null }), []);
+});
+
 test("a two-finger pan is not a two-finger tap", () => {
   const g = createMapGesture({ drawing: () => false });
   g.down({ id: 1, type: "touch", x: 10, y: 10, tile: null });
