@@ -798,7 +798,6 @@ struct WindowsSimulation {
     const uint32_t *interestRate;
     CrtRandom *random;
     uint32_t *fireSpreadDirection;
-    int32_t houseCount, houseIndex;
     uint64_t unboundTick, unboundDay;
     uint32_t unboundCallbacks;
     uint8_t logClock; /* diagnostics: log each frame time given to srand */
@@ -5398,8 +5397,10 @@ static void Bind(WindowsSimulation *s)
        0x004583F0, migration, the frog plague and the water lift rebuild
        0x004555D0, and saved as ChunkWaterLiftList. */
     s->migration.houseIds=Saved(s, ChunkWaterLiftList);
-    s->migration.houseCount=&s->houseCount;
-    s->migration.houseIndex=&s->houseIndex;
+    /* The list's count and cursor 0x0078D83C/0x0078D840 are the cells the
+       water lift rebuild also writes (0x00455614, 0x0045560E). */
+    s->migration.houseCount=&s->g.liftCount;
+    s->migration.houseIndex=&s->g.liftCursor;
     s->migration.walkerCreate=&s->walkerCreate;
     s->migration.allocation=&s->allocation;
     s->migration.tiles=&s->tiles;
