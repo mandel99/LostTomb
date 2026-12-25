@@ -243,13 +243,6 @@ export function compassPart(node, clientX) {
   return fraction >= 2 / 3 ? 2 : 0;
 }
 
-/**
- * Creates a sprite button: the group's picture at `offset`, the next one while the pointer is over it, and the
- * disabled picture while `disabled` is set. Its `element.setEnabled(on)` switches that. `tipImage` is the image
- * focus id the hover tooltip rules read (data-tip-image). A button of a `radio` group (the image buttons of
- * trigger 2) keeps the activated picture after a left click until another button of the group is clicked: the
- * native click clears the group's activations and sets the clicked one, which nothing else ends.
- */
 /** Buttons whose new-items animation runs, stepped once per drawn frame (ImageButtonsDraw with animation set). */
 const animatedButtons = new Set();
 
@@ -276,6 +269,49 @@ export function stepButtonAnimation(animation) {
   return { animation: (((phase + 63) * 4) | variant) & 255, variant };
 }
 
+/**
+ * Makes the follower of the undo button. The native sets the button from the undo cells every time it draws the sidebar
+ * buttons (SidebarDrawButtons), so the button lights up in the frame the undo is armed and goes dark in the frame it runs
+ * out, also while the game is paused. Each call of the follower reads the undo state and switches the button only when
+ * the state changed.
+ * @param {() => boolean|undefined} canUndo reads whether an undo is armed
+ * @param {{setEnabled: (on: boolean) => void}|undefined} button the undo button of the sidebar
+ * @returns {() => void} the follower
+ */
+export function undoFollower(canUndo, button) {
+  let shown = null;
+  return () => {
+    const on = Boolean(canUndo());
+    if (on === shown) return;
+    shown = on;
+    button?.setEnabled(on);
+  };
+}
+
+/**
+ * Joins the values the city chrome shows, for the frame follower: the funds, the population, the date, the message and
+ * problem counts, the custom scenario flag, the undo state, the hint entry, the mission status and whether the city view
+ * itself is the window.
+ * @param {object} city getters of the city screen (funds, population, date and the optional messages, problems,
+ *   customScenario, canUndo, hint and missionStatus)
+ * @param {boolean} cityView whether the city view itself is the window
+ * @returns {string} the joined values
+ */
+export function chromeKey(city, cityView) {
+  const { month, year } = city.date();
+  const status = city.missionStatus?.() ?? null;
+  return [city.funds(), city.population(), month, year, city.messages?.() ?? 0, city.problems?.() ?? 0,
+    Boolean(city.customScenario?.()), Boolean(city.canUndo?.()), city.hint?.() ?? "",
+    status ? `${status.entry}:${status.months ?? ""}` : "", cityView].join("|");
+}
+
+/**
+ * Creates a sprite button: the group's picture at `offset`, the next one while the pointer is over it, and the
+ * disabled picture while `disabled` is set. Its `element.setEnabled(on)` switches that. `tipImage` is the image
+ * focus id the hover tooltip rules read (data-tip-image). A button of a `radio` group (the image buttons of
+ * trigger 2) keeps the activated picture after a left click until another button of the group is clicked: the
+ * native click clears the group's activations and sets the clicked one, which nothing else ends.
+ */
 export async function spriteButton(context, group, offset, label, onPress, tipImage, radio = null) {
   const urls = await Promise.all([0, ButtonState.Focused, ButtonState.Activated, ButtonState.Disabled]
     .map((state) => tagImageUrl(context, group, offset + state)));
@@ -816,6 +852,9 @@ export async function buildCityChrome(root, context, map, city) {
     dialogWatch.disconnect();
   });
 
+  /** Follows the undo state on the undo button (SidebarDrawButtons). */
+  const syncUndo = undoFollower(() => city.canUndo?.(), commands.undo);
+
   /** Redraws the changing texts and button states from the city; the numbers are drawn after a blank (their prefix '@'). */
   const update = () => {
     refreshHint();
@@ -827,9 +866,28 @@ export async function buildCityChrome(root, context, map, city) {
     const messages = city.messages?.() ?? 0;
     messageCount.textContent = messages > 0 ? ` ${messages}` : "";
     messageShadow.textContent = messageCount.textContent;
-    commands.messages?.setEnabled(messages > 0);
-    commands.problem?.setEnabled((city.problems?.() ?? 0) > 0);
-    commands.undo?.setEnabled(Boolean(city.canUndo?.()));
+    // The message, trouble spot and mission buttons take their state only while the city view itself is the window
+    // (SidebarDrawMessageCount); the undo button follows in every window that draws the sidebar buttons.
+    if (!messageCount.hidden) {
+      commands.messages?.setEnabled(messages > 0);
+      commands.problem?.setEnabled((city.problems?.() ?? 0) > 0);
+      commands.timer?.setEnabled(!city.customScenario?.());
+    }
+    syncUndo();
+  };
+
+  /** Values the last frame showed, joined (chromeKey). */
+  let followed = null;
+  /**
+   * Follows the city every frame, as the native foreground draw does (WindowsCityUiDrawForeground: the sidebar buttons,
+   * the mission status, CityDrawTopbar and the forced SidebarDrawMessageCount): the texts and the button states are
+   * drawn again when a value they show changed since the last frame.
+   */
+  const follow = () => {
+    const key = chromeKey(city, !messageCount.hidden);
+    if (key === followed) return;
+    followed = key;
+    update();
   };
 
   /**
@@ -921,5 +979,5 @@ export async function buildCityChrome(root, context, map, city) {
   await setCategory(START_CATEGORY);
   setHint(null);
   update();
-  return { update, setPaused, menuOpen: () => openMenu !== null, drawWarnings, setOverlayCaption, setCategory, setBuildEnabled, flashBuild, setHint, minimap, closeMenu, openBuildPopup, closeBuildPopup };
+  return { update, follow, setPaused, menuOpen: () => openMenu !== null, drawWarnings, setOverlayCaption, setCategory, setBuildEnabled, flashBuild, setHint, minimap, closeMenu, openBuildPopup, closeBuildPopup };
 }

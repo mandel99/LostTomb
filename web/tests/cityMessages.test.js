@@ -119,10 +119,19 @@ test("messages published outside the city window wait in the queue and show afte
 
 test("a message that carries a disaster or invasion layout flags the city as special", () => {
   const state = newState();
+  assert.equal(state.cityMessages.problemCount, 0);
   state.cityMessages.subtypeOf = () => 1;
   publish(state, 510, { forcePopup: false });
   assert.equal(state.specialMessageFlag, true);
-  assert.equal(state.specialMessagePresent, true);
+  // The same cell lights the go-to-problem button of the sidebar (native problemCount).
+  assert.equal(state.cityMessages.problemCount, 1);
+});
+
+test("a message of another layout leaves the trouble spot count alone", () => {
+  const state = newState();
+  publish(state, 510, { forcePopup: false });
+  assert.equal(state.cityMessages.problemCount, 0);
+  assert.equal(state.specialMessageFlag, undefined);
 });
 
 test("a policy warning is recorded on the state for the city screen", () => {

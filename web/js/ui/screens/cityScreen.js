@@ -1468,6 +1468,9 @@ export const cityScreen = {
       population: () => state.city?.population ?? 0,
       date: () => ({ month: state.month, year: state.year }),
       messages: () => state.cityMessages.records.filter((record) => record.type).length,
+      // Native problemCount: 1 after a disaster or invasion message, the number of trouble spots after a search.
+      problems: () => state.cityMessages.problemCount ?? 0,
+      customScenario: () => Boolean(context.settings?.isCustomScenario),
       canUndo: () => canUndo(state),
       hint: () => cityHintEntry(state, info, buildMenu.missionId, state.tutorialFlags),
       missionStatus: () => missionStatus(state, state.buildingTool ?? 0),
@@ -1924,6 +1927,8 @@ export const cityScreen = {
         shownItemCounts = counts;
       }
       this.chrome.drawWarnings(state, Boolean(construction.legion || construction.ship));
+      // The top bar, the mission status and the sidebar buttons are drawn every frame (WindowsCityUiDrawForeground).
+      this.chrome.follow();
       // Sound effects of the ticks and of the player's actions (a demolition plays at once, also while paused).
       requestPreviewSound(construction.painted, state);
       playEffectSounds(state, context.effects, context.settings);

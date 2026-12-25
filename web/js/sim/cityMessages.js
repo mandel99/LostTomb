@@ -130,6 +130,12 @@ export function createMessageQueue(hooks = {}) {
     delay: 0,
     nextSequence: 0,
     messagesUsed: 0,
+    /**
+     * Trouble spots of the city (native problemCount, the cell CityMessagePost names specialMessagePresent): 1 once a
+     * disaster or invasion message is filed, the number of trouble spots after a search (cityProblem.js locateProblem).
+     * The go-to-problem button of the sidebar is lit while it is above 0; it is not saved.
+     */
+    problemCount: 0,
     /** Largest scroll position of the message list and its current scroll (CityMessagesSort scroll limit and scroll index). */
     scrollLimit: 0,
     listScroll: 0,
@@ -425,7 +431,7 @@ export function publish(state, messageType, params = {}) {
   }
   const subtype = queue.subtypeOf(messageType);
   if (subtype === MessageSubtype.Disaster || subtype === MessageSubtype.Invasion) {
-    state.specialMessagePresent = true;
+    queue.problemCount = 1;
     state.specialMessageFlag = true;
   }
   if (queue.popup) {
