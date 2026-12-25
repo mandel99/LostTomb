@@ -35,6 +35,17 @@ test("a follow-up is appended with the parent's route and its due month and year
   assert.equal(event.yearRuntimeValue, 1000 - 990 + 1);
 });
 
+test("a follow-up is a copy of its whole template record, the unread tail bytes included", () => {
+  const state = followupState(4);
+  const tail = [255, 9, 0, 9, 0, 255, 255, 255, 255, 0, 0, 255, 255];
+  state.scenarioEvents[1].reserved = tail.slice();
+  state.scenarioEvents[1].reason = [0, 6, 6, 6];
+  const event = scheduleFollowup(state, state.scenarioEvents[0], 1, 7);
+  assert.deepEqual(event.reserved, tail);
+  assert.notEqual(event.reserved, state.scenarioEvents[1].reserved, "the follow-up holds its own copy");
+  assert.deepEqual(event.reason, [0, 6, 6, 6]);
+});
+
 test("a missing template schedules nothing", () => {
   const state = followupState(0);
   assert.equal(scheduleFollowup(state, state.scenarioEvents[0], 9, 0), null);

@@ -180,3 +180,13 @@ test("the event decoder reads the named fields of each 124-byte record", () => {
   assert.equal(record.flags, EventFlag.byFavour);
   assert.equal(record.earthquakeLocations.length, 8);
 });
+
+test("the event decoder keeps the bytes after the chain mark, the last thirteen of the record", () => {
+  const RECORD = 124;
+  const TAIL_START = 111;
+  const data = new Uint8Array(4 + RECORD);
+  new DataView(data.buffer).setInt32(0, 1, true);
+  for (let at = TAIL_START; at < RECORD; at += 1) data[4 + at] = at;
+  const [record] = decodeScenarioEvents({ data });
+  assert.deepEqual(record.reserved, Array.from({ length: RECORD - TAIL_START }, (_, i) => TAIL_START + i));
+});

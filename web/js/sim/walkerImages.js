@@ -61,11 +61,13 @@ export const LaborerImageGroup = Object.freeze({
   haul: 160,
 });
 
-/** Builder image groups (game/assets/ImageGroups.h: ImageGroupCarpenter*, ImageGroupBricklayer*, ImageGroupStonemason*); the carpenter has no carry group. */
+/** Builder image groups: the rows of the native image group table that the carpenter, bricklayer and stone mason actions
+ * read (the walkImage, deathImage, workImage and carryImage cells of game/walker/CarpenterLive.h); the carpenter has no
+ * carry group. The original's saved games hold these pictures: a walking stone mason draws from group 189. */
 export const BuilderImageGroup = Object.freeze({
-  carpenter: Object.freeze({ walk: 180, corpse: 181, work: 182 }),
-  bricklayer: Object.freeze({ walk: 144, corpse: 145, work: 146, carry: 147 }),
-  stonemason: Object.freeze({ walk: 185, corpse: 186, work: 187, carry: 190 }),
+  carpenter: Object.freeze({ walk: 184, corpse: 185, work: 186 }),
+  bricklayer: Object.freeze({ walk: 148, corpse: 149, work: 150, carry: 151 }),
+  stonemason: Object.freeze({ walk: 189, corpse: 190, work: 191, carry: 194 }),
   tombArtisan: Object.freeze({ walk: 694, corpse: 695, work: 697 }),
 });
 

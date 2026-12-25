@@ -507,6 +507,9 @@ export const EVENT_RECORD = Object.freeze({
   parentAmount: { offset: 104, type: "i16" },
   reason: { offset: 106, type: "u8", count: 4 },
   chainMarked: { offset: 110, type: "u8" },
+  /* The rest of the record (C reserved): bytes the game does not read on their own. A follow-up copies its whole template
+     (the native memcpy of EventScheduleFollowup), so they travel with the record. */
+  reserved: { offset: 111, type: "u8", count: 13 },
 });
 /** Byte size of one ScenarioEvent record. */
 export const EVENT_RECORD_SIZE = 124;
