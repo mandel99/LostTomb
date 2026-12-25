@@ -23,7 +23,7 @@ import { refreshFloodplainImages } from "./floodplainImages.js";
 import { refreshPavedImages, refreshRubbleImages } from "./surfaceLoadPasses.js";
 import { BuildingType, BuildMenuRow } from "./buildMenu.js";
 import { inactiveFloodTiles } from "./farmTypes.js";
-import { MAP_SIDE, gridIndex, mapTileGridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
+import { MAP_SIDE, gridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
 import { createFortLegion, fortGroundOffset, isFortKind } from "./fortLegion.js";
 import { mausoleumRecordIds, writeMausoleumRecords } from "./mausoleumRecords.js";
 import { sunTempleRecordIds, writeSunTempleRecords } from "./sunTempleRecords.js";
@@ -99,6 +99,12 @@ const MONUMENT_PART_UPDATES = Object.freeze({
   [BuildingType.Lighthouse]: lighthouseUpdateMap,
   [BuildingType.AbuSimbel]: abuSimbelUpdateMap,
 });
+/**
+ * Monuments of the table above whose constructor draws the whole map again after its parts: native LighthouseConstructLive
+ * and the Abu Simbel placement end with MapRefreshAllTiles, as the royal tombs do. Every other constructor leaves the rest
+ * of the map alone, so a new site keeps the ground between its corner tiles.
+ */
+const FULL_REFRESH_MONUMENTS = new Set([BuildingType.Lighthouse, BuildingType.AbuSimbel]);
 export { buildingSize };
 
 /** Tiles kept clear at each map edge; native MapEmptyRectangleFits and MapGridSizeReachesOutside use 3. */
@@ -233,6 +239,12 @@ const TERRAIN_SITE_BIT = 268435456;
 /** Tools that stand across a road. */
 const ROAD_SPANNING_TYPES = new Set([BuildingType.MudGatehouse, BuildingType.BrickGatehouse, BuildingType.MudGatehouseUp,
   BuildingType.BrickGatehouseUp, BuildingType.TriumphalArch]);
+/**
+ * Building kinds whose record the commit makes and charges without touching the map: the native map update of a new
+ * building (BuildingConstructionAddToMap) has no case for them, so their tiles keep the wall or the road they stand on.
+ */
+const RECORD_ONLY_TYPES = new Set([...ROAD_SPANNING_TYPES, BuildingType.MudTower, BuildingType.BrickTower,
+  BuildingType.TaxCollectorUp, BuildingType.Oracle]);
 
 /**
  * Terrain bits that refuse a tool's footprint (the terrainMask cases of native ConstructionCommit).
@@ -519,79 +531,88 @@ export function canPlace(grids, type, x, y, state = null, models = null) {
   return { ok: true, reason: null, warning: null };
 }
 
+/** Work phase a new pyramid part starts in, and its preparation mask with one bit per corner (native InitPyramidPart). */
+const NEW_PYRAMID_PART_PHASE = 2;
+const PREP_ALL_CORNERS = 15;
+/** Footprint side of a pyramid part (native PyramidCreateParts). */
+const PYRAMID_PART_SIZE = 2;
+
 /**
- * Chooses the record ids of a pyramid's parts and its entry tile without writing them (native PyramidCreateParts:
- * part k takes the record after part k-1; the entry tile takes the first free record that is not a part).
- * @param {Object} state city state with buildings
- * @param {number} rootId record id of the root part
- * @param {{parts: Array<unknown>, entry: {x: number, y: number} | null}} plan pyramid part plan
- * @returns {{partIds: number[], entryId: number} | null} the ids (entryId 0 when there is no entry), or null when a
- *   record is taken
+ * Work fields of a new pyramid part (native InitPyramidPart): the size variant, the starting phase with every corner
+ * still to prepare, the layer target of its layout, and cleared work, ramp and worker fields.
+ * @param {Object} record building record of the part
+ * @param {number} variant size variant of the pyramid
+ * @param {number} layers layer target of the part
+ * @returns {void}
  */
-function pyramidRecordIds(state, rootId, plan) {
-  const partIds = [rootId];
-  for (let k = 1; k < plan.parts.length; k++) {
-    const id = rootId + k;
-    if (state.buildings[id]?.state !== BuildingState.Unused) return null;
-    partIds.push(id);
-  }
-  let entryId = 0;
-  if (plan.entry) {
-    entryId = state.buildings.findIndex((b, i) => i > 0 && b.state === BuildingState.Unused && !partIds.includes(i));
-    if (entryId < 0) return null;
-  }
-  return { partIds, entryId };
+function initPyramidPart(record, variant, layers) {
+  Object.assign(record, {
+    pyramidSizeVariant: variant, pyramidWorkPhase: NEW_PYRAMID_PART_PHASE, pyramidWorkColumn: 0, pyramidWorkerId: 0,
+    pyramidWorkRow: 0, pyramidTargetLayers: layers, pyramidRamp1Height: 0, pyramidRamp2Height: 0,
+    pyramidPrepMask: PREP_ALL_CORNERS, pyramidWorkerXA: 0, pyramidWorkerYA: 0, pyramidWorkerXB: 0, pyramidWorkerYB: 0,
+    pyramidWorkerImage: 0,
+  });
 }
 
 /**
- * Writes the records of a placed pyramid: each part with its anchor, footprint size, chain links, size variant and
- * layout (native InitPyramidPart), the root with the stone total (native monumentRemainingBlocks), and the entry tile
- * record with its root in subtype (native PyramidCreateEntryTile).
- * @param {Object} state city state with buildings
- * @param {{partIds: number[], entryId: number}} ids record ids from pyramidRecordIds
- * @param {{style: number, size: number, sampleCount: number}} spec placement spec
- * @param {{parts: Array<{x: number, y: number, layers: number}>, entry: {x: number, y: number} | null}} plan part plan
- * @returns {void}
+ * Makes the parts of a new pyramid after its root record (native PyramidCreateParts): the root takes its work fields
+ * and the stone total (native monumentRemainingBlocks); every further part is allocated in the record after the
+ * previous one, joins the undo list and the part chain and takes its work fields. The run of free records was found
+ * by the allocation of the root, so every part gets its record.
+ * @param {Object} state city state with buildings, gridStart and currentCity
+ * @param {Object} grids city grids of the allocator (terrain and random)
+ * @param {number} rootId record id of the root part
+ * @param {{style: number, size: number}} spec placement spec
+ * @param {{parts: Array<{x: number, y: number, layers: number}>}} plan part plan, root first
+ * @returns {{partIds: number[], entryId: number}} record ids of the parts, root first; the entry tile is made later
  */
-function writePyramidRecords(state, ids, spec, plan) {
-  const count = ids.partIds.length;
-  plan.parts.forEach((part, k) => {
-    const record = state.buildings[ids.partIds[k]];
-    const tile = mapTileOfGrid(part.x, part.y, state.gridStart);
-    Object.assign(record, {
-      state: BuildingState.Created,
-      player: state.currentCity,
-      size: 2,
-      houseSize: 0,
-      x: tile.x,
-      y: tile.y,
-      gridOffset: mapTileGridIndex(tile.x, tile.y, state.gridStart),
-      buildingType: BuildingType.Pyramid,
-      subtype: k,
-      prevPartBuildingId: k === 0 ? 0 : ids.partIds[k - 1],
-      nextPartBuildingId: k + 1 < count ? ids.partIds[k + 1] : 0,
-      housePopulation: 0,
-      pyramidSizeVariant: spec.size,
-      pyramidWorkPhase: 2,
-      pyramidTargetLayers: part.layers,
-      pyramidPrepMask: 15,
-    });
-  });
-  state.buildings[ids.partIds[0]].monumentRemainingBlocks = pyramidBlockTotal(spec.style, spec.size);
-  if (ids.entryId !== 0 && plan.entry) {
-    Object.assign(state.buildings[ids.entryId], {
-      state: BuildingState.Created,
-      player: state.currentCity,
-      size: 1,
-      houseSize: 0,
-      x: mapTileOfGrid(plan.entry.x, plan.entry.y, state.gridStart).x,
-      y: mapTileOfGrid(plan.entry.x, plan.entry.y, state.gridStart).y,
-      gridOffset: gridIndex(plan.entry.x, plan.entry.y),
-      buildingType: BuildingType.PyramidEntryTile,
-      subtype: ids.partIds[0],
-      housePopulation: 0,
-    });
+function createPyramidParts(state, grids, rootId, spec, plan) {
+  const root = state.buildings[rootId];
+  root.prevPartBuildingId = 0;
+  initPyramidPart(root, spec.size, plan.parts[0].layers);
+  root.monumentRemainingBlocks = pyramidBlockTotal(spec.style, spec.size);
+  root.subtype = 0;
+  root.size = PYRAMID_PART_SIZE;
+  const partIds = [rootId];
+  let previous = rootId;
+  for (let part = 1; part < plan.parts.length; part++) {
+    const tile = mapTileOfGrid(plan.parts[part].x, plan.parts[part].y, state.gridStart);
+    const id = allocateBuildingRecord(state, state.currentCity, BuildingType.Pyramid, tile.x, tile.y, 0, previous + 1, null, grids);
+    // The record after a part is free: the root asked the allocator for the whole run.
+    if (id <= 0) break;
+    captureUndoBuilding(state, id);
+    const record = state.buildings[id];
+    record.prevPartBuildingId = previous;
+    state.buildings[previous].nextPartBuildingId = id;
+    record.nextPartBuildingId = 0;
+    record.subtype = part;
+    record.size = PYRAMID_PART_SIZE;
+    initPyramidPart(record, spec.size, plan.parts[part].layers);
+    partIds.push(id);
+    previous = id;
   }
+  return { partIds, entryId: 0 };
+}
+
+/**
+ * Makes the entry tile of a new pyramid (native PyramidCreateEntryTile): a record of its own is allocated at the entry
+ * tile and joins the undo list, the tile is published as a building on a road with the entry picture, and the record
+ * keeps the root in its subtype. A full record table leaves record 0, as the native does.
+ * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain, orientation }
+ * @param {Object} state city state with buildings, gridStart and currentCity
+ * @param {number} rootId record id of the root part
+ * @param {{x: number, y: number}} entry entry tile of the part plan
+ * @param {number} image picture of the entry tile
+ * @param {Object | null} surround ground redraw of placeSurfaceSquare
+ * @returns {number} record id of the entry tile
+ */
+function createPyramidEntry(grids, state, rootId, entry, image, surround) {
+  const tile = mapTileOfGrid(entry.x, entry.y, state.gridStart);
+  const id = allocateBuildingRecord(state, state.currentCity, BuildingType.PyramidEntryTile, tile.x, tile.y, 0, 0, null, grids);
+  captureUndoBuilding(state, id);
+  placeSurfaceSquare(grids, entry.x, entry.y, 1, 1, image, TERRAIN_BUILDING | TERRAIN_ROAD, grids.orientation ?? 0, id, surround);
+  if (state.buildings[id]) state.buildings[id].subtype = rootId;
+  return id;
 }
 
 /**
@@ -775,13 +796,17 @@ export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y
   }
   // Native monument cases test the selected cell (the mausoleum the pressed one), not the turned placement tile.
   const siteTile = type === BuildingType.Mausoleum ? pressed : isMonumentPlacementType(type) ? selected : { x, y };
-  let check = canPlace(grids, type, siteTile.x, siteTile.y, state, models);
+  // Native ConstructionCommit has no site test of its own for a venue: the venue case below refuses a second festival
+  // square first, then its builder refuses the site, each with its own warning.
+  let check = isVenueType(type) ? { ok: true, reason: null, warning: null } : canPlace(grids, type, siteTile.x, siteTile.y, state, models);
   // The commit tests the placement tile of the mausoleum too: a drag may end away from the pressed tile.
   if (check.ok && type === BuildingType.Mausoleum) check = checkFootprint(grids, buildingSize(type), x, y, { state });
   if (!check.ok) {
     // Native ConstructionCommit posts the warning of a refused site (the tool cases of the commit switch).
     if (check.warning) postCityWarning(state, SITE_WARNING_IDS[check.warning]);
     else if (check.reason === PlacementReason.onlySphinx) postCityWarning(state, MonumentWarning.onlyOneOfType);
+    // Native Gatehouse case: a strip that does not fit (GatehouseSiteFits) posts the cleared land warning.
+    else if (check.reason === PlacementReason.clearedLand) postCityWarning(state, WARNING_MUST_BUILD_ON_CLEARED_LAND);
     else if (SITE_REFUSALS.has(check.reason) && !isGatehouseStripType(type)) {
       for (const warning of refusedSiteWarnings(type, check.failure)) postCityWarning(state, warning);
     }
@@ -878,7 +903,7 @@ export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y
   if (!record) return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
   if (!UNDO_SKIP_TYPES.has(type)) captureUndoBuilding(state, allocated);
   const id = record.id;
-  const ids = plan ? pyramidRecordIds(state, id, plan)
+  const ids = plan ? createPyramidParts(state, grids, id, pyramid, plan)
     : type === BuildingType.Mausoleum ? { partIds: mausoleumRecordIds(state, id) ?? [], entryId: 0 }
     : type === BuildingType.SunTemple ? { partIds: sunTempleRecordIds(state, id) ?? [], entryId: 0 }
     : isRoyalTombType(type) ? { partIds: royalTombRecordIds(state, id, royalTombPartTotal(type)) ?? [], entryId: 0 }
@@ -928,7 +953,6 @@ export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y
   if (STORAGE_OWNERS.has(type)) record.storageId = allocateStorageRecord(state, id);
   // Native BuildingConstructionAddToMap (creating): the city record keeps the palace, mansion, academy and similar places.
   recordPlacedBuilding(state, id);
-  if (ids && plan) writePyramidRecords(state, ids, pyramid, plan);
   // Native ConstructionMonumentRegister: the slot is taken before the records, and every part keeps it (not Abu Simbel).
   const slot = ids ? monumentRegister(state, id) : -1;
   if (ids && type === BuildingType.Mausoleum) writeMausoleumRecords(state, ids.partIds, parts, state.currentCity, state.cityOrientation ?? 0, mapTileOfGrid(x, y, state.gridStart));
@@ -945,18 +969,13 @@ export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y
     }
   }
   // Each part is a square (or a monument part list); the draw corner is the first part's bottom-left tile. A pyramid
-  // stamps each part with its own record id, then its entry tile with the entry record. A mausoleum draws every part
-  // at its own corner (its stage images are drawn there), and only the root keeps the building top image.
+  // stamps each part with its own record id; its entry tile is made after the corner parts are marked. A mausoleum draws
+  // every part at its own corner (its stage images are drawn there), and only the root keeps the building top image.
   // A gatehouse draws its four parts itself (gatehouseUpdateMap, native GatehouseUpdateMap).
   const gateStrip = isGatehouseStripType(type);
-  const stamps = gateStrip || waterSide ? [] : parts.map((part, partIndex) => ({
+  const stamps = gateStrip || waterSide || RECORD_ONLY_TYPES.has(type) ? [] : parts.map((part, partIndex) => ({
     ...part, id: ids ? ids.partIds[partIndex] : id, image: type === BuildingType.Mausoleum && partIndex > 0 ? 0 : image,
   }));
-  if (ids && ids.entryId !== 0) {
-    stamps.push({
-      size: 1, tiles: [plan.entry], id: ids.entryId, image: groupRuntimeId(drawContext, GROUP_PYRAMID_ENTRY) ?? 0,
-    });
-  }
   if (type === BuildingType.StorageYard || type === BuildingType.StorageYardUp) {
     // Native ConstructionPlaceStorageYard: the yard tile and eight linked bay records.
     const space = groupRuntimeId(drawContext, GROUP_YARD_SPACE) ?? 0;
@@ -992,8 +1011,8 @@ export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y
     // The other monuments only write the tiles their own part updates below give them.
     if (ids && (MONUMENT_PART_UPDATES[type] || isRoyalTombType(type))) break;
     // A pyramid part only adds its two flags and its id (native PyramidStampFootprint): the other flags, the footprint, the
-    // edge and the ground picture stay until the part draws itself. The entry tile is published like any building.
-    if (type === BuildingType.Pyramid && ids && part.id !== ids.entryId) {
+    // edge and the ground picture stay until the part draws itself.
+    if (type === BuildingType.Pyramid && ids) {
       for (const tile of part.tiles) {
         const index = gridIndex(tile.x, tile.y);
         grids.terrain[index] = (grids.terrain[index] | TERRAIN_BUILDING | TERRAIN_MONUMENT_SITE) >>> 0;
@@ -1001,22 +1020,27 @@ export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y
       }
       continue;
     }
-    // The entry record of a pyramid is published as Building|Road, a roadblock keeps the canal too (native ConstructionLoad).
+    // A roadblock stays a road and keeps the canal under it (native ConstructionLoad).
     const [corner] = part.tiles;
     let flags = TERRAIN_BUILDING;
-    if (type === BuildingType.Pyramid && ids) flags |= TERRAIN_ROAD;
     if (type === BuildingType.Roadblock) flags |= TERRAIN_ROAD | (grids.terrain[gridIndex(corner.x, corner.y)] & TERRAIN_CANAL);
     placeSurfaceSquare(grids, corner.x, corner.y, part.size, part.size, part.image, flags, viewOrientation, part.id, surround);
   }
   // Native farm cases of BuildingConstructionAddToMap: the farm or reed gatherer draws its ground.
   placeFarmGround(state, id);
-  // Native BuildingConstructionAddToMap (Pyramid): the corner parts enter stage 3, then every part draws its picture.
+  // Native BuildingConstructionAddToMap (Pyramid): PyramidCreateParts ends with the corner parts in stage 3 and the entry
+  // tile, then every part draws its picture.
   if (ids && plan && state && type === BuildingType.Pyramid) {
     markPyramidCorners(state, ids.partIds[0]);
+    if (plan.entry) {
+      ids.entryId = createPyramidEntry(grids, state, ids.partIds[0], plan.entry, groupRuntimeId(drawContext, GROUP_PYRAMID_ENTRY) ?? 0, surround);
+      stamps.push({ size: 1, tiles: [plan.entry], id: ids.entryId, image: 0 });
+    }
     refreshPyramidPartImages(state, ids.partIds[0]);
   }
-  // A tower tile is also a gatehouse tile (native ConstructionLoad Tower: Building|Gatehouse), and the walls around it are redrawn.
-  if (isTowerType(type) && state) {
+  // A tower tile is also a gatehouse tile (native ConstructionLoad Tower: Building|Gatehouse), and the walls around it are
+  // redrawn. Only the stone tower has this case; the mud and brick towers leave their walls as they are.
+  if (type === BuildingType.Tower && state) {
     for (const part of stamps) for (const tile of part.tiles) grids.terrain[gridIndex(tile.x, tile.y)] |= TERRAIN_GATEHOUSE_FLAG;
     const at = mapTileOfGrid(x, y, state.gridStart);
     refreshWallRegion(state, at.x, at.y, TOWER_WALL_RADIUS, grids);
@@ -1032,6 +1056,7 @@ export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y
   if (ids && updatePart && state) {
     const context = state.spriteSlotContext ?? state.lifecycleContext ?? null;
     for (const partId of ids.partIds) updatePart(state, grids, context, partId, state.cityOrientation ?? 0);
+    if (FULL_REFRESH_MONUMENTS.has(type)) state.surfaceRefresh?.(state);
   }
   // Native MapBuildingTilesAddWaterSize3 and Size2: the waterside footprint takes the picture turned to the shore.
   if (waterSide) waterBuildingUpdateMap(state.spriteSlotContext ?? state.lifecycleContext ?? null, state, grids, record, grids.orientation ?? 0, true);
@@ -1039,8 +1064,10 @@ export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y
   if (state) {
     const tiles = gateStrip ? gatehouseSiteTiles(grids, state, x, y, state.buildRotation ?? 0)
       : waterSide ? constructionTiles(type, x, y) : stamps.flatMap((part) => part.tiles);
-    refreshCitizenRoutingOfGrid(state, Math.min(...tiles.map((t) => t.x)) - 1, Math.min(...tiles.map((t) => t.y)) - 1,
-      Math.max(...tiles.map((t) => t.x)) + 1, Math.max(...tiles.map((t) => t.y)) + 1, 1);
+    if (tiles.length > 0) {
+      refreshCitizenRoutingOfGrid(state, Math.min(...tiles.map((t) => t.x)) - 1, Math.min(...tiles.map((t) => t.y)) - 1,
+        Math.max(...tiles.map((t) => t.x)) + 1, Math.max(...tiles.map((t) => t.y)) + 1, 1);
+    }
   }
   // A new water lift takes its full or empty footprint image at once (native ConstructionLoad lift branch).
   if (type === BuildingType.WaterLift && state) {

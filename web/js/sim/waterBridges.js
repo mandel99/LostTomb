@@ -15,6 +15,7 @@ import { buildCitizenRouting, buildNoncitizenRouting } from "./routingGrids.js";
 import { buildFloodDepth } from "./floodDepth.js";
 import { WalkerDirection } from "./walkers.js";
 import { finishConstruction } from "./undoArming.js";
+import { postCityWarning } from "./cityWarnings.js";
 
 /** Terrain flag bit of a tree tile (native TerrainFlagTree). */
 const TERRAIN_TREE = 1;
@@ -34,6 +35,8 @@ const SPAN_BLOCKING_MARKS = [1, 3];
 const MAX_SPAN_STEPS = 4;
 /** Shortest span a small bridge needs. */
 const MIN_BRIDGE_LENGTH = 2;
+/** Warning of a span the river does not take (native WarningScoutAlongRiverFindSuitableSite). */
+const WARNING_SCOUT_ALONG_RIVER = 25;
 /** Shortest span a large (ship) bridge needs (native mode 1 guard). */
 const MIN_LARGE_BRIDGE_LENGTH = 5;
 
@@ -216,7 +219,7 @@ export function bridgePreview(grids, type, x, y, models) {
 /**
  * Builds a bridge at the pointer tile (the SmallBridge and LargeBridge branch of the construction commit): probes the
  * span, places it when accepted and charges its length times the model cost to the treasury. A refused span costs
- * nothing.
+ * nothing and posts the warning to scout along the river.
  * @param {Object} grids grid object with terrain and citizenRouting
  * @param {Object} state city state with city.treasury and optional onEvent and grids
  * @param {number} type BuildingType.SmallBridge or BuildingType.LargeBridge
@@ -229,7 +232,10 @@ export function placeWaterBridge(grids, state, type, x, y, models) {
   const span = probeWaterSpan(grids, x, y);
   const mode = type === BuildingType.LargeBridge ? 1 : 0;
   const count = placeBridgeSpan(grids, span, x, y, mode, grids.orientation ?? 0);
-  if (count < MIN_BRIDGE_LENGTH) return { placed: false, length: span.length, cost: 0 };
+  if (count < MIN_BRIDGE_LENGTH) {
+    postCityWarning(state, WARNING_SCOUT_ALONG_RIVER);
+    return { placed: false, length: span.length, cost: 0 };
+  }
   const unit = models?.[type]?.cost ?? 0;
   const cost = count * unit;
   if (state.grids?.floodDepth) buildFloodDepth(state);

@@ -11,6 +11,7 @@ import { BuildingType } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
 import { monumentDefinitionCount, monumentDefinitionOf } from "./monumentMenu.js";
 import { mausoleumSizeOfGoals } from "./mausoleumProgress.js";
+import { pyramidStyleOfGoals } from "./pyramidPlacement.js";
 
 /** Monument kinds (MonumentKindPyramid, MonumentKindMonument). */
 const KIND_PYRAMID = 1;
@@ -37,10 +38,10 @@ const NO_SERIAL = -1;
 const SLOTS = 3;
 
 /**
- * First definition of a kind that matches (native FindOption). Mode 0 matches a pyramid by the scenario's style and
- * the record's size variant; the other modes match the subkind, mode 3 alone, mode 1 with the given size and mode 2
- * with the scenario's mausoleum size.
- * @param {Object} state city state with pyramidStyle and goalDefinitionIds
+ * First definition of a kind that matches (native FindOption). Mode 0 matches a pyramid by the style of the scenario
+ * goals (ScenarioGetPyramidStyle, read from the goals at each call) and the record's size variant; the other modes match
+ * the subkind, mode 3 alone, mode 1 with the given size and mode 2 with the scenario's mausoleum size.
+ * @param {Object} state city state with goalDefinitionIds
  * @param {Object} building building record
  * @param {number} kind monument kind
  * @param {number} subkind monument subkind
@@ -53,7 +54,7 @@ function findOption(state, building, kind, subkind, size, mode) {
     const d = monumentDefinitionOf(i);
     if (d.kind !== kind) continue;
     if (mode === 0) {
-      if (d.subkind === (state.pyramidStyle ?? 0) && (d.size & 65535) === (building.pyramidSizeVariant ?? 0)) return i;
+      if (d.subkind === pyramidStyleOfGoals(state.goalDefinitionIds) && (d.size & 65535) === (building.pyramidSizeVariant ?? 0)) return i;
     } else if (d.subkind === subkind) {
       if (mode === 3) return i;
       const wanted = mode === 2 ? mausoleumSizeOfGoals(state.goalDefinitionIds) : size;

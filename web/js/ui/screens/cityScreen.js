@@ -16,7 +16,6 @@ import { updateTutorialMissionMessages } from "../../sim/tutorialFlags.js";
 import { advanceTick } from "../../sim/simulationTick.js";
 import { canPlace, footprintCornerOf, placeBuilding } from "../../sim/construction.js";
 import { answerDemolition, commitClearLand as commitClearLandDrag } from "../../sim/clearLandCommit.js";
-import { isMonumentType } from "../../sim/demolitionParts.js";
 import { finishCommitLabel } from "../../sim/commitFinish.js";
 import { commitHousing } from "../../sim/housingConstruction.js";
 import { rebuildMonumentSlots } from "../../sim/monumentSlots.js";
@@ -171,19 +170,6 @@ const FORMATION_IN_USE = 1;
 
 /** Build categories that bypass the popup: housing, clear land and roads (CitySidebarBuildClick). */
 const DIRECT_CATEGORIES = new Set([1, 2, 3]);
-/** Temple complex additions, whose commit is still followed by a drawing pass over the whole map. */
-const COMPLEX_ADDITIONS = new Set([BuildingType.TempleComplexAltar, BuildingType.TempleComplexOracle]);
-
-/**
- * Tells whether the map is drawn again whole after the commit of a tool. The commit of every other tool draws the tiles
- * it changes and leaves the rest of the map alone, as the exe does.
- * @param {number | null} type tool of the commit
- * @returns {boolean} true for the monuments and the temple complex additions
- */
-function redrawsWholeMap(type) {
-  return isMonumentType(type) || COMPLEX_ADDITIONS.has(type);
-}
-
 /** Messages of the Help menu rows: the help overview and the about box (MenuHelp, MenuAbout). */
 const HELP_MESSAGE = 10;
 const ABOUT_MESSAGE = 0;
@@ -232,7 +218,8 @@ let pointerY = 0;
  * Runs a compass part of the city view (native CityRotateCommand): 1 turns right, 2 turns left, 0 faces north (from the
  * right view one right turn; from the bottom view two left turns and an extra rebuild; from the left view one left
  * turn; nothing from the top view). Each turn keeps the view centre (rotateKeepingCentre); then the map is rebuilt, the
- * orientation warning posted and the view redrawn.
+ * view cell kept inside the turned map (native CityViewCheckCameraBoundaries), the orientation warning posted and the view
+ * redrawn.
  * @param {CityRenderer} map the city map being shown
  * @param {number} part compass part from the click (see compassPart in cityChrome.js)
  * @param {() => void} redraw redraws the city view
@@ -260,6 +247,7 @@ export function rotateCityView(map, part, redraw, refresh, warn) {
   } else if (part === 2) map.rotateKeepingCentre(true);
   else if (part === 1) map.rotateKeepingCentre(false);
   refresh(bridgeTurn);
+  map.checkCameraBoundaries();
   warn();
   redraw();
 }
@@ -1100,7 +1088,7 @@ export const cityScreen = {
           alertTile = construction.placeAt(tile, tile);
           accepted = alertTile !== null;
         }
-        construction.finishCommit(accepted ? alertTile : null, construction.type);
+        construction.finishCommit(accepted ? alertTile : null);
         construction.hover(tile);
         this.redraw();
         return accepted;
@@ -1262,21 +1250,18 @@ export const cityScreen = {
             if (building) alertTile = { x: building.x, y: building.y };
           }
         }
-        construction.finishCommit(alertTile, type);
+        construction.finishCommit(alertTile);
         return alertTile !== null;
       },
       /**
        * Ends a commit: a commit that reached the native finish label runs it (commitFinish.js); a refused one changed
-       * nothing. The map is drawn again whole only after a monument or a temple complex addition.
+       * nothing. A commit draws the tiles it changes and leaves the rest of the map alone, as the exe does; the lighthouse,
+       * the royal tombs and Abu Simbel draw the whole map again inside their own placement (sim/construction.js).
        * @param {{x: number, y: number} | null} alertTile last map tile of the commit, null when it was refused
-       * @param {number | null} type tool of the commit
        * @returns {void}
        */
-      finishCommit: (alertTile, type) => {
-        if (alertTile) {
-          finishCommitLabel(state, alertTile);
-          if (redrawsWholeMap(type)) refreshSurfaceImages(context, state, this.map, this.map.orientation, { keepFlags: true });
-        }
+      finishCommit: (alertTile) => {
+        if (alertTile) finishCommitLabel(state, alertTile);
         this.chrome.update();
         this.redraw();
       },

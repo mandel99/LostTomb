@@ -63,7 +63,7 @@ function furnish({ grids, state }) {
   grids.desirability.fill(1, gridIndex(0, 34), gridIndex(0, 35));
   grids.terrain[gridIndex(33, 38)] |= TREE;
   grids.terrain[gridIndex(34, 38)] |= WALL;
-  refreshSurfaceImages(CONTEXT, state, grids, 0, { keepFlags: true });
+  refreshSurfaceImages(CONTEXT, state, grids, 0);
   buildCitizenRouting(state);
 }
 
@@ -98,7 +98,7 @@ for (const [name, [from, to]] of Object.entries(DRAGS)) {
     for (const name of GRID_NAMES) assert.deepEqual(differences(grids[name], before[name]), [], name);
     assert.equal(state.city.treasury, 1000);
     COMMITS[type](grids, state, from, to);
-    refreshSurfaceImages(CONTEXT, state, grids, 0, { keepFlags: true });
+    refreshSurfaceImages(CONTEXT, state, grids, 0);
     assert.deepEqual(differences(painted.terrain, grids.terrain), [], "terrain");
     assert.deepEqual(differences(painted.images, grids.images), [], "images");
   });

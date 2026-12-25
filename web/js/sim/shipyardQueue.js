@@ -4,6 +4,8 @@
  *
  * The queue has REPAIR_QUEUE_SLOTS slots, state.repairQueue[slot - 1] = {active, buildingId}. A shipyard that enters the
  * queue takes the first inactive slot and records its 1-based number in building.repairQueueId (0 when it has no slot).
+ * The native slot lies over the header of the queue of ships waiting for that shipyard (BuildingRepairQueueEntry over the
+ * queue of game/core/RingQueue.h), so the active flag is the flag byte of that queue and a saved game keeps it.
  * The order record of a slot, state.shipOrders[slot] = {rank}, gives the rank of the shipyard for the ships; a shipyard
  * without a slot has no rank (-1).
  *
@@ -12,18 +14,45 @@
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
+import { DynamicQueueList } from "./dynamicQueue.js";
 
 /** Number of repair queue slots of the city (native repairQueue[10]). */
 export const REPAIR_QUEUE_SLOTS = 10;
+
+/**
+ * Makes one repair queue slot. Its active flag is the flag byte of the queue of ships waiting for that shipyard
+ * (state.shipQueues, one slot number later); a state without that queue keeps the flag in the slot.
+ * @param {Object} state city state with shipQueues
+ * @param {number} index slot index
+ * @returns {{active: number, buildingId: number}} the slot
+ */
+function repairSlot(state, index) {
+  let own = 0;
+  const waitingQueue = () => {
+    const queue = state.shipQueues?.[index + 1];
+    return queue instanceof DynamicQueueList ? queue : null;
+  };
+  const slot = { buildingId: 0 };
+  Object.defineProperty(slot, "active", {
+    enumerable: true,
+    get: () => waitingQueue()?.ringFlag ?? own,
+    set: (value) => {
+      const queue = waitingQueue();
+      if (queue) queue.ringFlag = value;
+      else own = value;
+    },
+  });
+  return slot;
+}
 
 /**
  * Makes sure that the queue and its order records exist on a city state.
  * @param {Object} state city state
  * @returns {void}
  */
-function ensureQueue(state) {
+export function ensureRepairQueue(state) {
   if (!state.repairQueue) {
-    state.repairQueue = Array.from({ length: REPAIR_QUEUE_SLOTS }, () => ({ active: 0, buildingId: 0 }));
+    state.repairQueue = Array.from({ length: REPAIR_QUEUE_SLOTS }, (_, index) => repairSlot(state, index));
   }
   if (!state.shipOrders) {
     state.shipOrders = Array.from({ length: REPAIR_QUEUE_SLOTS + 1 }, () => ({ rank: 0 }));
@@ -38,7 +67,7 @@ function ensureQueue(state) {
  * @returns {boolean} true when the building took a slot
  */
 export function enqueueRepair(state, buildingId) {
-  ensureQueue(state);
+  ensureRepairQueue(state);
   const building = state.buildings[buildingId];
   if (!building) return false;
   for (let index = 0; index < REPAIR_QUEUE_SLOTS; index += 1) {
@@ -61,7 +90,7 @@ export function enqueueRepair(state, buildingId) {
  * @returns {void}
  */
 export function removeRepair(state, buildingId) {
-  ensureQueue(state);
+  ensureRepairQueue(state);
   const building = state.buildings[buildingId];
   if (!building) return;
   const index = (building.repairQueueId ?? 0) - 1;

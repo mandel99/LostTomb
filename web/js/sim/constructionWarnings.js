@@ -26,7 +26,7 @@ import { recruiterRoadAccess, roadAccessNearby } from "./military/recruiterSpawn
 import { eventIsRunning } from "./military/invasionLaunch.js";
 import { legionCount } from "./warehousemanDeliveries.js";
 import { roadRingOffset, RING_SLOTS } from "./ringTables.js";
-import { PyramidStyle } from "./pyramidPlacement.js";
+import { PyramidStyle, pyramidStyleOfGoals } from "./pyramidPlacement.js";
 
 /** Warning ids of game/ui/WarningIds.h used by the commit warnings. */
 const Warning = Object.freeze({
@@ -714,8 +714,9 @@ function warnArtisans(c, tool) {
  */
 function warnPyramid(c, tool) {
   if (editorActive(c.state) || tool !== T.Pyramid) return;
-  // Native ScenarioGetPyramidStyle falls back to the pyramid style when the goals name no pyramid.
-  switch (c.state.pyramidStyle ?? PyramidStyle.pyramid) {
+  // Native ScenarioGetPyramidStyle: the style is read from the goals of the scenario here, not from the style of the scene
+  // load; it falls back to the pyramid style when the goals name no pyramid.
+  switch (pyramidStyleOfGoals(c.state.goalDefinitionIds)) {
     case PyramidStyle.bent:
     case PyramidStyle.pyramid:
       checkTwoInputs(c, STONE_INPUT, LIMESTONE_INPUT, Warning.MonumentNeedsPlainStoneLimestone);

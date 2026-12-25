@@ -26,7 +26,7 @@ import { placeFarmGround } from "./farmOperations.js";
 import { gatehouseUpdateMap } from "./gatehousePlacement.js";
 import { refreshWallRegion } from "./imageRefresh.js";
 import { allocateStorageRecord } from "./storage.js";
-import { enqueueRepair } from "./shipyardQueue.js";
+import { enqueueRepair, ensureRepairQueue } from "./shipyardQueue.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting } from "./routingGrids.js";
 import { forEachDiamondTile } from "./surfaceBounds.js";
@@ -257,6 +257,7 @@ function restoreBuilding(state, id) {
     else state.ferryQueues[slot].state = 1;
   }
   if (type === BuildingType.Shipwright) {
+    ensureRepairQueue(state);
     const slot = b.repairQueueId ?? 0;
     if (slot === 0 || state.repairQueue?.[slot - 1]?.active) enqueueRepair(state, id);
     else state.repairQueue[slot - 1].active = 1;
@@ -365,7 +366,7 @@ function ferryResetLinks(state) {
  * @returns {void}
  */
 function repairResetLinks(state) {
-  if (!state.repairQueue) return;
+  ensureRepairQueue(state);
   for (const slot of state.repairQueue) slot.buildingId = 0;
   const bound = state.buildings.length;
   for (let id = 1; id < bound; id++) {

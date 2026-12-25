@@ -40,20 +40,17 @@ export { refreshRoadImages };
  * @param {object} state city state holding the flood lists
  * @param {object} grids the city grids (the map renderer)
  * @param {number} orientation the native city orientation (0, 2, 4 or 6)
- * @param {{markers?: {entry: {x: number, y: number}, exit: {x: number, y: number}}, keepFlags?: boolean}} [options] optional
- *   entry and exit markers; keepFlags leaves the standing entry and exit flags alone, for a refresh after a construction,
- *   which the native commit does by regions without MapRefreshAllTiles (each native full pass sets new flags)
+ * @param {{markers?: {entry: {x: number, y: number}, exit: {x: number, y: number}}}} [options] optional entry and exit
+ *   markers
  * @returns {void}
  */
 export function refreshSurfaceImages(context, state, grids, orientation, options = {}) {
   const lists = floodListsOf(state);
-  const markers = options.keepFlags ? null : options.markers ?? state.landMarkers ?? null;
+  const markers = options.markers ?? state.landMarkers ?? null;
   attachSurfaceBounds(grids, state);
   refreshFaultImages(grids, context, orientation);
   const surround = surroundOf(state, context);
-  const refreshRocks = () => refreshRockImages(grids, context, orientation, state.buildings ?? null, surround);
-  if (options.keepFlags) withoutFlagTiles(state, grids, refreshRocks);
-  else refreshRocks();
+  refreshRockImages(grids, context, orientation, state.buildings ?? null, surround);
   refreshTreeImages(grids, context);
   refreshGardenImages(grids, context, orientation, surround);
   if (markers) {
@@ -76,22 +73,6 @@ export function refreshSurfaceImages(context, state, grids, orientation, options
   refreshIrrigationDitches(grids, context);
   // MapRefreshAllTiles ends with the channel pass over the whole map (MapRefreshChannelRegion).
   refreshChannelRegion(state, 0, 0, (state.mapWidth ?? MAP_SIDE) - 1, (state.mapHeight ?? MAP_SIDE) - 1, grids);
-}
-
-/**
- * Runs a pass while the standing entry and exit flag tiles are no rock, so that the rock pass keeps their pictures.
- * @param {Object} state city state with entryFlag and exitFlag (the last placement's or the save's x and y)
- * @param {object} grids the city grids with attached surface bounds
- * @param {() => void} pass the pass to run
- * @returns {void}
- */
-function withoutFlagTiles(state, grids, pass) {
-  const bounds = surfaceBoundsOf(grids);
-  const flags = bounds.whole ? [] : [state.entryFlag, state.exitFlag].filter((flag) => flag);
-  const kept = flags.map((flag) => bounds.origin + flag.y * MAP_SIDE + flag.x).map((index) => ({ index, terrain: grids.terrain[index] }));
-  for (const { index } of kept) grids.terrain[index] = (grids.terrain[index] & ~TERRAIN_ANY_ROCK) >>> 0;
-  pass();
-  for (const { index, terrain } of kept) grids.terrain[index] = terrain;
 }
 
 /**

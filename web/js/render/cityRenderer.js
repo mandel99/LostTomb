@@ -797,6 +797,27 @@ export class CityRenderer {
   }
 
   /**
+   * Keeps the view cell of a turn inside the limits of the turned map and on an even row (native
+   * CityViewCheckCameraBoundaries, which ends every rotation once the map is rebuilt): left and top first, then right and
+   * bottom, then the row mask. The caller redraws.
+   * @returns {void}
+   */
+  checkCameraBoundaries() {
+    const cell = this.pendingCell;
+    if (!cell || !this.terrain) return;
+    const bounds = this.#viewBounds();
+    const { widthTiles, heightTiles } = this.viewport;
+    let { row, column } = cell;
+    if (column < bounds.minColumn) column = bounds.minColumn;
+    if (row < bounds.minRow) row = bounds.minRow;
+    if (column + widthTiles > bounds.maxColumn) column = bounds.maxColumn - widthTiles;
+    if (row + heightTiles > bounds.maxRow) row = bounds.maxRow - heightTiles;
+    row &= EVEN_ROW_MASK;
+    this.pendingCell = { row, column };
+    this.camera = this.#clampedCamera(this.#savedCamera(row, column));
+  }
+
+  /**
    * Turns the city view back to north up (the Orientation top), as CityRotateCommand does for the middle part
    * of the compass. The caller redraws.
    * @returns {void}

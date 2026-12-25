@@ -68,14 +68,28 @@ test("brickworks without clay or straw post the joint message and both dedicated
   assert.deepEqual(warningsFor(BuildingType.Brickworks), [145, 146, 148]);
 });
 
+/** Goal definition ids of a stepped pyramid, a true pyramid and a sphinx (the monument definition rows). */
+const STEPPED_PYRAMID_GOAL = 8;
+const TRUE_PYRAMID_GOAL = 13;
+const SPHINX_GOAL = 21;
+
 test("a stepped pyramid without plain stone posts its message and the generic hint", () => {
-  assert.deepEqual(warningsFor(BuildingType.Pyramid, { pyramidStyle: 3 }), [157, 31]);
+  assert.deepEqual(warningsFor(BuildingType.Pyramid, { goalDefinitionIds: [STEPPED_PYRAMID_GOAL, 0, 0] }), [157, 31]);
+  // The first goal that names a pyramid decides, whichever slot it is in.
+  assert.deepEqual(warningsFor(BuildingType.Pyramid, { goalDefinitionIds: [SPHINX_GOAL, 0, STEPPED_PYRAMID_GOAL] }), [157, 31]);
 });
 
-test("a pyramid without a stored style defaults to the pyramid style (two inputs)", () => {
+test("a pyramid whose goals name no pyramid takes the pyramid style (two inputs)", () => {
   const missing = warningsFor(BuildingType.Pyramid);
   assert.deepEqual(missing, [150, 152, 155]);
-  assert.deepEqual(warningsFor(BuildingType.Pyramid, { pyramidStyle: 4 }), missing);
+  assert.deepEqual(warningsFor(BuildingType.Pyramid, { goalDefinitionIds: [TRUE_PYRAMID_GOAL, 0, 0] }), missing);
+  assert.deepEqual(warningsFor(BuildingType.Pyramid, { goalDefinitionIds: [SPHINX_GOAL, 0, 0] }), missing);
+});
+
+test("the pyramid warning reads the goals of the scenario, not the style of the scene load", () => {
+  // Native ScenarioGetPyramidStyle: the style loaded with the scene (state.pyramidStyle) plays no part here.
+  assert.deepEqual(warningsFor(BuildingType.Pyramid, { pyramidStyle: 3 }), [150, 152, 155]);
+  assert.deepEqual(warningsFor(BuildingType.Pyramid, { pyramidStyle: 4, goalDefinitionIds: [STEPPED_PYRAMID_GOAL, 0, 0] }), [157, 31]);
 });
 
 test("a ptolemaic library without marble and copper posts the marble and copper hints", () => {
