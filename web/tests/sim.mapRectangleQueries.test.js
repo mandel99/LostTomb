@@ -5,7 +5,6 @@ import assert from "node:assert/strict";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
 import { attachSurfaceBounds, ensureSurfaceBounds, keepsEdgeMargin } from "../js/sim/surfaceBounds.js";
 import { areaAll, areaExists } from "../js/sim/constructionRequirements.js";
-import { canPlaceRoadTile } from "../js/sim/construction.js";
 import { findFreeTile } from "../js/sim/freeTileSearch.js";
 import {
   FLOODPLAIN_BLOOD_GROUP, MARSH_VEGETATION_BLOOD_GROUP, MARSH_VEGETATION_GROUP, refreshTreeImages, setVegetationImage,
@@ -55,8 +54,6 @@ test("the construction margin follows the diamond edge", () => {
   const middle = FIRST + SIDE / 2;
   assert.equal(keepsEdgeMargin(grids, middle, middle, 3), true);
   assert.equal(keepsEdgeMargin(grids, FIRST + 2, FIRST + 2, 3), false);
-  assert.equal(canPlaceRoadTile(grids, middle, middle), true);
-  assert.equal(canPlaceRoadTile(grids, FIRST, middle), false);
   assert.equal(keepsEdgeMargin({}, 3, 3, 3), true);
   assert.equal(keepsEdgeMargin({}, 2, 3, 3), false);
 });

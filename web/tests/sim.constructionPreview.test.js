@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { commitCanal } from "../js/sim/canalPlacement.js";
 import { canalImageBases } from "../js/sim/canalRouting.js";
 import { BuildingState } from "../js/sim/cityState.js";
-import { clearLandArea, commitRoad } from "../js/sim/construction.js";
-import { committedAnchors, dragPreview } from "../js/sim/constructionDrag.js";
+import { clearLandArea } from "../js/sim/construction.js";
+import { commitRoad } from "../js/sim/roadPlacement.js";
 import { markPreview, openPreview, paintPreview, previewCost, restorePreview, singleSite } from "../js/sim/constructionPreview.js";
 import { buildCitizenRouting } from "../js/sim/routingGrids.js";
 import { refreshSurfaceImages } from "../js/sim/rotationImages.js";
@@ -69,8 +69,7 @@ function furnish({ grids, state }) {
 
 /** Commit of each painted tool, as the city screen runs it. */
 const COMMITS = {
-  [BuildingType.Road]: (grids, state, from, to) => commitRoad(grids, state, from, to,
-    committedAnchors(dragPreview(grids, state, BuildingType.Road, from.x, from.y, to.x, to.y, MODELS)), MODELS, CONTEXT),
+  [BuildingType.Road]: (grids, state, from, to) => commitRoad(grids, state, CONTEXT, from, to, MODELS),
   [BuildingType.IrrigationDitch]: (grids, state, from, to) => commitCanal(grids, state, CONTEXT, from, to, MODELS),
   [BuildingType.MudWall]: (grids, state, from, to) => placeWallStrip(grids, state, BuildingType.MudWall, from.x, from.y, to.x, to.y, MODELS),
   [BuildingType.Plaza]: (grids, state, from, to) => commitSurfacePaint(grids, state, CONTEXT, BuildingType.Plaza, from, to, MODELS),
@@ -113,15 +112,36 @@ test("clear land marks a building and its parts red only while the preview is sh
     grids.terrain[gridIndex(x, 50)] |= BUILDING;
     grids.buildingIds[gridIndex(x, 50)] = id;
   }
-  const records = structuredClone(state.buildings);
   constructionBegin(state, BuildingType.ClearLand);
   const session = openPreview(state.undoTimer.saved);
   paintPreview(session, state, grids, BuildingType.ClearLand, { x: 50, y: 50 }, { x: 50, y: 50 }, { models: MODELS, context: CONTEXT });
   assert.deepEqual([1, 2].map((id) => [state.buildings[id].state, state.buildings[id].demolitionMarked]),
     [[BuildingState.DeletedByPlayer, true], [BuildingState.DeletedByPlayer, true]]);
   assert.equal(grids.terrain[gridIndex(50, 50)] & BUILDING, BUILDING);
+  // The fort counts once; its ground is captured with it and released with it (native MapUndoReleaseReservations).
+  assert.equal(session.count, 1);
+  assert.equal(session.marked, true);
+  assert.equal(state.undoTimer.count, 2);
   restorePreview(session, grids);
-  assert.deepEqual(state.buildings, records);
+  assert.deepEqual([1, 2].map((id) => [state.buildings[id].state, Boolean(state.buildings[id].demolitionMarked)]),
+    [[BuildingState.InUse, false], [BuildingState.InUse, false]]);
+  assert.equal(state.undoTimer.count, 0);
+  assert.equal(session.marked, false);
+});
+
+test("a clear land preview releases the storage of a yard it passes over, as the exe does", () => {
+  const { grids, state } = openCity();
+  Object.assign(state.buildings[1], { state: BuildingState.Created, buildingType: BuildingType.StorageYard, storageId: 3 });
+  state.storages = Array.from({ length: 5 }, () => ({ inUse: 1 }));
+  grids.terrain[gridIndex(50, 50)] |= BUILDING;
+  grids.buildingIds[gridIndex(50, 50)] = 1;
+  constructionBegin(state, BuildingType.ClearLand);
+  const session = openPreview(state.undoTimer.saved);
+  paintPreview(session, state, grids, BuildingType.ClearLand, { x: 50, y: 50 }, { x: 50, y: 50 }, { models: MODELS, context: CONTEXT });
+  restorePreview(session, grids);
+  assert.equal(state.storages[3].inUse, 0);
+  // The release puts a marked record in use, whatever its state was.
+  assert.equal(state.buildings[1].state, BuildingState.InUse);
 });
 
 test("a single building marks its footprint from the corner that faces the view", () => {

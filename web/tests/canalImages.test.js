@@ -1,12 +1,11 @@
 /** Tests of the canal and bridge images, the plaza road crossing test, the canal irrigation fill and the route margin. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bridgeImageAt, canalImageAt, canPlaceCanalOnRoad, CanalRefresh, refreshCanalImage } from "../js/sim/canalRouting.js";
+import { bridgeImageAt, canalImageAt, canPlaceCanalOnRoad, CanalRefresh, refreshCanalImage, roadUnderCanal } from "../js/sim/canalRouting.js";
 import { refreshChannelRegion, updateChannelImages } from "../js/sim/imageRefresh.js";
 import { refreshFloodTiles } from "../js/sim/rotationImages.js";
 import { FloodTileMargins } from "../js/sim/floodWorld.js";
 import { irrigateCanalsFrom } from "../js/sim/canalIrrigation.js";
-import { canPlaceRoadTile } from "../js/sim/construction.js";
 import { plannedRoute } from "../js/sim/constructionDrag.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
@@ -107,15 +106,12 @@ test("a bridge keeps the dry state of the old canal image", () => {
 test("a bridge may be placed on a canal tile that a road can cross, and only there", () => {
   const g = grids();
   canalColumn(g, 10);
-  assert.equal(canPlaceRoadTile(g, 10, 100), true);
+  const index = gridIndex(10, 100);
+  assert.equal(roadUnderCanal(g, index), true);
   g.terrain[gridIndex(9, 100)] = ROAD;
-  assert.equal(canPlaceRoadTile(g, 10, 100), true);
+  assert.equal(roadUnderCanal(g, index), true);
   g.terrain[gridIndex(10, 99)] = ROAD;
-  assert.equal(canPlaceRoadTile(g, 10, 100), false);
-  g.terrain[gridIndex(9, 100)] = 0;
-  g.terrain[gridIndex(10, 99)] = 0;
-  g.terrain[gridIndex(10, 100)] |= WATER;
-  assert.equal(canPlaceRoadTile(g, 10, 100), false);
+  assert.equal(roadUnderCanal(g, index), false);
 });
 
 test("a canal may cross a plaza road with at most two connections and no crossing", () => {

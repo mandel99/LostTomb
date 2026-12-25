@@ -7,13 +7,16 @@
  * from the tile under the pointer down the field, which places the road or canal bit tile by tile. When no route exists
  * the preview marks the pointer tile red, as the native ghost does for a zero cost.
  */
-import { BuildingType } from "./buildMenu.js";
+import { BuildingType, BuildMenuRow } from "./buildMenu.js";
 import { buildingSize } from "./buildingSizes.js";
-import { canClearTile, demolitionPreviewCount, canPlace, canPlaceRoadTile, constructionTiles, MAP_MARGIN } from "./construction.js";
+import { canClearTile, canPlace, constructionTiles, MAP_MARGIN } from "./construction.js";
 import { CanalRefresh, canPlaceCanalOnRoad, canPlaceRoadOnCanalObject, nonFloodplainObjects, refreshCanalImage, roadUnderCanal } from "./canalRouting.js";
 import { generalDirection } from "./walkers.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
-import { keepsEdgeMargin } from "./surfaceBounds.js";
+import { inSurfaceDiamond, keepsEdgeMargin, surfaceBoundsOf } from "./surfaceBounds.js";
+import { inactiveFloodTiles } from "./farmTypes.js";
+import { setRoadImage } from "./roadImages.js";
+import { refreshSurroundingEmpty } from "./surfaceImages.js";
 import { bridgePreview } from "./waterBridges.js";
 import { isWallType, wallPreview } from "./wallPlacement.js";
 import { housingPlotAllowed } from "./housingConstruction.js";
@@ -62,6 +65,8 @@ const COST_WATER_LIFT_HORIZONTAL = -4;
 const DETOUR_EXTRA = 4;
 /** Terrain bits that no land route crosses (native TerrainMaskLandRouteBlocked: tree, shrub, marshland, dune, monument site). */
 const LAND_ROUTE_BLOCKED = 302252049;
+/** Terrain bit of a water tile (native TerrainFlagWater). */
+const TERRAIN_WATER = 4;
 /** Terrain bit of a building tile (native TerrainFlagBuilding). */
 const TERRAIN_BUILDING = 8;
 /** Terrain bit of a road tile (native TerrainFlagRoad). */
@@ -131,7 +136,7 @@ function endpointAllowed(grids, state, x, y, allowBuilding) {
 
 /**
  * Tells whether a tile may take part in a route: inside the map and not in the map-edge margin (native route fill
- * stops at the margin, as canPlaceRoadTile does).
+ * stops at the margin).
  * @param {Object} grids city grids; their surface bounds give the map diamond
  * @param {number} x tile column
  * @param {number} y tile row
@@ -153,11 +158,14 @@ function routeInside(grids, x, y) {
  * @param {Object | null} state city state with the building records
  * @param {number} start grid index of the pressed start tile
  * @param {number} mode 0 for a road, 1 for an irrigation ditch
- * @param {boolean} [checked] false for the native MapConstructionDistances (the water lift connection), which has no
- *   map-edge margin, admits no Roadblock and takes the vertical water-lift class on the north step only
+ * @param {boolean} [checked] false for the native MapConstructionDistances (the fill of the press and the water lift
+ *   connection), which has no map-edge margin, starts no road on a canal tile that takes no road under it, admits no
+ *   Roadblock and takes the vertical water-lift class on the north step only
+ * @param {boolean} [counted] false for a fill the native does not make (the route plan of the ghost), which is no
+ *   counted route search
  * @returns {Int32Array | null} distance per grid index (0 unreached, -1 marked and blocked), or null when the start tile is rejected
  */
-export function roadDistanceField(grids, state, start, mode, checked = true) {
+export function roadDistanceField(grids, state, start, mode, checked = true, counted = true) {
   const routing = grids.citizenRouting;
   const terrain = grids.terrain;
   const inside = checked ? (x, y) => routeInside(grids, x, y) : insideMap;
@@ -173,11 +181,12 @@ export function roadDistanceField(grids, state, start, mode, checked = true) {
     }
   }
   if (cost === COST_RAMP) return null;
+  if (!checked && mode === 0 && (flags & TERRAIN_CANAL) !== 0 && !roadUnderCanal(grids, start)) return null;
   const objects = nonFloodplainObjects(state);
   if (cost === COST_CANAL_OBJECT && (mode !== 0 || !canPlaceRoadOnCanalObject(grids, start, objects))) return null;
   if (mode !== 0 && (flags & TERRAIN_ROAD) !== 0 && !canPlaceCanalOnRoad(grids, state, start)) return null;
   /* A fill whose start tile is accepted is one counted route search, as every distance fill of the routing. */
-  countRouteSearch();
+  if (counted) countRouteSearch();
   const distance = new Int32Array(terrain.length);
   const queue = new Int32Array(terrain.length);
   distance[start] = 1;
@@ -264,29 +273,43 @@ function wallDistanceField(grids, start) {
 }
 
 /**
- * Lays the road or canal bit on a tile of a route (native MapSetRoadTile and MapSetCanalTile): the tile loses the
- * footprint bit 16, and a canal gives the canal tiles of the 3 by 3 block their dry images. The road images of a route
- * are drawn after the walk, as the route tests read canal images only.
- * @param {Object} grids grid object with terrain, footprints, images, edges
- * @param {Object | null} state city state with the building records
+ * Lays the road or canal bit on a tile of a route (native MapSetRoadTile and MapSetCanalTile). A tile outside the map
+ * diamond is left alone and does not count. The tile loses the footprint bit 16; then every tile of its 3 by 3 block,
+ * clipped to the map, that holds the bit and neither water nor a building takes its picture again: a road by its
+ * neighbours, a canal as a dry channel unless the tile is a plaza. The ground around the block is drawn again last. The
+ * tile is drawn during the walk, so the next tile of the route reads the pictures of the tiles laid before it.
+ * @param {Object} grids grid object with terrain, footprints, images, edges and buildingIds
+ * @param {Object | null} state city state with the building records and the flood lists
  * @param {number} x tile column
  * @param {number} y tile row
  * @param {number} flag terrain bit to set (road or canal)
+ * @param {object | null} context game context for the pictures
  * @returns {boolean} true when the tile did not hold the bit yet (the native placed count)
  */
-function setRouteTile(grids, state, x, y, flag) {
+function setRouteTile(grids, state, x, y, flag, context) {
+  if (!inSurfaceDiamond(grids, x, y)) return false;
   const index = gridIndex(x, y);
   const added = (grids.terrain[index] & flag) === 0;
   grids.terrain[index] = (grids.terrain[index] | flag) >>> 0;
   if (grids.footprints) grids.footprints[index] &= FOOTPRINT_WITHOUT_MARK;
-  if (flag !== TERRAIN_CANAL) return added;
-  for (let row = Math.max(0, y - 1); row <= Math.min(MAP_SIDE - 1, y + 1); row++) {
-    for (let column = Math.max(0, x - 1); column <= Math.min(MAP_SIDE - 1, x + 1); column++) {
+  const bounds = surfaceBoundsOf(grids);
+  const left = Math.max(bounds.left, x - 1);
+  const top = Math.max(bounds.top, y - 1);
+  const right = Math.min(bounds.right, x + 1);
+  const bottom = Math.min(bounds.bottom, y + 1);
+  const orientation = grids.orientation ?? 0;
+  const floodObjects = state ? inactiveFloodTiles(state) : undefined;
+  for (let row = top; row <= bottom; row++) {
+    for (let column = left; column <= right; column++) {
       const at = gridIndex(column, row);
-      if (((grids.footprints?.[at] ?? 0) & FOOTPRINT_PLAZA) !== 0 || grids.buildingIds[at] !== 0) continue;
-      refreshCanalImage(grids, state, null, at, CanalRefresh.dry);
+      const flags = grids.terrain[at];
+      if ((flags & flag) === 0 || (flags & (TERRAIN_WATER | TERRAIN_BUILDING)) !== 0) continue;
+      if (flag === TERRAIN_ROAD) setRoadImage(context, grids, state, column, row, orientation, floodObjects);
+      else if (((grids.footprints?.[at] ?? 0) & FOOTPRINT_PLAZA) === 0) refreshCanalImage(grids, state, context, at, CanalRefresh.dry);
     }
   }
+  // The native passes the clipped width of the block as the size of both axes.
+  refreshSurroundingEmpty(grids, left, top, right - left + 1, context, orientation, state?.flood?.lists ?? state?.floodLists, state);
   return added;
 }
 
@@ -304,10 +327,11 @@ function setRouteTile(grids, state, x, y, flag) {
  * @param {number} x column of the walk start (the tile under the pointer)
  * @param {number} y row of the walk start
  * @param {number} mode RouteWalkMode value
+ * @param {object | null} [context] game context for the pictures of the laid tiles
  * @returns {{ok: boolean, tiles: Array<{x: number, y: number}>, count: number}} whether the target was reached, the
  *   walked tiles from the end, and the native placed count (tiles newly laid, or every tile in the count mode)
  */
-export function walkDistanceField(grids, state, distance, targetX, targetY, x, y, mode) {
+export function walkDistanceField(grids, state, distance, targetX, targetY, x, y, mode, context = null) {
   const terrain = grids.terrain;
   const tiles = [];
   let count = 0;
@@ -320,10 +344,10 @@ export function walkDistanceField(grids, state, distance, targetX, targetY, x, y
     if (value <= 0 && buildingTypeAt(grids, state, current) !== BuildingType.Roadblock) return { ok: false, tiles, count };
     if (mode === RouteWalkMode.road) {
       if ((terrain[current] & TERRAIN_CANAL) !== 0 && !roadUnderCanal(grids, current)) return { ok: false, tiles, count };
-      if (setRouteTile(grids, state, cx, cy, TERRAIN_ROAD)) count++;
+      if (setRouteTile(grids, state, cx, cy, TERRAIN_ROAD, context)) count++;
     } else if (mode === RouteWalkMode.canal) {
       if ((terrain[current] & TERRAIN_ROAD) !== 0 && !canPlaceCanalOnRoad(grids, state, current)) return { ok: false, tiles, count };
-      if (setRouteTile(grids, state, cx, cy, TERRAIN_CANAL)) count++;
+      if (setRouteTile(grids, state, cx, cy, TERRAIN_CANAL, context)) count++;
     } else if (mode === RouteWalkMode.count) count++;
     tiles.push({ x: cx, y: cy });
     const direction = generalDirection(cx, cy, targetX, targetY);
@@ -349,7 +373,8 @@ export function walkDistanceField(grids, state, distance, targetX, targetY, x, y
  * Lays the native route of a linear drag on the grids: the distance field from the pressed tile, then the walk from the
  * tile under the pointer. Roads and ditches check their endpoints first (native ConstructionPlaceRoadRoute and
  * ConstructionPlaceCanalRoute); walls use the wall field and lay nothing here. A road route sets the road bit, a ditch
- * the canal bit with its images.
+ * the canal bit, each tile with its pictures. In the map editor the distance field is the unchecked one (native
+ * MapConstructionDistances instead of MapConstructionCheckedDistances).
  * @param {Object} grids grid object with citizenRouting, terrain, buildingIds
  * @param {Object | null} state city state with the building records
  * @param {number} type BuildingType value of the linear type
@@ -357,9 +382,11 @@ export function walkDistanceField(grids, state, distance, targetX, targetY, x, y
  * @param {number} y0 pressed start row
  * @param {number} x1 column under the pointer
  * @param {number} y1 row under the pointer
+ * @param {object | null} [context] game context for the pictures of the laid tiles
+ * @param {boolean} [counted] false when the fill is no counted route search (the route plan of the ghost)
  * @returns {{ok: boolean, tiles: Array<{x: number, y: number}>, count: number}} result of the walk (walkDistanceField)
  */
-export function layRoute(grids, state, type, x0, y0, x1, y1) {
+export function layRoute(grids, state, type, x0, y0, x1, y1, context = null, counted = true) {
   const none = { ok: false, tiles: [], count: 0 };
   if (!grids?.citizenRouting || !grids.terrain || !grids.buildingIds) return none;
   if (!insideMap(x0, y0) || !insideMap(x1, y1)) return none;
@@ -370,13 +397,33 @@ export function layRoute(grids, state, type, x0, y0, x1, y1) {
   const road = type === BuildingType.Road;
   if (!endpointAllowed(grids, state, x0, y0, true)) return none;
   if (!endpointAllowed(grids, state, x1, y1, !road)) return none;
-  const distance = roadDistanceField(grids, state, start, road ? 0 : 1);
+  const checked = state?.editorActive !== 1 && state?.editorActive !== true;
+  const distance = roadDistanceField(grids, state, start, road ? 0 : 1, checked, counted);
   if (distance === null) return none;
-  return walkDistanceField(grids, state, distance, x0, y0, x1, y1, road ? RouteWalkMode.road : RouteWalkMode.canal);
+  return walkDistanceField(grids, state, distance, x0, y0, x1, y1, road ? RouteWalkMode.road : RouteWalkMode.canal, context);
 }
 
 /**
- * Tries the route of a linear drag and puts the grids back as they were.
+ * Runs the distance fill of a press (native ConstructionBegin): the road tool fills the road distances from the pressed
+ * tile, the irrigation ditch and the water lift tool the ditch distances, each with the unchecked rules. The preview and
+ * the commit fill again from the same tile, so the press leaves only its counted route search.
+ * @param {Object} grids grid object with citizenRouting, terrain, buildingIds
+ * @param {Object | null} state city state with the building records
+ * @param {number} type construction tool of the press
+ * @param {number} x pressed tile column
+ * @param {number} y pressed tile row
+ * @returns {void}
+ */
+export function beginRouteFill(grids, state, type, x, y) {
+  const road = type === BuildingType.Road;
+  if (!road && type !== BuildingType.IrrigationDitch && type !== BuildMenuRow.WaterLiftTool) return;
+  if (!grids?.citizenRouting || !grids.terrain || !grids.buildingIds || !insideMap(x, y)) return;
+  roadDistanceField(grids, state, gridIndex(x, y), road ? 0 : 1, false);
+}
+
+/**
+ * Tries the route of a linear drag and puts the grids back as they were. The trial is the plan of the ghost, a fill the
+ * native does not make, so it is no counted route search.
  * @param {Object} grids grid object with citizenRouting, terrain, buildingIds
  * @param {Object | null} state city state with the building records
  * @param {number} type BuildingType value of the linear type
@@ -388,7 +435,7 @@ export function layRoute(grids, state, type, x0, y0, x1, y1) {
  */
 function trialRoute(grids, state, type, x0, y0, x1, y1) {
   const saved = ROUTE_GRIDS.filter((name) => grids?.[name]).map((name) => [name, grids[name].slice()]);
-  const result = layRoute(grids, state, type, x0, y0, x1, y1);
+  const result = layRoute(grids, state, type, x0, y0, x1, y1, null, false);
   for (const [name, values] of saved) grids[name].set(values);
   return result;
 }
@@ -456,8 +503,8 @@ export function rectangleTiles(x0, y0, x1, y1) {
 /**
  * Computes what a drag from (x0, y0) to (x1, y1) would construct with the given type. Linear types list their
  * route tiles as anchors, area types list the footprint of every anchor, and clear land lists the rectangle;
- * each cell carries its validity and the cost is the valid count times the model cost. The preview does not
- * change the grids.
+ * each cell carries its validity and the cost is the valid count times the model cost. Clear land has no cost here: it
+ * is the placed count of the painted preview. The preview does not change the grids.
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain, citizenRouting }
  * @param {Object | null} state city state for the requirement checks
  * @param {number} type BuildingType value
@@ -475,9 +522,9 @@ export function dragPreview(grids, state, type, x0, y0, x1, y1, models) {
   if (isWallType(type)) return wallPreview(grids, state, type, x0, y0, x1, y1, models);
   if (type === BuildingType.ClearLand) {
     const cells = rectangleTiles(x0, y0, x1, y1).map(({ x, y }) => ({ x, y, valid: canClearTile(grids, x, y) }));
-    const unit = models?.[BuildingType.ClearLand]?.cost ?? 0;
-    // Native preview cost: the placed count of ConstructionDemolish in preview times the clear land cost.
-    return { anchors: cells, cells, cost: demolitionPreviewCount(grids, state, x0, y0, x1, y1) * unit, routed: true };
+    // Native preview cost: the placed count of ConstructionDemolish in preview times the clear land cost, which the
+    // painted preview returns (constructionPreview.js paintPreview keeps it as the session count).
+    return { anchors: cells, cells, cost: 0, routed: true };
   }
   if (LINEAR_TYPES.has(type)) {
     // Native cost: the tiles that newly take the road or canal, so a tile that already holds it is free.

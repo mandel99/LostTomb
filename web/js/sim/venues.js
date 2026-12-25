@@ -18,7 +18,7 @@ import { groupRuntimeId, roadImage } from "./buildingImages.js";
 import { allocateBuildingRecord } from "./buildingAllocator.js";
 import { captureUndoBuilding } from "./undoArming.js";
 import {
-  placeSurfaceSquare, emptyGroundImage, refreshMarshImages, refreshMeadowImages, refreshSurroundingEmpty, refreshWaterShoreImages,
+  placeSurfaceSquare, emptyGroundImage, refreshMarshImages, refreshMeadowImages, refreshSurroundingEmpty, refreshWaterShoreImages, surroundOf,
 } from "./surfaceImages.js";
 import { refreshFloodplainImages } from "./floodplainImages.js";
 import { sweepOfState } from "./mapSweep.js";
@@ -362,15 +362,17 @@ function gridTileOf(index) {
 /**
  * Places the single-tile building of a venue part (native MapPlaceSurfaceSquare, 1 x 1) and captures it for the undo.
  * @param {Object} state city state with grids and mapOrigin
+ * @param {object | null} context game context for the images of the ground around the tile
  * @param {number} id building id
  * @param {number} x map column
  * @param {number} y map row
  * @param {number} image runtime image of the tile
  * @returns {void}
  */
-function placePart(state, id, x, y, image) {
+function placePart(state, context, id, x, y, image) {
   const tile = gridTileOf((state.mapOrigin ?? 0) + y * GRID_STRIDE + x);
-  placeSurfaceSquare(state.grids, tile.x, tile.y, 1, 1, image, TERRAIN_BUILDING, state.grids.orientation ?? state.orientation ?? 0, id);
+  placeSurfaceSquare(state.grids, tile.x, tile.y, 1, 1, image, TERRAIN_BUILDING, state.grids.orientation ?? state.orientation ?? 0, id,
+    surroundOf(state, context));
   captureUndoBuilding(state, id);
 }
 
@@ -442,7 +444,7 @@ export function buildVenue(state, context, kind, x, y, preview = false) {
     if (!first) return 0;
     first.venueHasPlaza = 1;
     first.venueGridOffset = siteTile;
-    placePart(state, first.id, main.x, main.y, boothImage);
+    placePart(state, context, first.id, main.x, main.y, boothImage);
   } else if (kind === VenueKind.bandstand) {
     const a = allocatePart(state, kind, main.x, main.y);
     if (!a) return 0;
@@ -450,7 +452,7 @@ export function buildVenue(state, context, kind, x, y, preview = false) {
     a.venueHasPlaza = 1;
     a.venueOrientation = rotation;
     a.venueGridOffset = siteTile;
-    placePart(state, a.id, main.x, main.y, stageImages?.main ?? 0);
+    placePart(state, context, a.id, main.x, main.y, stageImages?.main ?? 0);
     const sx = main.x + (rotation !== 0 ? 1 : 0);
     const sy = main.y + (rotation !== 0 ? 0 : 1);
     const b = allocatePart(state, kind, sx, sy);
@@ -459,12 +461,12 @@ export function buildVenue(state, context, kind, x, y, preview = false) {
     b.venueGridOffset = siteTile;
     a.venueOrientation = rotation;
     b.venueHasPlaza = 0;
-    placePart(state, b.id, sx, sy, stageImages?.next ?? 0);
+    placePart(state, context, b.id, sx, sy, stageImages?.next ?? 0);
     const c = allocatePart(state, VenueKind.booth, booth.x, booth.y);
     if (!c) return 0;
     c.venueHasPlaza = 0;
     c.venueGridOffset = siteTile;
-    placePart(state, c.id, booth.x, booth.y, boothImage);
+    placePart(state, context, c.id, booth.x, booth.y, boothImage);
     a.nextPartBuildingId = b.id;
     b.prevPartBuildingId = a.id;
     b.nextPartBuildingId = c.id;
@@ -476,26 +478,27 @@ export function buildVenue(state, context, kind, x, y, preview = false) {
     pavilion.venueHasPlaza = 1;
     pavilion.venueGridOffset = siteTile;
     const tilePavilion = gridTileOf(origin + main.y * GRID_STRIDE + main.x);
-    placeSurfaceSquare(grids, tilePavilion.x, tilePavilion.y, 2, 2, groupFirst(context, VenueImageGroup.pavilion), TERRAIN_BUILDING, orientation, pavilion.id);
+    placeSurfaceSquare(grids, tilePavilion.x, tilePavilion.y, 2, 2, groupFirst(context, VenueImageGroup.pavilion), TERRAIN_BUILDING, orientation, pavilion.id,
+      surroundOf(state, context));
     captureUndoBuilding(state, pavilion.id);
     const c = allocatePart(state, VenueKind.booth, booth.x, booth.y);
     if (!c) return 0;
     c.venueHasPlaza = 0;
     c.venueGridOffset = siteTile;
-    placePart(state, c.id, booth.x, booth.y, boothImage);
+    placePart(state, context, c.id, booth.x, booth.y, boothImage);
     const a = allocatePart(state, VenueKind.bandstand, stage.x, stage.y);
     if (!a) return 0;
     a.venueHasPlaza = 0;
     a.venueOrientation = rotation;
     a.venueGridOffset = siteTile;
-    placePart(state, a.id, stage.x, stage.y, stageImages?.main ?? 0);
+    placePart(state, context, a.id, stage.x, stage.y, stageImages?.main ?? 0);
     const sx = stage.x + (rotation !== 0 ? 1 : 0);
     const sy = stage.y + (rotation !== 0 ? 0 : 1);
     const b = allocatePart(state, VenueKind.bandstand, sx, sy);
     if (!b) return 0;
     b.venueHasPlaza = 0;
     b.venueGridOffset = siteTile;
-    placePart(state, b.id, sx, sy, stageImages?.next ?? 0);
+    placePart(state, context, b.id, sx, sy, stageImages?.next ?? 0);
     a.venueOrientation = rotation;
     c.venueOrientation = rotation;
     pavilion.venueOrientation = rotation;
@@ -600,7 +603,7 @@ export function undoVenueRemove(state, main, kind, options = {}) {
   refreshWaterShoreImages(grids, context, orientation, floodListsOf(state), rect, sweep);
   refreshMarshImages(grids, context, orientation, rect, sweep);
   refreshRubbleImages(grids, context, rect);
-  refreshPavedImages(grids, context, orientation, state.buildings, BuildingType.Roadblock);
+  refreshPavedImages(grids, context, orientation, state.buildings, BuildingType.Roadblock, surroundOf(state, context));
 }
 
 /**

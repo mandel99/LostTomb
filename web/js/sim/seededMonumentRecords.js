@@ -71,7 +71,7 @@ export function writeSeededMonumentRecords(state, buildingType, ids, parts, play
     const corner = parts[k].tiles[0];
     const tile = mapTileOfGrid(corner.x, corner.y, state.gridStart);
     Object.assign(record, {
-      state: BuildingState.InUse,
+      state: BuildingState.Created,
       player,
       size: parts[k].size,
       houseSize: 0,

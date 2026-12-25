@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { constructionWarnings, beginConstructionCommit } from "../js/sim/constructionWarnings.js";
 import { buildHousingRectangle, commitHousing } from "../js/sim/housingConstruction.js";
 import { enemyNearBuildingSite } from "../js/sim/enemyNearSite.js";
-import { commitRoad } from "../js/sim/construction.js";
+import { commitRoad } from "../js/sim/roadPlacement.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 
@@ -34,7 +34,7 @@ function warningState(extra = {}) {
     warningGate: { enabled: 1, constructionEnabled: 1, editorActive: 0 },
     city: { population: 100, treasury: 1000, resourcesStored: new Array(36).fill(0), tradeStatus: new Array(36).fill(0),
       militaryCounts: new Array(11).fill(0) },
-    grids, mapOrigin: 0, gridStart: 0, mapWidth: SIDE, mapHeight: SIDE, buildingModels: {}, totalBuildings: [],
+    grids, mapOrigin: 0, gridStart: 0, mapWidth: SIDE, mapHeight: SIDE, buildingModels: {}, totalBuildings: [], activeBuildings: [],
     serviceTotals: [], serviceActives: [], empire: { objects: [] }, scenarioEvents: [], formations: [],
     buildings: Array.from({ length: 4000 }, (_, id) => ({ id, state: BuildingState.Unused })),
     allocation: { nextSerial: 1 }, highestBuildingId: 0, walkers: [],
@@ -69,6 +69,33 @@ test("unfilled jobs warn first and keep the companion warnings quiet", () => {
   beginConstructionCommit(quiet);
   constructionWarnings(quiet, BuildingType.Granary, 50, 50, 3);
   assert.deepEqual(posted(quiet), [19, 11]);
+});
+
+test("a granary, a venue and a fort warn until the building they need works", () => {
+  // The original reads the working count of the needed type: bazaars for a granary, the schools for the venues and
+  // the recruiter for a fort. A building of the placed type, or a needed one without staff, changes nothing.
+  const cases = [
+    [BuildingType.Granary, BuildingType.Bazaar, 19],
+    [BuildingType.Booth, BuildingType.JugglerSchool, 44],
+    [BuildingType.Bandstand, BuildingType.Conservatory, 45],
+    [BuildingType.Pavilion, BuildingType.DanceSchool, 46],
+    [BuildingType.FortCharioteers, BuildingType.Recruiter, 42],
+    [BuildingType.FortArchers, BuildingType.Recruiter, 42],
+    [BuildingType.FortInfantry, BuildingType.Recruiter, 42],
+  ];
+  for (const [tool, needed, warning] of cases) {
+    const missing = warningState();
+    missing.totalBuildings[tool] = 3;
+    missing.totalBuildings[needed] = 2;
+    beginConstructionCommit(missing);
+    constructionWarnings(missing, tool, 50, 50, 1);
+    assert.equal(posted(missing)[0], warning, `tool ${tool} without a working building ${needed}`);
+    const served = warningState();
+    served.activeBuildings[needed] = 1;
+    beginConstructionCommit(served);
+    constructionWarnings(served, tool, 50, 50, 1);
+    assert.ok(!posted(served).includes(warning), `tool ${tool} with a working building ${needed}`);
+  }
 });
 
 test("a well needs groundwater and a temple warns of a running invasion without troops", () => {
@@ -131,22 +158,22 @@ test("the housing commit charges each plot and refuses near enemies or without c
 
 test("a road commit charges only new road tiles and refuses without credit or near enemies", () => {
   const state = warningState();
+  state.grids.citizenRouting = new Int8Array(SIDE * SIDE).fill(4);
   state.grids.terrain[40 * SIDE + 41] = 64;
   state.grids.footprints[40 * SIDE + 40] = 16;
   const models = { [BuildingType.Road]: { cost: 2 } };
-  const route = [{ x: 40, y: 40 }, { x: 41, y: 40 }, { x: 42, y: 40 }];
-  const result = commitRoad(state.grids, state, { x: 40, y: 40 }, { x: 42, y: 40 }, route, models, null);
+  const result = commitRoad(state.grids, state, null, { x: 40, y: 40 }, { x: 42, y: 40 }, models);
   assert.equal(result.laid, 2);
   assert.equal(result.cost, 4);
   assert.equal(state.city.treasury, 996);
   assert.equal(state.grids.footprints[40 * SIDE + 40], 0);
 
   const enemy = warningState({ walkers: [null, { state: WalkerState.Alive, type: 43, x: 30, y: 30 }] });
-  assert.equal(commitRoad(enemy.grids, enemy, { x: 40, y: 40 }, { x: 42, y: 40 }, route, models, null), null);
+  assert.equal(commitRoad(enemy.grids, enemy, null, { x: 40, y: 40 }, { x: 42, y: 40 }, models), null);
   assert.deepEqual(posted(enemy), [50]);
 
   const broke = warningState();
   broke.city.treasury = -5000;
-  assert.equal(commitRoad(broke.grids, broke, { x: 40, y: 40 }, { x: 42, y: 40 }, route, models, null), null);
+  assert.equal(commitRoad(broke.grids, broke, null, { x: 40, y: 40 }, { x: 42, y: 40 }, models), null);
   assert.deepEqual(posted(broke), [3]);
 });

@@ -24,7 +24,7 @@ import { granaryRemoveResource, withdrawFromYardChain, yardResourceAmount } from
 import { followLink } from "./fire.js";
 import { groupRuntimeId } from "./buildingImages.js";
 import { MIGRANT_CORPSE_OFFSETS, setImage } from "./walkerImages.js";
-import { placeSurfaceSquare } from "./surfaceImages.js";
+import { placeSurfaceSquare, surroundOf } from "./surfaceImages.js";
 import { ensureRoutingGrids } from "./routingGrids.js";
 import { followChainStep, registerWalkerUpdate, WalkerDirection } from "./walkers.js";
 import {
@@ -641,7 +641,7 @@ export function updateMarketImage(state, bazaar) {
   if (image !== null && state.grids?.terrain) {
     const tile = gridTileOfMap(bazaar.x, bazaar.y, state.mapOrigin ?? 0);
     placeSurfaceSquare(state.grids, tile.x, tile.y, bazaar.size, bazaar.size, image, TERRAIN_FLAG_BUILDING,
-      state.grids.orientation ?? 0, bazaar.id, { context, lists: state.flood?.lists });
+      state.grids.orientation ?? 0, bazaar.id, surroundOf(state, context));
   }
   return fancy;
 }

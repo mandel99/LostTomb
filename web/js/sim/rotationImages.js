@@ -11,28 +11,24 @@
  */
 import { BuildingType } from "./buildMenu.js";
 import { MAP_SIDE, gridTileOfMap } from "../render/cityGeometry.js";
-import { roadImage } from "./buildingImages.js";
-import { inactiveFloodTiles } from "./farmTypes.js";
+import { refreshRoadImages } from "./roadImages.js";
 import {
   refreshDuneImages, refreshEmptyGround, refreshFaultImages, refreshGardenImages, refreshMarshImages, refreshMeadowImages,
-  refreshRockImages, refreshTreeImages, refreshWaterShoreImages,
+  refreshRockImages, refreshTreeImages, refreshWaterShoreImages, surroundOf,
 } from "./surfaceImages.js";
 import { refreshFloodplainImages } from "./floodplainImages.js";
 import { sweepOfState } from "./mapSweep.js";
 import { updateDeepWater } from "./deepWater.js";
 import { floodListsOf } from "./floodBuild.js";
 import {
-  attachSurfaceBounds, ensureSurfaceBounds, forEachClippedRectTile, forEachDiamondTile, surfaceBoundsOf,
+  attachSurfaceBounds, ensureSurfaceBounds, forEachDiamondTile, surfaceBoundsOf,
 } from "./surfaceBounds.js";
 import { placeEntryExitFlags, refreshPavedImages, refreshRubbleImages } from "./surfaceLoadPasses.js";
 import { refreshIrrigationDitches } from "./irrigationDitchImages.js";
 import { refreshChannelRegion, updateChannelImages } from "./imageRefresh.js";
 import { refreshRotatedBuildingImages } from "./rotatedBuildings.js";
 
-/** Terrain bit of a road (TerrainFlagRoad). */
-const TERRAIN_ROAD = 64;
-/** Terrain bit of a building tile (TerrainFlagBuilding), which the road pass skips. */
-const TERRAIN_BUILDING = 8;
+export { refreshRoadImages };
 
 /**
  * Runs the surface image passes in the native MapRefreshAllTiles order (fault, rock, tree, garden, empty ground,
@@ -54,11 +50,12 @@ export function refreshSurfaceImages(context, state, grids, orientation, options
   const markers = options.keepFlags ? null : options.markers ?? state.landMarkers ?? null;
   attachSurfaceBounds(grids, state);
   refreshFaultImages(grids, context, orientation);
-  const refreshRocks = () => refreshRockImages(grids, context, orientation, state.buildings ?? null);
+  const surround = surroundOf(state, context);
+  const refreshRocks = () => refreshRockImages(grids, context, orientation, state.buildings ?? null, surround);
   if (options.keepFlags) withoutFlagTiles(state, grids, refreshRocks);
   else refreshRocks();
   refreshTreeImages(grids, context);
-  refreshGardenImages(grids, context, orientation);
+  refreshGardenImages(grids, context, orientation, surround);
   if (markers) {
     const placed = placeEntryExitFlags(grids, context, markers, orientation);
     // Native PlaceMarker keeps the flag tiles (entryX, entryY, exitX, exitY) for the removal before a turn.
@@ -70,12 +67,12 @@ export function refreshSurfaceImages(context, state, grids, orientation, options
   refreshFloodplainImages(grids, context, lists, sweep);
   refreshMeadowImages(grids, context);
   refreshMarshImages(grids, context, orientation, null, sweep);
-  refreshDuneImages(grids, context, orientation);
+  refreshDuneImages(grids, context, orientation, surround);
   refreshFloodplainImages(grids, context, lists, sweep);
   refreshWaterShoreImages(grids, context, orientation, lists, null, sweep);
   refreshRubbleImages(grids, context);
   refreshRoadImages(context, grids, orientation, state);
-  refreshPavedImages(grids, context, orientation, state.buildings, BuildingType.Roadblock);
+  refreshPavedImages(grids, context, orientation, state.buildings, BuildingType.Roadblock, surround);
   refreshIrrigationDitches(grids, context);
   // MapRefreshAllTiles ends with the channel pass over the whole map (MapRefreshChannelRegion).
   refreshChannelRegion(state, 0, 0, (state.mapWidth ?? MAP_SIDE) - 1, (state.mapHeight ?? MAP_SIDE) - 1, grids);
@@ -95,25 +92,6 @@ function withoutFlagTiles(state, grids, pass) {
   for (const { index } of kept) grids.terrain[index] = (grids.terrain[index] & ~TERRAIN_ANY_ROCK) >>> 0;
   pass();
   for (const { index, terrain } of kept) grids.terrain[index] = terrain;
-}
-
-/**
- * Rewrites the image of every road tile without water and building from its neighbours (native MapRefreshRoads).
- * @param {object} context game context with imageTags and runtimeImages
- * @param {object} grids the city grids (the map renderer)
- * @param {number} orientation the native city orientation (0, 2, 4 or 6)
- * @param {Object | null} [state] city state whose flood objects that are no floodplain take the floodplain pictures
- * @param {Object | Object[] | null} [rect] grid corners of a region pass (native MapRefreshRoadRegion), or the whole map
- * @returns {void}
- */
-export function refreshRoadImages(context, grids, orientation, state = null, rect = null) {
-  const floodObjects = state ? inactiveFloodTiles(state) : undefined;
-  forEachClippedRectTile(grids, rect, (index, x, y) => {
-    if ((grids.terrain[index] & TERRAIN_ROAD) === 0 || (grids.terrain[index] & (TERRAIN_WATER | TERRAIN_BUILDING)) !== 0) return;
-    if (grids.buildingIds[index] !== 0) return;
-    const image = roadImage(context, grids, x, y, { orientation, floodObjects, buildings: state?.buildings });
-    if (image !== 0) grids.images[index] = image;
-  });
 }
 
 /**

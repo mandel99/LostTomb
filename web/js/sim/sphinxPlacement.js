@@ -122,7 +122,7 @@ export function writeSphinxRecords(state, ids, x, y, view, player) {
   ids.forEach((id, part) => {
     const tile = mapTileOfGrid(x + part * SPHINX_PART_SIDE, y, state.gridStart);
     Object.assign(state.buildings[id], {
-      state: BuildingState.InUse,
+      state: BuildingState.Created,
       player,
       size: SPHINX_PART_SIDE,
       houseSize: 0,

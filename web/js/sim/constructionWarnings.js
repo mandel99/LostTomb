@@ -10,7 +10,7 @@
  * game/building/ConstructionSiteChecks.c (ConstructionWarningMilitary), with the ids of game/ui/WarningIds.h.
  *
  * State read: editorActive, warningRedraw (the posted-this-commit flag, native warning redraw cell), city (the player
- * record), buildingModels (laborers by type), totalBuildings (counts by building type), serviceTotals and
+ * record), buildingModels (laborers by type), activeBuildings (working buildings by type), serviceTotals and
  * serviceActives (industry counts by produced resource), kingdomSuppliesGrain, foodConfig (food supply), grids
  * (terrain), mapOrigin, empire, scenarioEvents, formations, pyramidStyle and the calendar (year, month,
  * scenario.startYear).
@@ -207,17 +207,27 @@ function contextOf(state) {
 }
 
 /**
- * Posts the missing-building warning of a tool when no building of the counted type exists (native MissingBuilding).
+ * Working buildings of a type, as the last building count left them (native active building counters by type).
+ * @param {Object} state city state with activeBuildings
+ * @param {number} type building type
+ * @returns {number} the count
+ */
+function working(state, type) {
+  return (state.activeBuildings?.[type] ?? 0) | 0;
+}
+
+/**
+ * Posts the missing-building warning of a tool when no building of the needed type works (native MissingBuilding).
  * @param {Object} state city state
  * @param {number} tool placed building type
  * @param {number} expected tool the warning belongs to
- * @param {number} countedType building type whose total is read
+ * @param {number} neededType building type whose working count is read
  * @param {number} message warning id
  * @returns {void}
  */
-function missingBuilding(state, tool, expected, countedType, message) {
+function missingBuilding(state, tool, expected, neededType, message) {
   if (editorActive(state) || warningShown(state)) return;
-  if (tool === expected && ((state.totalBuildings?.[countedType] ?? 0) | 0) <= 0) postCityWarning(state, message);
+  if (tool === expected && working(state, neededType) <= 0) postCityWarning(state, message);
 }
 
 /**
@@ -235,16 +245,14 @@ export function warnWorkers(state, tool) {
 }
 
 /**
- * Warns that a fort needs a working recruiter when the fort count is zero (ConstructionWarningFort). The native count
- * is the type total at the first fort id.
+ * Warns that a fort needs a working recruiter when no recruiter works (ConstructionWarningFort).
  * @param {Object} state city state
  * @param {number} tool placed building type
  * @returns {void}
  */
 function warnFort(state, tool) {
   if (editorActive(state) || warningShown(state)) return;
-  if ((tool === T.FortCharioteers || tool === T.FortArchers || tool === T.FortInfantry)
-    && ((state.totalBuildings?.[T.FortCharioteers] ?? 0) | 0) <= 0) {
+  if ((tool === T.FortCharioteers || tool === T.FortArchers || tool === T.FortInfantry) && working(state, T.Recruiter) <= 0) {
     postCityWarning(state, Warning.NeedsWorkingRecruiterConscriptSoldiers);
   }
 }
@@ -813,10 +821,10 @@ export function constructionWarnings(state, tool, x, y, footprint) {
   const status = warnFoodSupply(state, tool);
   if (status !== PERCENTAGE_SCALE_OK) return status;
   warnWorkers(state, tool);
-  missingBuilding(state, tool, T.Granary, T.Granary, Warning.BuildBazaarsDistributeFood);
-  missingBuilding(state, tool, T.Booth, T.Booth, Warning.BuildJugglingSchool);
-  missingBuilding(state, tool, T.Bandstand, T.Bandstand, Warning.BuildConservatory);
-  missingBuilding(state, tool, T.Pavilion, T.Pavilion, Warning.BuildDanceSchool);
+  missingBuilding(state, tool, T.Granary, T.Bazaar, Warning.BuildBazaarsDistributeFood);
+  missingBuilding(state, tool, T.Booth, T.JugglerSchool, Warning.BuildJugglingSchool);
+  missingBuilding(state, tool, T.Bandstand, T.Conservatory, Warning.BuildConservatory);
+  missingBuilding(state, tool, T.Pavilion, T.DanceSchool, Warning.BuildDanceSchool);
   warnFort(state, tool);
   warnMilitary(state, tool);
   warnRecruiter(state, tool);

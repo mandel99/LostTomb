@@ -538,9 +538,9 @@ function surfaceRectangleFits(grids, x, y, width, height, flags) {
 }
 
 /**
- * Places one image over a width x height block (native MapPlaceSurfaceSquare). The empty-ground refresh of the
- * surrounding tiles (MapRefreshSurroundingEmpty, which only redraws floodplain on groundwater tiles) runs when `surround`
- * is given; the bulk passes that call this function leave it out.
+ * Places one image over a width x height block (native MapPlaceSurfaceSquare). The native always ends with the
+ * empty-ground refresh of the surrounding tiles (MapRefreshSurroundingEmpty, which only redraws floodplain on groundwater
+ * tiles); here it runs when `surround` is given, which every caller with a city state does (surroundOf).
  * Every tile takes the same image, the flags of the block, the footprint size code and the edge metadata of its
  * position; the corner tile of the orientation gets the draw flag.
  * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, buildingIds: Uint16Array}} grids the city grids
@@ -552,7 +552,8 @@ function surfaceRectangleFits(grids, x, y, width, height, flags) {
  * @param {number} flags terrain flags written over the kept bits
  * @param {number} orientation surface orientation (0, 2, 4 or 6)
  * @param {number} [buildingId] building id written to every tile (the native building argument); 0 for ground
- * @param {{context: object | null, lists?: Array<object>} | null} [surround] image context and flood lists for the refresh around the block
+ * @param {{context: object | null, lists?: Array<object>, state?: Object | null} | null} [surround] image context, flood lists
+ *   and city state (for the monument site tiles in reach) of the refresh around the block
  * @returns {void}
  */
 export function placeSurfaceSquare(grids, x, y, width, height, image, flags, orientation, buildingId = 0, surround = null) {
@@ -576,7 +577,18 @@ export function placeSurfaceSquare(grids, x, y, width, height, image, flags, ori
       if (col === cornerX && row === cornerY) grids.edges[index] |= DRAW_TILE_FLAG;
     }
   }
-  if (surround) refreshSurroundingEmpty(grids, x, y, width, surround.context, orientation, surround.lists);
+  if (surround) refreshSurroundingEmpty(grids, x, y, width, surround.context, orientation, surround.lists, surround.state ?? null);
+}
+
+/**
+ * What the ground refresh around a placed block needs (native MapRefreshSurroundingEmpty): the image context, the flood
+ * lists of the city (those of the running flood, else those built at map load) and the city state.
+ * @param {Object} state city state
+ * @param {object | null} context game context with imageTags and runtimeImages
+ * @returns {{context: object | null, lists: Array<object> | undefined, state: Object}} the surround of placeSurfaceSquare
+ */
+export function surroundOf(state, context) {
+  return { context, lists: state.flood?.lists ?? state.floodLists, state };
 }
 
 /** Tiles of the refresh around a placed block: five beyond the block (native MapRefreshSurroundingEmpty), plus one. */
@@ -692,9 +704,11 @@ export function monumentRockVariant(grids, index, orientation, buildings = null)
  * @param {object | null} context game context with imageTags and runtimeImages; without it the images are 0
  * @param {number} orientation surface orientation (0, 2, 4 or 6)
  * @param {Array<Object> | null} [buildings] building records, for the tomb and Abu Simbel neighbours of monument rock
+ * @param {{context: object | null, lists?: Array<object>, state?: Object | null} | null} [surround] surround of the
+ *   placed blocks (surroundOf); null leaves the refresh around them out
  * @returns {void}
  */
-export function refreshRockImages(grids, context = null, orientation = 0, buildings = null) {
+export function refreshRockImages(grids, context = null, orientation = 0, buildings = null, surround = null) {
   clearSurfaceKind(grids, TERRAIN_ROCK);
   forEachDiamondTile(grids, (index, x, y) => {
     const terrain = grids.terrain[index];
@@ -713,9 +727,9 @@ export function refreshRockImages(grids, context = null, orientation = 0, buildi
       return;
     }
     if (surfaceRectangleFits(grids, x, y, 3, 3, mask)) {
-      placeSurfaceSquare(grids, x, y, 3, 3, groupImage(context, group, (random & 1) + 12), mask, orientation);
+      placeSurfaceSquare(grids, x, y, 3, 3, groupImage(context, group, (random & 1) + 12), mask, orientation, 0, surround);
     } else if (surfaceRectangleFits(grids, x, y, 2, 2, mask)) {
-      placeSurfaceSquare(grids, x, y, 2, 2, groupImage(context, group, (random & 3) + 8), mask, orientation);
+      placeSurfaceSquare(grids, x, y, 2, 2, groupImage(context, group, (random & 3) + 8), mask, orientation, 0, surround);
     } else {
       grids.images[index] = groupImage(context, group, random & 7);
     }
@@ -729,9 +743,11 @@ export function refreshRockImages(grids, context = null, orientation = 0, buildi
  * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, buildingIds: Uint16Array, random: Uint8Array}} grids the city grids
  * @param {object | null} context game context with imageTags and runtimeImages; without it the images are 0
  * @param {number} orientation surface orientation (0, 2, 4 or 6)
+ * @param {{context: object | null, lists?: Array<object>, state?: Object | null} | null} [surround] surround of the
+ *   placed blocks (surroundOf); null leaves the refresh around them out
  * @returns {void}
  */
-export function refreshDuneImages(grids, context = null, orientation = 0) {
+export function refreshDuneImages(grids, context = null, orientation = 0, surround = null) {
   clearSurfaceKind(grids, TERRAIN_DUNE);
   forEachDiamondTile(grids, (index, x, y) => {
     const terrain = grids.terrain[index];
@@ -739,9 +755,9 @@ export function refreshDuneImages(grids, context = null, orientation = 0) {
     if ((terrain & TERRAIN_ELEVATED) !== 0 || grids.images[index] !== 0) return;
     const random = grids.random[index];
     if (surfaceRectangleFits(grids, x, y, 3, 3, TERRAIN_DUNE)) {
-      placeSurfaceSquare(grids, x, y, 3, 3, groupImage(context, DUNE_GROUP, (random & 1) + 12), TERRAIN_DUNE, orientation);
+      placeSurfaceSquare(grids, x, y, 3, 3, groupImage(context, DUNE_GROUP, (random & 1) + 12), TERRAIN_DUNE, orientation, 0, surround);
     } else if (surfaceRectangleFits(grids, x, y, 2, 2, TERRAIN_DUNE)) {
-      placeSurfaceSquare(grids, x, y, 2, 2, groupImage(context, DUNE_GROUP, (random & 3) + 8), TERRAIN_DUNE, orientation);
+      placeSurfaceSquare(grids, x, y, 2, 2, groupImage(context, DUNE_GROUP, (random & 3) + 8), TERRAIN_DUNE, orientation, 0, surround);
     } else {
       grids.images[index] = groupImage(context, DUNE_GROUP, random & 7);
     }
@@ -999,9 +1015,11 @@ export function refreshTreeImages(grids, context = null, rect = null) {
  * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, random?: Uint8Array}} grids the city grids
  * @param {object | null} context game context with imageTags and runtimeImages
  * @param {number} orientation surface orientation (0, 2, 4 or 6), the corner flag of the blocks
+ * @param {{context: object | null, lists?: Array<object>, state?: Object | null} | null} [surround] surround of the
+ *   placed blocks (surroundOf); null leaves the refresh around them out
  * @returns {void}
  */
-export function refreshGardenImages(grids, context = null, orientation = 0) {
+export function refreshGardenImages(grids, context = null, orientation = 0, surround = null) {
   // The native passes walk the diamond rows; the single-tile image follows the parity of the map-relative column and row.
   const bounds = surfaceBoundsOf(grids);
   forEachDiamondTile(grids, (index) => {
@@ -1014,11 +1032,11 @@ export function refreshGardenImages(grids, context = null, orientation = 0) {
     if ((grids.terrain[index] & TERRAIN_GARDEN) === 0 || (grids.terrain[index] & TERRAIN_ELEVATED) !== 0) return;
     if (grids.images[index] !== 0) return;
     if (surfaceRectangleFits(grids, x, y, 3, 3, TERRAIN_GARDEN)) {
-      placeSurfaceSquare(grids, x, y, 3, 3, groupImage(context, GARDEN_GROUP, GARDEN_BLOCK_THREE), TERRAIN_GARDEN, orientation);
+      placeSurfaceSquare(grids, x, y, 3, 3, groupImage(context, GARDEN_GROUP, GARDEN_BLOCK_THREE), TERRAIN_GARDEN, orientation, 0, surround);
     } else if (surfaceRectangleFits(grids, x, y, 2, 2, TERRAIN_GARDEN)) {
       const variation = (grids.random?.[index] ?? 0) & 3;
       const offset = variation <= 1 ? GARDEN_BLOCK_TWO_SMALL : variation === 2 ? GARDEN_BLOCK_TWO_MID : GARDEN_BLOCK_TWO_LARGE;
-      placeSurfaceSquare(grids, x, y, 2, 2, groupImage(context, GARDEN_GROUP, offset), TERRAIN_GARDEN, orientation);
+      placeSurfaceSquare(grids, x, y, 2, 2, groupImage(context, GARDEN_GROUP, offset), TERRAIN_GARDEN, orientation, 0, surround);
     } else {
       const left = bounds.whole ? 0 : bounds.left;
       const top = bounds.whole ? 0 : bounds.top;

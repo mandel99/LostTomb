@@ -8,9 +8,10 @@ import { commitCanal } from "../../sim/canalPlacement.js";
 import { canalImageBases } from "../../sim/canalRouting.js";
 import { postCityWarning, clearCityWarnings } from "../../sim/cityWarnings.js";
 import {
-  CREDIT_LIMIT, WARNING_BREEDING_GROUNDS_PROTECTED, WARNING_OUT_OF_CREDIT, commitRoad, footprintCornerOf, placeBuilding,
+  CREDIT_LIMIT, WARNING_BREEDING_GROUNDS_PROTECTED, WARNING_OUT_OF_CREDIT, footprintCornerOf, placeBuilding,
 } from "../../sim/construction.js";
-import { committedAnchors, dragPreview } from "../../sim/constructionDrag.js";
+import { dragPreview } from "../../sim/constructionDrag.js";
+import { commitRoad } from "../../sim/roadPlacement.js";
 import { openPreview, paintPreview, restorePreview } from "../../sim/constructionPreview.js";
 import { beginConstructionCommit } from "../../sim/constructionWarnings.js";
 import { areaHasEntryPoint } from "../../sim/entryPoints.js";
@@ -92,7 +93,7 @@ export function createEditorTools({ context, state, cells, map, models, locked, 
    * @returns {boolean} true when something was built
    */
   const build = (pressed, pointer, route) => {
-    if (tools.type === BuildingType.Road) return route !== null && commitRoad(map, state, pressed, pointer, committedAnchors(route), models, context) !== null;
+    if (tools.type === BuildingType.Road) return route !== null && commitRoad(map, state, context, pressed, pointer, models) !== null;
     if (tools.type === BuildingType.IrrigationDitch) {
       map.imageBases ??= canalImageBases(context);
       return commitCanal(map, state, context, pressed, pointer, models) !== null;

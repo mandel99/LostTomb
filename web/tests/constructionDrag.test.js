@@ -2,9 +2,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  areaAnchors, committedAnchors, dragPreview, plannedRoute, rectangleTiles,
+  areaAnchors, beginRouteFill, committedAnchors, dragPreview, layRoute, plannedRoute, rectangleTiles,
 } from "../js/sim/constructionDrag.js";
-import { placeRoadTiles } from "../js/sim/construction.js";
+import { commitRoad } from "../js/sim/roadPlacement.js";
+import { paintClearLand } from "../js/sim/construction.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { costLabelColour, drawGhost, drawGhostCost, loadCostFont } from "../js/render/constructionGhost.js";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
@@ -58,17 +59,27 @@ test("plannedRoute lays the straight row when the way is open and null when the 
   assert.equal(plannedRoute(grids, emptyState(), BuildingType.Road, 3, 5, 9, 5), null);
 });
 
-test("the distance fill of a road route is one counted route search, a refused start tile counts none", () => {
+test("the fills of the press and of a laid route are counted route searches, the plan of the ghost and a refused start are not", () => {
   const grids = emptyGrids();
+  const state = emptyState();
   const counters = { routeSearchCount: 0 };
   bindRouteStatistics(counters);
   try {
-    assert.ok(plannedRoute(grids, emptyState(), BuildingType.Road, 3, 5, 6, 5));
-    assert.equal(counters.routeSearchCount, 1);
+    assert.ok(plannedRoute(grids, state, BuildingType.Road, 3, 5, 6, 5));
+    assert.equal(counters.routeSearchCount, 0, "the plan of the ghost is a fill the native does not make");
+    beginRouteFill(grids, state, BuildingType.Road, 3, 5);
+    assert.equal(counters.routeSearchCount, 1, "the press fills the road distances");
+    beginRouteFill(grids, state, BuildingType.IrrigationDitch, 3, 5);
+    assert.equal(counters.routeSearchCount, 2, "the press fills the ditch distances");
+    beginRouteFill(grids, state, BuildingType.HouseCrudeHut, 3, 5);
+    assert.equal(counters.routeSearchCount, 2, "other tools fill nothing at the press");
+    assert.equal(layRoute(grids, state, BuildingType.Road, 3, 5, 6, 5).ok, true);
+    assert.equal(counters.routeSearchCount, 3, "the preview and the commit fill again");
     grids.terrain[gridIndex(3, 5)] = TREE;
     grids.citizenRouting[gridIndex(3, 5)] = -1;
-    assert.equal(plannedRoute(grids, emptyState(), BuildingType.Road, 3, 5, 6, 5), null);
-    assert.equal(counters.routeSearchCount, 1);
+    beginRouteFill(grids, state, BuildingType.Road, 3, 5);
+    assert.equal(layRoute(grids, state, BuildingType.Road, 3, 5, 6, 5).ok, false);
+    assert.equal(counters.routeSearchCount, 3);
   } finally {
     bindRouteStatistics(null);
   }
@@ -99,7 +110,7 @@ test("dragPreview of a road through a tree stays routed around it and marks no b
   assert.ok(!preview.cells.some((cell) => cell.x === 21 && cell.y === 20));
 });
 
-test("dragPreview of clear land colours rock red and charges only the cleared tiles", () => {
+test("dragPreview of clear land colours rock red and the painted preview counts only the cleared tiles", () => {
   const grids = emptyGrids();
   grids.terrain[gridIndex(31, 30)] = ROCK;
   grids.terrain[gridIndex(30, 30)] = TREE;
@@ -107,7 +118,12 @@ test("dragPreview of clear land colours rock red and charges only the cleared ti
   const byTile = new Map(preview.cells.map((cell) => [`${cell.x},${cell.y}`, cell.valid]));
   assert.equal(byTile.get("30,30"), true);
   assert.equal(byTile.get("31,30"), false);
-  assert.equal(preview.cost, 3);
+  // The cost of clear land is the placed count of the painted preview (native ConstructionDemolish in preview).
+  assert.equal(preview.cost, 0);
+  grids.random = new Uint8Array(CELLS);
+  assert.equal(paintClearLand(grids, emptyState(), { x: 30, y: 30 }, { x: 31, y: 30 }), 1);
+  assert.equal(grids.terrain[gridIndex(30, 30)] & TREE, 0);
+  assert.equal(grids.terrain[gridIndex(31, 30)], ROCK);
 });
 
 test("dragPreview of houses lists one anchor per tile of the area with the house cost", () => {
@@ -117,14 +133,14 @@ test("dragPreview of houses lists one anchor per tile of the area with the house
   assert.equal(preview.cost, preview.anchors.filter((anchor) => anchor.valid).length * 5);
 });
 
-test("placeRoadTiles lays the given route in order and charges the laid tiles", () => {
+test("commitRoad lays the route of the drag and charges the laid tiles", () => {
   const grids = emptyGrids();
   const state = emptyState(100);
-  const route = [{ x: 50, y: 50 }, { x: 50, y: 51 }, { x: 51, y: 51 }];
-  const result = placeRoadTiles(grids, state, route, MODELS, null);
-  assert.deepEqual([result.laid, result.skipped, result.cost], [3, 0, 6]);
+  const result = commitRoad(grids, state, null, { x: 50, y: 50 }, { x: 51, y: 51 }, MODELS);
+  assert.deepEqual([result.laid, result.cost], [3, 6]);
   assert.equal(state.city.treasury, 94);
   assert.ok(grids.terrain[gridIndex(51, 51)] !== 0);
+  assert.ok(grids.terrain[gridIndex(50, 50)] !== 0);
 });
 
 test("drawGhost colours each cell by its validity", () => {
@@ -197,7 +213,7 @@ test("a laid road draws the groundwater ground around it again", () => {
   for (const index of [beside, far]) { grids.terrain[index] = groundwater; grids.images[index] = 1; }
   const imageTags = Array.from({ length: 1000 }, (_, imageIndex) => ({ library: "lib", imageIndex }));
   const runtimeImages = [{ name: "lib", first: 5000, count: 1000, last: 5999, skip: 0 }];
-  placeRoadTiles(grids, emptyState(100), [{ x: 50, y: 50 }], MODELS, { imageTags, runtimeImages });
+  commitRoad(grids, emptyState(100), { imageTags, runtimeImages }, { x: 50, y: 50 }, { x: 50, y: 50 }, MODELS);
   assert.ok(grids.images[beside] >= 5000, "the ground beside the road takes a new picture");
   assert.equal(grids.images[far], 1, "ground out of reach keeps its picture");
 });

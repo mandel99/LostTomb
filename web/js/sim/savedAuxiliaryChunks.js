@@ -10,7 +10,8 @@
  *  - burningList and burningTotal: the burning ruins pass (Fire.c, fire.js updateBurningRuins);
  *  - messageCounts: slot 1 fire count, 2 collapse count (PostDisaster in Fire.c), 4 blocked ship
  *    messages (TraderLive.c), 10 dock warning timer (TraderSpawn.c);
- *  - legionCount, lastLegionId and highestFormationId: FormationCalculateLegionTotals and FormationCreateLive over the formations.
+ *  - legionCount and highestFormationId: FormationCalculateLegionTotals and FormationCreateLive over the formations;
+ *  - lastLegionId: the cell of the legion recount (state.lastLegionId, fortLegion.js updateLegionPlaces).
  */
 import { WALKER_NAME_CHUNKS } from "./walkerNames.js";
 import { encodeShipQueues } from "./dynamicQueue.js";
@@ -95,19 +96,18 @@ function encodeMessageCounts(ctx) {
 }
 
 /**
- * Finds the legion totals of the formations (FormationCalculateLegionTotals): in-use legions and the id of the last one.
+ * Finds the legion totals of the formations (FormationCalculateLegionTotals): the in-use legions and the highest of them.
  * @param {Array<Object|undefined>} formations decoded formation records by id
- * @returns {{count: number, last: number, highest: number}} legion count, last legion id and highest legion id in use
+ * @returns {{count: number, highest: number}} legion count and highest legion id in use
  */
 function legionTotals(formations) {
-  const totals = { count: 0, last: 0, highest: 0 };
+  const totals = { count: 0, highest: 0 };
   for (let id = 1; id < Math.min(formations.length, FORMATION_SCAN_END); id += 1) {
     const formation = formations[id];
     if (!formation || formation.state !== BuildingState.InUse) continue;
     if (formation.isLegion !== 0) {
       totals.highest = id;
       totals.count += 1;
-      totals.last = id;
     }
   }
   return totals;
@@ -116,7 +116,7 @@ function legionTotals(formations) {
 /**
  * Creates the encoder of one formation total chunk. The highest formation id only grows (FormationCreateLive), so it is the larger of the
  * stored value and the highest id in use.
- * @param {"count"|"last"|"highest"} key total to write
+ * @param {"count"|"highest"} key total to write
  * @returns {(ctx: Object) => (Uint8Array|null)} the encoder
  */
 function formationTotal(key) {
@@ -128,6 +128,18 @@ function formationTotal(key) {
     const stored = new DataView(bytes.buffer).getInt32(0, true);
     return writeWords(bytes, [[0, key === "highest" ? Math.max(stored, totals.highest) : totals[key]]]);
   };
+}
+
+/**
+ * Encodes the id of the last legion (ChunkLastLegionId): the cell that the legion recount writes
+ * (FormationCalculateLegionTotals). A new fort does not change it before the next recount, and a city that has not
+ * recounted since its load keeps the loaded value.
+ * @param {Object} ctx encoder context
+ * @returns {Uint8Array|null} chunk bytes
+ */
+function encodeLastLegionId(ctx) {
+  const last = ctx.state?.lastLegionId;
+  return last === undefined ? null : writeWords(ctx.baseline(), [[0, last]]);
 }
 
 /**
@@ -198,6 +210,6 @@ export const AUXILIARY_ENCODERS = Object.freeze({
   formationTotal3: formationTotalWord(3),
   soldierStrengthTicks: (ctx) => (ctx.state?.soldierStrengthTicks === undefined ? null : writeWords(ctx.baseline(), [[0, ctx.state.soldierStrengthTicks]])),
   legionCount: formationTotal("count"),
-  lastLegionId: formationTotal("last"),
+  lastLegionId: encodeLastLegionId,
   highestFormationId: formationTotal("highest"),
 });

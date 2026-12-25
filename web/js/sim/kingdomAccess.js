@@ -40,7 +40,7 @@ import { undoRecordOf } from "./undoArming.js";
 import { postCityWarning } from "./cityWarnings.js";
 import { undoVenueRemove } from "./venues.js";
 import { spawnDust } from "./collapseDust.js";
-import { refreshEmptyGround, refreshGardenImages, refreshMeadowImages } from "./surfaceImages.js";
+import { refreshEmptyGround, refreshGardenImages, refreshMeadowImages, surroundOf } from "./surfaceImages.js";
 
 /** Search distance around a house for a road tile (native MapRoadExistsWithinDistance, 2). */
 export const HOUSE_ROAD_DISTANCE = 2;
@@ -198,7 +198,7 @@ function refreshRepairedSurface(state) {
   refreshChannelRegion(state, 0, 0, (state.mapWidth ?? MAP_SIDE) - 1, (state.mapHeight ?? MAP_SIDE) - 1);
   refreshEmptyGround(grids, context, state.cityOrientation ?? 0, state.flood?.lists ?? state.floodLists, state);
   refreshMeadowImages(grids, context);
-  refreshGardenImages(grids, context, state.cityOrientation ?? 0);
+  refreshGardenImages(grids, context, state.cityOrientation ?? 0, surroundOf(state, context));
 }
 
 /**

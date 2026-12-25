@@ -18,15 +18,14 @@ import { warnFoodSupply } from "./constructionWarnings.js";
 import { postMigrationMessage } from "./migrationWarnings.js";
 import { PERCENTAGE_SCALE_OK } from "./percentage.js";
 import { allocateBuildingRecord } from "./buildingAllocator.js";
-import { captureUndoBuilding, finishConstruction } from "./undoArming.js";
+import { captureUndoBuilding, finishConstruction, releaseUndoReservations } from "./undoArming.js";
 import { buildingImage } from "./buildingImages.js";
-import { placeSurfaceSquare } from "./surfaceImages.js";
+import { placeSurfaceSquare, surroundOf } from "./surfaceImages.js";
 import { areaExists } from "./constructionRequirements.js";
 import { inactiveFloodTiles } from "./farmTypes.js";
 import { TERRAIN_NOT_CLEAR_BITS, CREDIT_LIMIT } from "./construction.js";
 import { areaHasEntryPoint } from "./entryPoints.js";
 import { updateCitizenRect, updateNoncitizenRect } from "./routingGrids.js";
-import { BuildingState } from "./cityState.js";
 import { enemyNearBuildingSite } from "./enemyNearSite.js";
 
 /** Map side of the grid (native 228). */
@@ -128,34 +127,12 @@ export function housingPlotAllowed(grids, state, x, y) {
 }
 
 /**
- * Releases the buildings the last commit marked for removal (native MapUndoReleaseReservations): every captured id that
- * is deleted by the player is in use again and loses its demolition mark, and the undo list is emptied.
- * @param {Object} state city state with buildings and undoTimer
- * @returns {void}
- */
-export function releaseUndoReservations(state) {
-  const undo = state.undoTimer;
-  if (!undo) return;
-  for (let i = 0; i < (undo.count | 0); i++) {
-    const id = undo.ids[i];
-    if (!id) continue;
-    const b = state.buildings[id];
-    if (!b) continue;
-    if (b.state === BuildingState.DeletedByPlayer) b.state = BuildingState.InUse;
-    b.demolitionMarked = 0;
-  }
-  undo.count = 0;
-  undo.ids.fill(0);
-  undo.snapshot.fill(null);
-}
-
-/**
  * Lays crude hut plots over a rectangle (native ConstructionBuildHousingRectangle). The rectangle is sorted and clipped
  * to the map; in preview each allowed tile only takes the preview property flag. A real commit allocates a crude hut on
  * each allowed tile (the record stays created until the building step takes it in use), stamps the vacant lot image,
  * captures it for undo and notes a plot with no road within two tiles; then the warnings run and the routing of the
  * rectangle is refreshed. A food supply fault ends the commit before the other warnings.
- * @param {Object} grids city grids (terrain, images, buildingIds, footprints, edges, walkerIds, propertyFlags)
+ * @param {Object} grids city grids (terrain, images, buildingIds, footprints, edges, walkerIds)
  * @param {Object} state city state with gridStart, mapWidth, mapHeight, buildings, city and the flood lists
  * @param {Object | null} context image context (the vacant lot image)
  * @param {number} x1 first corner column
@@ -182,6 +159,8 @@ export function buildHousingRectangle(grids, state, context, x1, y1, x2, y2, pre
   releaseUndoReservations(state);
   const inactive = inactiveFloodTiles(state);
   const image = buildingImage(context, BuildingType.HouseCrudeHut);
+  // Native MapPlaceSurfaceSquare ends with the redraw of the ground around the plot.
+  const surround = surroundOf(state, context);
   for (let row = top; row <= bottom; row++) {
     for (let column = left; column <= right; column++) {
       const gx = column + originX;
@@ -189,7 +168,7 @@ export function buildHousingRectangle(grids, state, context, x1, y1, x2, y2, pre
       const index = gy * MAP_SIDE + gx;
       if (!housingCellAllowed(grids, state, inactive, index)) continue;
       if (preview) {
-        if (grids.propertyFlags) grids.propertyFlags[index] |= PREVIEW_PROPERTY_FLAG;
+        grids.footprints[index] |= PREVIEW_PROPERTY_FLAG;
         placed++;
         continue;
       }
@@ -197,7 +176,7 @@ export function buildHousingRectangle(grids, state, context, x1, y1, x2, y2, pre
       captureUndoBuilding(state, id);
       if (id > 0) {
         placed++;
-        placeSurfaceSquare(grids, gx, gy, 1, 1, image, TERRAIN_BUILDING, state.cityOrientation ?? 0, id);
+        placeSurfaceSquare(grids, gx, gy, 1, 1, image, TERRAIN_BUILDING, state.cityOrientation ?? 0, id, surround);
         if (!areaExists(grids, gx, gy, 1, 2, TERRAIN_ROAD)) failed = true;
       }
     }

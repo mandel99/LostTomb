@@ -27,10 +27,11 @@ import { refreshRotatedBuildingImages } from "./rotatedBuildings.js";
 import { refreshPyramidPartImages } from "./pyramidImages.js";
 import { attachSurfaceBounds, forEachDiamondTile } from "./surfaceBounds.js";
 import { gatehouseUpdateMap, isGatehouseStripType } from "./gatehousePlacement.js";
+import { refreshWallRegion } from "./imageRefresh.js";
 import { royalTombUpdateMap } from "./royalTombImages.js";
 import { isRoyalTombType } from "./royalTombProgress.js";
 import { updateWaterLiftImage, waterLiftImageBases } from "./waterLifts.js";
-import { placeSurfaceSquare } from "./surfaceImages.js";
+import { placeSurfaceSquare, surroundOf } from "./surfaceImages.js";
 import { isVenueType, addVenuePlazaTiles, venueOrientationImages, VenueImageGroup } from "./venues.js";
 
 /** Terrain bits used here (native TerrainFlag values). */
@@ -176,7 +177,7 @@ function publishBandstandStage(context, state, grids, building, orientation) {
       ];
       for (const part of parts) {
         const tile = gridTileOfMap(part.x, part.y, state.gridStart ?? 0);
-        placeSurfaceSquare(grids, tile.x, tile.y, 1, 1, part.image, TERRAIN_BUILDING, orientation, part.id);
+        placeSurfaceSquare(grids, tile.x, tile.y, 1, 1, part.image, TERRAIN_BUILDING, orientation, part.id, surroundOf(state, context));
       }
     }
   }
@@ -196,7 +197,7 @@ function publishBandstandStage(context, state, grids, building, orientation) {
 function addOwnedTiles(context, state, grids, building, orientation) {
   const type = building.buildingType;
   if (isGatehouseStripType(type)) {
-    gatehouseUpdateMap(context, state, grids, building.id, state.godConfig?.godStatus ?? state.godStatus ?? null, Math.trunc(orientation / 2));
+    gatehouseUpdateMap(context, state, grids, building.id, refreshWallRegion, state.godConfig?.godStatus ?? state.godStatus ?? null, Math.trunc(orientation / 2));
   } else if (isRoyalTombType(type)) {
     royalTombUpdateMap(state, building.id, { grids, context });
   } else if (type === BuildingType.WaterLift) {
@@ -237,7 +238,7 @@ function addOwnedTiles(context, state, grids, building, orientation) {
  */
 function publish(context, state, grids, id, x, y, side, image, orientation) {
   const tile = gridTileOfMap(x, y, state.gridStart ?? 0);
-  placeSurfaceSquare(grids, tile.x, tile.y, side, side, image, TERRAIN_BUILDING, orientation, id, { context, lists: state.flood?.lists });
+  placeSurfaceSquare(grids, tile.x, tile.y, side, side, image, TERRAIN_BUILDING, orientation, id, surroundOf(state, context));
 }
 
 /**

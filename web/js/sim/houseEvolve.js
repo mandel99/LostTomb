@@ -21,7 +21,7 @@ import { buildingImage, houseLevelImage, houseMergedImage } from "./buildingImag
 import { TERRAIN_NOT_CLEAR_BITS } from "./construction.js";
 import { clearOwnedTiles, clearedSurfaceOf } from "./buildingTiles.js";
 import { allocateHouseRecord } from "./buildingAllocator.js";
-import { placeSurfaceSquare, refreshGardenImages } from "./surfaceImages.js";
+import { placeSurfaceSquare, refreshGardenImages, surroundOf } from "./surfaceImages.js";
 import {
   buildCitizenRouting, buildNoncitizenRouting, updateCitizenRect, updateNoncitizenRect,
 } from "./routingGrids.js";
@@ -242,7 +242,19 @@ function placeSquare(ctx, id, x, y, size, image) {
   const index = recordIndex(ctx, x, y);
   const { state, grids, imageContext } = ctx;
   placeSurfaceSquare(grids, index % MAP_SIDE, Math.trunc(index / MAP_SIDE), size, size, image, TERRAIN_BUILDING,
-    state.cityOrientation ?? grids.orientation ?? 0, id, imageContext ? { context: imageContext, lists: state.flood?.lists } : null);
+    state.cityOrientation ?? grids.orientation ?? 0, id, imageContext ? surroundOf(state, imageContext) : null);
+}
+
+/**
+ * Redraws the garden tiles of the map (native MapRefreshGardens): the blocks take the draw corner of the city
+ * orientation, and the ground around each block is redrawn.
+ * @param {Object} ctx working context
+ * @returns {void}
+ */
+function refreshGardens(ctx) {
+  const { state, grids, imageContext } = ctx;
+  refreshGardenImages(grids, imageContext, state.cityOrientation ?? grids.orientation ?? 0,
+    imageContext ? surroundOf(state, imageContext) : null);
 }
 
 /**
@@ -783,7 +795,7 @@ function shrinkHouse(ctx, id, n, parts, type, withParity) {
     ctx.grids.terrain[recordIndex(ctx, record.x + m, record.y + i)] |= TERRAIN_GARDEN;
     ctx.grids.terrain[recordIndex(ctx, record.x + i, record.y + m)] |= TERRAIN_GARDEN;
   }
-  refreshGardenImages(ctx.grids, ctx.imageContext, 0);
+  refreshGardens(ctx);
   updateCitizenRect(routingState(ctx), record.x, record.y, record.x + m, record.y + m, 1);
   updateNoncitizenRect(routingState(ctx), record.x, record.y, record.x + m, record.y + m);
 }
@@ -874,7 +886,7 @@ function expandSquare(ctx, id, tiles) {
   else if (tiles === 9) expandHouse(ctx, id, HOUSE_COMMON_MANOR, 3, false, collected);
   else expandHouse(ctx, id, HOUSE_MODEST_ESTATE, 4, false, collected);
   ctx.routingDirty = true;
-  refreshGardenImages(ctx.grids, ctx.imageContext, 0);
+  refreshGardens(ctx);
   ctx.changes++;
 }
 

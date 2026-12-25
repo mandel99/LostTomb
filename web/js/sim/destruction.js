@@ -7,7 +7,7 @@
  */
 import { BuildingType } from "./buildMenu.js";
 import { rubbleImage } from "./groundImages.js";
-import { placeSurfaceSquare, refreshWaterShoreImages } from "./surfaceImages.js";
+import { placeSurfaceSquare, refreshWaterShoreImages, surroundOf } from "./surfaceImages.js";
 import { DRAW_TILE_FLAG, TERRAIN_KEPT_ON_CLEAR, clearOwnedTiles, clearedSurfaceOf, gatehouseRemoveTiles } from "./buildingTiles.js";
 import { MAP_RUBBLE_GROUP } from "./surfaceLoadPasses.js";
 import { groupRuntimeId } from "./buildingImages.js";
@@ -149,7 +149,7 @@ function paintRubbleTile(state, id, x, y) {
   const image = rubbleImage(grids, offset % GRID_STRIDE, Math.trunc(offset / GRID_STRIDE), context);
   const index = gridIndexOf(state, x, y);
   placeSurfaceSquare(grids, index % GRID_STRIDE, Math.trunc(index / GRID_STRIDE), 1, 1, image, TERRAIN_BUILDING,
-    grids.orientation ?? 0, id, { context, lists: state.flood?.lists });
+    grids.orientation ?? 0, id, surroundOf(state, context));
 }
 
 /**

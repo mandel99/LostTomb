@@ -14,10 +14,11 @@ import { sidebarProblem } from "../../sim/cityProblem.js";
 import { createCityState } from "../../sim/cityState.js";
 import { updateTutorialMissionMessages } from "../../sim/tutorialFlags.js";
 import { advanceTick } from "../../sim/simulationTick.js";
-import { canPlace, clearLandArea, commitRoad, demolitionPreviewCount, footprintCornerOf, placeBuilding } from "../../sim/construction.js";
-import { demolitionQuestion, DemolitionPopup } from "../../sim/demolitionParts.js";
+import { canPlace, footprintCornerOf, placeBuilding } from "../../sim/construction.js";
+import { answerDemolition, commitClearLand as commitClearLandDrag } from "../../sim/clearLandCommit.js";
+import { isMonumentType } from "../../sim/demolitionParts.js";
+import { finishCommitLabel } from "../../sim/commitFinish.js";
 import { commitHousing } from "../../sim/housingConstruction.js";
-import { processConstruction } from "../../sim/finance.js";
 import { rebuildMonumentSlots } from "../../sim/monumentSlots.js";
 import { repairHouseTilePlaces, repairLoadedState } from "../../sim/loadRepairs.js";
 import { upgradeLoadedRecords, upgradeSavedGame } from "../../sim/saveUpgrade.js";
@@ -25,8 +26,9 @@ import { rebuildRoutesAfterSave, refreshLoadedEmpire } from "../../sim/empireLoa
 import { beginConstructionCommit } from "../../sim/constructionWarnings.js";
 import { constructionBegin } from "../../sim/undoArming.js";
 import { canUndo, sidebarUndo } from "../../sim/undoRestore.js";
-import { committedAnchors, dragPreview, isDragType } from "../../sim/constructionDrag.js";
+import { beginRouteFill, committedAnchors, dragPreview, isDragType } from "../../sim/constructionDrag.js";
 import { commitCanal } from "../../sim/canalPlacement.js";
+import { commitRoad } from "../../sim/roadPlacement.js";
 import { commitSurfacePaint, isPaintType } from "../../sim/surfacePaint.js";
 import { planWaterLiftConnection, setConstructionMarks } from "../../sim/waterLiftConnection.js";
 import { isPaintedTool, markPreview, openPreview, paintPreview, previewCost, requestPreviewSound, restorePreview } from "../../sim/constructionPreview.js";
@@ -73,13 +75,13 @@ import { refreshFloodTiles, refreshRoadImages, refreshRotatedImages, refreshSurf
 import { rebuildLoadedCoverage } from "../../sim/cultureRatings.js";
 import { updateRoadNetworks } from "../../sim/roadNetworks.js";
 import { updateKingdomAccess } from "../../sim/kingdomAccess.js";
-import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting, ensureRoutingGrids } from "../../sim/routingGrids.js";
+import { buildWallRouting, ensureRoutingGrids } from "../../sim/routingGrids.js";
 import { repairSentries } from "../../sim/military/towerSentry.js";
 import { LegionCommandMode, fighterAtTile, legionMapInput } from "../../sim/military/legionTarget.js";
 import { CursorSelector, CursorWindow, frameCursorSelector, selectCursor } from "../gameCursor.js";
 import { UnitWindow, selectUnitAtTile, shipCursorSelector, transportTargetInput, warshipTargetInput } from "../../sim/military/shipCommands.js";
 import { Adjust, adjustGameSpeed } from "../../sim/settingsActions.js";
-import { rebuildMapImages, finishLoadedImages, republishVenueTiles } from "../../sim/savedGameImages.js";
+import { rebuildMapImages, finishLoadedImages } from "../../sim/savedGameImages.js";
 import { attachHostConfig, landMarkersOf, loadEnemyLibrary, refreshDifficultyModels } from "../../sim/hostConfig.js";
 import { loadSpriteLibrarySlot } from "../../sim/spriteSlots.js";
 import { reloadDifficultyModels } from "../../core/startup.js";
@@ -144,7 +146,6 @@ import { playTileSound } from "../tileSound.js";
 import { playEffectSounds } from "../effectSound.js";
 import { initializeHerds, spawnFishingPointFish, spawnRiverEffects } from "../../sim/mapStartWalkers.js";
 import { buildNativeSettlements } from "../../sim/nativeSettlements.js";
-import { alertHerdsNear } from "../../sim/herdUpdate.js";
 
 /** Tint word of a building marked for demolition (RGB565; the native tint written in decimal). */
 const DEMOLITION_TINT = 63587;
@@ -170,6 +171,18 @@ const FORMATION_IN_USE = 1;
 
 /** Build categories that bypass the popup: housing, clear land and roads (CitySidebarBuildClick). */
 const DIRECT_CATEGORIES = new Set([1, 2, 3]);
+/** Temple complex additions, whose commit is still followed by a drawing pass over the whole map. */
+const COMPLEX_ADDITIONS = new Set([BuildingType.TempleComplexAltar, BuildingType.TempleComplexOracle]);
+
+/**
+ * Tells whether the map is drawn again whole after the commit of a tool. The commit of every other tool draws the tiles
+ * it changes and leaves the rest of the map alone, as the exe does.
+ * @param {number | null} type tool of the commit
+ * @returns {boolean} true for the monuments and the temple complex additions
+ */
+function redrawsWholeMap(type) {
+  return isMonumentType(type) || COMPLEX_ADDITIONS.has(type);
+}
 
 /** Messages of the Help menu rows: the help overview and the about box (MenuHelp, MenuAbout). */
 const HELP_MESSAGE = 10;
@@ -784,42 +797,32 @@ export const cityScreen = {
       monuments: { guildRequired: (buildingType) => monumentGuildRequired(state, buildingType) },
     };
     /**
-     * Commits a clear land rectangle (native ConstructionRequestDemolition): without a question the land is cleared and
-     * charged; with one the preview count is charged now, the question is asked, and the answer clears the land free of
-     * charge (native DemolitionConfirm*), demolishing the asked kind only on yes.
+     * Commits a clear land rectangle (native ConstructionCommit with ConstructionRequestDemolition): without a question
+     * the land is cleared and charged; with one the count of the last preview is charged now, the question is asked over
+     * the painted preview, and the answer clears the land free of charge (native DemolitionConfirm*), demolishing the
+     * asked kind only on yes.
      * @param {{x: number, y: number}} from pressed cell
      * @param {{x: number, y: number}} to cell under the pointer
-     * @returns {void}
+     * @param {number} previewCount placed count of the last preview of the drag
+     * @returns {boolean} true when the commit reached its finish label
      */
-    const commitClearLand = (from, to) => {
-      const options = {
-        models: buildMenu.models, context, roadContext: context, groundImage: (grids, x, y) => groundImage(grids, x, y, context),
-        republishVenues: (s) => republishVenueTiles(context, s, this.map, this.map.orientation),
-      };
-      const question = demolitionQuestion(this.map, state, from.x, from.y, to.x, to.y);
-      if (!question) {
-        clearLandArea(this.map, state, from.x, from.y, to.x, to.y, options);
-        return;
-      }
-      const unit = buildMenu.models?.[BuildingType.ClearLand]?.cost ?? 0;
-      state.placementCost = demolitionPreviewCount(this.map, state, from.x, from.y, to.x, to.y) * unit;
-      processConstruction(state, state.placementCost);
+    const commitClearLand = (from, to, previewCount) => {
+      const started = commitClearLandDrag(this.map, state, context, from, to, buildMenu.models, previewCount);
+      if (!started) return false;
+      if (started.question === 0) return true;
       // The native preview stays on the map under the question; the ticks wait, so nothing reads the marked records.
       const asked = openPreview(state.undoTimer?.saved ?? null);
-      paintPreview(asked, state, this.map, BuildingType.ClearLand, from, to, options);
+      paintPreview(asked, state, this.map, BuildingType.ClearLand, from, to, { models: buildMenu.models, context });
       construction.asking = true;
-      const key = { [DemolitionPopup.monument]: "sensitive", [DemolitionPopup.templeComplex]: "classes",
-        [DemolitionPopup.fort]: "pair", [DemolitionPopup.bridge]: "line" }[question];
-      familyPopup(context, question, { ask: true }).finally(() => {
+      familyPopup(context, started.question, { ask: true }).finally(() => {
         restorePreview(asked, this.map);
         construction.asking = false;
       }).then((yes) => {
-        clearLandArea(this.map, state, from.x, from.y, to.x, to.y, { ...options, charge: false, answers: { [key]: yes ? 1 : -1 } });
-        rebuildMonumentSlots(state);
-        refreshSurfaceImages(context, state, this.map, this.map.orientation, { keepFlags: true });
+        answerDemolition(this.map, state, context, from, to, started.question, yes);
         this.chrome.update();
         this.redraw();
       });
+      return true;
     };
     /** Opens the build popup of a category; a row with a submenu opens that one, others pick the building. */
     const openBuildMenu = (category) => {
@@ -1081,8 +1084,9 @@ export const cityScreen = {
           return done ?? false;
         }
         construction.hover(tile);
-        // Native ConstructionBegin: the undo backup runs at the press.
+        // Native ConstructionBegin: the undo backup runs at the press, then the distance fill of the route tools.
         if (!constructionBegin(state, construction.type)) return false;
+        beginRouteFill(this.map, state, construction.type, tile.x, tile.y);
         /** Whether the tool was accepted, for the vibration of a touch placement. */
         let accepted = true;
         /** The tile that alerts the herds, as in dragEnd. */
@@ -1096,7 +1100,7 @@ export const cityScreen = {
           alertTile = construction.placeAt(tile, tile);
           accepted = alertTile !== null;
         }
-        construction.finishCommit(accepted ? alertTile : null);
+        construction.finishCommit(accepted ? alertTile : null, construction.type);
         construction.hover(tile);
         this.redraw();
         return accepted;
@@ -1144,6 +1148,7 @@ export const cityScreen = {
       dragStart: (pointed) => {
         const tile = construction.anchorOf(pointed);
         if (construction.type !== null && !constructionBegin(state, construction.type)) return;
+        if (construction.type !== null && tile) beginRouteFill(this.map, state, construction.type, tile.x, tile.y);
         construction.dragFrom = tile ?? null;
         construction.dragTo = tile ?? null;
         // A ferry landing with no link under way makes no backup (constructionBegin), so its preview only sets marks.
@@ -1202,9 +1207,11 @@ export const cityScreen = {
         construction.preview = preview;
         // Native order: the preview is painted into the map, then the ghost of the pointer tile is judged on the painted map.
         if (isPaintedTool(construction.type)) {
-          paintPreview(construction.painted, state, this.map, construction.type, from, tile, {
-            models: buildMenu.models, context, republishVenues: (s) => republishVenueTiles(context, s, this.map, this.map.orientation),
-          });
+          paintPreview(construction.painted, state, this.map, construction.type, from, tile, { models: buildMenu.models, context });
+          // Native cost of a clear land preview: its placed count times the clear land cost.
+          if (construction.type === BuildingType.ClearLand) {
+            preview.cost = construction.painted.count * (buildMenu.models?.[BuildingType.ClearLand]?.cost ?? 0);
+          }
         } else if (construction.type === BuildingType.HouseCrudeHut) {
           markPreview(construction.painted, state, this.map, construction.type, tile, viewTurn, preview.cells);
         }
@@ -1220,6 +1227,8 @@ export const cityScreen = {
         const type = construction.type;
         const from = construction.dragFrom;
         const to = construction.dragTo ?? from;
+        // Placed count of the last painted pass, which a clear land commit charges when it has to ask first.
+        const paintedCount = construction.painted?.count ?? 0;
         // The commit starts from the map without the preview (native: every commit restores the backup first).
         construction.dropDrag();
         construction.ghost = null;
@@ -1232,10 +1241,9 @@ export const cityScreen = {
         const gridStart = state.gridStart ?? 0;
         let alertTile = null;
         if (type === BuildingType.ClearLand) {
-          commitClearLand(from, to);
-          alertTile = mapTileOfGrid(to.x, to.y, gridStart);
+          if (commitClearLand(from, to, paintedCount)) alertTile = mapTileOfGrid(to.x, to.y, gridStart);
         } else if (type === BuildingType.Road) {
-          if (commitRoad(this.map, state, from, to, committedAnchors(preview), models, context)) {
+          if (commitRoad(this.map, state, context, from, to, models)) {
             alertTile = mapTileOfGrid(to.x, to.y, gridStart);
           }
         } else if (type === BuildingType.HouseCrudeHut || type === BuildingType.IrrigationDitch || type === BuildingType.SmallBridge || type === BuildingType.LargeBridge
@@ -1254,25 +1262,21 @@ export const cityScreen = {
             if (building) alertTile = { x: building.x, y: building.y };
           }
         }
-        construction.finishCommit(alertTile);
+        construction.finishCommit(alertTile, type);
         return alertTile !== null;
       },
       /**
-       * Ends a commit (native ConstructionCommit finish label): the citizen, noncitizen and wall routing are built again over
-       * the whole map, then the monument slots follow the monuments on the map.
-       * @param {{x: number, y: number} | null} alertTile map tile that alerts the herds, null when nothing was committed
+       * Ends a commit: a commit that reached the native finish label runs it (commitFinish.js); a refused one changed
+       * nothing. The map is drawn again whole only after a monument or a temple complex addition.
+       * @param {{x: number, y: number} | null} alertTile last map tile of the commit, null when it was refused
+       * @param {number | null} type tool of the commit
        * @returns {void}
        */
-      finishCommit: (alertTile) => {
-        if (state.grids?.citizenRouting) {
-          buildCitizenRouting(state);
-          buildNoncitizenRouting(state);
-          buildWallRouting(state);
+      finishCommit: (alertTile, type) => {
+        if (alertTile) {
+          finishCommitLabel(state, alertTile);
+          if (redrawsWholeMap(type)) refreshSurfaceImages(context, state, this.map, this.map.orientation, { keepFlags: true });
         }
-        // Native ConstructionAlertFormations after the routing: herds near the construction are alerted.
-        if (alertTile) alertHerdsNear(state, alertTile.x, alertTile.y);
-        rebuildMonumentSlots(state);
-        refreshSurfaceImages(context, state, this.map, this.map.orientation, { keepFlags: true });
         this.chrome.update();
         this.redraw();
       },
@@ -1910,7 +1914,7 @@ export const cityScreen = {
         }
         playWalkerSounds(state, this.map, context.effects, context.settings);
         processQueue(state);
-        // Water and building animations step with the game frames, then the view is drawn again.
+        // The animation frames read the building gating again after the ticks; the view is drawn again.
         this.map.advanceAnimation();
         this.redraw();
       }
@@ -1955,7 +1959,9 @@ export const cityScreen = {
         tool: construction.type,
       });
       selectCursor(construction.cursor);
-      // Building animations run on the millisecond clock of every frame, whatever the game speed (GameFrameLive).
+      // Building animations and the water run on the millisecond clock of every frame, whatever the game speed and the
+      // pause (GameFrameLive, CityRender). A window over the city keeps the picture of the city it opened on: the native
+      // draws the city under a window only when the window asks for its background again (ScreenBackgroundDispatch).
       if (!document.querySelector("dialog[open]") && this.map.advanceFrame(now)) this.redraw({ minimap: false });
       requestAnimationFrame(step);
     };

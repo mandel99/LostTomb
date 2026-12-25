@@ -162,15 +162,13 @@ test("rubble images pick one of four variants from the random byte", () => {
   assert.equal(rubbleImage(grids, 2, 2, context), base);
 });
 
-test("clearing land with the ground provider gives cleared tiles the grass image", () => {
+test("clearing land draws the cleared tile as empty ground", () => {
   const grids = emptyGrids();
   const state = { grids, buildings: [record(0, {})], city: { treasury: 100 }, onEvent: null };
   const context = syntheticContext();
   const TREE = 1;
   grids.terrain[gridIndex(30, 30)] = TREE;
-  clearLandArea(grids, state, 30, 30, 30, 30, {
-    models: {}, roadContext: context, groundImage: (g, x, y) => groundImage(g, x, y, context),
-  });
+  clearLandArea(grids, state, 30, 30, 30, 30, { models: {}, roadContext: context });
   assert.equal(grids.images[gridIndex(30, 30)], expectedGroup(EMPTY_GROUND_GROUP) + 5);
 });
 

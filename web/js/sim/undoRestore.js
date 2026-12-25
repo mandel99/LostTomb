@@ -24,6 +24,7 @@ import { changeHouseToVacantLots } from "./houseEvolve.js";
 import { mausoleumUpdateMap } from "./monumentImages.js";
 import { placeFarmGround } from "./farmOperations.js";
 import { gatehouseUpdateMap } from "./gatehousePlacement.js";
+import { refreshWallRegion } from "./imageRefresh.js";
 import { allocateStorageRecord } from "./storage.js";
 import { enqueueRepair } from "./shipyardQueue.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
@@ -239,7 +240,7 @@ function restoreBuilding(state, id) {
       city.templeGodBonus = type === BuildingType.TempleComplexBast ? BAST_COMPLEX_BONUS : 0;
     }
   } else if (type === BuildingType.GatehouseUp) {
-    gatehouseUpdateMap(state.evolveContext?.imageContext ?? null, state, state.grids, id);
+    gatehouseUpdateMap(state.evolveContext?.imageContext ?? null, state, state.grids, id, refreshWallRegion);
   } else {
     stampBuildingId(state, id, b.x, b.y, size);
   }

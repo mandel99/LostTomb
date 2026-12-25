@@ -57,13 +57,18 @@ export function fortGroundOffset() {
 
 /**
  * Recounts the legions and moves each legion's place to its first member that is on the map (FormationCalculateLegionTotals).
+ * The id of the last legion stays in state.lastLegionId until the next recount (the native cell of the saved chunk): a new
+ * fort does not change it.
  * @param {Object} state city state with formations and walkers
  * @returns {void}
  */
 export function updateLegionPlaces(state) {
+  let last = 0;
   for (let id = 1; id < FORMATION_COUNT; id += 1) {
     const formation = state.formations[id];
-    if (!formation || formation.state !== BuildingState.InUse || formation.isLegion === 0 || formation.missileAttackTimeout > 0) continue;
+    if (!formation || formation.state !== BuildingState.InUse || formation.isLegion === 0) continue;
+    last = id;
+    if (formation.missileAttackTimeout > 0) continue;
     for (let member = 0; member < LEGION_WALKER_COUNT; member += 1) {
       const walkerId = formation.memberIds[member];
       if (walkerId === 0) break;
@@ -75,6 +80,7 @@ export function updateLegionPlaces(state) {
       }
     }
   }
+  state.lastLegionId = last;
 }
 
 /**

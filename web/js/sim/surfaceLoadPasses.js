@@ -108,9 +108,11 @@ export function plazaSquareFits(grids, index) {
  * @param {number} orientation surface orientation (0, 2, 4 or 6), the corner flag of the squares
  * @param {Array<{buildingType: number}> | null} buildings building records by id, to spot a roadblock tile
  * @param {number} roadblockType the roadblock building type
+ * @param {{context: object | null, lists?: Array<object>, state?: Object | null} | null} [surround] surround of the
+ *   placed squares (surroundOf); null leaves the refresh around them out
  * @returns {void}
  */
-export function refreshPavedImages(grids, context, orientation, buildings = null, roadblockType = -1) {
+export function refreshPavedImages(grids, context, orientation, buildings = null, roadblockType = -1, surround = null) {
   const base = groupBase(context, PLAZA_TILES_GROUP);
   const bounds = surfaceBoundsOf(grids);
   const left = bounds.whole ? 0 : bounds.left;
@@ -128,7 +130,7 @@ export function refreshPavedImages(grids, context, orientation, buildings = null
     if ((grids.footprints[index] & PROPERTY_FIXED_IMAGE) === 0) return;
     const variation = grids.random[index] & 1;
     if (plazaSquareFits(grids, index)) {
-      placeSurfaceSquare(grids, x, y, 2, 2, base === 0 ? 0 : base + 6 + variation, TERRAIN_ROAD, orientation);
+      placeSurfaceSquare(grids, x, y, 2, 2, base === 0 ? 0 : base + 6 + variation, TERRAIN_ROAD, orientation, 0, surround);
       return;
     }
     const relativeX = x - left;

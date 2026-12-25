@@ -5,7 +5,7 @@ import { backupConstruction, captureUndoBuilding, finishConstruction } from "../
 import { BuildingState } from "../js/sim/cityState.js";
 import { stepLifecycle } from "../js/sim/lifecycle.js";
 import { canUndo, performUndo, sidebarUndo } from "../js/sim/undoRestore.js";
-import { placeRoadTiles } from "../js/sim/construction.js";
+import { commitRoad } from "../js/sim/roadPlacement.js";
 import { placeWallStrip } from "../js/sim/wallPlacement.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
@@ -24,6 +24,7 @@ function emptyGrids() {
     images: new Uint32Array(CELLS).fill(7), buildingIds: new Int16Array(CELLS), footprints: new Uint8Array(CELLS),
     edges: new Uint8Array(CELLS), terrain: new Uint32Array(CELLS), canalWater: new Uint8Array(CELLS),
     tileDirection: new Uint8Array(CELLS), fertility: new Uint8Array(CELLS), random: new Uint8Array(CELLS),
+    citizenRouting: new Int8Array(CELLS).fill(4),
   };
 }
 
@@ -41,8 +42,7 @@ test("a road is undone: the cost comes back and the terrain returns to its saved
   const state = makeState(grids);
   assert.equal(canUndo(state), false);
   backupConstruction(state, BuildingType.Road);
-  const route = [{ x: 20, y: 20 }, { x: 21, y: 20 }, { x: 22, y: 20 }];
-  const result = placeRoadTiles(grids, state, route, MODELS, null);
+  const result = commitRoad(grids, state, null, { x: 20, y: 20 }, { x: 22, y: 20 }, MODELS);
   assert.equal(result.laid, 3);
   assert.equal(state.city.treasury, 988);
   assert.ok(grids.terrain[gridIndex(21, 20)] & TERRAIN_ROAD);
@@ -74,7 +74,7 @@ test("a tile that holds a building keeps its image, a free tile gets the saved i
   const grids = emptyGrids();
   const state = makeState(grids);
   backupConstruction(state, BuildingType.Road);
-  placeRoadTiles(grids, state, [{ x: 40, y: 40 }], MODELS, null);
+  commitRoad(grids, state, null, { x: 40, y: 40 }, { x: 40, y: 40 }, MODELS);
   const free = gridIndex(40, 40);
   const built = gridIndex(41, 40);
   grids.images[free] = 99;

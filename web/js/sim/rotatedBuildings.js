@@ -11,16 +11,16 @@ import { BuildingType } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
 import { MAP_SIDE, gridIndex, gridTileOfMap } from "../render/cityGeometry.js";
 import { groupRuntimeId } from "./buildingImages.js";
-import { placeSurfaceSquare } from "./surfaceImages.js";
+import { placeSurfaceSquare, surroundOf } from "./surfaceImages.js";
 import { sweepHasPassed, sweepOfState } from "./mapSweep.js";
 import { gatehouseUpdateMap, isGatehouseStripType } from "./gatehousePlacement.js";
+import { refreshWallRegion } from "./imageRefresh.js";
 import { refreshPyramidPartImages } from "./pyramidImages.js";
 import { royalTombUpdateMap } from "./royalTombImages.js";
 import { isRoyalTombType } from "./royalTombProgress.js";
 import { updateWaterLiftImage, waterLiftImageBases } from "./waterLifts.js";
 import { isVenueType } from "./venues.js";
 import { refreshVenueTiles } from "./savedGameImages.js";
-import { floodListsOf } from "./floodBuild.js";
 import { templeComplexUpdateMap } from "./templeComplexImages.js";
 import { abuSimbelUpdateMap, caesareumUpdateMap, libraryUpdateMap, lighthouseUpdateMap, mausoleumRepositionPart, mausoleumUpdateMap, sunTempleUpdateMap } from "./monumentImages.js";
 
@@ -97,7 +97,7 @@ function groupBase(context, group) {
 function square(context, state, grids, building, image, terrain, orientation) {
   const tile = gridTileOfMap(building.x, building.y, state.gridStart ?? 0);
   const size = building.size || 1;
-  placeSurfaceSquare(grids, tile.x, tile.y, size, size, image, terrain, orientation, building.id, { context, lists: floodListsOf(state) });
+  placeSurfaceSquare(grids, tile.x, tile.y, size, size, image, terrain, orientation, building.id, surroundOf(state, context));
 }
 
 /**
@@ -238,7 +238,7 @@ export function refreshRotatedBuildingImages(context, state, grids, orientation,
     } else if (STATUE_GROUPS.has(type)) {
       square(context, state, grids, building, statueImage(context, building, orientation), TERRAIN_BUILDING, orientation);
     } else if (isGatehouseStripType(type)) {
-      gatehouseUpdateMap(context, state, grids, building.id, state.godConfig?.godStatus ?? state.godStatus ?? null, turn);
+      gatehouseUpdateMap(context, state, grids, building.id, refreshWallRegion, state.godConfig?.godStatus ?? state.godStatus ?? null, turn);
     } else if (type === BuildingType.Sphinx) {
       square(context, state, grids, building, sphinxImage(context, building.subtype ?? 0, orientation), TERRAIN_BUILDING, orientation);
     } else if (WATER_GROUPS.has(type) || type === BuildingType.DockUp) {

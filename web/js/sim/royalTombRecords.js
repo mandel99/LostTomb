@@ -69,7 +69,7 @@ export function writeRoyalTombRecords(state, buildingType, ids, parts, player) {
     const corner = part.tiles[0];
     const tile = mapTileOfGrid(corner.x, corner.y, state.gridStart);
     Object.assign(record, {
-      state: BuildingState.InUse,
+      state: BuildingState.Created,
       player,
       size: part.size,
       houseSize: 0,

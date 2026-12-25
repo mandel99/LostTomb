@@ -12,7 +12,7 @@ import { commitMayStart } from "./commitOpening.js";
 import { areaHasEntryPoint } from "./entryPoints.js";
 import { processConstruction } from "./finance.js";
 import { refreshCitizenRoutingOfGrid } from "./routingGrids.js";
-import { refreshGardenImages } from "./surfaceImages.js";
+import { refreshGardenImages, surroundOf } from "./surfaceImages.js";
 import { refreshPavedImages } from "./surfaceLoadPasses.js";
 import { finishConstruction } from "./undoArming.js";
 
@@ -109,8 +109,8 @@ export function paintRectangle(grids, state, context, type, from, to) {
     }
   }
   const orientation = grids.orientation ?? 0;
-  if (plaza) refreshPavedImages(grids, context, orientation, state.buildings, BuildingType.Roadblock);
-  else refreshGardenImages(grids, context, orientation);
+  if (plaza) refreshPavedImages(grids, context, orientation, state.buildings, BuildingType.Roadblock, surroundOf(state, context));
+  else refreshGardenImages(grids, context, orientation, surroundOf(state, context));
   return count;
 }
 

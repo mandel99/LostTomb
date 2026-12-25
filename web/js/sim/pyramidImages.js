@@ -25,7 +25,7 @@ import { STAGE_FIVE_OFFSETS, CASING_OFFSETS, CONSTRUCTION_NEIGHBOUR_OFFSETS } fr
 import { REGULAR_SPECIAL, MASTABA_SPECIAL, effectiveTileStage } from "./pyramidTileStage.js";
 import { isHalfLayer } from "./pyramidProgress.js";
 import { groupRuntimeId } from "./buildingImages.js";
-import { placeSurfaceSquare } from "./surfaceImages.js";
+import { placeSurfaceSquare, surroundOf } from "./surfaceImages.js";
 import { MAP_SIDE, mapTileGridIndex } from "../render/cityGeometry.js";
 
 /** Native sprite groups the pictures come from (ImageGroupPyramidBricks to ImageGroupPyramidRoof, ImageGroupMonumentGround). */
@@ -236,7 +236,7 @@ function updateFinishedPiece(state, id, rotation, kind, context) {
   } else if (phase === CORNER_STAGE) {
     const image = groupBase(context, Group.corner) + CORNERS[rotation & 3][part.subtype];
     placeSurfaceSquare(grids, part.gridOffset % MAP_SIDE, Math.floor(part.gridOffset / MAP_SIDE), part.size, part.size, image,
-      TERRAIN_BUILDING, rotation * 2, id);
+      TERRAIN_BUILDING, rotation * 2, id, surroundOf(state, context));
   }
 }
 
@@ -324,7 +324,7 @@ export function updatePyramidPieceImage(state, id, rotation, kind, context = ima
   }
   if (!groundOnly) {
     placeSurfaceSquare(grids, part.gridOffset % MAP_SIDE, Math.floor(part.gridOffset / MAP_SIDE), part.size, part.size, image,
-      TERRAIN_BUILDING, rotation * 2, id);
+      TERRAIN_BUILDING, rotation * 2, id, surroundOf(state, context));
     return;
   }
   for (let i = 0; i < 4; i++) {

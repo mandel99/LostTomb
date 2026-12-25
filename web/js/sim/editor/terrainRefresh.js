@@ -15,7 +15,7 @@ import { refreshRoadImages, refreshSurfaceImages } from "../rotationImages.js";
 import { attachSurfaceBounds } from "../surfaceBounds.js";
 import {
   MEADOW_GROUP, refreshDuneImages, refreshDuneRegion, refreshEmptyGround, refreshFaultImages, refreshMarshImages, refreshMeadowImages,
-  refreshRockImages, refreshTreeImages, refreshWaterShoreImages,
+  refreshRockImages, refreshTreeImages, refreshWaterShoreImages, surroundOf,
 } from "../surfaceImages.js";
 import {
   geometryOf, normalizeFloodplainAll, rebuildFertility, refreshFertilityAll, refreshFertilityRegion,
@@ -111,9 +111,9 @@ function runPasses(state, area, passes) {
     waterAround: () => water(widened(area, 1)),
     marsh: () => refreshMarshImages(grids, context, orientation, rect, sweep),
     faults: () => refreshFaultImages(grids, context, orientation, rect),
-    rocks: () => refreshRockImages(grids, context, orientation, state.buildings ?? null),
+    rocks: () => refreshRockImages(grids, context, orientation, state.buildings ?? null, surroundOf(state, context)),
     dunes: () => refreshDuneRegion(grids, context, rect),
-    dunesAll: () => refreshDuneImages(grids, context, orientation),
+    dunesAll: () => refreshDuneImages(grids, context, orientation, surroundOf(state, context)),
     empty: () => refreshEmptyGround(grids, context, orientation, lists, state, widened(rect, 1)),
     emptyExact: () => refreshEmptyGround(grids, context, orientation, lists, state, rect),
     floodplain: () => refreshFloodplainImages(grids, context, lists, sweep, rect),

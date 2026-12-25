@@ -11,7 +11,7 @@ import { groupRuntimeId } from "./buildingImages.js";
 import { inactiveFloodTiles } from "./farmTypes.js";
 import { gridSizeReachesOutside } from "./mapGeometry.js";
 import { surfaceBoundsOf } from "./surfaceBounds.js";
-import { placeSurfaceSquare } from "./surfaceImages.js";
+import { placeSurfaceSquare, surroundOf } from "./surfaceImages.js";
 import { MAP_SIDE, gridIndex, gridTileOfMap } from "../render/cityGeometry.js";
 
 /** Image group of each gate part (native gateStyle); the group of the patron god stands where the table holds the god marker. */
@@ -49,6 +49,8 @@ const FIT_MARGIN = 3;
 /** Terrain flags the gate part tiles are written with (native 32840 on a road part, 32776 otherwise). */
 const PART_FLAGS_ON_ROAD = 32840;
 const PART_FLAGS = 32776;
+/** Side of the square whose walls are drawn again around a gatehouse (native GatehouseUpdateMap). */
+const WALL_REFRESH_SIDE = 5;
 
 /** Rotation values of the gate strip: along the rows (native mode 0) and along the columns (native mode 1). */
 export const GATE_ROTATIONS = 2;
@@ -163,16 +165,19 @@ export function gatehouseView(direction, orientation) {
 
 /**
  * Writes the four parts of a gatehouse on the map (native GatehouseUpdateMap): each part is a square of the part image of
- * its slot, on road parts with the road flags. The wall refresh around the gatehouse is the surface refresh of the caller.
+ * its slot, on road parts with the road flags; then the walls of the square around the gatehouse are drawn again by the
+ * wall refresh of the caller (the native context holds it as a callback, too).
  * @param {object | null} context game context with imageTags and runtimeImages
  * @param {{buildings: Array, gridStart?: number, cityOrientation?: number}} state city state
  * @param {object} grids city grids
  * @param {number} id record id of the gatehouse
+ * @param {(state: object, x: number, y: number, size: number, grids: object, context?: object) => void} refreshWalls wall
+ *   refresh of a square region (refreshWallRegion of imageRefresh.js)
  * @param {ArrayLike<number> | null} [godStatuses] god status per god
  * @param {number} [viewOrientation] city orientation in quarter turns; the state's orientation when omitted
  * @returns {void}
  */
-export function gatehouseUpdateMap(context, state, grids, id, godStatuses = null, viewOrientation = undefined) {
+export function gatehouseUpdateMap(context, state, grids, id, refreshWalls, godStatuses = null, viewOrientation = undefined) {
   const building = state.buildings[id];
   if (!building) return;
   const origin = gridTileOfMap(building.x, building.y, state.gridStart ?? 0);
@@ -195,8 +200,9 @@ export function gatehouseUpdateMap(context, state, grids, id, godStatuses = null
     const group = GATE_STYLE[slot] === GOD_STYLE_MARKER ? godGroup : GATE_STYLE[slot];
     const base = groupRuntimeId(context, group);
     placeSurfaceSquare(grids, x, y, part.size, part.size, (base ?? 0) + bias,
-      part.onRoad ? PART_FLAGS_ON_ROAD : PART_FLAGS, orientation * 2, id);
+      part.onRoad ? PART_FLAGS_ON_ROAD : PART_FLAGS, orientation * 2, id, surroundOf(state, context));
   }
+  refreshWalls(state, building.x, building.y, WALL_REFRESH_SIDE, grids, context ?? undefined);
 }
 
 /**

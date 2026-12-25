@@ -10,7 +10,7 @@ import { royalTombWorkerActive, tombGoodsComplete } from "./royalTombWorkers.js"
 import { royalTombPercent } from "./monumentCompletion.js";
 import { TOMB_IMAGE_RULES, TOMB_SHAPE_RULES, TOMB_SPRITE_NONE, TOMB_BLOCKED_TILES } from "./royalTombImageRules.js";
 import { groupRuntimeId } from "./buildingImages.js";
-import { monumentRockVariant, placeSurfaceSquare } from "./surfaceImages.js";
+import { monumentRockVariant, placeSurfaceSquare, surroundOf } from "./surfaceImages.js";
 import { mapTileGridIndex, MAP_SIDE } from "../render/cityGeometry.js";
 import { OVERLAYS } from "../render/overlays.js";
 
@@ -209,7 +209,8 @@ export function royalTombUpdateMap(state, id, options = {}) {
     return;
   }
   const corner = base % MAP_SIDE;
-  placeSurfaceSquare(grids, corner, Math.floor(base / MAP_SIDE), size, size, query.image, TERRAIN_MONUMENT_FLOOR, orientation, id);
+  placeSurfaceSquare(grids, corner, Math.floor(base / MAP_SIDE), size, size, query.image, TERRAIN_MONUMENT_FLOOR, orientation, id,
+    surroundOf(state, context));
   const shape = record.royalTombChamberKind;
   if (shape === ChamberKind.cliff1 || shape === ChamberKind.cliff2) {
     grids.terrain[at(0, 0)] = TERRAIN_BUILDING;

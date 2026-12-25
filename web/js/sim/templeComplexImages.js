@@ -5,7 +5,7 @@
  */
 import { gridTileOfMap, gridIndex } from "../render/cityGeometry.js";
 import { groupRuntimeId } from "./buildingImages.js";
-import { placeSurfaceSquare, refreshSurroundingEmpty } from "./surfaceImages.js";
+import { placeSurfaceSquare, refreshSurroundingEmpty, surroundOf } from "./surfaceImages.js";
 import { inSurfaceDiamond } from "./surfaceBounds.js";
 import { floodListsOf } from "./floodBuild.js";
 
@@ -171,7 +171,7 @@ export function templeComplexUpdateMap(state, grids, context, id, orientation, i
     else sprite = groupBase(context, group) + bias + imageOffset;
     const part = state.buildings[current];
     const tile = gridTileOfMap(part.x, part.y, state.gridStart ?? 0);
-    placeSurfaceSquare(grids, tile.x, tile.y, 3, 3, sprite, TERRAIN_BUILDING, orientation, current, { context, lists: floodListsOf(state) });
+    placeSurfaceSquare(grids, tile.x, tile.y, 3, 3, sprite, TERRAIN_BUILDING, orientation, current, surroundOf(state, context));
     current = part.nextPartBuildingId ?? 0;
     index++;
   }

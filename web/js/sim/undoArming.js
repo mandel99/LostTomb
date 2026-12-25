@@ -128,6 +128,30 @@ export function captureUndoBuilding(state, id) {
 }
 
 /**
+ * Releases the buildings that a demolition pass or the last commit marked for removal (native
+ * MapUndoReleaseReservations): every captured id that is deleted by the player is in use again and loses its demolition
+ * mark, and the undo list is emptied. A record that was created or mothballed before it was marked comes back in use,
+ * as in the exe.
+ * @param {Object} state city state with buildings and undoTimer
+ * @returns {void}
+ */
+export function releaseUndoReservations(state) {
+  const undo = state.undoTimer;
+  if (!undo) return;
+  for (let i = 0; i < (undo.count | 0); i++) {
+    const id = undo.ids[i];
+    if (!id) continue;
+    const b = state.buildings[id];
+    if (!b) continue;
+    if (b.state === BuildingState.DeletedByPlayer) b.state = BuildingState.InUse;
+    b.demolitionMarked = 0;
+  }
+  undo.count = 0;
+  undo.ids.fill(0);
+  undo.snapshot.fill(null);
+}
+
+/**
  * Ends a construction commit (GameUndoFinishBuild): the undo is ready for 500 ticks, the cursor holds the cost of the
  * commit and a redraw is requested. The native caller skips the triumphal arch and clear land.
  * @param {Object} state city state

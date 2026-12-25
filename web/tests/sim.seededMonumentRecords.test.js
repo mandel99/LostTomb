@@ -45,7 +45,7 @@ test("writing records links the parts in order and sets the type and part index"
   assert.equal(state.buildings[13].subtype, 8);
   assert.equal(state.buildings[13].prevPartBuildingId, 12);
   assert.equal(state.buildings[13].nextPartBuildingId, 0);
-  assert.equal(state.buildings[5].state, BuildingState.InUse);
+  assert.equal(state.buildings[5].state, BuildingState.Created, "a new record keeps the created state until the lifecycle step");
 });
 
 test("Abu Simbel and Caesareum have placement definitions with their part tables and no stone", () => {

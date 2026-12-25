@@ -8,8 +8,7 @@
 import { BuildingType } from "./buildMenu.js";
 import { gridTileOfMap, MAP_SIDE } from "../render/cityGeometry.js";
 import { groupRuntimeId } from "./buildingImages.js";
-import { placeSurfaceSquare } from "./surfaceImages.js";
-import { floodListsOf } from "./floodBuild.js";
+import { placeSurfaceSquare, surroundOf } from "./surfaceImages.js";
 import { areaHasEntryPoint } from "./entryPoints.js";
 import { allocateBuildingRecord } from "./buildingAllocator.js";
 import { captureUndoBuilding } from "./undoArming.js";
@@ -252,7 +251,7 @@ export function templeComplexCreate(state, grids, context, id, x, y, kind) {
     const image = (groupRuntimeId(context, group) ?? 0) + bias;
     const tile = gridTileOfMap(px, py, state.gridStart ?? 0);
     placeSurfaceSquare(grids, tile.x, tile.y, PART_SIDE, PART_SIDE, image, TERRAIN_BUILDING, view, current,
-      { context, lists: floodListsOf(state) });
+      surroundOf(state, context));
   }
   templeComplexUpdateDecoration(state, grids, context, followLink(buildings, current), view);
   city.templeGodBonus = kind === BuildingType.TempleComplexBast ? BAST_COMPLEX_BONUS : 0;

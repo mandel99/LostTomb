@@ -9,12 +9,15 @@
  * point and no walker. A tile whose wall bits already match the tool is left as it is and costs nothing. A drag whose
  * rectangle holds a scenario entry point is refused as a whole (native protectedRegion). The tool cost is charged per
  * changed tile, less half the base price of each mud wall replaced and half the first upgrade price of each brick wall
- * upgraded to stone (native upgrade credits). Images are refreshed by the surface pass, not here.
+ * upgraded to stone (native upgrade credits). Each laid tile draws the walls of the block of three tiles a side around
+ * it and the ground around each of them, in the preview as in the commit; the commit then refreshes the citizen and
+ * noncitizen routing of the strip and builds the wall routing again.
  */
 import { processConstruction } from "./finance.js";
 import { gridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
 import { BuildingType } from "./buildMenu.js";
-import { refreshCitizenRoutingOfGrid } from "./routingGrids.js";
+import { buildWallRouting, updateCitizenRect, updateNoncitizenRect } from "./routingGrids.js";
+import { floodListsOf } from "./floodBuild.js";
 import { commitMayStart } from "./commitOpening.js";
 import { inSurfaceDiamond, surfaceBoundsOf } from "./surfaceBounds.js";
 import { walkerTileSet } from "./freeTileSearch.js";
@@ -61,6 +64,8 @@ const WALL_BLOCKING_TERRAIN = TERRAIN_OBSTACLE + TERRAIN_BUILDING + TERRAIN_ROAD
 
 /** Footprint bit cleared on a wall tile (native propertyFlags with the bit of value 16 removed). */
 const FOOTPRINT_BIT_CLEARED = 16;
+/** Side of the block whose walls a laid tile draws again (native MapSetConstructionWallTile). */
+const WALL_BLOCK_SIDE = 3;
 
 /** Building types of the wall tools: mud, brick and stone walls. */
 export const WALL_TYPES = new Set([BuildingType.MudWall, BuildingType.BrickWall, BuildingType.Wall]);
@@ -166,16 +171,20 @@ function wallTileChange(flags, mask, basePrice, firstUpgradePrice) {
 }
 
 /**
- * Writes the wall bits of one free tile and clears its footprint bit (native MapSetConstructionWallTile).
- * @param {Object} grids grid object with terrain and footprints
- * @param {number} index grid index of the tile
+ * Writes the wall bits of one free tile and clears its footprint bit, then draws every wall of the block of three tiles
+ * a side around it, each with the ground around it (native MapSetConstructionWallTile).
+ * @param {Object} grids grid object with terrain, footprints, images and edges
+ * @param {Object} state city state with gridStart, the map size and the image context
+ * @param {{x: number, y: number, index: number}} tile the tile in grid tiles with its grid index
  * @param {number} mask the wall bits to set
  * @returns {void}
  */
-function setWallTile(grids, index, mask) {
-  const flags = grids.terrain[index];
-  grids.terrain[index] = ((flags & ~MASK_ANY_WALL) | mask) >>> 0;
-  if (grids.footprints) grids.footprints[index] &= ~FOOTPRINT_BIT_CLEARED;
+function setWallTile(grids, state, tile, mask) {
+  const flags = grids.terrain[tile.index];
+  grids.terrain[tile.index] = ((flags & ~MASK_ANY_WALL) | mask) >>> 0;
+  if (grids.footprints) grids.footprints[tile.index] &= ~FOOTPRINT_BIT_CLEARED;
+  const at = mapTileOfGrid(tile.x, tile.y, state.gridStart ?? 0);
+  refreshWallRegion(state, at.x, at.y, WALL_BLOCK_SIDE, grids);
 }
 
 /**
@@ -202,7 +211,7 @@ function planWallStrip(grids, state, type, x1, y1, x2, y2, models) {
   const strip = wallStripBounds(x1, y1, x2, y2, surfaceBoundsOf(grids));
   const basePrice = models?.[BuildingType.MudWall]?.cost ?? 0;
   const firstUpgradePrice = models?.[BuildingType.BrickWall]?.cost ?? 0;
-  const floods = floodTilesByIndex(state?.flood?.lists);
+  const floods = floodTilesByIndex(state ? floodListsOf(state) : undefined);
   const walkers = state ? walkerTileSet(state, state.gridStart ?? 0) : new Set();
   const entries = state?.scenarioEntries;
   const tiles = [];
@@ -252,7 +261,7 @@ export function wallPreview(grids, state, type, x1, y1, x2, y2, models) {
 
 /**
  * Paints the wall strip of a drag on the grids without charging it (native ConstructionPlaceWallStrip, mode 1): every
- * free tile takes the wall bits, then the wall images around the strip are drawn.
+ * free tile takes the wall bits and draws the walls of its block.
  * @param {Object} grids grid object { images, terrain, footprints, edges, ... }
  * @param {Object} state city state for the flood, entry point and walker checks and the map size
  * @param {number} type BuildingType of the wall tool
@@ -264,18 +273,16 @@ export function wallPreview(grids, state, type, x1, y1, x2, y2, models) {
 export function paintWallStrip(grids, state, type, from, to, models) {
   const plan = planWallStrip(grids, state, type, from.x, from.y, to.x, to.y, models);
   if (plan === null) return;
-  for (const tile of plan.tiles) if (tile.free) setWallTile(grids, tile.index, plan.mask);
-  const { x1, y1, x2, y2 } = plan.strip;
-  const corner = mapTileOfGrid(x1, y1, state.gridStart ?? 0);
-  refreshWallRegion(state, corner.x, corner.y, Math.max(x2 - x1, y2 - y1) + 3, grids);
+  for (const tile of plan.tiles) if (tile.free) setWallTile(grids, state, tile, plan.mask);
 }
 
 /**
  * Lays a wall strip from (x1, y1) to (x2, y2) for a wall tool, the native ConstructionCommit wall branch. The strip is
- * planned by planWallStrip (the same cells the preview draws), each free tile takes the wall bits of the tool, and the
- * cost of the changed tiles less the upgrade credits is charged to the treasury. The commit opening refuses a drag
- * without credit, near an enemy or over a scenario entry point with its warning; any other drag is finished, even when it
- * changed no tile.
+ * planned by planWallStrip (the same cells the preview draws), each free tile takes the wall bits of the tool and draws
+ * the walls of its block, the citizen routing (with its links) and the noncitizen routing of the strip are refreshed, the
+ * wall routing is built again, and the cost of the changed tiles less the upgrade credits is charged to the treasury.
+ * The commit opening refuses a drag without credit, near an enemy or over a scenario entry point with its warning; any
+ * other drag is finished, even when it changed no tile.
  * @param {Object} grids grid object { terrain, footprints, ... }
  * @param {Object} state city state with city.treasury, walkers, onEvent, flood.lists, scenarioEntries and the building records
  * @param {number} type BuildingType of the wall tool: MudWall, BrickWall or Wall
@@ -295,15 +302,21 @@ export function placeWallStrip(grids, state, type, x1, y1, x2, y2, models) {
   let changedTotal = 0;
   let creditTotal = 0;
   for (const tile of plan.tiles) {
-    if (tile.free) setWallTile(grids, tile.index, plan.mask);
+    if (tile.free) setWallTile(grids, state, tile, plan.mask);
     if (!tile.valid) continue;
     changedTotal += tile.changed;
     creditTotal += tile.credit;
   }
   const cost = changedTotal * plan.unit;
   const charged = cost - creditTotal;
+  // Native tail of the strip (mode 0): the routing of the strip as map tiles, then the whole wall grid.
+  const first = mapTileOfGrid(plan.strip.x1, plan.strip.y1, state.gridStart ?? 0);
+  const last = mapTileOfGrid(plan.strip.x2, plan.strip.y2, state.gridStart ?? 0);
+  if (state.grids?.citizenRouting) updateCitizenRect(state, first.x, first.y, last.x, last.y, 1);
+  if (state.grids?.noncitizenRouting) updateNoncitizenRect(state, first.x, first.y, last.x, last.y);
+  if (state.grids?.wallRouting) buildWallRouting(state);
+  state.mapChanged = 1;
   processConstruction(state, charged);
-  refreshCitizenRoutingOfGrid(state, plan.strip.x1 - 1, plan.strip.y1 - 1, plan.strip.x2 + 1, plan.strip.y2 + 1, 1);
   // Native GameUndoFinishBuild after the commit: the wall can be undone for 500 ticks (cursor = charge after credit).
   finishConstruction(state, charged);
   return { finished: true, laid: changedTotal, cost, credit: creditTotal, charged };

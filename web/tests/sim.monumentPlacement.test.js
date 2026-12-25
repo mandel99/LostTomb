@@ -282,6 +282,9 @@ test("one obelisk at a time: a second obelisk waits until the first is finished"
   state.goalDefinitionIds = [22, 23, 0];
   const first = placeBuilding(grids, state, BuildingType.SmallObelisk, 20, 20, null);
   assert.equal(first.ok, true);
+  assert.equal(oneObeliskAtATimeBlocks(state, BuildingType.LargeObelisk), false, "the rule reads records in use, not a created one");
+  // The next lifecycle step turns the created record into one in use.
+  state.buildings[first.id].state = BuildingState.InUse;
   assert.equal(oneObeliskAtATimeBlocks(state, BuildingType.LargeObelisk), true);
   const second = placeBuilding(grids, state, BuildingType.LargeObelisk, 60, 60, null);
   assert.equal(second.ok, false);

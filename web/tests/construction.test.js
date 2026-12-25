@@ -2,8 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  buildingSize, canPlace, clearLand, clearLandArea, constructionTiles, placeBuilding, placeRoadLine, PlacementReason,
+  buildingSize, canPlace, clearLand, clearLandArea, constructionTiles, placeBuilding, PlacementReason,
 } from "../js/sim/construction.js";
+import { commitRoad } from "../js/sim/roadPlacement.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { roadImage } from "../js/sim/buildingImages.js";
 import { BuildingState } from "../js/sim/cityState.js";
@@ -74,7 +75,7 @@ test("placeBuilding writes the record, grids and charges the treasury", () => {
   const result = placeBuilding(grids, state, BuildingType.HouseCrudeHut, 40, 41, MODELS);
   assert.deepEqual(result, { ok: true, reason: null, id: 1, cost: 5 });
   assert.equal(state.city.treasury, 995);
-  assert.equal(state.buildings[1].state, 1);
+  assert.equal(state.buildings[1].state, BuildingState.Created, "a new record keeps the created state until the lifecycle step");
   assert.equal(state.buildings[1].buildingType, BuildingType.HouseCrudeHut);
   const index = gridIndex(40, 41);
   assert.equal(grids.buildingIds[index], 1);
@@ -114,15 +115,15 @@ test("placeBuilding stops at the credit limit and when no record is free", () =>
   assert.equal(placeBuilding(emptyGrids(), full, BuildingType.HouseCrudeHut, 40, 41, MODELS).reason, PlacementReason.noFreeRecord);
 });
 
-test("placeRoadLine lays an L route, skips blocked tiles and charges per laid tile", () => {
-  const grids = emptyGrids();
+test("commitRoad walks the route around a blocked tile and charges per laid tile", () => {
+  const grids = { ...emptyGrids(), citizenRouting: new Int8Array(CELLS).fill(4) };
   grids.terrain[gridIndex(12, 20)] = TREE;
   const state = emptyState(100);
-  const result = placeRoadLine(grids, state, 10, 20, 13, 22, MODELS);
-  assert.deepEqual(result, { laid: 5, skipped: 1, cost: 10 });
-  assert.equal(state.city.treasury, 90);
+  const result = commitRoad(grids, state, null, { x: 10, y: 20 }, { x: 14, y: 20 }, MODELS);
+  assert.deepEqual(result, { laid: 7, cost: 14 });
+  assert.equal(state.city.treasury, 86);
   assert.ok((grids.terrain[gridIndex(10, 20)] & ROAD) !== 0);
-  assert.ok((grids.terrain[gridIndex(13, 22)] & ROAD) !== 0);
+  assert.ok((grids.terrain[gridIndex(14, 20)] & ROAD) !== 0);
   assert.equal(grids.terrain[gridIndex(12, 20)] & ROAD, 0);
 });
 
@@ -168,10 +169,10 @@ test("roadImage returns 0 on a tile with a building", () => {
   assert.equal(roadImage(roadContext(), grids, 30, 30), 0);
 });
 
-test("placeRoadLine writes road images with the draw flag and refreshes the neighbour road", () => {
-  const grids = emptyGrids();
+test("commitRoad writes road images with the draw flag and refreshes the neighbour road", () => {
+  const grids = { ...emptyGrids(), citizenRouting: new Int8Array(CELLS).fill(4) };
   const state = emptyState(100);
-  placeRoadLine(grids, state, 10, 20, 12, 20, MODELS, roadContext());
+  commitRoad(grids, state, roadContext(), { x: 10, y: 20 }, { x: 12, y: 20 }, MODELS);
   for (const x of [10, 11, 12]) {
     assert.equal(grids.edges[gridIndex(x, 20)], 64);
     assert.ok(grids.images[gridIndex(x, 20)] > 0);
@@ -219,11 +220,7 @@ test("clearLandArea demolishes a placed house and the lifecycle gives the cleare
   const state = emptyState(1000);
   const placed = placeBuilding(grids, state, BuildingType.HouseCrudeHut, 30, 30, MODELS);
   assert.equal(placed.ok, true);
-  const GROUND_IMAGE = 9;
-  const cost = clearLandArea(grids, state, 30, 30, 30, 30, {
-    models: MODELS,
-    groundImage: () => GROUND_IMAGE,
-  });
+  const cost = clearLandArea(grids, state, 30, 30, 30, 30, { models: MODELS });
   assert.equal(cost, MODELS[BuildingType.ClearLand].cost);
   assert.equal(state.buildings[placed.id].state, BuildingState.DeletedByPlayer);
   state.grids = grids;

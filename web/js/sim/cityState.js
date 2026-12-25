@@ -367,6 +367,11 @@ export const CityField = Object.freeze({
   foodMonthlyNeed: { offset: 17836, type: ValueType.I32 },
   foodMonths: { offset: 11032, type: ValueType.U32 },
   staffedGranaries: { offset: 11036, type: ValueType.U32 },
+  /* Granaries on a road whose staff covers less than all or less than half of the work, and those of the second count
+     that hold food (native CityRebuildFood counters of the city record). */
+  granariesUnderFullStaff: { offset: 17840, type: ValueType.U32 },
+  granariesUnderHalfStaff: { offset: 17844, type: ValueType.U32 },
+  granariesUnderHalfStaffWithFood: { offset: 17848, type: ValueType.U32 },
   granaryFoodTotals: { offset: 18492, type: ValueType.U32, count: 9 },
   /* Summary: happiness is at offset 16; sentiment cause and crime grade. */
   happiness: { offset: 16, type: ValueType.I32 },

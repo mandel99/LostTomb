@@ -45,6 +45,8 @@ test("an unstaffed granary counts as under-staffed and keeps its stock out of th
   rebuildFood(state);
   assert.equal(state.foodSupply.under50, 1);
   assert.equal(state.foodSupply.under50WithFood, 1);
+  // The native keeps the three counts in the city record.
+  assert.deepEqual([state.city.granariesUnderFullStaff, state.city.granariesUnderHalfStaff, state.city.granariesUnderHalfStaffWithFood], [1, 1, 1]);
   assert.equal(state.city.staffedGranaries, 0);
 });
 

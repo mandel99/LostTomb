@@ -7,7 +7,7 @@
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { destroyByFire, destroyLinkedParts } from "./fire.js";
-import { refreshGardenImages, setFaultImage } from "./surfaceImages.js";
+import { refreshGardenImages, setFaultImage, surroundOf } from "./surfaceImages.js";
 import { refreshRoadImages } from "./rotationImages.js";
 import { refreshPavedImages } from "./surfaceLoadPasses.js";
 import { buildWallRouting, updateCitizenRect, updateNoncitizenRect } from "./routingGrids.js";
@@ -54,9 +54,9 @@ export function earthquakeBreakTile(state, x, y) {
   const context = state.lifecycleContext ?? null;
   const orientation = state.cityOrientation ?? 0;
   setFaultImage(grids, context, orientation, tile % MAP_SIDE, Math.floor(tile / MAP_SIDE), OPEN_FAULT);
-  refreshGardenImages(grids, context, orientation);
+  refreshGardenImages(grids, context, orientation, surroundOf(state, context));
   refreshRoadImages(context, grids, orientation, state);
-  refreshPavedImages(grids, context, orientation, state.buildings, BuildingType.Roadblock);
+  refreshPavedImages(grids, context, orientation, state.buildings, BuildingType.Roadblock, surroundOf(state, context));
   updateCitizenRect(state, x - 1, y - 1, x + 1, y + 1, 1);
   updateNoncitizenRect(state, x - 1, y - 1, x + 1, y + 1);
   buildWallRouting(state);

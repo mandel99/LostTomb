@@ -73,6 +73,29 @@ export function waterRoutingValue(state, x, y) {
 }
 
 /**
+ * Refreshes the water routing values of a rectangle of the map (native MapRoutingUpdateWaterRect); the corners are
+ * clamped to the map. Does nothing until the grid is built.
+ * @param {Object} state city state with grids.floodDepth, grids.terrain, mapWidth, mapHeight and gridStart
+ * @param {number} x1 left map column
+ * @param {number} y1 top map row
+ * @param {number} x2 right map column
+ * @param {number} y2 bottom map row
+ * @returns {void}
+ */
+export function updateWaterRect(state, x1, y1, x2, y2) {
+  const depth = state.grids?.floodDepth;
+  if (!depth || !state.grids.terrain) return;
+  const origin = state.gridStart ?? 0;
+  const left = Math.max(0, x1);
+  const top = Math.max(0, y1);
+  const right = Math.min((state.mapWidth ?? MAP_SIDE) - 1, x2);
+  const bottom = Math.min((state.mapHeight ?? MAP_SIDE) - 1, y2);
+  for (let y = top; y <= bottom; y += 1) {
+    for (let x = left; x <= right; x += 1) depth[mapTileGridIndex(x, y, origin)] = waterRoutingValue(state, x, y);
+  }
+}
+
+/**
  * Builds the flood depth grid of the city from its terrain (native MapRoutingInitializeWater) and keeps it on
  * state.grids.floodDepth. Tiles off the map keep the blocked value.
  * @param {Object} state city state with grids.terrain

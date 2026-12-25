@@ -13,7 +13,8 @@ import { createCityState } from "../js/sim/cityState.js";
 import { advanceTick } from "../js/sim/simulationTick.js";
 import { attachHostConfig } from "../js/sim/hostConfig.js";
 import { ensureRoutingGrids } from "../js/sim/routingGrids.js";
-import { canPlace, placeBuilding, placeRoadLine } from "../js/sim/construction.js";
+import { canPlace, placeBuilding } from "../js/sim/construction.js";
+import { commitRoad } from "../js/sim/roadPlacement.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { MAP_SIDE, mapTileOfGrid, gridTileOfMap } from "../js/render/cityGeometry.js";
 
@@ -63,7 +64,7 @@ test("mission 1: houses beside a new road fill with immigrants", (t) => {
   const models = state.costModels;
   const house = BuildingType.HouseCrudeHut;
   // The scenario road ends at the entry; the new road continues it, so the houses join the entry road network.
-  placeRoadLine(state.grids, state, entry.x, entry.y, entry.x, entry.y - ROAD_LENGTH, models, null);
+  commitRoad(state.grids, state, null, entry, { x: entry.x, y: entry.y - ROAD_LENGTH }, models);
   let placed = 0;
   for (const [dx, dy] of HOUSE_OFFSETS) {
     const x = entry.x + dx;

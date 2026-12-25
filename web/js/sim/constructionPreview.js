@@ -4,21 +4,22 @@
  * plazas, gardens and cleared land show the tiles as the commit would leave them; houses and single buildings mark their
  * tiles, which the ground pass draws as cleared land. A session starts from the map backup of the construction undo
  * (undoArming.js) and puts it back before every new paint, when the drag is cancelled and before the commit. The city does
- * not tick while a session is painted, so the backup stays current.
+ * not tick while a session is painted, so the backup stays current. The buildings that a clear land pass marks are held
+ * in the undo list and released by the next pass (native MapUndoReleaseReservations), or by the restore of the session.
  */
 import { MAP_SIDE, gridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
 import { BuildingType, BuildMenuRow } from "./buildMenu.js";
 import { buildingSize } from "./buildingSizes.js";
-import { BUILDING_ON_FLOODPLAIN, CREDIT_LIMIT, TERRAIN_NOT_CLEAR_BITS, paintClearLand, refreshRoadRegion } from "./construction.js";
+import { BUILDING_ON_FLOODPLAIN, CREDIT_LIMIT, TERRAIN_NOT_CLEAR_BITS, paintClearLand } from "./construction.js";
 import { layRoute } from "./constructionDrag.js";
 import { TERRAIN_FLOODPLAIN, TERRAIN_GROUNDWATER, TERRAIN_ROAD, regionCountReached } from "./constructionRequirements.js";
 import { isFarmType } from "./farmTypes.js";
 import { walkerTileSet } from "./freeTileSearch.js";
 import { GATE_ORDER, GATE_PARTS } from "./gatehousePlacement.js";
-import { refreshSurroundingEmpty } from "./surfaceImages.js";
 import { isPaintType, paintRectangle } from "./surfacePaint.js";
 import { isWallType, paintWallStrip } from "./wallPlacement.js";
 import { setConstructionMarks } from "./waterLiftConnection.js";
+import { releaseUndoReservations } from "./undoArming.js";
 import { floodLookup, waterOrientationSize2, waterOrientationSize3 } from "./waterLifts.js";
 
 /** Effect sound slot of a demolition (SoundEffectInitialization.c, the dig sound). */
@@ -89,17 +90,19 @@ export function previewCost(state, cost) {
 }
 
 /**
- * Starts a preview session.
+ * Starts a preview session: `marked` tells whether the last clear land pass marked buildings, `count` holds its native
+ * placed count, and `city` the state whose marked buildings the restore releases.
  * @param {Object<string, ArrayLike<number>> | null} saved grid copies of the construction backup, null when it was skipped
- * @returns {{saved: Object | null, marked: Array<Object>, dirty: boolean}} the session
+ * @returns {{saved: Object | null, marked: boolean, count: number, city: Object | null, dirty: boolean}} the session
  */
 export function openPreview(saved) {
-  return { saved, marked: [], dirty: false };
+  return { saved, marked: false, count: 0, city: null, dirty: false };
 }
 
 /**
- * Puts the map back as it was before the paint: the grids of the backup and the records that clear land marked.
- * @param {{saved: Object | null, marked: Array<Object>, dirty: boolean} | null} session preview session
+ * Puts the map back as it was before the paint: the grids of the backup, and the records that clear land marked, which
+ * come back in use as the next native pass would release them.
+ * @param {{saved: Object | null, marked: boolean, count: number, city: Object | null, dirty: boolean} | null} session preview session
  * @param {Object} grids city grids
  * @returns {void}
  */
@@ -109,25 +112,21 @@ export function restorePreview(session, grids) {
   if (session.saved) {
     for (const [name, values] of Object.entries(session.saved)) grids[name]?.set(values);
   } else setConstructionMarks(grids);
-  // The last mark goes first, so a record marked twice ends with its first values.
-  for (const { record, state, demolitionMarked } of session.marked.reverse()) {
-    record.state = state;
-    if (demolitionMarked === undefined) delete record.demolitionMarked;
-    else record.demolitionMarked = demolitionMarked;
-  }
-  session.marked = [];
+  if (session.city) releaseUndoReservations(session.city);
+  session.city = null;
+  session.marked = false;
+  session.count = 0;
 }
 
 /**
  * Paints the result of a painted tool on restored grids.
- * @param {{saved: Object | null, marked: Array<Object>, dirty: boolean}} session preview session
+ * @param {{saved: Object | null, marked: boolean, count: number, city: Object | null, dirty: boolean}} session preview session
  * @param {Object} state city state
  * @param {Object} grids city grids
  * @param {number} type tool of the drag
  * @param {{x: number, y: number}} from pressed cell in grid tiles
  * @param {{x: number, y: number}} to cell under the pointer in grid tiles
- * @param {{models?: Object, context?: object | null, republishVenues?: (state: Object) => void}} options building models, the
- *   game context for the images and the venue pass of clear land
+ * @param {{models?: Object, context?: object | null}} options building models and the game context for the images
  * @returns {void}
  */
 export function paintPreview(session, state, grids, type, from, to, options) {
@@ -138,7 +137,9 @@ export function paintPreview(session, state, grids, type, from, to, options) {
   session.dirty = true;
   setConstructionMarks(grids);
   if (type === BuildingType.ClearLand) {
-    session.marked = paintClearLand(grids, state, from, to, { roadContext: context, republishVenues: options.republishVenues });
+    session.count = paintClearLand(grids, state, from, to, { roadContext: context });
+    session.marked = (state.undoTimer?.count ?? 0) > 0;
+    session.city = state;
   } else if (isWallType(type)) paintWallStrip(grids, state, type, from, to, options.models);
   else if (isPaintType(type)) paintRectangle(grids, state, context, type, from, to);
   else paintRoute(state, grids, type, from, to, context);
@@ -147,17 +148,18 @@ export function paintPreview(session, state, grids, type, from, to, options) {
 /**
  * Asks for the demolition sound of a clear land drag, once per frame while buildings are marked (native ConstructionDemolish
  * requests it for every building of every preview; the sound player drops a request while the file is still playing).
- * @param {{marked: Array<Object>} | null} session preview session
+ * @param {{marked: boolean} | null} session preview session
  * @param {Object} state city state with the soundEffect hook
  * @returns {void}
  */
 export function requestPreviewSound(session, state) {
-  if (session?.marked?.length) state.soundEffect?.(state, DEMOLITION_SOUND);
+  if (session?.marked) state.soundEffect?.(state, DEMOLITION_SOUND);
 }
 
 /**
- * Lays the route of a road or ditch drag with its images and the ground around each tile (native MapSetRoadTile and
- * MapSetCanalTile). A walk that fails keeps the tiles laid so far.
+ * Lays the route of a road or ditch drag (native ConstructionPlaceRoadRoute and ConstructionPlaceCanalRoute in preview):
+ * each tile takes its pictures and the ground around it while the route is walked. A walk that fails keeps the tiles
+ * laid so far.
  * @param {Object} state city state
  * @param {Object} grids city grids
  * @param {number} type Road or IrrigationDitch
@@ -167,21 +169,12 @@ export function requestPreviewSound(session, state) {
  * @returns {void}
  */
 function paintRoute(state, grids, type, from, to, context) {
-  const { tiles } = layRoute(grids, state, type, from.x, from.y, to.x, to.y);
-  if (tiles.length === 0) return;
-  if (type === BuildingType.Road) {
-    const columns = tiles.map((tile) => tile.x);
-    const rows = tiles.map((tile) => tile.y);
-    refreshRoadRegion(grids, context, Math.min(...columns) - 1, Math.min(...rows) - 1, Math.max(...columns) + 1, Math.max(...rows) + 1, state);
-  }
-  for (const { x, y } of tiles) {
-    refreshSurroundingEmpty(grids, x - 1, y - 1, EDGE_TILES, context, grids.orientation ?? 0, state.flood?.lists, state);
-  }
+  layRoute(grids, state, type, from.x, from.y, to.x, to.y, context);
 }
 
 /**
  * Marks the tiles of a house rectangle, or of the single building under the pointer.
- * @param {{saved: Object | null, marked: Array<Object>, dirty: boolean}} session preview session
+ * @param {{saved: Object | null, marked: boolean, count: number, city: Object | null, dirty: boolean}} session preview session
  * @param {Object} state city state
  * @param {Object} grids city grids
  * @param {number} type tool of the drag

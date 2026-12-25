@@ -14,11 +14,11 @@ import { pavedTileAllowed } from "./surfacePaint.js";
 import { DRAW_TILE_FLAG, TERRAIN_KEPT_ON_CLEAR } from "./buildingTiles.js";
 import { BuildingState } from "./cityState.js";
 import { allocateBuildingRecord } from "./buildingAllocator.js";
-import { captureUndoBuilding, finishConstruction } from "./undoArming.js";
+import { captureUndoBuilding, finishConstruction, releaseUndoReservations } from "./undoArming.js";
 import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting, refreshCitizenRoutingOfGrid } from "./routingGrids.js";
 import { buildFloodDepth } from "./floodDepth.js";
 import { recordPlacedBuilding } from "./buildingLinks.js";
-import { refreshEmptyGround, refreshGardenImages, refreshMarshImages, refreshMeadowImages, refreshSurroundingEmpty, refreshWaterShoreImages, placeSurfaceSquare } from "./surfaceImages.js";
+import { refreshEmptyGround, refreshGardenImages, refreshMarshImages, refreshMeadowImages, refreshSurroundingEmpty, refreshWaterShoreImages, placeSurfaceSquare, surroundOf } from "./surfaceImages.js";
 import { refreshFloodplainImages } from "./floodplainImages.js";
 import { refreshPavedImages, refreshRubbleImages } from "./surfaceLoadPasses.js";
 import { BuildingType, BuildMenuRow } from "./buildMenu.js";
@@ -33,8 +33,7 @@ import { royalTombPartTotal, royalTombRecordIds, writeRoyalTombRecords } from ".
 import { royalTombUpdateMap } from "./royalTombImages.js";
 import { markPyramidCorners, refreshPyramidPartImages } from "./pyramidImages.js";
 import { isRoyalTombType } from "./royalTombProgress.js";
-import { roadImage } from "./buildingImages.js";
-import { bridgeImageAt, roadUnderCanal } from "./canalRouting.js";
+import { refreshRoadImages, refreshRoadSquare } from "./roadImages.js";
 import {
   floodLookup, updateWaterLiftImage, waterLiftImageBases, waterLiftOrientation, waterOrientationSize2, waterOrientationSize3,
 } from "./waterLifts.js";
@@ -42,7 +41,7 @@ import { newMonumentPieceImage, waterBuildingUpdateMap } from "./rotatedBuilding
 import { groupRuntimeId } from "./buildingImages.js";
 import { placeFarmGround } from "./farmOperations.js";
 import { ensureTileChain } from "./tileChain.js";
-import { keepsEdgeMargin, surfaceBoundsOf } from "./surfaceBounds.js";
+import { surfaceBoundsOf } from "./surfaceBounds.js";
 import { gridSizeReachesOutside } from "./mapGeometry.js";
 import { buildingSize } from "./buildingSizes.js";
 import { areaHasEntryPoint } from "./entryPoints.js";
@@ -57,12 +56,14 @@ import { constructionWarnings } from "./constructionWarnings.js";
 import { enemyNearBuildingSite } from "./enemyNearSite.js";
 import { spawnDisplacedWalker } from "./migration.js";
 import {
-  bridgeCountOccupants, bridgeMarkOrRemove, dropUndo, isMonumentType, needsComplexConfirmation, pyramidClearComplexTemple,
-  pyramidDeleteEntryTile, clearComplexTempleStrip, pyramidEntryTile,
+  bridgeCountOccupants, bridgeMarkOrRemove, demolitionRect, dropUndo, isMonumentType, needsComplexConfirmation,
+  clearComplexTempleStrip, pyramidEntryTile,
 } from "./demolitionParts.js";
 import { PERCENTAGE_SCALE_OK } from "./percentage.js";
 import { buildVenue, isVenueType, venueEntryGuardSize, postVenueSchoolWarnings } from "./venues.js";
-import { refreshChannelRegion, refreshWallRegion } from "./imageRefresh.js";
+import { refreshChannelRegion, refreshWallRegion, updateChannelImages } from "./imageRefresh.js";
+import { republishVenueTiles } from "./savedGameImages.js";
+import { floodListsOf } from "./floodBuild.js";
 import { FerryLink, linkFerryLanding } from "./ferry.js";
 import { shorePattern } from "./ferryLanding.js";
 import { WalkerDirection } from "./walkers.js";
@@ -299,13 +300,6 @@ export const BUILDING_ON_FLOODPLAIN = new Set([
   BuildingType.GrainFarm, BuildingType.LettuceFarm, BuildingType.PomegranatesFarm, BuildingType.ChickpeasFarm,
   BuildingType.FigFarm, BuildingType.HennaFarm,
 ]);
-
-/** Terrain bits that block a road tile: trees, rocks, water, buildings, walls and canals. */
-/** Footprint byte bits a road tile keeps (native propertyFlags &= 239). */
-const ROAD_CLEARED_FOOTPRINT_BITS = 239;
-/** Side of the block redrawn around a laid road tile (native SetTile). */
-const ROAD_BLOCK_SIDE = 3;
-export const ROAD_BLOCKING_TERRAIN = 1 | 2 | 4 | 8 | 256 | 16384 | 4194304 | 8388608;
 
 /** Warning ids of the commit opening (WarningIds.h): out of credit and too close to enemy troops. */
 export const WARNING_OUT_OF_CREDIT = 3;
@@ -565,7 +559,7 @@ function writePyramidRecords(state, ids, spec, plan) {
     const record = state.buildings[ids.partIds[k]];
     const tile = mapTileOfGrid(part.x, part.y, state.gridStart);
     Object.assign(record, {
-      state: BuildingState.InUse,
+      state: BuildingState.Created,
       player: state.currentCity,
       size: 2,
       houseSize: 0,
@@ -586,7 +580,7 @@ function writePyramidRecords(state, ids, spec, plan) {
   state.buildings[ids.partIds[0]].monumentRemainingBlocks = pyramidBlockTotal(spec.style, spec.size);
   if (ids.entryId !== 0 && plan.entry) {
     Object.assign(state.buildings[ids.entryId], {
-      state: BuildingState.InUse,
+      state: BuildingState.Created,
       player: state.currentCity,
       size: 1,
       houseSize: 0,
@@ -637,7 +631,7 @@ function placeSphinx(grids, state, x, y, models) {
   const tiles = [];
   sphinxFootprint(x, y).forEach((part, partIndex) => {
     placeSurfaceSquare(grids, part.tiles[0].x, part.tiles[0].y, SPHINX_PART_SIDE, SPHINX_PART_SIDE, images[partIndex],
-      TERRAIN_BUILDING, grids.orientation ?? 0, ids[partIndex]);
+      TERRAIN_BUILDING, grids.orientation ?? 0, ids[partIndex], surroundOf(state, context));
     tiles.push(...part.tiles);
   });
   refreshCitizenRoutingOfGrid(state, Math.min(...tiles.map((t) => t.x)) - 1, Math.min(...tiles.map((t) => t.y)) - 1,
@@ -912,8 +906,8 @@ export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y
   processConstruction(state, cost);
   withdrawMonumentStone(state, type);
 
+  // The record keeps the created state of the allocator until the next lifecycle step (native BuildingUpdateLifecycle).
   Object.assign(record, {
-    state: BuildingState.InUse,
     player: state.currentCity,
     size,
     x: mapTileOfGrid(x, y, state.gridStart).x,
@@ -972,7 +966,7 @@ export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y
       const bay = allocateBuildingRecord(state, state.currentCity, BuildingType.StorageRoom, tile.x + dx, tile.y + dy, 0, 0, null, grids);
       if (bay <= 0) break;
       captureUndoBuilding(state, bay);
-      Object.assign(state.buildings[bay], { state: BuildingState.InUse, prevPartBuildingId: previous });
+      state.buildings[bay].prevPartBuildingId = previous;
       state.buildings[previous].nextPartBuildingId = bay;
       stamps.push({ size: 1, tiles: [{ x: x + dx, y: y + dy }], id: bay, image: space });
       previous = bay;
@@ -986,12 +980,14 @@ export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y
       const at = { x: x + ground.dx, y: y + ground.dy };
       const mapAt = mapTileOfGrid(at.x, at.y, state.gridStart);
       Object.assign(state.buildings[groundId], {
-        state: BuildingState.InUse, player: state.currentCity, size: FORT_GROUND_SIZE, x: mapAt.x, y: mapAt.y,
+        player: state.currentCity, size: FORT_GROUND_SIZE, x: mapAt.x, y: mapAt.y,
         gridOffset: gridIndex(at.x, at.y), buildingType: BuildingType.FortGround,
       });
       stamps.push({ size: FORT_GROUND_SIZE, tiles: constructionTiles(BuildingType.FortGround, at.x, at.y), id: groundId, image: image + 1 });
     }
   }
+  // Native ConstructionPublish is MapPlaceSurfaceSquare, which ends with the redraw of the ground around the part.
+  const surround = state ? surroundOf(state, venueImageContext(state)) : null;
   for (const part of stamps) {
     // The other monuments only write the tiles their own part updates below give them.
     if (ids && (MONUMENT_PART_UPDATES[type] || isRoyalTombType(type))) break;
@@ -1010,7 +1006,7 @@ export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y
     let flags = TERRAIN_BUILDING;
     if (type === BuildingType.Pyramid && ids) flags |= TERRAIN_ROAD;
     if (type === BuildingType.Roadblock) flags |= TERRAIN_ROAD | (grids.terrain[gridIndex(corner.x, corner.y)] & TERRAIN_CANAL);
-    placeSurfaceSquare(grids, corner.x, corner.y, part.size, part.size, part.image, flags, viewOrientation, part.id);
+    placeSurfaceSquare(grids, corner.x, corner.y, part.size, part.size, part.image, flags, viewOrientation, part.id, surround);
   }
   // Native farm cases of BuildingConstructionAddToMap: the farm or reed gatherer draws its ground.
   placeFarmGround(state, id);
@@ -1039,7 +1035,7 @@ export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y
   }
   // Native MapBuildingTilesAddWaterSize3 and Size2: the waterside footprint takes the picture turned to the shore.
   if (waterSide) waterBuildingUpdateMap(state.spriteSlotContext ?? state.lifecycleContext ?? null, state, grids, record, grids.orientation ?? 0, true);
-  if (gateStrip) gatehouseUpdateMap(state.spriteSlotContext ?? state.lifecycleContext ?? null, state, grids, id, state.godConfig?.godStatus ?? state.godStatus ?? null);
+  if (gateStrip) gatehouseUpdateMap(state.spriteSlotContext ?? state.lifecycleContext ?? null, state, grids, id, refreshWallRegion, state.godConfig?.godStatus ?? state.godStatus ?? null);
   if (state) {
     const tiles = gateStrip ? gatehouseSiteTiles(grids, state, x, y, state.buildRotation ?? 0)
       : waterSide ? constructionTiles(type, x, y) : stamps.flatMap((part) => part.tiles);
@@ -1067,22 +1063,6 @@ export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y
 }
 
 /**
- * Checks one road tile: it must be inside the margin, hold no building and have no blocking terrain.
- * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
- * @param {number} x tile column
- * @param {number} y tile row
- * @returns {boolean} true when a road may be laid on the tile
- */
-export function canPlaceRoadTile(grids, x, y) {
-  if (!keepsEdgeMargin(grids, x, y, MAP_MARGIN)) return false;
-  const index = gridIndex(x, y);
-  if (grids.buildingIds[index] !== 0) return false;
-  const blocking = grids.terrain[index] & ROAD_BLOCKING_TERRAIN;
-  if ((blocking & TERRAIN_CANAL) !== 0) return (blocking & ~TERRAIN_CANAL) === 0 && roadUnderCanal(grids, index);
-  return blocking === 0;
-}
-
-/**
  * Checks whether clearLandArea would clear a tile: rock, elevation, marshland and dunes are kept, a building or
  * monument floor is demolished, and water or bare ground without content is skipped.
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
@@ -1100,135 +1080,19 @@ export function canClearTile(grids, x, y) {
 }
 
 /**
- * Recomputes the road images of the road tiles in a rectangle (native MapRefreshRoadRegion): each road tile
- * gets its neighbour-based image and the draw flag. Tiles with a building or no road are left alone.
+ * Recomputes the road images of the road tiles in a rectangle clipped to the map (native MapRefreshRoadRegion). The
+ * commit of a road drag is roadPlacement.js commitRoad.
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
  * @param {object | null} context game context for the road image groups
  * @param {number} left first column
  * @param {number} top first row
  * @param {number} right last column
  * @param {number} bottom last row
+ * @param {Object | null} [state] city state
  * @returns {void}
  */
 export function refreshRoadRegion(grids, context, left, top, right, bottom, state = null) {
-  const floodObjects = state ? inactiveFloodTiles(state) : undefined;
-  for (let y = Math.max(0, top); y <= Math.min(MAP_SIDE - 1, bottom); y++) {
-    for (let x = Math.max(0, left); x <= Math.min(MAP_SIDE - 1, right); x++) {
-      const index = gridIndex(x, y);
-      const flags = grids.terrain[index];
-      if ((flags & TERRAIN_ROAD) === 0 || (flags & (TERRAIN_WATER | TERRAIN_BUILDING)) !== 0) continue;
-      if (grids.buildingIds[index] !== 0) continue;
-      const image = (grids.terrain[index] & TERRAIN_CANAL) !== 0
-        ? bridgeImageAt(grids, state, context, index)
-        : roadImage(context, grids, x, y, { orientation: grids.orientation ?? 0, floodObjects, buildings: state?.buildings });
-      if (image !== 0) grids.images[index] = image;
-      grids.edges[index] |= DRAW_TILE_FLAG;
-    }
-  }
-}
-
-/**
- * Lays a road from (x0, y0) to (x1, y1) along an L-shaped route: first along the row to the end
- * column, then along that column to the end row. Tiles that cannot take a road are skipped, and the cost
- * is charged per laid tile. The city screen does not use it: its taps and drags lay the native route of
- * constructionDrag.js (dragPreview) through placeRoadTiles.
- * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
- * @param {Object} state city state from createCityState (city, onEvent)
- * @param {number} x0 start column
- * @param {number} y0 start row
- * @param {number} x1 end column
- * @param {number} y1 end row
- * @param {{[type: number]: {cost?: number}}} models building models by BuildingType
- * @param {object | null} [context] game context with imageTags and runtimeImages; without it the road images stay 0
- * @returns {{laid: number, skipped: number, cost: number}} counts of laid and skipped tiles and the charge
- */
-export function placeRoadLine(grids, state, x0, y0, x1, y1, models, context = null) {
-  const route = [];
-  const step = x1 >= x0 ? 1 : -1;
-  for (let x = x0; x !== x1 + step; x += step) route.push({ x, y: y0 });
-  const vstep = y1 >= y0 ? 1 : -1;
-  for (let y = y0 + vstep; y !== y1 + vstep; y += vstep) route.push({ x: x1, y });
-  return placeRoadTiles(grids, state, route, models, context);
-}
-
-/**
- * Lays a road on the given tiles in order (the route of a drag, or the L route of placeRoadLine). Tiles that
- * cannot take a road are skipped. Like the native MapSetRoadTile, a tile counts only when it had no road yet, and its
- * footprint byte loses bit 16; the cost is the native count times the road cost, the road images around the tiles
- * are refreshed, and the undo is armed even when nothing was laid (native GameUndoFinishBuild after the commit).
- * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
- * @param {Object} state city state from createCityState (city, onEvent)
- * @param {Array<{x: number, y: number}>} route tiles to lay, in order
- * @param {{[type: number]: {cost?: number}}} models building models by BuildingType
- * @param {object | null} [context] game context with imageTags and runtimeImages; without it the road images stay 0
- * @returns {{laid: number, skipped: number, cost: number}} counts of laid and skipped tiles and the charge
- */
-export function placeRoadTiles(grids, state, route, models, context = null) {
-  const unit = models?.[BuildingType.Road]?.cost ?? 0;
-  let laid = 0;
-  const touched = [];
-  let skipped = 0;
-  let left = MAP_SIDE;
-  let top = MAP_SIDE;
-  let right = -1;
-  let bottom = -1;
-  for (const { x, y } of route) {
-    if (!canPlaceRoadTile(grids, x, y)) {
-      skipped++;
-      continue;
-    }
-    const index = gridIndex(x, y);
-    if ((grids.terrain[index] & TERRAIN_ROAD) === 0) laid++;
-    grids.terrain[index] = (grids.terrain[index] | TERRAIN_ROAD) >>> 0;
-    if (grids.footprints) grids.footprints[index] &= ROAD_CLEARED_FOOTPRINT_BITS;
-    touched.push({ x, y });
-    left = Math.min(left, x);
-    top = Math.min(top, y);
-    right = Math.max(right, x);
-    bottom = Math.max(bottom, y);
-  }
-  if (touched.length > 0) refreshRoadRegion(grids, context, left - 1, top - 1, right + 1, bottom + 1, state);
-  // Native MapSetRoadTile ends with the empty ground around its block: the groundwater pictures depend on the road beside them.
-  // Their picture reads the terrain only, so one pass per tile after the walk gives the result of the native pass within it.
-  for (const { x, y } of touched) {
-    refreshSurroundingEmpty(grids, x - 1, y - 1, ROAD_BLOCK_SIDE, context, grids.orientation ?? 0, state?.flood?.lists, state);
-  }
-  const cost = laid * unit;
-  processConstruction(state, cost);
-  // Native GameUndoFinishBuild after the commit: the road can be undone for 500 ticks.
-  finishConstruction(state, cost);
-  return { laid, skipped, cost };
-}
-
-/**
- * Commits a road drag (native ConstructionCommit for the road tool): out of credit and an enemy near the pressed or the
- * pointer cell stop it with their warnings, a scenario entry point inside the rectangle protects it, else the route
- * tiles are laid (placeRoadTiles).
- * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
- * @param {Object} state city state with city, walkers, scenarioEntries and gridStart
- * @param {{x: number, y: number}} pressed pressed cell in grid tiles
- * @param {{x: number, y: number}} pointer cell under the pointer in grid tiles
- * @param {Array<{x: number, y: number}>} route route tiles to lay
- * @param {{[type: number]: {cost?: number}}} models building models by BuildingType
- * @param {object | null} [context] game context for the road images
- * @returns {{laid: number, skipped: number, cost: number} | null} the placement, or null when the commit was refused
- */
-export function commitRoad(grids, state, pressed, pointer, route, models, context = null) {
-  if (state.city.treasury <= CREDIT_LIMIT) {
-    postCityWarning(state, WARNING_OUT_OF_CREDIT);
-    return null;
-  }
-  const first = mapTileOfGrid(pressed.x, pressed.y, state.gridStart);
-  const last = mapTileOfGrid(pointer.x, pointer.y, state.gridStart);
-  if (enemyNearBuildingSite(state, first.x, first.y, last.x, last.y)) {
-    postCityWarning(state, WARNING_TOO_CLOSE_ENEMY);
-    return null;
-  }
-  if (areaHasEntryPoint(state.scenarioEntries, first.x, first.y, last.x, last.y)) {
-    postCityWarning(state, WARNING_BREEDING_GROUNDS_PROTECTED);
-    return null;
-  }
-  return placeRoadTiles(grids, state, route, models, context);
+  refreshRoadImages(context, grids, grids.orientation ?? 0, state, { left, top, right, bottom });
 }
 
 /** Terrain bit of a monument site tile (native TerrainFlagMonumentSite). */
@@ -1243,41 +1107,40 @@ const DEMOLITION_SOUND = 2;
 const DEMOLITION_RADIUS = 5;
 /** Native bound on the part chain walk (MarkChain runs at most 525 links). */
 const MAX_PART_CHAIN = 525;
+/** Tiles around a demolished rectangle whose channel and road images a real demolition draws again (native rectangle grown by one). */
+const DEMOLITION_RING = 1;
+/** Tiles added to the longer side of a demolished rectangle for its road and wall squares (native span). */
+const DEMOLITION_SPAN_MARGIN = 2;
 
 /**
- * Clears the land of a rectangle like the native ClearLand tool (ConstructionDemolish): trees, rubble, roads,
- * gardens, walls and similar tiles lose their content; a building is demolished whole with its multi-part chain,
- * its footprint emptied and its record marked deleted by the player; rock, elevation, marshland, dunes, water,
- * monuments and protected buildings are left alone. Each cleared tile or demolished building counts once, and
- * the cost is that count times the ClearLand model cost, charged to the treasury.
- * Cleared tiles take the ground image from context.groundImage(grids, x, y) when given, else 0; the surface passes of
- * the native tail then draw the rectangle again (empty ground, meadow, marsh, floodplain, channels, roads, rubble,
- * gardens, paved squares, venues, walls and the water shore). A demolished record releases its storage slot, its repair
- * slot and its ferry queue, a pyramid its complex temple and entry tile. The drag preview is counted apart
- * (demolitionPreviewCount) without marking records, so the reservation release and the terrain restore that open the
- * native call have nothing to undo here.
- * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
- * @param {Object} state city state from createCityState (buildings, city, onEvent)
- * @param {number} x1 first corner column
+ * Demolishes the content of a rectangle or previews the demolition (native ConstructionDemolish, the function behind the
+ * ClearLand tool). The buildings that the last pass marked are released first (MapUndoReleaseReservations); the terrain,
+ * the canal water and the free tile images that the native call then copies back from the construction backup are put
+ * back by the caller (constructionPreview.js restorePreview). Each tile of the rectangle, clipped to the map: rock,
+ * elevation, marshland and dunes stay; a building, a monument floor, or a library or sun temple site goes through
+ * demolishBuildingAt; a canal tile loses its content and its water; a water tile ends its turn when walkers stand on its
+ * bridge, and loses the bridge when the bridge question was answered yes; any other content is cleared. A cleared
+ * building, road or canal tile widens the ground pass of the tail by five tiles. A preview skips the questions, the
+ * displaced people, the bridge check and the widening, and keeps the paved bit of a cleared tile.
+ * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain, canalWater, tileDirection }
+ * @param {Object} state city state with buildings, city and the undo record
+ * @param {boolean} preview true for the pass of a drag under way
+ * @param {number} x1 first corner column in grid tiles
  * @param {number} y1 first corner row
  * @param {number} x2 second corner column
  * @param {number} y2 second corner row
- * @param {{models?: Object, roadContext?: object | null, groundImage?: (grids: Object, x: number, y: number) => number}} [context]
- *   building models for the clear cost, the game context for road images and the ground image restore
- * @returns {number} the cost charged for the cleared tiles and demolished buildings
+ * @param {{roadContext?: object | null, answers?: {sensitive?: number, classes?: number, pair?: number, line?: number}}} [context]
+ *   the game context for the images, and the answers of the demolition questions (1 for yes)
+ * @returns {number} the native placed count: the cleared tiles and the demolished records
  */
-export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
-  const left = Math.max(0, Math.min(x1, x2));
-  const right = Math.min(MAP_SIDE - 1, Math.max(x1, x2));
-  const top = Math.max(0, Math.min(y1, y2));
-  const bottom = Math.min(MAP_SIDE - 1, Math.max(y1, y2));
-  const groundImage = context?.groundImage ?? null;
+export function demolishLand(grids, state, preview, x1, y1, x2, y2, context = {}) {
+  const rect = demolitionRect(grids, x1, y1, x2, y2);
   const answers = context?.answers ?? {};
   let count = 0;
-  // Native radius: a cleared building, road or canal tile also redraws the groundwater around the rectangle.
   let radius = 0;
-  for (let y = top; y <= bottom; y++) {
-    for (let x = left; x <= right; x++) {
+  releaseUndoReservations(state);
+  for (let y = rect.top; y <= rect.bottom; y++) {
+    for (let x = rect.left; x <= rect.right; x++) {
       const index = gridIndex(x, y);
       const flags = grids.terrain[index];
       const masked = (flags & ~TERRAIN_NOT_CLEAR_BITS) >>> 0;
@@ -1285,72 +1148,82 @@ export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
       const id = grids.buildingIds[index];
       const siteBuilding = id && (flags & TERRAIN_MONUMENT_SITE) !== 0 &&
         (state.buildings[id]?.buildingType === BuildingType.AlexandriaLibrary || state.buildings[id]?.buildingType === BuildingType.SunTemple);
-      const widens = (masked & (TERRAIN_BUILDING | TERRAIN_ROAD | TERRAIN_CANAL)) !== 0;
       if ((masked & (TERRAIN_BUILDING | TERRAIN_MONUMENT_FLOOR)) !== 0 || siteBuilding) {
-        const demolished = demolishBuildingAt(state, id, answers);
-        if (widens && (!id || demolished > 0)) radius = DEMOLITION_RADIUS;
-        count += demolished;
-        continue;
-      }
-      if ((masked & TERRAIN_CANAL) === 0 && (masked & TERRAIN_WATER) !== 0) {
-        // Native water branch: a bridge with walkers on it stays, and a confirmed bridge is removed whole.
-        if (bridgeCountOccupants(grids, index) >= 1) {
+        if (id) {
+          const demolished = demolishBuildingAt(grids, state, id, preview, answers, context);
+          if (demolished === null) continue;
+          count += demolished;
+        }
+      } else if ((masked & TERRAIN_CANAL) !== 0) {
+        grids.terrain[index] = (flags & TERRAIN_KEPT_ON_CLEAR) >>> 0;
+        clearCanalWater(grids, index);
+        count++;
+      } else if ((masked & TERRAIN_WATER) !== 0) {
+        if (!preview && bridgeCountOccupants(grids, index) >= 1) {
           postCityWarning(state, WARNING_BRIDGE_WITH_PEOPLE);
           continue;
         }
         if (answers.line === 1) {
-          bridgeMarkOrRemove(grids, index, false);
+          bridgeMarkOrRemove(grids, index, preview);
           count++;
         }
-        if (widens) radius = DEMOLITION_RADIUS;
-        continue;
-      }
-      if (masked === 0) continue;
-      if (widens) radius = DEMOLITION_RADIUS;
-      grids.terrain[index] = (flags & TERRAIN_KEPT_ON_CLEAR) >>> 0;
-      if ((masked & TERRAIN_CANAL) !== 0) clearCanalWater(grids, index);
-      if ((masked & TERRAIN_CANAL) === 0) {
-        grids.footprints[index] &= FOOTPRINT_KEPT_ON_CLEAR;
+      } else if (masked !== 0) {
+        grids.terrain[index] = (flags & TERRAIN_KEPT_ON_CLEAR) >>> 0;
+        grids.footprints[index] &= preview ? FOOTPRINT_KEPT_ON_CLEAR_PREVIEW : FOOTPRINT_KEPT_ON_CLEAR;
         grids.edges[index] |= DRAW_TILE_FLAG;
-        grids.images[index] = groundImage ? groundImage(grids, x, y) : 0;
+        count++;
       }
-      count++;
+      if (!preview && (masked & (TERRAIN_BUILDING | TERRAIN_ROAD | TERRAIN_CANAL)) !== 0) radius = DEMOLITION_RADIUS;
     }
   }
-  refreshClearedArea(grids, state, { left, top, right, bottom }, radius, context);
-  // Native ConstructionDemolish tail: the water, citizen, noncitizen and wall routing are built again over the map.
-  if (grids.floodDepth) buildFloodDepth(state);
-  if (grids.citizenRouting) buildCitizenRouting(state);
-  else refreshCitizenRoutingOfGrid(state, left - 1, top - 1, right + 1, bottom + 1, 1);
-  if (grids.noncitizenRouting) buildNoncitizenRouting(state);
-  if (grids.wallRouting) buildWallRouting(state);
-  // A demolition run after a question is not charged (native DemolitionConfirm* call ConstructionDemolish alone).
+  refreshDemolishedArea(grids, state, rect, radius, preview, context);
+  return count;
+}
+
+/**
+ * Clears the land of a rectangle and charges it (native ConstructionDemolish without a preview, then the count times the
+ * ClearLand cost of ConstructionCommit). A demolition that follows a question is not charged: the commit charged the
+ * count of the preview before the question was asked (clearLandCommit.js).
+ * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
+ * @param {Object} state city state from createCityState (buildings, city, onEvent)
+ * @param {number} x1 first corner column
+ * @param {number} y1 first corner row
+ * @param {number} x2 second corner column
+ * @param {number} y2 second corner row
+ * @param {{models?: Object, roadContext?: object | null, charge?: boolean, answers?: Object}} [context] building models
+ *   for the clear cost, the game context for the images, false to skip the charge, and the answers of the questions
+ * @returns {number} the cost charged for the cleared tiles and demolished buildings
+ */
+export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
+  const count = demolishLand(grids, state, false, x1, y1, x2, y2, context);
   if (context?.charge === false) return 0;
-  const unit = context?.models?.[BuildingType.ClearLand]?.cost ?? 0;
-  const cost = count * unit;
+  const cost = count * (context?.models?.[BuildingType.ClearLand]?.cost ?? 0);
   state.placementCost = cost;
   processConstruction(state, cost);
   return cost;
 }
 
 /**
- * Draws a cleared rectangle again (the refresh passes of native ConstructionDemolish in their order): the empty ground of
- * the rectangle, the groundwater around it, meadow, marshland and floodplain, then channels and roads, rubble, gardens and
- * paved squares, venues, walls and the shore.
+ * Draws a demolished rectangle again and, after a real demolition, rebuilds the routing (the tail of native
+ * ConstructionDemolish in its order): the empty ground of the rectangle, the groundwater around it, meadow, marshland
+ * and floodplain, the channels, the roads of the square around it, rubble, gardens and paved squares, the venues, the
+ * walls of the square and the shore; then, unless this is a preview, the channels with their water and the roads one
+ * tile around the rectangle, and the water, citizen, noncitizen and wall routing of the whole map.
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
  * @param {Object} state city state
- * @param {{left: number, top: number, right: number, bottom: number}} rect cleared rectangle in grid tiles
- * @param {number} radius tiles around the rectangle whose groundwater is drawn again, 0 for none (the native preview)
- * @param {{roadContext?: object | null, republishVenues?: (state: Object) => void}} [context] game context for the images
- *   and the venue pass
+ * @param {{left: number, top: number, right: number, bottom: number}} rect demolished rectangle in grid tiles
+ * @param {number} radius tiles around the rectangle whose groundwater is drawn again, 0 for none
+ * @param {boolean} preview true for the pass of a drag under way
+ * @param {{roadContext?: object | null}} [context] game context for the images
  * @returns {void}
  */
-function refreshClearedArea(grids, state, rect, radius, context = {}) {
+function refreshDemolishedArea(grids, state, rect, radius, preview, context = {}) {
   const { left, top, right, bottom } = rect;
   const surface = context?.roadContext ?? null;
   const orientation = grids.orientation ?? 0;
   const sweep = sweepOfState(state);
-  const lists = state.flood?.lists ?? state.floodLists;
+  const lists = floodListsOf(state);
+  const span = Math.max(right - left + 1, bottom - top + 1) + DEMOLITION_SPAN_MARGIN;
   refreshEmptyGround(grids, surface, orientation, lists, state, rect);
   if (radius !== 0) {
     // MapRefreshEmptyRegion without the exact rectangle widens the region by one tile more.
@@ -1360,103 +1233,65 @@ function refreshClearedArea(grids, state, rect, radius, context = {}) {
   refreshMeadowImages(grids, surface, rect);
   refreshMarshImages(grids, surface, orientation, rect, sweep);
   refreshFloodplainImages(grids, surface, lists, sweep, rect);
-  const origin = state.mapOrigin ?? 0;
-  const topLeft = mapTileOfGrid(left, top, state.gridStart ?? origin);
-  const bottomRight = mapTileOfGrid(right, bottom, state.gridStart ?? origin);
-  refreshChannelRegion(state, topLeft.x, topLeft.y, bottomRight.x, bottomRight.y, grids);
-  refreshRoadRegion(grids, surface, left - 1, top - 1, right + 1, bottom + 1, state);
+  const origin = state.gridStart ?? state.mapOrigin ?? 0;
+  const first = mapTileOfGrid(left, top, origin);
+  const last = mapTileOfGrid(right, bottom, origin);
+  refreshChannelRegion(state, first.x, first.y, last.x, last.y, grids);
+  refreshRoadSquare(surface, grids, state, left, top, span);
   refreshRubbleImages(grids, surface, rect);
-  refreshGardenImages(grids, surface, orientation);
-  refreshPavedImages(grids, surface, orientation, state.buildings, BuildingType.Roadblock);
-  // Native venue loop between the paved and the wall refresh: the venues lay their stage and plaza tiles again.
-  context?.republishVenues?.(state);
-  refreshWallRegion(state, topLeft.x, topLeft.y, Math.max(bottomRight.x - topLeft.x + 1, bottomRight.y - topLeft.y + 1) + 2, grids);
-  refreshWaterShoreImages(grids, surface, orientation, state.flood?.lists, rect, sweep);
+  refreshGardenImages(grids, surface, orientation, surroundOf(state, surface));
+  refreshPavedImages(grids, surface, orientation, state.buildings, BuildingType.Roadblock, surroundOf(state, surface));
+  republishVenueTiles(surface, state, grids, orientation);
+  refreshWallRegion(state, first.x, first.y, span, grids);
+  refreshWaterShoreImages(grids, surface, orientation, lists, rect, sweep);
+  if (preview) return;
+  updateChannelImages(state, first.x - DEMOLITION_RING, first.y - DEMOLITION_RING, last.x + DEMOLITION_RING, last.y + DEMOLITION_RING, grids);
+  refreshRoadImages(surface, grids, orientation, state,
+    { left: left - DEMOLITION_RING, top: top - DEMOLITION_RING, right: right + DEMOLITION_RING, bottom: bottom + DEMOLITION_RING });
+  if (grids.floodDepth) buildFloodDepth(state);
+  if (grids.citizenRouting) buildCitizenRouting(state);
+  if (grids.noncitizenRouting) buildNoncitizenRouting(state);
+  if (grids.wallRouting) buildWallRouting(state);
 }
 
 /**
  * Paints the preview of a clear land drag on the grids (native ConstructionDemolish with preview set): each clearable
  * tile loses its content and the rectangle is drawn again; each building the tool may take, the monuments, forts and
- * temple complexes included, is marked deleted with its part chain, which draws it red. Water stays. Of the native side
- * effects the storage, repair and ferry releases and the displaced people are left to the commit, because the caller puts
- * back only the grids and the marked records.
+ * temple complexes included, is marked deleted with its part chain, which draws it red.
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain, canalWater }
  * @param {Object} state city state with buildings
  * @param {{x: number, y: number}} from first corner in grid tiles
  * @param {{x: number, y: number}} to second corner in grid tiles
- * @param {{roadContext?: object | null, republishVenues?: (state: Object) => void}} [context] game context for the images
- *   and the venue pass
- * @returns {Array<{record: Object, state: number, demolitionMarked: boolean | undefined}>} the marked records with the
- *   values they had
+ * @param {{roadContext?: object | null}} [context] game context for the images
+ * @returns {number} the native placed count of the preview
  */
 export function paintClearLand(grids, state, from, to, context = {}) {
-  const left = Math.max(0, Math.min(from.x, to.x));
-  const right = Math.min(MAP_SIDE - 1, Math.max(from.x, to.x));
-  const top = Math.max(0, Math.min(from.y, to.y));
-  const bottom = Math.min(MAP_SIDE - 1, Math.max(from.y, to.y));
-  const marked = [];
-  /** Marks one record deleted and keeps the values it had. */
-  const mark = (record) => {
-    marked.push({ record, state: record.state, demolitionMarked: record.demolitionMarked });
-    record.state = BuildingState.DeletedByPlayer;
-    record.demolitionMarked = true;
-  };
-  for (let y = top; y <= bottom; y++) {
-    for (let x = left; x <= right; x++) {
-      const index = gridIndex(x, y);
-      const flags = grids.terrain[index];
-      const masked = (flags & ~TERRAIN_NOT_CLEAR_BITS) >>> 0;
-      if ((masked & (TERRAIN_ROCK | TERRAIN_ELEVATION | TERRAIN_MARSHLAND | TERRAIN_DUNE)) !== 0) continue;
-      const id = grids.buildingIds[index];
-      const record = id ? state.buildings?.[id] : null;
-      const siteBuilding = record && (flags & TERRAIN_MONUMENT_SITE) !== 0 &&
-        (record.buildingType === BuildingType.AlexandriaLibrary || record.buildingType === BuildingType.SunTemple);
-      if ((masked & (TERRAIN_BUILDING | TERRAIN_MONUMENT_FLOOR)) !== 0 || siteBuilding) {
-        if (!record || PRESERVED_DEMOLITION_TYPES.has(record.buildingType) || record.state === BuildingState.DeletedByPlayer) continue;
-        if (record.buildingType === BuildingType.Pyramid) paintComplexTempleClear(grids, state, id, mark, context);
-        mark(record);
-        for (const link of ["prevPartBuildingId", "nextPartBuildingId"]) {
-          let node = id;
-          for (let step = 0; step < MAX_PART_CHAIN; step++) {
-            node = state.buildings[node]?.[link] ?? 0;
-            const part = node > 0 ? state.buildings[node] : null;
-            if (!part) break;
-            mark(part);
-          }
-        }
-        continue;
-      }
-      if ((masked & TERRAIN_CANAL) !== 0) {
-        grids.terrain[index] = (flags & TERRAIN_KEPT_ON_CLEAR) >>> 0;
-        clearCanalWater(grids, index);
-      } else if (masked !== 0 && (masked & TERRAIN_WATER) === 0) {
-        grids.terrain[index] = (flags & TERRAIN_KEPT_ON_CLEAR) >>> 0;
-        grids.footprints[index] &= FOOTPRINT_KEPT_ON_CLEAR_PREVIEW;
-        grids.edges[index] |= DRAW_TILE_FLAG;
-      }
-    }
-  }
-  refreshClearedArea(grids, state, { left, top, right, bottom }, 0, context);
-  return marked;
+  return demolishLand(grids, state, true, from.x, from.y, to.x, to.y, context);
 }
 
 /**
- * Paints the demolition of the parts beside a pyramid (native PyramidClearComplexTemple and PyramidUpdateAuxiliaryReservation):
- * its complex temple buildings and its entry tile are marked, the rest of the temple strip drops to plain ground and is
- * drawn again.
- * @param {Object} grids grid object of the preview
+ * Clears the parts beside a demolished pyramid (native PyramidClearComplexTemple, then PyramidUpdateAuxiliaryReservation
+ * with reserve set): the buildings of its complex temple strip are deleted, the rest of the strip drops to plain ground
+ * and is drawn again, and the entry tile is deleted.
+ * @param {Object} grids grid object of the demolition
  * @param {Object} state city state
  * @param {number} id pyramid part under the rectangle
- * @param {(record: Object) => void} mark marks a record deleted
  * @param {{roadContext?: object | null}} context game context for the images
- * @returns {void}
+ * @returns {number} the records deleted (added to the native placed count)
  */
-function paintComplexTempleClear(grids, state, id, mark, context) {
-  const strip = clearComplexTempleStrip(state, id, grids, (buildingId) => mark(state.buildings[buildingId]));
+function clearPyramidParts(grids, state, id, context) {
+  let count = 0;
+  /** Deletes one record of the strip or the entry tile and keeps it for the undo. */
+  const remove = (buildingId) => {
+    captureUndoBuilding(state, buildingId);
+    count++;
+    state.buildings[buildingId].state = BuildingState.DeletedByPlayer;
+  };
+  const strip = clearComplexTempleStrip(state, id, grids, remove);
   if (strip && strip.terminal !== 0) {
     const surface = context?.roadContext ?? null;
     const orientation = grids.orientation ?? 0;
-    const lists = state.flood?.lists ?? state.floodLists;
+    const lists = floodListsOf(state);
     const sweep = sweepOfState(state);
     const endX = strip.terminal % MAP_SIDE;
     const rect = { left: strip.x, top: strip.y, right: endX + 2, bottom: Math.trunc(strip.terminal / MAP_SIDE) + 2 };
@@ -1470,7 +1305,8 @@ function paintComplexTempleClear(grids, state, id, mark, context) {
     refreshRubbleImages(grids, surface, rect);
   }
   const entry = pyramidEntryTile(state, id, grids);
-  if (entry !== 0) mark(state.buildings[entry]);
+  if (entry !== 0) remove(entry);
+  return count;
 }
 
 /**
@@ -1488,70 +1324,6 @@ function clearCanalWater(grids, index) {
   if (water[index + 1] === 6) water[index + 1] = 2;
   if (water[index + MAP_SIDE] === 5) water[index + MAP_SIDE] = 3;
   if (water[index - 1] === 6) water[index - 1] = 4;
-}
-
-/**
- * Count of a demolition preview (native ConstructionDemolish with preview set): each building that clear land may take
- * counts once, the monuments, forts and temple complexes included, and each canal or other clearable tile counts; water
- * does not count. A pyramid also counts the buildings of its complex temple and its entry tile.
- * @param {Object} grids grid object { buildingIds, terrain }
- * @param {Object} state city state with buildings
- * @param {number} x1 first corner column
- * @param {number} y1 first corner row
- * @param {number} x2 second corner column
- * @param {number} y2 second corner row
- * @returns {number} the native placed count of the preview
- */
-export function demolitionPreviewCount(grids, state, x1, y1, x2, y2) {
-  const left = Math.max(0, Math.min(x1, x2));
-  const right = Math.min(MAP_SIDE - 1, Math.max(x1, x2));
-  const top = Math.max(0, Math.min(y1, y2));
-  const bottom = Math.min(MAP_SIDE - 1, Math.max(y1, y2));
-  const seen = new Set();
-  let count = 0;
-  for (let y = top; y <= bottom; y++) {
-    for (let x = left; x <= right; x++) {
-      const index = gridIndex(x, y);
-      const flags = grids.terrain[index];
-      const masked = (flags & ~TERRAIN_NOT_CLEAR_BITS) >>> 0;
-      if ((masked & (TERRAIN_ROCK | TERRAIN_ELEVATION | TERRAIN_MARSHLAND | TERRAIN_DUNE)) !== 0) continue;
-      const id = grids.buildingIds[index];
-      const type = state?.buildings?.[id]?.buildingType;
-      const siteBuilding = id && (flags & TERRAIN_MONUMENT_SITE) !== 0 &&
-        (type === BuildingType.AlexandriaLibrary || type === BuildingType.SunTemple);
-      if ((masked & (TERRAIN_BUILDING | TERRAIN_MONUMENT_FLOOR)) !== 0 || siteBuilding) {
-        const record = state?.buildings?.[id];
-        if (!id || !record || PRESERVED_DEMOLITION_TYPES.has(type) || record.state === BuildingState.DeletedByPlayer || seen.has(id)) continue;
-        seen.add(id);
-        if (type === BuildingType.Pyramid) {
-          // The strip is cleared on a copy of the terrain, so counting changes nothing.
-          clearComplexTempleStrip(state, id, { terrain: grids.terrain.slice(), buildingIds: grids.buildingIds }, (buildingId) => {
-            seen.add(buildingId);
-            count++;
-          });
-          const entry = pyramidEntryTile(state, id, grids);
-          if (entry !== 0) {
-            seen.add(entry);
-            count++;
-          }
-        }
-        // The native preview marks the part chain deleted too, so its other parts do not count again.
-        for (const link of ["prevPartBuildingId", "nextPartBuildingId"]) {
-          let node = id;
-          for (let step = 0; step < MAX_PART_CHAIN; step++) {
-            node = state.buildings[node]?.[link] ?? 0;
-            if (node <= 0) break;
-            seen.add(node);
-          }
-        }
-        count++;
-        continue;
-      }
-      if ((masked & TERRAIN_CANAL) !== 0) count++;
-      else if ((masked & TERRAIN_WATER) === 0 && masked !== 0) count++;
-    }
-  }
-  return count;
 }
 
 /**
@@ -1592,31 +1364,36 @@ function markPartChain(state, id, link) {
 }
 
 /**
- * Demolishes the building of one grid id for clear land (the building branch of native ConstructionDemolish): its storage
- * record and its shipyard repair slot are released, the people of a house leave as a displaced group, a gatherer's walker
- * count is cleared, the record and its part chain are marked deleted by the player and the demolition sound is asked
- * for. The tiles stay until the lifecycle tick frees the record (stepLifecycle). Protected types, monuments, forts and
- * temple complexes are demolished only when their question was answered (answers.sensitive, classes and pair); a confirmed
- * fort takes the undo away and a pyramid also clears its complex temple segment and its entry tile.
- * @param {Object} state city state with the buildings, storages, repairQueue, cities, currentCity and soundEffect (optional)
- * @param {number} id building record index from the buildingIds grid (0 for none)
- * @param {{sensitive?: number, classes?: number, pair?: number}} [answers] answers of the demolition questions (1 for yes)
- * @returns {number} the native placed count the demolition adds
+ * Demolishes the building of one grid id, or marks it for the preview (the building branch of native
+ * ConstructionDemolish): a pyramid clears its complex temple and entry tile; the storage record, the shipyard repair
+ * slot and the ferry queue of the record are released; the people of a house leave as a displaced group; a gatherer's
+ * walker count is cleared; the record and its part chain are captured for the undo and marked deleted by the player. The
+ * tiles stay until the lifecycle tick frees the record (stepLifecycle). Protected types and records that are already
+ * deleted are passed over, and outside a preview a monument, a fort and a temple complex need the yes of their question
+ * (answers.sensitive, pair and classes); a confirmed fort takes the undo away.
+ * The exe releases the storage, repair and ferry slots and clears the gatherer count in a preview too, and nothing puts
+ * them back when the rectangle leaves the building: the logic is kept as it is.
+ * @param {Object} grids grid object of the demolition
+ * @param {Object} state city state with the buildings, storages, repairQueue, ferryQueues, currentCity and soundEffect
+ * @param {number} id building record index from the buildingIds grid
+ * @param {boolean} preview true for the pass of a drag under way
+ * @param {{sensitive?: number, classes?: number, pair?: number}} answers answers of the demolition questions (1 for yes)
+ * @param {{roadContext?: object | null}} context game context for the images
+ * @returns {number | null} the native placed count the demolition adds, or null when the tile is passed over
  */
-function demolishBuildingAt(state, id, answers = {}) {
-  if (!id) return 0;
+function demolishBuildingAt(grids, state, id, preview, answers, context) {
   const record = state.buildings[id];
-  if (!record || PRESERVED_DEMOLITION_TYPES.has(record.buildingType) || record.state === BuildingState.DeletedByPlayer) return 0;
-  const fort = record.buildingType === BuildingType.Fort || record.buildingType === BuildingType.FortGround;
-  if (fort && answers.pair !== 1) return 0;
-  if (isMonumentType(record.buildingType) && answers.sensitive !== 1) return 0;
-  if (needsComplexConfirmation(record.buildingType) && answers.classes !== 1) return 0;
-  if (fort) dropUndo(state);
-  let count = 0;
-  if (record.buildingType === BuildingType.Pyramid) {
-    count += pyramidClearComplexTemple(state, id);
-    count += pyramidDeleteEntryTile(state, id);
+  if (!record || PRESERVED_DEMOLITION_TYPES.has(record.buildingType) || record.state === BuildingState.DeletedByPlayer) return null;
+  const type = record.buildingType;
+  const fort = type === BuildingType.Fort || type === BuildingType.FortGround;
+  if (!preview) {
+    if (fort && answers.pair !== 1) return null;
+    if (isMonumentType(type) && answers.sensitive !== 1) return null;
+    if (needsComplexConfirmation(type) && answers.classes !== 1) return null;
+    if (fort) dropUndo(state);
   }
+  let count = 0;
+  if (type === BuildingType.Pyramid) count += clearPyramidParts(grids, state, id, context);
   const storage = record.storageId ?? 0;
   if (storage && state.storages?.[storage]) state.storages[storage].inUse = 0;
   const repair = record.repairQueueId ?? 0;
@@ -1624,17 +1401,18 @@ function demolishBuildingAt(state, id, answers = {}) {
   // Native: the landing's queue stops at once; the partner loses its link when the record is removed (releaseBuildingLinks).
   const ferryQueue = record.ferryQueueId ?? 0;
   if (ferryQueue && state.ferryQueues?.[ferryQueue]) state.ferryQueues[ferryQueue].state = 0;
-  if ((record.houseSize ?? 0) !== 0 && (record.housePopulation ?? 0) !== 0) {
+  if (!preview && (record.houseSize ?? 0) !== 0 && (record.housePopulation ?? 0) !== 0) {
     spawnDisplacedWalker(state, state.currentCity ?? 0, record.x, record.y, record.housePopulation);
     record.housePopulation = 0;
   }
-  if (GATHERER_TYPES.has(record.buildingType)) record.assignedWalkerCount = 0;
+  if (GATHERER_TYPES.has(type)) record.assignedWalkerCount = 0;
   if (record.state !== BuildingState.DeletedByPlayer) {
     count++;
     captureUndoBuilding(state, id);
   }
   record.state = BuildingState.DeletedByPlayer;
-  state.soundEffect?.(state, DEMOLITION_SOUND);
+  // The native request of a preview pass is made once a frame by the screen (constructionPreview.js requestPreviewSound).
+  if (!preview) state.soundEffect?.(state, DEMOLITION_SOUND);
   record.demolitionMarked = true;
   markPartChain(state, id, "prevPartBuildingId");
   markPartChain(state, id, "nextPartBuildingId");

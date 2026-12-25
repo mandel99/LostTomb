@@ -14,6 +14,7 @@ import { captureUndoBuilding, undoRecordOf } from "./undoArming.js";
 import { pyramidHasComplexTemple, segmentUpdate, SegmentUpdateMode } from "./pyramidPlacement.js";
 import { PYRAMID_COMPLEX_TEMPLE_OFFSETS } from "./pyramidPlacementData.js";
 import { mapGridGeometry } from "./mapGeometry.js";
+import { surfaceBoundsOf } from "./surfaceBounds.js";
 
 /** Terrain bit of a water tile (native TerrainFlagWater). */
 const TERRAIN_WATER = 4;
@@ -151,6 +152,24 @@ export function bridgeCountOccupants(grids, cell) {
 }
 
 /**
+ * Puts the corners of a demolition rectangle in order and clips them to the map rectangle (the opening of native
+ * ConstructionDemolish and ConstructionRequestDemolition).
+ * @param {Object} grids city grids with the attached map bounds
+ * @param {number} x1 first column in grid tiles
+ * @param {number} y1 first row
+ * @param {number} x2 second column
+ * @param {number} y2 second row
+ * @returns {{left: number, top: number, right: number, bottom: number}} the rectangle in grid tiles
+ */
+export function demolitionRect(grids, x1, y1, x2, y2) {
+  const bounds = surfaceBoundsOf(grids);
+  return {
+    left: Math.max(bounds.left, Math.min(x1, x2)), top: Math.max(bounds.top, Math.min(y1, y2)),
+    right: Math.min(bounds.right, Math.max(x1, x2)), bottom: Math.min(bounds.bottom, Math.max(y1, y2)),
+  };
+}
+
+/**
  * Asks which question a demolition rectangle needs first (native ConstructionRequestDemolition): a monument, then a
  * temple complex, then a fort, then a bridge without a building on it. The corners are grid tiles.
  * @param {Object} grids grid object with buildingIds, terrain and tileDirection
@@ -162,10 +181,7 @@ export function bridgeCountOccupants(grids, cell) {
  * @returns {number} the DemolitionPopup id, or 0 when the demolition needs no question
  */
 export function demolitionQuestion(grids, state, x1, y1, x2, y2) {
-  const left = Math.max(0, Math.min(x1, x2));
-  const right = Math.min(MAP_SIDE - 1, Math.max(x1, x2));
-  const top = Math.max(0, Math.min(y1, y2));
-  const bottom = Math.min(MAP_SIDE - 1, Math.max(y1, y2));
+  const { left, top, right, bottom } = demolitionRect(grids, x1, y1, x2, y2);
   let sensitive = false;
   let classes = false;
   let pair = false;
@@ -245,20 +261,6 @@ export function pyramidClearComplexTemple(state, id) {
   };
   clearComplexTempleStrip(state, id, state.grids, onBuilding);
   return deleted;
-}
-
-/**
- * Deletes the entry tile of a demolished pyramid (native PyramidUpdateAuxiliaryReservation with reserve 1).
- * @param {Object} state city state with grids, buildings and pyramidStyle
- * @param {number} id demolished pyramid part
- * @returns {number} 1 when the entry tile was deleted (added to the native placed count), else 0
- */
-export function pyramidDeleteEntryTile(state, id) {
-  const child = pyramidEntryTile(state, id, state.grids);
-  if (child === 0) return 0;
-  captureUndoBuilding(state, child);
-  state.buildings[child].state = BuildingState.DeletedByPlayer;
-  return 1;
 }
 
 /**

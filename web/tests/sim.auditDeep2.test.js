@@ -8,6 +8,7 @@ import { buildVenue, VenueKind } from "../js/sim/venues.js";
 import { commitSurfacePaint } from "../js/sim/surfacePaint.js";
 import { commitCanal } from "../js/sim/canalPlacement.js";
 import { placeWallStrip } from "../js/sim/wallPlacement.js";
+import { finishCommitLabel } from "../js/sim/commitFinish.js";
 import { createFireHooks } from "../js/sim/destruction.js";
 import { undoRecordOf } from "../js/sim/undoArming.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
@@ -122,10 +123,15 @@ test("the undo copy of every venue part holds the site of the venue", () => {
 
 test("a commit and a destruction drop the road flag of water without a bridge", () => {
   const near = { x: 31, y: 30 };
+  // The finish label of a commit builds the citizen routing again over the whole map, as the city screen runs it.
+  const finished = (commit) => (state) => {
+    commit(state);
+    finishCommitLabel(state, { x: 32, y: 31 });
+  };
   const commits = {
-    garden: (state) => commitSurfacePaint(state.grids, state, null, BuildingType.Gardens, { x: 30, y: 30 }, { x: 32, y: 30 }, MODELS),
-    canal: (state) => commitCanal(state.grids, state, null, { x: 30, y: 31 }, { x: 32, y: 31 }, MODELS),
-    wall: (state) => placeWallStrip(state.grids, state, BuildingType.MudWall, 30, 31, 32, 31, MODELS),
+    garden: finished((state) => commitSurfacePaint(state.grids, state, null, BuildingType.Gardens, { x: 30, y: 30 }, { x: 32, y: 30 }, MODELS)),
+    canal: finished((state) => commitCanal(state.grids, state, null, { x: 30, y: 31 }, { x: 32, y: 31 }, MODELS)),
+    wall: finished((state) => placeWallStrip(state.grids, state, BuildingType.MudWall, 30, 31, 32, 31, MODELS)),
     destruction: (state) => createFireHooks().refreshRouting(state),
   };
   for (const [name, commit] of Object.entries(commits)) {
@@ -134,4 +140,12 @@ test("a commit and a destruction drop the road flag of water without a bridge", 
     commit(state);
     assert.equal(state.grids.terrain[gridIndex(near.x, near.y)] & (WATER | ROAD), WATER, name);
   }
+});
+
+test("a wall strip alone updates the routing of its own tiles; the tiles beside it wait for the finish label", () => {
+  const state = openCity();
+  const beside = gridIndex(31, 30);
+  state.grids.terrain[beside] = WATER | ROAD;
+  placeWallStrip(state.grids, state, BuildingType.MudWall, 30, 31, 32, 31, MODELS);
+  assert.equal(state.grids.terrain[beside] & (WATER | ROAD), WATER | ROAD);
 });

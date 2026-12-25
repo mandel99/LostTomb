@@ -45,7 +45,7 @@ export function writeSunTempleRecords(state, ids, parts, player) {
     const corner = parts[k].tiles[0];
     const tile = mapTileOfGrid(corner.x, corner.y, state.gridStart);
     Object.assign(record, {
-      state: BuildingState.InUse,
+      state: BuildingState.Created,
       player,
       size: parts[k].size,
       houseSize: 0,

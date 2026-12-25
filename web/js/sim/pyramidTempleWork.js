@@ -17,9 +17,8 @@ import { BuildingType } from "./buildMenu.js";
 import { pyramidHasComplexTemple, segmentMissingTile, SegmentPieceKind } from "./pyramidPlacement.js";
 import { PYRAMID_COMPLEX_TEMPLE_OFFSETS } from "./pyramidPlacementData.js";
 import { TERRAIN_BUILDING } from "./construction.js";
-import { placeSurfaceSquare } from "./surfaceImages.js";
+import { placeSurfaceSquare, surroundOf } from "./surfaceImages.js";
 import { addWaterBuildingTiles } from "./rotatedBuildings.js";
-import { floodListsOf } from "./floodBuild.js";
 
 /** Ticks a builder waits at the missing piece before it places the building (native 200). */
 const TEMPLE_WORK_TICKS = 200;
@@ -99,7 +98,7 @@ function stampTemplePiece(state, id, gridX, gridY, kind) {
     return;
   }
   placeSurfaceSquare(grids, gridX, gridY, PIECE_SIZE, PIECE_SIZE, image, TERRAIN_BUILDING, orientation, id,
-    { context, lists: floodListsOf(state) });
+    surroundOf(state, context));
 }
 
 /**

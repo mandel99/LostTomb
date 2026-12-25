@@ -13,7 +13,7 @@ import { isFarmType, onFloodplain } from "./farmTypes.js";
 import { BuildingType } from "./buildMenu.js";
 import { scaleValueToPercent } from "./percentage.js";
 import { groupRuntimeId } from "./buildingImages.js";
-import { placeSurfaceSquare } from "./surfaceImages.js";
+import { placeSurfaceSquare, surroundOf } from "./surfaceImages.js";
 import { findLaborerWork } from "./laborerWalkers.js";
 import { postCityWarning } from "./cityWarnings.js";
 
@@ -116,7 +116,7 @@ export function placeFarmGround(state, id) {
     const first = groupRuntimeId(context, group);
     if (first !== null) {
       placeSurfaceSquare(state.grids, tile.x, tile.y, side, side, first + offset, TERRAIN_BUILDING, orientation, id,
-        { context, lists: state.flood?.lists });
+        surroundOf(state, context));
     }
   };
   if (building.buildingType === BuildingType.ReedGatherer) {

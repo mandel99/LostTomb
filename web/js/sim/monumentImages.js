@@ -9,7 +9,7 @@
 import { BuildingType } from "./buildMenu.js";
 import { gridIndex, gridTileOfMap } from "../render/cityGeometry.js";
 import { groupRuntimeId } from "./buildingImages.js";
-import { placeSurfaceSquare, refreshEmptyGround, refreshMeadowImages, refreshTreeImages } from "./surfaceImages.js";
+import { placeSurfaceSquare, refreshEmptyGround, refreshMeadowImages, refreshTreeImages, surroundOf } from "./surfaceImages.js";
 import { floodListsOf } from "./floodBuild.js";
 import { loadSpriteLibrarySlot } from "./spriteSlots.js";
 import { monumentPartTable } from "./projectionRecords.js";
@@ -161,7 +161,7 @@ export function sunTempleQueryImage(state, context, id, orientation) {
  */
 function square(state, grids, context, building, size, image, terrain, orientation) {
   const tile = gridTileOfMap(building.x, building.y, state.gridStart ?? 0);
-  placeSurfaceSquare(grids, tile.x, tile.y, size, size, image, terrain, orientation, building.id, { context, lists: floodListsOf(state) });
+  placeSurfaceSquare(grids, tile.x, tile.y, size, size, image, terrain, orientation, building.id, surroundOf(state, context));
 }
 
 /**

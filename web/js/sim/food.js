@@ -114,8 +114,8 @@ function setHouseStock(building, slot, value) {
 
 /**
  * Rebuilds the granary and house food totals of the city (CityRebuildFood). Writes the city fields
- * foodStoredTotal, foodTypesAvailable, foodMonthlyNeed, foodMonths, staffedGranaries and granaryFoodTotals, and
- * the under-staffing counts on state.foodSupply.
+ * foodStoredTotal, foodTypesAvailable, foodMonthlyNeed, foodMonths, staffedGranaries, granaryFoodTotals and the three
+ * under-staffing counts, which state.foodSupply holds too.
  * @param {Object} state city state with foodConfig
  */
 export function rebuildFood(state) {
@@ -174,6 +174,9 @@ export function rebuildFood(state) {
   city.foodStoredTotal = totalStored;
   city.foodTypesAvailable = availableTypes;
   city.staffedGranaries = staffed;
+  city.granariesUnderFullStaff = counts.under100;
+  city.granariesUnderHalfStaff = counts.under50;
+  city.granariesUnderHalfStaffWithFood = counts.under50WithFood;
   city.granaryFoodTotals = stocks.slice(0, FOOD_STOCK_TYPES);
   state.foodSupply = { ...counts, storedFigs, storedGame };
 }

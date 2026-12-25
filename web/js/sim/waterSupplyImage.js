@@ -5,7 +5,7 @@ import { gridTileOfMap } from "../render/cityGeometry.js";
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { groupRuntimeId } from "./buildingImages.js";
-import { placeSurfaceSquare } from "./surfaceImages.js";
+import { placeSurfaceSquare, surroundOf } from "./surfaceImages.js";
 
 /** Image group of the water supply (native ImageGroupWaterSupply). */
 const WATER_SUPPLY_IMAGE_GROUP = 338;
@@ -80,5 +80,5 @@ export function placeWaterServiceImage(state, building) {
   const fancy = (state.desirabilityGrid?.[offset + building.y * GRID_STRIDE + building.x] ?? 0) >= FANCY_DESIRABILITY;
   const tile = gridTileOfMap(building.x, building.y, offset);
   placeSurfaceSquare(state.grids, tile.x, tile.y, side, side, base + (fancy ? FANCY_OFFSET : 0),
-    TERRAIN_BUILDING, state.grids.orientation ?? 0, building.id, { context, lists: state.flood?.lists });
+    TERRAIN_BUILDING, state.grids.orientation ?? 0, building.id, surroundOf(state, context));
 }

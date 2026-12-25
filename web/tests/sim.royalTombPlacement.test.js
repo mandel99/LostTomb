@@ -117,7 +117,7 @@ test("writing tomb records stores each part's size, subtype, tile and default st
   ];
   writeRoyalTombRecords(state, BuildingType.MediumRoyalTomb, ids, parts, 1);
   const root = state.buildings[1];
-  assert.equal(root.state, BuildingState.InUse);
+  assert.equal(root.state, BuildingState.Created, "a new record keeps the created state until the lifecycle step");
   assert.equal(root.buildingType, BuildingType.MediumRoyalTomb);
   assert.equal(root.subtype, 0);
   assert.equal(root.size, 2);

@@ -15,6 +15,18 @@ const WARNING_TOO_CLOSE_ENEMY = 50;
 const WARNING_BREEDING_GROUNDS_PROTECTED = 61;
 
 /**
+ * Tells whether the city may still spend (the first check of native ConstructionCommit): a city at its credit limit gets
+ * the out of credit warning. Clear land runs this check alone.
+ * @param {Object} state city state with city
+ * @returns {boolean} true when the commit may go on
+ */
+export function commitHasCredit(state) {
+  if (state.city.treasury > CREDIT_LIMIT) return true;
+  postCityWarning(state, WARNING_OUT_OF_CREDIT);
+  return false;
+}
+
+/**
  * Runs the opening checks and posts the warning of the first one that refuses the commit.
  * @param {Object} state city state with city, walkers, scenarioEntries and gridStart
  * @param {{x: number, y: number}} pressed pressed cell in grid tiles
@@ -23,10 +35,7 @@ const WARNING_BREEDING_GROUNDS_PROTECTED = 61;
  * @returns {boolean} true when the commit may go on
  */
 export function commitMayStart(state, pressed, pointer, entryGuard) {
-  if (state.city.treasury <= CREDIT_LIMIT) {
-    postCityWarning(state, WARNING_OUT_OF_CREDIT);
-    return false;
-  }
+  if (!commitHasCredit(state)) return false;
   const first = mapTileOfGrid(pressed.x, pressed.y, state.gridStart);
   const last = mapTileOfGrid(pointer.x, pointer.y, state.gridStart);
   if (enemyNearBuildingSite(state, first.x, first.y, last.x, last.y)) {

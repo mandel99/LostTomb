@@ -41,9 +41,10 @@ function imageContextOf(state) {
  * @param {number} y map row of the position
  * @param {number} size side of the square in tiles
  * @param {Object} [grids] city grids; default state.grids
+ * @param {object | null} [context] game context for the images; default the image context of the state
  * @returns {void}
  */
-export function refreshWallRegion(state, x, y, size, grids = state.grids) {
+export function refreshWallRegion(state, x, y, size, grids = state.grids, context = imageContextOf(state)) {
   if (!grids?.terrain) return;
   const width = state.mapWidth ?? GRID_STRIDE;
   const height = state.mapHeight ?? GRID_STRIDE;
@@ -63,7 +64,6 @@ export function refreshWallRegion(state, x, y, size, grids = state.grids) {
   } else if (top + size > height) {
     rows = height - top;
   }
-  const context = imageContextOf(state);
   const work = createWallWork(grids, groupRuntimeId(context, IRRIGATION_DITCH_GROUP));
   const origin = state.mapOrigin ?? 0;
   const lists = floodListsOf(state);
