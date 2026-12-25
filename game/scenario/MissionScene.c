@@ -489,6 +489,13 @@ static uint8_t *MenuFlags(MissionScene *r)
     uint8_t *live=r->saved.destinations[ChunkMenuFlags];
     return live!=NULL?live:r->tutorialB;
 }
+/* The start 0x005405B0 writes the saved cells 0x0078D830 and 0x0078D828
+   (0x00540886, 0x00540893); the world map and advisors read the latter. */
+static uint32_t *SavedCell(MissionScene *r,enum SavedChunk chunk,uint32_t *fallback)
+{
+    uint32_t *live=r->saved.destinations[chunk];
+    return live!=NULL?live:fallback;
+}
 
 static void Configure(MissionScene *r)
 {
@@ -662,7 +669,8 @@ static void Configure(MissionScene *r)
         .tutorialLegionsMessagePosted=&r->tutorialLegions,.currentWindowId=in->windowId,.windowRedrawRequested=in->redrawRequested,
         .playerNameDestination=r->playerName,.difficultyPercentages=p->difficultyPercentages,
         .startingFavorByDifficulty=p->startingFavor,.salaryByRank=p->salaryByRank,.campaignIndex=p->campaignIndex,
-        .tutorialFirstMission=&r->tutorialFirst,.tutorialFirstFive=&r->tutorialFive,
+        .tutorialFirstMission=SavedCell(r,ChunkFirstTutorialActive,&r->tutorialFirst),
+        .tutorialFirstFive=SavedCell(r,ChunkTutorialCounter,&r->tutorialFive),
         .tutorialReadyFlags={&r->tutorialReady[0],&r->tutorialReady[1],&r->tutorialReady[2],&r->tutorialReady[3],&r->tutorialReady[4],&r->tutorialReady[5],&r->tutorialReady[6]},
         .tutorialRules=p->menuTables->tutorialRules,.tutorialRuleCount=26,
         .tutorialFlagsA=TutorialFlags(r),.tutorialFlagsACount=26,.tutorialFlagsB=MenuFlags(r),.tutorialFlagsBCount=15};
