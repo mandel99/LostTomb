@@ -377,8 +377,8 @@ export const SpearImageGroup = Object.freeze({ hunterSpear: 39, hunterSpearShado
 /** Spear sprite groups as a list, for the group bases the hosts resolve (hostConfig.js). */
 export const SPEAR_IMAGE_GROUPS = Object.freeze(Object.values(SpearImageGroup));
 
-/** Ship sprite groups as the native host passes them (WindowsSimulation.c BindShips): the warship uses the carpenter
- * walk, corpse and work groups for its sail, sink and idle sprites; the transport ship uses its own groups and the swept
+/** Ship sprite groups as the native host passes them (WindowsSimulation.c BindShips): the warship walker's sail, sink
+ * and idle groups (ImageGroupWarshipWalkerSail, Sink and Idle); the transport ship uses its own groups and the swept
  * groups; both share the sinking ship wreck and the selection marker. */
 export const ShipImageGroup = Object.freeze({
   warshipSail: 180, warshipSink: 181, warshipIdle: 182, transportSail: 73, transportSink: 74, transportIdle: 75,

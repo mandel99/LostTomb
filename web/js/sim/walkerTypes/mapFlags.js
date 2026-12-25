@@ -1,6 +1,6 @@
 /**
- * Map flags: the reserved walkers that mark the scenario points (entry, exit, river, boat, fishing, herd, prey, disembark
- * and invasion points) on the city map. Every tick a flag steps its animation, looks its point up in the scenario metadata by
+ * Map flags: the reserved walkers that mark the scenario points (the earthquake point, the land and river entries and
+ * exits, the fishing points, the short and wide entry rows, the sea landings and the invasion points) on the city map. Every tick a flag steps its animation, looks its point up in the scenario metadata by
  * its resource id and sits on that tile with the matching flag picture (native WalkerMapFlagActionLive, game/walker/MarkerWalkersLive.c).
  * The drawing of the flag and its number is render/walkerLayer.js.
  *
@@ -26,17 +26,28 @@ const PLACE_OFFSET = 7;
 export const FlagGroup = Object.freeze({ animation: 408, point: 409, herd: 396, river: 446, other: 348, fishing: 713 });
 
 /**
- * Byte positions of the point coordinates in the scenario metadata (native MarkerWalkersLive.c; one byte per coordinate,
- * the y byte two bytes after the x byte for the fixed points). The tables of a point group are indexed by twice the resource
- * id, or four times it for the prey and disembark groups.
+ * Byte positions of the scenario points in the scenario metadata (the native ScenarioMetadata fields of the same names).
+ * A flag reads the low byte of each coordinate; the y of a single point is the 16-bit cell after its x.
  */
-const PointBytes = Object.freeze({
-  entry: 904, exit: 908, riverEntry: 912, boatEntry: 948, boatExit: 952,
-  fishingX: 640, fishingY: 656, herdX: 608, herdY: 616, preyX: 896, preyY: 912,
-  disembarkX: 1140, disembarkY: 1152, invasionX: 644, invasionY: 676,
+const PointField = Object.freeze({
+  shortEntryX: 652, shortEntryY: 660, fishingPointX: 668, fishingPointY: 684, invasionPointX: 744, invasionPointY: 776,
+  earthquakeX: 904, landEntryX: 908, landExitX: 912, riverEntryX: 948, riverExitX: 952,
+  wideEntryX: 1000, wideEntryY: 1016, seaLandingX: 1260, seaLandingY: 1272,
 });
-/** Resource ids of the flag kinds (the reserved walker's resourceId). */
-const FlagResource = Object.freeze({ entry: 1, exit: 2, river: 3, boatEntry: 12, boatExit: 13 });
+/** Bytes of one coordinate cell: the 16-bit points, and the 32-bit points of the wide entries and the sea landings. */
+const SHORT_CELL = 2;
+const WIDE_CELL = 4;
+/**
+ * Resource ids of the flags (the reserved walker's resourceId): the single points, the first and last id of each point
+ * row, and the id of the first invasion point.
+ */
+const FlagResource = Object.freeze({
+  earthquake: 1, landEntry: 2, landExit: 3, riverEntry: 12, riverExit: 13,
+  fishingPoints: Object.freeze([14, 21]), shortEntries: Object.freeze([22, 25]), wideEntries: Object.freeze([26, 29]),
+  seaLandings: Object.freeze([30, 32]), firstInvasionPoint: 50,
+});
+/** Invasion rows below this one show the invasion point flag; the rows from it on show the other flag picture. */
+const INVASION_FLAG_ROWS = 8;
 
 /**
  * Where a flag stands and which flag picture it shows, from its resource id and the scenario metadata bytes.
@@ -46,28 +57,42 @@ const FlagResource = Object.freeze({ entry: 1, exit: 2, river: 3, boatEntry: 12,
  * @returns {{x: number, y: number, image: number}} tile column and row, and the runtime image id of the pole picture
  */
 export function flagPoint(meta, resource, group) {
-  const pair = (at) => ({ x: meta[at], y: meta[at + 2] });
-  if (resource === FlagResource.entry) return { ...pair(PointBytes.entry), image: group(FlagGroup.point) };
-  if (resource === FlagResource.exit) return { ...pair(PointBytes.exit), image: group(FlagGroup.point) + 2 };
-  if (resource === FlagResource.river) return { ...pair(PointBytes.riverEntry), image: group(FlagGroup.point) + 3 };
-  if (resource === FlagResource.boatEntry) return { ...pair(PointBytes.boatEntry), image: group(FlagGroup.point) + 4 };
-  if (resource === FlagResource.boatExit) return { ...pair(PointBytes.boatExit), image: group(FlagGroup.point) + 5 };
-  if (resource >= 14 && resource <= 21) {
-    return { x: meta[PointBytes.fishingX + resource * 2], y: meta[PointBytes.fishingY + resource * 2], image: group(FlagGroup.fishing) + 7 };
+  const single = (at) => ({ x: meta[at], y: meta[at + SHORT_CELL] });
+  const rowPoint = (xAt, yAt, first, cell) => ({ x: meta[xAt + (resource - first) * cell], y: meta[yAt + (resource - first) * cell] });
+  const within = ([first, last]) => resource >= first && resource <= last;
+  if (resource === FlagResource.earthquake) return { ...single(PointField.earthquakeX), image: group(FlagGroup.point) };
+  if (resource === FlagResource.landEntry) return { ...single(PointField.landEntryX), image: group(FlagGroup.point) + 2 };
+  if (resource === FlagResource.landExit) return { ...single(PointField.landExitX), image: group(FlagGroup.point) + 3 };
+  if (resource === FlagResource.riverEntry) return { ...single(PointField.riverEntryX), image: group(FlagGroup.point) + 4 };
+  if (resource === FlagResource.riverExit) return { ...single(PointField.riverExitX), image: group(FlagGroup.point) + 5 };
+  if (within(FlagResource.fishingPoints)) {
+    return {
+      ...rowPoint(PointField.fishingPointX, PointField.fishingPointY, FlagResource.fishingPoints[0], SHORT_CELL),
+      image: group(FlagGroup.fishing) + 7,
+    };
   }
-  if (resource >= 22 && resource <= 25) {
-    return { x: meta[PointBytes.herdX + resource * 2], y: meta[PointBytes.herdY + resource * 2], image: group(FlagGroup.herd) + 1 };
+  if (within(FlagResource.shortEntries)) {
+    return {
+      ...rowPoint(PointField.shortEntryX, PointField.shortEntryY, FlagResource.shortEntries[0], SHORT_CELL),
+      image: group(FlagGroup.herd) + 1,
+    };
   }
-  if (resource >= 26 && resource <= 29) {
-    return { x: meta[PointBytes.preyX + resource * 4], y: meta[PointBytes.preyY + resource * 4], image: group(FlagGroup.herd) + 5 };
+  if (within(FlagResource.wideEntries)) {
+    return {
+      ...rowPoint(PointField.wideEntryX, PointField.wideEntryY, FlagResource.wideEntries[0], WIDE_CELL),
+      image: group(FlagGroup.herd) + 5,
+    };
   }
-  if (resource >= 30 && resource <= 32) {
-    return { x: meta[PointBytes.disembarkX + resource * 4], y: meta[PointBytes.disembarkY + resource * 4], image: group(FlagGroup.river) };
+  if (within(FlagResource.seaLandings)) {
+    return {
+      ...rowPoint(PointField.seaLandingX, PointField.seaLandingY, FlagResource.seaLandings[0], WIDE_CELL),
+      image: group(FlagGroup.river),
+    };
   }
+  // Every other resource id reads the invasion rows as the native does, the rows outside the table included.
   return {
-    x: meta[PointBytes.invasionX + resource * 2],
-    y: meta[PointBytes.invasionY + resource * 2],
-    image: resource - 50 < 8 ? group(FlagGroup.point) + 1 : group(FlagGroup.other),
+    ...rowPoint(PointField.invasionPointX, PointField.invasionPointY, FlagResource.firstInvasionPoint, SHORT_CELL),
+    image: resource - FlagResource.firstInvasionPoint < INVASION_FLAG_ROWS ? group(FlagGroup.point) + 1 : group(FlagGroup.other),
   };
 }
 
@@ -97,7 +122,10 @@ export function updateMapFlag(state, walker) {
   if (chain) attachToTile(chain, walker);
 }
 
-/** Resource ids of the reserved flags in creation order: three entry and exit flags, then a flag without id, then two ranges. */
+/**
+ * Resource ids of the reserved flags in creation order: the earthquake, land entry and land exit flags, a flag without
+ * id, then the ids of the river points and point rows and the ids of the invasion rows.
+ */
 const RESERVED_FLAG_RESOURCES = Object.freeze([
   1, 2, 3, 0,
   ...Array.from({ length: 21 }, (_, index) => 12 + index),

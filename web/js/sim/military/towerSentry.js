@@ -516,8 +516,8 @@ export function updateTowerBallista(state, walker) {
       if (targetId !== 0) {
         const target = state.walkers[targetId];
         walker.waitTicks = (walker.waitTicks ?? 0) + 1;
-        const aim = unitTargetDirection(walker.x, walker.y, target.x, target.y);
-        if (aim.status === 0) walker.direction = aim.direction;
+        // The native stores the facing whatever the status of the scaling (a failed scaling gives facing 0).
+        walker.direction = unitTargetDirection(walker.x, walker.y, target.x, target.y).direction;
         if (walker.waitTicks === BALLISTA_THROW_TICK) {
           createProjectile(state, walker.id, walker.x, walker.y, target.x, target.y, ProjectileType.javelin);
         } else if (walker.waitTicks >= BALLISTA_SHOT_TICKS) {

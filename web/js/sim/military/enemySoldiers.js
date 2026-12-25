@@ -238,8 +238,10 @@ const WATER_FLOODPLAIN = LaunchTerrain.water | LaunchTerrain.floodplain;
  */
 export function updateEnemyArcher(state, walker) {
   const set = ENEMY_SET[InvaderType.enemyArcher];
+  // The formation is the one before the tick, as in the native action.
+  const formation = walker.formationIndex;
   walkingAction(state, walker, ROUTE.roads, WATER_FLOODPLAIN,
-    () => volleyFacing(state, walker, walker.formationIndex),
+    () => volleyFacing(state, walker, formation),
     (direction) => setSoldierImage(walker, direction, enemyImages(state, set), true));
 }
 

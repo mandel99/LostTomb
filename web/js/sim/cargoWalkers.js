@@ -72,7 +72,7 @@ const GRANARY_LOAD_WAIT_TICKS = 4;
 const GRANARY_PICKUP_AMOUNT = 400;
 /** Ticks a warehouseman waits at a yard or granary before the load is taken (LoadAt waits). */
 const LOAD_WAIT_TICKS = 4;
-/** Image groups of the empty cart and of the empty stone cart (native ImageGroupResourceCart and ImageGroupBricklayerCorpse). */
+/** Image groups of the empty cart and of the empty stone cart (native ImageGroupResourceCart and ImageGroupSpecialResourceCart). */
 const EMPTY_CART_GROUP = 116;
 const EMPTY_STONE_CART_GROUP = 145;
 /** Facing offset that turns the cart to the far side for the stone resources. */
