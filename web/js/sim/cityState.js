@@ -11,6 +11,7 @@ import { loadTraderTable } from "./traderRecords.js";
 import { loadWalkerNames } from "./walkerNames.js";
 import { loadShipQueues } from "./dynamicQueue.js";
 import { loadFloodSettings } from "./floodSettings.js";
+import { decodeBuildingList } from "./buildingList.js";
 
 /** Stored value types of the native records. */
 const ValueType = Object.freeze({ U8: "u8", I8: "i8", I16: "i16", U16: "u16", I32: "i32", U32: "u32" });
@@ -1414,6 +1415,8 @@ export function createCityState(parsed) {
     /** Owner id of the player's buildings and walkers: the native current player cell, the same cell as currentCity. */
     currentPlayer: currentCity,
     buildings: decodeTable(sections.buildings, BUILDING_RECORD_SIZE, BUILDING_CAPACITY, BuildingField),
+    /** Ids of the building list the house and water lift rebuilds share (ChunkWaterLiftList, buildingList.js). */
+    buildingListIds: decodeBuildingList(sections.waterLiftList?.data),
     walkers: decodeTable(sections.walkers, WALKER_RECORD_SIZE, WALKER_CAPACITY, WalkerField),
     /** Walker name counters by slot (SavedSceneNameCounter, walkerNames.js) and the next created-walker sequence (ChunkWalkerSequence). */
     walkerNames: loadWalkerNames(parsed),

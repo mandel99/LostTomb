@@ -22,12 +22,13 @@ import { burialDelivered, setBurialDelivered } from "../js/sim/burialGoods.js";
 import { decodeFormations } from "../js/sim/military/formations.js";
 import { attachHostConfig, decodeStorages } from "../js/sim/hostConfig.js";
 import { advanceTick } from "../js/sim/simulationTick.js";
+import { listBuildings } from "../js/sim/buildingList.js";
 import { TICKS_PER_DAY } from "../js/sim/gameTime.js";
 import { parseBuildingModel, parseFigureModel } from "../js/assets/modelFiles.js";
 import { parseBraceRows } from "../js/core/startup.js";
 import {
   buildSavedChunks, serializeLiveSaveGame, savedGridsOf, passThroughChunkNames, encodedChunkNames, SAVE_FILE_VERSION,
-  SAVED_CHUNK_COUNT,
+  SAVED_CHUNK_COUNT, storePlayerName,
 } from "../js/sim/saveGameWriter.js";
 
 /** Native-written save (version and chunk count of the current writer), an older save and a mission save with a built city. */
@@ -342,6 +343,53 @@ test("a written save has every chunk of the native table in order with its codec
     assert.equal(section.elementCount, count, `${name} element count`);
     assert.equal(section.data.length, size * count, `${name} bytes`);
   });
+});
+
+/** Bytes of one name of the names chunk and a filler byte that is no character of the test names. */
+const NAME_BYTES = 32;
+const FILLER = 7;
+/** Reads the text of the second name of a names chunk up to its terminator. */
+const secondName = (names) => {
+  let text = "";
+  for (let i = NAME_BYTES; i < names.length && names[i] !== 0; i += 1) text += String.fromCharCode(names[i]);
+  return text;
+};
+
+test("the player's name is stored with its terminator as the second name of the names chunk", () => {
+  const names = new Uint8Array(2 * NAME_BYTES).fill(FILLER);
+  storePlayerName(names, "Ramses");
+  assert.deepEqual([...names.subarray(0, NAME_BYTES)], new Array(NAME_BYTES).fill(FILLER), "the first name stays");
+  assert.equal(secondName(names), "Ramses");
+  // The bytes after the terminator keep their values, as after the original's string copy.
+  const after = NAME_BYTES + "Ramses".length + 1;
+  assert.deepEqual([...names.subarray(after)], new Array(2 * NAME_BYTES - after).fill(FILLER));
+  // A name longer than the name holds is cut to leave room for the terminator.
+  storePlayerName(names, "x".repeat(2 * NAME_BYTES));
+  assert.equal(secondName(names), "x".repeat(NAME_BYTES - 1));
+});
+
+test("a written save is stored under the player's name of the settings", () => {
+  const names = (state) => buildSavedChunks({ state }).find((chunk) => chunk.name === "playerNames").data;
+  const written = names({ hostSettings: { playerName: "Ramses" } });
+  assert.equal(secondName(written), "Ramses");
+  assert.deepEqual([...written.subarray(0, NAME_BYTES)], new Array(NAME_BYTES).fill(0));
+  // Without the settings the chunk keeps the bytes of the loaded file.
+  assert.equal(secondName(names({})), "");
+});
+
+test("a written save holds the ids of the building list in the water lift list chunk", () => {
+  const state = {};
+  listBuildings(state, [5, 6]);
+  const written = buildSavedChunks({ state }).find((chunk) => chunk.name === "waterLiftList").data;
+  const view = new DataView(written.buffer, written.byteOffset, written.byteLength);
+  assert.deepEqual([view.getInt16(0, true), view.getInt16(2, true), view.getInt16(4, true)], [5, 6, 0]);
+});
+
+test("a game started from a map is stored under the player's name", { skip: !gameFile(MAP_SAVE) }, () => {
+  const start = newGameFromMap(parseScenarioFile(gameFile(MAP_SAVE)), { difficulty: 2, playerName: "Ramses" });
+  const names = start.sections.playerNames.data;
+  assert.equal(secondName(names), "Ramses");
+  assert.notEqual(String.fromCharCode(...names.subarray(0, "Ramses".length)), "Ramses");
 });
 
 test("start from a scenario map -> run days -> save -> load equals the live state", { skip: !gameFile(MAP_SAVE) || !gameFile(MODEL_FILES.building) }, () => {

@@ -16,6 +16,7 @@ import { groupRuntimeId } from "./buildingImages.js";
 import { MAP_SIDE } from "../render/cityGeometry.js";
 import { sweepHasPassed, sweepOfState } from "./mapSweep.js";
 import { placeWaterServiceImage } from "./waterSupplyImage.js";
+import { clearBuildingList, listBuildings } from "./buildingList.js";
 
 /** Terrain bit of a water tile (native TerrainFlagWater). */
 const TERRAIN_WATER = 4;
@@ -449,6 +450,10 @@ export function stepWaterLifts(state) {
     else if (b.buildingType === BuildingType.Well || b.buildingType === BuildingType.WaterSupply) services.push(id);
   }
   resetWaterTiles(grids, state);
+  // The lifts are listed in the building list of the city, which the house list of the population steps shares: until
+  // the next house rebuild the list holds the lifts.
+  clearBuildingList(state);
+  listBuildings(state, lifts);
   const liftsDisabled = (state.sweepCountdown ?? 0) !== 0;
   for (const id of lifts) {
     const b = state.buildings[id];

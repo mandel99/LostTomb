@@ -17,7 +17,7 @@ import { destroyByFire, destroyLinkedParts } from "./fire.js";
 import { findPlagueHouse } from "./disease.js";
 import { createWalkerRecord, patrolSetTarget, spawnedRecord } from "./walkerSpawn.js";
 import { setTutorialFlag, tutorialIsDue, TUTORIAL_PLAGUE } from "./tutorialFlags.js";
-import { changeCityPopulation } from "./migration.js";
+import { changeCityPopulation, rebuildHouseList } from "./migration.js";
 import { crtRandom } from "./gods.js";
 import { crtQsort } from "./crtQsort.js";
 import { storageyardResourceAmount, storageDeliver, storageRemoveLoads } from "./storage.js";
@@ -420,14 +420,12 @@ function frogTrySpawn(state, houseId) {
  */
 export function frogPlague(state, strength) {
   state.frogsCountdown = strength * FROG_SCRATCH_PER_STRENGTH;
-  const highest = state.highestBuildingId ?? state.buildings.length - 1;
-  const houses = [];
+  // The plague rebuilds the house list of the city, which the migration steps read afterwards.
+  const houses = rebuildHouseList(state);
   let level = 0;
   let total = 0;
-  for (let id = 1; id <= highest; id += 1) {
+  for (const id of houses) {
     const b = state.buildings[id];
-    if (!b || b.state !== BuildingState.InUse || b.houseSize === 0) continue;
-    houses.push(id);
     if (level < b.buildingType) level = b.buildingType;
     total += b.housePopulation;
   }

@@ -246,6 +246,27 @@ const MILESTONE_FIRST = 1;
 /** Saved vegetation rate fields (cityState.js VegetationRateField). */
 const VEGETATION_FIELDS = Object.freeze(["landBase", "waterBase", "landExtra", "waterExtra"]);
 
+/** Bytes of one name of the names chunk, the place of the player's name among them (the second) and a name byte's mask. */
+const NAME_BYTES = 32;
+const PLAYER_NAME_INDEX = 1;
+const NAME_BYTE_MASK = 255;
+
+/**
+ * Stores the player's name, with its terminator, as the name of the game: the second name of the names chunk. The
+ * original copies it there when a scenario starts (ScenarioNewGameSetup, ScenarioStartMission), at the end of every
+ * load (LoadFile) and before every write of a saved game (ScenarioSaveFullLive). The bytes after the terminator keep
+ * their values.
+ * @param {Uint8Array} names bytes of the names chunk (changed in place)
+ * @param {string} playerName the player's name of the settings
+ * @returns {void}
+ */
+export function storePlayerName(names, playerName) {
+  const at = PLAYER_NAME_INDEX * NAME_BYTES;
+  const length = Math.min(playerName.length, NAME_BYTES - 1);
+  for (let i = 0; i < length; i += 1) names[at + i] = playerName.charCodeAt(i) & NAME_BYTE_MASK;
+  names[at + length] = 0;
+}
+
 /**
  * Builds the context an encoder works with.
  * @param {Object} source live source (see serializeLiveSaveGame)
@@ -571,6 +592,14 @@ function cameraCell(axis) {
 
 /** Encoders by chunk name: live state to chunk bytes, or null to keep the loaded bytes. */
 const ENCODERS = Object.freeze({
+  // The write stores the player's name as the name of the game (ScenarioSaveFullLive).
+  playerNames: (ctx) => {
+    const name = ctx.state?.hostSettings?.playerName;
+    if (typeof name !== "string") return null;
+    const bytes = ctx.baseline();
+    storePlayerName(bytes, name);
+    return bytes;
+  },
   missionId: scalar((ctx) => ctx.state?.missionId, "u8"),
   tickCounter: scalar((ctx) => ctx.state?.tick, "u32"),
   day: scalar((ctx) => ctx.state?.day, "u32"),

@@ -29,6 +29,7 @@ import { WalkerDirection } from "./walkers.js";
 import { MessageId, publish } from "./cityMessages.js";
 import { runYearlyPopulationUpdate } from "./yearlyPopulation.js";
 import { postMigrationMessage, NO_TOOL } from "./migrationWarnings.js";
+import { listBuildings, listedBuildingIds } from "./buildingList.js";
 
 /** Mask of a 16-bit house population (the native int16 field, read as unsigned). */
 const UINT16_MASK = 65535;
@@ -115,28 +116,34 @@ export function isHouseType(type) {
 }
 
 /**
- * Lists the houses of the city in record order (HousePopulationRebuildList): buildings in use with a house size.
+ * Rebuilds the building list as the house list (HousePopulationRebuildList): the buildings in use with a house size, in
+ * record order.
  * @param {{buildings: Array<Object>}} state city state
- * @returns {number[]} building ids of the houses
+ * @returns {Int16Array} building ids of the houses
  */
-export function houseIdsOf(state) {
-  const ids = [];
+export function rebuildHouseList(state) {
+  const houses = [];
   const buildings = state.buildings;
   for (let id = 1; id < buildings.length; id += 1) {
     const building = buildings[id];
-    if (building && building.state === BuildingState.InUse && num(building.houseSize) !== 0) ids.push(id);
+    if (building && building.state === BuildingState.InUse && num(building.houseSize) !== 0) houses.push(id);
   }
-  return ids;
+  return listBuildings(state, houses);
 }
 
 /**
- * The house list of the last capacity step, or a fresh list when the capacity step has not run.
+ * The record of a listed building. The list may hold what an older rebuild left (the lift list, or the entries of a
+ * loaded file), so an id need not be a house: a record the table lacks reads as the blank record.
  * @param {Object} state city state
- * @returns {number[]} building ids of the houses
+ * @param {number} id listed building id
+ * @returns {Object} the building record
  */
-export function houseIdList(state) {
-  return state.houseIds ?? houseIdsOf(state);
+function listedRecord(state, id) {
+  return state.buildings[id] ?? BLANK_RECORD;
 }
+
+/** Stands for a building record the table does not hold: every field reads as zero. */
+const BLANK_RECORD = Object.freeze({});
 
 /**
  * Maximum people of a house, doubled tiles counted for a merged house (HouseCapacity in MigrantActionsLive.c).
@@ -536,18 +543,18 @@ function updateMigrationPercentage(state, playerId) {
  * @returns {void}
  */
 function processImmigration(state, requested) {
-  const ids = houseIdList(state);
+  const ids = listedBuildingIds(state);
   const playerId = state.currentCity;
   let remaining = requested;
 
   for (const id of ids) {
-    const house = state.buildings[id];
+    const house = listedRecord(state, id);
     const walkerId = num(house.immigrantWalkerId);
     if (walkerId && state.walkers[walkerId]?.state !== WalkerState.Alive) house.immigrantWalkerId = 0;
   }
   for (const id of ids) {
     if (remaining <= 0) break;
-    const house = state.buildings[id];
+    const house = listedRecord(state, id);
     if (num(house.distanceFromEntry) > 0 && num(house.housePopulationRoom) >= LARGE_ROOM &&
         !num(house.immigrantWalkerId)) {
       const group = remaining > GROUP_SIZE ? GROUP_SIZE : remaining;
@@ -557,7 +564,7 @@ function processImmigration(state, requested) {
   }
   for (const id of ids) {
     if (remaining <= 0) break;
-    const house = state.buildings[id];
+    const house = listedRecord(state, id);
     if (num(house.distanceFromEntry) > 0) {
       const space = num(house.housePopulationRoom);
       if (space > 0 && !num(house.immigrantWalkerId)) {
@@ -583,14 +590,14 @@ function processImmigration(state, requested) {
  * @returns {void}
  */
 function processEmigration(state, requested) {
-  const ids = houseIdList(state);
+  const ids = listedBuildingIds(state);
   const playerId = state.currentCity;
   let remaining = requested;
 
   for (let level = 0; remaining > 0 && level < EMIGRATION_LEVELS; level += 1) {
     for (const id of ids) {
       if (remaining <= 0) break;
-      const house = state.buildings[id];
+      const house = listedRecord(state, id);
       const people = num(house.housePopulation);
       if (people > 0 && num(house.subtype) === level) {
         const group = people >= GROUP_SIZE ? GROUP_SIZE : people;
@@ -640,8 +647,8 @@ function runBatch(state, city, amount, queueName, allocate) {
 function updateWorkforce(state) {
   let lower = 0;
   let upper = 0;
-  for (const id of houseIdList(state)) {
-    const house = state.buildings[id];
+  for (const id of listedBuildingIds(state)) {
+    const house = listedRecord(state, id);
     const people = num(house.housePopulation);
     if (people > 0) {
       if (num(house.subtype) < LOWER_CLASS_LEVELS) lower += people;
@@ -691,7 +698,7 @@ function checkMilestones(state) {
 
 /**
  * Phase 22: rebuilds the house list and the room and capacity totals of the city (HousingRebuildCapacity).
- * Stores the list in state.houseIds for the later phases.
+ * The list stays in the building list of the city for the later phases (buildingList.js).
  * @param {Object} state city state with buildings, houseModels, cities and currentCity
  * @returns {void}
  */
@@ -701,8 +708,7 @@ export function stepHousingCapacity(state) {
     second.totalCapacity = 0;
     second.roomInHouses = 0;
   }
-  const ids = houseIdsOf(state);
-  state.houseIds = ids;
+  const ids = rebuildHouseList(state);
   const city = currentCityOf(state);
   for (const id of ids) {
     const house = state.buildings[id];
@@ -749,8 +755,8 @@ export function stepMigration(state) {
  */
 export function stepOvercrowding(state) {
   const playerId = state.currentCity;
-  for (const id of houseIdList(state)) {
-    const house = state.buildings[id];
+  for (const id of listedBuildingIds(state)) {
+    const house = listedRecord(state, id);
     const room = num(house.housePopulationRoom);
     if (room < 0) {
       spawnDisplacedWalker(state, playerId, num(house.x), num(house.y), -room);

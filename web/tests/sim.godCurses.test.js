@@ -12,6 +12,7 @@ import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 import { BuildingType, ResourceId } from "../js/sim/buildMenu.js";
 import { countActiveBuildings } from "../js/sim/cultureCoverage.js";
 import { crtQsort } from "../js/sim/crtQsort.js";
+import { listedBuildingIds } from "../js/sim/buildingList.js";
 
 const GRID_SIDE = 228;
 
@@ -247,6 +248,15 @@ test("frog plague sets the frog countdown and spawns frogs only when water is ne
   assert.equal(frogs[0].targetBuildingId, big);
   assert.equal(state.buildings[big].houseSentiment, 35);
   assert.equal(state.buildings[small].houseSentiment, 35);
+});
+
+test("frog plague rebuilds the house list of the city", () => {
+  const state = makeState({ rng: fixedRng(0) });
+  addBuilding(state, { buildingType: BuildingType.WaterLift, houseSize: 0, x: 30, y: 30 });
+  const house = addBuilding(state, { buildingType: BuildingType.HouseCrudeHut, houseSize: 1, housePopulation: 5,
+    x: 20, y: 20 });
+  frogPlague(state, 6);
+  assert.deepEqual([...listedBuildingIds(state)], [house]);
 });
 
 test("frog plague with no water creates no frog", () => {

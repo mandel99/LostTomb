@@ -95,7 +95,7 @@ import { applyMissionRecords, carriedSavings, normalizeOpenPlay, startCampaignMi
 import { ticksDue } from "../../sim/speed.js";
 import { createAnimationSource } from "../../render/animationSource.js";
 import { parseScenarioFile, parseSaveGame, scenarioInfo } from "../../assets/saveFile.js";
-import { serializeLiveSaveGame, serializeLiveSaveGameInBackground } from "../../sim/saveGameWriter.js";
+import { serializeLiveSaveGame, serializeLiveSaveGameInBackground, storePlayerName } from "../../sim/saveGameWriter.js";
 import { openCityFileDialog } from "./fileDialogScreen.js";
 import { createMapGesture, placementVibration } from "../mapGesture.js";
 import { TWO_FINGER_TAP_EVENT, fingerOfWiderTap } from "../twoFingerRightClick.js";
@@ -647,6 +647,9 @@ export const cityScreen = {
     const left = () => controller.signal.aborted;
     let parsed = await loadGameFile(gameFolder, params);
     if (left()) return;
+    // Every load of a saved game or a mission ends by storing the player's name as the name of the game (LoadFile).
+    const loadedNames = params.mapPath ? null : parsed.sections?.playerNames?.data;
+    if (loadedNames) storePlayerName(loadedNames, context.settings?.playerName ?? "");
     // A custom map starts the native new game (ScenarioNewGameSetup), which fills every chunk the map does not hold.
     if (params.mapPath) {
       parsed = newGameFromMap(parsed, { difficulty: context.settings?.difficulty ?? 2, playerName: context.settings?.playerName ?? "" });
@@ -669,6 +672,9 @@ export const cityScreen = {
       if (left()) return;
     }
     const state = createCityState(parsed);
+    // The count of the building list belongs to the running program, not to the city: a loaded city finds the count the
+    // last city of this run left, and none in a run that has had no city (buildingList.js).
+    state.buildingListCells = (context.buildingListCells ??= { count: 0 });
     // The allow-all debug switch outlives the city (native cheatAllowAll), which reads it live.
     Object.defineProperty(state, "cheatAllowAll", { get: () => cheatSession.allowAll, configurable: true });
     if (parsed.crtRandom) state.crtRandom = parsed.crtRandom;
@@ -764,6 +770,7 @@ export const cityScreen = {
       get isCustomScenario() { return context.settings?.isCustomScenario; },
       get difficulty() { return context.settings?.difficulty; },
       get godsEnabled() { return context.settings?.godsEnabled; },
+      get playerName() { return context.settings?.playerName; },
     };
     state.autosave = (file) => void save(file).catch((error) => console.error("Autosave failed", error));
 

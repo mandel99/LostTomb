@@ -7,6 +7,7 @@ import {
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { BuildingState } from "../js/sim/cityState.js";
 import { MAP_SIDE } from "../js/render/cityGeometry.js";
+import { listBuildings, listedBuildingIds } from "../js/sim/buildingList.js";
 
 const CELLS = MAP_SIDE * MAP_SIDE;
 const WATER = 4;
@@ -193,4 +194,15 @@ test("the canal walk reads the canal water bytes as its visited flags: a canal t
   assert.equal(state.grids.canalWater[flooded], 6, "the flooded canal tile keeps its byte");
   assert.equal(terrain[20 * MAP_SIDE + 23] & IRRIGATED, 0, "the square around the flooded canal tile is not marked");
   assert.notEqual(terrain[22 * MAP_SIDE + 22] & IRRIGATED, 0, "the square around a walked canal tile is marked");
+});
+
+test("the lift pass lists the lifts in the building list of the city and clears what the list held", () => {
+  const state = makeState();
+  // What the house rebuild of the day left in the shared list.
+  listBuildings(state, [40, 41, 42]);
+  const first = addLift(state, 10, 10, 0, 2);
+  const second = addLift(state, 20, 20, 0, 0);
+  stepWaterLifts(state);
+  assert.deepEqual([...listedBuildingIds(state)], [first, second]);
+  assert.deepEqual([...state.buildingListIds.subarray(0, 4)], [first, second, 0, 0]);
 });

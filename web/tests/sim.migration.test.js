@@ -10,6 +10,7 @@ import { createMessageQueue } from "../js/sim/cityMessages.js";
 import { createRandomGenerator, fillRandomPool } from "../js/sim/random.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
+import { listedBuildingIds } from "../js/sim/buildingList.js";
 
 const WALKER_TABLE_SIZE = 20;
 const AGE_COUNT = 100;
@@ -226,6 +227,32 @@ test("a homeless walker skips houses without entry distance, room or a free walk
   assert.equal(walker.state, WalkerState.Dead);
   assert.equal(buildings[5].immigrantWalkerId, 0);
   for (const id of [1, 2, 3, 4]) assert.equal(buildings[id].immigrantWalkerId, id === 3 ? 9 : 0);
+});
+
+test("the workforce reads the house list of the last rebuild: a city that has had none finds no houses", () => {
+  const state = makeState({ city: makeCity(100), buildings: [undefined, makeHouse(5, 5, { housePopulation: 40 })] });
+  // No house rebuild has run yet, as in a game loaded after the rebuild of its day: the list is empty.
+  stepMigration(state);
+  assert.equal(state.cities[0].lowerClassPercentage, 0);
+  assert.equal(state.cities[0].laborAvailable, 0);
+  stepHousingCapacity(state);
+  assert.deepEqual([...listedBuildingIds(state)], [1]);
+  stepMigration(state);
+  assert.equal(state.cities[0].lowerClassPercentage, 100);
+  assert.equal(state.cities[0].laborAvailable, 60);
+});
+
+test("a listed id that is no house any more reads as its record and moves nobody", () => {
+  const state = makeState({ city: makeCity(100), buildings: [undefined, makeHouse(5, 5, { housePopulation: 40 })] });
+  stepHousingCapacity(state);
+  // The list keeps the id of a house that is gone, and an id the table does not hold.
+  state.buildings[1] = { state: BuildingState.Unused };
+  state.buildingListIds[1] = 3;
+  state.buildingListCells.count = 2;
+  stepMigration(state);
+  stepOvercrowding(state);
+  assert.equal(state.cities[0].laborAvailable, 0);
+  assert.equal(state.walkers.filter((walker) => walker.state !== WalkerState.Unused).length, 0);
 });
 
 test("a population milestone posts the message of its own population: 101 at 500 people, 102 at 1000", () => {

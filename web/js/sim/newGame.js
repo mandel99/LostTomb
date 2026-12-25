@@ -15,7 +15,7 @@
  *  - the C runtime rand seed: the caller supplies it (options.crtRandom), as the native seeds it from the host.
  */
 import { SAVED_CHUNK_TABLE } from "../assets/savedChunkTable.js";
-import { loadedChunk, SAVE_FILE_VERSION } from "./saveGameWriter.js";
+import { loadedChunk, SAVE_FILE_VERSION, storePlayerName } from "./saveGameWriter.js";
 import { CityField, CITY_RECORD_SIZE, writeValue } from "./cityState.js";
 import { drawWalkerNames, WALKER_NAME_CHUNKS } from "./walkerNames.js";
 import { createCrtRandom } from "./random.js";
@@ -150,9 +150,7 @@ const SLOT_BYTES = 32;
 const EMPIRE_BOUNDS = Object.freeze({ width: 1200, height: 1600, horizontalInset: 16, topInset: 16, bottomInset: 130 });
 /** Window size the scroll clamp uses when the caller gives none (the web screen). */
 const DEFAULT_RENDER = Object.freeze({ width: 1024, height: 768 });
-/** Size of the player name buffer, the byte mask of a name character and the header byte that flags an initialised name. */
-const NAME_BYTES = 32;
-const BYTE_MASK = 255;
+/** Header byte that flags an initialised name. */
 const HEADER_NAME_FLAG = 1;
 /** Bytes of the records of the empire chunks. */
 const EMPIRE_OBJECT_BYTES = 98;
@@ -384,8 +382,7 @@ export function newGameFromMap(map, options) {
   word("empireScrollY", scroll.y);
 
   // The tail of ScenarioNewGameSetup: the player name copy, the header's name flag and the second funds adjustment.
-  const names = chunkView(chunks, "playerNames");
-  for (let i = 0; i < Math.min(playerName.length, NAME_BYTES - 1); i += 1) names.bytes[i] = playerName.charCodeAt(i) & BYTE_MASK;
+  storePlayerName(chunks.playerNames, playerName);
   chunkView(chunks, "cityHeader").bytes[HEADER_NAME_FLAG] = 1;
   writeValue(cities.view, player, CityField.treasury, adjustByPercentage(readValue(cities.view, player, CityField.treasury), percentage));
 

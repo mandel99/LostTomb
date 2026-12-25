@@ -10,6 +10,8 @@
  *  - burningList and burningTotal: the burning ruins pass (Fire.c, fire.js updateBurningRuins);
  *  - wellList: the id list the water access pass, the meeting place search and the laborer's work search share
  *    (state.sharedIds, sharedIdList.js);
+ *  - waterLiftList: the building list the house rebuild, the frog plague and the water lift rebuild share
+ *    (state.buildingListIds, buildingList.js);
  *  - messageCounts: slot 1 fire count, 2 collapse count (PostDisaster in Fire.c), 4 blocked ship
  *    messages (TraderLive.c), 10 dock warning timer (TraderSpawn.c);
  *  - legionCount and highestFormationId: FormationCalculateLegionTotals and FormationCreateLive over the formations;
@@ -19,6 +21,7 @@ import { WALKER_NAME_CHUNKS } from "./walkerNames.js";
 import { encodeShipQueues } from "./dynamicQueue.js";
 import { encodeFloodSettings, floodSettingsOf } from "./floodSettings.js";
 import { SHARED_ID_ENTRIES } from "./sharedIdList.js";
+import { encodeBuildingList } from "./buildingList.js";
 import { BuildingState, MESSAGE_COUNT_FIRE, MESSAGE_COUNT_COLLAPSE, MESSAGE_COUNT_BLOCKED_SHIP,
   MESSAGE_COUNT_DOCK_TIMER } from "./cityState.js";
 
@@ -198,6 +201,7 @@ export const AUXILIARY_ENCODERS = Object.freeze({
   industryActive: serviceCounts("serviceActives"),
   burningList: (ctx) => encodeIdList(ctx, ctx.state?.burning?.list, BURNING_LIST_ENTRIES),
   wellList: (ctx) => encodeIdList(ctx, ctx.state?.sharedIds, SHARED_ID_ENTRIES),
+  waterLiftList: (ctx) => (ctx.state?.buildingListIds ? encodeBuildingList(ctx.state, ctx.baseline()) : null),
   burningScratch: (ctx) => (ctx.state?.burning?.scratch === undefined ? null : writeWords(ctx.baseline(), [[0, ctx.state.burning.scratch]])),
   burningTotal: (ctx) => (ctx.state?.burning ? writeWords(ctx.baseline(), [[0, ctx.state.burning.total]]) : null),
   messageCounts: encodeMessageCounts,
