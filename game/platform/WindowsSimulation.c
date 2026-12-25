@@ -5113,6 +5113,9 @@ static void Bind(WindowsSimulation *s)
     {
         MapSurfaceContext *surfaceLive = MissionSceneSurface(s->scene);
         const MapBuildingUndo *undo = MissionSceneUndo(s->scene);
+        /* The pyramid clearing counts its removals in the shared placed
+           counter 0x00BC971C (0x004ED704 inc), as the tools do. */
+        surfaceLive->snapshotCalls = &s->g.roadsPlaced;
         s->tiles=(MapBuildingTilesContext){surfaceLive,
             (const SunTemplePartDefinition *)(const void *)
                 &sunTempleParts[0].size, /* 0x00601DE0 */
