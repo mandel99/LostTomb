@@ -38,6 +38,7 @@ import {
 } from "./empire.js";
 import { SAVED_SPOT, SAVED_SPOT_GROUPS } from "./monumentRegistry.js";
 import { shrubsToTrees } from "./savedGameImages.js";
+import { CART_IMAGE_PENDING } from "./walkerImages.js";
 import { AUXILIARY_ENCODERS } from "./savedAuxiliaryChunks.js";
 
 /** Version word the native writer stores (version cell set before the chunks are written). */
@@ -308,11 +309,25 @@ function grid(property, ArrayType) {
  * @param {Object} layout named field layout
  * @returns {(ctx: Object) => (Uint8Array|null)} the encoder
  */
-function table(read, stride, capacity, layout) {
+function table(read, stride, capacity, layout, prepare) {
   return (ctx) => {
     const records = read(ctx);
-    return Array.isArray(records) ? overlayTable(ctx.baseline(), records, stride, capacity, layout) : null;
+    return Array.isArray(records) ? overlayTable(ctx.baseline(), records, stride, capacity, layout, prepare) : null;
   };
+}
+
+/**
+ * A walker record as the file holds it. The native record holds runtime image ids only: a picture that no walker pass has
+ * turned into its image id yet (the placeholders of walkerImages.js) is written as no picture, which is what a walker
+ * holds before its first action.
+ * @param {Object} record live walker record
+ * @returns {Object} the record, or a copy without the placeholders
+ */
+function savedWalker(record) {
+  const pendingImage = (record.imageId ?? 0) < 0;
+  const pendingCart = record.cartImageId === CART_IMAGE_PENDING;
+  if (!pendingImage && !pendingCart) return record;
+  return { ...record, imageId: pendingImage ? 0 : record.imageId, cartImageId: pendingCart ? 0 : record.cartImageId };
 }
 
 /**
@@ -623,7 +638,7 @@ const ENCODERS = Object.freeze({
   meadow: grid("meadow", Uint8Array),
   fertility: grid("fertility", Uint8Array),
   variation: grid("variation", Uint8Array),
-  walkers: table((ctx) => ctx.state?.walkers, WALKER_RECORD_SIZE, WALKER_CAPACITY, WalkerField),
+  walkers: table((ctx) => ctx.state?.walkers, WALKER_RECORD_SIZE, WALKER_CAPACITY, WalkerField, savedWalker),
   buildings: table((ctx) => ctx.state?.buildings, BUILDING_RECORD_SIZE, BUILDING_CAPACITY, BuildingField),
   cities: table((ctx) => ctx.state?.cities, CITY_RECORD_SIZE, 2, CityField),
   storages: table((ctx) => ctx.state?.storages, STORAGE_RECORD_SIZE, STORAGE_CAPACITY, STORAGE_LAYOUT),

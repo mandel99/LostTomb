@@ -17,6 +17,7 @@ import { parseMissionPak } from "../js/assets/missionPak.js";
 import { newGameFromMap } from "../js/sim/newGame.js";
 import { SAVED_CHUNK_EVIDENCE } from "../js/assets/savedChunkEvidence.js";
 import { createRandomGenerator } from "../js/sim/random.js";
+import { CART_IMAGE_PENDING, IMAGE_PENDING } from "../js/sim/walkerImages.js";
 import { burialDelivered, setBurialDelivered } from "../js/sim/burialGoods.js";
 import { decodeFormations } from "../js/sim/military/formations.js";
 import { attachHostConfig, decodeStorages } from "../js/sim/hostConfig.js";
@@ -41,6 +42,9 @@ const SCHEMA_RECORD_BYTES = 20;
 const SCHEMA_DESTINATION_AT = 4;
 /** Days run before the save in the tick round trip. */
 const DAYS = 3;
+/** Made-up runtime image id of the first image group and the ids between two groups (runAndSave). */
+const TEST_IMAGE_BASE = 20000;
+const TEST_GROUP_SPAN = 200;
 const MODEL_FILES = {
   building: "Pharaoh_Model_Normal.txt", figure: "Figure_model_Normal.txt", tax: "Tax_Sentiment_Model_Normal.txt",
 };
@@ -147,6 +151,10 @@ test("changed live values reach the file: records, grids, time, random state, me
   building.taxBonus = 7;
   const walker = state.walkers.find((w) => w && w.state === 1) ?? state.walkers[1];
   walker.x = 31;
+  // A picture that no walker pass has turned into its image id is written as no picture.
+  const unstored = state.walkers.find((w) => w && w.state === 1 && w !== walker) ?? state.walkers[2];
+  unstored.imageId = IMAGE_PENDING;
+  unstored.cartImageId = CART_IMAGE_PENDING;
   state.city.treasury += 12345;
   state.cities[0].population += 11;
   // The ranked road networks are rows of the city record (the road network step writes them there).
@@ -177,6 +185,8 @@ test("changed live values reach the file: records, grids, time, random state, me
   const again = liveStateOf(reparsed);
   assert.equal(again.buildings[building.id].taxBonus, 7);
   assert.equal(again.walkers[walker.id].x, 31);
+  assert.deepEqual([again.walkers[unstored.id].imageId, again.walkers[unstored.id].cartImageId], [0, 0]);
+  assert.deepEqual([unstored.imageId, unstored.cartImageId], [IMAGE_PENDING, CART_IMAGE_PENDING], "the live record keeps its values");
   assert.equal(again.cities[0].treasury, state.cities[0].treasury);
   assert.equal(again.cities[0].population, state.cities[0].population);
   assert.deepEqual(again.city.largestRoadNetworks[0], { id: 1, size: 400 });
@@ -212,14 +222,17 @@ function runAndSave(parsed, change = () => {}) {
     figure: parseFigureModel(gameFile(MODEL_FILES.figure)),
     taxSentiment: parseBraceRows(gameFile(MODEL_FILES.tax)),
   };
-  const state = attachHostConfig(createCityState(parsed), { parsed, info, models });
+  // The image groups stand at made-up runtime ids, as the loaded picture libraries place them: every picture a walker
+  // chooses becomes an image id in the walker pass, so no placeholder is left in a record.
+  const groupBase = (group) => TEST_IMAGE_BASE + group * TEST_GROUP_SPAN;
+  const state = attachHostConfig(createCityState(parsed), { parsed, info, models, groupBase });
   state.cityMessages = loadMessageQueue(parsed);
   state.populationMilestones = milestonesFromSave(parsed);
   state.grids = savedGridsOf(parsed);
   change(state);
   for (let tick = 0; tick < DAYS * TICKS_PER_DAY; tick += 1) advanceTick(state);
   const reparsed = parseSaveGame(serializeLiveSaveGame({ parsed, state }));
-  return { state, reparsed, again: attachHostConfig(createCityState(reparsed), { parsed: reparsed, info, models }) };
+  return { state, reparsed, again: attachHostConfig(createCityState(reparsed), { parsed: reparsed, info, models, groupBase }) };
 }
 
 /**
