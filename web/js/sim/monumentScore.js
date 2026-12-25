@@ -3,7 +3,7 @@
  * RatingsMonumentValue of the host simulation). The score adds the goal weight of each monument slot scaled by its
  * progress and a share of the burial provisions, then takes the square root times 6.32 plus one half; one point is taken
  * off while a monument is unfinished. With the maximum flag the full weights and the required provisions are used.
- * The native square root runs at x87 extended precision; this port uses binary64 (Math.sqrt).
+ * The native square root rounds to 53 bits, the precision control of the process (see x87Product.js), as Math.sqrt does.
  */
 import { BuildingType } from "./buildMenu.js";
 import { adjustByPercentage } from "./percentage.js";

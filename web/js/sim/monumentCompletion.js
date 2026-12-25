@@ -11,7 +11,7 @@
  *
  * A completed royal tomb redraws every tomb record (CityRefreshTombOverlay) and requests the surface refresh through
  * state.surfaceRefresh when the state has it. The percent of the tombs, the library and Abu Simbel is a
- * double-precision product here; the native x87 control word of the process is not verified, so a rounding edge could differ.
+ * double-precision product, as in the native process: its float unit rounds every step to 53 bits (see x87Product.js).
  * The unused message phrase slots (the native array leaves slots after the third uninitialised) stay missing.
  */
 import { BuildingState } from "./cityState.js";

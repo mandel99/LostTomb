@@ -2,7 +2,7 @@
 // vegetation sources).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { x87TruncatedProduct } from "../js/sim/x87Product.js";
+import { x87RatioMultiply, x87TruncatedProduct } from "../js/sim/x87Product.js";
 import { ringTerrainScore } from "../js/sim/desirability.js";
 import { refreshFertilityAll, refreshFertilityRegion } from "../js/sim/waterRevalidation.js";
 import { setDuneImage } from "../js/sim/surfaceImages.js";
@@ -32,11 +32,28 @@ function mapState() {
   };
 }
 
-test("x87 truncation keeps the native extended-precision result", () => {
-  assert.equal(x87TruncatedProduct(12, 0.08333333333333333, 99), 98);
+test("the truncated products round every step to 53 bits, as the float unit of the native process does", () => {
+  // The fertility values that the game's own saved games hold: a floodplain tile of depth 10, 20 and 30 stores 33, 66
+  // and 99, a meadow tile of image 3, 7 and 11 the same. A 64-bit significand would give 32, 65 and 98.
+  assert.deepEqual([10, 20, 30].map((depth) => x87TruncatedProduct(depth, 0.03333333333333333, 99)), [33, 66, 99]);
+  assert.deepEqual([4, 8, 12].map((image) => x87TruncatedProduct(image, 0.08333333333333333, 99)), [33, 66, 99]);
+  assert.deepEqual([23, 24, 25, 26, 27, 28, 29].map((depth) => x87TruncatedProduct(depth, 0.03333333333333333, 99)),
+    [75, 79, 82, 85, 89, 92, 95]);
+  assert.deepEqual([1, 2, 3, 5, 6, 7, 9, 10, 11].map((image) => x87TruncatedProduct(image, 0.08333333333333333, 99)),
+    [8, 16, 24, 41, 49, 57, 74, 82, 90]);
   assert.equal(x87TruncatedProduct(100, 0.11, 1), 11);
   assert.equal(x87TruncatedProduct(3, 0.03333333333333333, 99), 9);
   assert.equal(x87TruncatedProduct(-3, 0.03333333333333333, 99), -9);
+  assert.ok(Object.is(x87TruncatedProduct(-1, 0.03333333333333333, 1), 0), "a value between -1 and 0 is a plain zero");
+});
+
+test("the ratio multiply of the money shares rounds the quotient to 53 bits", () => {
+  // A palace that holds fifty of seventy shares of a treasury of 163968: the original stores 117120 in its record.
+  assert.equal(x87RatioMultiply(50, 70, 163968), 117120);
+  assert.equal(x87RatioMultiply(50, 70, 161855), 115610);
+  assert.equal(x87RatioMultiply(50, 70, 163055), 116467);
+  assert.equal(x87RatioMultiply(2, 70, 163968), 4684);
+  assert.equal(x87RatioMultiply(-50, 70, 163968), -117120);
 });
 
 test("ring terrain score is 100 inside uniform meadow and 0 without it", () => {
@@ -61,7 +78,8 @@ test("fertility region gives floodplain depth and meadow image fertility", () =>
   assert.equal(state.grids.meadow[tile], 9);
   const centre = 15 * MAP_SIDE + 15;
   assert.equal(state.grids.images[centre], 1011);
-  assert.equal(state.grids.meadow[centre], 98);
+  // The best meadow image stores 99 in the game's own saved games.
+  assert.equal(state.grids.meadow[centre], 99);
   assert.deepEqual(calls, [{ rect: { left: 0, top: 0, right: 39, bottom: 39 }, meadow: true }]);
 });
 

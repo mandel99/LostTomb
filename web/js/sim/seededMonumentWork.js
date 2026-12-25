@@ -12,7 +12,7 @@
  * The walkers of these monuments are the native carpenters and stone masons (monumentBuilders.js with abuSimbelWorkers.js
  * and monumentStageWork.js); this module keeps the stage tables, the stage advance and the progress percentage. The progress
  * percentage is seededProgressPercent; its scaled stage follows the native double arithmetic of X87ScaledProgress (the
- * extended-precision rounding of the x87 control word of the native process is not verified).
+ * float unit of the native process rounds every step to 53 bits, see x87Product.js).
  *
  * Record fields: the main part holds abuSimbelStage (Abu Simbel) or monumentStage (Caesareum) and complexProgressFlags.
  */

@@ -403,7 +403,8 @@ function floodTilesByOffset(state) {
  * image base) and the fertility of that image. The native cursor word is a debugging aid and is not kept. Then the
  * surface passes of the rectangle run, meadow only when asked (native MapRefreshMeadow, MapRefreshFloodplain,
  * MapRefreshRoadRegion and MapRefreshWater), through options.refreshSurface.
- * The products use the x87 truncation of x87Product.js; the meadow score sums use binary64 (see ringTerrainScore).
+ * The products are the truncated double products of x87Product.js; the meadow score sums use binary64 (see
+ * ringTerrainScore).
  * @param {Object} state city state with grids, mapWidth, mapHeight, gridStart and the flood lists
  * @param {number} x0In left column
  * @param {number} y0In top row

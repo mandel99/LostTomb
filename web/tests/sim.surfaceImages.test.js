@@ -73,6 +73,62 @@ test("tiles with content and floodplain tiles keep their images", () => {
   assert.equal(grids.images[gridIndex(21, 20)], 88);
 });
 
+test("a floodplain tile whose image is 0 takes an empty-ground image and keeps its floodplain bits", () => {
+  // Native MapRefreshEmptyRegion places every tile without content whose image is 0; floodplain and groundwater are no
+  // content. In the game this is a floodplain tile past the diamond edge that no floodplain pass reaches.
+  const TERRAIN_GROUNDWATER = 128;
+  const grids = emptyGrids(5);
+  const tile = gridIndex(21, 20);
+  grids.terrain[tile] = TERRAIN_FLOODPLAIN | TERRAIN_GROUNDWATER;
+  grids.footprints[tile] = 15;
+  refreshEmptyGround(grids, syntheticContext());
+  assert.equal(grids.images[tile], base(EMPTY_GROUND_GROUP) + 5);
+  assert.equal(grids.terrain[tile], TERRAIN_FLOODPLAIN | TERRAIN_GROUNDWATER);
+  assert.equal(grids.footprints[tile], 0);
+  assert.equal(grids.edges[tile] & 64, 64);
+});
+
+test("four floodplain tiles without an image take a 2x2 block of their own, apart from the dry ground", () => {
+  const grids = emptyGrids(21);
+  for (let y = 29; y <= 32; y++) {
+    for (let x = 29; x <= 32; x++) {
+      grids.terrain[gridIndex(x, y)] = TERRAIN_FLOODPLAIN;
+      grids.images[gridIndex(x, y)] = x >= 30 && x <= 31 && y >= 30 && y <= 31 ? 0 : 88;
+    }
+  }
+  refreshEmptyGround(grids, syntheticContext());
+  // Random byte 21: the high bit leaves the tile to the block phase, the low two bits pick the second 2x2 image.
+  const block = base(EMPTY_GROUND_GROUP) + 8 + 4;
+  assert.deepEqual([[30, 30], [31, 30], [30, 31], [31, 31]].map(([x, y]) => grids.images[gridIndex(x, y)]),
+    [block, block + 1, block + 2, block + 3]);
+  assert.equal(grids.images[gridIndex(29, 29)], 88, "a floodplain tile with an image keeps it");
+  assert.equal(grids.images[gridIndex(32, 30)], 88);
+});
+
+test("a flooded tile of a flood object loses its image, and keeps it in a pass that preserves the clear tiles", () => {
+  const TERRAIN_WATER = 4;
+  const tile = gridIndex(40, 40);
+  const lists = [{ tiles: [{ gridOffset: tile, isFloodplain: false }] }];
+  const flooded = () => {
+    const grids = emptyGrids(5);
+    grids.terrain[tile] = TERRAIN_WATER;
+    grids.images[tile] = 99;
+    grids.footprints[tile] = 255;
+    return grids;
+  };
+  const grids = flooded();
+  refreshEmptyGround(grids, syntheticContext(), 0, lists);
+  assert.equal(grids.images[tile], 0, "the first loop clears it and the water keeps it out of the placement");
+  assert.equal(grids.footprints[tile], 240);
+  assert.equal(grids.terrain[tile], TERRAIN_WATER);
+  const kept = flooded();
+  refreshEmptyGround(kept, syntheticContext(), 0, lists, null, null, true);
+  assert.equal(kept.images[tile], 99);
+  const plainWater = flooded();
+  refreshEmptyGround(plainWater, syntheticContext());
+  assert.equal(plainWater.images[tile], 99, "a water tile outside the flood lists is content");
+});
+
 test("a fully empty area takes a 4x4 block whose frames run row by row", () => {
   const grids = emptyGrids(16);
   refreshEmptyGround(grids, syntheticContext());

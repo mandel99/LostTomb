@@ -3,12 +3,12 @@
  * (the sand and dust tiles without content), run by SurfaceRefreshAll (MapRefreshAllTiles) after the city view
  * turns and used for the ground of cleared land.
  *
- * A tile is eligible when it holds no content: no rock, tree, building, road, water, elevation, dune or marsh bit,
- * and it is neither groundwater, floodplain nor a monument site. Groundwater tiles without content take the groundwater
- * image (groundwaterImage, native RedrawFloodplain) before the pass; floodplain tiles are drawn by floodplainImages.js.
- * Eligible tiles take an image of the empty-ground group chosen by footprint bit 32: group 504 when set, 507 when clear.
- * Pass one gives a tile a single image when its random byte has no high bits. Pass two places a 4x4, 3x3 or 2x2
- * block, or a single image, on the tiles that pass one left empty.
+ * The pass first clears the image of every tile without content (no rock, tree, building, road, water, elevation, dune
+ * or marsh bit) that is neither groundwater nor floodplain; a groundwater tile without content takes the groundwater
+ * image (native RedrawFloodplain) and a floodplain tile keeps the image that floodplainImages.js gave it. Then every tile
+ * without content whose image is 0 takes an image of the empty-ground group chosen by footprint bit 32: group 504 when
+ * set, 507 when clear. Phase one gives a tile a single image when its random byte has no high bits. Phase two places a
+ * 4x4, 3x3 or 2x2 block, or a single image, on the tiles that phase one left empty.
  *
  * Also ported: the rock, meadow and dune passes (refreshRockImages, refreshMeadowImages, refreshDuneImages), which run
  * around this one in the native order of MapRefreshAllTiles.
@@ -68,8 +68,9 @@ const TERRAIN_MONUMENT_SITE = 268435456;
 const TERRAIN_NOT_CLEAR = (~(TERRAIN_GROUNDWATER | TERRAIN_MEADOW | TERRAIN_WELL_ACCESS | TERRAIN_FLOODPLAIN |
   TERRAIN_IRRIGATED | TERRAIN_MONUMENT_SITE)) >>> 0;
 
-/** Bits that exclude a tile from the empty-ground pass: content, groundwater, floodplain and monument site. */
-const TERRAIN_EXCLUDED = (TERRAIN_NOT_CLEAR | TERRAIN_GROUNDWATER | TERRAIN_FLOODPLAIN | TERRAIN_MONUMENT_SITE) >>> 0;
+/** Random byte bits of the empty-ground pass: a tile with a high bit waits for the block phase, the low bits pick a single image. */
+const RANDOM_BLOCK_BITS = 240;
+const RANDOM_SINGLE_IMAGE_BITS = 7;
 
 /** Low terrain bits, the native full low-word mask of the rectangle fit, plus floodplain and monument site. */
 const TERRAIN_FIT_LOW = 65535;
@@ -126,15 +127,15 @@ export function emptyGroundImage(grids, x, y, context = null) {
 /**
  * Tests whether a size x size block from (x, y) is empty and fits, the native MapEmptyRectangleFits with the
  * full low-bit mask and the floodplain allowance. Blocks stay at least three tiles inside the map.
- * @param {{terrain: Uint32Array}} grids the city grids
- * @param {Uint32Array} ids image ids of the pass (0 for an unplaced tile)
+ * @param {{terrain: Uint32Array, images: Uint32Array | Uint8Array}} grids the city grids; every tile of the block must
+ *   hold image 0 (the native required image)
  * @param {number} x left column
  * @param {number} y top row
  * @param {number} size block side in tiles
  * @param {Map<number, {isFloodplain: boolean}>} [floods] flood tile by grid index (a non-floodplain flood tile blocks)
  * @returns {boolean} whether the block can take one image
  */
-function rectangleFits(grids, ids, x, y, size, floods = undefined) {
+function rectangleFits(grids, x, y, size, floods = undefined) {
   // Native MapEmptyRectangleFits: the block stays three tiles inside the map rectangle (map-relative coordinates), clear of
   // the diamond edge, off the non-floodplain flood tiles and off the tiles that hold a walker.
   const bounds = surfaceBoundsOf(grids);
@@ -162,7 +163,7 @@ function rectangleFits(grids, ids, x, y, size, floods = undefined) {
         seenDry = true;
       }
       flags = (flags & TERRAIN_FIT_ALLOWED) >>> 0;
-      if (flags !== 0 || ids[index] !== 0) return false;
+      if (flags !== 0 || grids.images[index] !== 0) return false;
     }
   }
   return true;
@@ -288,13 +289,20 @@ function groundwaterImage(grids, index, context, orientation, floods, scratch, f
 }
 
 /**
- * Rewrites the images of every empty tile of the city, the native MapRefreshEmptyRegion over the whole map.
- * Tiles with content keep their images. Each rewritten tile gets its image from the empty-ground group, and the
- * footprint bits below 32 and the building id are cleared as MapPlaceRegionImages does. Blocks of pass two write
- * the image of the block's top-left tile plus the frame of each tile in row-major order.
+ * Rewrites the images of the empty tiles of the city, the native MapRefreshEmptyRegion over the map rectangle or over the
+ * exact rectangle of a region pass.
+ * The first loop walks the rectangle. A monument site tile that keeps its picture (retainMonumentTile) is left alone, and
+ * so is a tile with content or floodplain; a tile of a flood object that is under water counts as clear unless it holds a
+ * building. A groundwater tile without rock, tree, meadow, floodplain or dune takes its groundwater image (native
+ * RedrawFloodplain); any other tile loses its image and its low footprint bits.
+ * Two placement phases follow unless preserveClear is set: every tile without content whose image is 0 takes an image of
+ * the empty-ground group. Phase one gives a single image to the tiles whose random byte has no high bits, phase two places
+ * a 4x4, 3x3 or 2x2 block, or a single image, on the others; a block writes the image of its top-left tile plus the frame
+ * of each tile in row-major order. Groundwater and floodplain are no content here, so such a tile takes an empty-ground
+ * image too when its image is 0: a floodplain tile past the diamond edge that no floodplain pass reaches. Each placed tile
+ * loses its footprint bits below 32 and its building id, as the native MapPlaceRegionImages does; a monument site tile
+ * keeps its building id and its building and site bits.
  * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, buildingIds: Uint16Array, random: Uint8Array}} grids the city grids
- * Groundwater tiles without content first take the groundwater image (groundwaterImage), in the first loop of the native
- * MapRefreshEmptyRegion; the block pass sees those images.
  * @param {object | null} context game context with imageTags and runtimeImages; without it every image is 0
  * @param {number} [orientation] surface orientation (Orientation value), default 0
  * @param {Array<{tiles: Array<{gridOffset: number, isFloodplain: boolean}>}> | undefined} [lists] flood lists (state.flood.lists)
@@ -309,83 +317,80 @@ function groundwaterImage(grids, index, context, orientation, floods, scratch, f
  */
 export function refreshEmptyGround(grids, context = null, orientation = 0, lists = undefined, state = null, rect = null,
   preserveClear = false) {
-  const total = MAP_SIDE * MAP_SIDE;
-  const ids = new Uint32Array(total);
-  const eligible = new Uint8Array(total);
-  const done = new Uint8Array(total);
-  const redrawn = new Uint8Array(total);
-  // Monument site tiles that the pass rewrites: the placement gives them back their building and site bits.
-  const monument = new Uint8Array(total);
-  // The native MapRefreshEmptyRegion visits its rectangle only; tiles outside it keep their image, which the block
-  // fit test reads.
-  const inRect = new Uint8Array(total);
-  forEachClippedRectTile(grids, rect, (index) => {
-    inRect[index] = 1;
-  });
   const view = state === null || state.grids === grids ? state : { ...state, grids };
   const queue = [];
   const floods = floodTileByIndex(lists);
   const scratch = { adjacent: new Uint8Array(NEIGHBOUR_DELTAS.length), selection: createSelection() };
-  for (let index = 0; index < total; index++) {
+  forEachClippedRectTile(grids, rect, (index) => {
     let flags = grids.terrain[index];
-    if (inRect[index] === 1 && view !== null && (flags & TERRAIN_MONUMENT_SITE) !== 0) {
+    if ((flags & TERRAIN_MONUMENT_SITE) !== 0) {
+      if (view === null) return;
       flags = (flags & ~(TERRAIN_BUILDING | TERRAIN_MONUMENT_SITE)) >>> 0;
-      if (retainMonumentTile(view, index, context, queue)) flags = grids.terrain[index];
-      else monument[index] = 1;
+      if (retainMonumentTile(view, index, context, queue)) return;
     }
-    if ((flags & TERRAIN_EXCLUDED) !== 0 || inRect[index] === 0 || preserveClear) ids[index] = grids.images[index];
-    else eligible[index] = 1;
-    if ((flags & TERRAIN_GROUNDWATER) === 0 || inRect[index] === 0) continue;
-    const image = groundwaterImage(grids, index, context, orientation, floods, scratch, flags);
-    if (image === null) continue;
-    ids[index] = image;
-    redrawn[index] = 1;
-  }
-  for (let index = 0; index < total; index++) {
-    if (eligible[index] === 0 || (grids.random[index] & 240) !== 0) continue;
-    const base = groupBase(context, emptyGroup(grids.footprints, index));
-    ids[index] = base === 0 ? 0 : base + (grids.random[index] & 7);
-    done[index] = 1;
-  }
-  for (let y = 0; y < MAP_SIDE; y++) {
-    for (let x = 0; x < MAP_SIDE; x++) {
-      const index = gridIndex(x, y);
-      if (eligible[index] === 0 || done[index] === 1) continue;
-      const group = emptyGroup(grids.footprints, index);
-      const base = groupBase(context, group);
-      const random = grids.random[index];
-      let size = 1;
-      let image = random & 7;
-      if (rectangleFits(grids, ids, x, y, 4, floods)) {
-        size = 4;
-        image = BLOCK_FOUR_IMAGE;
-      } else if (rectangleFits(grids, ids, x, y, 3, floods)) {
-        size = 3;
-        image = BLOCK_THREE_BASE + (random & 1) * BLOCK_THREE_STEP;
-      } else if (rectangleFits(grids, ids, x, y, 2, floods)) {
-        size = 2;
-        image = BLOCK_TWO_BASE + (random & 3) * BLOCK_TWO_STEP;
+    const flood = floods.get(index);
+    if (flood !== undefined && !flood.isFloodplain) {
+      if ((flags & TERRAIN_BUILDING) !== 0) return;
+    } else if ((flags & TERRAIN_NOT_CLEAR_OR_FLOOD) !== 0) {
+      return;
+    }
+    if ((flags & TERRAIN_GROUNDWATER) !== 0) {
+      if ((flags & (TERRAIN_ANY_ROCK | TERRAIN_TREE | TERRAIN_MEADOW | TERRAIN_FLOODPLAIN | TERRAIN_DUNE)) === 0) {
+        grids.images[index] = redrawFloodplainImage(grids, index, context, orientation, scratch);
       }
-      let frame = 0;
-      for (let row = 0; row < size; row++) {
-        for (let col = 0; col < size; col++) {
-          const tile = gridIndex(x + col, y + row);
-          ids[tile] = base === 0 ? 0 : base + image + frame;
-          done[tile] = 1;
-          frame++;
+    } else if (!preserveClear) {
+      grids.images[index] = 0;
+      grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
+      grids.edges[index] |= DRAW_TILE_FLAG;
+    }
+  });
+  if (!preserveClear) {
+    // Tiles this pass placed. A placed tile always holds an image in the game; the mark keeps a tile placed once when no
+    // image library is loaded and every image is 0.
+    const placed = new Uint8Array(MAP_SIDE * MAP_SIDE);
+    for (let phase = 0; phase < 2; phase += 1) {
+      forEachClippedRectTile(grids, rect, (index, x, y) => {
+        let flags = grids.terrain[index];
+        let building = 0;
+        let objectFlags = 0;
+        if ((flags & TERRAIN_MONUMENT_SITE) !== 0) {
+          if (view === null) return;
+          flags = (flags & ~(TERRAIN_BUILDING | TERRAIN_MONUMENT_SITE)) >>> 0;
+          building = grids.buildingIds[index];
+          objectFlags = TERRAIN_BUILDING | TERRAIN_MONUMENT_SITE;
         }
-      }
+        if ((flags & TERRAIN_NOT_CLEAR) !== 0 || grids.images[index] !== 0 || placed[index] === 1) return;
+        const random = grids.random[index];
+        let size = 1;
+        let image = random & RANDOM_SINGLE_IMAGE_BITS;
+        if (phase === 0) {
+          if ((random & RANDOM_BLOCK_BITS) !== 0) return;
+        } else if (rectangleFits(grids, x, y, 4, floods)) {
+          size = 4;
+          image = BLOCK_FOUR_IMAGE;
+        } else if (rectangleFits(grids, x, y, 3, floods)) {
+          size = 3;
+          image = BLOCK_THREE_BASE + (random & 1) * BLOCK_THREE_STEP;
+        } else if (rectangleFits(grids, x, y, 2, floods)) {
+          size = 2;
+          image = BLOCK_TWO_BASE + (random & 3) * BLOCK_TWO_STEP;
+        }
+        const base = groupBase(context, emptyGroup(grids.footprints, index));
+        let frame = 0;
+        for (let row = 0; row < size; row++) {
+          for (let col = 0; col < size; col++) {
+            const tile = gridIndex(x + col, y + row);
+            grids.footprints[tile] &= FOOTPRINT_KEPT_BITS;
+            grids.edges[tile] |= DRAW_TILE_FLAG;
+            grids.terrain[tile] = ((grids.terrain[tile] & TERRAIN_KEPT_ON_CLEAR) | objectFlags) >>> 0;
+            grids.buildingIds[tile] = building;
+            grids.images[tile] = base === 0 ? 0 : base + image + frame;
+            placed[tile] = 1;
+            frame++;
+          }
+        }
+      });
     }
-  }
-  for (let index = 0; index < total; index++) {
-    if (redrawn[index] === 1) grids.images[index] = ids[index];
-    if (done[index] === 0) continue;
-    grids.images[index] = ids[index];
-    grids.terrain[index] = ((grids.terrain[index] & TERRAIN_KEPT_ON_CLEAR) |
-      (monument[index] === 1 ? TERRAIN_BUILDING | TERRAIN_MONUMENT_SITE : 0)) >>> 0;
-    grids.footprints[index] &= FOOTPRINT_KEPT_BITS;
-    grids.edges[index] |= DRAW_TILE_FLAG;
-    if (monument[index] === 0) grids.buildingIds[index] = 0;
   }
   for (const root of queue) refreshComplexTempleSegment(view, view.buildings[root], context);
 }

@@ -210,8 +210,8 @@ function ringPointOffsets(ring) {
  * Weighted share, 0 to 100 and truncated, of the ring tiles around a tile whose terrain matches a mask (native
  * MapRingTerrainScore). Ring r weighs 100 / r; a point past the outside margin of the map is skipped (native
  * MapRingPointIsOutside, the family 1 tables up to ring 6). A matching tile adds its weight to the score, any other
- * tile takes it away, and a negative score is raised to zero. The native sums and the final division run at x87
- * extended precision; binary64 is used here, as in the other ports of that arithmetic.
+ * tile takes it away, and a negative score is raised to zero. The native sums and the final division run in the float
+ * unit of the process, whose precision control of 53 bits rounds every step as binary64 does (see x87Product.js).
  * @param {Uint32Array} terrain the terrain grid
  * @param {{origin: number, width: number, height: number}} map map geometry: grid index of tile (0, 0) and the size
  * @param {number} x map column of the centre

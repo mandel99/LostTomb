@@ -4,8 +4,8 @@
  * and the nearest free land tile for the landing (native MapFindNearestFreeLandTile, game/map/TerrainQueries.c).
  *
  * Both functions read the city grids in the map frame: the tile of map column x and row y is y * MAP_SIDE + x, the
- * same index as shipRouting.js uses. The land-line slopes are computed in double precision; the native keeps 80-bit
- * extended values, so a rounding edge may differ in rare cases. The native "maximum" slope sentinel is kept as the
+ * same index as shipRouting.js uses. The land-line slopes are computed in double precision, as the float unit of the
+ * native process rounds every step to 53 bits (see x87Product.js). The native "maximum" slope sentinel is kept as the
  * float maximum so that the vertical and horizontal lines take the same branches as the native code.
  *
  * Provides the landing hooks of state.shipHooks: landFarthestOnLine(state, fromX, fromY, toX, toY) and

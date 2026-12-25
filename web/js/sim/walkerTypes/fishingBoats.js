@@ -250,7 +250,7 @@ function sail(state, walker) {
  */
 function unload(state, walker, wharf) {
   const laborers = state.buildingModels?.[wharf.buildingType]?.laborers ?? 0;
-  const percent = scaleValueToPercent(wharf.numWorkers ?? 0, laborers);
+  const percent = scaleValueToPercent(wharf.numWorkers ?? 0, laborers).value;
   const limit = (102 - percent) * 5;
   const catches = wharf.wharfCatches ?? 0;
   const effective = catches > 0 ? 0 : percent;

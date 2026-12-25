@@ -44,3 +44,43 @@ test("unloading sends the boat to the nearest used fishing point after the labor
   assert.equal(walker.actionState, FishingBoatAction.sailing);
   assert.deepEqual([walker.destinationX, walker.destinationY], [14, 12]);
 });
+
+test("a fully staffed wharf holds its boat for ten ticks, a half staffed one for two hundred and sixty", () => {
+  // Native Unload: the limit is (102 - staffing percent) * 5 ticks, and the boat sails on the tick that reaches it.
+  const state = waterCity();
+  const walker = { id: 3, buildingId: 1, actionState: FishingBoatAction.unloading, hitPoints: 10, x: 12, y: 12,
+    gridOffset: 12 * SIDE + 12, direction: 0, previousDirection: 0, animationFrame: 0, waitTicks: 0 };
+  state.buildings[1].boatWalkerId = 3;
+  for (let tick = 1; tick < 10; tick += 1) {
+    updateFishingBoat(state, walker);
+    assert.equal(walker.actionState, FishingBoatAction.unloading, `still unloading on tick ${tick}`);
+    assert.equal(walker.waitTicks, tick);
+  }
+  updateFishingBoat(state, walker);
+  assert.equal(walker.actionState, FishingBoatAction.sailing);
+  assert.equal(walker.waitTicks, 0);
+
+  walker.actionState = FishingBoatAction.unloading;
+  state.buildings[1].numWorkers = 5;
+  for (let tick = 1; tick < 260; tick += 1) updateFishingBoat(state, walker);
+  assert.equal(walker.actionState, FishingBoatAction.unloading);
+  assert.equal(walker.waitTicks, 259);
+  updateFishingBoat(state, walker);
+  assert.equal(walker.actionState, FishingBoatAction.sailing);
+});
+
+test("a boat does not count its wait while the wharf holds a catch or has no workers", () => {
+  const state = waterCity();
+  const walker = { id: 3, buildingId: 1, actionState: FishingBoatAction.unloading, hitPoints: 10, x: 12, y: 12,
+    gridOffset: 12 * SIDE + 12, direction: 0, previousDirection: 0, animationFrame: 0, waitTicks: 0 };
+  state.buildings[1].boatWalkerId = 3;
+  state.buildings[1].wharfCatches = 1;
+  for (let tick = 0; tick < 30; tick += 1) updateFishingBoat(state, walker);
+  assert.equal(walker.waitTicks, 0);
+  assert.equal(walker.actionState, FishingBoatAction.unloading);
+  state.buildings[1].wharfCatches = 0;
+  state.buildings[1].numWorkers = 0;
+  for (let tick = 0; tick < 30; tick += 1) updateFishingBoat(state, walker);
+  assert.equal(walker.waitTicks, 0);
+  assert.equal(walker.actionState, FishingBoatAction.unloading);
+});
