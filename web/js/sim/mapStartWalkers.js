@@ -8,7 +8,7 @@
  * game/walker/WalkerMoreActions.c (FloodSpawnWalkers), game/military/HerdInitializeLive.c (HerdsInitializeLive), the tables in game/platform/WindowsSimulation.c (herdWideRules, herdShortRules, herdShortOffsets,
  * animalSpots) and game/walker/RecordQueries.c (FormationAllocateGroup).
  */
-import { createWalkerRecord } from "./walkerSpawn.js";
+import { createWalkerRecord, spawnedRecord } from "./walkerSpawn.js";
 import { deleteWalker } from "./walkerDelete.js";
 import { advanceRandom, createCrtRandom, crtRandomNext } from "./random.js";
 import { animalTerrainAllowed, scenarioClimate, predatorVariant } from "./animalTerrain.js";
@@ -94,9 +94,9 @@ function initializeGroup(state, mode, point, rule, id) {
       owner: HERD_OWNER, type: rule.walkerType, x: point.x + offsets[n][0], y: point.y + offsets[n][1],
       direction: values.seed1 & 7, maxRoamLength: 0,
     });
-    const w = state.walkers[walkerId];
+    // The native loop does not test the new id: with a full walker table it writes the unused record zero.
+    const w = spawnedRecord(state, walkerId);
     advanceRandom(state.rng);
-    if (!w || walkerId === 0) continue;
     w.actionState = AnimalAction.hidden;
     w.formationIndex = id;
     w.waitTicks = (values.random1_15Bit % WAIT_SPREAD) * (mode ? 1 : PREDATOR_WAIT_FACTOR);
@@ -133,9 +133,7 @@ export function releaseRiverBoats(state, x, y) {
   }
   FLOTSAM_CARGO.forEach((resourceId, index) => {
     const walkerId = createWalkerRecord(state, { owner: FISH_OWNER, type: FLOTSAM_TYPE, x, y, direction: WalkerDirection.top, maxRoamLength: 0 });
-    if (walkerId > 0) {
-      Object.assign(state.walkers[walkerId], { actionState: FLOTSAM_WAITING, resourceId, waitTicks: FLOTSAM_WAIT_TICKS[index] });
-    }
+    Object.assign(spawnedRecord(state, walkerId), { actionState: FLOTSAM_WAITING, resourceId, waitTicks: FLOTSAM_WAIT_TICKS[index] });
   });
 }
 
@@ -160,7 +158,7 @@ export function spawnRiverEffects(state, riverTraffic) {
     state.crtRandom ??= createCrtRandom(state.crtSeed ?? 0);
     const frame = crtRandomNext(state.crtRandom) & FISH_FRAME_MASK;
     const progress = crtRandomNext(state.crtRandom) & SEAGULLS_PROGRESS_MASK;
-    if (walkerId > 0) Object.assign(state.walkers[walkerId], { animationFrame: frame, progressOnTile: progress });
+    Object.assign(spawnedRecord(state, walkerId), { animationFrame: frame, progressOnTile: progress });
     const current = state.walkers[currentWalkerCell(state)];
     if (current) {
       setCrossCountry(current, current.crossCountryX, current.crossCountryY,
@@ -188,7 +186,7 @@ export function spawnFishingPointFish(state) {
     });
     state.crtRandom ??= createCrtRandom(state.crtSeed ?? 0);
     const frame = crtRandomNext(state.crtRandom) & FISH_FRAME_MASK;
-    if (walkerId > 0) state.walkers[walkerId].animationFrame = frame;
+    spawnedRecord(state, walkerId).animationFrame = frame;
   }
 }
 

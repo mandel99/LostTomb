@@ -9,7 +9,7 @@
  */
 import { BuildingState, WalkerState } from "../cityState.js";
 import { BuildingType } from "../buildMenu.js";
-import { createWalkerRecord, spawnDelayPassed, spawnFloodplainWalker } from "../walkerSpawn.js";
+import { createWalkerRecord, spawnDelayPassed, spawnFloodplainWalker, spawnedRecord } from "../walkerSpawn.js";
 import { createRecruitSoldier } from "./recruitment.js";
 import { MAP_SIDE, mapTileGridIndex } from "../../render/cityGeometry.js";
 import { roadRingOffset, roadRingStep, RING_SLOTS } from "../ringTables.js";
@@ -201,8 +201,7 @@ export function createTowerSentry(state, recruiterId) {
       owner: recruiter.player ?? 0, type: SENTRY_WALKER_TYPE, x: at.x, y: at.y, direction: DIRECTION_TOP, maxRoamLength: 0,
     });
     // With a full walker table the native writes the unused record zero and still names it in the tower.
-    const sentry = state.walkers[walkerId];
-    if (!sentry) return 0;
+    const sentry = spawnedRecord(state, walkerId);
     sentry.actionState = ACTION_GOING_TO_TOWER;
     const reach = recruiterRoadAccess(state, tower.x, tower.y, tower.size);
     if (!reach) sentry.state = WalkerState.Dead;

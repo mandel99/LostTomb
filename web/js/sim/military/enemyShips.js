@@ -27,6 +27,7 @@ import { createProjectile, ProjectileType, projectilePathClear, rangedAttackTick
 import { createInvader, allocateInvasionFormation, postLandingWarning, InvasionNation, LaunchTerrain } from "./invasionLaunch.js";
 import { FormationLayout } from "./formationIds.js";
 import { setWalkerName, WALKER_NAME_COUNTER_COUNT } from "../walkerNames.js";
+import { spawnedRecord } from "../walkerSpawn.js";
 
 /** Walker type ids of the invasion ships (WalkerTypeIds.h). */
 export const EnemyShipType = Object.freeze({ enemyTransport: 92, enemyWarship: 93, egyptianWarship: 100, egyptianTransport: 101 });
@@ -346,7 +347,7 @@ export function unloadTransport(state, ship, x, y) {
       let soldier = 0;
       for (; soldier < size; soldier += 1) {
         const id = createInvader(state, types[group], x, y, WalkerDirection.top);
-        const walker = state.walkers[id];
+        const walker = spawnedRecord(state, id);
         walker.isFriendly = 0;
         walker.actionState = REGROUPING_ACTION;
         walker.waitTicks = ((soldier + created * SOLDIER_WAIT_SLOTS + 1) * SOLDIER_WAIT_STEP) << 16 >> 16;

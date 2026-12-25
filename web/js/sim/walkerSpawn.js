@@ -9,15 +9,17 @@
  * Read from the city state: buildings (state, buildingType, numWorkers, walkerId, walkerSpawnDelay, x, y, size,
  * gridOffset, id), walkers, grids.terrain (road flags) and laborConfig.laborersOf (laborers per building type).
  *
- * Spawned here: the generic services, entertainers, stocked patrols, gatherers, hunters, water carriers, missionary and
- * recruiter. The tax collector, storage, shipwright and guild spawns live in storageWalkerSpawn.js, cityPhasesB.js and
- * industry.js; the work camp laborers are in workCamp.js. The labor seeker of a building with few houses covered (native
- * WorkCampSpawnFloodplainWalker, walker type 5) is spawnFloodplainWalker, called from roadAccessChecked. The ferry boat spawn is in ferry.js.
- * The market (bazaar) spawn is spawnMarket of bazaar.js; no owner exists yet for the
- * dock (the Docker slots), wharf, fishing wharf gold carrier, native hut and meeting place, native crops, fort and academy spawns of WalkerGenerationLive.c. The missionary of the mission post is spawnMissionary
- * (population and road access; it sets the spawn gate of the native traders, walkerGenerationSpawnGate). The labor seeker is not spawned here: the native creates it from the house service visit
- * (game/population/ServiceProvision.c, HouseServiceLaborSeeker). The road access is the native ring search
- * (game/map/RoadAccess.c, MapHasRoadAccess) of recruiterSpawn.js.
+ * Spawned here: the generic services, entertainers, stocked patrols, gatherers, hunters, water carriers, the
+ * missionary, the tax collector, the noble, the priests and the fish cart. The storage, industry, guild, work camp,
+ * ferry, dock, bazaar, recruiter and native settlement spawns live in their own modules and register here
+ * (registerBuildingSpawn). The labor seeker of a building with few houses covered (native
+ * WorkCampSpawnFloodplainWalker, walker type 5) is spawnFloodplainWalker, called from roadAccessChecked. The road
+ * access is the native ring search (game/map/RoadAccess.c, MapHasRoadAccess) of recruiterSpawn.js.
+ *
+ * Two native rules shape the spawn helpers. A spawn reads the shared result cells of the latest road search at the
+ * moment of its create, and the patrol search of a spawned walker rewrites them: the helpers pass that tile on as
+ * `cells`. A full walker table makes the create return id 0, and the native spawn steps then write the unused record
+ * zero and carry on (spawnedRecord).
  */
 import { updateWaterSupplyImage } from "./waterSupplyImage.js";
 import { BuildingState, WalkerField, WalkerState, linkRecordAliases, noteClearedRecord } from "./cityState.js";
@@ -61,8 +63,6 @@ export const SpawnWalkerType = Object.freeze({
 const ACTION_SERVICE = 8;
 /** Walker action state of the clinic walkers, which also patrol (native action 1 with a patrol target). */
 const ACTION_CLINIC = 1;
-/** Roam length of a service walker, in tiles (ServiceRoamersLive.c LongRoam). */
-const LONG_ROAM = 384;
 /** Houses-covered limit of the labor seeker check for most spawns (native HasRoadAccess 50). */
 const ROAD_LIMIT = 50;
 /** Houses-covered limit of the architect, courthouse, police and firehouse spawns (native GenericService 100). */
@@ -170,7 +170,8 @@ const LABOR_SEEKER_ACTION = 1;
 /**
  * Keeps one labor seeker for a building (native WorkCampSpawnFloodplainWalker): none for a floodplain farm or in a city
  * without population; a missing walker is created on the given road tile with a patrol target, and a stale second slot
- * (unused walker, other type or other home) is cleared.
+ * (unused walker, other type or other home) is cleared. The native step puts the road result cells back after the
+ * patrol search, so the spawns of the building that follow still start at the given tile.
  * @param {Object} state city state with buildings, walkers and city.population
  * @param {Object} building building record (walkerId2 is the labor seeker slot)
  * @param {{x: number, y: number}} road road tile the building's walkers enter from (native road access result)
@@ -180,10 +181,9 @@ export function spawnFloodplainWalker(state, building, road) {
   if (isFloodplainFarm(state, building.id) || (state.city?.population ?? 0) < 1) return;
   const slot = building.walkerId2 ?? 0;
   if (slot === 0) {
-    const id = createWalkerRecord(state, { type: LABOR_SEEKER_TYPE, x: road.x, y: road.y, direction: 0, owner: building.player ?? 0, maxRoamLength: LONG_ROAM });
+    const id = createWalkerRecord(state, { type: LABOR_SEEKER_TYPE, x: road.x, y: road.y, direction: 0, owner: building.player ?? 0, maxRoamLength: 0 });
     building.walkerId2 = id;
-    if (id === 0) return;
-    const walker = state.walkers[id];
+    const walker = spawnedRecord(state, id);
     walker.actionState = LABOR_SEEKER_ACTION;
     walker.buildingId = building.id;
     if (state.grids?.terrain) patrolSetTarget(state, walker);
@@ -245,6 +245,33 @@ export function walkerIdIsReserved(state, id) {
 }
 
 /**
+ * A walker record with every WalkerField value at zero (the record native WalkerCreate clears).
+ * @param {number} id record id
+ * @returns {Object} the record, without its alias links
+ */
+function blankWalkerRecord(id) {
+  const record = { id };
+  for (const [name, spec] of Object.entries(WalkerField)) {
+    // The flight setup is a view over the monument travel fields (linked with the aliases by the callers).
+    if (spec.group) continue;
+    record[name] = spec.count ? new Array(spec.count).fill(0) : 0;
+  }
+  return record;
+}
+
+/**
+ * The walker record a spawn step writes after a create (native: the record of the id WalkerCreate returned). A full
+ * walker table returns id 0, and the native spawn steps then write the unused record zero and carry on. A state that
+ * holds no record zero gets a detached blank record, so those writes change nothing else.
+ * @param {{walkers: Array<Object>}} state city state
+ * @param {number} id walker id returned by createWalkerRecord
+ * @returns {Object} the walker record
+ */
+export function spawnedRecord(state, id) {
+  return state.walkers[id] ?? linkRecordAliases(blankWalkerRecord(id), WalkerField);
+}
+
+/**
  * Creates a walker in the first unused record slot (native WalkerCreate, slot 0 is never used).
  * The record carries every WalkerField value, zero unless set here.
  * @param {{walkers: Array<Object>}} state city state
@@ -254,12 +281,7 @@ export function walkerIdIsReserved(state, id) {
 export function createWalkerRecord(state, fields) {
   for (let id = 1; id < state.walkers.length; id += 1) {
     if (state.walkers[id].state !== WalkerState.Unused || walkerIdIsReserved(state, id)) continue;
-    const record = { id };
-    for (const [name, spec] of Object.entries(WalkerField)) {
-      // The flight setup is a view over the monument travel fields (linked with the aliases below).
-      if (spec.group) continue;
-      record[name] = spec.count ? new Array(spec.count).fill(0) : 0;
-    }
+    const record = blankWalkerRecord(id);
     Object.assign(record, {
       state: WalkerState.Alive,
       owner: fields.owner,
@@ -301,10 +323,22 @@ export function createWalkerRecord(state, fields) {
 /** Distance from the temple to its patrol target, in tiles, and the road search distance around the target (native). */
 const PATROL_DISTANCE = 8;
 const PATROL_ROAD_DISTANCE = 6;
-/** Patrol target of a priest: the next of the four points around the home temple (native WalkerPatrolSetTarget). */
+/** Last patrol direction of the cycle; the next one starts over at 0 (native WalkerPatrolSetTarget). */
+const PATROL_LAST_DIRECTION = 6;
+
+/**
+ * Gives a walker its patrol target (native WalkerPatrolSetTarget): the next of the four points eight tiles around its
+ * home building, clamped to the map, and the road within six tiles of that point as the destination; without such a
+ * road the walker roams at once. The road search writes the shared result cells of the native, which the next spawn
+ * of the same building reads: the road it found, and after a search without a road the tile one past the corner of
+ * the last searched box (the scan counters of MapClosestRoadWithinRadius).
+ * @param {Object} state city state with buildings, grids and the map size
+ * @param {Object} walker walker record with its home building set
+ * @returns {{x: number, y: number} | null} the tile the search leaves in the result cells, or null without a home
+ */
 export function patrolSetTarget(state, walker) {
   const home = state.buildings[walker.buildingId];
-  if (!home) return;
+  if (!home) return null;
   const map = { origin: state.gridStart ?? state.mapOrigin ?? 0, width: state.mapWidth ?? GRID_SIZE, height: state.mapHeight ?? GRID_SIZE };
   const cycle = home.walkerRoamDirection ?? 0;
   let x = home.x;
@@ -313,7 +347,8 @@ export function patrolSetTarget(state, walker) {
   else if (cycle === 2) x += PATROL_DISTANCE;
   else if (cycle === 4) y += PATROL_DISTANCE;
   else if (cycle === 6) x -= PATROL_DISTANCE;
-  home.walkerRoamDirection = cycle + 2 > 6 ? 0 : cycle + 2;
+  const next = (cycle + 2) % BYTE_RANGE;
+  home.walkerRoamDirection = next > PATROL_LAST_DIRECTION ? 0 : next;
   x = Math.min(map.width - 1, Math.max(0, x));
   y = Math.min(map.height - 1, Math.max(0, y));
   walker.progressOnTile = 15;
@@ -325,17 +360,22 @@ export function patrolSetTarget(state, walker) {
     walker.destinationX = (road - map.origin) % GRID_SIZE;
     walker.destinationY = Math.trunc((road - map.origin) / GRID_SIZE);
     walker.destinationGridOffset = road;
-  } else {
-    walker.roamChoseDestination = 1;
+    return { x: walker.destinationX, y: walker.destinationY };
   }
+  walker.roamChoseDestination = 1;
+  return {
+    x: Math.min(x + PATROL_ROAD_DISTANCE, map.width - 1) + 1,
+    y: Math.min(y + PATROL_ROAD_DISTANCE, map.height - 1) + 1,
+  };
 }
 
 /**
  * Creates a service walker at a building's road access and makes it the building's walker slot (native SpawnSlot
- * with Home): the walker's home is the building and its action state is set.
+ * with Home): the walker's home is the building and its action state is set. The walker's own action sets its roam
+ * length. With a full walker table the slot takes id 0.
  * @param {Object} state city state with grids
  * @param {{id: number, player: number, buildingType: number, walkerSpawnDelay: number, walkerId: number}} building building record
- * @param {{type: number, action: number}} spec service spawn entry
+ * @param {{type: number, action: number, patrol?: boolean}} spec service spawn entry
  * @returns {number} the new walker id, or 0 when no walker was created
  */
 export function spawnServiceWalker(state, building, spec) {
@@ -348,13 +388,13 @@ export function spawnServiceWalker(state, building, spec) {
     y: road.y,
     direction: 0,
     owner: building.player ?? 0,
-    maxRoamLength: LONG_ROAM,
+    maxRoamLength: 0,
   });
-  if (walkerId === 0) return 0;
-  state.walkers[walkerId].actionState = spec.action;
-  state.walkers[walkerId].buildingId = building.id;
   building.walkerId = walkerId;
-  if (spec.type === SpawnWalkerType.priest || spec.patrol) patrolSetTarget(state, state.walkers[walkerId]);
+  const walker = spawnedRecord(state, walkerId);
+  walker.actionState = spec.action;
+  walker.buildingId = building.id;
+  if (spec.patrol) patrolSetTarget(state, walker);
   return walkerId;
 }
 
@@ -396,10 +436,9 @@ export function spawnPriest(state, building) {
   if (building.walkerSpawnDelay <= delay) return 0;
   building.walkerSpawnDelay = 0;
   const walkerId = createWalkerRecord(state, {
-    type: SpawnWalkerType.priest, x: road.x, y: road.y, direction: 0, owner: building.player ?? 0, maxRoamLength: LONG_ROAM,
+    type: SpawnWalkerType.priest, x: road.x, y: road.y, direction: 0, owner: building.player ?? 0, maxRoamLength: 0,
   });
-  if (walkerId === 0) return 0;
-  const priest = state.walkers[walkerId];
+  const priest = spawnedRecord(state, walkerId);
   building.walkerId = walkerId;
   priest.actionState = ACTION_CLINIC;
   priest.buildingId = building.id;
@@ -453,7 +492,7 @@ export function spawnMissionary(state, building) {
   building.walkerSpawnDelay = (building.walkerSpawnDelay ?? 0) + 1;
   if (building.walkerSpawnDelay <= MISSIONARY_DELAY) return 0;
   const walkerId = spawnAtRoad(state, building, SpawnWalkerType.missionary, MISSIONARY_ACTION, true);
-  if (walkerId !== 0) building.walkerId = walkerId;
+  building.walkerId = walkerId;
   return walkerId;
 }
 
@@ -536,24 +575,34 @@ export function countAssignedWalkers(state, buildingId, type) {
 }
 
 /**
- * Places a new walker at the road access of a building and sets its home and action (native Spawn with atBuilding
- * false: the road tile found by the road search).
+ * Places a new walker at the tile of the latest road search and sets its home and action (native Spawn with atBuilding
+ * false, then Home). The native reads the shared result cells of the road searches at the moment of the create: the
+ * road access of the building, unless another search ran since. A caller whose spawns follow each other passes that
+ * tile as `cells`; the patrol search of the new walker then rewrites it for the next spawn. Without `cells` the walker
+ * starts at the road access of the building.
  * @param {Object} state city state with grids and mapOrigin
  * @param {Object} building building record the walker belongs to
  * @param {number} type walker type id
  * @param {number} action action state the walker starts with
  * @param {boolean} [patrol=false] whether the walker takes a patrol target (native SpawnSlot with patrol)
+ * @param {{x: number, y: number} | null} [cells=null] tile of the latest search, updated by the patrol search
  * @returns {number} the new walker id, or 0 when no road or no free walker slot exists
  */
-export function spawnAtRoad(state, building, type, action, patrol = false) {
-  const road = findRoadAccess(state.grids, building, state.mapOrigin ?? 0, state);
+export function spawnAtRoad(state, building, type, action, patrol = false, cells = null) {
+  const road = cells ?? findRoadAccess(state.grids, building, state.mapOrigin ?? 0, state);
   if (!road) return 0;
   building.walkerSpawnDelay = 0;
   const walkerId = createWalkerRecord(state, { type, x: road.x, y: road.y, direction: 0, owner: building.player ?? 0, maxRoamLength: 0 });
-  if (walkerId === 0) return 0;
-  state.walkers[walkerId].actionState = action;
-  state.walkers[walkerId].buildingId = building.id;
-  if (patrol) patrolSetTarget(state, state.walkers[walkerId]);
+  const walker = spawnedRecord(state, walkerId);
+  walker.actionState = action;
+  walker.buildingId = building.id;
+  if (patrol) {
+    const left = patrolSetTarget(state, walker);
+    if (cells && left) {
+      cells.x = left.x;
+      cells.y = left.y;
+    }
+  }
   return walkerId;
 }
 
@@ -571,8 +620,7 @@ export function spawnAtRoad(state, building, type, action, patrol = false) {
 export function spawnCart(state, building, road, resource, amount, id = building.id) {
   const walkerId = createWalkerRecord(state, { type: CART_PUSHER_TYPE, x: road.x, y: road.y, direction: CART_DIRECTION,
     owner: building.player ?? 0, maxRoamLength: 0 });
-  if (walkerId === 0) return 0;
-  const cart = state.walkers[walkerId];
+  const cart = spawnedRecord(state, walkerId);
   cart.actionState = CART_PUSHER_WAITING;
   cart.resourceId = resource;
   cart.buildingId = id;
@@ -583,7 +631,9 @@ export function spawnCart(state, building, road, resource, amount, id = building
 
 /**
  * Spawns the entertainers of a school or a venue (native Entertainment): a booth (1), a bandstand (2) or a pavilion (3)
- * spawns a juggler, a musician and a dancer when their show days and supplies allow it.
+ * spawns a juggler, a musician and a dancer when their show days and supplies allow it. The entertainers a pavilion
+ * sends in one pass follow each other through the road result cells: the first starts at the road access, each next
+ * one at the tile the patrol search of the one before left (the road near that patrol point).
  * @param {Object} state city state
  * @param {Object} building venue building record
  * @param {number} count venue count of native Entertainment (1 booth, 2 bandstand, 3 pavilion)
@@ -593,24 +643,26 @@ export function spawnEntertainers(state, building, count) {
   if ((building.housesCovered ?? 0) <= 0) building.problemFlag = PROBLEM_NO_HOUSES;
   if (building.prevPartBuildingId) return;
   if (count === 1 && hasValidSlot(state, building, JUGGLER_TYPE)) return;
-  if (!hasRoadAccessNear(state, building, 50)) return;
+  const road = roadAccessChecked(state, building, 50);
+  if (!road) return;
+  const cells = { x: road.x, y: road.y };
   if (count === 1) {
     if (spawnDelayPassed(state, building, FAST_TICKS) && building.jugglerShowDays) {
-      building.walkerId = spawnAtRoad(state, building, JUGGLER_TYPE, ENTERTAINER_ROAMING, true);
+      building.walkerId = spawnAtRoad(state, building, JUGGLER_TYPE, ENTERTAINER_ROAMING, true, cells);
     }
     return;
   }
   if (building.bazaarPotterySupply && building.bazaarJewelrySupply && (count === 2 || building.bazaarLinenSupply)) return;
   if (!spawnDelayPassed(state, building, count === 2 ? FAST_TICKS : TRIPLE_TICKS)) return;
   if (building.jugglerShowDays && !building.bazaarPotterySupply) {
-    building.bazaarPotterySupply = spawnAtRoad(state, building, JUGGLER_TYPE, ENTERTAINER_ROAMING, true);
+    building.bazaarPotterySupply = spawnAtRoad(state, building, JUGGLER_TYPE, ENTERTAINER_ROAMING, true, cells);
     if (count === 2) return;
   }
   if (building.musicianShowDays && !building.bazaarJewelrySupply) {
-    building.bazaarJewelrySupply = spawnAtRoad(state, building, MUSICIAN_TYPE, ENTERTAINER_ROAMING, true);
+    building.bazaarJewelrySupply = spawnAtRoad(state, building, MUSICIAN_TYPE, ENTERTAINER_ROAMING, true, cells);
   }
   if (count === 3 && building.dancerShowDays && !building.bazaarLinenSupply) {
-    building.bazaarLinenSupply = spawnAtRoad(state, building, DANCER_TYPE, ENTERTAINER_ROAMING, true);
+    building.bazaarLinenSupply = spawnAtRoad(state, building, DANCER_TYPE, ENTERTAINER_ROAMING, true, cells);
   }
 }
 
@@ -752,10 +804,10 @@ export function spawnNoble(state, building) {
   state.specialSpawned = 1;
   const walkerId = createWalkerRecord(state, { type: NOBLE_TYPE, x: road.x, y: road.y, direction: NOBLE_DIRECTION,
     owner: building.player ?? 0, maxRoamLength: 0 });
-  if (walkerId === 0) return;
-  state.walkers[walkerId].actionState = NOBLE_ACTION;
-  state.walkers[walkerId].buildingId = building.id;
-  patrolSetTarget(state, state.walkers[walkerId]);
+  const noble = spawnedRecord(state, walkerId);
+  noble.actionState = NOBLE_ACTION;
+  noble.buildingId = building.id;
+  patrolSetTarget(state, noble);
 }
 
 /**
@@ -829,10 +881,10 @@ export function spawnGatherers(state, building, wood) {
     if (!state.reedsFound) return;
   }
   while ((building.assignedWalkerCount ?? 0) < want) {
-    const id = spawnAtRoad(state, building, type, wood ? LOOKING_FOR_TREE : LOOKING_FOR_REEDS);
+    const id = spawnAtRoad(state, building, type, wood ? LOOKING_FOR_TREE : LOOKING_FOR_REEDS, false, road);
     const wait = state.rng.advance().random1_15Bit % 30;
     building.assignedWalkerCount = ((building.assignedWalkerCount ?? 0) + 1) & 255;
-    if (id) state.walkers[id].waitTicks = wait;
+    spawnedRecord(state, id).waitTicks = wait;
   }
 }
 
@@ -855,8 +907,9 @@ export function spawnHunters(state, building) {
     const cartId = spawnCart(state, building, road, ResourceId.GameMeat, WOOD_CART_STOCK);
     if (state.city) state.city.importsAccumulator = ((state.city.importsAccumulator ?? 0) + WOOD_CART_STOCK) >>> 0;
     building.walkerId = cartId;
-    if (cartId && templeBonus(state, OSIRIS_GOD, 2)) {
-      state.walkers[cartId].carriedAmount = (state.walkers[cartId].carriedAmount * 2) & 65535;
+    if (templeBonus(state, OSIRIS_GOD, 2)) {
+      const cart = spawnedRecord(state, cartId);
+      cart.carriedAmount = (cart.carriedAmount * 2) & 65535;
     }
     building.storedAmount = int16((building.storedAmount ?? 0) - WOOD_CART_STOCK);
     building.resourceId = ResourceId.GameMeat;
@@ -867,9 +920,9 @@ export function spawnHunters(state, building) {
   if ((building.assignedWalkerCount ?? 0) >= want) return;
   building.walkerSpawnDelay = 0;
   while ((building.assignedWalkerCount ?? 0) < want) {
-    const id = spawnAtRoad(state, building, HUNTER_SPAWN_TYPE, HUNTER_RESTING);
+    const id = spawnAtRoad(state, building, HUNTER_SPAWN_TYPE, HUNTER_RESTING, false, road);
     const wait = state.rng.advance().random1_15Bit & 31;
-    if (id) state.walkers[id].waitTicks = wait;
+    spawnedRecord(state, id).waitTicks = wait;
     building.assignedWalkerCount = ((building.assignedWalkerCount ?? 0) + 1) & 255;
   }
 }
@@ -961,8 +1014,7 @@ function spawnFishCart(state, building) {
   if (state.city) state.city.exportsAccumulator = ((state.city.exportsAccumulator ?? 0) + FISH_CATCH) >>> 0;
   building.resourceId = ResourceId.Fish;
   const id = spawnCart(state, building, road, ResourceId.Fish, FISH_CATCH);
-  if (id === 0) return;
-  if (templeBonus(state, OSIRIS_GOD, OSIRIS_CATCH_UPGRADE)) state.walkers[id].carriedAmount = FISH_CATCH_BLESSED;
+  if (templeBonus(state, OSIRIS_GOD, OSIRIS_CATCH_UPGRADE)) spawnedRecord(state, id).carriedAmount = FISH_CATCH_BLESSED;
   building.walkerId = id;
 }
 

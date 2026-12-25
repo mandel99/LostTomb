@@ -11,7 +11,7 @@
  * Hooks (state.invasionHooks, optional): freeWaterTile(state, x, y) -> {x, y}, collapseCell(state, x, y, tile),
  * initCombat(state, walker), initTransport(state, walker), nullEventFault(state).
  */
-import { createWalkerRecord } from "../walkerSpawn.js";
+import { createWalkerRecord, spawnedRecord } from "../walkerSpawn.js";
 import { WalkerDirection } from "../walkers.js";
 import { adjustByPercentage } from "../percentage.js";
 import { FormationLayout } from "./formationIds.js";
@@ -218,16 +218,15 @@ export function launchBySea(state, kind, size, point, target, eventId, event) {
     let y = entry.y;
     if (kind !== InvasionNation.egyptian) ({ x, y } = (hooks.freeWaterTile?.(state, x, y)) ?? { x, y });
     const id = createInvader(state, kindOfBoat, x, y, direction);
-    const w = state.walkers[id];
-    if (w && id !== 0) {
-      Object.assign(w, {
-        isFriendly: 0, actionState: InvaderAction.warshipWaiting, waitTicks: i * 25 + 10, isGhost: 1, isBoat: 1,
-        cartImageId: 0,
-      });
-      nameInvader(state, w);
-      hooks.initCombat?.(state, id);
-      w.waitTicksNextTarget = (state.month ?? 0) & 255;
-    }
+    // The native launch does not test the new id: with a full walker table it sets up the unused record zero.
+    const w = spawnedRecord(state, id);
+    Object.assign(w, {
+      isFriendly: 0, actionState: InvaderAction.warshipWaiting, waitTicks: i * 25 + 10, isGhost: 1, isBoat: 1,
+      cartImageId: 0,
+    });
+    nameInvader(state, w);
+    hooks.initCombat?.(state, id);
+    w.waitTicksNextTarget = (state.month ?? 0) & 255;
   }
   const sea = pickSeaPoint(state);
   if (soldiers === 0) return tile;
@@ -239,20 +238,18 @@ export function launchBySea(state, kind, size, point, target, eventId, event) {
     ({ x, y } = (hooks.freeWaterTile?.(state, x, y)) ?? { x, y });
     const type = kind === InvasionNation.egyptian ? InvaderType.egyptianTransport : InvaderType.enemyTransport;
     const id = createInvader(state, type, x, y, direction);
-    const w = state.walkers[id];
-    if (w && id !== 0) {
-      Object.assign(w, {
-        shipLandingX: sea ? sea.x : 0, shipLandingY: sea ? sea.y : 0, isFriendly: 0,
-        actionState: InvaderAction.transportWaiting, waitTicks: boat * 40 + 10, isGhost: 1, isBoat: 1, cartImageId: 0,
-      });
-      nameInvader(state, w);
-      // The transport set-up clears the legion flag, so the flag and the troops aboard are set after it (native order).
-      hooks.initTransport?.(state, id);
-      Object.assign(w, {
-        hasLegionAboard: 1, invasionSoldiers: load, invasionSequence: state.invasionCounter,
-        invasionNation: kind, invasionFormationParam: target, invasionEventId: eventId,
-      });
-    }
+    const w = spawnedRecord(state, id);
+    Object.assign(w, {
+      shipLandingX: sea ? sea.x : 0, shipLandingY: sea ? sea.y : 0, isFriendly: 0,
+      actionState: InvaderAction.transportWaiting, waitTicks: boat * 40 + 10, isGhost: 1, isBoat: 1, cartImageId: 0,
+    });
+    nameInvader(state, w);
+    // The transport set-up clears the legion flag, so the flag and the troops aboard are set after it (native order).
+    hooks.initTransport?.(state, id);
+    Object.assign(w, {
+      hasLegionAboard: 1, invasionSoldiers: load, invasionSequence: state.invasionCounter,
+      invasionNation: kind, invasionFormationParam: target, invasionEventId: eventId,
+    });
   }
   return tile;
 }
@@ -350,14 +347,12 @@ export function launchInvasion(state, kind, size, point, target, eventId) {
       });
       for (let j = 0; j < sizes[k]; j += 1) {
         const id = createInvader(state, type, x, y, direction);
-        const w = state.walkers[id];
-        if (w && id !== 0) {
-          Object.assign(w, {
-            isFriendly: 0, actionState: InvaderAction.regrouping, waitTicks: (j + spawned * 20 + 1) * 10,
-            formationIndex: formation, isGhost: 1,
-          });
-          nameInvader(state, w);
-        }
+        const w = spawnedRecord(state, id);
+        Object.assign(w, {
+          isFriendly: 0, actionState: InvaderAction.regrouping, waitTicks: (j + spawned * 20 + 1) * 10,
+          formationIndex: formation, isGhost: 1,
+        });
+        nameInvader(state, w);
       }
       spawned += 1;
     }

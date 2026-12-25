@@ -9,6 +9,7 @@
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { adjustByPercentage } from "./percentage.js";
+import { spawnedRecord } from "./walkerSpawn.js";
 
 /** Walker type ids of the boats (game/walker/WalkerTypeIds.h FishingBoat, Transport, Warship). */
 export const BoatType = Object.freeze({ Fishing: 25, Transport: 77, Warship: 78 });
@@ -117,7 +118,7 @@ function modelOf(state, type) {
  * @returns {void}
  */
 export function boatInitTransport(state, walkerId) {
-  const walker = state.walkers[walkerId];
+  const walker = spawnedRecord(state, walkerId);
   const model = modelOf(state, walker.type);
   walker.unusedCombatCell = 0;
   walker.hitPoints = model.maximumDamage ?? 0;
@@ -135,7 +136,7 @@ export function boatInitTransport(state, walkerId) {
  * @returns {void}
  */
 export function boatInitCombat(state, walkerId) {
-  const walker = state.walkers[walkerId];
+  const walker = spawnedRecord(state, walkerId);
   const model = modelOf(state, walker.type);
   walker.unusedCombatCell = 0;
   walker.hitPoints = model.maximumDamage ?? 0;

@@ -346,3 +346,91 @@ test("the boat sails to the far landing with the waiting passengers and comes ba
   assert.deepEqual([walker.x, walker.y], home);
   assert.equal(walker.actionState, FerryAction.loading);
 });
+
+/**
+ * Builds the lake city with its two linked landings and the boat of the first one.
+ * @returns {{state: Object, boat: number}} the state and the boat walker id
+ */
+function linkedCityWithBoat() {
+  const grids = lakeGrids();
+  const state = makeState(grids);
+  placeLanding(state, 1, 10, 10);
+  linkFerryLanding(state, grids, 1);
+  placeLanding(state, 2, 20, 10);
+  linkFerryLanding(state, grids, 2);
+  let boat = 0;
+  for (let tick = 0; tick < 4 && boat === 0; tick += 1) boat = spawnFerryBoat(state, 1);
+  return { state, boat };
+}
+
+test("a new boat gets a path whose passenger slots and spare words all hold minus one", () => {
+  const { state, boat } = linkedCityWithBoat();
+  const path = state.ferryPaths[state.walkers[boat].formationId];
+  assert.equal(path.active, 1);
+  assert.deepEqual(path.children, [-1, -1, -1, -1]);
+  assert.deepEqual(path.spare, [-1, -1, -1, -1, -1, -1]);
+});
+
+test("unloading covers as many slots as hold a passenger, so one behind an empty slot stays aboard", () => {
+  const { state, boat } = linkedCityWithBoat();
+  state.walkers[5] = { state: WalkerState.Alive, actionState: PassengerAction.onFerry, actionStateBeforeWait: 3 };
+  const path = state.ferryPaths[state.walkers[boat].formationId];
+  path.children[1] = 5;
+  unloadFerryPassengers(state, boat, 2);
+  assert.deepEqual(path.children, [-1, 5, -1, -1], "only the first slot was read and emptied");
+  assert.equal(state.walkers[5].actionState, PassengerAction.onFerry);
+  path.children[0] = 5;
+  path.children[1] = -1;
+  unloadFerryPassengers(state, boat, 2);
+  assert.deepEqual(path.children, [-1, -1, -1, -1]);
+  assert.equal(state.walkers[5].actionState, 3);
+});
+
+test("a boat whose landings lost their workers sinks at once: it is dead, its path ends and its first passenger leaves the slot", () => {
+  const { state, boat } = linkedCityWithBoat();
+  const walker = state.walkers[boat];
+  state.walkers[5] = { id: 5, state: WalkerState.Alive, actionState: PassengerAction.onFerry, waitTicks: 0 };
+  state.walkers[6] = { id: 6, state: WalkerState.Alive, actionState: PassengerAction.onFerry, waitTicks: 0 };
+  const path = state.ferryPaths[walker.formationId];
+  path.children[0] = 5;
+  path.children[1] = 6;
+  state.buildings[1].numWorkers = 0;
+  walker.actionState = FerryAction.idle;
+  createFerryBoatUpdate(createFerryHooks)(state, walker);
+  assert.equal(walker.state, WalkerState.Dead);
+  assert.equal(walker.waitTicks, 1, "the wait starts below zero and counts one tick");
+  assert.equal(path.active, 0);
+  // The native loop reads the passenger count again on each round: after the first slot empties, one passenger is
+  // left, so the round for the second slot does not run.
+  assert.deepEqual(path.children, [-1, 6, -1, -1]);
+  assert.equal(state.walkers[5].waitTicks, 1);
+  assert.equal(state.walkers[5].state, WalkerState.Alive, "the passenger keeps its record and its on-ferry action");
+  assert.equal(state.walkers[6].waitTicks, 0);
+});
+
+test("a boat spawn that finds the walker table full still takes a path and leaves id 0 in the landing", () => {
+  const grids = lakeGrids();
+  const state = makeState(grids);
+  placeLanding(state, 1, 10, 10);
+  linkFerryLanding(state, grids, 1);
+  placeLanding(state, 2, 20, 10);
+  linkFerryLanding(state, grids, 2);
+  for (let id = 1; id < state.walkers.length; id += 1) state.walkers[id] = { id, state: WalkerState.Alive, type: 0, buildingId: 0 };
+  state.buildings[1].walkerId = 0;
+  for (let tick = 0; tick < 4; tick += 1) spawnFerryBoat(state, 1);
+  assert.equal(state.buildings[1].walkerId, 0);
+  assert.equal(state.ferryPaths[1].active, 1, "the path stays in use");
+  assert.equal(state.walkers[0].formationId, 1, "the boat fields went to record zero");
+  assert.equal(state.walkers[0].buildingId, 1);
+});
+
+test("the passenger slots and the spare words of a boat path survive a save round trip", async () => {
+  const { decodeFerryPaths, encodeFerryPaths, FERRY_RECORD_COUNT, FERRY_PATH_RECORD_BYTES } = await import("../js/sim/savedFerry.js");
+  const { state, boat } = linkedCityWithBoat();
+  const slot = state.walkers[boat].formationId;
+  const stored = new Uint8Array(FERRY_RECORD_COUNT * FERRY_PATH_RECORD_BYTES);
+  const paths = decodeFerryPaths({ data: encodeFerryPaths({ state, baseline: () => stored.slice() }) });
+  assert.equal(paths[slot].active, 1);
+  assert.deepEqual(paths[slot].children, [-1, -1, -1, -1]);
+  assert.deepEqual(paths[slot].spare, [-1, -1, -1, -1, -1, -1]);
+});

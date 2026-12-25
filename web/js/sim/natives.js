@@ -281,17 +281,16 @@ export function updateIndigenousNative(state, walker) {
 }
 
 /**
- * Starts a guard at the road beside its hut and records where it returns to (native SpawnSlot for IndigenousNative).
+ * Starts a guard at the free tile beside its hut, which is also where it returns to (native SpawnSlot for
+ * IndigenousNative): the spawn reads the result cells that the free tile search of the hut wrote, so the guard needs
+ * no road. With a full walker table the hut's slot takes id 0.
  * @param {Object} state city state
  * @param {Object} hut native hut building record, linked to a meeting place
- * @returns {number} the new walker id, or 0 when no road or no slot exists
+ * @param {{x: number, y: number}} tile permitted tile on the ring of the hut (permittedNeighbourTile)
+ * @returns {number} the new walker id, or 0 when the walker table is full
  */
-export function spawnIndigenousNative(state, hut) {
-  const walkerId = spawnAtRoad(state, hut, INDIGENOUS_NATIVE_TYPE, IndigenousNativeAction.atRest);
-  if (walkerId === 0) return 0;
-  const walker = state.walkers[walkerId];
-  walker.sourceX = walker.x;
-  walker.sourceY = walker.y;
+export function spawnIndigenousNative(state, hut, tile) {
+  const walkerId = spawnAtRoad(state, hut, INDIGENOUS_NATIVE_TYPE, IndigenousNativeAction.atRest, false, tile);
   hut.walkerId = walkerId;
   return walkerId;
 }
@@ -305,18 +304,19 @@ const NATIVE_TRADER_START_ACTION = 10;
 
 /**
  * Sends a native trader from a meeting place (native WaterService for NativeMeeting): the spawn gate set by a mission post
- * must be positive, the place must have no live trader and a permitted tile on its ring, and its delay must pass.
+ * must be positive, the place must have no live trader and a permitted tile on its ring, and its delay must pass. The
+ * trader starts on that permitted tile (the result cells of the free tile search).
  * @param {Object} state city state with city, buildings and walkers
  * @param {Object} meeting native meeting place record
  * @returns {void}
  */
 function stepMeetingPlaceSpawn(state, meeting) {
   if ((state.city?.walkerGenerationSpawnGate ?? 0) <= 0 || hasValidSlot(state, meeting, NATIVE_TRADER_TYPE)) return;
-  if (!permittedNeighbourTile(state, meeting.x, meeting.y, meeting.size)) return;
+  const tile = permittedNeighbourTile(state, meeting.x, meeting.y, meeting.size);
+  if (!tile) return;
   meeting.walkerSpawnDelay = (meeting.walkerSpawnDelay ?? 0) + 1;
   if (meeting.walkerSpawnDelay <= MEETING_SPAWN_DELAY) return;
-  const walkerId = spawnAtRoad(state, meeting, NATIVE_TRADER_TYPE, NATIVE_TRADER_START_ACTION);
-  if (walkerId !== 0) meeting.walkerId = walkerId;
+  meeting.walkerId = spawnAtRoad(state, meeting, NATIVE_TRADER_TYPE, NATIVE_TRADER_START_ACTION, false, tile);
 }
 
 /**
@@ -337,7 +337,7 @@ export function stepNativeSpawns(state) {
  * Walker generation step of a native hut or meeting place (native WaterService, run once a day in building order by
  * the walker generation pass): a meeting place sends its trader (stepMeetingPlaceSpawn); a hut linked to a meeting
  * place counts its spawn delay while it has no live guard and a permitted tile on its ring, and sends the guard out
- * when the delay passes. The native step also rewrites the ground image of the hut and the meeting place with the
+ * from that tile when the delay passes. The native step also rewrites the ground image of the hut and the meeting place with the
  * values their placement already wrote (buildingImages.js).
  * @param {Object} state city state with buildings and walkers
  * @param {Object} hut native hut or meeting place record
@@ -349,10 +349,11 @@ export function spawnNativeSettlement(state, hut) {
     return;
   }
   if (hut.buildingType !== BuildingType.NativeHut) return;
-  if (!(hut.subtype > 0) || hasValidSlot(state, hut, INDIGENOUS_NATIVE_TYPE)) return;
-  if (!permittedNeighbourTile(state, hut.x, hut.y, hut.size)) return;
+  if (hasValidSlot(state, hut, INDIGENOUS_NATIVE_TYPE) || !(hut.subtype > 0)) return;
+  const tile = permittedNeighbourTile(state, hut.x, hut.y, hut.size);
+  if (!tile) return;
   hut.walkerSpawnDelay = (hut.walkerSpawnDelay ?? 0) + 1;
-  if (hut.walkerSpawnDelay > NATIVE_HUT_SPAWN_DELAY) spawnIndigenousNative(state, hut);
+  if (hut.walkerSpawnDelay > NATIVE_HUT_SPAWN_DELAY) spawnIndigenousNative(state, hut, tile);
 }
 
 registerBuildingSpawn(BuildingType.NativeHut, spawnNativeSettlement);

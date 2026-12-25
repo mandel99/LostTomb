@@ -10,7 +10,7 @@
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
-import { spawnAtRoad, laborShare, roadAccessChecked, registerGenerationPrelude, registerBuildingSpawn } from "./walkerSpawn.js";
+import { spawnAtRoad, spawnedRecord, laborShare, roadAccessChecked, registerGenerationPrelude, registerBuildingSpawn } from "./walkerSpawn.js";
 import { registerWalkerUpdate } from "./walkers.js";
 import {
   updateStonemasonWalker, updateBricklayerWalker, updateCarpenterWalker, findCarpenterJob,
@@ -78,17 +78,18 @@ function guildMaySpawn(guild, allowed) {
 /**
  * Spawns one carpenter of a guild (native GuildSpawnMonumentWorker): it needs the guild's material stock; the carpenter is
  * dispatched when a ramp job exists (the guild's stock is cleared and its stored amount drops by one load), and otherwise it
- * becomes a ghost in the dying state.
+ * becomes a ghost in the dying state. With a full walker table the native step still counts a walker and looks for a job
+ * with the unused record zero (spawnedRecord).
  * @param {Object} state city state
  * @param {Object} guild carpenter's guild record
  * @param {number} allowed walkers the guild allows
- * @returns {boolean} true when a carpenter was created
+ * @returns {boolean} true when the spawn step ran
  */
 function spawnCarpenter(state, guild, allowed) {
   if (!guildMaySpawn(guild, allowed) || (guild.farmProgress ?? 0) < CARPENTER_MATERIAL_NEEDED) return false;
   const walkerId = spawnAtRoad(state, guild, MasonWalkerType.carpenter, MASON_SPAWN_ACTION, true);
-  if (walkerId === 0) return false;
-  const walker = state.walkers[walkerId];
+  const walker = spawnedRecord(state, walkerId);
+  walker.waitTicks = 0;
   guild.assignedWalkerCount = (guild.assignedWalkerCount ?? 0) + 1;
   walker.roamLength = 0;
   if (findCarpenterJob(state, walker)) {
@@ -109,13 +110,13 @@ function spawnCarpenter(state, guild, allowed) {
  * @param {Object} state city state
  * @param {Object} guild artisans' guild record
  * @param {number} allowed walkers the guild allows
- * @returns {boolean} true when an artisan was created
+ * @returns {boolean} true when the spawn step ran
  */
 function spawnArtisan(state, guild, allowed) {
   if (!guildMaySpawn(guild, allowed)) return false;
   const walkerId = spawnAtRoad(state, guild, TombWorkerType.artisan, MASON_SPAWN_ACTION, true);
-  if (walkerId === 0) return false;
-  const walker = state.walkers[walkerId];
+  const walker = spawnedRecord(state, walkerId);
+  walker.waitTicks = 0;
   walker.roamLength = 0;
   guild.assignedWalkerCount = (guild.assignedWalkerCount ?? 0) + 1;
   guild.farmProgress = 0;
@@ -181,9 +182,9 @@ function spawnGuildWalker(state, guild) {
     return;
   }
   if (!guildMaySpawn(guild, allowed)) return;
-  const walkerId = spawnAtRoad(state, guild, type, MASON_SPAWN_ACTION, true);
-  if (walkerId === 0) return;
-  state.walkers[walkerId].roamLength = 0;
+  const walker = spawnedRecord(state, spawnAtRoad(state, guild, type, MASON_SPAWN_ACTION, true));
+  walker.waitTicks = 0;
+  walker.roamLength = 0;
   guild.assignedWalkerCount = (guild.assignedWalkerCount ?? 0) + 1;
   guild.farmProgress = 0;
   if (type === MasonWalkerType.bricklayer) guild.storedAmount = 0;

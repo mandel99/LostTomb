@@ -167,6 +167,18 @@ test("the kind line names a sled puller and the festival priest's kind", () => {
   assert.deepEqual(walkerKindText({ type: 27, buildingId: 1 }, [null, { buildingType: BuildingType.TempleBast }]), { group: 59, entry: 38 });
 });
 
+test("the tax line of a house places its closing text after the label and the amount", async () => {
+  // InfoDrawHouseTaxes: the amount draw restarts the text width and the saved label width is added back for the last text.
+  const state = { buildings: [null, {}], grids: null, city: {} };
+  const building = { buildingType: 10, housePopulation: 5, subtype: 0, houseEvolveText: 5, taxCollectorService: 40, houseTaxIncome: 80000 };
+  const texts = drawnTexts(await housePage(stubContext(), { state, building, buildingId: 1, type: 10, heightBlocks: 22 }));
+  const line = texts.filter((entry) => entry.y === near(texts, "127/24").y).sort((a, b) => a.x - b.x);
+  assert.deepEqual(line.map((entry) => entry.text.trim()), ["127/24", "8", "8/1", "127/25"]);
+  // The stub pen advance is ten per character and ten more: the label takes 80, the number run 30 and its word 50.
+  const left = line[0].x;
+  assert.deepEqual(line.map((entry) => entry.x - left), [0, 90, 110, 160]);
+});
+
 test("a sick house shows its disease and days instead of the evolve text", async () => {
   const state = { buildings: [null, {}], grids: null, city: {} };
   const building = { buildingType: 10, housePopulation: 5, houseDiseaseState: 1, houseDiseaseCountdown: 3, subtype: 0, houseEvolveText: 5 };

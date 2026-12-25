@@ -111,3 +111,18 @@ test("without empire data nothing spawns", () => {
   delete state.empire;
   assert.equal(spawnTradeCaravans(state), 0);
 });
+
+test("a caravan spawn that finds the walker table full ends the update, with id 0 in the slot and no trader record", () => {
+  const state = makeState();
+  // A second open city, which would send its own caravan if the update went on after the first one.
+  state.empire.objects.push({ ...state.empire.objects[1], index: 2, traderEntryDelay: 0 });
+  for (let id = 1; id < SLOTS; id += 1) state.walkers[id].state = WalkerState.Alive;
+  assert.equal(spawnTradeCaravans(state), 0);
+  assert.equal(state.empire.objects[1].traderWalkers[0], 0);
+  assert.equal(state.empire.objects[1].traderEntryDelay, 4, "the entry delay of the first city was set");
+  assert.equal(state.empire.objects[2].traderEntryDelay, 0, "the second city was not reached");
+  assert.equal(state.walkers[0].tradeCityId, 1, "the caravan fields went to record zero");
+  assert.equal(state.walkers[0].leadingWalkerId, 0, "both donkeys wrote record zero behind a leader of id 0");
+  assert.equal(state.walkers[0].state, WalkerState.Unused);
+  assert.equal(state.traderTable, undefined, "no trader record was taken");
+});

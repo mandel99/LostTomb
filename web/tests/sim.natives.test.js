@@ -113,10 +113,25 @@ test("the cycle resets attacking natives and counts down the law breach", () => 
   assert.equal(state.city.lawBreach, 1);
 });
 
-test("a hut without a road does not spawn and keeps counting its delay", () => {
+test("a hut sends its guard out on the free tile beside it, without a road", () => {
+  const { state, hut, guard } = makeCity();
+  hut.walkerId = 0;
+  guard.state = WalkerState.Unused;
+  for (let i = 0; i < 4; i += 1) stepNativeSpawns(state);
+  assert.equal(hut.walkerId, 0);
+  assert.equal(hut.walkerSpawnDelay, 4);
+  stepNativeSpawns(state);
+  assert.equal(hut.walkerId, 1);
+  assert.equal(hut.walkerSpawnDelay, 0);
+  const spawned = state.walkers[1];
+  assert.deepEqual([spawned.type, spawned.x, spawned.y, spawned.sourceX, spawned.sourceY], [INDIGENOUS_NATIVE_TYPE, 10, 9, 10, 9]);
+  assert.deepEqual([spawned.actionState, spawned.buildingId], [IndigenousNativeAction.atRest, 1]);
+});
+
+test("a hut that finds the walker table full clears its slot and restarts its delay", () => {
   const { state, hut } = makeCity();
   hut.walkerId = 0;
-  for (let i = 0; i < 6; i += 1) stepNativeSpawns(state);
+  for (let i = 0; i < 5; i += 1) stepNativeSpawns(state);
   assert.equal(hut.walkerId, 0);
-  assert.ok(hut.walkerSpawnDelay >= 5);
+  assert.equal(hut.walkerSpawnDelay, 0);
 });

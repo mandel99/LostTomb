@@ -10,9 +10,10 @@
  *
  * The trade ship is tradeShips.js, the dock pusher and the docker are dockPushers.js, and the route counters of
  * TraderLive.c (CountTraded) are in empireTrade.js.
- * The trade system is state.tradeHooks: yardSearch(state, walker, resourceCity, region) returns a storage yard id or
- * 0, storageCanExport, storageCanImport, tradeExport and tradeImport(state, walker, yardId, city) return a resource id
- * (0 for none), and recordBought and recordSold count the goods. Without the hooks a caravan leaves the city and a native trader leaves when it finds no yard.
+ * The trade system is state.tradeHooks: yardSearch(state, walker, resourceCity, region) returns the storage yard it
+ * found with the road tile the search left (the native result cells), or null; storageCanExport, storageCanImport,
+ * tradeExport and tradeImport(state, walker, yardId, city) return a resource id (0 for none), and recordBought and
+ * recordSold count the goods. Without the hooks a caravan leaves the city and a native trader leaves when it finds no yard.
  * The cart of the native trader uses the cart offsets of walkerImages.js (CART_OFFSETS).
  */
 import { BuildingState, WalkerState } from "../cityState.js";
@@ -74,11 +75,26 @@ function tradeHooks(state) {
 }
 
 /**
- * Sends a walker to a storage yard it has found (native GoToFoundYard).
+ * Runs the yard search of a trader (the yardSearch hook, native TraderYardSearch).
+ * @param {Object} state city state
+ * @param {Object} walker trader walker
+ * @param {number} cityId trade city id the search uses (0 for a native trader)
+ * @param {number} region region argument of the search (0 or -1)
+ * @returns {{yard: number, x: number, y: number}|null} the yard and the road tile the search left, or null
+ */
+function searchYard(state, walker, cityId, region) {
+  const found = tradeHooks(state).yardSearch?.(state, walker, cityId, region) ?? null;
+  return found && found.yard ? found : null;
+}
+
+/**
+ * Sends a walker to a storage yard it has found (native GoToFoundYard): the destination is the road tile the yard
+ * search left in the result cells, which is the stored access tile of a yard with a road at its footprint and the
+ * road found around it for a yard that only has a road nearby.
  * @param {Object} walker walker record
  * @param {number} yardId yard building id
  * @param {number} action action state to enter
- * @param {{x: number, y: number}} tile road tile of the yard
+ * @param {{x: number, y: number}} tile road tile the search left
  * @returns {void}
  */
 function goToFoundYard(walker, yardId, action, tile) {
@@ -103,7 +119,8 @@ function leaveCity(state, walker) {
 }
 
 /**
- * Finds a yard for a caravan and either goes there or leaves the city (native CaravanWait, after 20 ticks).
+ * Finds a yard for a caravan and either goes there or leaves the city (native CaravanWait, after 20 ticks). This
+ * first step heads for the stored access tile of the yard, not for the tile the search left.
  * @param {Object} state city state
  * @param {Object} walker caravan walker record
  * @returns {void}
@@ -111,7 +128,7 @@ function leaveCity(state, walker) {
 function caravanWait(state, walker) {
   walker.waitTicks += 1;
   if (walker.waitTicks > BORDER_WAIT_TICKS) {
-    const yardId = tradeHooks(state).yardSearch ? tradeHooks(state).yardSearch(state, walker, walker.tradeCityId, 0) : 0;
+    const yardId = searchYard(state, walker, walker.tradeCityId, 0)?.yard ?? 0;
     const yard = buildingOf(state, yardId);
     if (yard) {
       goToFoundYard(walker, yardId, TradeCaravanAction.toYard, { x: yard.roadAccessX ?? yard.x, y: yard.roadAccessY ?? yard.y });
@@ -188,9 +205,8 @@ function caravanTrade(state, walker) {
       failed += 1;
     }
     if (failed === 2) {
-      const nextId = hooks.yardSearch ? hooks.yardSearch(state, walker, walker.tradeCityId, -1) : 0;
-      const next = buildingOf(state, nextId);
-      if (next) goToFoundYard(walker, nextId, TradeCaravanAction.toYard, { x: next.roadAccessX ?? next.x, y: next.roadAccessY ?? next.y });
+      const next = searchYard(state, walker, walker.tradeCityId, -1);
+      if (next) goToFoundYard(walker, next.yard, TradeCaravanAction.toYard, next);
       else leaveCity(state, walker);
     }
   }
@@ -280,9 +296,8 @@ function nativeSearch(state, walker) {
   walker.waitTicks += 1;
   if (walker.waitTicks > TRADE_WAIT_TICKS) {
     walker.waitTicks = 0;
-    const yardId = tradeHooks(state).yardSearch ? tradeHooks(state).yardSearch(state, walker, 0, -1) : 0;
-    const yard = buildingOf(state, yardId);
-    if (yard) goToFoundYard(walker, yardId, NativeTraderAction.toYard, { x: yard.roadAccessX ?? yard.x, y: yard.roadAccessY ?? yard.y });
+    const found = searchYard(state, walker, 0, -1);
+    if (found) goToFoundYard(walker, found.yard, NativeTraderAction.toYard, found);
     else setDead(walker);
   }
   walker.animationFrame = 0;
@@ -306,9 +321,8 @@ function nativeTrade(state, walker) {
       hooks.recordBought?.(state, walker, resource);
       walker.tradeLoadsHeld = (walker.tradeLoadsHeld ?? 0) + NATIVE_LOADS;
     } else {
-      const nextId = hooks.yardSearch ? hooks.yardSearch(state, walker, 0, -1) : 0;
-      const next = buildingOf(state, nextId);
-      if (next) goToFoundYard(walker, nextId, NativeTraderAction.toYard, { x: next.roadAccessX ?? next.x, y: next.roadAccessY ?? next.y });
+      const next = searchYard(state, walker, 0, -1);
+      if (next) goToFoundYard(walker, next.yard, NativeTraderAction.toYard, next);
       else {
         walker.actionState = NativeTraderAction.returning;
         walker.waitTicks = 0;

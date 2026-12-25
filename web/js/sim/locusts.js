@@ -18,7 +18,8 @@ import { BuildingState, WalkerState } from "./cityState.js";
 import { WalkerDirection, registerWalkerUpdate } from "./walkers.js";
 import { detachRouteSlot, routeToDestination, moveOnSlot } from "./walkerRouteSlots.js";
 import { corpseWaitTick } from "./military/combat.js";
-import { createWalkerRecord } from "./walkerSpawn.js";
+import { createWalkerRecord, spawnedRecord } from "./walkerSpawn.js";
+import { detachFromTile } from "./tileChain.js";
 import { isFarmType } from "./farms.js";
 import { LOCUST_IMAGE_GROUPS } from "./walkerImages.js";
 import { MAP_SIDE } from "../render/cityGeometry.js";
@@ -100,6 +101,8 @@ export function startLocusts(state) {
       const laborer = state.walkers[farm.farmLaborerId];
       if (farm.farmLaborerId && laborer && laborer.state !== WalkerState.Dead && laborer.type === LABORER_TYPE) {
         laborer.state = WalkerState.Dead;
+        // Native: the dead laborer leaves the walker list of its tile at once.
+        if (state.grids?.tileChain) detachFromTile(state.grids.tileChain, laborer);
       }
       farm.farmLaborerId = 0;
     }
@@ -109,7 +112,8 @@ export function startLocusts(state) {
 
 /**
  * Spawns the nine locusts of one farm (the loop of LocustEventStartLive). Each locust starts on the far side of the map
- * and is routed to the farm tiles; the farm's immigrantWalkerId keeps the last one.
+ * and is routed to the farm tiles; the farm's immigrantWalkerId keeps the last one. With a full walker table the slot
+ * takes id 0 and both random draws of every locust still advance the generator.
  * @param {Object} state city state with rng and walkers
  * @param {number} farmId building id of the farm
  * @param {Object} farm farm building record
@@ -125,9 +129,8 @@ function spawnFarmSwarm(state, farmId, farm, width) {
     const id = createWalkerRecord(state, {
       type: LOCUST_TYPE, x, y, direction: WalkerDirection.top, owner: state.currentPlayer ?? 0, maxRoamLength: 0,
     });
-    if (id === 0) continue;
     farm.immigrantWalkerId = id;
-    const walker = state.walkers[id];
+    const walker = spawnedRecord(state, id);
     walker.actionState = LocustAction.approach;
     walker.targetBuildingId = farmId;
     walker.waitTicks = state.rng.advance().random1_15Bit % APPROACH_WAIT_RANGE;

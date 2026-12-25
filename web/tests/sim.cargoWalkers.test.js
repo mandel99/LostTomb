@@ -3,9 +3,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  updateCartPusher, updateMarketBuyer, updateMarketTrader, spawnCartPusher, CARGO_WALKER_UPDATES,
+  updateCartPusher, updateMarketBuyer, updateMarketTrader, CARGO_WALKER_UPDATES,
   CartPusherAction,
 } from "../js/sim/cargoWalkers.js";
+import { spawnCart } from "../js/sim/walkerSpawn.js";
 import {
   storageAccepts, storageDeliver, storageWithdraw, storageyardResourceAmount,
 } from "../js/sim/storage.js";
@@ -64,8 +65,10 @@ function makeCity({ policy = ACCEPT } = {}) {
  * @returns {Object} the cart pusher record
  */
 function spawnAtProducer(state, amount) {
-  const id = spawnCartPusher(state, state.buildings[1], ResourceId.Grain, amount);
-  state.buildings[1].walkerId = id;
+  const producer = state.buildings[1];
+  const id = spawnCart(state, producer, producer, ResourceId.Grain, amount);
+  state.walkers[id].waitTicks = 0;
+  producer.walkerId = id;
   return state.walkers[id];
 }
 

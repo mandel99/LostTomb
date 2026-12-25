@@ -97,8 +97,11 @@ export function runText(context, group, entry) {
 /**
  * One line of consecutive drawn runs placed where the native text width carries the pen (the g->textWidth the
  * advisor draws read): a text run draws at the pen, a number run draws the value after a blank prefix glyph and
- * before its suffix (a space unless the run names another), a percent run draws the value after a blank prefix glyph with the percent sign, and an amount run (InfoTextDrawAmount) restarts the pen with a blank-prefixed number followed by
- * the singular or plural word. Every drawn string adds its glyph widths and one end space to the pen.
+ * before its suffix (a space unless the run names another), a percent run draws the value after a blank prefix glyph
+ * with the percent sign, and an amount run (InfoTextDrawAmount) draws a blank-prefixed number followed by the singular
+ * or plural word. The native amount draw restarts the text width and its caller adds the width of the runs before it
+ * back for the run after it (InfoDrawHouseTaxes), so the pen carries on past the amount. Every drawn string adds its
+ * glyph widths and one end space to the pen.
  * @param {object} context game context with the fonts
  * @param {number} x left of the line
  * @param {number} y native text y of the line
@@ -142,10 +145,10 @@ export async function penLine(context, x, y, runs, font = "White") {
       const prefix = value < 0 ? "-" : " ";
       const origin = x + pen;
       nodes.push(text(origin + (value < 0 ? await fonts.advance("-", tag) : space), y, digits, font));
-      pen = await fonts.penAdvance(`${prefix}${digits}`, tag);
+      const numberWidth = await fonts.penAdvance(`${prefix}${digits}`, tag);
       const label = word(value !== 1 && value !== -1);
-      nodes.push(text(origin + pen, y, label, font));
-      pen += await fonts.penAdvance(label, tag);
+      nodes.push(text(origin + numberWidth, y, label, font));
+      pen += numberWidth + await fonts.penAdvance(label, tag);
     }
   }
   return nodes;

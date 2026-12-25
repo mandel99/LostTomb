@@ -11,7 +11,7 @@
  * The melee is state.walkerHooks.melee or meleeTick (combat.js); the arrow is createProjectile and the bow sound the
  * request of walkerSoundRequests.js (state.walkerHooks.playSound overrides it); the ferry queue test is
  * state.walkerHooks.queuedForFerry (hostConfig.js). The carcass adds its 100 food to the lodge's storedAmount as the
- * native does; the festival square location is state.festival {x, y} (-1 when none, festivals.js); the priest's appearance is
+ * native does; the festival square location is the festivalSquareX and festivalSquareY of the city record (-1 when none); the priest's appearance is
  * kept in walker.resourceId.
  */
 import { BuildingState, WalkerState } from "../cityState.js";
@@ -483,7 +483,7 @@ export function updateFestivalPriest(state, walker) {
   walker.maxRoamLength = 384;
   walker.festivalWaitTicks ??= 0;
   advanceAnimation(walker, PRIEST_FRAMES);
-  const festival = state.festival ?? { x: -1, y: -1 };
+  const festival = { x: state.city?.festivalSquareX ?? -1, y: state.city?.festivalSquareY ?? -1 };
   switch (walker.actionState) {
     case FestivalPriestAction.created:
       walker.terrainUsage = TerrainUsage.roads;

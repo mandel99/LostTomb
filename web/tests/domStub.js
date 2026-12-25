@@ -11,7 +11,7 @@ class StubElement {
     this.listeners = {};
     this.className = "";
     const values = {};
-    this.style = { values, setProperty: (key, value) => { values[key] = value; } };
+    this.style = { values, setProperty: (key, value) => { values[key] = value; }, getPropertyValue: (key) => values[key] ?? "" };
     this.classList = { add: (name) => { this.className += ` ${name}`; }, remove: () => {}, toggle: () => {}, contains: (name) => this.className.split(" ").includes(name) };
   }
 
@@ -36,6 +36,7 @@ class StubElement {
 
 /** Installs the stub document as the global one. */
 export function installDomStub() {
+  globalThis.HTMLElement ??= StubElement;
   globalThis.document ??= { createElement: (tag) => new StubElement(tag), documentElement: new StubElement("html") };
 }
 

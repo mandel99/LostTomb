@@ -25,7 +25,9 @@ import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { WalkerTypeNumber } from "./walkerImages.js";
 import { WalkerDirection } from "./walkers.js";
-import { createWalkerRecord, laborShare, registerBuildingSpawn, spawnFloodplainWalker } from "./walkerSpawn.js";
+import {
+  createWalkerRecord, laborShare, registerBuildingSpawn, spawnFloodplainWalker, spawnedRecord,
+} from "./walkerSpawn.js";
 import { WarehousemanAction } from "./cargoWalkers.js";
 import {
   rankYardGathering, chooseStorageWanted, granaryRemoveResource, withdrawFromYardChain,
@@ -320,8 +322,9 @@ function sendOutgoingLoad(state, building, resource) {
     owner: building.player ?? 0,
     maxRoamLength: 0,
   });
-  if (walkerId === 0) return 0;
-  const walker = state.walkers[walkerId];
+  // The native step does not test the new id: with a full walker table it writes the unused record zero, the slot
+  // takes id 0 and the store still gives the load up.
+  const walker = spawnedRecord(state, walkerId);
   walker.actionState = WarehousemanAction.idle;
   walker.resourceId = resource;
   walker.carriedAmount = amount;
@@ -374,8 +377,8 @@ function fetchLeg(state, building, rank, first, second) {
     owner: building.player ?? 0,
     maxRoamLength: 0,
   });
-  if (walkerId === 0) return 0;
-  const walker = state.walkers[walkerId];
+  // As in the outgoing branch, a full walker table leaves id 0 in the slot and the fields in record zero.
+  const walker = spawnedRecord(state, walkerId);
   walker.actionState = WarehousemanAction.idle;
   walker.resourceId = 0;
   walker.carrierStockIndex = resource;

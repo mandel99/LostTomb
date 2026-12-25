@@ -147,7 +147,7 @@ test("a caravan walks from the border along its destination tile to the yard it 
   state.city = { ...state.city, kingdomExitX: 5, kingdomExitY: ROAD_ROW };
   let searches = 0;
   state.figureSpeeds = { 19: 6 };
-  state.tradeHooks = { yardSearch: () => (searches += 1) === 1 ? 1 : 0 };
+  state.tradeHooks = { yardSearch: () => (searches += 1) === 1 ? { yard: 1, x: 14, y: ROAD_ROW } : null };
   const caravan = walker({ id: 1, type: 19, actionState: 8, waitTicks: 100, progressOnTile: 0, tradeCityId: 3, x: 5, y: ROAD_ROW, previousX: 5, previousY: ROAD_ROW,
     gridOffset: 5 + ROAD_ROW * GRID_SIZE, destinationGridOffset: 0 });
   state.walkers = [null, caravan];

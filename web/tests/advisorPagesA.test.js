@@ -1,7 +1,7 @@
 /** Tests of the pure helpers of the labor, military, request and trade advisor pages. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { categoryRowTop, assignedFont, laborCategories } from "../js/ui/advisors/pages/laborPage.js";
+import { categoryRowTop, assignedFont, laborCategories, laborPage } from "../js/ui/advisors/pages/laborPage.js";
 import { militaryCount, hasFormations } from "../js/ui/advisors/pages/militaryPage.js";
 import {
   isUnscaledItem, requestAmount, requestLabelEntry, requestStatusEntry, visibleRequests,
@@ -9,6 +9,7 @@ import {
 import {
   isUnitResource, stockValue, availabilityEntry, firstVisibleRow,
 } from "../js/ui/advisors/pages/tradePage.js";
+import { installDomStub, stubContext } from "./domStub.js";
 
 test("labor category rows step down from the first box and fill nine records", () => {
   assert.equal(categoryRowTop(0), 77);
@@ -22,6 +23,16 @@ test("labor category rows step down from the first box and fill nine records", (
 test("labor assigned figure is highlighted only when it differs from the demand", () => {
   assert.equal(assignedFont(3, 3), "White");
   assert.equal(assignedFont(2, 3), "Red");
+});
+
+test("a sector name is drawn at its full width, as the native text has no limit before the Need column", async () => {
+  installDomStub();
+  const nodes = await laborPage(stubContext(), { state: { city: {} } });
+  const all = nodes.flatMap((node) => [node, ...(node.children ?? [])]);
+  const name = all.find((node) => node.textContent === "50/8" && node.attributes?.["data-font"] === "White");
+  assert.ok(name);
+  assert.equal(name.style.overflow, undefined);
+  assert.equal(name.style.width, undefined);
 });
 
 test("military counts default to zero and formations decide the page body", () => {

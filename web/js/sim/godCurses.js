@@ -14,7 +14,7 @@ import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { destroyByFire, destroyLinkedParts } from "./fire.js";
 import { findPlagueHouse } from "./disease.js";
-import { createWalkerRecord, patrolSetTarget } from "./walkerSpawn.js";
+import { createWalkerRecord, patrolSetTarget, spawnedRecord } from "./walkerSpawn.js";
 import { setTutorialFlag, tutorialIsDue, TUTORIAL_PLAGUE } from "./tutorialFlags.js";
 import { changeCityPopulation } from "./migration.js";
 import { crtRandom } from "./gods.js";
@@ -379,6 +379,7 @@ function frogWater(state, b) {
 
 /**
  * Sends a frog from a house to the nearest water (native FrogTrySpawn and FrogSpawn): half of the attempts succeed.
+ * With a full walker table the house's walker slot takes id 0 and the wait draw still advances the random generator.
  * @param {Object} state city state
  * @param {number} houseId house the frog heads for
  * @returns {void}
@@ -392,8 +393,7 @@ function frogTrySpawn(state, houseId) {
     type: WalkerKind.frog, x: spot.x, y: spot.y, direction: WalkerDirection.top, owner: state.currentCity,
     maxRoamLength: 0,
   });
-  if (!walkerId) return;
-  const walker = state.walkers[walkerId];
+  const walker = spawnedRecord(state, walkerId);
   walker.actionState = ACTION_CREATED;
   walker.targetBuildingId = houseId;
   house.immigrantWalkerId = walkerId;

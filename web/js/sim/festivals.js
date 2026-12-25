@@ -8,13 +8,13 @@
  *
  * Inputs: state.city (treasury, festival* fields, specialExpensesCurrentYear, resourcesStored), state.buildings,
  * state.grids and state.mapOrigin for road access, state.godConfig.godStatus, state.rng (unused here).
- * Output: state.festival {x, y} (the festival square, -1 when none) read by the festival priest walkers.
+ * The festival square is the festivalSquareX, festivalSquareY and festivalSquarePlaced fields of the city record.
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType, buildingGroupIndex } from "./buildMenu.js";
 import { setTreasury } from "./finance.js";
 import { followLink } from "./fire.js";
-import { createWalkerRecord, findRoadAccess } from "./walkerSpawn.js";
+import { createWalkerRecord, findRoadAccess, spawnedRecord } from "./walkerSpawn.js";
 import { FESTIVAL_PRIEST_TYPE, FestivalPriestAction } from "./walkerTypes/hunters.js";
 import { Festival, GOD_COUNT } from "./gods.js";
 import { storageWithdrawCity } from "./storage.js";
@@ -70,28 +70,17 @@ const TEMPLE_TYPES = Object.freeze([
   BuildingType.TempleBast, BuildingType.TempleComplexOsiris, BuildingType.TempleComplexRa, BuildingType.TempleComplexPtah,
   BuildingType.TempleComplexSeth, BuildingType.TempleComplexBast, BuildingType.TempleGod5, BuildingType.TempleComplexGod5,
 ]);
-const NO_SQUARE = Object.freeze({ x: -1, y: -1 });
 
 /**
- * Finds the festival square: the first festival square building in use, as {x, y}.
- * @param {{buildings: Array<Object>}} state city state with building records by id
- * @returns {{x: number, y: number} | null} the square's tile, or null when none is built
+ * Tile of the festival square from the city record (native festivalSquareX and festivalSquareY). Placing the square
+ * sets it at once and removing it clears it, so no game tick is needed.
+ * @param {{city: Object}} state city state
+ * @returns {{x: number, y: number} | null} the square's tile, or null while either coordinate is -1
  */
 export function festivalSquareOf(state) {
-  for (const b of state.buildings ?? []) {
-    if (b && b.state === BuildingState.InUse && b.buildingType === BuildingType.FestivalSquare) return { x: b.x, y: b.y };
-  }
-  return null;
-}
-
-/**
- * Keeps state.festival in step with the built festival square (-1 when there is none).
- * @param {Object} state city state with buildings
- * @returns {{x: number, y: number}} the festival square tile or {-1, -1}
- */
-export function syncFestivalSquare(state) {
-  state.festival = festivalSquareOf(state) ?? { ...NO_SQUARE };
-  return state.festival;
+  const x = state.city.festivalSquareX ?? -1;
+  const y = state.city.festivalSquareY ?? -1;
+  return x === -1 || y === -1 ? null : { x, y };
 }
 
 /**
@@ -103,7 +92,7 @@ export function syncFestivalSquare(state) {
 export function canPlanFestival(state) {
   const city = state.city;
   if ((city.festivalSize ?? 0) !== Festival.none) return { ok: false, reason: "busy" };
-  if (!festivalSquareOf(state)) return { ok: false, reason: "square" };
+  if (!city.festivalSquarePlaced) return { ok: false, reason: "square" };
   if (city.treasury <= FESTIVAL_DEBT_LIMIT) return { ok: false, reason: "debt" };
   return { ok: true, reason: "" };
 }
@@ -175,7 +164,6 @@ export function holdFestival(state) {
   if (size === Festival.grand) {
     storageWithdrawCity(state, BEER_RESOURCE, city.festivalGrandBeer);
   }
-  syncFestivalSquare(state);
   return true;
 }
 
@@ -225,22 +213,19 @@ export function spawnCelebrant(state, building) {
     maxRoamLength: 0,
   });
   building.walkerId = walkerId;
-  const walker = state.walkers[walkerId];
+  const walker = spawnedRecord(state, walkerId);
   const variant = celebrantVariantOf(building.buildingType);
-  if (walker) {
-    walker.actionState = FestivalPriestAction.created;
-    walker.buildingId = building.id;
-    walker.waitTicks = 0;
-    walker.resourceId = variant;
-  }
+  walker.actionState = FestivalPriestAction.created;
+  walker.buildingId = building.id;
+  walker.waitTicks = 0;
+  walker.resourceId = variant;
   state.celebrantCounters ??= new Array(CELEBRANT_SLOTS).fill(0);
   let sequence = CELEBRANT_SEQUENCE[variant];
   if (variant === CELEBRANT_VARIANT.temple) {
     sequence = TEMPLE_SEQUENCE[buildingGroupIndex(building)];
   }
   if (sequence) {
-    const name = nextCelebrantName(state.celebrantCounters, sequence);
-    if (walker) Object.assign(walker, name);
+    Object.assign(walker, nextCelebrantName(state.celebrantCounters, sequence));
   }
   return walkerId;
 }
@@ -280,7 +265,6 @@ export function spawnCelebrants(state, total) {
     else if (pending[g] < quota[g] && g !== CELEBRANT_GROUPS - 1) quota[g + 1] = quota[g] - pending[g];
   }
   let created = 0;
-  syncFestivalSquare(state);
   for (let id = 1; id < buildings.length; id += 1) {
     const b = buildings[id];
     if (!b || b.state !== BuildingState.InUse) continue;

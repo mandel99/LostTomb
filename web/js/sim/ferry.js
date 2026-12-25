@@ -29,7 +29,10 @@ import { FERRY_RECORD_COUNT } from "./savedFerry.js";
 import { shorePattern, NO_SHORE_PATTERN, waterTileNextTo, roadAccessTile } from "./ferryLanding.js";
 import { ferryBoatImage } from "./walkerImages.js";
 import { sweepHasPassed, sweepOfState } from "./mapSweep.js";
-import { laborShare, createWalkerRecord, hasValidSlot, registerBuildingSpawn, spawnFloodplainWalker } from "./walkerSpawn.js";
+import {
+  laborShare, createWalkerRecord, hasValidSlot, registerBuildingSpawn, spawnFloodplainWalker, spawnedRecord,
+} from "./walkerSpawn.js";
+import { corpseWaitTick } from "./military/combat.js";
 import { detachRouteSlot } from "./walkerRouteSlots.js";
 import { removeHeldRoute } from "./walkers.js";
 import {
@@ -300,15 +303,15 @@ function updateFerryBoat(state, walker, hooks) {
   const far = hooks.building(farId) ?? EMPTY_LANDING;
   const waitLimit = Math.trunc((100 - hooks.laborPercent(home.numWorkers, home.buildingType)) / 10);
   const path = walker.ferryPathId;
-  walker.animationFrame = (walker.animationFrame + 1) % SHIP_FRAMES;
+  walker.animationFrame += 1;
+  if (walker.animationFrame >= SHIP_FRAMES) walker.animationFrame = 0;
   const action = walker.actionState;
-  if (action === ACTION_DYING) {
-    walker.state = WalkerState.Dead;
-    return;
-  }
   const sink = (fromAction) => sinkBoat(hooks, walker, fromAction, path);
   const abandoned = docksAbandoned(home, far);
   switch (action) {
+    case ACTION_DYING:
+      walker.state = WalkerState.Dead;
+      break;
     case FerryAction.idle:
       walker.actionState = hooks.passengerCount(walker.id) > 0 ? FerryAction.toFarDock : FerryAction.toHomeDock;
       if (abandoned || home.numWorkers === 0 || far.numWorkers === 0) sink(walker.actionState);
@@ -352,10 +355,34 @@ function updateFerryBoat(state, walker, hooks) {
     default:
       break;
   }
+  if (walker.actionState === ACTION_DYING) sinkStep(state, walker, hooks);
   // Native FerryImage: the facing turned by the view, the swept groups once a map sweep has passed the boat's column.
   const image = ferryBoatImage(walker, state.orientation ?? 0, sweepHasPassed(sweepOfState(state), walker.x));
   const base = state.imageGroupBases?.[image.group];
   if (base !== undefined) walker.imageId = base + image.offset;
+}
+
+/**
+ * The step of a sinking boat (the dying part of native FerryImage): the boat is dead at once and counts its wait, and
+ * the passengers of its first slots leave their slots and count their wait. The native loop reads the passenger count
+ * again on every round, so it ends early as the slots empty; the passengers stay in the on-ferry action.
+ * @param {Object} state city state with walkers and ferryPaths
+ * @param {Object} walker the sinking boat
+ * @param {Object} hooks ferry hooks (passengerCount)
+ * @returns {void}
+ */
+function sinkStep(state, walker, hooks) {
+  walker.state = WalkerState.Dead;
+  corpseWaitTick(state, walker);
+  const slots = state.ferryPaths?.[walker.ferryPathId]?.children;
+  if (!slots) return;
+  for (let slot = 0; slot < hooks.passengerCount(walker.id); slot += 1) {
+    const passenger = slots[slot];
+    if (passenger > 0) {
+      slots[slot] = EMPTY_PASSENGER_SLOT;
+      corpseWaitTick(state, spawnedRecord(state, passenger));
+    }
+  }
 }
 
 /** Landing record for a missing linked landing: the zeroed entry of the native building table. */
@@ -867,8 +894,14 @@ export function enqueueFerryPassenger(state, slot, walkerId) {
   return true;
 }
 
+/** Passenger slot of a boat path that holds nobody (the value the native boat spawn and the unloading write). */
+const EMPTY_PASSENGER_SLOT = -1;
+
+/** Words of a boat path record behind its four passenger slots; the native boat spawn fills them with the slots. */
+const PATH_SPARE_WORDS = 6;
+
 /**
- * Allocates the first inactive boat path (native FerryPathAllocate).
+ * Allocates the first inactive boat path (native FerryPathAllocate): the record is zeroed and marked active.
  * @param {Object} state city state with ferryPaths
  * @returns {number} the path index, from 1, or 0 when all paths are in use
  */
@@ -876,11 +909,25 @@ function allocateFerryPath(state) {
   if (state.ferryPaths.length === 0) state.ferryPaths.push(null);
   for (let path = 1; path < FERRY_RECORD_COUNT; path += 1) {
     if (!state.ferryPaths[path]?.active) {
-      state.ferryPaths[path] = { active: 1, children: new Array(FERRY_CAPACITY).fill(0) };
+      state.ferryPaths[path] = {
+        active: 1, children: new Array(FERRY_CAPACITY).fill(0), spare: new Array(PATH_SPARE_WORDS).fill(0),
+      };
       return path;
     }
   }
   return 0;
+}
+
+/**
+ * Empties the passenger slots of the path of a new boat (the fill of ten words in native SpawnFerryBoat). When no
+ * path is free the native fills the unused record zero, which the port does not keep.
+ * @param {{children: number[], spare?: number[]}|null|undefined} path boat path record
+ * @returns {void}
+ */
+function emptyPassengerSlots(path) {
+  if (!path) return;
+  path.children.fill(EMPTY_PASSENGER_SLOT);
+  path.spare = new Array(PATH_SPARE_WORDS).fill(EMPTY_PASSENGER_SLOT);
 }
 
 /**
@@ -1003,7 +1050,8 @@ function placeWalker(state, walker, x, y) {
 
 /**
  * Unloads the passengers of a boat at a landing (native TransportUnloadLive): each passenger that is still on the
- * boat stands on the road access of the landing and resumes the action it had before the wait.
+ * boat stands on the road access of the landing and resumes the action it had before the wait. The native loop covers
+ * as many slots, from the first, as hold a passenger: a passenger behind an empty slot stays aboard.
  * @param {Object} state city state with grids, buildings, walkers and ferryPaths
  * @param {number} ferryId boat walker id
  * @param {number} buildingId landing where the boat unloads
@@ -1014,11 +1062,12 @@ export function unloadFerryPassengers(state, ferryId, buildingId) {
   const building = state.buildings[buildingId];
   if (!path || !building) return;
   const access = roadAccessTile(state.grids, state, building.x, building.y, 2);
-  for (let i = 0; i < path.children.length; i += 1) {
+  const count = ferryPassengerCount(state, ferryId);
+  for (let i = 0; i < count; i += 1) {
     const id = path.children[i];
-    path.children[i] = 0;
+    path.children[i] = EMPTY_PASSENGER_SLOT;
     const walker = state.walkers[id];
-    if (!id || !walker || walker.state !== WalkerState.Alive || walker.actionState !== PassengerAction.onFerry) continue;
+    if (!walker || walker.state !== WalkerState.Alive || walker.actionState !== PassengerAction.onFerry) continue;
     if (access) placeWalker(state, walker, access.x, access.y);
     walker.actionState = walker.actionStateBeforeWait;
     walker.progressOnTile = PROGRESS_ON_LANDING;
@@ -1208,12 +1257,15 @@ export function spawnFerryBoat(state, landingId) {
     owner: landing.player ?? 0,
     maxRoamLength: 0,
   });
-  if (walkerId === 0) return 0;
-  const walker = state.walkers[walkerId];
-  walker.formationId = allocateFerryPath(state);
-  walker.actionState = FerryAction.idle;
-  walker.buildingId = landingId;
+  // The native step does not test the new id: with a full walker table it writes the unused record zero, the landing
+  // slot takes id 0 and the path it took stays in use.
+  const walker = spawnedRecord(state, walkerId);
+  const path = allocateFerryPath(state);
   landing.walkerId = walkerId;
+  walker.formationId = path;
+  walker.actionState = FerryAction.idle;
+  emptyPassengerSlots(state.ferryPaths[path]);
+  walker.buildingId = landingId;
   return walkerId;
 }
 

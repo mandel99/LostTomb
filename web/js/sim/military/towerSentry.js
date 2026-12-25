@@ -19,7 +19,7 @@ import { detachFromTile, attachToTile } from "../tileChain.js";
 import { findCombatTarget } from "./playerSoldierCombat.js";
 import { createProjectile, unitTargetDirection, ProjectileType } from "./projectiles.js";
 import { BuildingType } from "../buildMenu.js";
-import { registerBuildingSpawn, roadAccessChecked, createWalkerRecord } from "../walkerSpawn.js";
+import { registerBuildingSpawn, roadAccessChecked, createWalkerRecord, spawnedRecord } from "../walkerSpawn.js";
 
 /** Walker type of a tower sentry (native WalkerTypeIds.h Sentry). */
 const SENTRY_WALKER_TYPE = 42;
@@ -450,24 +450,20 @@ export function spawnTowerSentry(state, building, hasRoad) {
 }
 
 /**
- * Creates the ballista of a tower when it has none and its sentry slot is taken (native SpawnTowerSentry first branch). The
- * ballista slot is cleared when its walker is gone (native Lifecycle ballista cleanup, done at the spawn here).
+ * Creates the ballista of a tower when it has none and its sentry slot is taken (native SpawnTowerSentry first branch):
+ * the ballista starts on the tower's own tile. The slot is freed when the ballista is deleted (walkerDelete.js) or the
+ * tower burns; with a full walker table it takes id 0 again.
  * @param {Object} state city state with buildings, walkers and the grids
  * @param {Object} building tower building record with workers
  * @returns {void}
  */
 export function spawnTowerBallista(state, building) {
-  const slot = building.walkerId4 ?? 0;
-  if (slot > 0) {
-    const walker = state.walkers[slot];
-    if (!(walker && walker.state !== WalkerState.Unused && walker.type === BALLISTA_WALKER_TYPE && walker.buildingId === building.id)) building.walkerId4 = 0;
-  }
   if ((building.walkerId4 ?? 0) !== 0 || !building.walkerId) return;
   const id = createWalkerRecord(state, { type: BALLISTA_WALKER_TYPE, x: building.x, y: building.y, direction: 0, owner: building.player ?? 0, maxRoamLength: 0 });
-  if (id === 0) return;
   building.walkerId4 = id;
-  state.walkers[id].buildingId = building.id;
-  state.walkers[id].actionState = BallistaAction.idle;
+  const ballista = spawnedRecord(state, id);
+  ballista.buildingId = building.id;
+  ballista.actionState = BallistaAction.idle;
 }
 
 /**

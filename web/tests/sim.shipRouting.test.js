@@ -157,7 +157,7 @@ test("a ship sails from the river entry to the dock and back to the river exit",
   const state = makeHarbour();
   state.tradeHooks = {
     ...TRADE_HOOKS,
-    yardSearch: () => 0,
+    yardSearch: () => null,
     recordSold: (_s, _w, resource) => sold.push(resource),
   };
   const ship = makeShip();
@@ -176,7 +176,7 @@ test("a ship sails from the river entry to the dock and back to the river exit",
 });
 
 test("attachShipServices keeps hooks that are already set", () => {
-  const custom = { yardSearch: () => 7 };
+  const custom = { yardSearch: () => null };
   const state = attachShipServices({ tradeHooks: custom });
   assert.equal(state.tradeHooks, custom);
   assert.equal(typeof state.shipHooks.landFarthestOnLine, "function");

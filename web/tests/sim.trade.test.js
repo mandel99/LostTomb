@@ -59,7 +59,7 @@ test("a trader buys one load from a stocked yard and the bought counter rises", 
   const state = makeCity({ stock: 300 });
   stepTraders(state);
   const walker = { x: 0, y: 0, tradeCityId: 1 };
-  assert.equal(TRADE_HOOKS.yardSearch(state, walker, 1, 0), YARD);
+  assert.equal(TRADE_HOOKS.yardSearch(state, walker, 1, 0)?.yard, YARD);
   assert.equal(TRADE_HOOKS.storageCanExport(state, walker, YARD), 1);
   const resource = TRADE_HOOKS.tradeExport(state, walker, YARD);
   assert.equal(resource, WHEAT);
@@ -75,7 +75,7 @@ test("a trader sells its carried resource into the yard", () => {
   state.city.treasury = 1000;
   const walker = { x: 0, y: 0, tradeCityId: 1 };
   assert.equal(TRADE_HOOKS.storageCanImport(state, walker, YARD), 1);
-  assert.equal(TRADE_HOOKS.yardSearch(state, walker, 1, 0), YARD);
+  assert.equal(TRADE_HOOKS.yardSearch(state, walker, 1, 0)?.yard, YARD);
   assert.equal(TRADE_HOOKS.tradeImport(state, walker, YARD), WHEAT);
   assert.equal(state.city.caravanImportResource, WHEAT + 1, "the cursor passes the delivered resource");
   assert.equal(state.buildings[BAY].storedAmount, TRADE_LOAD);
@@ -106,9 +106,9 @@ test("a trader with nothing to sell cannot import", () => {
   assert.equal(TRADE_HOOKS.tradeImport(state, { tradeCityId: 1 }, YARD), 0);
 });
 
-test("yardSearch returns 0 when no yard has goods or wanted resources", () => {
+test("yardSearch finds nothing when no yard has goods or wanted resources", () => {
   const state = makeCity();
-  assert.equal(TRADE_HOOKS.yardSearch(state, { x: 0, y: 0 }, 0, 0), 0);
+  assert.equal(TRADE_HOOKS.yardSearch(state, { x: 0, y: 0 }, 0, 0), null);
 });
 
 test("yearlyTrade reports the year's totals and clears the counters", () => {
@@ -135,7 +135,7 @@ test("the new year clears the traded amounts of the open routes only", () => {
 });
 
 test("stepTraders installs the hooks once and keeps existing ones", () => {
-  const custom = { yardSearch: () => 0 };
+  const custom = { yardSearch: () => null };
   const state = { walkers: [], tradeHooks: custom };
   stepTraders(state);
   assert.equal(state.tradeHooks, custom);

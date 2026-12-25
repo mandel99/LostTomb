@@ -7,7 +7,7 @@
  */
 import { SOLDIER_TYPES, SoldierAction } from "./soldiers.js";
 import { BuildingState } from "../cityState.js";
-import { createWalkerRecord, findRoadAccess } from "../walkerSpawn.js";
+import { createWalkerRecord, findRoadAccess, spawnedRecord } from "../walkerSpawn.js";
 import { BuildingType, buildingGroupIndex } from "../buildMenu.js";
 
 /** Recruit type numbers of a legion (LegionRecruitType in FormationIds.h). */
@@ -222,27 +222,24 @@ export function createRecruitSoldier(state, buildingId, hooks = {}) {
     const at = findRoadAccess(state.grids, building, origin, state) ?? { x: building.x, y: building.y };
     const id = createWalkerRecord(state, { owner: building.player ?? 0, type: legion.walkerType, x: at.x, y: at.y,
       direction: DIRECTION_TOP, maxRoamLength: 0 });
-    const recruit = state.walkers[id];
-    if (recruit) {
-      recruit.formationIndex = best;
-      recruit.formationAtRest = 1;
-    }
+    // The native step does not test the new id: with a full walker table it writes the unused record zero.
+    const recruit = spawnedRecord(state, id);
+    recruit.formationIndex = best;
+    recruit.formationAtRest = 1;
     consumeRecruitWeapon(building, legion.walkerType);
     academy = hooks.findAcademy ? hooks.findAcademy(best) : findClosestAcademy(state, best);
-    if (recruit && id !== 0) {
-      if (!academy) {
-        recruit.actionState = SoldierAction.joiningLegion;
+    if (!academy) {
+      recruit.actionState = SoldierAction.joiningLegion;
+    } else {
+      const place = findRoadAccess(state.grids, state.buildings[academy], origin, state);
+      if (!place) {
+        recruit.actionState = SoldierAction.returningToRest;
       } else {
-        const place = findRoadAccess(state.grids, state.buildings[academy], origin, state);
-        if (!place) {
-          recruit.actionState = SoldierAction.returningToRest;
-        } else {
-          recruit.terrainUsage = TERRAIN_USAGE_SOLDIER;
-          recruit.actionState = SoldierAction.goingToAcademy;
-          recruit.destinationX = place.x;
-          recruit.destinationY = place.y;
-          recruit.destinationGridOffset = origin + place.y * GRID_WIDTH + place.x;
-        }
+        recruit.terrainUsage = TERRAIN_USAGE_SOLDIER;
+        recruit.actionState = SoldierAction.goingToAcademy;
+        recruit.destinationX = place.x;
+        recruit.destinationY = place.y;
+        recruit.destinationGridOffset = origin + place.y * GRID_WIDTH + place.x;
       }
     }
   }

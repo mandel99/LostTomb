@@ -56,8 +56,6 @@ const RANK_FOCUS_FIRST = 2;
 const PopupEntry = Object.freeze({ Title: 25, Clear: 26, FirstRank: 27 });
 const HINT_GROUP = 13;
 const HINT_ENTRY = 3;
-/** Width the sector name may take before the Need column (native Need column at 410, names at 170). */
-const NAME_WIDTH = 230;
 /** Opacity of the cover over unavailable ranks in the popup. */
 const COVER_STYLE = "background:rgba(0,0,0,0.5)";
 const CLICK_STYLE = "background:none;border:0;padding:0;cursor:pointer";
@@ -233,7 +231,7 @@ export async function laborPage(context, data) {
     const top = categoryRowTop(index);
     const row = [
       border(CATEGORY_LEFT, top, CATEGORY_WIDTH, CATEGORY_HEIGHT, index === selected),
-      clipped(NAME_LEFT, top + 5, NAME_WIDTH, t(index + 1), HEADING_FONT),
+      text(NAME_LEFT, top + 5, t(index + 1), HEADING_FONT),
       text(NEEDED_LEFT, top + 5, category.demand, HEADING_FONT),
       text(ASSIGNED_LEFT, top + 5, category.allocated, assignedFont(category.allocated, category.demand)),
     ];
@@ -251,21 +249,4 @@ export async function laborPage(context, data) {
   if (popup) nodes.push(...(await priorityPopup(context, data)));
   else nodes.push(...(await wageArrows(context, data)));
   return nodes;
-}
-
-/**
- * Text clipped to `width` pixels from x, so that a long sector name stops before the Need column.
- * @param {number} x left edge in window pixels
- * @param {number} y native text position
- * @param {number} width visible width in pixels
- * @param {string} parts text to draw
- * @param {string} font game font name
- * @returns {HTMLElement} the clipped text
- */
-function clipped(x, y, width, parts, font) {
-  const node = text(x, y, parts, font);
-  node.style.width = `${width}px`;
-  node.style.overflow = "hidden";
-  node.style.whiteSpace = "nowrap";
-  return node;
 }

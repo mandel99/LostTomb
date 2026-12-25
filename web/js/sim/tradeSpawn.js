@@ -12,7 +12,7 @@
  * The trade fees come from the route limits (WindowsSimulation.c passes the limits table as tradeFees).
  */
 import { EmpireRouteKind, RESOURCE_COUNT, cityBuys, cityIdOf, citySells, cityTraderRecord, empireCityList, hasTradeLimit, raTradeValues } from "./empire.js";
-import { createWalkerRecord } from "./walkerSpawn.js";
+import { createWalkerRecord, spawnedRecord } from "./walkerSpawn.js";
 import { createTraderRecord } from "./traderRecords.js";
 import { TraderType, TradeCaravanAction } from "./walkerTypes/traders.js";
 import { WalkerDirection } from "./walkers.js";
@@ -75,7 +75,8 @@ export function tradeWeight(city, empire, ra) {
 
 /**
  * Creates a caravan leader at the kingdom entry with its two donkeys (TraderSpawn.c land branch). The donkeys follow
- * the leader, then each other.
+ * the leader, then each other. The native step does not test the new ids: with a full walker table the fields go to
+ * the unused record zero. A leader that got a record also gets its trader record (native TraderCreate inside WalkerCreate).
  * @param {Object} state city state with walkers and city (kingdomEntryX, kingdomEntryY)
  * @param {{index: number}} city decoded city object that sends the caravan
  * @returns {number} the leader's walker id, or 0 when the walker table is full
@@ -84,18 +85,17 @@ function spawnCaravan(state, city) {
   const entry = state.city;
   const leaderSpec = { x: entry.kingdomEntryX, y: entry.kingdomEntryY, direction: WalkerDirection.top, owner: 0, maxRoamLength: 0 };
   const leader = createWalkerRecord(state, { type: TraderType.tradeCaravan, ...leaderSpec });
-  if (leader === 0) return 0;
-  const caravan = state.walkers[leader];
+  const caravan = spawnedRecord(state, leader);
+  if (leader !== 0) createTraderRecord(state, caravan);
   caravan.tradeCityId = cityIdOf(city);
-  createTraderRecord(state, caravan);
   caravan.actionState = TradeCaravanAction.waiting;
   caravan.waitTicks = CARAVAN_WAIT_TICKS;
   let follower = leader;
   for (let donkey = 0; donkey < DONKEYS_PER_CARAVAN; donkey += 1) {
     const id = createWalkerRecord(state, { type: TraderType.caravanDonkey, ...leaderSpec });
-    if (id === 0) break;
-    state.walkers[id].actionState = TradeCaravanAction.waiting;
-    state.walkers[id].leadingWalkerId = follower;
+    const record = spawnedRecord(state, id);
+    record.actionState = TradeCaravanAction.waiting;
+    record.leadingWalkerId = follower;
     follower = id;
   }
   return leader;
@@ -114,12 +114,11 @@ function spawnShip(state, city) {
     type: TRADE_SHIP_TYPE, x: entry.riverEntryX, y: entry.riverEntryY, direction: WalkerDirection.top,
     owner: 0, maxRoamLength: 0,
   });
-  if (ship === 0) return 0;
-  const record = state.walkers[ship];
+  const record = spawnedRecord(state, ship);
+  if (ship !== 0) createTraderRecord(state, record);
   record.shipImportBalance = SHIP_IMPORT_BALANCE;
   record.tradeLoadsHeld = 0;
   record.tradeCityId = cityIdOf(city);
-  createTraderRecord(state, record);
   record.actionState = TradeShipAction.waiting;
   record.waitTicks = SHIP_SPAWN_WAIT;
   record.carrierStockIndex = 0;
@@ -203,7 +202,9 @@ export function spawnTradeCaravans(state) {
   const docks = countedDocks(state);
   for (const { id, city } of empireCityList(empire)) {
     if (!city.isOpen) continue;
-    const sea = empire.routes[city.routeId]?.kind === EmpireRouteKind.Sea;
+    // Native isSeaTrade of the city record; data without city records reads the kind of the route.
+    const flag = empire.cities?.[id]?.isSeaTrade;
+    const sea = flag === undefined ? empire.routes[city.routeId]?.kind === EmpireRouteKind.Sea : flag === 1;
     if (sea) {
       if (docks < 1) {
         warnNoWorkingDock(state);
@@ -228,14 +229,13 @@ export function spawnTradeCaravans(state) {
     trader.traderEntryDelay = sea ? SEA_ENTRY_DELAY : LAND_ENTRY_DELAY;
     if (sea) {
       if (entry.seaTraderCooldown !== 0 || (entry.raNoTradeMonths ?? 0) >= 1) continue;
+      // The update ends after one spawn, also when the walker table was full (the slot then keeps id 0).
       const ship = spawnShip(state, city);
-      if (ship === 0) continue;
       trader.traderWalkers[slot] = ship;
       return ship;
     }
     if (entry.landTraderCooldown !== 0 || (entry.raNoTradeMonths ?? 0) >= 1) continue;
     const leader = spawnCaravan(state, city);
-    if (leader === 0) continue;
     trader.traderWalkers[slot] = leader;
     return leader;
   }

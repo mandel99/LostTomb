@@ -12,7 +12,7 @@ import { HIPPO_TYPE, searchTarget } from "./walkerTypes/predators.js";
 import { monumentHurryWork, pyramidProgressBand } from "./pyramidProgress.js";
 import { pyramidReadyForCompletion } from "./monumentScore.js";
 import { allocateInvasionFormation, launchInvasion } from "./military/invasionLaunch.js";
-import { createWalkerRecord } from "./walkerSpawn.js";
+import { createWalkerRecord, spawnedRecord } from "./walkerSpawn.js";
 import { advanceRandom } from "./random.js";
 import { animalTerrainAllowed } from "./animalTerrain.js";
 import { SHORT_OFFSETS } from "./mapStartWalkers.js";
@@ -128,9 +128,8 @@ function hippoStomp(state, pointer) {
       owner: HIPPO_OWNER, type: HIPPO_TYPE, x: SHORT_OFFSETS[n][0] + pointer.x, y: SHORT_OFFSETS[n][1] + pointer.y,
       direction: state.rng.values.seed1 & 7, maxRoamLength: 0,
     });
-    const walker = state.walkers[walkerId];
     // The original writes the unused record 0 when the walker table is full.
-    if (!walker || walkerId === 0) continue;
+    const walker = spawnedRecord(state, walkerId);
     walker.actionState = HIPPO_ACTION;
     walker.formationIndex = id;
     walker.waitTicks = HIPPO_WAIT;

@@ -245,7 +245,7 @@ test("load -> run days -> save -> load equals the live state", { skip: !gameFile
     live.mummyLimit = 5;
     live.invasionCounter = 17;
     live.ferryQueues[4] = { state: 1, buildingId: 9, passengers: [11, 12, 13] };
-    live.ferryPaths[2] = { active: 1, children: [5, 0, 6, 0] };
+    live.ferryPaths[2] = { active: 1, children: [5, 0, 6, 0], spare: [0, 0, 0, 0, 0, 0] };
   });
   assertSameState(state, again);
 });

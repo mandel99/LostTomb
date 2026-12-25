@@ -18,7 +18,7 @@
  */
 import { WalkerState, BuildingState } from "../cityState.js";
 import { BuildingType } from "../buildMenu.js";
-import { createWalkerRecord, roadAccessChecked, laborShare } from "../walkerSpawn.js";
+import { createWalkerRecord, roadAccessChecked, laborShare, spawnedRecord } from "../walkerSpawn.js";
 import { WalkerDirection, isRoadTile } from "../walkers.js";
 import { mapTileGridIndex } from "../../render/cityGeometry.js";
 import { routeStep, setDead } from "./common.js";
@@ -90,12 +90,14 @@ const IMPORT_BALANCE_STEP = 4;
 const PROBLEM_NO_COVERAGE = 2;
 
 /**
- * Tells whether a building is a dock (the ported dock types are Dock and DockUp).
+ * Tells whether a pusher keeps its home building (the type test of native WalkerDockPusherActionLive): a dock of
+ * either kind, or a fishing wharf, which the native test also lets through.
  * @param {{buildingType: number}} building building record
- * @returns {boolean} true for a dock
+ * @returns {boolean} true for a building a pusher stays with
  */
-function isDock(building) {
-  return building.buildingType === BuildingType.Dock || building.buildingType === BuildingType.DockUp;
+function isPusherHome(building) {
+  return building.buildingType === BuildingType.Dock || building.buildingType === BuildingType.FishingWharf
+    || building.buildingType === BuildingType.DockUp;
 }
 
 /**
@@ -369,13 +371,14 @@ function loadAtYard(state, walker, dock) {
  * @returns {void}
  */
 export function updateDockPusher(state, walker) {
-  walker.animationFrame = ((walker.animationFrame ?? 0) + 1) % PUSHER_FRAMES;
+  walker.animationFrame = (walker.animationFrame ?? 0) + 1;
+  if (walker.animationFrame >= PUSHER_FRAMES) walker.animationFrame = 0;
   walker.waitTicks ??= 0;
   walker.isGhost = 0;
   walker.cartImageId = 0;
   const dock = state.buildings?.[walker.buildingId];
   // The native marks the pusher dead and still runs the tick.
-  if (!dock || dock.state !== BuildingState.InUse || !isDock(dock)) setDead(walker);
+  if (!dock || dock.state !== BuildingState.InUse || !isPusherHome(dock)) setDead(walker);
   if (!dock) return;
   if (dock.dockBusyTicks) dock.dockBusyTicks -= 1;
   if (dock.boatWalkerId) {
@@ -510,8 +513,7 @@ export function spawnDockPushers(state, dock) {
   const walkerId = createWalkerRecord(state, {
     type: DOCK_PUSHER_TYPE, x: road.x, y: road.y, direction: SPAWN_DIRECTION, owner: dock.player ?? 0, maxRoamLength: 0,
   });
-  if (walkerId === 0) return;
-  const pusher = state.walkers[walkerId];
+  const pusher = spawnedRecord(state, walkerId);
   pusher.actionState = DockerAction.idle;
   pusher.buildingId = dock.id;
   for (let slot = 0; slot < DOCK_SLOTS; slot += 1) {

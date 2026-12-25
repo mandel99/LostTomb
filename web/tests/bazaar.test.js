@@ -276,3 +276,46 @@ test("createWalkerRecord gives a buyer its slot arrays", () => {
   assert.deepEqual(state.walkers[id].buyerAmounts, [0, 0, 0, 0]);
   assert.equal(state.walkers[id].buyerSourceCount, 0);
 });
+
+test("a fancy bazaar sends its second trader out where the patrol search of the first one ended", () => {
+  const state = makeCity({ grain: 0 });
+  const bz = state.buildings[1];
+  state.desirabilityGrid = new Int8Array(GRID_SIZE * GRID_SIZE);
+  state.desirabilityGrid[bz.gridOffset] = 31;
+  state.mapWidth = GRID_SIZE;
+  state.mapHeight = GRID_SIZE;
+  bz.resourceStock[0] = 300;
+  bz.walkerSpawnDelay = 9;
+  bz.walkerRoamDirection = 0;
+  // Not the search day of this bazaar: a buyer's road search would put the bazaar's own road back in the cells.
+  state.day = 2;
+  spawnWalkers(state);
+  const first = state.walkers[bz.walkerId];
+  const second = state.walkers[bz.traderWalkerId];
+  assert.equal(first.type, BazaarWalkerType.trader);
+  assert.equal(second.type, BazaarWalkerType.trader);
+  assert.notEqual(bz.walkerId, bz.traderWalkerId);
+  // The first trader starts at the bazaar's road and patrols north: the patrol point is the bazaar's tile eight rows
+  // up, at row 0, and the road within six tiles of it is not there (the road is row 10), so the search ends one tile
+  // past the corner of its box: (5 + 6 + 1, 0 + 6 + 1).
+  assert.equal(first.y, ROAD_ROW);
+  assert.equal(first.roamChoseDestination, 1);
+  assert.deepEqual([second.x, second.y], [12, 7], "the second trader starts where the first one's search ended");
+  assert.equal(bz.walkerRoamDirection, 4, "both traders moved the patrol cycle of the bazaar");
+});
+
+test("on the search day of a fancy bazaar the buyers' road search brings its second trader back to its own road", () => {
+  const state = makeCity({ grain: 0 });
+  const bz = state.buildings[1];
+  state.desirabilityGrid = new Int8Array(GRID_SIZE * GRID_SIZE);
+  state.desirabilityGrid[bz.gridOffset] = 31;
+  state.mapWidth = GRID_SIZE;
+  state.mapHeight = GRID_SIZE;
+  bz.resourceStock[0] = 300;
+  bz.walkerSpawnDelay = 9;
+  spawnWalkers(state);
+  const first = state.walkers[bz.walkerId];
+  const second = state.walkers[bz.traderWalkerId];
+  assert.deepEqual([second.x, second.y], [first.x, first.y]);
+  assert.equal(second.y, ROAD_ROW);
+});

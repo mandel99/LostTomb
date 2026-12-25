@@ -5,7 +5,7 @@
  * below is the camp's step of the walker generation (WorkCampSpawnLaborers) and registers itself there.
  */
 import { BuildingType } from "./buildMenu.js";
-import { createWalkerRecord, findRoadAccess, registerBuildingSpawn, laborShare, spawnFloodplainWalker } from "./walkerSpawn.js";
+import { createWalkerRecord, findRoadAccess, registerBuildingSpawn, laborShare, spawnFloodplainWalker, spawnedRecord } from "./walkerSpawn.js";
 
 /** Walker type of the laborer (walker/WalkerTypeIds.h: Laborer). */
 const LABORER_WALKER_TYPE = 85;
@@ -59,7 +59,8 @@ export function campSpawnTick(camp, percent) {
 /**
  * Walker generation step of a work camp (WorkCampSpawnLaborers): marks the problem without covered houses, keeps the camp's
  * labor seeker while it covers fewer than 51 houses, and spawns a laborer at the camp's road access at the rate its staffing
- * allows (campSpawnTick). The new laborer is the camp's walker and starts idle.
+ * allows (campSpawnTick). The new laborer is the camp's walker and starts idle; with a full walker table the camp's slot
+ * takes id 0 and the camp still counts a laborer, as the native step does.
  * @param {Object} state city state with buildings, walkers, grids and laborConfig
  * @param {Object} camp work camp building record
  * @returns {void}
@@ -72,9 +73,9 @@ export function spawnCampLaborers(state, camp) {
   if (!campSpawnTick(camp, laborShare(state, camp))) return;
   const id = createWalkerRecord(state, { type: LABORER_WALKER_TYPE, x: road.x, y: road.y, direction: 0, owner: camp.player ?? 0, maxRoamLength: 0 });
   camp.walkerId = id;
-  if (id === 0) return;
-  state.walkers[id].actionState = LABORER_ACTION_IDLE;
-  state.walkers[id].buildingId = camp.id;
+  const laborer = spawnedRecord(state, id);
+  laborer.actionState = LABORER_ACTION_IDLE;
+  laborer.buildingId = camp.id;
 }
 
 registerBuildingSpawn(BuildingType.WorkCamp, spawnCampLaborers);

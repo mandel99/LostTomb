@@ -15,7 +15,7 @@ import { WalkerState } from "../cityState.js";
 import { BuildingType } from "../buildMenu.js";
 import { roamTick } from "../walkers.js";
 import { corpseWaitTick, meleeTick } from "../military/combat.js";
-import { createWalkerRecord, patrolSetTarget } from "../walkerSpawn.js";
+import { createWalkerRecord, patrolSetTarget, spawnedRecord } from "../walkerSpawn.js";
 import { setDead, setImage, advanceAnimation, findRoadWithin } from "./common.js";
 
 /** Walker type id of the mummy (game/walker/WalkerTypeIds.h). */
@@ -74,7 +74,8 @@ export function specialRoadNearby(state, building) {
 }
 
 /**
- * Raises a mummy at the tile of a fallen opponent while fewer than the mummy limit are alive (native MummyAttack).
+ * Raises a mummy at the tile of a fallen opponent while fewer than the mummy limit are alive (native MummyAttack). The
+ * native step does not test the new id: with a full walker table the wait draw and the patrol step still run.
  * @param {Object} state city state with walkers, random and the mummy limit
  * @param {Object} walker the fighting mummy
  * @returns {void}
@@ -91,8 +92,7 @@ function mummyAttack(state, walker) {
   const spawned = createWalkerRecord(state, {
     type: MUMMY_TYPE, x: target.x, y: target.y, direction: DIRECTION_TOP, owner: state.currentPlayer ?? 0, maxRoamLength: 0,
   });
-  if (!spawned) return;
-  const raised = state.walkers[spawned];
+  const raised = spawnedRecord(state, spawned);
   raised.buildingId = walker.buildingId;
   raised.actionState = MummyAction.roaming;
   const values = state.rng.advance();
@@ -168,8 +168,7 @@ export function spawnMummyEffect(state, selector) {
   const id = createWalkerRecord(state, {
     type: MUMMY_TYPE, x: road.x, y: road.y, direction: DIRECTION_TOP, owner: state.currentPlayer ?? 0, maxRoamLength: 0,
   });
-  if (!id) return 0;
-  const mummy = state.walkers[id];
+  const mummy = spawnedRecord(state, id);
   mummy.buildingId = chosen;
   mummy.actionState = MummyAction.roaming;
   mummy.waitTicks = 0;

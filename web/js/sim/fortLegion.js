@@ -11,7 +11,7 @@
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { WalkerDirection } from "./walkers.js";
-import { createWalkerRecord } from "./walkerSpawn.js";
+import { createWalkerRecord, spawnedRecord } from "./walkerSpawn.js";
 import { FormationLayout } from "./military/formationIds.js";
 import { SoldierAction, SOLDIER_TYPES, STANDARD_BEARER_TYPE } from "./military/soldiers.js";
 import { calculateFigures } from "./military/formationFigures.js";
@@ -107,10 +107,9 @@ export function createLegionFormation(state, buildingId) {
     });
     const walkerId = createWalkerRecord(state, { type: STANDARD_BEARER_TYPE, x: 0, y: 0, direction: WalkerDirection.top, owner: fort.player, maxRoamLength: 0 });
     formation.standardWalkerId = walkerId;
-    if (walkerId > 0) {
-      state.walkers[walkerId].buildingId = buildingId;
-      state.walkers[walkerId].formationIndex = id;
-    }
+    const bearer = spawnedRecord(state, walkerId);
+    bearer.buildingId = buildingId;
+    bearer.formationIndex = id;
     return id;
   }
   return 0;
@@ -118,7 +117,7 @@ export function createLegionFormation(state, buildingId) {
 
 /**
  * Adds soldiers to a legion (FormationSpawnMembers): each enters at the kingdom entry when it can reach the legion's place on foot,
- * else at the exit, else at the fallback place.
+ * else at the exit, else at the fallback place. The native loop runs for every soldier asked for, also with a full walker table.
  * @param {Object} state city state with the city record
  * @param {number} count number of soldiers
  * @param {number} formationId the legion's formation id
@@ -136,8 +135,7 @@ export function spawnLegionMembers(state, count, formationId, fallback) {
       if (!legionCitizenRouteNoFerry(state, at.x, at.y, formation.x, formation.y)) at = fallback;
     }
     const id = createWalkerRecord(state, { type: formation.walkerType, x: at.x, y: at.y, direction: WalkerDirection.top, owner: fort.player, maxRoamLength: 0 });
-    if (id <= 0) break;
-    const walker = state.walkers[id];
+    const walker = spawnedRecord(state, id);
     walker.formationIndex = formationId;
     walker.formationAtRest = 1;
     walker.actionState = JOINING_ACTION;

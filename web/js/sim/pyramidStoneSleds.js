@@ -17,7 +17,7 @@ import { BuildingType } from "./buildMenu.js";
 import { STORAGE_POLICY_GET } from "./storage.js";
 import { ResourceId } from "./buildMenu.js";
 import { mapDistanceWithPenalty, yardPartTotal } from "./warehouseSearch.js";
-import { createWalkerRecord } from "./walkerSpawn.js";
+import { createWalkerRecord, spawnedRecord } from "./walkerSpawn.js";
 import { registerWalkerUpdate } from "./walkers.js";
 import { followClosely } from "./walkerFollow.js";
 import { leaderKeepsPuller, leaderKeepsSled, pullerFollowGap, SledAction, SledWalkerType, sledFacing,
@@ -34,10 +34,6 @@ const FAR_DISTANCE = 10000;
 const CHAIN_SEARCH_LINKS = 8;
 /** Walker type id of the laborer (walker/WalkerTypeIds.h: Laborer). */
 const LABORER_TYPE = SledWalkerType.laborer;
-/** Progress on a tile of a new walker (native WalkerCreate: 15, the end of a tile). */
-const NEW_WALKER_PROGRESS = 15;
-/** Sub-tile steps per map tile (native cross-country coordinates). */
-const CROSS_COUNTRY_STEPS = 15;
 /** The zeroed walker record 0 that the native chain search returns when it finds no laborer. */
 const EMPTY_RECORD = Object.freeze({ actionState: 0, waitTicks: 0, type: 0, leadingWalkerId: 0 });
 
@@ -75,27 +71,24 @@ export function findLaborerInChain(walkers, walkerId) {
 
 /**
  * Creates a chain walker at a laborer's tile (native c->create followed by the common SpawnTeam and SpawnSled fields).
- * The record is not made when the walker table is full; the native code then writes into walker 0, which is not kept here.
+ * The native steps do not test the new id: with a full walker table the fields go to the unused record zero and the
+ * chain goes on with id 0.
  * @param {Object} state city state with walkers
  * @param {number} type walker type id (sled or sled puller)
  * @param {Object} laborer laborer record the chain stands next to
  * @param {number} player owner of the new walker
  * @param {number} leader walker the new one follows
- * @returns {Object|null} the new record, or null when no slot is free
+ * @returns {{id: number, walker: Object}} the new walker id (0 when the table is full) and the record that was written
  */
 function createChainWalker(state, type, laborer, player, leader) {
   const id = createWalkerRecord(state, { type, x: laborer.x, y: laborer.y, direction: 0, owner: player, maxRoamLength: 0 });
-  if (id === 0) return null;
-  const walker = state.walkers[id];
-  walker.progressOnTile = NEW_WALKER_PROGRESS;
-  walker.crossCountryX = laborer.x * CROSS_COUNTRY_STEPS;
-  walker.crossCountryY = laborer.y * CROSS_COUNTRY_STEPS;
+  const walker = spawnedRecord(state, id);
   walker.actionState = SledAction.following;
   walker.leadingWalkerId = leader;
   walker.buildingId = 0;
   walker.waitTicks = 0;
   walker.roamLength = 0;
-  return walker;
+  return { id, walker };
 }
 
 /**
@@ -104,17 +97,16 @@ function createChainWalker(state, type, laborer, player, leader) {
  * @param {Object} state city state with walkers
  * @param {Object} laborer laborer record that leads the team
  * @param {number} player owner of the new walkers
- * @returns {number} id of the last puller, the leader of the sled (the laborer's id when no slot was free)
+ * @returns {number} id of the last puller, the leader of the sled (0 when the walker table was full)
  */
 export function spawnLaborerTeam(state, laborer, player) {
   let leader = laborer.id;
   let side = 0;
   for (let left = SLED_TEAM_SIZE; left > 0; left -= 1) {
-    const puller = createChainWalker(state, SledWalkerType.sledPuller, laborer, player, leader);
-    if (!puller) break;
+    const { id, walker: puller } = createChainWalker(state, SledWalkerType.sledPuller, laborer, player, leader);
     puller.resourceId = side;
     side = 1 - side;
-    leader = puller.id;
+    leader = id;
   }
   return leader;
 }
@@ -126,11 +118,10 @@ export function spawnLaborerTeam(state, laborer, player) {
  * @param {number} player owner of the new walker
  * @param {number} leader walker the sled follows (the last puller, or the laborer for a tomb sled)
  * @param {boolean} clearSource true to clear the source tile of the sled (the tomb sled)
- * @returns {Object|null} the sled record, or null when no slot is free
+ * @returns {Object} the record of the sled (the unused record zero when the walker table was full)
  */
 export function spawnSled(state, laborer, player, leader, clearSource) {
-  const sled = createChainWalker(state, SledWalkerType.sled, laborer, player, leader);
-  if (!sled) return null;
+  const { walker: sled } = createChainWalker(state, SledWalkerType.sled, laborer, player, leader);
   sled.resourceId = laborer.carrierStockIndex ?? 0;
   if (clearSource) {
     sled.sourceX = 0;

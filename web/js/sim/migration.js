@@ -24,7 +24,7 @@
 import { AGE_BUCKET_COUNT, BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { adjustByPercentage, scaleValueToPercent } from "./percentage.js";
-import { createWalkerRecord } from "./walkerSpawn.js";
+import { createWalkerRecord, spawnedRecord } from "./walkerSpawn.js";
 import { WalkerDirection } from "./walkers.js";
 import { MessageId, publish } from "./cityMessages.js";
 import { runYearlyPopulationUpdate } from "./yearlyPopulation.js";
@@ -370,23 +370,25 @@ export function roadNear(state, x, y, size, distance) {
 }
 
 /**
- * Walker record of a migrant with its action set, or null when the walker table is full.
+ * Creates a migrant walker (native WalkerCreate of the migration steps). The steps write the record of the returned id
+ * without testing it: with a full walker table that is the unused record zero (spawnedRecord).
  * @param {Object} state city state
  * @param {number} type MigrantWalkerType value
  * @param {number} playerId owner city
  * @param {number} x spawn x
  * @param {number} y spawn y
- * @returns {Object|null} the walker record
+ * @returns {{id: number, walker: Object}} the walker id (0 when the table is full) and the record the step writes
  */
 function newMigrantWalker(state, type, playerId, x, y) {
   const id = createWalkerRecord(state, {
     type, x, y, direction: WalkerDirection.top, owner: playerId, maxRoamLength: 0,
   });
-  return id ? state.walkers[id] : null;
+  return { id, walker: spawnedRecord(state, id) };
 }
 
 /**
- * Creates an immigrant walker at the map entry for a house (MigrationCreateImmigrants).
+ * Creates an immigrant walker at the map entry for a house (MigrationCreateImmigrants). With a full walker table the
+ * house's immigrant slot takes id 0, so the house asks again.
  * @param {Object} state city state
  * @param {number} playerId city index
  * @param {number} buildingId house the immigrants go to
@@ -395,11 +397,10 @@ function newMigrantWalker(state, type, playerId, x, y) {
  */
 export function createImmigrantWalker(state, playerId, buildingId, people) {
   const city = state.cities[playerId];
-  const walker = newMigrantWalker(state, MigrantWalkerType.immigrant, playerId,
+  const { id, walker } = newMigrantWalker(state, MigrantWalkerType.immigrant, playerId,
     num(city.kingdomEntryX), num(city.kingdomEntryY));
   const house = state.buildings[buildingId];
-  if (!walker) return;
-  house.immigrantWalkerId = walker.id;
+  house.immigrantWalkerId = id;
   const delay = num(house.spawnWaitRandom) & DELAY_MASK;
   walker.actionState = MigrantAction.created;
   walker.targetBuildingId = buildingId;
@@ -424,8 +425,7 @@ export function createEmigrantWalker(state, playerId, buildingId, people) {
     house.housePopulation = 0;
     state.migrationHooks?.changeHouseToVacantLot?.(state, buildingId);
   }
-  const walker = newMigrantWalker(state, MigrantWalkerType.emigrant, playerId, num(house.x), num(house.y));
-  if (!walker) return;
+  const { walker } = newMigrantWalker(state, MigrantWalkerType.emigrant, playerId, num(house.x), num(house.y));
   walker.actionState = MigrantAction.created;
   walker.waitTicks = 0;
   walker.displacedPeople = people & 255;
@@ -441,12 +441,10 @@ export function createEmigrantWalker(state, playerId, buildingId, people) {
  * @returns {void}
  */
 export function spawnDisplacedWalker(state, playerId, x, y, people) {
-  const walker = newMigrantWalker(state, MigrantWalkerType.homeless, playerId, x, y);
-  if (walker) {
-    walker.actionState = MigrantAction.start;
-    walker.waitTicks = 0;
-    walker.displacedPeople = people & 255;
-  }
+  const { walker } = newMigrantWalker(state, MigrantWalkerType.homeless, playerId, x, y);
+  walker.actionState = MigrantAction.start;
+  walker.waitTicks = 0;
+  walker.displacedPeople = people & 255;
   removeHomelessFromCensus(state, playerId, people);
 }
 

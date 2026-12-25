@@ -21,7 +21,6 @@ import { BuildingState, WalkerState } from "./cityState.js";
 import { moveAtTypeSpeed, removeHeldRoute, walkerFacing, WalkerDirection, DIRECTION_COUNT } from "./walkers.js";
 import { updateServiceRoaming } from "./walkerTypes/serviceRoamers.js";
 import { buyerShop, marketTraderStock, sendBuyerHome } from "./bazaar.js";
-import { createWalkerRecord } from "./walkerSpawn.js";
 import { buildingOf, storageDeliver, storageRecordOf, STORAGE_POLICY_GET } from "./storage.js";
 import { addWorkshopInput } from "./workshopInput.js";
 import {
@@ -152,12 +151,13 @@ function moveOnRoute(state, walker) {
 }
 
 /**
- * Advances the animation frame of a walker (wraps after ANIMATION_FRAMES).
+ * Advances the animation frame of a walker (native `if (++frame >= 12) frame = 0`).
  * @param {Object} walker walker record (animationFrame is updated)
  * @returns {void}
  */
 function advanceFrame(walker) {
-  walker.animationFrame = (walker.animationFrame + 1) % ANIMATION_FRAMES;
+  walker.animationFrame += 1;
+  if (walker.animationFrame >= ANIMATION_FRAMES) walker.animationFrame = 0;
 }
 
 /**
@@ -957,34 +957,6 @@ export function updateMarketTrader(state, walker) {
   }
   if (state.grids?.terrain) updateServiceRoaming(state, walker);
   setMarketImage(state, walker, TRADER_IMAGE_GROUPS);
-}
-
-/**
- * Creates a cart pusher at a producer building carrying a load (WalkerCreate with the producer as home). The walker
- * starts waiting at the producer for a destination.
- * @param {Object} state city state with walkers
- * @param {{id: number, x: number, y: number, player?: number}} producer producer building record
- * @param {number} resource resource id carried
- * @param {number} amount load carried
- * @param {{x: number, y: number}} [tile] tile the cart starts on (the road access tile of the producer); default the producer's tile
- * @returns {number} the new walker id, or 0 when the walker table is full
- */
-export function spawnCartPusher(state, producer, resource, amount, tile = producer) {
-  const walkerId = createWalkerRecord(state, {
-    type: WalkerTypeNumber.cartPusher,
-    x: tile.x,
-    y: tile.y,
-    direction: 0,
-    owner: producer.player ?? 0,
-    maxRoamLength: 0,
-  });
-  if (walkerId === 0) return 0;
-  const walker = state.walkers[walkerId];
-  walker.actionState = CartPusherAction.waiting;
-  walker.buildingId = producer.id;
-  walker.resourceId = resource;
-  walker.carriedAmount = amount;
-  return walkerId;
 }
 
 /**

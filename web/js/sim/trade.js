@@ -123,7 +123,7 @@ export function tradeCanExport(state, walker, resource) {
   const city = state.city;
   const status = city?.tradeStatus?.[resource] ?? TradeMode.none;
   if (status !== TradeMode.export && status !== TradeMode.exportSurplus) return false;
-  if (resource === UNUSED_RESOURCE || resource <= 0 || resource >= STORABLE_END) return false;
+  if (resource === UNUSED_RESOURCE || resource < 0 || resource >= STORABLE_END) return false;
   const empire = state.empire;
   const tradingCity = cityObject(empire, walker?.tradeCityId ?? 0);
   if (tradingCity && empire.limits) {
@@ -199,7 +199,7 @@ function nextCaravanResource(city, field) {
 
 /**
  * Trade hooks for the trader walkers (the hook names of walkerTypes/traders.js). Each hook takes the state first.
- * yardSearch returns a yard id or 0; storageCanExport and storageCanImport return 1 or 0; tradeExport and
+ * yardSearch returns the yard with its road tile, or null; storageCanExport and storageCanImport return 1 or 0; tradeExport and
  * tradeImport return a resource id or 0; recordBought and recordSold count one trade.
  */
 export const TRADE_HOOKS = Object.freeze({
@@ -209,10 +209,10 @@ export const TRADE_HOOKS = Object.freeze({
    * @param {Object} walker trader walker
    * @param {number} cityId trade city id (empire city id)
    * @param {number} region region argument of the trader (0 or -1, native TraderYardSearch region)
-   * @returns {number} the yard id or 0
+   * @returns {{yard: number, x: number, y: number}|null} the yard and the road tile the search left, or null
    */
   yardSearch(state, walker, cityId, region) {
-    return traderYardSearch(state, walker, walker.x, walker.y, cityId, region)?.yard ?? 0;
+    return traderYardSearch(state, walker, walker.x, walker.y, cityId, region);
   },
   /**
    * Tells whether the yard has a resource to export (storageCanExport hook).
@@ -237,15 +237,16 @@ export const TRADE_HOOKS = Object.freeze({
     return yardCanImportFromTrader(state, walker, yardId, trader) ? 1 : 0;
   },
   /**
-   * Takes one load from the yard (tradeExport hook).
+   * Takes one load from the yard (tradeExport hook, native StorageTradeExport).
    * @param {Object} state city state
    * @param {Object} walker trader walker
    * @param {number} yardId yard id
+   * @param {number} [trader] trading city id (the trader's own when omitted; a native trader passes 0)
    * @returns {number} the resource taken, or 0
    */
-  tradeExport(state, walker, yardId) {
+  tradeExport(state, walker, yardId, trader = walker.tradeCityId ?? 0) {
     if (!isStorageYard(state.buildings[yardId])) return 0;
-    const resource = exportableResource(state, yardId, walker);
+    const resource = exportableResource(state, yardId, { tradeCityId: trader });
     if (!resource) return 0;
     const root = storageRootOf(state, yardId);
     storageWithdraw(state, root, resource, TRADE_LOAD);

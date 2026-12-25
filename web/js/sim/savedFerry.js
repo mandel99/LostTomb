@@ -12,8 +12,8 @@ export const FERRY_QUEUE_RECORD_BYTES = 224;
 export const FERRY_PATH_RECORD_BYTES = 44;
 /** Layout of a queue record: the RingQueue words, its item array and the landing building id. */
 const QUEUE = Object.freeze({ state: 0, head: 4, tail: 8, capacity: 12, items: 20, itemCount: 50, buildingId: 220 });
-/** Layout of a boat path record: the active byte and the child walker ids. */
-const PATH = Object.freeze({ active: 0, children: 4, childCount: 4 });
+/** Layout of a boat path record: the active byte, the child walker ids and the words behind them (the boat spawn fills both). */
+const PATH = Object.freeze({ active: 0, children: 4, childCount: 4, spare: 20, spareCount: 6 });
 
 /**
  * Reads the passengers of one stored ring queue in queue order.
@@ -53,7 +53,7 @@ export function decodeFerryQueues(section) {
 /**
  * Decodes the saved boat paths; slot 0 is null (the port numbers paths from 1).
  * @param {{data: Uint8Array}|undefined} section the ferryPaths chunk
- * @returns {Array<{active: number, children: number[]}|null>|null} one entry per slot, or null without the chunk
+ * @returns {Array<{active: number, children: number[], spare: number[]}|null>|null} one entry per slot, or null without the chunk
  */
 export function decodeFerryPaths(section) {
   if (!section || section.data.length < FERRY_RECORD_COUNT * FERRY_PATH_RECORD_BYTES) return null;
@@ -64,6 +64,7 @@ export function decodeFerryPaths(section) {
     return {
       active: view.getUint8(base + PATH.active),
       children: Array.from({ length: PATH.childCount }, (__, child) => view.getInt32(base + PATH.children + child * 4, true)),
+      spare: Array.from({ length: PATH.spareCount }, (__, word) => view.getInt32(base + PATH.spare + word * 4, true)),
     };
   });
 }
@@ -113,10 +114,13 @@ export function encodeFerryPaths(ctx) {
   for (let slot = 1; slot < FERRY_RECORD_COUNT; slot += 1) {
     const live = paths[slot];
     if (!live) continue;
-    if (stored[slot].active === live.active && stored[slot].children.join() === live.children.join()) continue;
+    const spare = live.spare ?? stored[slot].spare;
+    if (stored[slot].active === live.active && stored[slot].children.join() === live.children.join()
+      && stored[slot].spare.join() === spare.join()) continue;
     const base = slot * FERRY_PATH_RECORD_BYTES;
     view.setUint8(base + PATH.active, live.active);
     live.children.slice(0, PATH.childCount).forEach((id, child) => view.setInt32(base + PATH.children + child * 4, id, true));
+    spare.slice(0, PATH.spareCount).forEach((value, word) => view.setInt32(base + PATH.spare + word * 4, value, true));
   }
   return bytes;
 }

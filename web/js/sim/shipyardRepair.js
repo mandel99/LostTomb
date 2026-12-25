@@ -13,7 +13,7 @@
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
-import { laborShare, roadAccessChecked, createWalkerRecord, registerBuildingSpawn } from "./walkerSpawn.js";
+import { laborShare, roadAccessChecked, createWalkerRecord, registerBuildingSpawn, spawnedRecord } from "./walkerSpawn.js";
 import { waterTileNextTo } from "./ferryLanding.js";
 import {
   BoatType, shipwrightBoatNeeded, shipwrightBoatDestination, boatInitTransport, boatInitCombat,
@@ -153,8 +153,8 @@ function buildBoat(state, shipwright, type, rate, free) {
   const water = waterTileNextTo(state.grids, shipwright.x, shipwright.y, shipwright.size);
   if (!water) return;
   const walkerId = createWalkerRecord(state, { type, x: water.x, y: water.y, direction: 0, owner: shipwright.player ?? 0, maxRoamLength: 0 });
-  if (!walkerId) return;
-  const boat = state.walkers[walkerId];
+  // The native step does not test the new id: with a full walker table it writes the unused record zero and the order ends.
+  const boat = spawnedRecord(state, walkerId);
   boat.actionState = WAITING_ACTION;
   if (type === BoatType.Fishing) {
     const maximum = state.walkerTypes?.[BoatType.Fishing]?.maximumDamage ?? 0;
