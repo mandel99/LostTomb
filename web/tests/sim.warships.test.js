@@ -124,6 +124,27 @@ test("a transport at the boat cadence crosses water tiles over several ticks, no
   assert.equal(state.walkers[ship].y, 2);
 });
 
+test("a sailing ship moves like every walker: it remembers the tile it left, moves its pixel position and visits its tiles", () => {
+  const state = makeState();
+  const tilePixels = 15;
+  state.grids.serviceVisits = new Uint32Array(MAP_SIDE * MAP_SIDE);
+  state.walkerTypes[TRANSPORT_SHIP_TYPE].speed = 18;
+  const ship = placeShip(state, 1, TRANSPORT_SHIP_TYPE, 2, 2, {
+    buildingId: 1, actionState: TransportShipAction.moving, destinationX: 30, destinationY: 2, progressOnTile: 15,
+    gridOffset: 2 * MAP_SIDE + 2, crossCountryX: 2 * tilePixels, crossCountryY: 2 * tilePixels,
+  });
+  for (let tick = 0; tick < 10; tick += 1) updateTransportShip(state, state.walkers[ship]);
+  const walker = state.walkers[ship];
+  assert.ok(walker.x > 2, "the ship left its start tile");
+  assert.equal(walker.previousX, walker.x - 1);
+  assert.equal(walker.previousY, 2);
+  assert.equal(walker.gridOffset, 2 * MAP_SIDE + walker.x);
+  assert.ok(walker.crossCountryX > 2 * tilePixels && Math.abs(walker.crossCountryX - walker.x * tilePixels) <= tilePixels,
+    `pixel position ${walker.crossCountryX} at tile ${walker.x}`);
+  assert.equal(walker.crossCountryY, 2 * tilePixels);
+  assert.notEqual(state.grids.serviceVisits[2 * MAP_SIDE + 2], 0, "the start tile was visited at its end");
+});
+
 test("a warship that reaches its berth starts to patrol from it (native WarshipSailToDestination)", () => {
   const state = makeState();
   const berth = waterTileNextTo(state.grids, 10, 10, 3);
