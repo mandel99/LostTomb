@@ -34,19 +34,20 @@ const ButtonState = Object.freeze({ Focused: 1, Activated: 2, Disabled: 3 });
  * (SidebarDrawBackground, none on the smallest screen), the width of the map view, the texts of the top bar with the gaps
  * between a label and its number (CityDrawTopbar), the compass (47 pixels left of the date's x, 10 on the smallest screen),
  * the pixels the year and the era move left, the rows under the view that stay black and the rows the black fill cuts from the
- * strip.
+ * strip. The height is that of the mode's screen: the sidebar frame is as high, so the sidebar of the smallest screen ends
+ * with the screen.
  */
 const SCREEN_LAYOUTS = Object.freeze({
   [DisplayMode.small]: Object.freeze({
-    sidebar: 162, collapsed: 42, edge: null, edgeWidth: 0, extension: null, collapsedExtension: null, width: 640, view: 480,
+    sidebar: 162, collapsed: 42, edge: null, edgeWidth: 0, extension: null, collapsedExtension: null, width: 640, height: 480, view: 480,
     funds: 390, fundsGap: 7, population: 265, populationGap: 4, date: 125, compass: 165, yearShift: 11, black: 0, edgeClip: 0,
   }),
   [DisplayMode.medium]: Object.freeze({
-    sidebar: 202, collapsed: 82, edge: 3, edgeWidth: 40, extension: 6, collapsedExtension: 7, width: 800, view: 600,
+    sidebar: 202, collapsed: 82, edge: 3, edgeWidth: 40, extension: 6, collapsedExtension: 7, width: 800, height: 600, view: 600,
     funds: 457, fundsGap: 8, population: 330, populationGap: 8, date: 145, compass: 195, yearShift: 0, black: 0, edgeClip: 6,
   }),
   [DisplayMode.large]: Object.freeze({
-    sidebar: 186, collapsed: 66, edge: 2, edgeWidth: 24, extension: 4, collapsedExtension: 5, width: 1024, view: 840,
+    sidebar: 186, collapsed: 66, edge: 2, edgeWidth: 24, extension: 4, collapsedExtension: 5, width: 1024, height: 768, view: 840,
     funds: 529, fundsGap: 18, population: 379, populationGap: 18, date: 141, compass: 186, yearShift: 0, black: 3, edgeClip: 9,
   }),
 });
@@ -696,6 +697,7 @@ export async function buildCityChrome(root, context, map, city) {
     layout = SCREEN_LAYOUTS[displayModeOf(context.settings)];
     const chosen = layout;
     frame.style.setProperty("--w", layout.sidebar);
+    frame.style.setProperty("--screen-h", layout.height);
     frame.style.setProperty("--edge-clip", layout.edgeClip);
     frame.style.setProperty("--edge-width", layout.edgeWidth);
     root.style.setProperty("--black-rows", layout.black);

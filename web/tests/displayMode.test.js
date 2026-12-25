@@ -1,7 +1,7 @@
 // Tests for the display modes (js/ui/displayMode.js) and the screenshot file (js/ui/screenCapture.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { displayModeOf, needsConfirmation } from "../js/ui/displayMode.js";
+import { displayModeOf, needsConfirmation, touchDisplayMode } from "../js/ui/displayMode.js";
 import { windowOrigin } from "../js/ui/buildingInfo/buildingInfoWindow.js";
 import { encodeScreenshot } from "../js/ui/screenCapture.js";
 
@@ -9,6 +9,15 @@ test("settings without a display mode use the large screen", () => {
   assert.equal(displayModeOf({ displayMode: 0 }), 3);
   assert.equal(displayModeOf(null), 3);
   assert.equal(displayModeOf({ displayMode: 2 }), 2);
+});
+
+test("a touch device starts in the largest mode that fits its screen, a phone in the smallest", () => {
+  assert.equal(touchDisplayMode({ width: 844, height: 390 }), 1);
+  assert.equal(touchDisplayMode({ width: 412, height: 915 }), 1);
+  assert.equal(touchDisplayMode({ width: 960, height: 600 }), 2);
+  assert.equal(touchDisplayMode({ width: 820, height: 1180 }), 3);
+  assert.equal(touchDisplayMode({ width: 1024, height: 768 }), 3);
+  assert.equal(touchDisplayMode({ width: 1024, height: 767 }), 2);
 });
 
 test("only a mode above the confirmed one asks", () => {

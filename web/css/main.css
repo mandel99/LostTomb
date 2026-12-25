@@ -113,7 +113,7 @@ dialog.city-window.hail-flash { background: #000; }
   overflow-x: hidden; overflow-y: auto; scrollbar-width: none;
   background: linear-gradient(transparent calc(30px * var(--px)), #2a1d0c 0);
 }
-.city-sidebar-frame { position: absolute; right: 0; top: 0; width: calc(var(--w, 186) * var(--px) * 1px); height: calc(768px * var(--px)); }
+.city-sidebar-frame { position: absolute; right: 0; top: 0; width: calc(var(--w, 186) * var(--px) * 1px); height: calc(var(--screen-h, 768) * var(--px) * 1px); }
 /* Collapsed or sliding sidebar (CitySidebarSlide): the dark fill under the picture belongs to the open sidebar only; the open
    part slides right by the slide offset and the strip down the right edge stays on top of it. */
 .city-screen.sidebar-collapsed .city-sidebar, .city-screen.sidebar-sliding .city-sidebar { background: none; }

@@ -6,10 +6,14 @@
  *
  * The original changes the resolution of the screen. The page keeps the browser window and scales the mode's
  * screen (640 x 480, 800 x 600 or 1024 x 768) to it, so a mode sets the size of the city interface and how much map is seen.
+ *
+ * A touch device starts in the mode of its own screen (touchDisplayMode): a phone takes the smallest screen, on which the
+ * top bar and the sidebar fill the whole height.
  */
 import { el, place } from "./dom.js";
 import { openModal } from "./dialogs.js";
 import { setCityScreenSize } from "./uiTextures.js";
+import { isTouchDevice } from "../platform/phoneMode.js";
 import { clearCityWarnings } from "../sim/cityWarnings.js";
 import { saveSettings } from "../core/settings.js";
 
@@ -43,6 +47,37 @@ export function displayModeOf(settings) {
  */
 export function applyDisplayMode(settings) {
   setCityScreenSize(...SCREENS[displayModeOf(settings)]);
+}
+
+/**
+ * Display mode a touch device starts in: the largest mode whose screen fits the screen of the device, held in landscape,
+ * without shrinking. Where none fits, as on a phone, it is the smallest mode: its sidebar is as high as its screen, so the
+ * top bar and the sidebar fill the height of the device.
+ * @param {{width: number, height: number}} deviceScreen screen of the device in CSS pixels, in either orientation
+ * @returns {number} a DisplayMode value
+ */
+export function touchDisplayMode(deviceScreen) {
+  const long = Math.max(deviceScreen.width, deviceScreen.height);
+  const short = Math.min(deviceScreen.width, deviceScreen.height);
+  for (const mode of [DisplayMode.large, DisplayMode.medium]) {
+    const [width, height] = SCREENS[mode];
+    if (long >= width && short >= height) return mode;
+  }
+  return DisplayMode.small;
+}
+
+/**
+ * Lays the city interface out at the start of the game. A touch device takes the mode of its own screen in place of the
+ * stored one, which was chosen for the screen of a computer; the display options still change it afterwards.
+ * @param {{displayMode?: number, displayModeStart?: number}|null|undefined} settings game settings, updated in place
+ * @returns {void}
+ */
+export function applyStartDisplayMode(settings) {
+  if (settings && globalThis.screen && isTouchDevice()) {
+    settings.displayMode = touchDisplayMode(globalThis.screen);
+    settings.displayModeStart = settings.displayMode;
+  }
+  applyDisplayMode(settings);
 }
 
 /**
