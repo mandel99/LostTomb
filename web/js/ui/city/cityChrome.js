@@ -884,6 +884,9 @@ export async function buildCityChrome(root, context, map, city) {
    * drawn again when a value they show changed since the last frame.
    */
   const follow = () => {
+    // A message filed without a popup starts the animation of the messages button, which a click on the button ends
+    // (CityMessagePost writes the animation byte of the button record).
+    if (city.takeMessageAlert?.()) commands.messages?.startAnimation();
     const key = chromeKey(city, !messageCount.hidden);
     if (key === followed) return;
     followed = key;

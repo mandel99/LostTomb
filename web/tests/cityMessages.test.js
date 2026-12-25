@@ -177,3 +177,14 @@ test("unknown god bytes name Osiris", () => {
   record.phrases[14] = 9;
   assert.equal(messageTokens(record, lookup).get("god")(), "god0");
 });
+
+test("every filed message leaves an open command window, also when the table is full", () => {
+  const state = newState();
+  let left = 0;
+  state.cityMessages.leaveCommandWindow = () => { left += 1; };
+  publish(state, 510, { forcePopup: false });
+  assert.equal(left, 1);
+  for (const record of state.cityMessages.records) record.type = 510;
+  assert.equal(publish(state, 510, { forcePopup: false }), -1);
+  assert.equal(left, 2);
+});

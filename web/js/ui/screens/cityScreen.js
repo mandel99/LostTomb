@@ -673,6 +673,11 @@ export const cityScreen = {
     state.cityMessages.onDialog = (entry) => openMessage(context, state, entry.index, entry.popup);
     // Messages posted while another window is open wait in the queue.
     state.cityMessages.cityWindowOpen = () => !document.querySelector("dialog[open], .city-build-popup, .city-overlay-menu");
+    // A message filed while a legion or ship command window is open returns to the city window (CityMessagePost).
+    state.cityMessages.leaveCommandWindow = () => {
+      construction.legion = null;
+      construction.ship = null;
+    };
     this.overlay = OVERLAYS.None;
     // A right click on the legion window starts the map targeting (native WindowLegionCommand, WindowFortLegionCommand).
     context.legionCommand = (formationId, mode = LegionCommandMode.target) => {
@@ -1403,6 +1408,11 @@ export const cityScreen = {
           if (tile >= 0) {
             const x = tile % MAP_SIDE;
             this.map.focusTile(x, (tile - x) / MAP_SIDE);
+            // Native CityProblemLocate: a found trouble spot makes the city view the window again, so the build menu
+            // closes and a legion or ship command ends.
+            this.chrome.closeBuildPopup();
+            construction.legion = null;
+            construction.ship = null;
             this.redraw();
           }
           return undefined;
@@ -1471,6 +1481,12 @@ export const cityScreen = {
       // Native problemCount: 1 after a disaster or invasion message, the number of trouble spots after a search.
       problems: () => state.cityMessages.problemCount ?? 0,
       customScenario: () => Boolean(context.settings?.isCustomScenario),
+      // Native messageButtonAlert: a message filed without a popup starts the animation of the messages button.
+      takeMessageAlert: () => {
+        const alert = Boolean(state.cityMessages.buttonAlert);
+        state.cityMessages.buttonAlert = false;
+        return alert;
+      },
       canUndo: () => canUndo(state),
       hint: () => cityHintEntry(state, info, buildMenu.missionId, state.tutorialFlags),
       missionStatus: () => missionStatus(state, state.buildingTool ?? 0),

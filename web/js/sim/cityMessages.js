@@ -150,11 +150,14 @@ export function createMessageQueue(hooks = {}) {
     showVideo: false,
     popup: false,
     postedOnce: true,
+    /** Set by a message filed without a popup (native messageButtonAlert, the animation byte of the messages button). */
     buttonAlert: false,
     subtypeOf: hooks.subtypeOf ?? (() => MessageSubtype.General),
     videoExists: hooks.videoExists ?? (() => false),
     /** Called with { message, templated, index } when a message dialog should open. */
     onDialog: null,
+    /** Called for every filed message: the host leaves an open legion or ship command window (CityMessagePost). */
+    leaveCommandWindow: null,
   };
 }
 
@@ -398,6 +401,8 @@ export function publish(state, messageType, params = {}) {
   const parameters = params.phrases ?? null;
   const decision = shouldPopup(params.options ?? state.messageOptions ?? state.hostSettings?.messageFilter ?? 0, messageType, parameters);
   queue.popup = params.forcePopup ? true : decision.popup;
+  // Native CityMessagePost: a message filed in a legion or ship command window returns to the city window first.
+  queue.leaveCommandWindow?.();
   const cityWindow = params.cityWindow !== false && isCityWindow(queue);
   if (decision.warning !== null) postCityWarning(state, decision.warning);
   if (decision.dispatchCompliance) state.onComplianceDispatch?.(state.currentRequest ?? 0);
