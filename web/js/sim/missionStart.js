@@ -7,7 +7,9 @@
  * difficulty, sets the kingdom favor of the difficulty, takes over the savings of the last mission and derives the rank
  * and salary.
  *
- * The tutorial rule flags of the start are set by enableTutorialRules (tutorialFlags.js). The walker action
+ * The tutorial rule flags of the start are set by enableTutorialRules (tutorialFlags.js). The start also sets the two
+ * saved cells of the early missions: firstTutorialActive in the first mission and tutorialCounter in the first five,
+ * which keeps the world map closed (EditorCityEnter) until the scribe tutorial clears it. The walker action
  * initialisation of the native start (WalkerActionProfileInitialize) only resets the timing profiler of the walker
  * actions, which has no game effect; the web keeps no such profiler.
  */
@@ -24,6 +26,10 @@ import { royalTombPartTotal } from "./royalTombRecords.js";
 import { gridTileOfMap } from "../render/cityGeometry.js";
 import { DIFFICULTY_PERCENTAGES, STARTING_FAVOR, SALARY_BY_RANK, MAX_RANK, ScenarioStart } from "./newGame.js";
 
+/** The mission whose start sets the first-mission cell (ScenarioStartMission, tutorialFirstMission). */
+const FIRST_MISSION = 0;
+/** Last mission whose start sets the cell that keeps the world map closed (ScenarioStartMission, tutorialFirstFive). */
+const LAST_MISSION_WITHOUT_WORLD_MAP = 4;
 /** Text group of the per-mission record options ("1,0,0,0   // mission 12"). */
 export const MISSION_RECORD_TEXT_GROUP = 307;
 /** Position of the savings flag in a record option text. */
@@ -93,7 +99,8 @@ export function storeMissionPosition(sections, run, difficulty) {
 
 /**
  * Applies the campaign start to the player of a freshly loaded mission (ScenarioStartMission, not custom).
- * @param {Object} state city state with city, scenarioMetadata, missionId, tutorialFlags and menuFlags
+ * @param {Object} state city state with city, scenarioMetadata, missionId, tutorialFlags and menuFlags; the start
+ *   also sets its firstTutorialActive and tutorialCounter cells
  * @param {{difficulty: number, personalSavingsLastMission: number}} settings the difficulty and the savings carried over
  * @returns {{startingFavor: number}} the favor the start set (the settings field of the same name)
  */
@@ -110,8 +117,12 @@ export function startCampaignMission(state, { difficulty, personalSavingsLastMis
   city.rankClamped = Math.min(rank, MAX_RANK);
   city.salary = SALARY_BY_RANK[city.rankClamped];
   city.difficulty = difficulty;
-  // A campaign mission is never a custom map here: the tutorial rules of the mission set the flags.
-  enableTutorialRules(state, state.missionId ?? 0);
+  // A campaign mission is never a custom map here: the first mission and the first five missions set their cells, and
+  // the tutorial rules of the mission set the flags.
+  const missionId = state.missionId ?? 0;
+  state.firstTutorialActive = missionId === FIRST_MISSION ? 1 : 0;
+  state.tutorialCounter = missionId <= LAST_MISSION_WITHOUT_WORLD_MAP ? 1 : 0;
+  enableTutorialRules(state, missionId);
   return { startingFavor };
 }
 

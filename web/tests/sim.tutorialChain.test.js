@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { gameFile } from "./gameFiles.js";
-import { parseSaveGame, scenarioInfo } from "../js/assets/saveFile.js";
+import { parseSaveGame, scenarioInfo, sectionDword } from "../js/assets/saveFile.js";
 import { parseMissionPak } from "../js/assets/missionPak.js";
 import { parseBuildingModel, parseFigureModel } from "../js/assets/modelFiles.js";
 import { parseBraceRows } from "../js/core/startup.js";
@@ -25,6 +25,7 @@ import { spawnStockedPatrol } from "../js/sim/walkerSpawn.js";
 import { processRequest, startsNow } from "../js/sim/requests.js";
 import { EventType } from "../js/sim/events.js";
 import { openEmpire } from "../js/ui/empire/empireWindow.js";
+import { WARNING_NOT_AVAILABLE } from "../js/sim/cityWarnings.js";
 import { checkCityVictory } from "../js/sim/victory.js";
 import { cityHintEntry } from "../js/ui/city/cityHint.js";
 import { savedGridsOf, serializeLiveSaveGame } from "../js/sim/saveGameWriter.js";
@@ -98,10 +99,15 @@ test("a mission of the package starts with its own number, rules and campaign po
     const { state, info } = startMission(mission);
     assert.equal(state.missionId, mission);
     assert.equal(state.tutorialFlags[4], mission > 1 ? 1 : 0);
+    // The first mission sets its own cell, and the first five keep the world map closed.
+    assert.equal(state.firstTutorialActive, mission === 0 ? 1 : 0);
+    assert.equal(state.tutorialCounter, 1);
     assert.equal(cityHintEntry(state, info, state.missionId), [21, 24, 28, 33, 31][mission]);
     updateTutorialMissionMessages(state);
     assert.ok(state.cityMessages.records.some((record) => record.type === TUTORIAL_MESSAGES[15 + mission]));
   }
+  const later = startMission(5).state;
+  assert.deepEqual([later.firstTutorialActive, later.tutorialCounter], [0, 0]);
 });
 
 test("a saved mission keeps its number, link and tutorial stage", { skip }, () => {
@@ -111,6 +117,10 @@ test("a saved mission keeps its number, link and tutorial stage", { skip }, () =
   const run = missionRunOf({ params: {}, sections: again.sections, campaign: null });
   assert.deepEqual([run.kind, run.missionId, run.link, run.previousLink], [RunKind.family, 2, 2, 1]);
   assert.deepEqual(Array.from(again.sections.tutorialFlags.data.slice(0, 11)), [1, 1, 1, 1, 1, 1, 0, 1, 0, 0, 0]);
+  assert.deepEqual([sectionDword(again, "firstTutorialActive"), sectionDword(again, "tutorialCounter")], [0, 1]);
+  const first = startMission(0);
+  const firstAgain = parseSaveGame(serializeLiveSaveGame({ parsed: first.parsed, state: first.state, grids: first.state.grids }));
+  assert.deepEqual([sectionDword(firstAgain, "firstTutorialActive"), sectionDword(firstAgain, "tutorialCounter")], [1, 1]);
 });
 
 test("mission one: fire, collapse and stored game meat go on to the next goal", { skip }, () => {
@@ -189,7 +199,10 @@ test("mission five: a good house, the first teacher and stored bricks lead to th
   addBuilding(state, BuildingType.HouseCrudeHut + 9, { houseSize: 2, housePopulation: 20 });
   assertSets(state, 11, () => checkCityVictory(state));
   const school = addBuilding(state, BuildingType.ScribalSchool, { storedAmount: 300, housesCovered: 1, walkerSpawnDelay: 10000 });
+  assert.equal(state.tutorialCounter, 1);
   assertSets(state, 12, () => spawnStockedPatrol(state, school));
+  // The first scribe opens the world map of the mission.
+  assert.equal(state.tutorialCounter, 0);
   assert.equal(offers(state, info, BuildingType.BricklayersGuild), false);
   storeGoods(state, ResourceId.Bricks, 800);
   assertSets(state, 13, () => stepWarehouseStock(state));
@@ -247,6 +260,14 @@ test("mission three: a pottery request sets the request rule when it starts", { 
 test("mission five: the first look at the world map sets its rule", { skip }, async () => {
   const { state, parsed, info } = startMission(4);
   assert.equal(state.tutorialFlags[14], 0);
+  // The world map stays closed until the first scribe: the look only posts the warning.
+  await openEmpire({ settings: {} }, { state, info, parsed });
+  assert.equal(state.tutorialFlags[14], 0);
+  assert.deepEqual(state.cityWarnings.filter((slot) => slot.inUse).map((slot) => slot.warningId), [WARNING_NOT_AVAILABLE]);
+  addBuilding(state, BuildingType.HouseCrudeHut + 9, { houseSize: 2, housePopulation: 20 });
+  checkCityVictory(state);
+  spawnStockedPatrol(state, addBuilding(state, BuildingType.ScribalSchool, { storedAmount: 300, housesCovered: 1, walkerSpawnDelay: 10000 }));
+  assert.equal(state.tutorialCounter, 0);
   // The context has no pictures, so the window stops after its entry.
   await assert.rejects(openEmpire({ settings: {} }, { state, info, parsed }));
   assert.equal(state.tutorialFlags[14], 1);

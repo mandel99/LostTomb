@@ -33,8 +33,6 @@ export const SAVED_CHUNK_EVIDENCE = Object.freeze({
   unusedRouteCountSecond: ["constant", "named unused; no reader or writer in the game"],
   unusedSettings: ["constant", "named unused; no reader or writer in the game"],
   unusedNames: ["constant", "named unused; no reader or writer in the game"],
-  firstTutorialActive: ["constant", "no reference in the game C outside the chunk tables"],
-  tutorialCounter: ["constant", "read only (the world map not-available warning, WalkerGenerationLive.c); no writer in the C"],
   entryX: ["constant", "map entry point, set by ScenarioInitCustom and the river entry; no gameplay writer"],
   entryY: ["constant", "map entry point, set by ScenarioInitCustom and the river entry; no gameplay writer"],
   exitX: ["constant", "map exit point, set by ScenarioInitCustom; no gameplay writer"],

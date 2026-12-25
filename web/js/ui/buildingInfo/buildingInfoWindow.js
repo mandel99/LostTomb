@@ -11,7 +11,7 @@ import { gridIndex } from "../../render/cityGeometry.js";
 import { BuildingKind, HeightBlocks, buildingKind, windowHeightBlocks } from "./buildingKinds.js";
 import { BLOCK, ImageTag, HelpCloseOffset, windowImageButton, hasRoadAccessAt } from "./buildingInfoPage.js";
 import { advisorButtonNodes } from "./advisorButtons.js";
-import { openAdvisors } from "../advisors/advisorWindow.js";
+import { advisorMayOpen, openAdvisors } from "../advisors/advisorWindow.js";
 import { housePage, currentEvolveText } from "./pages/housePage.js";
 import { servicePage } from "./pages/servicePage.js";
 import { industryPage } from "./pages/industryPage.js";
@@ -144,8 +144,10 @@ const CLOSE_TIP_IMAGE = 11;
  * @returns {Promise<void>} resolves when the window is closed
  */
 async function showWindow(context, view, page, placement) {
-  /* An advisor button closes the window and opens that advisor. */
+  /* An advisor button closes the window and opens that advisor; an advisor the assignment does not have yet only
+     posts the warning and the window stays (native AdvisorsShowChecked). */
   view.openAdvisor = (advisor) => {
+    if (!advisorMayOpen(context, view.state, advisor)) return;
     close?.(true);
     void openAdvisors(context, { state: view.state, info: view.info, parsed: view.parsed }, advisor);
   };

@@ -614,6 +614,7 @@ const ENCODERS = Object.freeze({
   repairFailures: scalar((ctx) => ctx.state?.repairFailures, "i32"),
   routeSearchCount: scalar((ctx) => ctx.state?.routeSearchCount, "i32"),
   weightedRouteCount: scalar((ctx) => ctx.state?.weightedRouteCount, "i32"),
+  firstTutorialActive: scalar((ctx) => ctx.state?.firstTutorialActive, "i32"),
   tutorialCounter: scalar((ctx) => ctx.state?.tutorialCounter, "i32"),
   invasionSequence: scalar((ctx) => ctx.state?.invasionCounter, "i16"),
   nextTradeBoat: scalar((ctx) => ctx.state?.traderTable?.nextIndex, "u32"),

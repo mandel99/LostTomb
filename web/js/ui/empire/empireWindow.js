@@ -9,7 +9,7 @@ import { nativeWindow } from "../dialogs.js";
 import { cityScreenSize, tagImageUrl } from "../uiTextures.js";
 import { locateRuntimeImage } from "../../core/startup.js";
 import { border, centred, gameText, hitArea, multiline, penLine, runText, text } from "../advisors/advisorPage.js";
-import { openAdvisors, Advisor } from "../advisors/advisorWindow.js";
+import { advisorMayOpen, openAdvisors, Advisor } from "../advisors/advisorWindow.js";
 import { openMessageType } from "../messages/messageDialog.js";
 import { FontColour, GameFont } from "../gameFont.js";
 import { eventMonthsRemaining, troopMarkerPlacement } from "../../sim/legionRequests.js";
@@ -894,10 +894,12 @@ export async function openEmpire(context, { state, info, parsed } = {}) {
   let redraw = null;
   let close = null;
   /**
-   * Shows the trade advisor in place of the world map (ActionShowAdvisor with Advisor.Trade).
+   * Shows the trade advisor in place of the world map (ActionShowAdvisor with Advisor.Trade); an assignment without
+   * that advisor posts the warning instead (AdvisorsShowChecked).
    * @returns {void}
    */
   const showTradeAdvisor = () => {
+    if (!advisorMayOpen(context, state, Advisor.Trade)) return;
     close?.();
     void openAdvisors(context, { state, info, parsed }, Advisor.Trade);
   };

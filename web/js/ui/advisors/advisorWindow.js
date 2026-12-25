@@ -180,6 +180,20 @@ export function findAvailableAdvisor(menuFlags, selection) {
   }
 }
 
+/**
+ * The check of a button that opens one advisor (native AdvisorsShowChecked): in a campaign mission an advisor the
+ * tutorial rules have not unlocked yet posts the not-available warning instead of opening.
+ * @param {object} context application context with the settings
+ * @param {object|undefined} state city state with menuFlags and the warning slots
+ * @param {number} advisor advisor number of the button
+ * @returns {boolean} true when the advisor may open
+ */
+export function advisorMayOpen(context, state, advisor) {
+  if (context.settings?.isCustomScenario || advisorAvailable(state?.menuFlags, advisor)) return true;
+  if (state) postCityWarning(state, WARNING_NOT_AVAILABLE);
+  return false;
+}
+
 /** Creates one tab button with its image states; `onPick` runs on click when it is enabled. */
 async function tabButton(context, [x, y, width, height, offset, advisor], state, onPick) {
   const urls = await Promise.all([0, 1, 2, 3].map((step) => tagImageUrl(context, ImageTag.Tabs, offset + step)));
