@@ -543,6 +543,8 @@ function surfaceRectangleFits(grids, x, y, width, height, flags) {
  * tiles); here it runs when `surround` is given, which every caller with a city state does (surroundOf).
  * Every tile takes the same image, the flags of the block, the footprint size code and the edge metadata of its
  * position; the corner tile of the orientation gets the draw flag.
+ * A block that leaves the map rectangle writes nothing and refreshes nothing: the native only raises a flag there, which
+ * the original never reads.
  * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, buildingIds: Uint16Array}} grids the city grids
  * @param {number} x left column
  * @param {number} y top row
@@ -565,6 +567,8 @@ export function placeSurfaceSquare(grids, x, y, width, height, image, flags, ori
     cornerX = width - 1;
     cornerY = height - 1;
   }
+  const bounds = surfaceBoundsOf(grids);
+  if (x < bounds.left || y < bounds.top || x + width - 1 > bounds.right || y + height - 1 > bounds.bottom) return;
   for (let row = 0; row < height; row++) {
     for (let col = 0; col < width; col++) {
       const index = gridIndex(x + col, y + row);

@@ -7,12 +7,14 @@ import { attachSurfaceBounds, ensureSurfaceBounds, keepsEdgeMargin } from "../js
 import { areaAll, areaExists } from "../js/sim/constructionRequirements.js";
 import { findFreeTile } from "../js/sim/freeTileSearch.js";
 import {
-  FLOODPLAIN_BLOOD_GROUP, MARSH_VEGETATION_BLOOD_GROUP, MARSH_VEGETATION_GROUP, refreshTreeImages, setVegetationImage,
+  FLOODPLAIN_BLOOD_GROUP, MARSH_VEGETATION_BLOOD_GROUP, MARSH_VEGETATION_GROUP, placeSurfaceSquare, refreshTreeImages,
+  setVegetationImage,
 } from "../js/sim/surfaceImages.js";
 
 const CELLS = MAP_SIDE * MAP_SIDE;
 const TERRAIN_TREE = 1;
 const TERRAIN_WATER = 4;
+const TERRAIN_BUILDING = 8;
 const TERRAIN_MARSHLAND = 262144;
 /** Side of the test map and the first grid tile of its rectangle. */
 const SIDE = 60;
@@ -102,4 +104,22 @@ test("the bounds of a map are attached once and again only when the map rectangl
   assert.notEqual(ensureSurfaceBounds(grids, { ...state, mapWidth: 80, gridStart: 20 * 228 + 31 }), wider, "another first tile");
   // A state without a map size takes the whole grid, as attachSurfaceBounds does.
   assert.equal(ensureSurfaceBounds(grids, {}).whole, true);
+});
+
+test("a block that leaves the map rectangle is not placed at all", () => {
+  const { grids } = smallMap();
+  const last = FIRST + SIDE - 1;
+  const image = LIBRARY_FIRST + 40;
+  // Native MapPlaceSurfaceSquare: one tile past the right or bottom edge, or before the first tile, writes nothing.
+  for (const [x, y] of [[last - 1, FIRST + 5], [FIRST + 5, last - 1], [FIRST - 1, FIRST + 5], [FIRST + 5, FIRST - 1]]) {
+    placeSurfaceSquare(grids, x, y, 3, 3, image, TERRAIN_BUILDING, 0, 7);
+  }
+  assert.equal(grids.buildingIds.some((id) => id !== 0), false);
+  assert.equal(grids.images.some((id) => id !== 0), false);
+  assert.equal(grids.terrain.some((flags) => flags !== 0), false);
+  // The block that ends on the last column and row is inside.
+  placeSurfaceSquare(grids, last - 2, last - 2, 3, 3, image, TERRAIN_BUILDING, 0, 7);
+  assert.equal(grids.buildingIds[gridIndex(last, last)], 7);
+  assert.equal(grids.images[gridIndex(last - 2, last - 2)], image);
+  assert.equal(grids.buildingIds.reduce((count, id) => count + (id === 7 ? 1 : 0), 0), 9);
 });

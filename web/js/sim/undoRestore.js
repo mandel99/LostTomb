@@ -27,7 +27,10 @@ import { gatehouseUpdateMap } from "./gatehousePlacement.js";
 import { refreshWallRegion } from "./imageRefresh.js";
 import { allocateStorageRecord } from "./storage.js";
 import { enqueueRepair, ensureRepairQueue } from "./shipyardQueue.js";
-import { mapTileGridIndex } from "../render/cityGeometry.js";
+import { MAP_SIDE, mapTileGridIndex } from "../render/cityGeometry.js";
+import { buildingSize } from "./buildingSizes.js";
+import { followLink } from "./fire.js";
+import { templeComplexStampDecoration } from "./templeComplexImages.js";
 import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting } from "./routingGrids.js";
 import { forEachDiamondTile } from "./surfaceBounds.js";
 
@@ -195,8 +198,8 @@ export function performUndo(state) {
 
 /**
  * Writes a building id over a square of tiles (the building id store of native MapPlaceSurfaceSquare; the other grids of
- * the square are restored from the backup afterwards).
- * @param {Object} state city state with grids and gridStart
+ * the square are restored from the backup afterwards). A square that leaves the map writes nothing, as the native block.
+ * @param {Object} state city state with grids, gridStart, mapWidth and mapHeight
  * @param {number} id building id
  * @param {number} x map column
  * @param {number} y map row
@@ -204,6 +207,7 @@ export function performUndo(state) {
  * @returns {void}
  */
 function stampBuildingId(state, id, x, y, side) {
+  if (x < 0 || y < 0 || x + side - 1 >= (state.mapWidth ?? MAP_SIDE) || y + side - 1 >= (state.mapHeight ?? MAP_SIDE)) return;
   for (let row = 0; row < side; row++) {
     for (let col = 0; col < side; col++) {
       state.grids.buildingIds[mapTileGridIndex(x + col, y + row, state.gridStart)] = id;
@@ -224,7 +228,9 @@ function restoreBuilding(state, id) {
   if (id <= 0) return;
   const b = state.buildings[id];
   const type = b.buildingType;
-  const size = Math.max(1, b.size ?? 1);
+  // Native CityUndoRestoreBuilding takes the side of the type, not of the record: a part of a merged house or of a sun
+  // temple gets its id back on that square only.
+  const size = buildingSize(type);
   const city = state.cities?.[state.currentCity ?? 0] ?? state.city;
   const isComplex = type >= BuildingType.TempleComplexOsiris && type <= BuildingType.TempleComplexBast;
   if (FARM_TYPES.has(type)) {
@@ -237,6 +243,9 @@ function restoreBuilding(state, id) {
         stampBuildingId(state, id, b.x + TEMPLE_PART_OFFSETS[direction][0] * part,
           b.y + TEMPLE_PART_OFFSETS[direction][1] * part, TEMPLE_PART_SIDE);
       }
+      // Native TempleComplexUpdateDecoration ends the creation: the decoration tiles take the complex id the city holds
+      // now, which is 0 once the lifecycle has unlinked the demolished complex.
+      templeComplexStampDecoration(state, state.grids, followLink(state.buildings, id));
       city.templeGodBonus = type === BuildingType.TempleComplexBast ? BAST_COMPLEX_BONUS : 0;
     }
   } else if (type === BuildingType.GatehouseUp) {

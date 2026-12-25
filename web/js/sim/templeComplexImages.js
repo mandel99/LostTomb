@@ -121,26 +121,55 @@ export function templeComplexSetTile(state, grids, context, x, y, group, offset)
  * @returns {void}
  */
 export function templeComplexUpdateDecoration(state, grids, context, id, orientation) {
+  const turn = Math.trunc((state.buildings[id].orientation ?? 0) / 2);
+  const view = VIEWS[Math.trunc(orientation / 2)][turn];
+  for (const { x, y, group, offsets } of decorationTiles(state, id)) {
+    templeComplexSetTile(state, grids, context, x, y, group, offsets[Math.trunc(view / 2)]);
+    const tile = gridTileOfMap(x, y, state.gridStart ?? 0);
+    refreshSurroundingEmpty(grids, tile.x, tile.y, 1, context, orientation, floodListsOf(state), state);
+  }
+}
+
+/**
+ * Lists the tiles of the decoration block that carry a picture, in the order of the native table walk
+ * (TempleComplexUpdateDecoration): the block is laid from the main part by its facing.
+ * @param {Object} state city state with buildings
+ * @param {number} id main part id
+ * @returns {Array<{x: number, y: number, group: number, offsets: number[]}>} map tiles with their group and offsets
+ */
+function decorationTiles(state, id) {
   const building = state.buildings[id];
   const direction = building.orientation ?? 0;
   const turn = Math.trunc(direction / 2);
   const x = building.x + ORIGINS[turn][0];
   const y = building.y + ORIGINS[turn][1];
-  const view = VIEWS[Math.trunc(orientation / 2)][turn];
+  const tiles = [];
   for (let row = 0; row < DECORATION_ROWS; row++) {
     for (let column = 0; column < DECORATION_COLUMNS; column++) {
       const [group, ...offsets] = DECORATION[row * DECORATION_COLUMNS + column];
-      let px;
-      let py;
-      if (direction === DIRECTION_TOP) { px = x + column; py = y + row; }
-      else if (direction === DIRECTION_RIGHT) { px = x - row; py = y - column; }
-      else if (direction === DIRECTION_BOTTOM) { px = x - column; py = y - row; }
-      else { px = x + row; py = y + column; }
       if (group === 0) continue;
-      templeComplexSetTile(state, grids, context, px, py, group, offsets[Math.trunc(view / 2)]);
-      const tile = gridTileOfMap(px, py, state.gridStart ?? 0);
-      refreshSurroundingEmpty(grids, tile.x, tile.y, 1, context, orientation, floodListsOf(state), state);
+      if (direction === DIRECTION_TOP) tiles.push({ x: x + column, y: y + row, group, offsets });
+      else if (direction === DIRECTION_RIGHT) tiles.push({ x: x - row, y: y - column, group, offsets });
+      else if (direction === DIRECTION_BOTTOM) tiles.push({ x: x - column, y: y - row, group, offsets });
+      else tiles.push({ x: x + row, y: y + column, group, offsets });
     }
+  }
+  return tiles;
+}
+
+/**
+ * Gives the decoration tiles of a complex the building id the city holds for its complex at this moment: the part of the
+ * decoration pass (native TempleComplexSetTile) that outlasts an undo. The undo of a demolished complex runs the whole
+ * pass and then takes every other grid the pass wrote back from its backup, so only the ids stay.
+ * @param {Object} state city state with buildings, city and gridStart
+ * @param {Object} grids city grids
+ * @param {number} id main part id
+ * @returns {void}
+ */
+export function templeComplexStampDecoration(state, grids, id) {
+  for (const { x, y } of decorationTiles(state, id)) {
+    const tile = gridTileOfMap(x, y, state.gridStart ?? 0);
+    if (inSurfaceDiamond(grids, tile.x, tile.y)) grids.buildingIds[gridIndex(tile.x, tile.y)] = state.city?.templeComplexBuildingId ?? 0;
   }
 }
 
