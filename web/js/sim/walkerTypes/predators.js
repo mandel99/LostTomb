@@ -1,16 +1,21 @@
 /**
- * The crocodile (type 82) and the hippo (type 84): wild animals of the scenario's predator herd. They rest, wander to
- * the water, hunt people and prey in a radius, follow or chase the walker they hunt, fight it in melee and die in a short
- * animation.
+ * The wild predators of the scenario herds.
  *
- * Original owners: game/walker/PredatorLive.c (WalkerCrocodileActionLive, WalkerHippoActionLive and their image rules),
- * game/walker/HunterTargetLive.c (PredatorHunt), game/walker/TargetSearchLive.c (AnimalSearchTarget),
- * game/walker/TargetExtensions.c (WalkerChooseRandomAction), game/walker/RandomDestinationLive.c,
- * game/walker/WaterDestinationLive.c, game/walker/AnimalChoices.c (AnimalChooseAction).
+ * The crocodile (type 82) and the hippo (type 84) rest, wander to the water, hunt people and prey in a radius, follow or
+ * chase the walker they hunt, fight it in melee and die in a short animation. Each has an action routine of its own.
  *
- * The hyena, asp, lion and scorpion of the same C file are walkerTypes/stalkers.js. The fight and die sounds are requests of
- * sim/walkerSoundRequests.js, which the city screen plays (ui/walkerSound.js); the hooks state.walkerHooks.sound and
- * state.walkerHooks.dieSound replace them when supplied.
+ * The four stalkers, the hyena (type 83), the asp (102), the lion (103) and the scorpion (104), idle, rest or sit, walk
+ * to a far spot of their herd, hunt people and prey in a radius, follow the walker they hunt, fight it in melee and die
+ * in a short animation. They share one action routine with a profile per animal, as in C.
+ *
+ * Original owners: game/walker/PredatorLive.c (WalkerCrocodileActionLive, WalkerHippoActionLive, StalkerAction with its
+ * four profiles, and the image rules of all six), game/walker/HunterTargetLive.c (PredatorHunt),
+ * game/walker/TargetSearchLive.c (AnimalSearchTarget), game/walker/TargetExtensions.c (WalkerChooseRandomAction),
+ * game/walker/RandomDestinationLive.c, game/walker/WaterDestinationLive.c, game/walker/AnimalChoices.c
+ * (AnimalChooseAction).
+ *
+ * The fight and die sounds are requests of sim/walkerSoundRequests.js, which the city screen plays (ui/walkerSound.js);
+ * the hooks state.walkerHooks.sound and state.walkerHooks.dieSound replace them when supplied.
  */
 import { WalkerState } from "../cityState.js";
 import { WalkerDirection, removeHeldRoute } from "../walkers.js";
@@ -19,32 +24,36 @@ import { meleeTick, corpseWaitTick, isDangerousAnimal } from "../military/combat
 import { predatorRule } from "../animalTerrain.js";
 import { ringTerrainSearch, spiralCallbackSearch, tileTarget, TERRAIN_WATER } from "../animalSearch.js";
 import { moveWalker, setImage } from "./common.js";
-import { AnimalAction, countAnimal, findAnimalSpot } from "./herdAnimals.js";
+import { ANIMAL_SPOT_OFFSETS, AnimalAction, countAnimal, findAnimalSpot } from "./herdAnimals.js";
 import { requestWalkerSound, walkerKindSound, MELEE_VARIANT } from "../walkerSoundRequests.js";
 import { cheatSession } from "../cheatSession.js";
 
-/** Walker types of the two predators ported here (WalkerTypeIds.h). */
+/** Walker types of the crocodile and the hippo, and of the four stalkers (WalkerTypeIds.h). */
 export const CROCODILE_TYPE = 82;
 export const HIPPO_TYPE = 84;
+export const HYENA_TYPE = 83;
+export const ASP_TYPE = 102;
+export const LION_TYPE = 103;
+export const SCORPION_TYPE = 104;
 /** Predator-only actions (WalkerActionIds.h PredatorAction). */
-export const PredatorAction = Object.freeze({
+const PredatorAction = Object.freeze({
   huntMoving: 13, movingAlt2: 19, hunting: 20, following: 21, wandering: 23, chasing: 25, yawning: 26,
 });
 /** Motion actions shared with every walker (WalkerMotionIds.h): fighting and dying. */
-export const FIGHTING = 5;
-export const DYING = 4;
+const FIGHTING = 5;
+const DYING = 4;
 /** Grazing action of the herd animals, the same number as the predators' second moving action. */
 const GRAZING_ALT = 19;
 /** Terrain usage of the predators: open terrain, which lets them swim (TerrainUsageIds.h). */
 const TERRAIN_USAGE_OPEN = 6;
 /** Route results the actions read (the native RouteFinished and RouteReached): the terrain check refused the next tile, and the walker stands on its destination. */
-export const FINISHED = WalkerDirection.reroute;
-export const REACHED = WalkerDirection.arrived;
+const FINISHED = WalkerDirection.reroute;
+const REACHED = WalkerDirection.arrived;
 /** Frames the animation counter wraps at. */
-export const ANIMATION_FRAMES = 12;
+const ANIMATION_FRAMES = 12;
 /** Turns of a hunt, killed corpse delay and the number of rest ticks per resting unit. */
-export const KILLED_TICKS = 500;
-export const REST_UNIT_TICKS = 5;
+const KILLED_TICKS = 500;
+const REST_UNIT_TICKS = 5;
 /** Rest wait of a failed trip. */
 const FAILED_TRIP_WAIT = 100;
 /** Cells per grid row. */
@@ -63,13 +72,26 @@ const SHORT_SPOT_OFFSETS = Object.freeze([
   [0, 0], [0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1],
   [-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 0],
 ]);
+/** Terrain usage of the stalkers: the animal rule (TerrainUsageIds.h). */
+const TERRAIN_USAGE_ANIMAL = 5;
+/** Image groups of the stalkers (ImageGroups.h). */
+const HyenaGroup = Object.freeze({ walk: 200, attack: 201, death: 202, rest: 203, howl: 204 });
+const LionGroup = Object.freeze({ walk: 664, attack: 665, death: 666, rest: 667, sit: 668 });
+const ASP_WALK_GROUP = 659;
+const SCORPION_WALK_GROUP = 669;
+/** Frames of the death animations before the last frame is held. */
+const DEATH_LAST_FRAME = 5;
+const DEATH_FRAMES = 6;
+/** Rest wait of the lion's resting and sitting cycles (native lionCycles). */
+const LION_REST_CYCLE = 10;
+const LION_SIT_CYCLE = 4;
 
 /**
  * Advances the random generator.
  * @param {Object} state city state with rng
  * @returns {{random1_15Bit: number, seed1: number}} generator values after the advance
  */
-export function roll(state) {
+function roll(state) {
   return state.rng.advance();
 }
 
@@ -78,7 +100,7 @@ export function roll(state) {
  * @param {Object} walker walker record
  * @returns {void}
  */
-export function detach(walker) {
+function detach(walker) {
   removeHeldRoute(walker);
 }
 
@@ -104,7 +126,7 @@ function surroundedByWater(state, walker) {
  * @param {number} factor share of the speed of the walker type (1 normal, 0.5 swimming, 2 chasing)
  * @returns {void}
  */
-export function move(state, walker, factor) {
+function move(state, walker, factor) {
   moveWalker(state, walker, factor);
 }
 
@@ -116,7 +138,7 @@ export function move(state, walker, factor) {
  * @param {number[][]} [offsets] the sixteen spot offsets (the short ring of the crocodile and hippo, the far spots of the stalkers)
  * @returns {boolean} true when the walker found a spot
  */
-export function leaveForSpot(state, walker, home, offsets = SHORT_SPOT_OFFSETS) {
+function leaveForSpot(state, walker, home, offsets = SHORT_SPOT_OFFSETS) {
   const herd = state.formations[walker.formationIndex];
   const x = home ? herd.homeX : herd.destinationX;
   const y = home ? herd.homeY : herd.destinationY;
@@ -269,7 +291,7 @@ export function searchTarget(state, walker) {
  * @param {Object} walker walker record
  * @returns {void}
  */
-export function hunt(state, walker) {
+function hunt(state, walker) {
   if (!isDangerousAnimal(walker.type) || walker.state === WalkerState.Unused) return;
   const action = walker.actionState;
   if (action === AnimalAction.killed || action === DYING || action === FIGHTING || action === PredatorAction.following) return;
@@ -292,7 +314,7 @@ export function hunt(state, walker) {
  * @param {Object} walker walker record
  * @returns {void}
  */
-export function startWandering(walker) {
+function startWandering(walker) {
   walker.direction = walker.previousDirection;
   walker.actionState = PredatorAction.wandering;
   walker.waitTicks = (walker.animalRestUnits ?? 0) * REST_UNIT_TICKS;
@@ -342,7 +364,7 @@ function copyLeader(state, walker, leader) {
  * @param {number} leader walker id of the followed walker
  * @returns {boolean} true when the tile was copied
  */
-export function followLeader(state, walker, leader) {
+function followLeader(state, walker, leader) {
   if (leader === 0) return false;
   const l = state.walkers[leader];
   if (l.x === walker.destinationX && l.y === walker.destinationY) return false;
@@ -356,7 +378,7 @@ export function followLeader(state, walker, leader) {
  * @param {Object} walker walker record
  * @returns {number} the facing offset of the image
  */
-export function sheetDirection(state, walker) {
+function sheetDirection(state, walker) {
   const dir = walker.direction - (state.orientation ?? 0);
   return dir < 0 ? dir + 8 : dir;
 }
@@ -434,7 +456,7 @@ function hippoImage(state, walker, swims) {
  * @param {Object} walker walker record
  * @returns {boolean} true when a frame of the animation was completed this tick
  */
-export function advanceFrames(walker) {
+function advanceFrames(walker) {
   walker.frameTick += 1;
   if (walker.frameTick < walker.framesPerImage) return false;
   walker.frameTick = 0;
@@ -451,7 +473,7 @@ export function advanceFrames(walker) {
  * @param {number} sound sound number
  * @returns {void}
  */
-export function playHook(state, walker, name, sound) {
+function playHook(state, walker, name, sound) {
   const hook = state.walkerHooks?.[name];
   if (hook) hook(state, walker, sound, 2);
   else if (name === "dieSound") walkerKindSound(state, walker);
@@ -671,8 +693,281 @@ export function hippoTick(state, walker) {
   hippoImage(state, walker, swims);
 }
 
-/** Walker updates of the ported predators by walker type id. */
+/**
+ * Per-animal constants of the shared action (native StalkerProfile): the melee sound, the frames per image of each action,
+ * whether a new trip restarts the frame counter, how a failed trip waits and the rest-time draws.
+ */
+const PROFILES = Object.freeze({
+  [HYENA_TYPE]: Object.freeze({
+    meleeSound: 0, meleeCycle: 6, chooseCycle: 1, sitCycle: 6, restCycle: 6, wanderCycle: 1, howlCycle: 1, moveCycle: 12,
+    chaseCycle: 12, defaultCycle: 1, frameReset: false, retryRandom: false, failWait: 100,
+    chooseMod: 100, chooseAdd: 150, arriveMod: 100, arriveAdd: 150, lionCycles: false,
+  }),
+  [ASP_TYPE]: Object.freeze({
+    meleeSound: 3, meleeCycle: 6, chooseCycle: 0, sitCycle: 6, restCycle: 6, wanderCycle: 1, howlCycle: 1, moveCycle: 12,
+    chaseCycle: 12, defaultCycle: 0, frameReset: true, retryRandom: true, failWait: 0,
+    chooseMod: 100, chooseAdd: 50, arriveMod: 100, arriveAdd: 0, lionCycles: false,
+  }),
+  [LION_TYPE]: Object.freeze({
+    meleeSound: 1, meleeCycle: 11, chooseCycle: 0, sitCycle: 8, restCycle: 10, wanderCycle: 11, howlCycle: 8, moveCycle: 0,
+    chaseCycle: 11, defaultCycle: 1, frameReset: false, retryRandom: false, failWait: 200,
+    chooseMod: 200, chooseAdd: 150, arriveMod: 200, arriveAdd: 150, lionCycles: true,
+  }),
+  [SCORPION_TYPE]: Object.freeze({
+    meleeSound: 2, meleeCycle: 6, chooseCycle: 0, sitCycle: 6, restCycle: 6, wanderCycle: 1, howlCycle: 1, moveCycle: 12,
+    chaseCycle: 12, defaultCycle: 0, frameReset: true, retryRandom: true, failWait: 0,
+    chooseMod: 100, chooseAdd: 0, arriveMod: 100, arriveAdd: 0, lionCycles: false,
+  }),
+});
+
+/**
+ * Chooses rest or sit, then draws the rest time (native StalkerRest).
+ * @param {Object} state city state with rng
+ * @param {Object} walker walker record
+ * @param {number} mod modulus of the rest time draw
+ * @param {number} add base of the rest time
+ * @param {boolean} lionCycles true to set the lion's frames per image of the new action
+ * @returns {void}
+ */
+function stalkerRest(state, walker, mod, add, lionCycles) {
+  if ((roll(state).random1_15Bit & 1) !== 0) {
+    walker.actionState = AnimalAction.resting;
+    if (lionCycles) walker.framesPerImage = LION_REST_CYCLE;
+  } else {
+    walker.actionState = PredatorAction.movingAlt2;
+    if (lionCycles) walker.framesPerImage = LION_SIT_CYCLE;
+  }
+  walker.waitTicks = roll(state).random1_15Bit % mod + add;
+}
+
+/**
+ * Sets the rest wait after a failed trip (native StalkerFailedTrip).
+ * @param {Object} state city state with rng
+ * @param {Object} walker walker record
+ * @param {Object} profile profile of the animal
+ * @returns {void}
+ */
+function failedTrip(state, walker, profile) {
+  walker.waitTicks = profile.retryRandom ? roll(state).random1_15Bit % 100 : profile.failWait;
+}
+
+/**
+ * Sets the image of the hyena (native HyenaImage).
+ * @param {Object} state city state
+ * @param {Object} walker walker record
+ * @returns {void}
+ */
+function hyenaImage(state, walker) {
+  if (walker.frameTick >= walker.framesPerImage || walker.frameTick < 0) walker.frameTick = 0;
+  const dir = sheetDirection(state, walker);
+  const frame = walker.frameTick;
+  const set = (group, offset) => setImage(walker, group, offset);
+  switch (walker.actionState) {
+    case DYING: case AnimalAction.killed:
+      set(HyenaGroup.death, walker.waitTicks >= DEATH_FRAMES ? DEATH_LAST_FRAME : walker.waitTicks);
+      break;
+    case AnimalAction.idle: set(HyenaGroup.walk, dir); break;
+    case AnimalAction.moving: case AnimalAction.movingAlt: case PredatorAction.huntMoving: case PredatorAction.following:
+      set(HyenaGroup.walk, frame * 8 + dir);
+      break;
+    case AnimalAction.resting: set(HyenaGroup.rest, frame * 8 + dir); break;
+    case FIGHTING: set(HyenaGroup.attack, frame * 8 + dir); break;
+    case PredatorAction.hunting: set(HyenaGroup.howl, dir); break;
+    case PredatorAction.movingAlt2: set(HyenaGroup.howl, frame * 8 + dir); break;
+    default: break;
+  }
+}
+
+/**
+ * Sets the image of the asp and the scorpion, which share one sheet layout (native SmallStalkerImage): the asp's idle keeps
+ * its image, the scorpion's idle walks.
+ * @param {Object} state city state
+ * @param {Object} walker walker record
+ * @param {number} walk first image group of the animal
+ * @param {boolean} chooseWalks true when the idle action shows the walking frames
+ * @returns {void}
+ */
+function smallStalkerImage(state, walker, walk, chooseWalks) {
+  if (walker.frameTick >= walker.framesPerImage || walker.frameTick < 0) walker.frameTick = 0;
+  const dir = sheetDirection(state, walker);
+  const frame = walker.frameTick;
+  const set = (group, offset) => setImage(walker, group, offset);
+  switch (walker.actionState) {
+    case DYING: case AnimalAction.killed:
+      set(walk + 3, walker.waitTicks >= DEATH_FRAMES ? DEATH_LAST_FRAME : walker.waitTicks);
+      break;
+    case AnimalAction.idle:
+      if (chooseWalks) set(walk, frame * 8 + dir);
+      break;
+    case AnimalAction.moving: case AnimalAction.movingAlt: case PredatorAction.huntMoving: case PredatorAction.following:
+      set(walk, frame * 8 + dir);
+      break;
+    case FIGHTING: set(walk + 1, frame * 8 + dir); break;
+    case PredatorAction.hunting: set(walk + 4, dir); break;
+    case AnimalAction.resting: case PredatorAction.movingAlt2: set(walk + 4, frame * 8 + dir); break;
+    default: break;
+  }
+}
+
+/**
+ * Sets the image of the lion (native LionImage).
+ * @param {Object} state city state
+ * @param {Object} walker walker record
+ * @returns {void}
+ */
+function lionImage(state, walker) {
+  if (walker.frameTick >= walker.framesPerImage || walker.frameTick < 0) walker.frameTick = 0;
+  const dir = sheetDirection(state, walker);
+  const frame = walker.frameTick;
+  const set = (group, offset) => setImage(walker, group, offset);
+  switch (walker.actionState) {
+    case DYING: case AnimalAction.killed:
+      set(LionGroup.death, (walker.waitTicks >= DEATH_FRAMES ? DEATH_LAST_FRAME : walker.waitTicks) * 8 + dir);
+      break;
+    case AnimalAction.idle: set(LionGroup.walk, dir); break;
+    case AnimalAction.moving: case AnimalAction.movingAlt: case PredatorAction.huntMoving: case PredatorAction.following:
+    case PredatorAction.wandering:
+      set(LionGroup.walk, frame * 8 + dir);
+      break;
+    case AnimalAction.resting: set(LionGroup.rest, frame * 8 + dir); break;
+    case FIGHTING: set(LionGroup.attack, frame * 8 + dir); break;
+    case PredatorAction.movingAlt2: case PredatorAction.hunting:
+      set(LionGroup.sit, Math.floor(frame / 2) * 8 + dir);
+      break;
+    default: break;
+  }
+}
+
+/** Image rules by walker type. */
+const IMAGES = Object.freeze({
+  [HYENA_TYPE]: hyenaImage,
+  [ASP_TYPE]: (state, walker) => smallStalkerImage(state, walker, ASP_WALK_GROUP, false),
+  [LION_TYPE]: lionImage,
+  [SCORPION_TYPE]: (state, walker) => smallStalkerImage(state, walker, SCORPION_WALK_GROUP, true),
+});
+
+/**
+ * Runs one tick of a stalker (native StalkerAction with the profile of the walker's type).
+ * @param {Object} state city state with walkers, grids, formations, rng, figureSpeeds and optional walkerHooks
+ * @param {Object} walker the stalker record, updated in place
+ * @returns {void}
+ */
+export function stalkerTick(state, walker) {
+  const p = PROFILES[walker.type];
+  if (!p) return;
+  countAnimal(state);
+  const completed = advanceFrames(walker);
+  walker.terrainUsage = TERRAIN_USAGE_ANIMAL;
+  walker.useCrossCountry = 0;
+  walker.isGhost = 0;
+  walker.animationFrame += 1;
+  if (walker.animationFrame >= ANIMATION_FRAMES) walker.animationFrame = 0;
+  switch (walker.actionState) {
+    case FIGHTING:
+      walker.framesPerImage = p.meleeCycle;
+      playHook(state, walker, "sound", p.meleeSound);
+      (state.walkerHooks?.melee ?? meleeTick)(state, walker);
+      break;
+    case DYING:
+      walker.framesPerImage = 6;
+      (state.walkerHooks?.corpseTick ?? corpseWaitTick)(state, walker);
+      break;
+    case AnimalAction.hidden:
+      if (--walker.waitTicks <= 0) {
+        walker.frameTick = 0;
+        walker.framesPerImage = 8;
+        walker.actionState = AnimalAction.idle;
+      }
+      setImage(walker, 0, 0);
+      return;
+    case AnimalAction.idle:
+      walker.framesPerImage = p.chooseCycle;
+      walker.direction = walker.previousDirection;
+      stalkerRest(state, walker, p.chooseMod, p.chooseAdd, false);
+      break;
+    case PredatorAction.movingAlt2:
+      walker.framesPerImage = p.sitCycle;
+      if (--walker.waitTicks <= 0) walker.actionState = AnimalAction.idle;
+      break;
+    case AnimalAction.resting:
+      walker.framesPerImage = p.restCycle;
+      if (--walker.waitTicks <= 0) {
+        if (leaveForSpot(state, walker, false, ANIMAL_SPOT_OFFSETS)) {
+          if (p.frameReset) walker.frameTick = 0;
+        } else {
+          failedTrip(state, walker, p);
+        }
+      }
+      hunt(state, walker);
+      break;
+    case PredatorAction.wandering:
+      walker.framesPerImage = p.wanderCycle;
+      if (!leaveForSpot(state, walker, false, ANIMAL_SPOT_OFFSETS)) {
+        walker.actionState = AnimalAction.resting;
+        failedTrip(state, walker, p);
+      }
+      break;
+    case PredatorAction.hunting:
+      walker.framesPerImage = p.howlCycle;
+      hunt(state, walker);
+      break;
+    case AnimalAction.moving: case AnimalAction.movingAlt:
+      if (p.moveCycle !== 0) walker.framesPerImage = p.moveCycle;
+      move(state, walker, 1);
+      if (walker.direction === FINISHED) {
+        detach(walker);
+      } else if (walker.direction === WalkerDirection.lost) {
+        walker.direction = walker.previousDirection;
+        walker.actionState = AnimalAction.idle;
+        walker.waitTicks = (walker.animalRestUnits ?? 0) * REST_UNIT_TICKS;
+      } else if (walker.direction === REACHED) {
+        walker.direction = walker.previousDirection;
+        stalkerRest(state, walker, p.arriveMod, p.arriveAdd, p.lionCycles);
+        if (p.frameReset) walker.frameTick = 0;
+      }
+      break;
+    case PredatorAction.following: {
+      walker.framesPerImage = p.chaseCycle;
+      const leader = walker.entertainmentBuildingId;
+      if (--walker.waitTicks <= 0 && completed) {
+        walker.waitTicks = 0;
+        walker.attackTimer = 0;
+        walker.actionState = PredatorAction.wandering;
+        break;
+      }
+      if (completed) followLeader(state, walker, leader);
+      move(state, walker, 1);
+      if (walker.direction === FINISHED) detach(walker);
+      else if (walker.direction === REACHED || walker.direction === WalkerDirection.lost) startWandering(walker);
+      break;
+    }
+    case PredatorAction.huntMoving:
+      walker.framesPerImage = p.chaseCycle;
+      move(state, walker, 2);
+      if (walker.direction === FINISHED) detach(walker);
+      else if (walker.direction === REACHED || walker.direction === WalkerDirection.lost) startWandering(walker);
+      if (completed) hunt(state, walker);
+      break;
+    case AnimalAction.killed:
+      walker.framesPerImage = 6;
+      if (walker.waitTicks === 0) playHook(state, walker, "dieSound", 0);
+      walker.waitTicks += 1;
+      if (walker.waitTicks > KILLED_TICKS) walker.actionState = DYING;
+      break;
+    default:
+      walker.framesPerImage = p.defaultCycle;
+      walker.actionState = AnimalAction.idle;
+      break;
+  }
+  IMAGES[walker.type](state, walker);
+}
+
+/** Walker updates of the predators by walker type id. */
 export const WALKER_UPDATES = Object.freeze({
   [CROCODILE_TYPE]: crocodileTick,
+  [HYENA_TYPE]: stalkerTick,
   [HIPPO_TYPE]: hippoTick,
+  [ASP_TYPE]: stalkerTick,
+  [LION_TYPE]: stalkerTick,
+  [SCORPION_TYPE]: stalkerTick,
 });

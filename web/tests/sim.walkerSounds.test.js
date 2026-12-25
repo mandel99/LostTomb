@@ -4,7 +4,7 @@ import {
   WALKER_SOUND_FILES, walkerSoundFile, requestWalkerSound, takeWalkerSoundRequests, walkerKindSound, walkerCombatSound,
 } from "../js/sim/walkerSoundRequests.js";
 import { planWalkerSound } from "../js/ui/walkerSound.js";
-import { stalkerTick, ASP_TYPE, LION_TYPE, HYENA_TYPE, SCORPION_TYPE } from "../js/sim/walkerTypes/stalkers.js";
+import { stalkerTick, ASP_TYPE, LION_TYPE, HYENA_TYPE, SCORPION_TYPE } from "../js/sim/walkerTypes/predators.js";
 
 /** Walker types used by the checks (WalkerTypeIds.h). */
 const OSTRICH = 69;

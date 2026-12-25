@@ -39,7 +39,6 @@ import { WALKER_UPDATES as PLAGUE_CITIZEN_UPDATES } from "./walkerTypes/plagueCi
 import { WALKER_UPDATES as HUNTER_UPDATES } from "./walkerTypes/hunters.js";
 import "./walkerTypes/hunterSpear.js";
 import { WALKER_UPDATES as PREDATOR_UPDATES } from "./walkerTypes/predators.js";
-import { WALKER_UPDATES as STALKER_UPDATES } from "./walkerTypes/stalkers.js";
 import { moveContact } from "./military/contact.js";
 import { meleeTick, corpseWaitTick } from "./military/combat.js";
 import { WALKER_UPDATES as FISHING_BOAT_UPDATES } from "./walkerTypes/fishingBoats.js";
@@ -129,7 +128,6 @@ for (const [type, update] of Object.entries(MAP_FLAG_UPDATES)) registerWalkerUpd
 for (const [type, update] of Object.entries(PLAGUE_CITIZEN_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(HUNTER_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(PREDATOR_UPDATES)) registerWalkerUpdate(Number(type), update);
-for (const [type, update] of Object.entries(STALKER_UPDATES)) registerWalkerUpdate(Number(type), update);
 setMoveContactHook(moveContact);
 setGenericCombatHook((state, walker) => (walker.actionState === 5 ? meleeTick(state, walker) : corpseWaitTick(state, walker)));
 for (const [type, update] of Object.entries(FISHING_BOAT_UPDATES)) registerWalkerUpdate(Number(type), update);
