@@ -1,7 +1,9 @@
 // Tests for the building images of a map load (js/sim/savedGameImages.js), translated from ConstructionLoad.c.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rebuildMapImages, ruinImage } from "../js/sim/savedGameImages.js";
+import { rebuildMapImages, finishLoadedImages, ruinImage } from "../js/sim/savedGameImages.js";
+import { refreshRotatedBuildingImages } from "../js/sim/rotatedBuildings.js";
+import { buildCitizenRouting } from "../js/sim/routingGrids.js";
 import { loadedBayImage } from "../js/sim/storage.js";
 import { placeFarmGround } from "../js/sim/farmOperations.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
@@ -74,4 +76,54 @@ test("the booth of a pavilion takes its tile back from the plaza that the first 
   assert.equal(grids.buildingIds[at(23, 23)], 2);
   assert.equal(grids.images[at(21, 21)], base(317));
   assert.equal(grids.images[at(22, 23)], base(328), "a plaza tile beside the road is garden");
+});
+
+/** A city with one festival square: a cross of road tiles through its five by five tiles. @returns {Object} state and helpers */
+function festivalCity(venueHasPlaza) {
+  const cells = 228 * 228;
+  const ROAD = 64;
+  const BUILDING = 8;
+  const SQUARE = 5;
+  const grids = {
+    terrain: new Uint32Array(cells), buildingIds: new Uint16Array(cells), footprints: new Uint8Array(cells), images: new Uint32Array(cells),
+    edges: new Uint8Array(cells), random: new Uint8Array(cells), canalWater: new Uint8Array(cells), meadow: new Uint8Array(cells), elevation: new Uint8Array(cells), orientation: 0,
+  };
+  const at = (x, y) => y * 228 + x;
+  const square = { id: 1, state: 1, buildingType: BuildingType.FestivalSquare, x: 20, y: 20, size: SQUARE, gridOffset: at(20, 20),
+    nextPartBuildingId: 0, prevPartBuildingId: 0, venueHasPlaza, venueGridOffset: at(20, 20) };
+  const tiles = [];
+  for (let row = 0; row < SQUARE; row += 1) for (let column = 0; column < SQUARE; column += 1) {
+    const index = at(20 + column, 20 + row);
+    grids.buildingIds[index] = 1;
+    grids.terrain[index] = BUILDING | (row === 2 || column === 2 ? ROAD : 0);
+    tiles.push(index);
+  }
+  const state = { buildings: [null, square], grids, gridStart: 0, mapOrigin: 0, mapWidth: 100, mapHeight: 100, evolveContext: { imageContext: context }, city: {}, walkers: [] };
+  return { state, grids, tiles, at };
+}
+
+test("a load opens the whole festival square to the citizens: the rotated buildings follow the routing grids", () => {
+  const OPEN = 0;
+  const SQUARE_COST = 4;
+  const { state, grids, tiles, at } = festivalCity(1);
+  rebuildMapImages(context, state, grids, 0);
+  buildCitizenRouting(state);
+  assert.equal(grids.citizenRouting[at(20, 20)], SQUARE_COST, "the routing pass alone gives a square tile off the road its own cost");
+  assert.equal(grids.citizenRouting[at(22, 20)], OPEN);
+  finishLoadedImages(context, state, grids, 0);
+  for (const index of tiles) assert.equal(grids.citizenRouting[index], OPEN);
+  buildCitizenRouting(state);
+  assert.equal(grids.citizenRouting[at(20, 20)], SQUARE_COST, "a whole rebuild of the grid closes the tiles off the road again");
+});
+
+test("the rotated pass leaves a festival square without the plaza flag alone, while the load lays it", () => {
+  const SQUARE_COST = 4;
+  const { state, grids, at } = festivalCity(0);
+  rebuildMapImages(context, state, grids, 0);
+  assert.notEqual(grids.images[at(20, 20)], 0, "the load publishes the square whatever its plaza flag");
+  buildCitizenRouting(state);
+  grids.images[at(20, 20)] = 0;
+  refreshRotatedBuildingImages(context, state, grids, 0);
+  assert.equal(grids.images[at(20, 20)], 0);
+  assert.equal(grids.citizenRouting[at(20, 20)], SQUARE_COST);
 });

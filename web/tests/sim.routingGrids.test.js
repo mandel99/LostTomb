@@ -109,6 +109,14 @@ test("the city screen builds the routing grids after the map images of the load 
   assert.ok(source.indexOf("state.grids = this.map") < routes);
 });
 
+test("the city screen marks the gardens and lays the rotated buildings after the routes, the networks and the access", () => {
+  const source = readFileSync(new URL("../js/ui/screens/cityScreen.js", import.meta.url), "utf8");
+  const access = source.indexOf("updateKingdomAccess(state);", source.indexOf("ensureRoutingGrids(state);"));
+  const finish = source.indexOf("finishLoadedImages(context, state, this.map");
+  const slots = source.indexOf("rebuildMonumentSlots(state);", finish);
+  assert.ok(access > 0 && finish > access && slots > finish);
+});
+
 test("a water lift costs -6 along the even axis of the view and -4 along the odd one", () => {
   const state = fixture({ 30: 8 });
   state.grids.buildingIds[30] = 1;

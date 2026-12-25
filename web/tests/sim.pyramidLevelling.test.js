@@ -129,3 +129,23 @@ test("a route slot holds the route length, counts the steps and is given up on a
   assert.equal(laborer.direction, WalkerDirection.arrived);
   assert.equal(laborer.slotLinkId, 0, "the slot is free again");
 });
+
+test("a walker on a route slot counts a visit on every tile it ends, a type without a visit channel in the top bits", () => {
+  // Native WalkerRouteTicksLive runs the prepare step (WalkerDispatchServiceLive) at each tile end for every walker type;
+  // a laborer has no visit channel, so its visits land where the channel shift wraps to.
+  const ONE_VISIT_WITHOUT_CHANNEL = 2 ** 29;
+  const state = levellingCity();
+  state.grids.serviceVisits = new Uint32Array(GRID_ROW * GRID_ROW);
+  for (let x = 20; x <= 30; x += 1) state.grids.terrain[100 * GRID_ROW + x] = ROAD;
+  const laborer = addLaborer(state, 20, 100);
+  laborer.direction = 0;
+  laborer.destinationX = 30;
+  laborer.destinationY = 100;
+  laborer.destinationGridOffset = 100 * GRID_ROW + 30;
+  for (let tick = 0; tick < 400 && laborer.direction !== WalkerDirection.arrived; tick += 1) slotMoveTick(state, laborer);
+  assert.equal(laborer.direction, WalkerDirection.arrived);
+  for (let x = 20; x <= 30; x += 1) {
+    assert.equal(state.grids.serviceVisits[100 * GRID_ROW + x], ONE_VISIT_WITHOUT_CHANNEL, `one visit on column ${x}`);
+  }
+  assert.equal(state.grids.serviceVisits[101 * GRID_ROW + 25], 0);
+});

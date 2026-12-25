@@ -2,7 +2,9 @@
  * Flood depth grid: the water routing grid of the city, read as signed bytes (native routing->water, the grid that
  * MapRoutingInitializeWater and MapRoutingUpdateWaterRect, game/scenario/SceneRouting.c, fill). A value of zero or more
  * marks a tile a ship can sail or a walker can stand on in water; a negative value marks a tile that is not water
- * (-4), a coastal water tile with a land neighbour or a tile off the map (-1), or an outer-ring water tile (-2).
+ * (-4), a coastal water tile with a land neighbour or a tile off the map (-1), or an outer-ring water tile (-2). The
+ * neighbours of a tile are read by their grid cell: the cells around the map hold terrain of their own, mostly water, so
+ * a water tile on the outer ring of the map is not coastal for standing at the edge.
  *
  * The grid is not saved: like the native routing grids it is rebuilt from the terrain when the city grids are attached
  * (routingGrids.js ensureRoutingGrids), and updateFloodTile (flood.js) refreshes the 3 by 3 tiles around a flooded or
@@ -25,8 +27,10 @@ export const ROUTE_UNDER_BRIDGE = -3;
 /** Bridge piece that blocks its water tile, and the two pieces that close it (native tileDirection 13, 5 and 2). */
 const BRIDGE_PIECE_BLOCKED = 13;
 const BRIDGE_PIECES_CLOSED = Object.freeze([5, 2]);
-/** Neighbour offsets of the eight tiles around a tile. */
-const NEIGHBOURS_EIGHT = Object.freeze([[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1]]);
+/** Terrain flag bit of a cell outside the map (native TerrainFlagOutsideMap). */
+const TERRAIN_OUTSIDE_MAP = 524288;
+/** Grid cell steps to the eight tiles around a tile, in the native order (MapRoutingUpdateWaterRect). */
+const NEIGHBOUR_CELLS = Object.freeze([-MAP_SIDE, -MAP_SIDE + 1, 1, MAP_SIDE + 1, MAP_SIDE, MAP_SIDE - 1, -1, -MAP_SIDE - 1]);
 
 /**
  * Tells whether a map tile lies inside the map.
@@ -51,18 +55,18 @@ export function waterRoutingValue(state, x, y) {
   const terrain = state.grids.terrain;
   const origin = state.gridStart ?? 0;
   if (!insideMap(state, x, y)) return ROUTE_BLOCKED;
-  if ((terrain[mapTileGridIndex(x, y, origin)] & TERRAIN_WATER) === 0) return ROUTE_NOT_WATER;
-  for (const [dx, dy] of NEIGHBOURS_EIGHT) {
-    const nx = x + dx;
-    const ny = y + dy;
-    if (!insideMap(state, nx, ny) || (terrain[mapTileGridIndex(nx, ny, origin)] & TERRAIN_WATER) === 0) {
-      return ROUTE_BLOCKED;
-    }
+  const cell = mapTileGridIndex(x, y, origin);
+  const flags = terrain[cell];
+  if ((flags & TERRAIN_WATER) === 0) return ROUTE_NOT_WATER;
+  if ((flags & TERRAIN_OUTSIDE_MAP) !== 0) return ROUTE_BLOCKED;
+  // The native reads the eight cells around the tile whether they lie on the map or not; a cell past the grid has no water.
+  for (const step of NEIGHBOUR_CELLS) {
+    if ((terrain[cell + step] & TERRAIN_WATER) === 0) return ROUTE_BLOCKED;
   }
   const width = state.mapWidth ?? MAP_SIDE;
   const height = state.mapHeight ?? MAP_SIDE;
   if (y < 1 || x < 1 || y > height - 2 || x > width - 2) return ROUTE_OUTER_RING;
-  const piece = state.grids.tileDirection?.[mapTileGridIndex(x, y, origin)] ?? 0;
+  const piece = state.grids.tileDirection?.[cell] ?? 0;
   if (piece === BRIDGE_PIECE_BLOCKED) return ROUTE_BLOCKED;
   if (BRIDGE_PIECES_CLOSED.includes(piece)) return ROUTE_UNDER_BRIDGE;
   return 0;

@@ -31,7 +31,7 @@ import { buildNativeSettlements } from "../../sim/nativeSettlements.js";
 import { newGameFromMap } from "../../sim/newGame.js";
 import { refreshRoadImages, refreshRotatedImages, refreshSurfaceImages, refreshSweepImages, refreshWaterImages } from "../../sim/rotationImages.js";
 import { buildCitizenRouting, buildWallRouting, ensureRoutingGrids } from "../../sim/routingGrids.js";
-import { rebuildMapImages } from "../../sim/savedGameImages.js";
+import { rebuildMapImages, finishLoadedImages } from "../../sim/savedGameImages.js";
 import { advanceTick } from "../../sim/simulationTick.js";
 import { ticksDue } from "../../sim/speed.js";
 import { ensureTileChain } from "../../sim/tileChain.js";
@@ -364,6 +364,7 @@ export const editorScreen = {
     buildNativeSettlements(state, context);
     rebuildMapImages(context, state, map, map.orientation);
     ensureRoutingGrids(state);
+    finishLoadedImages(context, state, map, map.orientation);
     rebuildMonumentSlots(state);
     createReservedFlags(state);
     map.animationSource = createAnimationSource(state);

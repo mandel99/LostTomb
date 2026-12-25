@@ -79,7 +79,7 @@ import { LegionCommandMode, fighterAtTile, legionMapInput } from "../../sim/mili
 import { CursorSelector, CursorWindow, frameCursorSelector, selectCursor } from "../gameCursor.js";
 import { UnitWindow, selectUnitAtTile, shipCursorSelector, transportTargetInput, warshipTargetInput } from "../../sim/military/shipCommands.js";
 import { Adjust, adjustGameSpeed } from "../../sim/settingsActions.js";
-import { rebuildMapImages, republishVenueTiles } from "../../sim/savedGameImages.js";
+import { rebuildMapImages, finishLoadedImages, republishVenueTiles } from "../../sim/savedGameImages.js";
 import { attachHostConfig, landMarkersOf, loadEnemyLibrary, refreshDifficultyModels } from "../../sim/hostConfig.js";
 import { loadSpriteLibrarySlot } from "../../sim/spriteSlots.js";
 import { reloadDifficultyModels } from "../../core/startup.js";
@@ -1572,6 +1572,8 @@ export const cityScreen = {
     // Steps InitRoadNetwork and InitKingdomAccess: the road networks and the access of every building.
     updateRoadNetworks(state);
     updateKingdomAccess(state);
+    // Steps InitGardens and InitRotatedBuildings come after the routes: the venues write into the finished citizen grid.
+    finishLoadedImages(context, state, this.map, this.map.orientation);
     // Native SavedGameInitialize step InitMonumentSlots: the goal slots follow the monuments on the map.
     rebuildMonumentSlots(state);
     // The map sweep of the river of blood rewrites the water and marsh images at its front (native CityTickPhase).

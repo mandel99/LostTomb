@@ -8,6 +8,7 @@ import {
   ferryPassengerCount, enqueueFerryPassenger, FERRY_BOAT_TYPE, FerryAction, PassengerAction, FerryLink,
   ferryLandingArrival, FerryArrival, findFerryOnRoute, ferryQueueSize, FERRY_QUEUE_CAPACITY,
   ferryRadiusCovers, ferryLandingPreview, ferryLandingAt, LANDING_OFF_MAP, createFerryBoatUpdate, createFerryHooks,
+  updateFerryLinks,
 } from "../js/sim/ferry.js";
 import "../js/sim/shipRouting.js";
 import { routeCellsTo } from "../js/sim/walkers.js";
@@ -17,6 +18,7 @@ import { checkPlacement, TERRAIN_WATER, TERRAIN_ROAD } from "../js/sim/construct
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
+import { buildFloodDepth, ROUTE_BLOCKED } from "../js/sim/floodDepth.js";
 
 const LANDING_SIZE = 2;
 
@@ -79,11 +81,12 @@ function placeLanding(state, id, x, y) {
 }
 
 /**
- * A lake from column 6 to 24 and rows 6 to 12, with a road tile west of each landing, at (9, 10) and (19, 10).
+ * A lake from column 2 to 30 and rows 2 to 18, with a road tile west of each landing, at (9, 10) and (19, 10). The lake
+ * is wide enough for a crossing: the search keeps two tiles of water between the boat and anything that is not water.
  * @returns {{terrain: Uint32Array, buildingIds: Uint16Array}} grids
  */
 function lakeGrids() {
-  return makeGrids([...rect(6, 6, 24, 12, TERRAIN_WATER), [9, 10, TERRAIN_ROAD], [19, 10, TERRAIN_ROAD]]);
+  return makeGrids([...rect(2, 2, 30, 18, TERRAIN_WATER), [9, 10, TERRAIN_ROAD], [19, 10, TERRAIN_ROAD]]);
 }
 
 test("the landing rule takes a water search that costs nothing", () => {
@@ -108,17 +111,58 @@ test("two landings link into a pair, mark the crossing road and return the link 
   const grids = lakeGrids();
   const state = makeState(grids);
   placeLanding(state, 1, 10, 10);
-  assert.deepEqual(linkFerryLanding(state, grids, 1), { linked: false });
+  assert.deepEqual(linkFerryLanding(state, 1), { linked: false });
   assert.equal(state.ferryLink.ferryState, FerryLink.firstPlaced);
   assert.equal(state.buildings[1].ferryQueueId > 0, true);
 
   placeLanding(state, 2, 20, 10);
-  assert.deepEqual(linkFerryLanding(state, grids, 2), { linked: true });
+  assert.deepEqual(linkFerryLanding(state, 2), { linked: true });
   assert.equal(state.buildings[1].linkedFerryBuildingId, 2);
   assert.equal(state.buildings[2].linkedFerryBuildingId, 1);
   assert.equal(state.ferryLink.ferryState, FerryLink.none);
-  assert.notEqual(grids.terrain[gridIndex(11, 9)] & TERRAIN_ROAD, 0);
-  assert.notEqual(grids.terrain[gridIndex(15, 9)] & TERRAIN_ROAD, 0);
+  assert.equal(grids.terrain[gridIndex(11, 9)] & TERRAIN_ROAD, 0, "the link alone lays no crossing");
+  // The citizen routing rebuild that ends a commit lays the crossing in its link pass, from the landing with the lower id.
+  updateFerryLinks(state, grids);
+  // The crossing runs from the water tile of the first landing (11, 9) to that of the second (21, 9). The water beside
+  // the road tile at (19, 10) is closed and the tiles next to closed water are refused, so the search leaves row 9 and
+  // passes along row 7; the trace from the far end takes, among equal steps, the left one before down, right and up, so
+  // it stays on row 7 until the column of the first landing.
+  const crossing = [[11, 9], [11, 8], [11, 7], [15, 7], [20, 7], [20, 8], [21, 8], [21, 9]];
+  for (const [x, y] of crossing) assert.notEqual(grids.terrain[gridIndex(x, y)] & TERRAIN_ROAD, 0, `road at ${x}, ${y}`);
+  for (const [x, y] of [[15, 9], [17, 9], [16, 8], [21, 7], [10, 7]]) assert.equal(grids.terrain[gridIndex(x, y)] & TERRAIN_ROAD, 0, `no road at ${x}, ${y}`);
+});
+
+test("a lake too narrow to keep the boat clear of its shores gets no crossing", () => {
+  const grids = makeGrids([...rect(6, 6, 24, 12, TERRAIN_WATER), [9, 10, TERRAIN_ROAD], [19, 10, TERRAIN_ROAD]]);
+  const state = makeState(grids);
+  placeLanding(state, 1, 10, 10);
+  linkFerryLanding(state, 1);
+  placeLanding(state, 2, 20, 10);
+  linkFerryLanding(state, 2);
+  updateFerryLinks(state, grids);
+  assert.equal(grids.terrain[gridIndex(11, 9)] & TERRAIN_ROAD, 0);
+  assert.equal(grids.terrain[gridIndex(21, 9)] & TERRAIN_ROAD, 0);
+});
+
+test("the crossing search reads the stored water grid: a tile it closes is not sailed", () => {
+  const grids = makeGrids(rect(2, 2, 40, 18, TERRAIN_WATER));
+  const state = makeState(grids);
+  state.mapWidth = MAP_SIDE;
+  state.mapHeight = MAP_SIDE;
+  buildFloodDepth(state);
+  placeLanding(state, 1, 10, 10);
+  linkFerryLanding(state, 1);
+  placeLanding(state, 2, 20, 10);
+  // The straight way along row 9 is closed in the stored grid alone; the terrain still shows open water there.
+  grids.floodDepth[gridIndex(15, 9)] = ROUTE_BLOCKED;
+  linkFerryLanding(state, 2);
+  updateFerryLinks(state, grids);
+  // The tiles around the closed one are refused, so the way leaves row 9. The ways above and below are as long; the
+  // trace from the far end takes the step down before the step up, which leads it along row 11.
+  const crossing = [[10, 9], [10, 10], [10, 11], [13, 11], [17, 11], [17, 10], [17, 9], [19, 9], [20, 9]];
+  for (const [x, y] of crossing) assert.notEqual(grids.terrain[gridIndex(x, y)] & TERRAIN_ROAD, 0, `road at ${x}, ${y}`);
+  for (let x = 11; x <= 16; x += 1) assert.equal(grids.terrain[gridIndex(x, 9)] & TERRAIN_ROAD, 0, `no road at ${x}, 9`);
+  assert.equal(grids.terrain[gridIndex(13, 7)] & TERRAIN_ROAD, 0);
 });
 
 test("a city whose map starts inside the grid marks its crossing at the shifted tiles", () => {
@@ -129,9 +173,10 @@ test("a city whose map starts inside the grid marks its crossing at the shifted 
   state.mapOrigin = origin;
   state.gridStart = origin;
   placeLanding(state, 1, 10, 10);
-  linkFerryLanding(state, grids, 1);
+  linkFerryLanding(state, 1);
   placeLanding(state, 2, 20, 10);
-  linkFerryLanding(state, grids, 2);
+  linkFerryLanding(state, 2);
+  updateFerryLinks(state, grids);
   assert.notEqual(grids.terrain[gridIndex(41, 49)] & TERRAIN_ROAD, 0);
   assert.notEqual(grids.terrain[gridIndex(45, 49)] & TERRAIN_ROAD, 0);
 });
@@ -140,7 +185,7 @@ test("a second landing with no water path to the first is refused", () => {
   const grids = makeGrids([...rect(6, 6, 9, 12, TERRAIN_WATER), ...rect(20, 6, 24, 12, TERRAIN_WATER)]);
   const state = makeState(grids);
   placeLanding(state, 1, 8, 9);
-  linkFerryLanding(state, grids, 1);
+  linkFerryLanding(state, 1);
   assert.equal(ferryRouteIsValid(grids, 22, 9, 8, 9, LANDING_SIZE, 0, 0, FerryLink.firstPlaced, 10, 0).valid, false);
 });
 
@@ -148,9 +193,10 @@ test("a linked landing spawns a boat after its delay and the boat idles at the w
   const grids = lakeGrids();
   const state = makeState(grids);
   placeLanding(state, 1, 10, 10);
-  linkFerryLanding(state, grids, 1);
+  linkFerryLanding(state, 1);
   placeLanding(state, 2, 20, 10);
-  linkFerryLanding(state, grids, 2);
+  linkFerryLanding(state, 2);
+  updateFerryLinks(state, grids);
   let boat = 0;
   for (let tick = 0; tick < 4 && boat === 0; tick += 1) boat = spawnFerryBoat(state, 1);
   assert.ok(boat > 0);
@@ -166,9 +212,10 @@ test("passengers board the boat from the queue and step off at the far landing",
   const grids = lakeGrids();
   const state = makeState(grids);
   placeLanding(state, 1, 10, 10);
-  linkFerryLanding(state, grids, 1);
+  linkFerryLanding(state, 1);
   placeLanding(state, 2, 20, 10);
-  linkFerryLanding(state, grids, 2);
+  linkFerryLanding(state, 2);
+  updateFerryLinks(state, grids);
   let boat = 0;
   for (let tick = 0; tick < 4 && boat === 0; tick += 1) boat = spawnFerryBoat(state, 1);
   state.walkers[5] = { state: WalkerState.Alive, actionState: PassengerAction.waitingForFerry, actionStateBeforeWait: 3 };
@@ -200,14 +247,16 @@ test("a walker whose road route reaches the staffed linked landing joins the que
   const grids = lakeGrids();
   const state = makeState(grids);
   placeLanding(state, 1, 10, 10);
-  linkFerryLanding(state, grids, 1);
+  linkFerryLanding(state, 1);
   placeLanding(state, 2, 20, 10);
-  linkFerryLanding(state, grids, 2);
-  grids.buildingIds[gridIndex(20, 10)] = 2;
+  linkFerryLanding(state, 2);
+  updateFerryLinks(state, grids);
+  // The crossing ends at (21, 9), above the landing tile (21, 10).
+  grids.buildingIds[gridIndex(21, 10)] = 2;
   state.walkers[5] = { state: WalkerState.Alive, actionState: 3, actionStateBeforeWait: 0 };
-  const cells = routeCellsTo(grids, gridIndex(11, 9), gridIndex(20, 10));
+  const cells = routeCellsTo(grids, gridIndex(11, 9), gridIndex(21, 10));
   assert.notEqual(cells, null);
-  assert.equal(cells[cells.length - 1], gridIndex(20, 10));
+  assert.equal(cells[cells.length - 1], gridIndex(21, 10));
   assert.equal(findFerryOnRoute(state, cells, 1), 1);
   assert.equal(ferryLandingArrival(state, 5, 1, cells), FerryArrival.queued);
   assert.equal(state.walkers[5].actionState, PassengerAction.waitingForFerry);
@@ -221,9 +270,10 @@ test("a walker whose route does not reach the linked landing keeps walking, and 
   const grids = lakeGrids();
   const state = makeState(grids);
   placeLanding(state, 1, 10, 10);
-  linkFerryLanding(state, grids, 1);
+  linkFerryLanding(state, 1);
   placeLanding(state, 2, 20, 10);
-  linkFerryLanding(state, grids, 2);
+  linkFerryLanding(state, 2);
+  updateFerryLinks(state, grids);
   grids.buildingIds[gridIndex(20, 10)] = 2;
   state.walkers[5] = { state: WalkerState.Alive, actionState: 3, actionStateBeforeWait: 0 };
   assert.equal(ferryLandingArrival(state, 5, 1, [gridIndex(11, 10)]), FerryArrival.onRoute);
@@ -236,9 +286,10 @@ test("a full passenger queue turns the walker away", () => {
   const grids = lakeGrids();
   const state = makeState(grids);
   placeLanding(state, 1, 10, 10);
-  linkFerryLanding(state, grids, 1);
+  linkFerryLanding(state, 1);
   placeLanding(state, 2, 20, 10);
-  linkFerryLanding(state, grids, 2);
+  linkFerryLanding(state, 2);
+  updateFerryLinks(state, grids);
   grids.buildingIds[gridIndex(20, 10)] = 2;
   const slot = state.buildings[1].ferryQueueId;
   for (let i = 0; i < FERRY_QUEUE_CAPACITY; i += 1) state.ferryQueues[slot].passengers.push(0);
@@ -251,9 +302,10 @@ test("removing a linked landing unlinks its partner and resumes the waiting pass
   const grids = lakeGrids();
   const state = makeState(grids);
   placeLanding(state, 1, 10, 10);
-  linkFerryLanding(state, grids, 1);
+  linkFerryLanding(state, 1);
   placeLanding(state, 2, 20, 10);
-  linkFerryLanding(state, grids, 2);
+  linkFerryLanding(state, 2);
+  updateFerryLinks(state, grids);
   grids.buildingIds[gridIndex(10, 10)] = 1;
   state.walkers[5] = { state: WalkerState.Alive, actionState: 3, actionStateBeforeWait: 0 };
   // The passenger waits at the partner landing; the removed landing's own queue id is cleared first, as natively.
@@ -300,9 +352,10 @@ test("a boat spawned while all 49 boat paths are in use gets path 0", () => {
   const grids = lakeGrids();
   const state = makeState(grids);
   placeLanding(state, 1, 10, 10);
-  linkFerryLanding(state, grids, 1);
+  linkFerryLanding(state, 1);
   placeLanding(state, 2, 20, 10);
-  linkFerryLanding(state, grids, 2);
+  linkFerryLanding(state, 2);
+  updateFerryLinks(state, grids);
   state.ferryPaths = Array.from({ length: 50 }, (_, slot) => (slot === 0 ? null : { active: 1, children: [0, 0, 0, 0] }));
   let boat = 0;
   for (let tick = 0; tick < 4 && boat === 0; tick += 1) boat = spawnFerryBoat(state, 1);
@@ -324,9 +377,10 @@ test("the boat sails to the far landing with the waiting passengers and comes ba
   const grids = lakeGrids();
   const state = makeState(grids);
   placeLanding(state, 1, 10, 10);
-  linkFerryLanding(state, grids, 1);
+  linkFerryLanding(state, 1);
   placeLanding(state, 2, 20, 10);
-  linkFerryLanding(state, grids, 2);
+  linkFerryLanding(state, 2);
+  updateFerryLinks(state, grids);
   let boat = 0;
   for (let tick = 0; tick < 4 && boat === 0; tick += 1) boat = spawnFerryBoat(state, 1);
   const walker = state.walkers[boat];
@@ -355,9 +409,10 @@ function linkedCityWithBoat() {
   const grids = lakeGrids();
   const state = makeState(grids);
   placeLanding(state, 1, 10, 10);
-  linkFerryLanding(state, grids, 1);
+  linkFerryLanding(state, 1);
   placeLanding(state, 2, 20, 10);
-  linkFerryLanding(state, grids, 2);
+  linkFerryLanding(state, 2);
+  updateFerryLinks(state, grids);
   let boat = 0;
   for (let tick = 0; tick < 4 && boat === 0; tick += 1) boat = spawnFerryBoat(state, 1);
   return { state, boat };
@@ -412,9 +467,10 @@ test("a boat spawn that finds the walker table full still takes a path and leave
   const grids = lakeGrids();
   const state = makeState(grids);
   placeLanding(state, 1, 10, 10);
-  linkFerryLanding(state, grids, 1);
+  linkFerryLanding(state, 1);
   placeLanding(state, 2, 20, 10);
-  linkFerryLanding(state, grids, 2);
+  linkFerryLanding(state, 2);
+  updateFerryLinks(state, grids);
   for (let id = 1; id < state.walkers.length; id += 1) state.walkers[id] = { id, state: WalkerState.Alive, type: 0, buildingId: 0 };
   state.buildings[1].walkerId = 0;
   for (let tick = 0; tick < 4; tick += 1) spawnFerryBoat(state, 1);

@@ -25,6 +25,7 @@ import { attachToTile, detachFromTile, ensureTileChain } from "./tileChain.js";
 import { BuildingType } from "./buildMenu.js";
 import { postCityWarning } from "./cityWarnings.js";
 import { registerFerryLinkUpdate } from "./routingGrids.js";
+import { ROUTE_BLOCKED, waterRoutingValue } from "./floodDepth.js";
 import { FERRY_RECORD_COUNT } from "./savedFerry.js";
 import { shorePattern, NO_SHORE_PATTERN, waterTileNextTo, roadAccessTile } from "./ferryLanding.js";
 import { ferryBoatImage } from "./walkerImages.js";
@@ -473,15 +474,18 @@ export const FerryLink = Object.freeze({ none: 0, firstPlaced: 1, existingFirst:
 export const PassengerAction = Object.freeze({ onFerry: 6, waitingForFerry: 7 });
 
 /**
- * Tells whether a tile is water a boat may sail on (not water-blocked by a building).
- * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags
- * @param {number} x tile column
- * @param {number} y tile row
- * @returns {boolean} true when the tile is open water
+ * Builds the test of the tiles the ferry search may not use (native waterCost 255 of MapFerryWaterDistances): the water
+ * routing grid holds the blocked value on a water tile beside a tile that is not water, on a cell off the map and under
+ * the blocking piece of a bridge, so a crossing keeps clear of the shore. The stored grid is read, as the native does; a
+ * grid set that holds none yet gets the values its fill would write (floodDepth.js).
+ * @param {{terrain: ArrayLike<number>, floodDepth?: ArrayLike<number>}} grids city grids
+ * @returns {(x: number, y: number) => boolean} true for a tile the search may not use
  */
-function isOpenWater(grids, x, y) {
-  const flags = terrainAt(grids, x, y);
-  return (flags & TERRAIN_WATER) !== 0 && (flags & TERRAIN_BUILDING) === 0;
+function closedWaterTest(grids) {
+  const stored = grids.floodDepth;
+  if (stored) return (x, y) => !inMap(x, y) || stored[gridIndex(x, y)] === ROUTE_BLOCKED;
+  const whole = { grids, gridStart: 0, mapWidth: MAP_SIDE, mapHeight: MAP_SIDE };
+  return (x, y) => waterRoutingValue(whole, x, y) === ROUTE_BLOCKED;
 }
 
 /**
@@ -526,8 +530,7 @@ function crossingBetweenGridTiles(grids, first, second) {
   const start = landingWaterGridTile(grids, first.x, first.y, first.size);
   const end = landingWaterGridTile(grids, second.x, second.y, second.size);
   if (!start || !end) return null;
-  const blocked = (x, y) => !isOpenWater(grids, x, y);
-  const { distances, reached } = waterDistances(grids, start, end, blocked);
+  const { distances, reached } = waterDistances(grids, start, end, closedWaterTest(grids));
   if (!reached) return null;
   const path = waterPath(distances, end.x, end.y);
   if (path.length === 0) return null;
@@ -564,7 +567,7 @@ export function ferryRouteIsValid(grids, x1, y1, x2, y2, layout, orientation, wa
   if (!start) return { valid: false, path: [] };
   const end = landingWaterGridTile(grids, second.x, second.y, layout);
   if (!end) return { valid: false, path: [] };
-  const { distances } = waterDistances(grids, start, end, (x, y) => !isOpenWater(grids, x, y));
+  const { distances } = waterDistances(grids, start, end, closedWaterTest(grids));
   const path = waterPath(distances, end.x, end.y);
   const matched = ferryRadiusCovers(x1, y1, x2, y2, orientation, radius);
   return { valid: orientation === wanted && path.length !== 0 && matched, path };
@@ -1172,14 +1175,14 @@ export function updateFerryLinksOfLabor(state, grids) {
 /**
  * Places a ferry landing in the link state (native ConstructionFerryLandingPlaced with Allocation.c). The first
  * landing waits for its partner; the second one (after a placed first landing, or a waiting landing the preview took
- * as the first) links to the first, marks the crossing and returns the link state to none. The landing gets a queue
- * slot in both cases.
+ * as the first) links to the first and returns the link state to none. The landing gets a queue slot in both cases.
+ * The crossing itself is not laid here: the citizen routing rebuild that ends the commit lays it in its link pass
+ * (updateFerryLinks), searching from the landing with the lower id.
  * @param {Object} state city state with ferryLink, ferryQueues and buildings
- * @param {{terrain: Uint32Array}} grids city grids, for the road marking of a new pair
  * @param {number} buildingId the landing record just placed
  * @returns {{linked: boolean}} linked is true when this landing completed a pair
  */
-export function linkFerryLanding(state, grids, buildingId) {
+export function linkFerryLanding(state, buildingId) {
   const landing = state.buildings[buildingId];
   const link = state.ferryLink;
   landing.linkedFerryBuildingId = 0;
@@ -1189,7 +1192,6 @@ export function linkFerryLanding(state, grids, buildingId) {
     landing.linkedFerryBuildingId = first;
     state.buildings[first].linkedFerryBuildingId = buildingId;
     link.ferryState = FerryLink.none;
-    ferryUpdateTiles(state, grids, buildingId, true, FERRY_MARKER_OTHER);
     return { linked: true };
   }
   if (link.ferryState === FerryLink.none) postCityWarning(state, WARNING_PLACE_OTHER_FERRY_LANDING);

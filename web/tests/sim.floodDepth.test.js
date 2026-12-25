@@ -2,7 +2,7 @@
 // transport ship's flood move and boat state (js/sim/warships.js) and the legion march of the members (js/sim/legionRoute.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildFloodDepth, refreshFloodDepthAround, ROUTE_BLOCKED, ROUTE_NOT_WATER } from "../js/sim/floodDepth.js";
+import { buildFloodDepth, refreshFloodDepthAround, ROUTE_BLOCKED, ROUTE_NOT_WATER, ROUTE_OUTER_RING } from "../js/sim/floodDepth.js";
 import { waterFindFreeTile } from "../js/sim/shipWaterLine.js";
 import { legionMoveTo } from "../js/sim/legionRoute.js";
 import { updateFloodTile } from "../js/sim/flood.js";
@@ -101,4 +101,30 @@ test("legionMoveTo with quiet set only sets the formation order", () => {
     cursedBySeth: 0, memberIds: [1], monthsLowMorale: 0, monthsVeryLowMorale: 0, morale: 50 });
   assert.equal(legionMoveTo(state, 9, 9, 1, 1), 1);
   assert.equal(state.walkers[1].actionState, 0);
+});
+
+test("a water tile on the outer ring of the map is coastal only when a cell beside it holds no water, on the map or past it", () => {
+  /** Terrain flag of a cell outside the map (TerrainFlags.h). */
+  const OUTSIDE_MAP = 524288;
+  const state = makeState();
+  state.gridStart = gridIndex(10, 10);
+  state.mapWidth = 20;
+  state.mapHeight = 20;
+  // Water over the whole map and two cells past it on every side, as the border cells of a saved game hold it.
+  paintWater(state, 8, 8, 31, 31);
+  buildFloodDepth(state);
+  const depth = state.grids.floodDepth;
+  assert.equal(depth[gridIndex(10, 15)], ROUTE_OUTER_RING, "the west ring tile has water on every side");
+  assert.equal(depth[gridIndex(11, 15)], 0);
+  assert.equal(depth[gridIndex(9, 15)], ROUTE_BLOCKED, "a cell past the map is never written");
+  // Land past the east edge makes the ring tile there coastal.
+  for (let y = 8; y <= 31; y += 1) state.grids.terrain[gridIndex(30, y)] = 0;
+  buildFloodDepth(state);
+  assert.equal(state.grids.floodDepth[gridIndex(29, 15)], ROUTE_BLOCKED);
+  assert.equal(state.grids.floodDepth[gridIndex(28, 15)], 0, "the tile beside a coastal ring tile has water on every side");
+  // A water tile that carries the outside-map flag is closed whatever lies around it.
+  state.grids.terrain[gridIndex(20, 20)] |= OUTSIDE_MAP;
+  buildFloodDepth(state);
+  assert.equal(state.grids.floodDepth[gridIndex(20, 20)], ROUTE_BLOCKED);
+  assert.equal(state.grids.floodDepth[gridIndex(21, 20)], 0, "the flag does not make the tile land for its neighbours");
 });

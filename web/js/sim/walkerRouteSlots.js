@@ -25,6 +25,7 @@ import {
   PROGRESS_MOVE_TILE, removeHeldRoute, speedScheduleStep,
 } from "./walkers.js";
 import { nativeLandRoute, hasNativeLandRoute } from "./routeSearch.js";
+import { provideServiceVisit } from "./serviceProvision.js";
 import { BuildingType } from "./buildMenu.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { nearestFreeLand } from "./shipLanding.js";
@@ -360,8 +361,9 @@ export function moveOnSlot(state, walker) {
 
 /**
  * One progress step of a walker on its route slot (the loop body of native WalkerRouteTicksLive): the progress on the
- * tile grows; at the tile end a walker without a slot is given one, the next facing is read from the slot and checked,
- * and a facing counts one route step; halfway the walker steps onto the next tile.
+ * tile grows; at the tile end the walker makes its service visit (the native prepare step: every walker type counts a
+ * visit on its tile, a type without a visit channel too), a walker without a slot is given one, the next facing is read
+ * from the slot and checked, and a facing counts one route step; halfway the walker steps onto the next tile.
  * @param {Object} state city state with grids
  * @param {Object} walker walker record (destinationX and destinationY name the destination tile)
  * @returns {number} the direction after the step
@@ -369,6 +371,7 @@ export function moveOnSlot(state, walker) {
 export function slotMoveTick(state, walker) {
   walker.progressOnTile += 1;
   if (walker.progressOnTile >= PROGRESS_PER_TILE) {
+    provideServiceVisit(state, walker);
     walker.progressOnTile = PROGRESS_PER_TILE;
     if ((walker.slotLinkId ?? 0) <= 0) routeToDestination(state, walker);
     walker.direction = slotDirection(state, walker);

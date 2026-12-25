@@ -406,10 +406,12 @@ export function buildCitizenRouting(state) {
 export function ensureRoutingGrids(state) {
   const grids = state.grids;
   if (!grids?.terrain || !grids.buildingIds) return false;
+  // The native order (SavedGameInitialize: water, citizen, noncitizen, walls): the ferry crossings that the citizen pass
+  // lays are searched on the finished water grid.
+  if (!grids.floodDepth) buildFloodDepth(state);
   if (!grids.citizenRouting) buildCitizenRouting(state);
   if (!grids.noncitizenRouting) buildNoncitizenRouting(state);
   if (!grids.wallRouting) buildWallRouting(state);
-  if (!grids.floodDepth) buildFloodDepth(state);
   return true;
 }
 

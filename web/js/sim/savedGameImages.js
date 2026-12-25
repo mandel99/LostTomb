@@ -116,6 +116,25 @@ export function addVenueTiles(context, state, grids, building, orientation) {
 }
 
 /**
+ * Lays the tiles of one venue record again (native Venue of the rotated building pass, and the venue loop of
+ * ConstructionDemolish): a bandstand with a following bandstand part publishes both stage images, and a first part with
+ * the plaza flag lays its plaza tiles. Unlike the load, a festival square needs the plaza flag too. With the citizen
+ * routing grid in place the plaza pass opens the stage tiles and the whole festival square to the citizens.
+ * @param {object} context game context
+ * @param {{buildings: Array, gridStart?: number}} state city state
+ * @param {object} grids city grids
+ * @param {object} building building record of a venue kind
+ * @param {number} orientation surface orientation
+ * @returns {void}
+ */
+export function refreshVenueTiles(context, state, grids, building, orientation) {
+  publishBandstandStage(context, state, grids, building, orientation);
+  if ((building.prevPartBuildingId ?? 0) < 1 && building.venueHasPlaza) {
+    addVenuePlazaTiles(grids, context, orientation, building.venueGridOffset, building.buildingType, building.id);
+  }
+}
+
+/**
  * Lays the venue tiles again after a demolition (the venue loop of native ConstructionDemolish): every live booth,
  * bandstand, pavilion and festival square publishes its bandstand stage images, and a first part with the plaza flag lays
  * its plaza tiles.
@@ -131,10 +150,7 @@ export function republishVenueTiles(context, state, grids, orientation) {
     if (!building || !building.state || building.state === BuildingState.DeletedByPlayer) continue;
     const type = building.buildingType;
     if (type !== BuildingType.Booth && type !== BuildingType.Bandstand && type !== BuildingType.Pavilion && type !== BuildingType.FestivalSquare) continue;
-    publishBandstandStage(context, state, grids, building, orientation);
-    if ((building.prevPartBuildingId ?? 0) < 1 && building.venueHasPlaza) {
-      addVenuePlazaTiles(grids, context, orientation, building.venueGridOffset, type, id);
-    }
+    refreshVenueTiles(context, state, grids, building, orientation);
   }
 }
 
@@ -319,7 +335,8 @@ function writeBuildingTiles(context, state, grids, saved, orientation) {
 
 /**
  * Rebuilds the map image grid after a load, in the native order: clear, shrubs to trees, building tiles, the surface
- * passes with no flood lists, flood list build, garden marking and the rotated buildings.
+ * passes with no flood lists and the flood list build (native SavedGameInitialize up to the map tiles). The routing grids,
+ * the road networks and the kingdom access follow; finishLoadedImages then closes the image part of the load.
  * @param {object} context game context with imageTags and runtimeImages
  * @param {object} state city state (buildings, map size, grid start, grids)
  * @param {object} grids city grids (the map renderer)
@@ -343,7 +360,21 @@ export function rebuildMapImages(context, state, grids, orientation, options = {
     state.flood = lists.flood;
   }
   buildFloodLists(state);
+  return counts;
+}
+
+/**
+ * Closes the image part of a load (native SavedGameInitialize steps InitGardens and InitRotatedBuildings): the garden
+ * marking and the rotated buildings. The native runs them after the routing grids, the road networks and the kingdom
+ * access stand, so the plaza pass of the venues writes into the finished citizen grid: a festival square is open to the
+ * citizens on all its tiles until the next whole rebuild of that grid.
+ * @param {object} context game context with imageTags and runtimeImages
+ * @param {object} state city state (buildings, map size, grid start, grids)
+ * @param {object} grids city grids (the map renderer)
+ * @param {number} orientation surface orientation
+ * @returns {void}
+ */
+export function finishLoadedImages(context, state, grids, orientation) {
   markGardens(grids, context);
   refreshRotatedBuildingImages(context, state, grids, orientation, true);
-  return counts;
 }

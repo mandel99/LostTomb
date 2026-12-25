@@ -19,7 +19,7 @@ import { royalTombUpdateMap } from "./royalTombImages.js";
 import { isRoyalTombType } from "./royalTombProgress.js";
 import { updateWaterLiftImage, waterLiftImageBases } from "./waterLifts.js";
 import { isVenueType } from "./venues.js";
-import { addVenueTiles } from "./savedGameImages.js";
+import { refreshVenueTiles } from "./savedGameImages.js";
 import { floodListsOf } from "./floodBuild.js";
 import { templeComplexUpdateMap } from "./templeComplexImages.js";
 import { abuSimbelUpdateMap, caesareumUpdateMap, libraryUpdateMap, lighthouseUpdateMap, mausoleumRepositionPart, mausoleumUpdateMap, sunTempleUpdateMap } from "./monumentImages.js";
@@ -247,7 +247,7 @@ export function refreshRotatedBuildingImages(context, state, grids, orientation,
       grids.waterLiftBases ??= waterLiftImageBases(context);
       updateWaterLiftImage(grids, state, building.id);
     } else if (isVenueType(type)) {
-      addVenueTiles(context, state, grids, building, orientation);
+      refreshVenueTiles(context, state, grids, building, orientation);
     } else if (TEMPLE_COMPLEX_TYPES.has(type)) {
       templeComplexUpdateMap(state, grids, context, building.id, orientation);
     } else if (type === BuildingType.SunTemple) {

@@ -1,6 +1,6 @@
 /**
- * Service visit decay (TickStepServiceDecay, tick phase 45). Every twenty ticks each packed visit cell loses one
- * from every nonzero channel. Native owner: game/map/ServiceVisit.c (MapServiceVisitDecay) with the grid of
+ * Service visit decay (TickStepServiceDecay, tick phase 45, so once a day). On every twentieth day each packed visit
+ * cell loses one from every nonzero channel. Native owner: game/map/ServiceVisit.c (MapServiceVisitDecay) with the grid of
  * ChunkServiceVisits and the counter of game/platform/WindowsSimulation.c.
  * The native pass walks only the map rows (the row spans of MapGridInitialize, game/map/SceneGrid.c). A cell outside
  * them is never decayed: a save can hold counts there, and they stay as they are.
@@ -13,7 +13,7 @@ export const SERVICE_VISIT_CHANNELS = 10;
 export const SERVICE_VISIT_BITS = 3;
 /** Largest visit count of a channel (ServiceVisitMax). */
 export const SERVICE_VISIT_MAX = 7;
-/** Ticks between two decay passes (ServiceVisitDecayDays). */
+/** Days between two decay passes (ServiceVisitDecayDays). */
 export const SERVICE_VISIT_DECAY_DAYS = 20;
 
 /**
@@ -104,12 +104,12 @@ function mapRowSpans(state) {
 }
 
 /**
- * Service visit decay of one tick: the counter advances every tick and the grid decays when it reaches the decay
+ * Service visit decay of one day: the counter advances on every call and the grid decays when it reaches the decay
  * period (MapServiceVisitDecay). The pass walks the map rows only; a state without a map size (a grid built by hand)
  * decays the whole grid. The grid is state.grids.serviceVisits when the host provides it.
  * @param {Object} state city state with serviceDecayCounter (optional), grids.serviceVisits (optional Uint32Array) and
  *   the map size (mapWidth, mapHeight)
- * @returns {boolean} true when the grid decayed on this tick
+ * @returns {boolean} true when the grid decayed on this call
  */
 export function decayServiceVisits(state) {
   const next = ((state.serviceDecayCounter ?? 0) + 1) >>> 0;

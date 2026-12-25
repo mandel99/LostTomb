@@ -1056,7 +1056,7 @@ export function placeBuilding(grids, state, type, x, y, models, pressed = { x, y
     if (grids.canalWater && lift) grids.canalWater[(state.mapOrigin ?? 0) + lift.y * MAP_SIDE + lift.x] = 0;
     refreshChannelRegion(state, 0, 0, (state.mapWidth ?? MAP_SIDE) - 1, (state.mapHeight ?? MAP_SIDE) - 1, grids);
   }
-  if (type === BuildingType.FerryLanding) linkFerryLanding(state, grids, id);
+  if (type === BuildingType.FerryLanding) linkFerryLanding(state, id);
   registerMonumentSite(state, type, id, models);
   if (type === BuildingType.SmallObelisk || type === BuildingType.LargeObelisk) obeliskCreate(state, id);
   if (type === BuildingType.SunTemple) resetSunTempleSpots(state);
