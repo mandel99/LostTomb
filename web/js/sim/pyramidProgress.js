@@ -236,7 +236,7 @@ function claimIsActive(state, partId) {
  * Counts a waiting mason or bricklayer that no laborer serves (native Pyramid54WaitingWorker).
  * @param {Object} state city state with buildings and walkers
  * @param {Object} report report being built
- * @param {{partId: number, workerId: number, style: number, casing: boolean}} site part, worker, style and casing flag
+ * @param {{partId: number, workerId: number, style: number, casing: number}} site part, worker, style and casing blocks
  * @returns {void}
  */
 function addWaitingWorker(state, report, site) {
@@ -251,8 +251,8 @@ function addWaitingWorker(state, report, site) {
  * Adds one part's totals (native Pyramid54Totals).
  * @param {Object} report report being built
  * @param {Object} part part record
- * @param {{style: number, size: number, index: number, layers: number, casing: boolean}} info style, size, part index,
- *   layer count and whether the monument has casing
+ * @param {{style: number, size: number, index: number, layers: number, casing: number}} info style, size, part index,
+ *   layer count and the casing blocks of the monument (0 when it has no casing)
  * @returns {void}
  */
 function addTotals(report, part, info) {
@@ -274,7 +274,7 @@ function addTotals(report, part, info) {
  * @param {Object} state city state with buildings and walkers
  * @param {Object} report report being built
  * @param {number} partId part id
- * @param {{style: number, casing: boolean}} site monument style and casing flag
+ * @param {{style: number, casing: number}} site monument style and casing blocks
  * @returns {void}
  */
 function addWorkers(state, report, partId, site) {
@@ -308,7 +308,7 @@ function addWorkers(state, report, partId, site) {
  * Preparation phase of the report (native Pyramid54Preparation): the levelling stages of every part.
  * @param {Object} state city state
  * @param {Object} report report being built
- * @param {{root: number, style: number, size: number, casing: boolean, count: number}} site monument description
+ * @param {{root: number, style: number, size: number, casing: number, count: number}} site monument description
  * @returns {void}
  */
 function addPreparation(state, report, site) {
@@ -345,7 +345,7 @@ function addPreparation(state, report, site) {
  * Construction phase of the report (native Pyramid54Construction): the placed blocks, the frontier and the workers.
  * @param {Object} state city state
  * @param {Object} report report being built
- * @param {{root: number, style: number, size: number, blocks: number, casing: boolean, count: number,
+ * @param {{root: number, style: number, size: number, blocks: number, casing: number, count: number,
  *   prepTotal: number}} site monument description
  * @returns {void}
  */
@@ -430,7 +430,8 @@ export function pyramidBuildProgressReport(state, buildingId) {
   const casing = casingBlocks(style, size);
   const count = pyramidPartCount(style, size);
   report.prepTotal = prepTotal;
-  const site = { root, style, size, blocks, casing: casing > 0, count, prepTotal };
+  // The casing block count is both the flag of a cased monument and the size of its casing phase.
+  const site = { root, style, size, blocks, casing, count, prepTotal };
   if ((rootRecord.pyramidWorkPhase ?? 0) >= 2) addPreparation(state, report, site);
   else addConstruction(state, report, site);
   report.mainRemaining = divide(report.mainTotal - report.mainPlaced, 2);

@@ -83,3 +83,27 @@ test("a laborer of the preparation counts once and the other workers are not cou
   const report = pyramidBuildProgressReport(state, 1);
   assert.deepEqual([report.phase, report.laborers, report.blockWorkers], [1, 1, 0]);
 });
+
+test("the block phase measures the placed blocks against the blocks without the casing", () => {
+  const state = freshPyramid();
+  state.buildings[1].monumentRemainingBlocks = 156;
+  const report = pyramidBuildProgressReport(state, 1);
+  assert.equal(report.phase, 2);
+  // 216 blocks, 96 of them casing: 60 of the 120 blocks of this phase are placed.
+  assert.equal(report.phasePercent, 50);
+  assert.equal(report.percent, 31);
+});
+
+test("the casing phase measures the placed casing against the casing blocks", () => {
+  const state = freshPyramid();
+  // A part of the casing phase is on the frontier while it has a casing block of its layer placed.
+  for (const part of state.buildings.slice(1)) {
+    part.pyramidWorkPhase = 1;
+    part.pyramidWorkColumn = 3;
+  }
+  state.buildings[1].monumentRemainingBlocks = 48;
+  const report = pyramidBuildProgressReport(state, 1);
+  assert.equal(report.phase, 3);
+  assert.equal(report.phasePercent, 50);
+  assert.equal(report.percent, 78);
+});
