@@ -37,15 +37,24 @@ function openCity() {
   };
 }
 
-test("only a tile that floods or falls dry updates its routes", () => {
+test("only a tile that floods or falls dry updates its routes, and every change redraws its tile at once", () => {
   const { refreshTile } = createFloodHooks();
   const tile = { x: 20, y: 20 };
-  for (const [change, cost] of [["dry", 99], ["farm", 99], ["flooded", 4], ["receded", 4]]) {
+  for (const [change, cost, animals] of [["dry", 99, 99], ["farm", 99, 99], ["flooded", 4, 0], ["receded", 4, 0]]) {
     const state = openCity();
     state.flood = {};
+    state.grids.noncitizenRouting = new Int8Array(CELLS).fill(99);
+    const walls = new Int8Array(CELLS);
+    state.grids.wallRouting = walls;
+    let redrawn = 0;
+    state.floodRefresh = (_, tiles) => { redrawn += tiles.length; };
     refreshTile(state, tile, change);
     assert.equal(state.grids.citizenRouting[gridIndex(21, 21)], cost, change);
-    assert.equal(state.flood.changedTiles.length, 1);
+    assert.equal(state.grids.citizenRouting[gridIndex(22, 22)], 99, `${change}: two tiles away`);
+    assert.equal(state.grids.noncitizenRouting[gridIndex(19, 19)], animals, change);
+    // The native route refresh of a flood tile takes the water, citizen and noncitizen grids; the wall grid stays.
+    assert.equal(state.grids.wallRouting, walls, change);
+    assert.equal(redrawn, 1, change);
   }
 });
 

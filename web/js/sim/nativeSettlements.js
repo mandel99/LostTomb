@@ -10,7 +10,6 @@ import { BuildingType } from "./buildMenu.js";
 import { ImageGroup, groupRuntimeId } from "./buildingImages.js";
 import { allocateBuildingRecord } from "./buildingAllocator.js";
 import { clearOwnedTiles, clearedSurfaceOf } from "./buildingTiles.js";
-import { refreshEmptyGround, refreshMeadowImages } from "./surfaceImages.js";
 import { linkNativeHuts } from "./natives.js";
 
 /** Grid row stride of the native map grid (228 cells per row). */
@@ -127,7 +126,6 @@ export function buildNativeSettlements(state, context) {
     crops: groupRuntimeId(context, ImageGroup.GrainCrops) ?? 0,
   };
   const ground = clearedSurfaceOf(state, context);
-  let cleared = false;
   for (let y = 0; y < state.mapHeight; y += 1) {
     for (let x = 0; x < state.mapWidth; x += 1) {
       const index = state.gridStart + y * GRID_STRIDE + x;
@@ -138,14 +136,8 @@ export function buildNativeSettlements(state, context) {
         convertNativeTile(state, index, x, y, building, variant);
       } else {
         clearOwnedTiles(grids, 0, { x, y, buildingType: 0 }, ground, state.gridStart);
-        cleared = true;
       }
     }
-  }
-  if (cleared) {
-    // The native redraws the ground around each cleared tile; one pass over the map draws the same tiles.
-    refreshEmptyGround(grids, context, grids.orientation ?? 0, state.flood?.lists, state);
-    refreshMeadowImages(grids, context);
   }
   linkNativeHuts(state);
 }

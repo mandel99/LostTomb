@@ -1,11 +1,16 @@
 /**
  * Building tiles of the city grids (native game/map/BuildingTiles.c: MapBuildingTilesTopLeft and MapClearBuildingTiles,
  * and CityUndoGatehouseRemove of game/ui/CityUndoLive.c): the tiles still owned by a building are cleared to land or
- * water. Used by the lifecycle removal, the undo and the fire and collapse paths.
+ * water, and the ground of the cleared block and around it is drawn again. Used by the lifecycle removal, the undo, the
+ * house changes and the fire and collapse paths.
  */
 import { MAP_SIDE, mapTileGridIndex } from "../render/cityGeometry.js";
 import { groupRuntimeId } from "./buildingImages.js";
-import { refreshWaterShoreImages } from "./surfaceImages.js";
+import {
+  refreshEmptyGround, refreshMarshImages, refreshMeadowImages, refreshSurroundingEmpty, refreshWaterShoreImages,
+} from "./surfaceImages.js";
+import { refreshFloodplainImages } from "./floodplainImages.js";
+import { refreshRubbleImages } from "./surfaceLoadPasses.js";
 import { sweepOfState } from "./mapSweep.js";
 import { BuildingType } from "./buildMenu.js";
 import { GATE_PARTS } from "./gatehousePlacement.js";
@@ -41,12 +46,17 @@ const LAND_GROUP = 500;
  * @property {number} height map height
  * @property {(index: number) => number} land land image of a cleared tile by its random byte
  * @property {(x: number, y: number) => void} water sets the water bit and the water images around a map tile
+ * @property {(x: number, y: number, columns: number, rows: number) => void} redraw draws the ground again after a clear:
+ *   the passes that end MapClearBuildingTiles, from a map tile to the tile one past the cleared block
  * @property {() => void} failed marks a point outside the map (native placementFailed)
  */
 
 /**
  * The cleared-tile surface of a state (the MapSurfaceContext parts MapClearBuildingTiles reads): the land image is the
- * land group's first image plus the random byte's low three bits; the water image is native MapSetWaterImage.
+ * land group's first image plus the random byte's low three bits; the water image is native MapSetWaterImage; the redraw
+ * runs the passes that end the native clear in their order (MapRefreshEmptyRegion widened by one tile,
+ * MapRefreshSurroundingEmpty, MapRefreshMeadow, MapRefreshFloodplain, MapRefreshWater without the deep water update,
+ * MapRefreshMarshland and MapRefreshRubble), each over the map tiles x to x + columns and y to y + rows.
  * @param {Object} state city state with grids, gridStart, mapWidth, mapHeight and the flood lists
  * @param {object | null} context game context with imageTags and runtimeImages
  * @returns {ClearedSurface} the surface
@@ -66,6 +76,23 @@ export function clearedSurfaceOf(state, context) {
       refreshWaterShoreImages(grids, context, grids.orientation ?? 0, state.flood?.lists,
         { left: gx, top: gy, right: gx, bottom: gy }, sweepOfState(state));
     },
+    redraw: (x, y, columns, rows) => {
+      const corner = mapTileGridIndex(x, y, state.gridStart ?? 0);
+      const left = corner % MAP_SIDE;
+      const top = Math.trunc(corner / MAP_SIDE);
+      const rect = { left, top, right: left + columns, bottom: top + rows };
+      const orientation = grids.orientation ?? 0;
+      const lists = state.flood?.lists;
+      const sweep = sweepOfState(state);
+      refreshEmptyGround(grids, context, orientation, lists, state,
+        { left: left - 1, top: top - 1, right: rect.right + 1, bottom: rect.bottom + 1 });
+      refreshSurroundingEmpty(grids, left, top, columns, context, orientation, lists, state);
+      refreshMeadowImages(grids, context, rect);
+      refreshFloodplainImages(grids, context, lists, sweep, rect);
+      refreshWaterShoreImages(grids, context, orientation, lists, rect, sweep);
+      refreshMarshImages(grids, context, orientation, rect, sweep);
+      refreshRubbleImages(grids, context, rect);
+    },
     failed: () => { state.placementFailed = 1; },
   };
 }
@@ -73,7 +100,9 @@ export function clearedSurfaceOf(state, context) {
 /**
  * Removes the tiles still owned by a building record from the grids (native MapClearBuildingTiles): each owned tile
  * loses its building id and building flag, keeps the top footprint bits, loses its edge flags; open water keeps its
- * water bit and takes its water image, any other tile takes the land image by its random byte.
+ * water bit and takes its water image, any other tile takes the land image by its random byte. The ground passes of the
+ * surface then draw the block and the tiles around it again, from the given point, so cleared land ends as empty ground.
+ * A point outside the map and a block whose first tile is bare rock end before those passes, as natively.
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
  * @param {number} id building record index owning the tiles
  * @param {Object} record building record with x, y and size
@@ -125,6 +154,7 @@ export function clearOwnedTiles(grids, id, record, ground, gridStart = 0, at = n
       }
     }
   }
+  ground.redraw(x, y, size, size);
 }
 
 /**

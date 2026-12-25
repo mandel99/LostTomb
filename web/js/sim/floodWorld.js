@@ -7,11 +7,13 @@
  * FloodTileLive.c (the tile refreshes and MoveStranded) and game/platform/WindowsSimulation.c (the season hooks).
  *
  * Surface refresh: the native flood tile update redraws the floodplain, water, road and canal images around the tile
- * at once. The web port keeps the changed tiles with their native margins and refreshes the areas around them once after
- * the season update (flushFloodSurface); the rest of the map keeps its images.
+ * at once, before the next tile of the step changes. The tile hook does the same through state.floodRefresh, with the
+ * native margins of the change; the rest of the map keeps its images. The order matters: a water tile past the edge of
+ * the map and the water byte of a canal keep what the last pass over them saw, and a later tile of the same step does
+ * not always reach them again.
  */
 import { createFloodWorld } from "./flood.js";
-import { refreshCitizenRouting } from "./routingGrids.js";
+import { updateCitizenRect, updateNoncitizenRect } from "./routingGrids.js";
 import { WalkerState } from "./cityState.js";
 import { attachToTile, detachFromTile, ensureTileChain } from "./tileChain.js";
 import { buildingRegionHasWater, placeFarmGround } from "./farmOperations.js";
@@ -134,11 +136,20 @@ export function moveStrandedWalkers(state, offset) {
 export function createFloodHooks() {
   return {
     buildingGroupIndex,
-    /* RefreshRoutes of FloodTileLive.c over the tile and its eight neighbours; the images follow in flushFloodSurface. */
+    /*
+     * RefreshRoutes of FloodTileLive.c over the tile and its eight neighbours (the citizen and the noncitizen grid; the
+     * caller has refreshed the water grid, and the wall grid is left alone, as in the native), then the image passes
+     * around the tile. The native update of a tile the water left gives the canals their image with water before the
+     * routes; the routes read no canal image and the canal images read no route, so the routes come first here for
+     * every change.
+     */
     refreshTile: (state, tile, change = "flooded") => {
       // Only a tile whose water changed updates its routes; a dry tile and a farm placed again redraw images only.
-      if (change === "flooded" || change === "receded") refreshCitizenRouting(state, tile.x - 1, tile.y - 1, tile.x + 1, tile.y + 1);
-      (state.flood.changedTiles ??= []).push({ x: tile.x, y: tile.y, margins: FloodTileMargins[change] });
+      if (change === "flooded" || change === "receded") {
+        if (state.grids?.citizenRouting) updateCitizenRect(state, tile.x - 1, tile.y - 1, tile.x + 1, tile.y + 1, 0);
+        if (state.grids?.noncitizenRouting) updateNoncitizenRect(state, tile.x - 1, tile.y - 1, tile.x + 1, tile.y + 1);
+      }
+      state.floodRefresh?.(state, [{ x: tile.x, y: tile.y, margins: FloodTileMargins[change] }]);
     },
     killWalker: (state, id) => { state.walkers[id].state = WalkerState.Dead; },
     moveStrandedWalkers,
@@ -171,17 +182,4 @@ export function installFloodWorld(state, built) {
   world.currentList = LIST_COUNT;
   world.seasonMonth = 0;
   return world;
-}
-
-/**
- * Refreshes the images around the tiles the season update changed (see the module comment).
- * @param {Object} state city state with flood and floodRefresh(state, tiles), refreshFloodTiles of rotationImages.js
- * @returns {void}
- */
-export function flushFloodSurface(state) {
-  const world = state.flood;
-  if (!world?.changedTiles?.length) return;
-  const tiles = world.changedTiles;
-  world.changedTiles = [];
-  state.floodRefresh?.(state, tiles);
 }

@@ -238,3 +238,38 @@ test("a tile the flood water left gives the canals within three tiles their imag
     assert.equal(g.images[gridIndex(10, 96)], CANAL_BASE + 1 + DRY, `${change}: a canal four rows away keeps its image`);
   }
 });
+
+test("a canal that floods after the tile beside it keeps the channel value the redraw around that tile gave it", () => {
+  const surface = () => ({
+    ...grids(), canalWater: new Uint8Array(CELLS), random: new Uint8Array(CELLS), meadow: new Uint8Array(CELLS),
+    fertility: new Uint8Array(CELLS),
+  });
+  const canal = gridIndex(10, 100);
+  const twin = surface();
+  canalColumn(twin, 10);
+  refreshCanalImage(twin, state(), null, canal);
+  const row = twin.canalWater[canal];
+  assert.notEqual(row, 0, "the channel row of a straight canal has a value");
+
+  const g = surface();
+  canalColumn(g, 10);
+  const city = { ...regionState(g), gridStart: 0 };
+  // The step floods the tile east of the canal first: the canals around it are redrawn while the canal tile is still dry.
+  g.terrain[gridIndex(11, 100)] |= WATER;
+  refreshFloodTiles(null, city, g, 0, [{ x: 11, y: 100, margins: FloodTileMargins.flooded }]);
+  assert.equal(g.canalWater[canal], row);
+  // Then the canal tile floods: the canal pass leaves a canal under water alone, so the value stays in the byte.
+  g.terrain[canal] |= WATER;
+  refreshFloodTiles(null, city, g, 0, [{ x: 10, y: 100, margins: FloodTileMargins.flooded }]);
+  assert.equal(g.canalWater[canal], row);
+
+  // Had both tiles been under water before the first redraw, the byte would never have been written.
+  const late = surface();
+  canalColumn(late, 10);
+  late.terrain[gridIndex(11, 100)] |= WATER;
+  late.terrain[canal] |= WATER;
+  refreshFloodTiles(null, { ...regionState(late), gridStart: 0 }, late, 0, [
+    { x: 11, y: 100, margins: FloodTileMargins.flooded }, { x: 10, y: 100, margins: FloodTileMargins.flooded },
+  ]);
+  assert.equal(late.canalWater[canal], 0);
+});

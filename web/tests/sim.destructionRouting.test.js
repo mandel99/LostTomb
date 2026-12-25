@@ -15,7 +15,7 @@ function makeCity() {
   const grids = {
     terrain: new Uint32Array(SIZE * SIZE), buildingIds: new Uint16Array(SIZE * SIZE),
     images: new Int32Array(SIZE * SIZE), footprints: new Uint8Array(SIZE * SIZE),
-    edges: new Uint8Array(SIZE * SIZE),
+    edges: new Uint8Array(SIZE * SIZE), random: new Uint8Array(SIZE * SIZE),
   };
   const buildings = [null, { id: 1, state: 1, buildingType: 0, x: 5, y: 5, size: 2, gridOffset: 5 * SIZE + 5 }];
   for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {

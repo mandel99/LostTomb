@@ -20,6 +20,8 @@ test("a finished obelisk posts its message once", () => {
   assert.equal(checkMonumentCompletion(state), true);
   const record = state.cityMessages.records.find((r) => r.type === MessageId.MonumentComplete);
   assert.deepEqual(record.phrases.slice(0, 2), [MonumentCompletionPhrase.obelisk, MonumentCompletionPhrase.obelisk - 1]);
+  // The third phrase is missing; the twelve slots after it hold zeros, as in the original's saved games.
+  assert.deepEqual(record.phrases.slice(2), [-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   assert.equal(state.eventPopup, 1);
   assert.equal(state.buildings[2].pyramidCompletionShown, 1);
   assert.equal(checkMonumentCompletion(state), false);

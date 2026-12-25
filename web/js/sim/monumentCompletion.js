@@ -18,7 +18,7 @@ import { BuildingState } from "./cityState.js";
 import { royalTombUpdateMap } from "./royalTombImages.js";
 import { isRoyalTombType } from "./royalTombProgress.js";
 import { BuildingType } from "./buildMenu.js";
-import { MessageId, PHRASE_MISSING, publish } from "./cityMessages.js";
+import { MessageId, PHRASE_COUNT, PHRASE_MISSING, publish } from "./cityMessages.js";
 import { PyramidStyle, pyramidHasComplexTemple } from "./pyramidPlacement.js";
 import { MASTABA_PART_COUNTS, PYRAMID_PART_COUNTS } from "./pyramidPlacementData.js";
 import { pyramidMissingTemplePiece } from "./pyramidTempleWork.js";
@@ -141,13 +141,18 @@ export function pyramidIsComplete(state, id) {
 
 /**
  * Posts the monument completion message (native CityMessagePost of the monument message): raises the event popup and
- * publishes the message with the body phrase and the title phrase before it.
+ * publishes the message with the body phrase and the title phrase before it. The native phrase block has fifteen slots of
+ * which the check writes the first three; the other twelve are stack bytes it never sets, and every monument message in
+ * the original's saved games holds zeros there, so they are zeros here.
  * @param {Object} state city state with cityMessages
  * @param {number} bodyPhrase phrase id of the message body, or -1 for none
  * @returns {void}
  */
 function postCompletion(state, bodyPhrase) {
-  const phrases = [bodyPhrase, bodyPhrase < 0 ? PHRASE_MISSING : bodyPhrase - 1, PHRASE_MISSING];
+  const phrases = new Array(PHRASE_COUNT).fill(0);
+  phrases[0] = bodyPhrase;
+  phrases[1] = bodyPhrase < 0 ? PHRASE_MISSING : bodyPhrase - 1;
+  phrases[2] = PHRASE_MISSING;
   state.eventPopup = 1;
   if (state.cityMessages) publish(state, MessageId.MonumentComplete, { argument0: 4294967295, argument1: 0, phrases });
 }

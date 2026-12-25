@@ -13,9 +13,9 @@
  *
  * Blood variant: a tile that the map sweep has passed (mapSweep.js) takes the floodplain edge blood group in place of
  * the offsets 60 to 83 of the edge group. The native pass rewrites a tile once for each floodplain centre of its 3x3
- * block, and the last centre in scan order decides, by the left column of its block.
+ * block, and the last centre in scan order decides, by the left column of its block; the pass here runs the same loops.
  */
-import { forEachAroundCentre, forEachClippedRectTile, forEachRectTile, neighbourhoodMask } from "./surfaceBounds.js";
+import { forEachAroundCentre, forEachClippedRectTile } from "./surfaceBounds.js";
 import { blockLeftColumn, sweepHasPassed } from "./mapSweep.js";
 import { groupRuntimeId } from "./buildingImages.js";
 
@@ -59,23 +59,45 @@ function groupBase(context, group) {
   return groupRuntimeId(context, group) ?? 0;
 }
 
+/** Lookup without flood lists. */
+const NO_FLOOD_TILES = Object.freeze({ tiles: new Map(), lists: new Map(), source: Object.freeze([]) });
+
+/** Lookups of the flood lists, kept with the array that holds the lists. */
+const lookupsByLists = new WeakMap();
+
 /**
- * Maps each tile of the flood lists to its list, the native floodTiles lookup.
- * @param {Array<{recedePasses: number, tiles: Array<{gridOffset: number}>}> | undefined} lists the 30 flood lists
- * @returns {Map<number, {recedePasses: number}>} list by grid offset of its tiles
+ * Maps each tile of the flood lists to its flood tile and to its list (the native floodTiles lookup and the list link of
+ * a FloodTile). The lists are filled once when a map loads or turns, so the lookup is kept with them and built again only
+ * when a list holds another tile array or another tile count. The flood step redraws around one tile at a time, which
+ * asks for the lookup for every tile it changes.
+ * @param {Array<{recedePasses: number, tiles: Array<{gridOffset: number}>}> | undefined} lists the flood lists (state.flood.lists)
+ * @returns {{tiles: Map<number, object>, lists: Map<number, object>}} flood tile and flood list by grid index; read only
  */
-function floodListByTile(lists) {
-  const byTile = new Map();
-  for (const list of lists ?? []) {
-    for (const tile of list?.tiles ?? []) byTile.set(tile.gridOffset, list);
+export function floodTileLookup(lists) {
+  if (!lists) return NO_FLOOD_TILES;
+  const kept = lookupsByLists.get(lists);
+  if (kept && kept.source.length === lists.length
+    && kept.source.every((entry, i) => entry.tiles === lists[i]?.tiles && entry.count === (lists[i]?.tiles?.length ?? 0))) {
+    return kept;
   }
-  return byTile;
+  const tiles = new Map();
+  const listOf = new Map();
+  for (const list of lists) {
+    for (const tile of list?.tiles ?? []) {
+      tiles.set(tile.gridOffset, tile);
+      listOf.set(tile.gridOffset, list);
+    }
+  }
+  const built = { tiles, lists: listOf, source: lists.map((list) => ({ tiles: list?.tiles, count: list?.tiles?.length ?? 0 })) };
+  lookupsByLists.set(lists, built);
+  return built;
 }
 
 /**
- * Rewrites the images, the edge flags and the kept footprint bits of every floodplain tile without a road,
- * canal or building, the native MapRefreshFloodplain. Each tile is computed once; the native pass recomputes a
- * tile for each neighbour that is a floodplain tile, with the same result.
+ * Rewrites the images, the edge flags and the kept footprint bits of the floodplain tiles without a road, canal or
+ * building, the native MapRefreshFloodplain: every floodplain tile without a building in the rectangle is a centre, and
+ * a centre inside the diamond rewrites the tiles of its 3x3 block (MapSetFloodplainImage), tiles outside the diamond
+ * included. A tile reached by several centres is written by each of them; the last one decides its blood variant.
  * @param {{images: Uint32Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, random: Uint8Array, meadow: Uint8Array}} grids the city grids
  * @param {object | null} context game context with imageTags and runtimeImages; without it the images are 0
  * @param {Array<{recedePasses: number, tiles: Array<{gridOffset: number}>}> | undefined} lists the flood lists (state.flood.lists)
@@ -86,42 +108,32 @@ function floodListByTile(lists) {
  */
 export function refreshFloodplainImages(grids, context = null, lists = undefined, sweep = null, rect = null) {
   const edgeBase = groupBase(context, FLOODPLAIN_EDGE_GROUP);
-  const byTile = floodListByTile(lists);
-  // MapRefreshFloodplain starts at each floodplain tile without a building; MapSetFloodplainImage rewrites the 3x3 block
-  // of a centre inside the diamond (floodplain tiles without building, road or canal), outside tiles of the block included.
-  const isCentre = (index) => (grids.terrain[index] & TERRAIN_FLOODPLAIN) !== 0 && (grids.terrain[index] & TERRAIN_BUILDING) === 0;
-  const reached = neighbourhoodMask(grids, isCentre, rect);
-  // The block left column of the last centre that rewrites each tile (only needed while the sweep runs).
-  let blockLeft = null;
-  if (sweep && sweep.countdown > 0) {
-    blockLeft = new Int16Array(reached.length);
-    forEachClippedRectTile(grids, rect, (index, x, y) => {
-      if (!isCentre(index)) return;
-      const left = blockLeftColumn(grids, x);
-      forEachAroundCentre(grids, x, y, (at) => {
-        blockLeft[at] = left;
-      });
+  const bloodBase = groupBase(context, FLOODPLAIN_EDGE_BLOOD_GROUP);
+  const listOf = floodTileLookup(lists).lists;
+  const sweeping = !!sweep && sweep.countdown > 0;
+  forEachClippedRectTile(grids, rect, (centre, x, y) => {
+    const flags = grids.terrain[centre];
+    if ((flags & TERRAIN_FLOODPLAIN) === 0 || (flags & TERRAIN_BUILDING) !== 0) return;
+    // The left column of the centre's block decides the blood of every tile the centre rewrites.
+    const blood = sweeping && sweepHasPassed(sweep, blockLeftColumn(grids, x));
+    forEachAroundCentre(grids, x, y, (index) => {
+      const terrain = grids.terrain[index];
+      if ((terrain & TERRAIN_FLOODPLAIN) === 0 || (terrain & (TERRAIN_BUILDING | TERRAIN_ROAD | TERRAIN_CANAL)) !== 0) return;
+      let sprite = edgeBase;
+      const list = listOf.get(index);
+      if (list && edgeBase !== 0) {
+        const scaled = Math.trunc(grids.meadow[index] * BANK_FIRST_SCALE * BANK_SECOND_SCALE);
+        const variant = (scaled & ~1) | (grids.random[index] & 1);
+        sprite += list.recedePasses + variant * VARIANT_STRIDE;
+      }
+      if (blood && edgeBase !== 0) {
+        const offset = sprite - edgeBase;
+        if (offset >= BLOOD_OFFSET_FIRST && offset <= BLOOD_OFFSET_LAST && bloodBase !== 0) sprite = bloodBase + offset - BLOOD_OFFSET_FIRST;
+      }
+      grids.images[index] = edgeBase === 0 ? 0 : sprite;
+      grids.edges[index] |= EDGE_FLAG_DRAWN;
+      grids.footprints[index] &= FOOTPRINT_KEPT_BITS;
+      if (grids.canalWater) grids.canalWater[index] = 0;
     });
-  }
-  forEachRectTile(grids, (index) => {
-    const terrain = grids.terrain[index];
-    if (reached[index] === 0) return;
-    if ((terrain & TERRAIN_FLOODPLAIN) === 0 || (terrain & (TERRAIN_BUILDING | TERRAIN_ROAD | TERRAIN_CANAL)) !== 0) return;
-    let sprite = edgeBase;
-    const list = byTile.get(index);
-    if (list && edgeBase !== 0) {
-      const scaled = Math.trunc(grids.meadow[index] * BANK_FIRST_SCALE * BANK_SECOND_SCALE);
-      const variant = (scaled & ~1) | (grids.random[index] & 1);
-      sprite += list.recedePasses + variant * VARIANT_STRIDE;
-    }
-    if (blockLeft !== null && edgeBase !== 0 && sweepHasPassed(sweep, blockLeft[index])) {
-      const offset = sprite - edgeBase;
-      const bloodBase = groupBase(context, FLOODPLAIN_EDGE_BLOOD_GROUP);
-      if (offset >= BLOOD_OFFSET_FIRST && offset <= BLOOD_OFFSET_LAST && bloodBase !== 0) sprite = bloodBase + offset - BLOOD_OFFSET_FIRST;
-    }
-    grids.images[index] = edgeBase === 0 ? 0 : sprite;
-    grids.edges[index] |= EDGE_FLAG_DRAWN;
-    grids.footprints[index] &= FOOTPRINT_KEPT_BITS;
-    if (grids.canalWater) grids.canalWater[index] = 0;
   });
 }

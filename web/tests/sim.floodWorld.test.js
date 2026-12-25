@@ -1,7 +1,7 @@
 // Tests for the flood world, the farm operations and the farm laborers (floodWorld.js, farmOperations.js, farmLabor.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { installFloodWorld, flushFloodSurface, moveStrandedWalkers } from "../js/sim/floodWorld.js";
+import { installFloodWorld, FloodTileMargins, moveStrandedWalkers } from "../js/sim/floodWorld.js";
 import { FloodState } from "../js/sim/flood.js";
 import { onFloodplain } from "../js/sim/farmTypes.js";
 import { reduceFarmFertility, buildingRegionHasWater, createFarmHooks } from "../js/sim/farmOperations.js";
@@ -63,22 +63,37 @@ test("the first flood build creates the world with the saved settings and later 
   assert.equal(world.hasFloodplain, false);
 });
 
-test("the areas around the changed flood tiles are refreshed once, with the native margins", () => {
+test("the area around a changed flood tile is redrawn at once with the native margins, before the next tile changes", () => {
   const state = makeState();
-  let refreshes = 0;
-  let changed = [];
-  state.floodRefresh = (_, tiles) => { refreshes += 1; changed = tiles; };
+  const next = 11 * SIDE + 12;
+  const seen = [];
+  // Each redraw notes whether the next tile of the step is under water yet.
+  state.floodRefresh = (s, tiles) => {
+    seen.push(tiles.map(({ x, y, margins }) => [x, y, margins, (s.grids.terrain[next] & TERRAIN_WATER) !== 0]));
+  };
   installFloodWorld(state, { lists: [], hasFloodplain: true, progress: 1 });
-  flushFloodSurface(state);
-  assert.equal(refreshes, 0);
+  assert.equal(seen.length, 0);
   state.flood.hooks.refreshTile(state, { x: 11, y: 11 });
+  state.grids.terrain[next] |= TERRAIN_WATER;
+  state.flood.hooks.refreshTile(state, { x: 12, y: 11 });
   state.flood.hooks.refreshTile(state, { x: 12, y: 11 }, "receded");
-  flushFloodSurface(state);
-  flushFloodSurface(state);
-  assert.equal(refreshes, 1);
-  assert.deepEqual(changed.map(({ x, margins }) => [x, margins.floodplain, margins.water, margins.road]), [[11, [1, 1], 2, 2], [12, [2, 2], 2, 3]]);
-  // Only a tile the water left asks for the canals around it to take their image with water first.
-  assert.deepEqual(changed.map(({ margins }) => margins.channelSet), [undefined, 3]);
+  state.flood.hooks.refreshTile(state, { x: 12, y: 11 }, "dry");
+  state.flood.hooks.refreshTile(state, { x: 12, y: 11 }, "farm");
+  assert.deepEqual(seen, [
+    [[11, 11, FloodTileMargins.flooded, false]],
+    [[12, 11, FloodTileMargins.flooded, true]],
+    [[12, 11, FloodTileMargins.receded, true]],
+    [[12, 11, FloodTileMargins.dry, true]],
+    [[12, 11, FloodTileMargins.farm, true]],
+  ]);
+  assert.deepEqual(FloodTileMargins, {
+    flooded: { floodplain: [1, 1], water: 2, road: 2 },
+    // Only a tile the water left asks for the canals around it to take their image with water first.
+    receded: { floodplain: [2, 2], water: 2, road: 3, channelSet: 3 },
+    dry: { floodplain: [0, 1], water: 1, road: 2 },
+    // An emptied farm field runs neither the road nor the canal pass.
+    farm: { floodplain: [2, 2], water: 2, road: 0 },
+  });
 });
 
 test("a farm is on floodplain when a tile of its 3 by 3 area is floodplain or a non-floodplain flood tile", () => {

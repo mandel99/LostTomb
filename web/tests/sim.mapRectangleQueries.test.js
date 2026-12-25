@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
-import { attachSurfaceBounds, keepsEdgeMargin } from "../js/sim/surfaceBounds.js";
+import { attachSurfaceBounds, ensureSurfaceBounds, keepsEdgeMargin } from "../js/sim/surfaceBounds.js";
 import { areaAll, areaExists } from "../js/sim/constructionRequirements.js";
 import { canPlaceRoadTile } from "../js/sim/construction.js";
 import { findFreeTile } from "../js/sim/freeTileSearch.js";
@@ -90,4 +90,19 @@ test("a redrawn tree tile loses its canal water", () => {
   grids.canalWater[index] = 7;
   refreshTreeImages(grids, syntheticContext());
   assert.equal(grids.canalWater[index], 0);
+});
+
+test("the bounds of a map are attached once and again only when the map rectangle changes", () => {
+  const grids = {};
+  const state = { mapWidth: 60, mapHeight: 40, gridStart: 20 * 228 + 30 };
+  const bounds = ensureSurfaceBounds(grids, state);
+  assert.deepEqual([bounds.left, bounds.top, bounds.right, bounds.bottom, bounds.whole], [30, 20, 89, 59, false]);
+  assert.equal(ensureSurfaceBounds(grids, state), bounds, "the same rectangle keeps its bounds");
+  assert.equal(grids.surfaceBounds, bounds);
+  const wider = ensureSurfaceBounds(grids, { ...state, mapWidth: 80 });
+  assert.notEqual(wider, bounds);
+  assert.equal(wider.right, 109);
+  assert.notEqual(ensureSurfaceBounds(grids, { ...state, mapWidth: 80, gridStart: 20 * 228 + 31 }), wider, "another first tile");
+  // A state without a map size takes the whole grid, as attachSurfaceBounds does.
+  assert.equal(ensureSurfaceBounds(grids, {}).whole, true);
 });

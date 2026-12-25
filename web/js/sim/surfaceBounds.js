@@ -60,6 +60,21 @@ export function attachSurfaceBounds(grids, state) {
 }
 
 /**
+ * Returns the bounds of a scenario on the city grids, attaching them only when the grids hold none for this map
+ * rectangle: the bounds follow from the map size and its first tile alone, and attachSurfaceBounds builds the diamond
+ * rows anew on every call.
+ * @param {object} grids the city grids (the map renderer)
+ * @param {{mapWidth?: number, mapHeight?: number, gridStart?: number, mapOrigin?: number}} state city state with the scenario size
+ * @returns {object} the attached bounds
+ */
+export function ensureSurfaceBounds(grids, state) {
+  const bounds = grids.surfaceBounds;
+  if (bounds && bounds.whole === false && bounds.width === state.mapWidth && bounds.height === state.mapHeight
+    && bounds.origin === (state.gridStart ?? state.mapOrigin)) return bounds;
+  return attachSurfaceBounds(grids, state);
+}
+
+/**
  * Returns the bounds attached to the grids, or the whole grid when none are attached.
  * @param {object} grids the city grids
  * @returns {{left: number, top: number, right: number, bottom: number, whole: boolean, geometry: object|null, rows: Array|null}} bounds

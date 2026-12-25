@@ -21,7 +21,9 @@ import { refreshFloodplainImages } from "./floodplainImages.js";
 import { sweepOfState } from "./mapSweep.js";
 import { updateDeepWater } from "./deepWater.js";
 import { floodListsOf } from "./floodBuild.js";
-import { attachSurfaceBounds, forEachClippedRectTile, forEachDiamondTile, surfaceBoundsOf } from "./surfaceBounds.js";
+import {
+  attachSurfaceBounds, ensureSurfaceBounds, forEachClippedRectTile, forEachDiamondTile, surfaceBoundsOf,
+} from "./surfaceBounds.js";
 import { placeEntryExitFlags, refreshPavedImages, refreshRubbleImages } from "./surfaceLoadPasses.js";
 import { refreshIrrigationDitches } from "./irrigationDitchImages.js";
 import { refreshChannelRegion, updateChannelImages } from "./imageRefresh.js";
@@ -115,9 +117,11 @@ export function refreshRoadImages(context, grids, orientation, state = null, rec
 }
 
 /**
- * Refreshes the images around the tiles of one flood step (the region passes of native FloodTileUpdateLive): the canals
- * around a tile the water left take their image with water first, then floodplain, water, roads and canals follow, each
- * over its own margin around each tile. The rest of the map keeps its images.
+ * Refreshes the images around changed flood tiles (the region passes of native FloodTileUpdateLive): the canals around a
+ * tile the water left take their image with water first, then floodplain, water, roads and canals follow, each over its
+ * own margin around each tile. The rest of the map keeps its images. The flood step calls this for one tile at a time,
+ * before the next tile changes, as the native update does: an image at the edge of a step keeps what the tiles around
+ * it were when it was last drawn.
  * @param {object} context game context with imageTags and runtimeImages
  * @param {object} state city state holding the flood lists and the map sweep
  * @param {object} grids the city grids (the map renderer)
@@ -129,7 +133,7 @@ export function refreshRoadImages(context, grids, orientation, state = null, rec
 export function refreshFloodTiles(context, state, grids, orientation, tiles) {
   const lists = floodListsOf(state);
   const sweep = sweepOfState(state);
-  const { left, top } = attachSurfaceBounds(grids, state);
+  const { left, top } = ensureSurfaceBounds(grids, state);
   const around = (tile, before, after = before) => ({
     left: left + tile.x - before, top: top + tile.y - before, right: left + tile.x + after, bottom: top + tile.y + after,
   });

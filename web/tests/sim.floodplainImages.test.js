@@ -2,7 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
-import { refreshFloodplainImages, FLOODPLAIN_EDGE_GROUP } from "../js/sim/floodplainImages.js";
+import {
+  refreshFloodplainImages, floodTileLookup, FLOODPLAIN_EDGE_GROUP, FLOODPLAIN_EDGE_BLOOD_GROUP,
+} from "../js/sim/floodplainImages.js";
 
 const CELLS = MAP_SIDE * MAP_SIDE;
 const LIBRARY_FIRST = 5000;
@@ -116,4 +118,61 @@ test("without a loaded library the floodplain tile image is zero", () => {
   g.images[index] = 12;
   refreshFloodplainImages(g, null, []);
   assert.equal(g.images[index], 0);
+});
+
+test("a region pass rewrites the block of each floodplain centre of its rectangle and nothing beyond", () => {
+  const g = grids();
+  for (const [x, y] of [[20, 20], [21, 21], [22, 20], [30, 30], [31, 30]]) g.terrain[gridIndex(x, y)] = TERRAIN_FLOODPLAIN;
+  g.terrain[gridIndex(30, 30)] |= TERRAIN_BUILDING;
+  refreshFloodplainImages(g, syntheticContext(), [], null, { left: 20, top: 20, right: 20, bottom: 20 });
+  assert.equal(g.images[gridIndex(20, 20)], base(FLOODPLAIN_EDGE_GROUP));
+  assert.equal(g.images[gridIndex(21, 21)], base(FLOODPLAIN_EDGE_GROUP), "a tile of the centre's block");
+  assert.equal(g.images[gridIndex(22, 20)], 0, "two columns from the only centre");
+  // A floodplain tile under a building is no centre, so the floodplain tile beside it keeps its image.
+  refreshFloodplainImages(g, syntheticContext(), [], null, { left: 30, top: 30, right: 30, bottom: 30 });
+  assert.equal(g.images[gridIndex(31, 30)], 0);
+});
+
+test("behind the sweep front the last centre that rewrites a tile decides its blood, by the left column of its block", () => {
+  // The front of this sweep has passed every column above 178.
+  const sweep = { countdown: 100, start: 200 };
+  const row = 50;
+  const columns = [178, 179, 180, 181];
+  const lists = [{ recedePasses: 1, tiles: columns.map((x) => ({ gridOffset: gridIndex(x, row), isFloodplain: true })) }];
+  const fill = () => {
+    const g = grids(0);
+    for (const x of columns) {
+      g.terrain[gridIndex(x, row)] = TERRAIN_FLOODPLAIN;
+      g.meadow[gridIndex(x, row)] = 130;
+    }
+    return g;
+  };
+  const images = (g) => columns.map((x) => g.images[gridIndex(x, row)]);
+  // 130 * 0.01 * 8 is 10 after the truncation, with parity 0: offset 1 + 10 * 6 = 61, which the blood group replaces.
+  const plain = base(FLOODPLAIN_EDGE_GROUP) + 61;
+  const blood = base(FLOODPLAIN_EDGE_BLOOD_GROUP) + 1;
+  let g = fill();
+  // The only centre stands on column 179; the left column of its block is 178, which the front has not passed.
+  refreshFloodplainImages(g, syntheticContext(), lists, sweep, { left: 179, top: row, right: 179, bottom: row });
+  assert.deepEqual(images(g), [plain, plain, plain, 0]);
+  g = fill();
+  // Column 180 is a centre too and comes later; its block starts at column 179, behind the front.
+  refreshFloodplainImages(g, syntheticContext(), lists, sweep, { left: 179, top: row, right: 180, bottom: row });
+  assert.deepEqual(images(g), [plain, blood, blood, blood]);
+});
+
+test("the kept lookup of the flood tiles is built again when a list takes another tile array or another tile count", () => {
+  const [first, second, third] = [gridIndex(20, 20), gridIndex(30, 30), gridIndex(40, 40)];
+  const lists = [listWithTile(first, 1)];
+  const lookup = floodTileLookup(lists);
+  assert.equal(floodTileLookup(lists), lookup, "unchanged lists keep their lookup");
+  assert.equal(lookup.lists.get(first), lists[0]);
+  assert.equal(lookup.tiles.get(first), lists[0].tiles[0]);
+  lists[0].tiles.push({ gridOffset: second, isFloodplain: true });
+  assert.equal(floodTileLookup(lists).tiles.get(second), lists[0].tiles[1], "another tile count");
+  lists[0].tiles = [{ gridOffset: second, isFloodplain: false }, { gridOffset: third, isFloodplain: true }];
+  assert.equal(floodTileLookup(lists).tiles.has(first), false, "another tile array of the same length");
+  assert.equal(floodTileLookup(lists).tiles.get(second).isFloodplain, false);
+  assert.equal(floodTileLookup(lists).lists.get(third), lists[0]);
+  assert.equal(floodTileLookup(undefined).tiles.size, 0);
 });

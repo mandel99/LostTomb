@@ -25,7 +25,7 @@
  */
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { groupRuntimeId, roadCrossingOffset } from "./buildingImages.js";
-import { FLOODPLAIN_EDGE_BLOOD_GROUP, FLOODPLAIN_EDGE_GROUP } from "./floodplainImages.js";
+import { FLOODPLAIN_EDGE_BLOOD_GROUP, FLOODPLAIN_EDGE_GROUP, floodTileLookup } from "./floodplainImages.js";
 import { blockLeftColumn, sweepHasPassed, sweepMatchesColumn } from "./mapSweep.js";
 import {
   NEIGHBOUR_DELTAS, adjacentTerrainAny, countAdjacentFlags, createMatchRecords, createSelection, invertAdjacentFlags,
@@ -1302,16 +1302,13 @@ export function setFaultImage(grids, context, orientation, x, y, mode) {
 }
 
 /**
- * Maps each tile of the flood lists to its flood tile, the native floodTiles lookup used by the water shore.
+ * Maps each tile of the flood lists to its flood tile, the native floodTiles lookup used by the water shore (the lookup
+ * kept with the lists, floodplainImages.js).
  * @param {Array<{tiles: Array<{gridOffset: number, isFloodplain: boolean}>}> | undefined} lists the flood lists (state.flood.lists)
- * @returns {Map<number, {isFloodplain: boolean}>} flood tile by grid index
+ * @returns {Map<number, {isFloodplain: boolean}>} flood tile by grid index; read only
  */
 function floodTileByIndex(lists) {
-  const byIndex = new Map();
-  for (const list of lists ?? []) {
-    for (const tile of list?.tiles ?? []) byIndex.set(tile.gridOffset, tile);
-  }
-  return byIndex;
+  return floodTileLookup(lists).tiles;
 }
 
 /**
