@@ -415,15 +415,15 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
     m->basic=(ConstructionBasicWarnings){.editorActive=(const uint32_t *)(const void *)cells->editorActive,
         .warnings=&messages->warnings,.models=h->buildingModels,.players=v->players,
         .currentPlayer=v->currentPlayer,.map=&m->mapView,
-        /* These are the live 705AF0 per-type counters consumed by the
-         * pre-commit warning sequence (4E3100..4E3200).  The warnings run
-         * before construction_load(), so they cannot be recovered from the
-         * newly allocated building. */
-        .granaryCount=(const int32_t *)(const void *)&counts->total[71],
-        .boothCount=(const int32_t *)(const void *)&counts->total[31],
-        .bandstandCount=(const int32_t *)(const void *)&counts->total[30],
-        .pavilionCount=(const int32_t *)(const void *)&counts->total[33],
-        .fortCount=(const int32_t *)(const void *)&counts->total[40],
+        /* The pre-commit warnings 0x004E3100..0x004E3200 read the active
+         * counters 0x0070573C of the building each tool needs: a granary
+         * needs a bazaar, a booth a juggler school, a bandstand a
+         * conservatory, a pavilion a dance school and a fort a recruiter. */
+        .granaryCount=(const int32_t *)(const void *)&counts->active[Bazaar],
+        .boothCount=(const int32_t *)(const void *)&counts->active[JugglerSchool],
+        .bandstandCount=(const int32_t *)(const void *)&counts->active[Conservatory],
+        .pavilionCount=(const int32_t *)(const void *)&counts->active[DanceSchool],
+        .fortCount=(const int32_t *)(const void *)&counts->active[Recruiter],
         .kingdomSuppliesGrain=&saved->view.metadata->kingdomSuppliesGrain,
         .foodSupply=&m->foodSupply};
     m->housingWarnings=(HousingWarningContext){.editorActive=(const uint32_t *)(const void *)cells->editorActive,
