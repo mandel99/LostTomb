@@ -4,6 +4,7 @@ import { monumentDefinitionForBuilding } from "../js/sim/monumentSlots.js";
 import { existingMonumentWarning, refusedSiteWarnings } from "../js/sim/monumentCommit.js";
 import { mausoleumPartDescribe } from "../js/sim/mausoleumParts.js";
 import { mausoleumRepositionPart } from "../js/sim/monumentImages.js";
+import { refreshRotatedBuildingImages } from "../js/sim/rotatedBuildings.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -420,4 +421,19 @@ test("a view turn places the mausoleum parts again and takes the walkers along",
   const expected = mausoleumPartDescribe(moved.subtype, 4, 2);
   assert.deepEqual([moved.x, moved.y], [80 + expected.dx, 80 + expected.dy]);
   assert.deepEqual([state.walkers[1].destinationX, state.walkers[1].destinationY, state.walkers[1].roamLength], [moved.x, moved.y, 0]);
+});
+
+test("the last image step of a load sends the walkers of a mausoleum part to it again", () => {
+  const grids = emptyGrids();
+  const state = emptyState();
+  Object.assign(state, { grids, walkers: [null] });
+  addYard(state, 300, 24000, ResourceId.Sandstone);
+  const { id } = placeBuilding(grids, state, BuildingType.Mausoleum, 80, 80, null);
+  const part = state.buildings[id];
+  const place = [part.x, part.y];
+  part.monumentWorkerId = 1;
+  state.walkers.push({ id: 1, state: 1, type: 85, actionState: 27, roamLength: 5, x: 70, y: 70, gridOffset: gridIndex(70, 70) });
+  refreshRotatedBuildingImages(null, state, grids, 0);
+  assert.deepEqual([part.x, part.y], place, "the part stands where it stood");
+  assert.deepEqual([state.walkers[1].destinationX, state.walkers[1].destinationY, state.walkers[1].roamLength], [...place, 0]);
 });

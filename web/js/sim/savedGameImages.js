@@ -377,5 +377,5 @@ export function rebuildMapImages(context, state, grids, orientation, options = {
  */
 export function finishLoadedImages(context, state, grids, orientation) {
   markGardens(grids, context);
-  refreshRotatedBuildingImages(context, state, grids, orientation, true);
+  refreshRotatedBuildingImages(context, state, grids, orientation);
 }

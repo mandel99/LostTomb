@@ -21,8 +21,6 @@ const TERRAIN_IRRIGATED = 2 ** 24;
 const FOOTPRINT_PLAZA = 128;
 /** Image offset between the dry and the wet canal variant (native 48). */
 const CANAL_DRY_SHIFT = 48;
-/** Building type that the native fill accepts on a canal tile (native CanalBuilding, 138). */
-const CANAL_BUILDING_TYPE = 138;
 /** Half width of the irrigated square around a canal tile: the square is 2 * radius + 1 tiles wide. */
 const IRRIGATION_RADIUS = 2;
 /** Entries of the ring queue of waiting canal tiles (native QueueSize); more waiting tiles overwrite the oldest ones. */
@@ -90,7 +88,7 @@ export function irrigateCanalsFrom(grids, state, start, visited, onWaterLift = n
     if ((terrain[tile] & TERRAIN_WATER) !== 0) return visitedCount;
     const id = buildingIds[tile];
     const type = id === 0 ? 0 : state?.buildings?.[id]?.buildingType;
-    if ((id === 0 || type === CANAL_BUILDING_TYPE) && threshold <= images[tile] && (footprints[tile] & FOOTPRINT_PLAZA) === 0) {
+    if ((id === 0 || type === BuildingType.Roadblock) && threshold <= images[tile] && (footprints[tile] & FOOTPRINT_PLAZA) === 0) {
       images[tile] -= CANAL_DRY_SHIFT;
     }
     visited[tile] = 1;
