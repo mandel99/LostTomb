@@ -5,11 +5,13 @@ import { tileOccludes } from "../js/render/occlusion.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 
 test("only worked pyramid parts with a low first ramp occlude", () => {
-  const part = { buildingType: BuildingType.Pyramid, pyramidWorkColumn: 2, originX: 5, pyramidRamp1Height: 3 };
+  const part = { buildingType: BuildingType.Pyramid, pyramidWorkColumn: 2, pyramidWorkerImage: 5, pyramidRamp1Height: 3 };
   const state = { buildings: [null, part] };
   assert.equal(tileOccludes(state, [1, 0], 0), true);
   assert.equal(tileOccludes(state, [1, 0], 1), false);
   part.pyramidRamp1Height = 4;
+  assert.equal(tileOccludes(state, [1, 0], 0), false);
+  Object.assign(part, { pyramidRamp1Height: 0, pyramidWorkerImage: 0, originX: 5 });
   assert.equal(tileOccludes(state, [1, 0], 0), false);
 });
 

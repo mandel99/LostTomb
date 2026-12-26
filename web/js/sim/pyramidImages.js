@@ -20,7 +20,7 @@ import { PyramidStyle, pyramidPartCount, pyramidHasComplexTemple, segmentUpdate,
 import { PYRAMID_COMPLEX_TEMPLE_OFFSETS } from "./pyramidPlacementData.js";
 import { mapGridGeometry } from "./mapGeometry.js";
 import { PYRAMID_PART_SHAPES, MASTABA_PART_SHAPES } from "./pyramidShapeData.js";
-import { REGULAR_OFFSETS, STYLE_THREE_OFFSETS, MAIN_PART_OFFSETS } from "./pyramidCoordinateData.js";
+import { REGULAR_OFFSETS, STYLE_THREE_OFFSETS, RAMP_PICTURE_BASE } from "./pyramidCoordinateData.js";
 import { STAGE_FIVE_OFFSETS, CASING_OFFSETS, CONSTRUCTION_NEIGHBOUR_OFFSETS } from "./pyramidTileImageData.js";
 import { REGULAR_SPECIAL, MASTABA_SPECIAL, effectiveTileStage } from "./pyramidTileStage.js";
 import { isHalfLayer } from "./pyramidProgress.js";
@@ -133,8 +133,8 @@ function workerOffset(position, shape, style) {
   }
   const step = style === 1 ? (position * 2 - 2) % STEPS_PER_SHAPE : (position - 1) % STEPS_PER_SHAPE;
   const at = (shape * STEPS_PER_SHAPE + step) * 2;
-  const baseX = MAIN_PART_OFFSETS[shape * 2];
-  const baseY = MAIN_PART_OFFSETS[shape * 2 + 1];
+  const baseX = RAMP_PICTURE_BASE[shape * 2];
+  const baseY = RAMP_PICTURE_BASE[shape * 2 + 1];
   return {
     x: toWord(baseX + REGULAR_OFFSETS[at]),
     y: toWord(baseY + (style === 1 ? Math.trunc(REGULAR_OFFSETS[at + 1] / 2) : REGULAR_OFFSETS[at + 1])),

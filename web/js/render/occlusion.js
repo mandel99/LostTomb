@@ -21,7 +21,7 @@ const CHAIN_GUARD = 2000;
  */
 export function tileOccludes(state, buildingIds, tile) {
   const part = state.buildings?.[buildingIds[tile]];
-  if (part?.buildingType === BuildingType.Pyramid && part.pyramidWorkColumn !== 0 && part.originX !== 0
+  if (part?.buildingType === BuildingType.Pyramid && part.pyramidWorkColumn !== 0 && (part.pyramidWorkerImage ?? 0) !== 0
     && part.pyramidRamp1Height <= LOW_RAMP) return true;
   let id = ensureTileChain(state)?.gridHeads[tile] ?? 0;
   for (let guard = 0; id > 0 && guard < CHAIN_GUARD; guard++) {

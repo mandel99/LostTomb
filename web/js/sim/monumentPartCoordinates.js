@@ -5,9 +5,10 @@
  * walker draw use them for the walkers that climb the pyramid.
  */
 import {
-  REGULAR_ORIENTATIONS, MASTABA_ORIENTATIONS, REGULAR_OFFSETS, STYLE_THREE_OFFSETS, MAIN_PART_OFFSETS, STYLE_THREE_MAIN_OVERRIDES,
+  REGULAR_OFFSETS, STYLE_THREE_OFFSETS, RAMP_PART_OFFSETS, STYLE_THREE_MAIN_OVERRIDES,
   STYLE_ONE_HEIGHTS,
 } from "./pyramidCoordinateData.js";
+import { PYRAMID_PART_SHAPES, MASTABA_PART_SHAPES } from "./pyramidShapeData.js";
 
 /** Pyramid style values that change the coordinates (native PyramidStyle: bent 1, ramp shaped 3, mastaba 5). */
 const STYLE_BENT = 1;
@@ -62,8 +63,8 @@ export function monumentPartCoordinates(buildings, buildingId, step, pyramidStyl
   let x = tileHalfWidth + 1;
   let y = -(tileHalfHeight + height);
   let orientation;
-  if (pyramidStyle === STYLE_MASTABA) orientation = MASTABA_ORIENTATIONS[building.subtype + building.pyramidSizeVariant * MASTABA_PARTS];
-  else orientation = REGULAR_ORIENTATIONS[building.subtype + building.pyramidSizeVariant * REGULAR_PARTS];
+  if (pyramidStyle === STYLE_MASTABA) orientation = MASTABA_PART_SHAPES[building.subtype + building.pyramidSizeVariant * MASTABA_PARTS];
+  else orientation = PYRAMID_PART_SHAPES[building.subtype + building.pyramidSizeVariant * REGULAR_PARTS];
   const rotation = Math.trunc(viewOrientation / 2);
   if (orientation < GROUP_ONE_END) {
     orientation += rotation;
@@ -75,18 +76,19 @@ export function monumentPartCoordinates(buildings, buildingId, step, pyramidStyl
   if (orientation < ORIENTATION_LIMIT) {
     if (building.pyramidWorkRow < building.pyramidTargetLayers) orientation = LAYERING_ORIENTATION;
     const slot = ((step - 1) % STEPS_PER_SHAPE) + orientation * STEPS_PER_SHAPE;
-    const isMain = (building.originX ?? 0) !== 0;
+    // The record cell is shared: on a pyramid part it holds the ramp picture, so the shift belongs to the parts with a ramp.
+    const hasRamp = (building.pyramidWorkerImage ?? 0) !== 0;
     if (pyramidStyle === STYLE_RAMP_SHAPED) {
-      const pairs = isMain ? STYLE_THREE_MAIN : STYLE_THREE_OFFSETS;
+      const pairs = hasRamp ? STYLE_THREE_MAIN : STYLE_THREE_OFFSETS;
       x += pairs[slot * 2] + RAMP_SHIFT_X + FINAL_SHIFT_X;
       y += pairs[slot * 2 + 1] + RAMP_SHIFT_Y + FINAL_SHIFT_Y;
       return { x, y };
     }
     x += REGULAR_OFFSETS[slot * 2];
     y += REGULAR_OFFSETS[slot * 2 + 1];
-    if (isMain) {
-      x += MAIN_PART_OFFSETS[orientation * 2];
-      y += MAIN_PART_OFFSETS[orientation * 2 + 1];
+    if (hasRamp) {
+      x += RAMP_PART_OFFSETS[orientation * 2];
+      y += RAMP_PART_OFFSETS[orientation * 2 + 1];
     }
   }
   return { x: x + FINAL_SHIFT_X, y: y + FINAL_SHIFT_Y };
