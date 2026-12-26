@@ -7,6 +7,7 @@
 #include "monuments/ProgressReports.h"
 #include "monuments/PyramidConstruction.h"
 #include "monuments/PyramidWorkers.h"
+#include "rendering/MonumentSpotAnimation.h"
 
 typedef struct LaborerJobContext {
     PyramidSummaryContext *summary;     /* buildings, style, part counts, worker claims */
@@ -19,6 +20,11 @@ typedef struct LaborerJobContext {
     const AbuSimbelWorkEntry *obeliskSingleEntries; /* 0x00586B08, 10 rows, type 0xCF */
     const AbuSimbelWorkEntry *obeliskPairEntries;   /* 0x0058FE48, 18 rows */
     PyramidWorkerSelectionContext *pyramidSelection;
+    /* Fix of an original game bug: refill of the obelisk work spots. */
+    const MonumentWorkSpotBinding *smallObeliskBindings, *largeObeliskBindings;
+    const MonumentAnimScript *animationScripts;
+    int32_t animationScriptCount;
+    CrtRandom *random;
 } LaborerJobContext;
 
 /* Complete typed C translations of Pharaoh.exe entries (native x/y arguments unused). */

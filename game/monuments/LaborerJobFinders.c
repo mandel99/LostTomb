@@ -5,6 +5,7 @@
 
 #include "monuments/PyramidWorkQueries.h"
 #include "building/BuildingStateIds.h"
+#include "core/OriginalBugFixes.h"
 
 enum {
     
@@ -63,6 +64,26 @@ int32_t LaborerFindObeliskJob(LaborerJobContext *c, int32_t walkerId)
 
     if (id == 0) {
         return 0;
+    }
+    if (OriginalBugFixes && c->random != NULL) {
+        /* Fix of an original game bug: obelisks of one size share one set of work
+           spots, filled only when an obelisk is placed. When two were placed, the
+           first used up the work of the second, whose construction stopped for
+           good. Refill the spots when the current part has none with work left. */
+        const int32_t part = BuildingObeliskPartNumber(buildings, id);
+        int32_t partSpots = 0, workLeft = 0;
+        for (int32_t k = 0; k < (buildings[id].buildingType != ObeliskSingle ? 18 : 10); ++k) {
+            const AbuSimbelWorkEntry *e = buildings[id].buildingType != ObeliskSingle ?
+                &c->obeliskPairEntries[k] : &c->obeliskSingleEntries[k];
+            if (e->stage != part) continue;
+            ++partSpots;
+            if (e->spot->workRemaining > 0) ++workLeft;
+        }
+        if (partSpots > 0 && workLeft == 0) {
+            ObeliskResetWorkSpots(buildings[id].buildingType, c->smallObeliskBindings,
+                c->largeObeliskBindings, c->animationScripts, c->animationScriptCount,
+                c->random);
+        }
     }
     for (int32_t k = 0; k < (buildings[id].buildingType != ObeliskSingle ? 18 : 10); ++k) {
         const AbuSimbelWorkEntry *e = buildings[id].buildingType != ObeliskSingle ?

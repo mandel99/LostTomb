@@ -1,5 +1,6 @@
 #define WIN32_LEAN_AND_MEAN
 #include "platform/WindowsMissionRuntime.h"
+#include "core/OriginalBugFixes.h"
 #include "ui/WindowIds.h"
 #include <share.h>
 #include <stdio.h>
@@ -806,6 +807,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine,
     HWND window;
     uint8_t postCloseRequested = 0;
     (void)previous;
+    OriginalBugFixesInitialize();
     WindowsCheatsSetDebug(
         WindowsCheatsDebugRequested(commandLine));
     (void)showCommand;

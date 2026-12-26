@@ -1,5 +1,6 @@
 /* Host binding of the city simulation ticks to a loaded mission scene. */
 #include "assets/ImageGroups.h"
+#include "core/OriginalBugFixes.h"
 #include "core/NativeFunctionIds.h"
 #include "religion/GodIds.h"
 #include "platform/WindowsCityConstruction.h"
@@ -8066,6 +8067,17 @@ static int32_t CartRoadAccess(void *data, int32_t x, int32_t y, int32_t size) /*
     return RoadAccessResult(s, MapHasRoadAccess(s->lifecycle.roadAccess, x, y, size));
 }
 
+/* Fix of an original game bug: walkers with a home state are created at the
+   road access of their building, but leave and return by the first road within
+   two tiles, so the hidden walk ended at another road. The road access is used
+   both ways; the search within the distance stays the fallback. */
+static int32_t HomeRoadWithin(void *data, int32_t x, int32_t y, int32_t size,
+    int32_t distance)
+{
+    if (OriginalBugFixes && CartRoadAccess(data, x, y, size) != 0) return 1;
+    return CriminalRoadWithin(data, x, y, size, distance);
+}
+
 static int32_t CartGranaryRoadAccess(void *data, int32_t x, int32_t y) /* 0x004806A0 */
 {
     WindowsSimulation *s = data;
@@ -9517,7 +9529,7 @@ static void BindCrossRoamers(WindowsSimulation *s, const int32_t (*groups)[2])
     const SceneRouting *routing = MissionSceneRouting(s->scene);
     if (surface == NULL || routing == NULL) return;
     s->crossRoamer = (CrossCountryRoamerLive){.userData = s, .melee = WalkerMelee,
-        .corpseTick = GathererWait, .roadWithin = CriminalRoadWithin,
+        .corpseTick = GathererWait, .roadWithin = HomeRoadWithin,
         .crossCountrySetup = MiscCrossCountry, .crossCountryAdvance = SpearAdvance,
         .patrolTarget = MiscPatrol, .roamTicks = RoamUpdate, .moveTicks = GathererMove,
         .currentWalker = s->walkerCycle.currentWalker, .resultX = surface->areaX,
@@ -9541,6 +9553,7 @@ static void BindCrossRoamers(WindowsSimulation *s, const int32_t (*groups)[2])
             .addRouteToClosest = CartFoodNearest};
         s->entertainer = (EntertainerLive){.userData = s, .melee = WalkerMelee,
             .corpseTick = GathererWait, .roadWithin = CriminalRoadWithin,
+            .homeRoad = HomeRoadWithin,
             .crossCountrySetup = MiscCrossCountry, .crossCountryAdvance = SpearAdvance,
             .findVenue = EntertainerVenue, .updateShowDays = EntertainerShowDays,
             .removeRoute = WalkerDetachSlot, .roamTicks = RoamUpdate,
@@ -9667,7 +9680,7 @@ static void BindLaw(WindowsSimulation *s, const int32_t (*groups)[2])
         MissionSceneRouteSearch(s->scene) == NULL) return;
     s->constable = (ConstableLive){.userData = s, .lookForCriminals = LawEngage,
         .playSound = SoldierSound, .melee = WalkerMelee, .corpseTick = GathererWait,
-        .roadWithin = CriminalRoadWithin, .setCrossCountry = MiscCrossCountry,
+        .roadWithin = HomeRoadWithin, .setCrossCountry = MiscCrossCountry,
         .moveCrossCountry = SpearAdvance, .initRoaming = MiscPatrol,
         .roamTicks = RoamUpdate, .removeRoute = WalkerDetachSlot,
         .moveTicks = GathererMove, .targetLost = LawTargetLost,
@@ -10339,7 +10352,10 @@ static void BindGuildBuilders(WindowsSimulation *s, const int32_t (*groups)[2])
         .players = v->players, .currentPlayer = currentPlayer,
         .obeliskSingleEntries = (const AbuSimbelWorkEntry *)(const void *)spots->smallObelisk,
         .obeliskPairEntries = (const AbuSimbelWorkEntry *)(const void *)spots->largeObelisk,
-        .pyramidSelection = &s->pyramidSelection};
+        .pyramidSelection = &s->pyramidSelection,
+        .smallObeliskBindings = spots->smallObelisk, .largeObeliskBindings = spots->largeObelisk,
+        .animationScripts = monumentAnimationScripts,
+        .animationScriptCount = MonumentAnimationScriptCount, .random = random};
     s->complexJobs[0] = (MonumentJobObject){.self = s, .blocked = CaesareumBlocked,
         .fetchFlag = &s->complexFetch[0]};
     s->complexJobs[1] = (MonumentJobObject){.self = s, .blocked = LighthouseBlocked,
@@ -11165,7 +11181,7 @@ static void BindFireman(WindowsSimulation *s, const int32_t (*groups)[2])
         .dispatchCount = &s->fireSearchBest,
         .search = &s->fireSearch, .slotWalkers = s->ferry.slotWalkers};
     s->fireman = (FiremanLive){.userData = s, .dispatchToFire = FiremanDispatch,
-        .melee = WalkerMelee, .corpseTick = GathererWait, .roadWithin = CriminalRoadWithin,
+        .melee = WalkerMelee, .corpseTick = GathererWait, .roadWithin = HomeRoadWithin,
         .moveCrossCountry = SpearAdvance, .patrol = MiscPatrol, .roamUpdate = RoamUpdate,
         .detachSlot = WalkerDetachSlot, .move = GathererMove,
         .crossCountrySetup = MiscCrossCountry, .playSound = SpearSound,

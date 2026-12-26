@@ -1,4 +1,5 @@
 #include "commerce/ResourceIds.h"
+#include "core/OriginalBugFixes.h"
 #include "building/Lifecycle.h"
 #include "map/TerrainFlags.h"
 
@@ -378,7 +379,15 @@ __declspec(noinline) void BuildingReleaseLinks(LifecycleContext *c, int32_t buil
     if (b->storageId != 0) {
         const uint8_t slot = b->storageId;
         b->storageId = 0;
-        c->storages[slot].inUse = 0;
+        if (OriginalBugFixes) {
+            /* Fix of an original game bug: demolition already freed the special
+               orders slot, and a store built since may own it now. Free it again
+               only when it belongs to this building or to nobody. */
+            if (c->storages[slot].buildingId == 0 || c->storages[slot].buildingId == buildingId)
+                c->storages[slot].inUse = 0;
+        } else {
+            c->storages[slot].inUse = 0;
+        }
     }
     if (b->ferryQueueId != 0) {
         const uint8_t slot = b->ferryQueueId;

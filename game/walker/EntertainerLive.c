@@ -3,6 +3,7 @@
 #include "walker/TerrainUsageIds.h"
 #include "walker/WalkerTypeIds.h"
 #include "walker/WalkerStateIds.h"
+#include "core/OriginalBugFixes.h"
 
 enum {  CartGroup = 116 /* 0x00F55F54 */ };
 
@@ -89,7 +90,14 @@ void WalkerEntertainerActionLive(const EntertainerLive *c)
         w->animationFrame = 0;
         w->attackTimer = 0;
         if (--w->waitTicks > 0) break;
-        if (c->roadWithin(c->userData, home->roadAccessX, home->roadAccessY, home->size,
+        if (OriginalBugFixes && c->homeRoad != NULL) {
+            /* Fix of an original game bug: leave by the road access of the home,
+               not by the first road within two tiles of it. */
+            if (c->homeRoad(c->userData, home->x, home->y, home->size, 2) == 0)
+                SetDead(c);
+            else
+                LeaveHome(c);
+        } else if (c->roadWithin(c->userData, home->roadAccessX, home->roadAccessY, home->size,
                 2) == 0)
             SetDead(c);
         else
@@ -118,7 +126,10 @@ void WalkerEntertainerActionLive(const EntertainerLive *c)
     case EntertainerActionRoaming:
         w->isGhost = 0;
         if (++w->roamLength >= w->maxRoamLength) {
-            if (c->roadWithin(c->userData, home->x, home->y, home->size, 2) == 0) {
+            /* Fix of an original game bug: return to the road access of the home. */
+            if ((OriginalBugFixes && c->homeRoad != NULL ?
+                    c->homeRoad(c->userData, home->x, home->y, home->size, 2) :
+                    c->roadWithin(c->userData, home->x, home->y, home->size, 2)) == 0) {
                 SetDead(c);
             } else {
                 w = Current(c);

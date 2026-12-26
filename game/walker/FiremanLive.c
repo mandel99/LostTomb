@@ -5,6 +5,7 @@
 #include "walker/TerrainUsageIds.h"
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
+#include "core/OriginalBugFixes.h"
 
 enum {    MaxRoam = 640,
     WalkGroup = 45, CorpseGroup = 46, DouseGroup = 47, /* 0x00F55D1C, 0x00F55D24, 0x00F55D2C */
@@ -94,7 +95,13 @@ void WalkerFiremanActionLive(const FiremanLive *c)
             Current(c)->state = WalkerStateDead;
             break;
         }
-        LeaveFor(c, Current(c), home->roadAccessX, home->roadAccessY);
+        if (OriginalBugFixes) {
+            /* Fix of an original game bug: leave by the home road that was found
+               (the road access), the tile the fireman also returns to. */
+            LeaveFor(c, Current(c), (int16_t)*c->resultX, (int16_t)*c->resultY);
+        } else {
+            LeaveFor(c, Current(c), home->roadAccessX, home->roadAccessY);
+        }
         break;
     case FiremanActionLeaving:
         w->useCrossCountry = 1;

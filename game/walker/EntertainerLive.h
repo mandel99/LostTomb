@@ -27,5 +27,8 @@ typedef struct EntertainerLive {
     const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     const BuildingRecord *buildings; /* 0x007999D8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */
+    /* Fix of an original game bug: road of the home, its road access first and
+       a road within the distance as the fallback; NULL keeps roadWithin. */
+    int32_t (*homeRoad)(void *,int32_t,int32_t,int32_t,int32_t);
 } EntertainerLive;
 void WalkerEntertainerActionLive(const EntertainerLive *c); /* 0x00490E00 */

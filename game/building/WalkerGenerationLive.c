@@ -10,6 +10,7 @@
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
+#include "core/OriginalBugFixes.h"
 
 _Static_assert(sizeof(BuildingRecord)==0x108,"building stride");
 _Static_assert(sizeof(WalkerRecord)==0x184,"walker stride");
@@ -79,6 +80,13 @@ static int32_t SpawnCart(WalkerGenerationLiveState *c,BuildingRecord *b,int32_t 
     v->waitTicks=30;v->carriedAmount=amount;
     return w;
 }
+/* Fix of an original game bug: a walker is created at the shared result cells
+   of the latest road search, which the patrol or source search of the walker
+   spawned before it has overwritten. Searching the building's own road access
+   again puts each later walker at its own building. */
+static void OwnRoadAccess(WalkerGenerationLiveState *c,const BuildingRecord *b){
+    if(OriginalBugFixes)(void)MapHasRoadAccess(c->road,b->x,b->y,b->size);
+}
 static void Home(WalkerGenerationLiveState *c,int32_t w,int32_t id,uint8_t action,bool patrol){
     c->walkers[w].actionState=action;c->walkers[w].buildingId=(int16_t)id;
     if(patrol)WalkerPatrolSetTarget(c->patrol,w);
@@ -113,8 +121,8 @@ static void Entertainment(WalkerGenerationLiveState *c,int32_t id,int n){
     if(b->bazaarPotterySupply&&b->bazaarJewelrySupply&&(n==2||b->bazaarLinenSupply))return;
     if(!Delayed(c,b,n==2?fast:triple))return;
     if(b->jugglerShowDays&&!b->bazaarPotterySupply){SpawnSlot(c,id,Juggler,&b->bazaarPotterySupply,12,true);if(n==2)return;}
-    if(b->musicianShowDays&&!b->bazaarJewelrySupply)SpawnSlot(c,id,Musician,&b->bazaarJewelrySupply,12,true);
-    if(n==3&&b->bazaarLinenBuyerEnabled&&!b->bazaarLinenSupply)SpawnSlot(c,id,Dancer,&b->bazaarLinenSupply,12,true);
+    if(b->musicianShowDays&&!b->bazaarJewelrySupply){OwnRoadAccess(c,b);SpawnSlot(c,id,Musician,&b->bazaarJewelrySupply,12,true);}
+    if(n==3&&b->bazaarLinenBuyerEnabled&&!b->bazaarLinenSupply){OwnRoadAccess(c,b);SpawnSlot(c,id,Dancer,&b->bazaarLinenSupply,12,true);}
 }
 static void SpawnTowerSentry(WalkerGenerationLiveState *c,int32_t id){
     BuildingRecord *b=&c->buildings[id];Warning(b);
@@ -357,6 +365,7 @@ static void MarketBuyer(WalkerGenerationLiveState *c,int32_t id,int16_t *slot,in
     (void)MapHasRoadAccess(c->road,b->x,b->y,b->size);
     int32_t dest=c->marketDestination(c->user,id,(uint8_t)goods,items,routesReady);
     if(dest<=0)return;
+    OwnRoadAccess(c,b);
     int32_t w=Spawn(c,b,BazaarBuyer,0,false);*slot=(int16_t)w;WalkerRecord *v=&c->walkers[w];
     v->actionState=MarketBuyerActionToSource;v->buildingId=(int16_t)id;v->entertainmentBuildingId=(int16_t)dest;
     for(int i=0;i<4;i++){v->carriedGoods[i]=items[i]; /* native +9c */
@@ -389,7 +398,7 @@ static void Market(WalkerGenerationLiveState *c,int32_t id,int32_t serial){
     MarketBuyer(c,id,&b->walkerId2,0,serial,items,&routesReady);
     MarketBuyer(c,id,&b->shipwrightBoatId,1,serial,items,&routesReady);
     if(second){
-        if(!b->traderWalkerId&&stock){int32_t w=Spawn(c,b,BazaarTrader,0,false);b->traderWalkerId=(int16_t)w;Home(c,w,id,1,true);}
+        if(!b->traderWalkerId&&stock){OwnRoadAccess(c,b);int32_t w=Spawn(c,b,BazaarTrader,0,false);b->traderWalkerId=(int16_t)w;Home(c,w,id,1,true);}
         else if(!BuyerActive(c,b->traderWalkerId,BazaarTrader))b->traderWalkerId=0;
     }
 }

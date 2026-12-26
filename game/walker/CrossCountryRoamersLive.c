@@ -3,6 +3,7 @@
 #include "walker/TerrainUsageIds.h"
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
+#include "core/OriginalBugFixes.h"
 
 typedef struct RoamerKind {
     int16_t maxRoam;
@@ -55,7 +56,9 @@ static void CrossCountryRoamer(const CrossCountryRoamerLive *c, const RoamerKind
         if (--w->waitTicks > 0) break;
         if (c->roadWithin(c->userData, home->x, home->y, home->size, 2) == 0) {
             Current(c)->state = WalkerStateDead;
-        } else if (k->returnToRoadAccess) {
+        } else if (k->returnToRoadAccess && !OriginalBugFixes) {
+            /* Fix of an original game bug: the home road search now finds the
+               road access, so the architect heads for the tile it found. */
             HeadFor(c, home->roadAccessX, home->roadAccessY);
         } else {
             HeadFor(c, (int16_t)*c->resultX, (int16_t)*c->resultY);
@@ -89,6 +92,9 @@ static void CrossCountryRoamer(const CrossCountryRoamerLive *c, const RoamerKind
         c->roamTicks(c->userData, *c->currentWalker, 1);
         break;
     case CrossCountryRoamerActionReturning:
+        /* Fix of an original game bug: a walker returning home stayed hidden
+           after its crossing; it shows unless it climbs a bridge. */
+        if (OriginalBugFixes && w->heightAdjustedTicks == 0) w->isGhost = 0;
         c->moveTicks(c->userData, *c->currentWalker, speed);
         w = Current(c);
         if (w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost) w->state = WalkerStateDead;

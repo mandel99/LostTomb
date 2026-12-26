@@ -56,6 +56,7 @@ add_library(game STATIC
     game/population/FoodSupplyQuery.c
     game/ui/BuildMenu.c
     game/core/IntegerRoundUp.c
+    game/core/OriginalBugFixes.c
     game/ui/CityIngameDispatch.c
     game/ui/WindowProcedureKeys.c
     game/ui/CityInputProgramData.c
