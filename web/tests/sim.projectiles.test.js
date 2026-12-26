@@ -146,6 +146,7 @@ test("an enemy arrow (type 59) on the tile of a player soldier hits it and flags
   assert.equal(state.walkers[victim].damage, 10);
   assert.notEqual(state.walkers[arrow].state, WalkerState.Alive);
   assert.equal(state.formations[1].missileAttackTimeout, 6);
+  assert.equal(state.imageDirection, state.walkers[arrow].direction);
 });
 
 test("sheet, dying and volley images use the native offsets", () => {

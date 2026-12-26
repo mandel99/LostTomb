@@ -124,20 +124,20 @@ export function pyramidTempleWork(state, buildingId, walker, next) {
   }
   walker.waitTicks = (walker.waitTicks + 1) & 65535;
   if (walker.waitTicks < TEMPLE_WORK_TICKS) return;
+  // Without a free building record the native goes on with record 0 and lets the builder leave.
   const gridX = tile % MAP_SIDE;
   const gridY = Math.trunc(tile / MAP_SIDE);
   const at = mapTileOfGrid(gridX, gridY, state.gridStart);
   const type = PIECE_BUILDING_TYPE[kind];
   const id = allocateBuildingRecord(state, state.currentCity ?? 0, type, at.x, at.y, 0, 0, null, state.grids);
-  if (id === 0) return;
   stampTemplePiece(state, id, gridX, gridY, type);
   refreshAllChannels(state);
   // The citizen routes (with the ferry links) and the noncitizen routes one piece size around it; the wall grid is left
   // alone, as in the native.
   const piece = state.buildings[id];
-  const size = piece.size;
-  if (state.grids?.citizenRouting) updateCitizenRect(state, piece.x - size, piece.y - size, piece.x + size, piece.y + size, 1);
-  if (state.grids?.noncitizenRouting) updateNoncitizenRect(state, piece.x - size, piece.y - size, piece.x + size, piece.y + size);
+  const size = piece?.size ?? 0;
+  if (piece && state.grids?.citizenRouting) updateCitizenRect(state, piece.x - size, piece.y - size, piece.x + size, piece.y + size, 1);
+  if (piece && state.grids?.noncitizenRouting) updateNoncitizenRect(state, piece.x - size, piece.y - size, piece.x + size, piece.y + size);
   walker.actionState = next;
 }
 
@@ -166,7 +166,6 @@ export function placeComplexTemple(state, root) {
   const at = mapTileOfGrid(gridX, gridY, state.gridStart);
   const type = PIECE_BUILDING_TYPE[kind];
   const id = allocateBuildingRecord(state, state.currentCity ?? 0, type, at.x, at.y, 0, 0, null, state.grids);
-  if (id === 0) return;
   stampTemplePiece(state, id, gridX, gridY, type);
   refreshAllChannels(state);
   buildCitizenRouting(state);

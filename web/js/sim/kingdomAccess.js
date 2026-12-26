@@ -18,9 +18,9 @@
  * The route repair (repairKingdomRoute: MapRoutingClearFirstBlocker from the entry and the exit, then the canal, empty
  * ground, meadow and garden refreshes) is the repairRoute hook a host supplies. It runs up to 15 times while the exit stays
  * cut off, and state.kingdomHooks.removeHighestBuilding runs when no repair reconnects it (BuildingRemoveHighestSerial).
- * The flood uses citizenRoutingClass (roadNetworks.js), not the native landCitizen grid. The step runs only when
- * state.grids.citizenRouting is supplied: the road-only fallback would cut off houses that native routing reaches, so
- * without the grid the step changes nothing.
+ * The flood reads the citizen routing classes of state.grids.citizenRouting (native landCitizen) and spreads over the whole
+ * map: the native target lies outside of it. Without that grid the step changes nothing, as the road-only fallback of
+ * citizenRoutingClass would cut off houses that native routing reaches.
  */
 import { BuildingState } from "./cityState.js";
 import { countRouteSearch } from "./routeStatistics.js";

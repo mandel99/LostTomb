@@ -145,3 +145,14 @@ test("the valley temple keeps the water under it", () => {
   assert.ok((state.grids.terrain[start + 7] & WATER) !== 0);
   assert.equal(state.grids.terrain[start + 6] & WATER, 0);
 });
+
+test("the builder leaves even when no building record is free", () => {
+  const state = makeState();
+  for (const record of state.buildings) if (record.id > 1) record.state = BuildingState.InUse;
+  const walker = state.walkers[1];
+  claimMissingTemplePiece(state, walker, 1);
+  walker.actionState = StonemasonAction.working;
+  walker.waitTicks = 199;
+  pyramidTempleWork(state, 1, walker, StonemasonAction.goingHome);
+  assert.equal(walker.actionState, StonemasonAction.goingHome);
+});

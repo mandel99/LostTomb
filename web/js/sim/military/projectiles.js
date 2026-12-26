@@ -59,6 +59,8 @@ const MISSILE_DAMAGE = 10;
 const BOLT_DAMAGE = 60;
 /** Defence cap of a missile hit. */
 const MAX_DEFENSE = 20;
+/** Flight directions of an arrow sprite. */
+const ARROW_DIRECTIONS = 16;
 /** Ticks a formation keeps its missile attack flag after a hit (missileAttackTimeout). */
 const MISSILE_ATTACK_TICKS = 6;
 /** Divisor of the formation strength bonus of a defender. */
@@ -679,54 +681,50 @@ function arrowHit(state, projectile, targetId, enemy) {
 }
 
 /**
- * Runs one tick of an arrow (native ArrowAction, player arrow): the expiry, the cross-country flight, the hit on the first
- * enemy on its tile, and the sprite of the flight direction.
+ * Runs one tick of an arrow (native ArrowAction): the expiry, the cross-country flight, the hit on the first victim on its
+ * tile, and the sprite of the flight direction, which is also left in the shared image direction.
+ * @param {Object} state city state
+ * @param {Object} walker the arrow walker, updated in place
+ * @param {boolean} enemy true for an enemy arrow: it hits player walkers and flags the target formation
+ * @returns {void}
+ */
+function arrowAction(state, walker, enemy) {
+  walker.useCrossCountry = 1;
+  walker.progressOnTile = signedByte(walker.progressOnTile + 1);
+  if (walker.progressOnTile > PROJECTILE_MAX_TICKS) walker.state = WalkerState.Dead;
+  const hit = walkerCrossCountryAdvance(state, walker, PROJECTILE_STEPS);
+  const targetId = enemy ? findProjectileVictimOnTile(state, walker) : findCombatTargetOnTile(state, walker);
+  if (targetId) {
+    arrowHit(state, walker, targetId, enemy);
+    walker.state = WalkerState.Dead;
+  } else if (hit) {
+    walker.state = WalkerState.Dead;
+  }
+  let direction = walker.direction - (state.orientation ?? 0) * 2;
+  if (direction < 0) direction += ARROW_DIRECTIONS;
+  state.imageDirection = direction;
+  const base = state.imageGroupBases ? state.imageGroupBases[ARROW_GROUP] : undefined;
+  if (base !== undefined) walker.imageId = base + direction + (enemy ? ENEMY_ARROW_IMAGE_OFFSET : PLAYER_ARROW_IMAGE_OFFSET);
+}
+
+/**
+ * Runs one tick of a player arrow (native WalkerArrowActionLive).
  * @param {Object} state city state
  * @param {Object} walker the arrow walker, updated in place
  * @returns {void}
  */
 function arrowTick(state, walker) {
-  walker.useCrossCountry = 1;
-  walker.progressOnTile = signedByte(walker.progressOnTile + 1);
-  if (walker.progressOnTile > PROJECTILE_MAX_TICKS) walker.state = WalkerState.Dead;
-  const hit = walkerCrossCountryAdvance(state, walker, PROJECTILE_STEPS);
-  const targetId = findCombatTargetOnTile(state, walker);
-  if (targetId) {
-    arrowHit(state, walker, targetId, false);
-    walker.state = WalkerState.Dead;
-  } else if (hit) {
-    walker.state = WalkerState.Dead;
-  }
-  let direction = walker.direction - (state.orientation ?? 0) * 2;
-  if (direction < 0) direction += 16;
-  const base = state.imageGroupBases ? state.imageGroupBases[ARROW_GROUP] : undefined;
-  if (base !== undefined) walker.imageId = base + direction + PLAYER_ARROW_IMAGE_OFFSET;
+  arrowAction(state, walker, false);
 }
 
 /**
- * Runs one tick of an enemy arrow (native WalkerEnemyArrowActionLive, type 59): the same flight and expiry as the player
- * arrow, but the victim is the first player walker on its tile (native WalkerFindProjectileVictimOnTile), the hit ends the
- * flight and flags the target formation, and the sprite uses the enemy image offset.
+ * Runs one tick of an enemy arrow (native WalkerEnemyArrowActionLive).
  * @param {Object} state city state
  * @param {Object} walker the enemy arrow walker, updated in place
  * @returns {void}
  */
 function enemyArrowTick(state, walker) {
-  walker.useCrossCountry = 1;
-  walker.progressOnTile = signedByte(walker.progressOnTile + 1);
-  if (walker.progressOnTile > PROJECTILE_MAX_TICKS) walker.state = WalkerState.Dead;
-  const hit = walkerCrossCountryAdvance(state, walker, PROJECTILE_STEPS);
-  const targetId = findProjectileVictimOnTile(state, walker);
-  if (targetId) {
-    arrowHit(state, walker, targetId, true);
-    walker.state = WalkerState.Dead;
-  } else if (hit) {
-    walker.state = WalkerState.Dead;
-  }
-  let direction = walker.direction - (state.orientation ?? 0) * 2;
-  if (direction < 0) direction += 16;
-  const base = state.imageGroupBases ? state.imageGroupBases[ARROW_GROUP] : undefined;
-  if (base !== undefined) walker.imageId = base + direction + ENEMY_ARROW_IMAGE_OFFSET;
+  arrowAction(state, walker, true);
 }
 
 /**
