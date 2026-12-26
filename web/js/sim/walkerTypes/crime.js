@@ -36,13 +36,14 @@ import { PYRAMID_ENTRY_ENTRIES, MASTABA_ENTRY_ENTRIES } from "../pyramidEntrance
 import { burialDelivered, setBurialDelivered } from "../burialGoods.js";
 import { tombGoodsComplete } from "../royalTombWorkers.js";
 import { royalTombUpdateMap } from "../royalTombImages.js";
-import { MIGRANT_CORPSE_OFFSETS, walkerImageFacing } from "../walkerImages.js";
+import { walkerImageFacing } from "../walkerImages.js";
 import { setCrossCountry } from "../military/projectiles.js";
 import { advanceCrossCountry } from "../pyramidLevelling.js";
 import { patrolSetTarget } from "../walkerSpawn.js";
 import { citizenRouteEnterable } from "../routingGrids.js";
 import { countRouteSearch } from "../routeStatistics.js";
 import { requestWalkerSound } from "../walkerSoundRequests.js";
+import { corpseFrame } from "../corpseFrames.js";
 
 /** Walker type ids of the thieves and the law walkers (game/walker/WalkerTypeIds.h). */
 export const CrimeType = Object.freeze({ criminal: 23, tombRobber: 24, constable: 88, magistrate: 89 });
@@ -394,7 +395,7 @@ export function updateCriminal(state, walker) {
  */
 function setCrimeImage(state, walker, images) {
   if (walker.actionState === DYING) {
-    setImage(walker, images.corpse, MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2) & 63]);
+    setImage(walker, images.corpse, corpseFrame(walker.waitTicks));
     return;
   }
   setImage(walker, images.walk, walker.animationFrame * 8 + rawImageFacing(walker, state));
@@ -793,7 +794,7 @@ function setLawImage(state, walker, images, constable) {
     const frame = walker.combatDelay ?? 0;
     setImage(walker, attack, frame < 12 ? facing : Math.floor((frame - 12) / 2) * 8 + facing);
   } else if (walker.actionState === DYING) {
-    setImage(walker, images.corpse, MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2) & 63]);
+    setImage(walker, images.corpse, corpseFrame(walker.waitTicks));
   } else {
     setImage(walker, images.walk, walker.animationFrame * 8 + facing);
   }

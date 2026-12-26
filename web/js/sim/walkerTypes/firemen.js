@@ -18,7 +18,7 @@ import { patrolSetTarget } from "../walkerSpawn.js";
 import { detachRouteSlot } from "../walkerRouteSlots.js";
 import { TerrainUsage } from "../routeSearch.js";
 import { BuildingType } from "../buildMenu.js";
-import { MIGRANT_CORPSE_OFFSETS } from "../walkerImages.js";
+import { corpseFrame } from "../corpseFrames.js";
 
 /** Walker type id of the fireman (WalkerTypeIds.h). */
 export const FIREMAN_TYPE = 10;
@@ -284,7 +284,7 @@ function setFiremanImage(state, walker) {
   } else if (walker.actionState === FIGHTING) {
     setImage(walker, WALK_GROUP, direction);
   } else if (walker.actionState === DYING) {
-    setImage(walker, CORPSE_GROUP, MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2)]);
+    setImage(walker, CORPSE_GROUP, corpseFrame(walker.waitTicks));
   } else {
     setImage(walker, WALK_GROUP, walker.animationFrame * DIRECTIONS + direction);
   }

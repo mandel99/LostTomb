@@ -19,10 +19,10 @@ import { corpseWaitTick } from "../military/combat.js";
 import { setCrossCountry } from "../military/projectiles.js";
 import { advanceCrossCountry } from "../pyramidLevelling.js";
 import { spawnDisplacedWalker } from "../migration.js";
+import { corpseFrame } from "../corpseFrames.js";
 
 /** Pixels per tile of the cross-country position (native destination * 15). */
 const CROSS_COUNTRY_TILE = 15;
-import { CORPSE_FRAMES } from "./herdAnimals.js";
 
 /** Walker type id of the frog (game/walker/WalkerTypeIds.h Frog). */
 export const FROG_TYPE = 106;
@@ -162,7 +162,7 @@ export function updateFrog(state, walker) {
   }
   const facing = rawImageFacing(walker, state);
   if (walker.actionState === FrogAction.corpse) {
-    setImage(walker, CORPSE_GROUP, CORPSE_FRAMES[Math.min(Math.floor(walker.waitTicks / 2), CORPSE_FRAMES.length - 1)]);
+    setImage(walker, CORPSE_GROUP, corpseFrame(walker.waitTicks));
   } else {
     setImage(walker, WALK_GROUP, walker.animationFrame * 8 + facing);
   }

@@ -11,6 +11,7 @@
  */
 import { walkerFacing } from "./walkers.js";
 import { ResourceId } from "./buildMenu.js";
+import { corpseFrame } from "./corpseFrames.js";
 
 /** Facings of a walking figure: eight consecutive images per animation frame (WalkerMotionIds.h). */
 export const WALKER_DIRECTION_COUNT = 8;
@@ -172,14 +173,6 @@ const MIGRANT_CORPSE_GROUPS = Object.freeze({ 1: 54, 2: 42, 3: 52 });
 /** Corpse image group of each service roamer (native corpseGroup of the WalkerServiceAction table), by type id. */
 const SERVICE_CORPSE_GROUPS = Object.freeze({ 5: 246, 29: 97, 30: 241, 31: 222, 32: 111, 33: 220, 34: 235, 64: 246, 87: 99 });
 
-/** Corpse frame offset per two wait steps of a dying migrant (corpseOffsets of MigrantActionsLive.c, index (waitTicks / 2) & 63). */
-export const MIGRANT_CORPSE_OFFSETS = Object.freeze([
-  0, 1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
-  5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
-  5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-  6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-]);
-
 /** Cart offset of each facing as x and y (the native cartOffsets table of the cart pushers, the traders and the emigrant). */
 export const CART_OFFSETS = Object.freeze([
   [13, -7], [18, -1], [12, 7], [0, 11], [-13, 6], [-18, -1], [-13, -7], [0, -12],
@@ -237,7 +230,7 @@ function walkTableImage(walker, orientation) {
   if (!entry) return null;
   const corpseGroup = MIGRANT_CORPSE_GROUPS[walker.type] ?? SERVICE_CORPSE_GROUPS[walker.type];
   if (corpseGroup && walker.actionState === WALKER_ACTION_DYING) {
-    return { group: corpseGroup, offset: MIGRANT_CORPSE_OFFSETS[(Math.trunc((walker.waitTicks ?? 0) / 2)) & 63] };
+    return { group: corpseGroup, offset: corpseFrame(walker.waitTicks) };
   }
   const frame = walker.animationFrame % entry.frames;
   const facing = walkerImageFacing(walkerFacing(walker), orientation);
@@ -398,14 +391,6 @@ export const ENEMY_SOLDIER_IMAGE_GROUPS = Object.freeze([
   EnemySoldierImageGroup.chariotCart, ...Object.values(BEDOUIN_IMAGE_GROUPS),
 ]);
 
-/** Corpse frame offset per wait step of a dying soldier (walkerCorpseOffsets in WindowsSimulation.c; index waitTicks / 2). */
-export const ENEMY_CORPSE_OFFSETS = Object.freeze([
-  0, 1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
-  5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
-  5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-  6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-]);
-
 /** Missile frame offset per combat step of a volley (walkerMissileOffsets; index combatDelay / 2, zero past the table). */
 export const ENEMY_MISSILE_OFFSETS = Object.freeze([
   0, 1, 2, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5,
@@ -452,7 +437,7 @@ export function fightSoldierImage(combatDelay, direction, fight) {
  * @returns {number} image id
  */
 export function dyingSoldierImage(waitTicks, death) {
-  return death + ENEMY_CORPSE_OFFSETS[tableIndex(waitTicks, ENEMY_CORPSE_OFFSETS.length)];
+  return death + corpseFrame(waitTicks);
 }
 
 /**
@@ -483,7 +468,7 @@ export function sheetArcherImage(walker, direction, sheet) {
       SHEET_FIGHT_IMAGES + sheet;
   }
   if (walker.actionState === SHEET_DYING_ACTION) {
-    return ENEMY_CORPSE_OFFSETS[tableIndex(walker.waitTicks, ENEMY_CORPSE_OFFSETS.length)] + sheet + SHEET_CORPSE_IMAGES;
+    return corpseFrame(walker.waitTicks) + sheet + SHEET_CORPSE_IMAGES;
   }
   return direction + walker.animationFrame * 8 + sheet;
 }
@@ -501,7 +486,7 @@ export function sheetHeavyInfantryImage(walker, direction, sheet) {
     return direction + (walker.animationFrame >> 1) * 8 + SHEET_FIGHT_IMAGES + sheet;
   }
   if (walker.actionState === SHEET_DYING_ACTION) {
-    return ENEMY_CORPSE_OFFSETS[tableIndex(walker.waitTicks, ENEMY_CORPSE_OFFSETS.length)] + sheet + SHEET_CORPSE_IMAGES;
+    return corpseFrame(walker.waitTicks) + sheet + SHEET_CORPSE_IMAGES;
   }
   return direction + walker.animationFrame * 8 + sheet;
 }
@@ -516,7 +501,7 @@ export function sheetHeavyInfantryImage(walker, direction, sheet) {
  */
 export function sheetHeavyArcherImage(walker, direction, sheet) {
   if (walker.direction !== SOLDIER_FIGHT_FACING && walker.actionState === SHEET_DYING_ACTION) {
-    return ENEMY_CORPSE_OFFSETS[tableIndex(walker.waitTicks, ENEMY_CORPSE_OFFSETS.length)] + sheet + SHORT_SHEET_CORPSE_IMAGES;
+    return corpseFrame(walker.waitTicks) + sheet + SHORT_SHEET_CORPSE_IMAGES;
   }
   return direction + walker.animationFrame * 8 + sheet;
 }

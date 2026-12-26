@@ -58,10 +58,6 @@ export const ANIMAL_SPOT_OFFSETS = Object.freeze([
   [0, 2], [-4, 0], [-1, 3], [0, 3], [1, 4], [4, 0], [2, 3], [-3, 2],
 ]);
 
-/** Death frames of a corpse indexed by the wait ticks halved (native walkerCorpseOffsets, first entries). */
-export const CORPSE_FRAMES = Object.freeze([0, 1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
-  5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]);
-
 /** Waits of an animal after a stop, in ticks: 150 plus a random 0 to 149 (native WaitFromRandom). */
 const REST_BASE_TICKS = 150;
 /** Random span of the rest wait. */

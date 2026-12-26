@@ -26,8 +26,8 @@ import { isHerdAnimal, corpseWaitTick, meleeTick } from "../military/combat.js";
 import { createProjectile, unitTargetDirection } from "../military/projectiles.js";
 import { huntPalette } from "../animalTerrain.js";
 import { requestWalkerSound, MELEE_VARIANT } from "../walkerSoundRequests.js";
-import { CORPSE_FRAMES } from "./herdAnimals.js";
 import { createLandRouting, routeFindLandFallbackIndex } from "../vegetationGrowth.js";
+import { corpseFrame } from "../corpseFrames.js";
 
 /** Walker type ids of the hunter and the festival priest (game/walker/WalkerTypeIds.h). */
 export const HUNTER_TYPE = 73;
@@ -204,7 +204,7 @@ function hunterImage(state, walker, shotFrame) {
   const carrying = walker.actionStateBeforeWait === HunterAction.returning;
   switch (walker.actionState) {
     case DYING:
-      setImage(walker, groups[GROUP.death], CORPSE_FRAMES[Math.min(Math.floor(walker.waitTicks / 2), CORPSE_FRAMES.length - 1)]);
+      setImage(walker, groups[GROUP.death], corpseFrame(walker.waitTicks));
       return;
     case FIGHTING:
       setImage(walker, groups[carrying ? GROUP.carryFight : GROUP.fight], walker.animationFrame * 8 + direction);

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { refreshBuilderImage, BuilderKind } from "../js/sim/builderImages.js";
-import { BuilderImageGroup, MIGRANT_CORPSE_OFFSETS } from "../js/sim/walkerImages.js";
+import { BuilderImageGroup } from "../js/sim/walkerImages.js";
 import { CarpenterAction, BricklayerAction, StonemasonAction } from "../js/sim/pyramidWorkerSelection.js";
 
 /** Action state of a dying walker. */
@@ -23,7 +23,7 @@ test("a dying builder draws its corpse group by the wait step", () => {
   const walker = builder({ actionState: DYING, waitTicks: 8 });
   refreshBuilderImage({ orientation: 0 }, walker, BuilderKind.stonemason, false);
   assert.equal(walker.imageGroup, BuilderImageGroup.stonemason.corpse);
-  assert.equal(walker.imageOffset, MIGRANT_CORPSE_OFFSETS[4]);
+  assert.equal(walker.imageOffset, 4);
 });
 
 test("a walking builder draws its walk group by frame and facing relative to the orientation", () => {

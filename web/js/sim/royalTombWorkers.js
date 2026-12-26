@@ -31,7 +31,8 @@ import { METADATA_DELIVERED, METADATA_REQUIRED, metadataValue } from "./exportKe
 import { registerWalkerUpdate, moveAtTypeSpeed, removeHeldRoute, roamTick, WalkerDirection } from "./walkers.js";
 import { findRoadWithin } from "./walkerTypes/common.js";
 import { meleeTick, corpseWaitTick } from "./military/combat.js";
-import { BuilderImageGroup, WALKER_DIRECTION_COUNT, MIGRANT_CORPSE_OFFSETS, setImage } from "./walkerImages.js";
+import { BuilderImageGroup, WALKER_DIRECTION_COUNT, setImage } from "./walkerImages.js";
+import { corpseFrame } from "./corpseFrames.js";
 
 /** Walker type ids (walker/WalkerTypeIds.h): the stone mason, the laborer and the tomb artisan. */
 export const TombWorkerType = Object.freeze({ stoneMason: 81, laborer: 85, artisan: 108 });
@@ -440,7 +441,7 @@ function artisanImage(state, walker) {
   if (direction < 0) direction += WALKER_DIRECTION_COUNT;
   walker.imageDirection = direction;
   if (walker.actionState === Motion.dying) {
-    setImage(walker, ARTISAN_IMAGE_GROUP.corpse, MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2)]);
+    setImage(walker, ARTISAN_IMAGE_GROUP.corpse, corpseFrame(walker.waitTicks));
   } else if (walker.actionState === TombArtisanAction.working) {
     setImage(walker, ARTISAN_IMAGE_GROUP.work, (walker.animationFrame >> 1) * WALKER_DIRECTION_COUNT + direction);
   } else {

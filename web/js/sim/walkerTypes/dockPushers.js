@@ -24,13 +24,14 @@ import { routeStep, setDead } from "./common.js";
 import { TradeShipAction, TRADE_SHIP_TYPE } from "./tradeShips.js";
 import { traderRecordOf } from "../traderRecords.js";
 import {
-  cartSpriteGroup, STONE_RESOURCES, MIGRANT_CORPSE_OFFSETS, CART_OFFSETS, walkerImageFacing, CART_IMAGE_PENDING, setImage,
+  cartSpriteGroup, STONE_RESOURCES, CART_OFFSETS, walkerImageFacing, CART_IMAGE_PENDING, setImage,
 } from "../walkerImages.js";
 import { corpseWaitTick, meleeTick } from "../military/combat.js";
 import { TerrainUsage } from "../routeSearch.js";
 import {
   SHIP_LOAD_LIMIT, exportYardSearch, importYardSearch, shipBuyIntoYard, shipSellFromYard,
 } from "../tradeYards.js";
+import { corpseFrame } from "../corpseFrames.js";
 
 /** Walker type id of the dock pusher (game/walker/WalkerTypeIds.h Docker). */
 export const DOCK_PUSHER_TYPE = 38;
@@ -459,7 +460,7 @@ function setPusherImage(state, walker) {
   const facing = direction < 8 ? direction : (walker.previousDirection ?? 0);
   const dir = walkerImageFacing(facing, state.orientation ?? 0);
   if (walker.actionState === DYING) {
-    setImage(walker, DOCK_PUSHER_CORPSE_GROUP, MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2) & 63]);
+    setImage(walker, DOCK_PUSHER_CORPSE_GROUP, corpseFrame(walker.waitTicks));
     walker.cartImageId = 0;
   } else if (walker.actionState !== ON_FERRY) {
     setImage(walker, DOCK_PUSHER_IMAGE_GROUP, walker.animationFrame * 8 + dir);

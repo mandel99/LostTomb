@@ -15,8 +15,8 @@ import { roamTick } from "../walkers.js";
 import { setCrossCountry, walkerCrossCountryAdvance } from "../military/projectiles.js";
 import { patrolSetTarget } from "../walkerSpawn.js";
 import { setDead, setImage, imageFacing, advanceAnimation, findRoadWithin } from "./common.js";
-import { CORPSE_FRAMES } from "./herdAnimals.js";
 import { CART_IMAGE_PENDING } from "../walkerImages.js";
+import { corpseFrame } from "../corpseFrames.js";
 
 /** Walker type id of the plagued citizen (game/walker/WalkerTypeIds.h PlaguedCitizen). */
 export const PLAGUED_CITIZEN_TYPE = 98;
@@ -51,7 +51,7 @@ const SHADOW_GROUP = 116;
  */
 function drawCitizen(state, walker) {
   if (walker.actionState === PlagueCitizenAction.corpse) {
-    setImage(walker, CORPSE_GROUP, CORPSE_FRAMES[Math.floor(walker.waitTicks / 2)] ?? 0);
+    setImage(walker, CORPSE_GROUP, corpseFrame(walker.waitTicks));
     return;
   }
   setImage(walker, WALK_GROUP, walker.animationFrame * FACINGS_PER_FRAME + imageFacing(walker, state));

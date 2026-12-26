@@ -20,11 +20,11 @@ import { BuildingState, WalkerState } from "../cityState.js";
 import { WalkerDirection, followChainStep, removeHeldRoute } from "../walkers.js";
 import { buildingOf } from "../storage.js";
 import { setDead, setImage, routeStep, imageFacing, advanceAnimation } from "./common.js";
-import { CORPSE_FRAMES } from "./herdAnimals.js";
 import { TerrainUsage } from "../routeSearch.js";
 import { CART_OFFSETS, CART_IMAGE_PENDING } from "../walkerImages.js";
 import { donkeyLeader } from "../warships.js";
 import { meleeTick, corpseWaitTick } from "../military/combat.js";
+import { corpseFrame } from "../corpseFrames.js";
 
 /** Walker type ids of the caravan leader, the native trader and the caravan donkey (game/walker/WalkerTypeIds.h). */
 export const TraderType = Object.freeze({ tradeCaravan: 19, caravanDonkey: 21, nativeTrader: 58 });
@@ -279,7 +279,7 @@ export function updateTradeCaravan(state, walker) {
   }
   const dir = imageDir(state, walker);
   if (walker.actionState === DYING) {
-    setImage(walker, TRADER_IMAGES.caravanCorpse, CORPSE_FRAMES[Math.min(Math.floor(walker.waitTicks / 2), CORPSE_FRAMES.length - 1)]);
+    setImage(walker, TRADER_IMAGES.caravanCorpse, corpseFrame(walker.waitTicks));
     return;
   }
   setImage(walker, TRADER_IMAGES.caravan, walker.animationFrame * 8 + dir);
@@ -382,7 +382,7 @@ export function updateNativeTrader(state, walker) {
   }
   const dir = imageDir(state, walker);
   if (walker.actionState === DYING) {
-    setImage(walker, TRADER_IMAGES.nativeCorpse, CORPSE_FRAMES[Math.min(Math.floor(walker.waitTicks / 2), CORPSE_FRAMES.length - 1)]);
+    setImage(walker, TRADER_IMAGES.nativeCorpse, corpseFrame(walker.waitTicks));
   } else {
     setImage(walker, TRADER_IMAGES.native, walker.animationFrame * 8 + dir);
   }
@@ -420,7 +420,7 @@ export function updateCaravanDonkey(state, walker) {
   }
   if (caravanAction === WAITING_FOR_FERRY) walker.animationFrame = 0;
   if (walker.state === WalkerState.Dead) {
-    setImage(walker, TRADER_IMAGES.donkeyCorpse, CORPSE_FRAMES[Math.min(Math.floor(walker.waitTicks / 2), CORPSE_FRAMES.length - 1)]);
+    setImage(walker, TRADER_IMAGES.donkeyCorpse, corpseFrame(walker.waitTicks));
   } else {
     setImage(walker, TRADER_IMAGES.donkeyWalk, walker.animationFrame * 8 + dir);
   }

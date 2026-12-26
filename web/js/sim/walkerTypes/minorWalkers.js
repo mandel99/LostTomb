@@ -13,8 +13,8 @@ import { TerrainUsage } from "../routeSearch.js";
 import { setImage } from "./common.js";
 import { corpseWaitTick } from "../military/combat.js";
 import { walkerCrossCountryAdvance } from "../military/projectiles.js";
-import { MIGRANT_CORPSE_OFFSETS } from "../walkerImages.js";
 import { crtRandom } from "../gods.js";
+import { corpseFrame } from "../corpseFrames.js";
 
 /** Walker type ids of the small walkers (WalkerTypeIds.h). */
 export const MinorWalkerType = Object.freeze({
@@ -110,7 +110,7 @@ function updateProtester(state, walker) {
     walker.animationFrame = 0;
   }
   if (walker.actionState === DYING) {
-    setImage(walker, PROTESTER_CORPSE_GROUP, MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2)]);
+    setImage(walker, PROTESTER_CORPSE_GROUP, corpseFrame(walker.waitTicks));
   } else {
     setImage(walker, PROTESTER_GROUP, walker.animationFrame * DIRECTIONS);
   }

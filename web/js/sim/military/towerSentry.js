@@ -12,7 +12,6 @@
 import { BuildingState, WalkerState } from "../cityState.js";
 import { WalkerDirection, registerWalkerUpdate, moveAtTypeSpeed, RouteKind, currentWalkerRecord } from "../walkers.js";
 import { TERRAIN_WALL, TERRAIN_GATEHOUSE } from "../constructionRequirements.js";
-import { ENEMY_CORPSE_OFFSETS } from "../walkerImages.js";
 import { requestWalkerSound } from "../walkerSoundRequests.js";
 import { detachRouteSlot } from "../walkerRouteSlots.js";
 import { detachFromTile, attachToTile } from "../tileChain.js";
@@ -20,6 +19,7 @@ import { findCombatTarget } from "./playerSoldierCombat.js";
 import { createProjectile, unitTargetDirection, ProjectileType } from "./projectiles.js";
 import { BuildingType } from "../buildMenu.js";
 import { registerBuildingSpawn, roadAccessChecked, createWalkerRecord, spawnedRecord } from "../walkerSpawn.js";
+import { corpseFrame } from "../corpseFrames.js";
 
 /** Walker type of a tower sentry (native WalkerTypeIds.h Sentry). */
 const SENTRY_WALKER_TYPE = 42;
@@ -331,8 +331,7 @@ function setImage(state, walker) {
   let dir = asInt8(walker.direction) - (state.orientation ?? 0);
   if (dir < 0) dir += DIRECTIONS;
   if (walker.actionState === SentryAction.dying) {
-    const index = Math.min(Math.trunc((walker.waitTicks ?? 0) / 2), ENEMY_CORPSE_OFFSETS.length - 1);
-    walker.imageId = (bases[TOWER_SENTRY_IMAGE_GROUPS.corpse] ?? 0) + ENEMY_CORPSE_OFFSETS[Math.max(index, 0)];
+    walker.imageId = (bases[TOWER_SENTRY_IMAGE_GROUPS.corpse] ?? 0) + corpseFrame(walker.waitTicks);
   } else if (walker.actionState === SentryAction.shooting) {
     const shot = SHOT_OFFSETS[(walker.attackTimer ?? 0) >> 1] ?? 0;
     walker.imageId = (bases[TOWER_SENTRY_IMAGE_GROUPS.shoot] ?? 0) + shot * DIRECTIONS + dir;

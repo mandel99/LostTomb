@@ -7,9 +7,10 @@
  * The image offset is frame * DIRECTION_COUNT plus the facing relative to the city orientation; the host adds the group's
  * first image (walkerImage in walkerImages.js reads imageGroup and imageOffset).
  */
-import { WALKER_DIRECTION_COUNT, BuilderImageGroup, MIGRANT_CORPSE_OFFSETS, setImage } from "./walkerImages.js";
+import { WALKER_DIRECTION_COUNT, BuilderImageGroup, setImage } from "./walkerImages.js";
 import { createCrtRandom, crtRandomNext } from "./random.js";
 import { CarpenterAction, BricklayerAction, StonemasonAction } from "./pyramidWorkerSelection.js";
+import { corpseFrame } from "./corpseFrames.js";
 
 /** Action state of a dying walker (WalkerActionIds.h). */
 const ACTION_DYING = 4;
@@ -93,7 +94,7 @@ export function refreshBuilderImage(state, walker, kind, started) {
   walker.imageDirection = direction;
   const action = walker.actionState;
   if (action === ACTION_DYING) {
-    setImage(walker, groups.corpse, MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2)]);
+    setImage(walker, groups.corpse, corpseFrame(walker.waitTicks));
   } else if (kind.waiting !== undefined && action === kind.waiting) {
     waitingImage(state, walker, groups, kind === BuilderKind.bricklayer ? WAIT_PHASE_BRICKLAYER : WAIT_PHASE_STONEMASON, direction);
   } else if (action === kind.working && kind !== BuilderKind.carpenter) {

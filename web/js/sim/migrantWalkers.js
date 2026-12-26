@@ -19,11 +19,12 @@ import { advanceCrossCountry } from "./pyramidLevelling.js";
 import { setCrossCountry } from "./military/projectiles.js";
 import { detachRouteSlot } from "./walkerRouteSlots.js";
 import { sweepHasPassed, sweepOfState } from "./mapSweep.js";
-import { MIGRANT_CORPSE_OFFSETS, CART_OFFSETS } from "./walkerImages.js";
+import { CART_OFFSETS } from "./walkerImages.js";
 import {
   MigrantAction, addDisplacedToCensus, changeCityPopulation, houseCapacity, isHouseType,
   isPlagued, joinHouse, limitWalkerGroup, num, roadNear,
 } from "./migration.js";
+import { corpseFrame } from "./corpseFrames.js";
 
 /** Animation frames of a migrant walker (the frame wraps at this count). */
 const ANIMATION_FRAMES = 12;
@@ -130,7 +131,7 @@ function migrantImage(state, walker, water, groups) {
   const waited = num(walker.waitTicks);
   if (walker.actionState === WalkerAction.dying) {
     if (!water) {
-      setImage(walker, groups.corpse, MIGRANT_CORPSE_OFFSETS[Math.trunc(waited / 2) & (MIGRANT_CORPSE_OFFSETS.length - 1)]);
+      setImage(walker, groups.corpse, corpseFrame(waited));
     } else {
       if (waited < DROWN_TICKS) {
         setImage(walker, sweepHasPassed(sweepOfState(state), walker.x) ? WaterImages.drownSwept : WaterImages.drown,

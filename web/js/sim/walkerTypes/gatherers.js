@@ -25,7 +25,7 @@ import { createLandRouting, routeFindLandFallbackIndex } from "../vegetationGrow
 import { mapGridGeometry } from "../mapGeometry.js";
 import { setVegetationImage } from "../surfaceImages.js";
 import { sweepOfState } from "../mapSweep.js";
-import { MIGRANT_CORPSE_OFFSETS } from "../walkerImages.js";
+import { corpseFrame } from "../corpseFrames.js";
 
 /** Walker type ids (game/walker/WalkerTypeIds.h): the lumberjack and the reed gatherer walker. */
 export const LUMBERJACK_TYPE = 75;
@@ -328,7 +328,7 @@ function setLumberjackImage(state, walker) {
   const facing = rawImageFacing(walker, state);
   switch (walker.actionState) {
     case DYING:
-      setImage(walker, LUMBERJACK_IMAGES.corpse, MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2) & 63]);
+      setImage(walker, LUMBERJACK_IMAGES.corpse, corpseFrame(walker.waitTicks));
       break;
     case LumberjackAction.cutting:
       setImage(walker, LUMBERJACK_IMAGES.work, walker.animationFrame * 8 + facing);

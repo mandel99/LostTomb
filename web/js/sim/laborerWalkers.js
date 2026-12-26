@@ -28,7 +28,7 @@ import { WalkerMotion } from "./cargoWalkers.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { SledWalkerType } from "./sledWalkers.js";
 import { findStoneSource, spawnLaborerTeam, spawnSled } from "./pyramidStoneSleds.js";
-import { LaborerImageGroup, MIGRANT_CORPSE_OFFSETS, setImage } from "./walkerImages.js";
+import { LaborerImageGroup, setImage } from "./walkerImages.js";
 import { corpseWaitTick, meleeTick } from "./military/combat.js";
 import { findRoadWithin } from "./walkerTypes/common.js";
 import { mausoleumCheckWork, mausoleumFindWork, mausoleumWork, mausoleumWorkerActive } from "./mausoleumWorkers.js";
@@ -56,6 +56,7 @@ import {
   BricklayerAction, StonemasonAction, WorkerType, findWaitingMason, laborerDeliverBlock, laborerPairWithMason,
   pyramidWorkerClaimActive, walkOnPyramidRamp,
 } from "./pyramidWorkerSelection.js";
+import { corpseFrame } from "./corpseFrames.js";
 
 /** Walker type id of the laborer (walker/WalkerTypeIds.h: Laborer). */
 export const LABORER_TYPE = SledWalkerType.laborer;
@@ -854,7 +855,7 @@ function refreshImage(state, walker) {
   if (direction < 0) direction += DIRECTION_COUNT;
   walker.imageDirection = direction;
   if (action === WalkerMotion.dying) {
-    setImage(walker, LaborerImageGroup.corpse, MIGRANT_CORPSE_OFFSETS[Math.trunc(walker.waitTicks / 2) & (MIGRANT_CORPSE_OFFSETS.length - 1)]);
+    setImage(walker, LaborerImageGroup.corpse, corpseFrame(walker.waitTicks));
     return;
   }
   let group = LaborerImageGroup.walk;

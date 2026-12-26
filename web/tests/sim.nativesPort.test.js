@@ -10,7 +10,7 @@ import { spawnMissionary, SpawnWalkerType } from "../js/sim/walkerSpawn.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { WalkerDirection } from "../js/sim/walkers.js";
-import { NATIVE_SENTRY_IMAGE_GROUP, ENEMY_CORPSE_OFFSETS } from "../js/sim/walkerImages.js";
+import { NATIVE_SENTRY_IMAGE_GROUP } from "../js/sim/walkerImages.js";
 import { roadRingStep } from "../js/sim/ringTables.js";
 import { TERRAIN_BUILDING, TERRAIN_ROAD } from "../js/sim/constructionRequirements.js";
 
@@ -102,7 +102,7 @@ test("a dying guard runs the corpse wait hook and keeps its dying image", () => 
   updateIndigenousNative(state, guard);
   assert.equal(calls, 1);
   const frame = guard.imageId - 9000;
-  assert.equal(frame, 240 + ENEMY_CORPSE_OFFSETS[3]);
+  assert.equal(frame, 240 + 3);
 });
 
 test("a fighting guard image adds the combat frame steps after the combat delay", () => {

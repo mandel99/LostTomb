@@ -23,7 +23,7 @@ import { storageRecordOf } from "./storage.js";
 import { granaryRemoveResource, withdrawFromYardChain, yardResourceAmount } from "./warehouseSearch.js";
 import { followLink } from "./fire.js";
 import { groupRuntimeId } from "./buildingImages.js";
-import { MIGRANT_CORPSE_OFFSETS, setImage } from "./walkerImages.js";
+import { setImage } from "./walkerImages.js";
 import { placeSurfaceSquare, surroundOf } from "./surfaceImages.js";
 import { ensureRoutingGrids } from "./routingGrids.js";
 import { followChainStep, registerWalkerUpdate, WalkerDirection } from "./walkers.js";
@@ -34,6 +34,7 @@ import {
   BAZAAR_LUXURY, MARKET_GOODS_END, MARKET_GOODS_FIRST, MARKET_STOCK_FULL, bazaarMaxFoodStock, bazaarMaxGoodsStock,
   bazaarStock, ensureBazaarRecord, toWord, updateBazaarSupply,
 } from "./bazaarStock.js";
+import { corpseFrame } from "./corpseFrames.js";
 
 /** Walker types of the bazaar figures (walker/WalkerTypeIds.h BazaarTrader, BazaarBuyer, DeliveryBoy, Citizen). */
 export const BazaarWalkerType = Object.freeze({ trader: 26, buyer: 39, deliveryBoy: 66, citizen: 5 });
@@ -618,7 +619,6 @@ function createTrader(state, bazaar, cells) {
 /** Carrier sprite image group (ImageGroupCarrierSprite) and the offset of its first corpse image (8 directions x 12 frames). */
 const CARRIER_SPRITE_GROUP = 48;
 const CARRIER_CORPSE_BASE = 96;
-const CARRIER_CORPSE_OFFSETS = MIGRANT_CORPSE_OFFSETS;
 
 /** Image groups of the plain and the fancy bazaar (ImageGroups.h ImageGroupBazaar, ImageGroupBazaarFancy). */
 const BAZAAR_IMAGE_GROUP = 291;
@@ -995,7 +995,7 @@ export function carrierTick(state, carrier) {
   if (leader?.isGhost) carrier.isGhost = 1;
   // A dying carrier draws the corpse frames after the 96 walk images of the carrier sprite group (native corpseFrames).
   if (carrier.actionState === ACTION_DYING) {
-    const frame = CARRIER_CORPSE_OFFSETS[Math.trunc(carrier.waitTicks / 2)];
+    const frame = corpseFrame(carrier.waitTicks);
     if (frame !== undefined) setImage(carrier, CARRIER_SPRITE_GROUP, CARRIER_CORPSE_BASE + frame);
   }
   // A living carrier stores no picture here: the image tail of the walker tick gives it the walk frame of its type.

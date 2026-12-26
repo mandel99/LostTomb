@@ -24,7 +24,7 @@ import { buyerShop, marketTraderStock, sendBuyerHome } from "./bazaar.js";
 import { buildingOf, storageDeliver, storageRecordOf, STORAGE_POLICY_GET } from "./storage.js";
 import { addWorkshopInput } from "./workshopInput.js";
 import {
-  WalkerTypeNumber, cartImageFor, STONE_RESOURCES, walkerImageFacing, MIGRANT_CORPSE_OFFSETS, CART_OFFSETS, CART_IMAGE_PENDING,
+  WalkerTypeNumber, cartImageFor, STONE_RESOURCES, walkerImageFacing, CART_OFFSETS, CART_IMAGE_PENDING,
   setImage,
 } from "./walkerImages.js";
 import { BuildingType } from "./buildMenu.js";
@@ -41,6 +41,7 @@ import {
 import { isFarmType, onFloodplain } from "./farmTypes.js";
 import { FloodState } from "./flood.js";
 import { TerrainUsage } from "./routeSearch.js";
+import { corpseFrame } from "./corpseFrames.js";
 
 /** Animation frames of a walking figure before it wraps to frame 0. */
 const ANIMATION_FRAMES = 12;
@@ -207,7 +208,7 @@ function finishCartImage(state, walker) {
  * @returns {void}
  */
 function setCorpseImage(walker, group) {
-  setImage(walker, group, MIGRANT_CORPSE_OFFSETS[Math.trunc((walker.waitTicks ?? 0) / 2) & (MIGRANT_CORPSE_OFFSETS.length - 1)]);
+  setImage(walker, group, corpseFrame(walker.waitTicks));
 }
 
 /**
@@ -865,7 +866,6 @@ export function updateWarehouseman(state, walker) {
   }
   finishCartImage(state, walker);
 }
-
 
 /**
  * Runs one tick of a market buyer (native WalkerMarketBuyerActionLive): walks to the granary or storage yard it buys
