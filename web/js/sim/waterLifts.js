@@ -457,7 +457,10 @@ export function stepWaterLifts(state) {
   const liftsDisabled = (state.sweepCountdown ?? 0) !== 0;
   for (const id of lifts) {
     const b = state.buildings[id];
+    const before = b.waterAccessState;
     b.waterAccessState = !liftsDisabled && liftHasIntake(terrain, b) ? 2 : 0;
+    // Only a lift whose access moved is redrawn (native LiftChanged): a dry lift keeps its picture under a flood.
+    if (b.waterAccessState !== before) updateWaterLiftImage(grids, state, id);
   }
   // The visited flags of the canal walk are the canal water bytes themselves (native FloodCanalContext visited): the reset
   // cleared them on the dry canal tiles only, so a canal tile under the flood keeps its byte and is not walked or marked.
@@ -489,6 +492,4 @@ export function stepWaterLifts(state) {
     if (b.buildingType === BuildingType.Well) markTerrainArea(terrain, b, state, 1, WELL_ACCESS_RADIUS, TERRAIN_WELL_ACCESS);
     b.waterAccessState = 1;
   }
-  // Native LiftChanged redraws a lift whose access moved; the redraw is idempotent, so every lift is redrawn here.
-  for (const id of lifts) updateWaterLiftImage(grids, state, id);
 }

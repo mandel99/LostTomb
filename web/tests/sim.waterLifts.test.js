@@ -206,3 +206,18 @@ test("the lift pass lists the lifts in the building list of the city and clears 
   assert.deepEqual([...listedBuildingIds(state)], [first, second]);
   assert.deepEqual([...state.buildingListIds.subarray(0, 4)], [first, second, 0, 0]);
 });
+
+test("a lift is redrawn only when its water access moves", () => {
+  const state = makeState();
+  const { grids } = state;
+  grids.waterLiftBases = { primary: [100, 200, 300, 400], alternate: [500, 600, 700, 800] };
+  const tile = 10 * MAP_SIDE + 10;
+  const lift = addLift(state, 10, 10, 0, 0);
+  grids.images[tile] = 7;
+  stepWaterLifts(state);
+  assert.equal(grids.images[tile], 7, "a lift that stays dry keeps its picture");
+  grids.terrain[tile - MAP_SIDE] = WATER;
+  stepWaterLifts(state);
+  assert.equal(state.buildings[lift].waterAccessState, 2);
+  assert.equal(grids.images[tile], 100);
+});
