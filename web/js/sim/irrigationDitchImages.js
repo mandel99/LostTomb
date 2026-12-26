@@ -7,7 +7,7 @@
  * imageContextMatch.js.
  */
 import {
-  adjacentTerrainAny, createMatchRecords, createSelection, invertAdjacentFlags, matchRecords, NEIGHBOUR_DELTAS,
+  adjacentTerrainAny, createMatchRecords, invertAdjacentFlags, mapImageSelection, matchRecords, NEIGHBOUR_DELTAS,
 } from "./imageContextMatch.js";
 import { DITCH_FLOOD_RECORDS, DITCH_RECORDS } from "./ditchMatchTables.js";
 import { groupRuntimeId } from "./buildingImages.js";
@@ -78,13 +78,14 @@ export function refreshIrrigationDitches(grids, context = null) {
 }
 
 /**
- * Creates the scratch state of the wall tile refresh: the match selection, the neighbour array and the image lookup.
+ * Creates the scratch state of the wall tile refresh: the match selection of the program, the neighbour array and the
+ * image lookup.
  * @param {{orientation?: number}} grids city grids
  * @param {number | null} base runtime id of the first ditch image, or null when the group is unknown
  * @returns {{base: number | null, orientation: number, selection: Object, adjacent: number[]}} the work state
  */
 export function createWallWork(grids, base) {
-  return { base, orientation: grids.orientation ?? 0, selection: createSelection(), adjacent: [0, 0, 0, 0, 0, 0, 0, 0] };
+  return { base, orientation: grids.orientation ?? 0, selection: mapImageSelection, adjacent: [0, 0, 0, 0, 0, 0, 0, 0] };
 }
 
 /**

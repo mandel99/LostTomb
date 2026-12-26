@@ -7,14 +7,18 @@
  * list's receded-pass count and a variant: the meadow value scaled by 0.01 and then by 8 (truncated), with its low
  * bit replaced by the low bit of the random byte, times six sprites.
  *
- * The native bank table match (the neighbour pattern of the water and floodplain flags) only sets the animation
- * frame, which is always zero for the bank records, and an orientation offset, which the pass zeroes before use.
- * The image therefore does not depend on the neighbours or on the view orientation, so the match is skipped (it has no effect).
+ * The native bank table match gives the frame of the picture and leaves its result in the selection of the program
+ * (imageContextMatch.js); the pass clears the orientation offset of the selection after every tile. A floodplain tile
+ * matches with its diagonal neighbours cleared, which always finds a record, and every bank record has one frame, so
+ * its frame is 0. The tile of a flood object that is no floodplain matches with all eight neighbours, searching the
+ * table from its end, and may find no record: it then takes the frame the selection holds from the match before it.
  *
  * Blood variant: a tile that the map sweep has passed (mapSweep.js) takes the floodplain edge blood group in place of
  * the offsets 60 to 83 of the edge group. The native pass rewrites a tile once for each floodplain centre of its 3x3
  * block, and the last centre in scan order decides, by the left column of its block; the pass here runs the same loops.
  */
+import { adjacentTerrainAny, CYCLE_FRAME, invertAdjacentFlags, mapImageSelection, matchRecords } from "./imageContextMatch.js";
+import { BANK_MATCH } from "./surfaceMatchTables.js";
 import { forEachAroundCentre, forEachClippedRectTile } from "./surfaceBounds.js";
 import { blockLeftColumn, sweepHasPassed } from "./mapSweep.js";
 import { groupRuntimeId } from "./buildingImages.js";
@@ -48,6 +52,35 @@ const BANK_SECOND_SCALE = 8;
 
 /** Sprites per variant step of the floodplain edge group (native variant * 6). */
 const VARIANT_STRIDE = 6;
+
+/** Neighbour slots of the diagonal tiles, which the bank match of a floodplain tile clears. */
+const DIAGONAL_SLOTS = Object.freeze([1, 3, 5, 7]);
+/** Animation value of the reversed bank match that cycles the frame of its record (the native passes 0). */
+const REVERSED_CYCLE_FRAME = 0;
+
+/**
+ * Matches a floodplain tile against the bank table and publishes the match to the selection of the program (native
+ * MapSetFloodplainImage, the match part). The neighbours count when they are no floodplain. The tile of a flood object
+ * that is no floodplain searches the table from its end with all eight neighbours; any other tile clears its diagonal
+ * neighbours first. The native adds the water neighbours there only to pick one of the eight groups of the table, which
+ * hold the same neighbour requirements, so the records of one group serve.
+ * @param {{terrain: Uint32Array, orientation?: number}} grids the city grids
+ * @param {number} index grid index of the tile
+ * @param {{isFloodplain: boolean} | undefined} floodTile the flood tile of the grid index, when it has one
+ * @param {number[]} adjacent eight-slot scratch array of the neighbours
+ * @returns {void}
+ */
+function matchBank(grids, index, floodTile, adjacent) {
+  const orientation = grids.orientation ?? 0;
+  adjacentTerrainAny(adjacent, grids.terrain, index, TERRAIN_FLOODPLAIN);
+  invertAdjacentFlags(adjacent);
+  if (floodTile && !floodTile.isFloodplain) {
+    matchRecords(adjacent, orientation, BANK_MATCH, REVERSED_CYCLE_FRAME, true, mapImageSelection);
+    return;
+  }
+  for (const slot of DIAGONAL_SLOTS) adjacent[slot] = 0;
+  matchRecords(adjacent, orientation, BANK_MATCH, CYCLE_FRAME, false, mapImageSelection);
+}
 
 /**
  * Runtime image id of the first image of a native sprite group, or 0 when no loaded library holds it.
@@ -109,7 +142,9 @@ export function floodTileLookup(lists) {
 export function refreshFloodplainImages(grids, context = null, lists = undefined, sweep = null, rect = null) {
   const edgeBase = groupBase(context, FLOODPLAIN_EDGE_GROUP);
   const bloodBase = groupBase(context, FLOODPLAIN_EDGE_BLOOD_GROUP);
-  const listOf = floodTileLookup(lists).lists;
+  const { tiles: tileOf, lists: listOf } = floodTileLookup(lists);
+  const selection = mapImageSelection;
+  const adjacent = [0, 0, 0, 0, 0, 0, 0, 0];
   const sweeping = !!sweep && sweep.countdown > 0;
   forEachClippedRectTile(grids, rect, (centre, x, y) => {
     const flags = grids.terrain[centre];
@@ -119,7 +154,9 @@ export function refreshFloodplainImages(grids, context = null, lists = undefined
     forEachAroundCentre(grids, x, y, (index) => {
       const terrain = grids.terrain[index];
       if ((terrain & TERRAIN_FLOODPLAIN) === 0 || (terrain & (TERRAIN_BUILDING | TERRAIN_ROAD | TERRAIN_CANAL)) !== 0) return;
-      let sprite = edgeBase;
+      matchBank(grids, index, tileOf.get(index), adjacent);
+      let sprite = edgeBase + selection.frame;
+      selection.orientationOffset = 0;
       const list = listOf.get(index);
       if (list && edgeBase !== 0) {
         const scaled = Math.trunc(grids.meadow[index] * BANK_FIRST_SCALE * BANK_SECOND_SCALE);

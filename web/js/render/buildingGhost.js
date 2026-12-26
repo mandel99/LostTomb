@@ -14,7 +14,7 @@ import { waterGhostCursor } from "./waterGhost.js";
 import { BuildingType } from "../sim/buildMenu.js";
 import { isBuildableTile } from "../sim/buildingImages.js";
 import { buildingSize } from "../sim/buildingSizes.js";
-import { canPlaceCanalOnRoad, canPlaceRoadOnCanalObject, canalNeighbourFlags, matchChannelRow, roadUnderCanal } from "../sim/canalRouting.js";
+import { canPlaceCanalOnRoad, canPlaceRoadOnCanalObject, matchChannel, roadUnderCanal } from "../sim/canalRouting.js";
 import { BUILDING_ON_FLOODPLAIN, CREDIT_LIMIT, MAP_MARGIN, TERRAIN_NOT_CLEAR_BITS } from "../sim/construction.js";
 import { areaExists, checkPlacement } from "../sim/constructionRequirements.js";
 import { inactiveFloodTiles, isFarmType } from "../sim/farmTypes.js";
@@ -314,7 +314,8 @@ function reachesOutside(state, tile) {
 /**
  * Preview of the irrigation ditch tool on its tile (native DrawWell): the dry canal picture that joins its neighbours, or
  * the present picture of a plaza road. During a drag the ditch is laid on the grids already, so the cost of the drag
- * decides instead of the tile.
+ * decides instead of the tile. A valid preview matches the channel table, which changes the selection of the program
+ * (imageContextMatch.js) as the native preview does.
  * @param {Object} state city state
  * @param {Object} grids city grids with imageBases
  * @param {{x: number, y: number}} tile cursor tile (grid coordinates)
@@ -333,11 +334,12 @@ export function ditchGhostImage(state, grids, tile, first, dragCost = null) {
   if ((state.city?.treasury ?? 0) <= CREDIT_LIMIT || reachesOutside(state, tile)) return null;
   const base = first(Group.Canal);
   if (base === null) return null;
-  if (road && (grids.footprints[index] & FOOTPRINT_PLAZA) !== 0) return grids.images[index];
-  const row = matchChannelRow(canalNeighbourFlags(grids, state, index));
-  let offset = row.offsets[Math.trunc((grids.orientation ?? 0) / 2)];
-  if (road && row.value === 0) offset = (grids.terrain[index - MAP_SIDE] & TERRAIN_ROAD) === 0 ? 1 : 0;
-  return base + offset + DRY_CANAL;
+  const selection = matchChannel(grids, state, index);
+  if (road) {
+    if (selection.recordValue === 0) selection.orientationOffset = (grids.terrain[index - MAP_SIDE] & TERRAIN_ROAD) === 0 ? 1 : 0;
+    if ((grids.footprints[index] & FOOTPRINT_PLAZA) !== 0) return grids.images[index];
+  }
+  return base + selection.orientationOffset + DRY_CANAL;
 }
 
 /**

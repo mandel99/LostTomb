@@ -14,6 +14,7 @@ import {
 import {
   FAULT_GROUP, MARSH_GROUP, MARSH_VEGETATION_GROUP, refreshFaultImages, refreshMarshImages, refreshWaterShoreImages,
 } from "../js/sim/surfaceImages.js";
+import { FAULT_MATCH, resetMatchTables } from "../js/sim/surfaceMatchTables.js";
 
 const CELLS = MAP_SIDE * MAP_SIDE;
 const TERRAIN_TREE = 1;
@@ -95,18 +96,29 @@ test("marsh tiles take the marsh group, and a fully surrounded tile takes the ve
   assert.notEqual(grids.edges[lone] & 64, 0);
 });
 
-test("fault tiles keep their frame state on the grids across refreshes", () => {
+test("fault tiles keep their frame state in the table of the program across refreshes and across grids", () => {
   const context = syntheticContext();
   const grids = emptyGrids();
   const index = gridIndex(30, 30);
   grids.terrain[index] = TERRAIN_ROCK;
   grids.footprints[index] = PROPERTY_FIXED_IMAGE;
+  resetMatchTables();
   refreshFaultImages(grids, context, 0);
   const first = grids.images[index];
+  const frames = FAULT_MATCH.map((record) => record.currentFrame);
   refreshFaultImages(grids, context, 0);
-  assert.equal(grids.faultRecords.length, 17);
+  assert.equal(FAULT_MATCH.length, 17);
+  assert.equal(grids.faultRecords, undefined, "the grids hold no table of their own");
   assert.notEqual(first, 0);
   assert.ok(grids.images[index] >= LIBRARY_FIRST + FAULT_GROUP - 1);
+  // The same tile on other grids goes on from the frames the first grids left; the grid reset starts them again.
+  const other = emptyGrids();
+  other.terrain[index] = TERRAIN_ROCK;
+  other.footprints[index] = PROPERTY_FIXED_IMAGE;
+  resetMatchTables();
+  refreshFaultImages(other, context, 0);
+  assert.equal(other.images[index], first);
+  assert.deepEqual(FAULT_MATCH.map((record) => record.currentFrame), frames);
 });
 
 test("water shore: a lone shallow tile takes the riverbank or water group and keeps its flags", () => {

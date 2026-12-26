@@ -10,8 +10,8 @@ import { MAP_SIDE } from "../render/cityGeometry.js";
 import { updateDeepWater } from "./deepWater.js";
 import { scenarioClimate } from "./animalTerrain.js";
 import { inactiveFloodTiles } from "./farmTypes.js";
-import { createMatchRecords, createSelection, matchRecords } from "./imageContextMatch.js";
-import { FLOODPLAIN_EDGE_RECORDS } from "./surfaceMatchTables.js";
+import { mapImageSelection, matchRecords } from "./imageContextMatch.js";
+import { FLOODPLAIN_EDGE_MATCH } from "./surfaceMatchTables.js";
 import { ringTerrainScore } from "./desirability.js";
 import { x87TruncatedProduct } from "./x87Product.js";
 
@@ -47,8 +47,7 @@ const MOISTURE_DELTAS = Object.freeze([-228, -227, 1, 229, 228, 227, -1, -229]);
 const LEAST_DELTAS = Object.freeze([-228, 1, 228, -1, -227, 229, 227, -229]);
 /** All eight neighbour offsets of MapTerrainCountNeighboursWith. */
 const ALL_DELTAS = Object.freeze([-228, -227, 1, 229, 228, 227, -1, -229]);
-/** The floodplain edge table matched at the top orientation (native floodplainEdges, OrientationTop) and its full value. */
-const FLOODPLAIN_EDGE_MATCH = createMatchRecords(FLOODPLAIN_EDGE_RECORDS);
+/** The orientation the floodplain edge table is matched at (native floodplainEdges, OrientationTop) and its full value. */
 const ORIENTATION_TOP = 0;
 const FULL_EDGE_VARIANT = 14;
 const WET_VARIANT_FLAG = 128;
@@ -369,7 +368,8 @@ export function rebuildFertility(state, leftIn, topIn, rightIn, bottomIn) {
   }
   const objects = inactiveFloodTiles(state);
   const adjacent = [0, 0, 0, 0, 0, 0, 0, 0];
-  const selection = createSelection();
+  // A tile that matches no record takes the offset the program's selection holds from the match before it.
+  const selection = mapImageSelection;
   for (let row = top; row <= bottom; row++) {
     for (let col = left; col <= right; col++) {
       const cell = map.origin + row * MAP_SIDE + col;

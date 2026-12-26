@@ -28,10 +28,10 @@ import { groupRuntimeId, roadCrossingOffset } from "./buildingImages.js";
 import { FLOODPLAIN_EDGE_BLOOD_GROUP, FLOODPLAIN_EDGE_GROUP, floodTileLookup } from "./floodplainImages.js";
 import { blockLeftColumn, sweepHasPassed, sweepMatchesColumn } from "./mapSweep.js";
 import {
-  NEIGHBOUR_DELTAS, adjacentTerrainAny, countAdjacentFlags, createMatchRecords, createSelection, invertAdjacentFlags,
-  matchRecords, resetMatchRecords, wrapSlot,
+  NEIGHBOUR_DELTAS, adjacentTerrainAny, countAdjacentFlags, invertAdjacentFlags, mapImageSelection, matchRecords,
+  resetMatchRecords, wrapSlot,
 } from "./imageContextMatch.js";
-import { FAULT_RECORDS, FLOODPLAIN_EDGE_RECORDS, WATER_RECORDS } from "./surfaceMatchTables.js";
+import { FAULT_MATCH, FLOODPLAIN_EDGE_MATCH, WATER_MATCH } from "./surfaceMatchTables.js";
 import { gridSizeReachesOutside } from "./mapGeometry.js";
 import { BuildingType } from "./buildMenu.js";
 import { effectiveTileStage } from "./pyramidTileStage.js";
@@ -179,9 +179,6 @@ const GROUNDWATER_PLAIN_GROUP = 550;
 const GROUNDWATER_SHORE_GROUP = 553;
 const GROUNDWATER_FULL_GROUP = 561;
 
-/** Records of the floodplain edge table for the groundwater tiles beside floodplain (native floodplainEdges). */
-const GROUNDWATER_EDGE_MATCH = createMatchRecords(FLOODPLAIN_EDGE_RECORDS);
-
 /** Terrain bits that keep a neighbour from a groundwater image (native TerrainMaskNotClearOrFloodplain). */
 const TERRAIN_NOT_CLEAR_OR_FLOOD = (TERRAIN_NOT_CLEAR | TERRAIN_FLOODPLAIN) >>> 0;
 
@@ -201,8 +198,9 @@ function neighboursBlocked(terrain, index) {
 
 /**
  * Chooses the image of a groundwater tile without content (native RedrawFloodplain): a tile beside floodplain takes the
- * floodplain edge table, otherwise the variant from the fertility, the random byte and the view orientation picks the
- * groundwater group. The blocked neighbours of a monument site tile do not count. A road on the tile turns its variant
+ * floodplain edge table, and when no record of the table agrees with its neighbours, the orientation offset the program's
+ * selection holds from the match before it, of whichever pass. Otherwise the variant from the fertility, the random byte
+ * and the view orientation picks the groundwater group. The blocked neighbours of a monument site tile do not count. A road on the tile turns its variant
  * into the crossing variant.
  * @param {{terrain: Uint32Array, fertility: Uint8Array, random: Uint8Array}} grids the city grids
  * @param {number} index grid index of the tile
@@ -218,7 +216,7 @@ function redrawFloodplainImage(grids, index, context, orientation, scratch) {
   let group;
   let variant;
   if (countAdjacentFlags(adjacent) !== 0) {
-    matchRecords(adjacent, orientation, GROUNDWATER_EDGE_MATCH, -1, false, selection);
+    matchRecords(adjacent, orientation, FLOODPLAIN_EDGE_MATCH, -1, false, selection);
     group = FLOODPLAIN_EDGE_GROUP;
     variant = selection.orientationOffset + 48;
   } else {
@@ -320,7 +318,7 @@ export function refreshEmptyGround(grids, context = null, orientation = 0, lists
   const view = state === null || state.grids === grids ? state : { ...state, grids };
   const queue = [];
   const floods = floodTileByIndex(lists);
-  const scratch = { adjacent: new Uint8Array(NEIGHBOUR_DELTAS.length), selection: createSelection() };
+  const scratch = { adjacent: new Uint8Array(NEIGHBOUR_DELTAS.length), selection: mapImageSelection };
   forEachClippedRectTile(grids, rect, (index) => {
     let flags = grids.terrain[index];
     if ((flags & TERRAIN_MONUMENT_SITE) !== 0) {
@@ -617,7 +615,7 @@ export function refreshSurroundingEmpty(grids, x, y, size, context, orientation,
   const bounds = surfaceBoundsOf(grids);
   const queue = [];
   const floods = floodTileByIndex(lists);
-  const scratch = { adjacent: new Uint8Array(NEIGHBOUR_DELTAS.length), selection: createSelection() };
+  const scratch = { adjacent: new Uint8Array(NEIGHBOUR_DELTAS.length), selection: mapImageSelection };
   const right = Math.min(bounds.right, x + size + SURROUND_REACH);
   const bottom = Math.min(bounds.bottom, y + size + SURROUND_REACH);
   for (let row = Math.max(bounds.top, y - SURROUND_REACH); row <= bottom; row += 1) {
@@ -1102,10 +1100,6 @@ function bloodSprite(sprite) {
 /** Property bit that fixes a fault tile's image is read from the property byte (native propertyFlags bit 7). */
 const FAULT_PROPERTY_BIT = 128;
 
-/** Neighbour-table records of the water shore and marsh passes (native waterContext) and of the deep-water edge. */
-const WATER_MATCH = createMatchRecords(WATER_RECORDS);
-const DEEP_EDGE_MATCH = createMatchRecords(FLOODPLAIN_EDGE_RECORDS);
-
 /** Scale of a deep-water image frame in the sprite group (native frame * 15). */
 const DEEP_WATER_FRAME_STRIDE = 15;
 
@@ -1182,7 +1176,7 @@ function spriteImage(context, sprite) {
  * @returns {void}
  */
 export function refreshMarshImages(grids, context = null, orientation = 0, rect = null, sweep = null) {
-  const selection = createSelection();
+  const selection = mapImageSelection;
   const adjacent = new Uint8Array(NEIGHBOUR_DELTAS.length);
   const terrain = grids.terrain;
   forEachClippedRectTile(grids, rect, (centreIndex, x, y) => {
@@ -1250,8 +1244,8 @@ export function setVegetationImage(grids, context, index, sweep = null) {
 /**
  * Rewrites the fault images, the native MapRefreshFaults with its MapSetFaultImage calls. Each fault tile (rock with
  * the fixed-image bit) is recomputed for itself and for each fault tile of its 3x3 block, in native order. The
- * neighbour table cycles its frame on every match, so the frame state lives on the grids and persists across calls.
- * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, faultRecords?: object[]}} grids the city grids
+ * neighbour table cycles its frame on every match; the frame state belongs to the program (surfaceMatchTables.js).
+ * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array}} grids the city grids
  * @param {object | null} context game context with imageTags and runtimeImages
  * @param {number} [orientation] the surface orientation, a value from 0 to 7
  * @param {{left: number, top: number, right: number, bottom: number} | null} [rect] grid corners of a region pass, or the whole map
@@ -1284,8 +1278,8 @@ function isFaultTile(grids, index) {
  * @returns {(index: number) => void} the rewrite of a grid tile
  */
 function faultRedrawer(grids, context, orientation) {
-  const records = grids.faultRecords ?? (grids.faultRecords = createMatchRecords(FAULT_RECORDS));
-  const selection = createSelection();
+  const records = FAULT_MATCH;
+  const selection = mapImageSelection;
   const adjacent = new Uint8Array(NEIGHBOUR_DELTAS.length);
   return (index) => {
     if (!isFaultTile(grids, index)) return;
@@ -1481,14 +1475,15 @@ function setShoreImage(state, index) {
 function shoreFallbackSprite(state, index) {
   const { grids, orientation, selection, adjacent } = state;
   if ((grids.terrain[index] & TERRAIN_DEEP_WATER) !== 0) {
-    // Native: ahead of the sweep front column, the deep tile takes the sweep group by its random frame and the view.
+    // The native clears and matches the floodplain edge table for every deep tile, before it picks the group.
+    resetMatchRecords(FLOODPLAIN_EDGE_MATCH);
+    adjacentTerrainAny(adjacent, grids.terrain, index, TERRAIN_DEEP_WATER);
+    invertAdjacentFlags(adjacent);
+    matchRecords(adjacent, orientation, FLOODPLAIN_EDGE_MATCH, grids.random[index], true, selection);
+    // Ahead of the sweep front column, the deep tile takes the sweep group by its random frame and the view.
     if (!state.blood && sweepMatchesColumn(state.sweep, state.left)) {
       return [DEEP_WATER_SWEEP_GROUP, (grids.random[index] & 3) + Math.trunc(orientation / 2) * 4];
     }
-    resetMatchRecords(DEEP_EDGE_MATCH);
-    adjacentTerrainAny(adjacent, grids.terrain, index, TERRAIN_DEEP_WATER);
-    invertAdjacentFlags(adjacent);
-    matchRecords(adjacent, orientation, DEEP_EDGE_MATCH, grids.random[index], true, selection);
     return [DEEP_WATER_GROUP, selection.frame * DEEP_WATER_FRAME_STRIDE + selection.orientationOffset];
   }
   const group = selection.orientationOffset ? WATER_GROUP : RIVERBANK_GROUP;
@@ -1510,7 +1505,7 @@ function shoreFallbackSprite(state, index) {
  */
 export function refreshWaterShoreImages(grids, context = null, orientation = 0, lists = undefined, rect = null, sweep = null) {
   const state = {
-    grids, context, orientation, selection: createSelection(), sweep, blood: false, left: 0,
+    grids, context, orientation, selection: mapImageSelection, sweep, blood: false, left: 0,
     adjacent: new Uint8Array(NEIGHBOUR_DELTAS.length), floodTiles: floodTileByIndex(lists),
   };
   const terrain = grids.terrain;

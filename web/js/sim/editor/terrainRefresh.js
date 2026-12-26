@@ -10,9 +10,11 @@ import { buildFloodLists, floodListsOf } from "../floodBuild.js";
 import { refreshFloodplainImages } from "../floodplainImages.js";
 import { refreshChannelRegion } from "../imageRefresh.js";
 import { groupRuntimeId } from "../buildingImages.js";
+import { resetMatchRecords } from "../imageContextMatch.js";
 import { sweepOfState } from "../mapSweep.js";
 import { refreshRoadImages, refreshSurfaceImages } from "../rotationImages.js";
 import { attachSurfaceBounds } from "../surfaceBounds.js";
+import { FAULT_MATCH } from "../surfaceMatchTables.js";
 import {
   MEADOW_GROUP, refreshDuneImages, refreshDuneRegion, refreshEmptyGround, refreshFaultImages, refreshMarshImages, refreshMeadowImages,
   refreshRockImages, refreshTreeImages, refreshWaterShoreImages, surroundOf,
@@ -93,8 +95,9 @@ function runPasses(state, area, passes) {
   const sweep = sweepOfState(state);
   const map = geometryOf(state);
   attachSurfaceBounds(grids, state);
-  // The native refreshes start with fresh image tables (MapImageContextReset); only the fault table keeps a cursor here.
-  delete grids.faultRecords;
+  // The native refreshes start with fresh image tables (MapImageContextReset); of those only the fault table holds a
+  // frame other than 0.
+  resetMatchRecords(FAULT_MATCH);
   const rect = gridRect(state, area);
   /**
    * Shore images of a rectangle after its deep water.

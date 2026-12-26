@@ -8,6 +8,7 @@
  * variant offset of the type.
  */
 import { BuildingType } from "./buildMenu.js";
+import { CYCLE_FRAME, createMatchRecords, mapImageSelection, matchRecords } from "./imageContextMatch.js";
 import { locateTagImage } from "../core/startup.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 
@@ -343,6 +344,10 @@ const DIRT_ROAD_ROWS = Object.freeze([
   [[2, 2, 2, 2, 2, 2, 2, 2],[12, 12, 12, 12],0,1],
 ]);
 
+/** The records of the two road tables (native pavedRoadContext and dirtRoadContext). */
+const PAVED_ROAD_MATCH = createMatchRecords(PAVED_ROAD_ROWS);
+const DIRT_ROAD_MATCH = createMatchRecords(DIRT_ROAD_ROWS);
+
 /**
  * Reads the road flags of the eight neighbours of a tile, clockwise from north, as 0 or 1 (native
  * MapAdjacentTerrainAny, MapAdjacentAddGatehouseFlags and MapAdjacentFlagsNormalize). Tiles outside the map count as no
@@ -394,36 +399,17 @@ export function isBuildableTile(context, grids, index) {
 }
 
 /**
- * Finds the first matching row of a road table: a row matches when every neighbour requirement holds, where 2
- * accepts either value (native MapImageContextMatch).
- * @param {Array} rows table rows as [neighbours, orientationOffsets, value, frameCount]
- * @param {number[]} adjacent eight 0/1 neighbour flags
- * @returns {Array | null} the matching row, or null
- */
-function matchRoadRow(rows, adjacent) {
-  for (const row of rows) {
-    const requirements = row[0];
-    let matched = true;
-    for (let i = 0; i < 8 && matched; i++) {
-      const control = requirements[i];
-      if (control !== 2 && (control !== 0) !== (adjacent[i] !== 0)) matched = false;
-    }
-    if (matched) return row;
-  }
-  return null;
-}
-
-/**
  * Runtime image id of a road on a floodplain tile (native MapSetRoadImage, the floodplain branch). A floodplain edge
- * sprite that the road turns into a crossing keeps the crossing sprite of the edge group; any other tile takes the
- * dirt road row that matches its neighbours, in the floodplain road group.
+ * sprite that the road turns into a crossing keeps the crossing sprite of the edge group, without a match; any other
+ * tile matches the dirt road table and takes the frame and the orientation offset of the program's selection, in the
+ * floodplain road group.
  * @param {object} context game context with imageTags and runtimeImages
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
  * @param {number} x tile column
  * @param {number} y tile row
  * @param {number} orientation surface orientation
  * @param {Object[]} [buildings] building records, for the gatehouses
- * @returns {number} runtime image id, or 0 when a group is not loaded or no row matches
+ * @returns {number} runtime image id, or 0 when a group is not loaded
  */
 function floodplainRoadImage(context, grids, x, y, orientation, buildings) {
   const index = gridIndex(x, y);
@@ -434,9 +420,9 @@ function floodplainRoadImage(context, grids, x, y, orientation, buildings) {
   if (crossing !== saved || (saved >= CROSSING_ALWAYS_FIRST && saved <= CROSSING_ALWAYS_LAST)) return edgeBase + crossing;
   const base = groupRuntimeId(context, FLOODPLAIN_ROAD_GROUP);
   if (base === null) return 0;
-  const row = matchRoadRow(DIRT_ROAD_ROWS, neighbourRoadFlags(grids, x, y, buildings));
-  if (row === null) return 0;
-  return base + row[1][Math.floor(orientation / 2) % 4];
+  const selection = mapImageSelection;
+  matchRecords(neighbourRoadFlags(grids, x, y, buildings), orientation, DIRT_ROAD_MATCH, CYCLE_FRAME, false, selection);
+  return base + selection.frame + selection.orientationOffset;
 }
 
 /**
@@ -445,7 +431,8 @@ function floodplainRoadImage(context, grids, x, y, orientation, buildings) {
  * the floodplain branch (floodplainRoadImage).
  * Tiles with a building or a canal take no road image here (the canal case is bridgeImageAt), and neither do tiles
  * whose group is not loaded.
- * The animation frame is always 0, because every road row has one frame.
+ * The match of the road table is published to the program's selection (imageContextMatch.js), which gives the frame
+ * and the orientation offset of the picture and which the passes after it read.
  * @param {object} context game context with imageTags and runtimeImages (and optional heights, forcePavedRoads)
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
  * @param {number} x tile column
@@ -467,11 +454,10 @@ export function roadImage(context, grids, x, y, options = {}) {
     return floodplainRoadImage(context, grids, x, y, options.orientation ?? 0, options.buildings);
   }
   const paved = forcePaved || isBuildableTile(context, grids, index);
-  const rows = paved ? PAVED_ROAD_ROWS : DIRT_ROAD_ROWS;
-  const row = matchRoadRow(rows, neighbourRoadFlags(grids, x, y, options.buildings));
-  if (row === null) return 0;
+  const selection = mapImageSelection;
+  const records = paved ? PAVED_ROAD_MATCH : DIRT_ROAD_MATCH;
+  matchRecords(neighbourRoadFlags(grids, x, y, options.buildings), options.orientation ?? 0, records, CYCLE_FRAME, false, selection);
   const base = groupRuntimeId(context, paved ? ImageGroup.PavedRoad : ImageGroup.DirtRoad);
   if (base === null) return 0;
-  const orientation = options.orientation ?? 0;
-  return base + row[1][Math.floor(orientation / 2) % 4];
+  return base + selection.frame + selection.orientationOffset;
 }

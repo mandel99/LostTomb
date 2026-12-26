@@ -9,6 +9,9 @@
 /** Neighbour requirement of a record that accepts either state (native control value 2). */
 export const NEIGHBOUR_ANY = 2;
 
+/** Animation value of a forward match that cycles the frame of its record (the native passes -1). */
+export const CYCLE_FRAME = -1;
+
 /** Neighbour offsets in native order: north-west, north, north-east, east, south-east, south, south-west, west. */
 export const NEIGHBOUR_DELTAS = [-228, -227, 1, 229, 228, 227, -1, -229];
 
@@ -50,6 +53,14 @@ export function resetMatchRecords(records) {
 export function createSelection() {
   return { frame: 0, recordValue: 0, orientationOffset: 0 };
 }
+
+/**
+ * The match selection of the program (the native global MapImageSelection). Every surface pass publishes its match to it
+ * and reads its picture from it: the roads, the canals, the walls, the water, the marsh, the floodplain, the faults and
+ * the groundwater. A tile that matches no record of its table therefore takes what the last match of any pass left
+ * there. No game and no map clears it; a program that has just started holds zeros.
+ */
+export const mapImageSelection = createSelection();
 
 /**
  * Fills a neighbour array with the terrain flag test of the eight neighbours of a tile (native

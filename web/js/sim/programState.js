@@ -9,7 +9,10 @@
  *    the application context holds itself;
  *  - the chunks a new game on a map does not fill (newGame.js PROGRAM_CHUNKS: the work spots of the monuments, the
  *    vegetation rates and the map name);
- *  - the flag of the pyramid speedup: a game file sets it from its countdown, a new map leaves it.
+ *  - the flag of the pyramid speedup: a game file sets it from its countdown, a new map leaves it;
+ *  - the match state of the surface pictures: the selection of the last match, which nothing clears, and the frame state
+ *    of the match tables, of which the grid reset before a game or a map is read clears a part (imageContextMatch.js,
+ *    surfaceMatchTables.js). Both live in their modules, as the program has one of each.
  */
 import { adoptProgramGenerator, createProgramGenerator } from "./random.js";
 import { createProgramShipQueues, importShipQueues, resetShipQueueFlags } from "./dynamicQueue.js";

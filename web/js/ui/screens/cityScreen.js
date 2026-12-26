@@ -81,6 +81,7 @@ import { CursorSelector, CursorWindow, frameCursorSelector, selectCursor } from 
 import { UnitWindow, selectUnitAtTile, shipCursorSelector, transportTargetInput, warshipTargetInput } from "../../sim/military/shipCommands.js";
 import { Adjust, adjustGameSpeed } from "../../sim/settingsActions.js";
 import { rebuildMapImages, finishLoadedImages } from "../../sim/savedGameImages.js";
+import { resetMatchTables } from "../../sim/surfaceMatchTables.js";
 import { attachHostConfig, landMarkersOf, loadEnemyLibrary, refreshDifficultyModels } from "../../sim/hostConfig.js";
 import { loadSpriteLibrarySlot } from "../../sim/spriteSlots.js";
 import { reloadDifficultyModels } from "../../core/startup.js";
@@ -683,6 +684,9 @@ export const cityScreen = {
       if (left()) return;
     }
     const state = createCityState(parsed);
+    // The original clears its grids before it reads a saved game, a mission or a map, and with them the frame state of the
+    // match tables of the surface pictures (MapGridsClearAll).
+    resetMatchTables();
     // The count of the building list belongs to the running program, not to the city: a loaded city finds the count the
     // last city of this run left, and none in a run that has had no city (buildingList.js).
     state.buildingListCells = (context.buildingListCells ??= { count: 0 });

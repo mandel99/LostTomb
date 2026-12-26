@@ -7,9 +7,11 @@
  * view orientation (grids.orientation). Without the bases every predicate answers no, so routes stay blocked.
  * Plaza roads are tested through the footprint plaza flag. The flood-object lookup of a canal object tile is
  * nonFloodplainObjects. Canal and bridge images: canalImageAt,
- * refreshCanalImage and bridgeImageAt.
+ * refreshCanalImage and bridgeImageAt. They match the channel table through matchChannel, which publishes the match to
+ * the selection of the program (imageContextMatch.js) as the native does.
  */
 import { BuildingType } from "./buildMenu.js";
+import { CYCLE_FRAME, mapImageSelection, matchRecords } from "./imageContextMatch.js";
 import { inactiveFloodTiles } from "./farmTypes.js";
 import { Orientation, MAP_SIDE } from "../render/cityGeometry.js";
 import { groupRuntimeId, isBuildableTile } from "./buildingImages.js";
@@ -85,6 +87,10 @@ const CANAL_IMAGE_ROWS = Object.freeze([
   { neighbours: [1, 2, 1, 2, 1, 2, 1, 2], offsets: [14, 14, 14, 14], value: 15 },
   { neighbours: [2, 2, 2, 2, 2, 2, 2, 2], offsets: [1, 1, 1, 1], value: 0 },
 ]);
+/** Frames of every record of the channel table (native frameCount). */
+const CHANNEL_FRAME_COUNT = 1;
+/** The records of the channel table with their frame state (native channelContext). */
+const CHANNEL_MATCH = CANAL_IMAGE_ROWS.map((row) => ({ ...row, frameCount: CHANNEL_FRAME_COUNT, currentFrame: 0 }));
 
 /**
  * Reads the terrain flags of a grid index, 0 outside the grid.
@@ -342,27 +348,24 @@ export function canalNeighbourFlags(grids, state, index) {
 }
 
 /**
- * Finds the first channel row whose neighbour requirements match the flags (native MapImageContextMatch with the
- * channel table; a requirement of 2 accepts either value).
- * @param {Uint8Array} adjacent eight neighbour flags from canalNeighbourFlags
- * @returns {{neighbours: number[], offsets: number[], value: number}} the matching row
+ * Matches the neighbours of a canal tile against the channel table and publishes the match to the selection of the
+ * program (native MapAdjacentChannelFlags, then MapImageContextMatch with the channel table): the orientation offset of
+ * the view, the value of the record and its frame. The last record accepts every tile, so a record always matches.
+ * @param {Object} grids grid object with terrain, buildingIds and orientation
+ * @param {Object | null} state city state with the building records
+ * @param {number} index grid index of the canal tile
+ * @returns {{frame: number, recordValue: number, orientationOffset: number}} the selection of the program
  */
-export function matchChannelRow(adjacent) {
-  for (const row of CANAL_IMAGE_ROWS) {
-    let matched = true;
-    for (let i = 0; i < 8 && matched; i++) {
-      const control = row.neighbours[i];
-      if (control !== 2 && (control !== 0) !== (adjacent[i] !== 0)) matched = false;
-    }
-    if (matched) return row;
-  }
-  return CANAL_IMAGE_ROWS[CANAL_IMAGE_ROWS.length - 1];
+export function matchChannel(grids, state, index) {
+  matchRecords(canalNeighbourFlags(grids, state, index), grids.orientation ?? 0, CHANNEL_MATCH, CYCLE_FRAME, false, mapImageSelection);
+  return mapImageSelection;
 }
 
 /**
  * Chooses the image of a canal tile by its neighbours (native MapRefreshChannelRegion, image part). The image is the
- * canal group base plus the orientation offset of the matching row and the wet or dry alternate. A road on the tile
- * (a bridge) adds 42 on buildable ground or 15 otherwise; a floodplain tile adds the floodplain shift.
+ * canal group base plus the frame and the orientation offset of the match and the wet or dry alternate. A road on the
+ * tile (a bridge) adds 42 on buildable ground or 15 otherwise, to the offset the selection keeps; a floodplain tile adds
+ * the floodplain shift.
  * @param {Object} grids grid object with terrain, images, buildingIds, imageBases and orientation
  * @param {Object | null} state city state with the building records
  * @param {{heights?: Uint8Array | number[]} | null} context image context with the tile heights for the buildable test
@@ -375,14 +378,13 @@ export function matchChannelRow(adjacent) {
 export function canalImageAt(grids, state, context, index, alternate, northRoad = TERRAIN_ROAD) {
   const base = grids.imageBases?.canal;
   if (!Number.isFinite(base)) return null;
-  const row = matchChannelRow(canalNeighbourFlags(grids, state, index));
+  const selection = matchChannel(grids, state, index);
   const flags = terrainAt(grids, index);
-  let offset = row.offsets[viewTurnOf(grids)];
   if ((flags & TERRAIN_ROAD) !== 0) {
-    if (row.value === 0) offset = (terrainAt(grids, index - MAP_SIDE) & northRoad) === 0 ? 1 : 0;
-    offset += isBuildableTile(context, grids, index) ? 42 : 15;
+    if (selection.recordValue === 0) selection.orientationOffset = (terrainAt(grids, index - MAP_SIDE) & northRoad) === 0 ? 1 : 0;
+    selection.orientationOffset += isBuildableTile(context, grids, index) ? 42 : 15;
   }
-  let image = base + offset + alternate;
+  let image = base + selection.frame + selection.orientationOffset + alternate;
   if ((flags & TERRAIN_FLOODPLAIN) !== 0) image += FLOODPLAIN_CANAL_SHIFT;
   return image;
 }
@@ -399,8 +401,8 @@ const FOOTPRINT_WITHOUT_PLAZA = 127;
  * Re-images a canal tile by its neighbours (native MapRefreshChannelRegion, or MapSetChannelImage with mode set): a canal
  * tile without water or a building takes the image of canalImageAt. In the region mode the variant is kept from the
  * current image: an image below the canal group or at or above its dry shift is dry. A bridge loses the plaza bit, the
- * low property bits are cleared, and the canal water byte takes the value of the matching channel row, as the native
- * passes store the match record value there.
+ * low property bits are cleared, and the canal water byte takes the record value of the match from the selection, as
+ * the native passes store it there.
  * @param {Object} grids grid object with terrain, images, edges, footprints, buildingIds, imageBases and orientation
  * @param {Object | null} state city state with the building records
  * @param {{heights?: Uint8Array | number[]} | null} context image context with the tile heights
@@ -428,14 +430,15 @@ export function refreshCanalImage(grids, state, context, index, mode = CanalRefr
   }
   grids.images[index] = image;
   grids.edges[index] |= DRAW_TILE_FLAG;
-  if (grids.canalWater) grids.canalWater[index] = matchChannelRow(canalNeighbourFlags(grids, state, index)).value;
+  if (grids.canalWater) grids.canalWater[index] = mapImageSelection.recordValue;
   return true;
 }
 
 /**
  * Image of a road laid on a canal tile, a bridge (native MapSetRoadImage, canal branch). The wet or dry state is kept
- * from the old image. A bridge with no canal row takes the orientation from the canal beside it on the west or east
- * side. Buildable ground adds 42 and other ground adds 15, plus the floodplain shift on dry ground only.
+ * from the old image. The channel match is published to the selection of the program; a bridge whose match holds no
+ * record value takes the orientation from the canal beside it on the west or east side, and the selection keeps it.
+ * Buildable ground adds 42 and other ground adds 15, plus the floodplain shift on dry ground only.
  * @param {Object} grids grid object with terrain, images, buildingIds, footprints, imageBases and orientation
  * @param {Object | null} state city state with the building records
  * @param {{heights?: Uint8Array | number[]} | null} context image context with the tile heights
@@ -447,14 +450,12 @@ export function bridgeImageAt(grids, state, context, index) {
   if (!Number.isFinite(base) || grids.buildingIds[index] !== 0) return 0;
   if ((grids.footprints[index] & FOOTPRINT_PLAZA) !== 0) return 0;
   const saved = grids.images[index] - base >= CANAL_DRY_SHIFT ? CANAL_DRY_SHIFT : 0;
-  const row = matchChannelRow(canalNeighbourFlags(grids, state, index));
-  let offset;
-  if (row.value === 0) {
-    offset = (terrainAt(grids, index - 1) & TERRAIN_CANAL) !== 0 ? 0 : 1;
-    if (offset === 1 && (terrainAt(grids, index + 1) & TERRAIN_CANAL) !== 0) offset = 0;
-  } else {
-    offset = row.offsets[viewTurnOf(grids)];
+  const selection = matchChannel(grids, state, index);
+  if (selection.recordValue === 0) {
+    const canalBeside = ((terrainAt(grids, index - 1) | terrainAt(grids, index + 1)) & TERRAIN_CANAL) !== 0;
+    selection.orientationOffset = canalBeside ? 0 : 1;
   }
+  const offset = selection.orientationOffset;
   if (isBuildableTile(context, grids, index)) return base + offset + saved + 42;
   let image = base + offset + saved + 15;
   if ((terrainAt(grids, index) & TERRAIN_FLOODPLAIN) !== 0) image += FLOODPLAIN_CANAL_SHIFT;
