@@ -5990,6 +5990,11 @@ const CityMessageQueueContext *WindowsSimulationMessageQueue(
     return simulation != NULL && simulation->messagesBound ? &simulation->messages.queue : NULL;
 }
 
+void *WindowsSimulationShipQueues(WindowsSimulation *simulation)
+{
+    return simulation != NULL ? (void *)simulation->g.repairQueue : NULL;
+}
+
 const WalkerSoundContext *WindowsSimulationWalkerSound(
     const WindowsSimulation *simulation)
 {

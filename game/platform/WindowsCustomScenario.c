@@ -169,7 +169,6 @@ struct WindowsCustomScenario {
     uint32_t animationLastTick[51];               /* 0x00605A6C */
     uint8_t animationDue[51];                /* 0x00605B38 */
     uint32_t empireEnabled[1140];             /* 0x0070A8DC */
-    ShipPlayerResetRecord ships[10];  /* 0x009783D8 */
     int32_t walkerSequence;          /* 0x00BCD5F4 */
     char cheatText[256];                    /* 0x007027EC */
     /* 0x005E44A8: the five warning positions, {300, 30 + 25 * i} in the
@@ -769,7 +768,13 @@ static void FerryPathsClear(void *u)
     WindowsCustomScenario *const c = u;
     FerryPathsClearAll(Saved(c, ChunkFerryPaths));
 }
-static void ShipsReset(void *u) { NativeShipRecordsReset(Self(u)->ships); }
+/* 0x0046A260 clears the flag and the last dword of the ten live queue
+   slots 0x009783C0; their head, tail, count and ring carry over. */
+static void ShipsReset(void *u)
+{
+    void *const queues = WindowsSimulationShipQueues(Self(u)->inputs.simulation);
+    if (queues != NULL) NativeShipRecordsReset((ShipPlayerResetRecord *)queues);
+}
 static void WalkersClear(void *u)
 {
     WindowsCustomScenario *const c = u;

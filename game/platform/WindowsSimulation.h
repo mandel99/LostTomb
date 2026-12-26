@@ -76,6 +76,8 @@ const WalkerSoundContext *WindowsSimulationWalkerSound(
     const WindowsSimulation *simulation);
 const CityMessageQueueContext *WindowsSimulationMessageQueue(
     const WindowsSimulation *simulation);
+/* The ten live 0x1C-byte shipwright queue slots at 0x009783C0. */
+void *WindowsSimulationShipQueues(WindowsSimulation *simulation);
 /* Live Native78D7BC owner used by the sidebar problem locator. */
 const int32_t *WindowsSimulationCurrentYear(
     const WindowsSimulation *simulation);
