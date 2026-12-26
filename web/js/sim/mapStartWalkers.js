@@ -14,7 +14,7 @@ import { advanceRandom, createCrtRandom, crtRandomNext } from "./random.js";
 import { animalTerrainAllowed, scenarioClimate, predatorVariant } from "./animalTerrain.js";
 import { allocateInvasionFormation } from "./military/invasionLaunch.js";
 import { ANIMAL_SPOT_OFFSETS, AnimalAction } from "./walkerTypes/herdAnimals.js";
-import { WalkerDirection, currentWalkerCell } from "./walkers.js";
+import { WalkerDirection, currentWalkerRecord } from "./walkers.js";
 import { setCrossCountry } from "./military/projectiles.js";
 
 /** Cells per grid row (native 228). */
@@ -142,8 +142,8 @@ export function releaseRiverBoats(state, x, y) {
  * flotsam at the river entry (native FloodSpawnEffectsLive, called by ScenarioInitCustom after the map is loaded, so after
  * the fish and the herds of the map loader; mapStart.js keeps that order). The river walkers
  * need all four river coordinates. The cross-country setup goes to the current walker, not to the new seagulls, as in the
- * native code: no walker runs at a map start, so that is the unused record 0, or past the last record (which has no
- * record here) once a walker cycle ran in this session.
+ * native code: no walker runs at a map start, so that is the unused record 0, or the record one past the table (the start
+ * of the route table, walkers.js currentWalkerRecord) once a walker cycle ran in this session.
  * @param {Object} state city state with fishingPoints, walkers, rng, crtRandom and city (riverEntryX/Y, riverExitX/Y)
  * @param {boolean} riverTraffic the river flag of the scenario (native scenarioFlag)
  * @returns {void}
@@ -160,7 +160,7 @@ export function spawnRiverEffects(state, riverTraffic) {
     const frame = crtRandomNext(state.crtRandom) & FISH_FRAME_MASK;
     const progress = crtRandomNext(state.crtRandom) & SEAGULLS_PROGRESS_MASK;
     Object.assign(spawnedRecord(state, walkerId), { animationFrame: frame, progressOnTile: progress });
-    const current = state.walkers[currentWalkerCell(state)];
+    const current = currentWalkerRecord(state);
     if (current) {
       setCrossCountry(current, current.crossCountryX, current.crossCountryY,
         current.destinationX * PIXELS_PER_TILE, current.destinationY * PIXELS_PER_TILE, false);

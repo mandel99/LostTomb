@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 import { gameFile } from "./gameFiles.js";
 import { parseScenarioFile, scenarioInfo } from "../js/assets/saveFile.js";
 import { newGameFromMap } from "../js/sim/newGame.js";
-import { createCityState } from "../js/sim/cityState.js";
+import { WalkerField, createCityState } from "../js/sim/cityState.js";
 import { attachHostConfig } from "../js/sim/hostConfig.js";
 import { parseBuildingModel, parseFigureModel } from "../js/assets/modelFiles.js";
 import { parseBraceRows } from "../js/core/startup.js";
 import { createRandomGenerator } from "../js/sim/random.js";
 import { initializeHerds, spawnFishingPointFish, spawnRiverEffects } from "../js/sim/mapStartWalkers.js";
 import { finishMapStart, prepareMapStart } from "../js/sim/mapStart.js";
+import { routeBytes } from "../js/sim/routeSlotTable.js";
 
 /** Scenario map of the test. */
 const MAP = "Maps/Alexandria.map";
@@ -105,7 +106,7 @@ test("a map whose river carries traffic starts with twenty river walkers at the 
   assert.equal(quiet.walkers.some((w) => w.type === 37), false);
 });
 
-test("the seagull setup goes to the current walker: record 0 at the first map start, no record after a walker cycle", async () => {
+test("the seagull setup goes to the current walker: record 0 at the first map start, the start of the route table after a walker cycle", async () => {
   const { updateWalkers } = await import("../js/sim/walkers.js");
   const makeState = (extra = {}) => ({
     rng: createRandomGenerator(1, 2), fishingPoints: [{ x: 7, y: 9 }], buildings: [null], gridStart: 0, mapOrigin: 0, city: {},
@@ -128,6 +129,21 @@ test("the seagull setup goes to the current walker: record 0 at the first map st
   const later = makeState();
   spawnRiverEffects(later, false);
   assert.equal(later.walkers[0].crossCountrySetup, undefined);
+  // One past the walker table lies the first route row: the facing and the axis of the setup land in its bytes.
+  const row = routeBytes(later);
+  assert.deepEqual([row[WalkerField.direction.offset], row[WalkerField.crossCountryAxis.offset]], [8, 1]);
+  assert.equal(row.reduce((count, byte) => count + (byte !== 0 ? 1 : 0), 0), 2, "nothing else of the table changes");
+  // The setup reads its start and its target from the same bytes.
+  const read = makeState();
+  const view = new DataView(routeBytes(read).buffer);
+  const word = (name) => view.getInt16(WalkerField[name].offset, true);
+  [["crossCountryX", 30], ["crossCountryY", 45], ["destinationX", 6], ["destinationY", 3]].forEach(([name, value]) => {
+    view.setInt16(WalkerField[name].offset, value, true);
+  });
+  view.setUint8(WalkerField.crossCountrySpeedMultiplier.offset, 7);
+  spawnRiverEffects(read, false);
+  assert.deepEqual(["monumentToBuilding", "monumentToPosition", "monumentTravelProgress", "monumentTravelLength", "crossCountryError"].map(word), [90, 45, 60, 0, -60]);
+  assert.deepEqual(["crossCountryAxis", "direction", "crossCountrySpeedMultiplier"].map((name) => view.getUint8(WalkerField[name].offset)), [1, 2, 7]);
   assert.equal(later.walkers[0].direction, 0);
 });
 

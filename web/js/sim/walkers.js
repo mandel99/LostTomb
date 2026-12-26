@@ -11,7 +11,7 @@
  * (speedScheduleStep, waitScheduleStep) are called by the walker types that use them.
  * After each action the record holds the runtime image id the city draws (walkerImages.js storeWalkerImages).
  */
-import { WALKER_CAPACITY, WalkerState } from "./cityState.js";
+import { WALKER_CAPACITY, WALKER_RECORD_SIZE, WalkerField, WalkerState, recordOverBytes } from "./cityState.js";
 import { provideServiceVisit } from "./serviceProvision.js";
 import { citizenRouteEnterable } from "./routingGrids.js";
 import { nativeLandRoute, hasNativeLandRoute, TerrainUsage } from "./routeSearch.js";
@@ -889,6 +889,30 @@ let sessionCurrentWalkerId = 0;
  */
 export function currentWalkerCell(state) {
   return state.currentWalkerId ?? sessionCurrentWalkerId;
+}
+
+/** The record one past the walker table, by the route table whose first bytes hold it. */
+const recordsPastTable = new WeakMap();
+
+/**
+ * The walker record that the native current-walker cell names: the walker whose action runs, or the record that the last
+ * walker loop of the program left there. One past the walker table the native memory holds the route table, so that
+ * record reads and writes the first bytes of the first route row (the row of slot 0, which no walker holds), and the
+ * saved game keeps what is written there.
+ * @param {{walkers: Object[], currentWalkerId?: number, routeBytes?: Uint8Array}} state city state
+ * @returns {Object | undefined} walker record; undefined when the walker table of the state does not reach the id
+ */
+export function currentWalkerRecord(state) {
+  const cell = currentWalkerCell(state);
+  if (cell !== WALKER_CAPACITY) return state.walkers[cell];
+  const bytes = routeBytes(state);
+  let record = recordsPastTable.get(bytes);
+  if (!record) {
+    record = recordOverBytes(new DataView(bytes.buffer, bytes.byteOffset, WALKER_RECORD_SIZE), 0, WalkerField);
+    record.id = WALKER_CAPACITY;
+    recordsPastTable.set(bytes, record);
+  }
+  return record;
 }
 
 /** Speed mode of one progress step per tick, used by a state without the figure table (tests and tools). */

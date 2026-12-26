@@ -10,7 +10,7 @@
  * The ballista of SpawnTowerSentry (walker type 62) is ported here too. The ferry waits of a sentry use the soldier hooks.
  */
 import { BuildingState, WalkerState } from "../cityState.js";
-import { WalkerDirection, registerWalkerUpdate, moveAtTypeSpeed, RouteKind } from "../walkers.js";
+import { WalkerDirection, registerWalkerUpdate, moveAtTypeSpeed, RouteKind, currentWalkerRecord } from "../walkers.js";
 import { TERRAIN_WALL, TERRAIN_GATEHOUSE } from "../constructionRequirements.js";
 import { ENEMY_CORPSE_OFFSETS } from "../walkerImages.js";
 import { requestWalkerSound } from "../walkerSoundRequests.js";
@@ -557,7 +557,9 @@ const TILE_PIXELS = 15;
 /**
  * Moves the sentries that stand on a marked wall tile (native CityRotationRepairSentries, run after a collapse or a
  * rotation): a sentry with an unmarked tile within two tiles steps there and the walker that is running (native
- * currentWalkerId) is sent to its source tile; a sentry without one is put back on its tower and patrols.
+ * currentWalkerId) is sent to its source tile; a sentry without one is put back on its tower and patrols. The running
+ * walker is not the sentry: after a rotation, and after a collapse that no walker caused, it is the record that the last
+ * walker loop left current (walkers.js currentWalkerRecord), so the sentry keeps its action and its target.
  * @param {Object} state city state with walkers, buildings, grids.wallRouting and the tile chain
  * @returns {void}
  */
@@ -582,8 +584,8 @@ export function repairSentries(state) {
       walker.actionState = SentryAction.patrolling;
       detachRouteSlot(state, walker);
     } else {
-      const current = state.walkers[state.currentWalkerId ?? id] ?? walker;
-      detachRouteSlot(state, current);
+      const current = currentWalkerRecord(state);
+      if (current) detachRouteSlot(state, current);
       walker.progressOnTile = 0;
       if (chain) detachFromTile(chain, walker);
       walker.x = found.x;
@@ -594,9 +596,11 @@ export function repairSentries(state) {
       walker.crossCountryY = found.y * TILE_PIXELS;
       walker.gridOffset = originOf(state) + found.x + found.y * GRID_WIDTH;
       if (chain) attachToTile(chain, walker);
-      current.actionState = SentryAction.returning;
-      current.destinationX = current.sourceX;
-      current.destinationY = current.sourceY;
+      if (current) {
+        current.actionState = SentryAction.returning;
+        current.destinationX = current.sourceX;
+        current.destinationY = current.sourceY;
+      }
     }
   }
 }

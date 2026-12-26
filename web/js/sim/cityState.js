@@ -1241,6 +1241,44 @@ export function writeValue(view, at, spec, value) {
 }
 
 /**
+ * A record that lives in bytes: every stored field reads and writes its place in the view, a list field reads and writes
+ * its elements, and a group reads and writes its member fields. Used where the native code addresses memory as a record
+ * that no table of this port holds.
+ * @param {DataView} view bytes that hold the record
+ * @param {number} at record start in the view
+ * @param {Object<string,{offset?:number,type?:string,count?:number,group?:Object}>} layout named field layout without sub-records
+ * @returns {Object} live record over the bytes
+ */
+export function recordOverBytes(view, at, layout) {
+  const record = {};
+  for (const [name, spec] of Object.entries(layout)) {
+    if (spec.group) continue;
+    if (spec.count) {
+      const size = elementSize(spec.type);
+      const list = { length: spec.count };
+      for (let i = 0; i < spec.count; i += 1) {
+        Object.defineProperty(list, i, {
+          get() { return readValue(view, at + i * size, spec); },
+          set(value) { writeValue(view, at + i * size, spec, value); },
+          enumerable: true,
+        });
+      }
+      Object.defineProperty(record, name, { value: list, enumerable: true });
+    } else {
+      Object.defineProperty(record, name, {
+        get() { return readValue(view, at, spec); },
+        set(value) { writeValue(view, at, spec, value); },
+        enumerable: true,
+      });
+    }
+  }
+  for (const [name, spec] of Object.entries(layout)) {
+    if (spec.group) linkGroup(record, name, spec.group);
+  }
+  return record;
+}
+
+/**
  * Returns a DataView over a decoded section's bytes.
  * @param {{data:Uint8Array}|undefined} section a section from parseSaveGame
  * @returns {DataView|null} view, or null when the section is missing
