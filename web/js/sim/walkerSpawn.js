@@ -36,6 +36,7 @@ import { spawnDockPushers } from "./walkerTypes/dockPushers.js";
 import { createCrtRandom, crtRandomNext } from "./random.js";
 import { setWalkerName, WALKER_NAME_COUNTER_COUNT } from "./walkerNames.js";
 import { setTutorialFlag } from "./tutorialFlags.js";
+import { walkerTypesChanged } from "./recordIndex.js";
 
 /** Width of the city grid in cells (game/map: 228 cells per row). */
 const GRID_SIZE = 228;
@@ -157,7 +158,9 @@ export function spawnDelayPassed(state, building, ticks, halveShare = false) {
  * @returns {{x: number, y: number} | null} the road tile, or null when no ranked road is near
  */
 export function findRoadAccess(grids, building, origin = 0, state = null) {
-  const view = state ? { ...state, grids } : { grids, mapOrigin: origin };
+  let view = state;
+  if (!state) view = { grids, mapOrigin: origin };
+  else if (state.grids !== grids) view = { ...state, grids };
   return recruiterRoadAccess(view, building.x, building.y, building.size);
 }
 
@@ -312,6 +315,7 @@ export function createWalkerRecord(state, fields) {
     state.walkerNames ??= new Array(WALKER_NAME_COUNTER_COUNT).fill(0);
     setWalkerName(record, state.walkerNames, state.formations);
     state.walkers[id] = linkRecordAliases(record, WalkerField);
+    walkerTypesChanged();
     noteClearedRecord(record);
     if (state.grids?.tileChain) attachToTile(state.grids.tileChain, record);
     return id;

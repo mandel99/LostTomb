@@ -17,6 +17,7 @@ import { undoRecordOf } from "./undoArming.js";
 import { buildCitizenRouting, buildNoncitizenRouting } from "./routingGrids.js";
 import { removePeopleFromCensus } from "./migration.js";
 import { setTutorialFlag } from "./tutorialFlags.js";
+import { buildingTypesChanged } from "./recordIndex.js";
 
 /** Terrain flags of a building, water and rubble tile (map/TerrainFlags.h: Building, Water, Rubble). */
 const TERRAIN_BUILDING = 8;
@@ -242,6 +243,7 @@ export function complexToRubble(state, id) {
   state.fireHooks?.releaseLinks?.(state, id);
   gatehouseRemoveTiles(state, id);
   b.buildingType = BuildingType.BurningRuin;
+  buildingTypesChanged();
   b.walkerId4 = 0;
   b.ruinTimer = ((b.spawnWaitRandom ?? 0) & 7) + 1;
   const o = viewOrientationOf(state, b);

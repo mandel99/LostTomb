@@ -33,6 +33,7 @@ import { findRoadWithin } from "./walkerTypes/common.js";
 import { meleeTick, corpseWaitTick } from "./military/combat.js";
 import { BuilderImageGroup, WALKER_DIRECTION_COUNT, setImage } from "./walkerImages.js";
 import { corpseFrame } from "./corpseFrames.js";
+import { buildingIdsOf, typeGroup } from "./recordIndex.js";
 
 /** Walker type ids (walker/WalkerTypeIds.h): the stone mason, the laborer and the tomb artisan. */
 export const TombWorkerType = Object.freeze({ stoneMason: 81, laborer: 85, artisan: 108 });
@@ -49,6 +50,10 @@ const Motion = Object.freeze({ dying: 4, fighting: 5, onFerry: 6, waitingForFerr
 const TOMB_TYPES = Object.freeze([
   BuildingType.SmallRoyalTomb, BuildingType.MediumRoyalTomb, BuildingType.LargeRoyalTomb, BuildingType.GrandRoyalTomb,
 ]);
+/** The tomb types with the group of their parts. */
+const TOMB_KINDS = Object.freeze(TOMB_TYPES.map((tomb) => ({ type: tomb, parts: typeGroup((type) => type === tomb) })));
+/** Parts of the royal tombs of every size. */
+const TOMB_PARTS = typeGroup((type) => isRoyalTombType(type));
 /** Stage at which a part counts as done, and from which the grand tomb finder skips a part (TombDone). */
 const TOMB_DONE_STAGE = 4;
 /** Stages of the artisans' tasks: painting and lamps. */
@@ -182,8 +187,8 @@ export function royalTombCheckWork(state, buildingId, walker, assign) {
  */
 export function royalTombFindWork(state, walker) {
   const buildings = state.buildings;
-  for (const type of TOMB_TYPES) {
-    for (let id = 1; id < buildings.length; id += 1) {
+  for (const { type, parts } of TOMB_KINDS) {
+    for (const id of buildingIdsOf(state, parts)) {
       const part = buildings[id];
       if (!part || part.state !== BuildingState.InUse || part.buildingType !== type) continue;
       if (type === BuildingType.GrandRoyalTomb && part.royalTombProgress >= TOMB_DONE_STAGE) continue;
@@ -203,7 +208,7 @@ export function royalTombFindWork(state, walker) {
  */
 function findTombTask(state, walker, stage) {
   const buildings = state.buildings;
-  for (let id = 1; id < buildings.length; id += 1) {
+  for (const id of buildingIdsOf(state, TOMB_PARTS)) {
     const part = buildings[id];
     if (!part || part.state !== BuildingState.InUse || !isRoyalTombType(part.buildingType)) continue;
     if (part.royalTombProgress === stage && royalTombCheckWork(state, id, walker, true)) return id;

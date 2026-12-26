@@ -36,6 +36,10 @@ import { buildingOf, storageRecordOf, storageyardResourceAmount, STORAGE_POLICY_
 import { workshopInputModel } from "./workshopInput.js";
 import { recruiterCounts, legionCount } from "./warehousemanDeliveries.js";
 import { recruiterRoadAccess } from "./military/recruiterSpawn.js";
+import { buildingIdsOf, typeGroup } from "./recordIndex.js";
+
+/** Buildings that take industry goods. */
+const INDUSTRY_GOODS = typeGroup((type) => acceptsIndustryGoods(type));
 
 /** Labor share in percent below which a storage building sends no warehouseman (native ScaleValueToPercent under 50). */
 const MIN_LABOR_SHARE = 50;
@@ -267,7 +271,7 @@ export function yardResourceToSend(state, building, wanted) {
   // The network is read from the road tile of the yard, as the original does; its own label serves without the grid.
   const access = (state.mapOrigin ?? 0) + (building.roadAccessY ?? 0) * GRID_SIDE + (building.roadAccessX ?? 0);
   const network = state.grids?.roadNetwork?.[access] ?? building.roadNetworkId;
-  for (let id = 1; id < state.buildings.length; id += 1) {
+  for (const id of buildingIdsOf(state, INDUSTRY_GOODS)) {
     const b = state.buildings[id];
     if (!b || b.state === BuildingState.Unused || (b.numWorkers ?? 0) === 0 || !acceptsIndustryGoods(b.buildingType)
       || (state.city?.resourcePermissions?.[b.resourceId ?? 0] ?? 0) !== 0) {

@@ -28,6 +28,10 @@ import { huntPalette } from "../animalTerrain.js";
 import { requestWalkerSound, MELEE_VARIANT } from "../walkerSoundRequests.js";
 import { createLandRouting, routeFindLandFallbackIndex } from "../vegetationGrowth.js";
 import { corpseFrame } from "../corpseFrames.js";
+import { typeGroup, walkerIdsOf } from "../recordIndex.js";
+
+/** Animals of the herds. */
+const HERD_ANIMALS = typeGroup((type) => isHerdAnimal(type));
 
 /** Walker type ids of the hunter and the festival priest (game/walker/WalkerTypeIds.h). */
 export const HUNTER_TYPE = 73;
@@ -117,7 +121,8 @@ export function findPrey(state, x, y, range, hunter) {
   const targets = [];
   const ids = [];
   const last = Math.min(state.walkers.length, PREY_WALKER_SLOTS);
-  for (let id = 1; id < last && ids.length < PREY_CANDIDATE_LIMIT; id += 1) {
+  for (const id of walkerIdsOf(state, HERD_ANIMALS)) {
+    if (id >= last || ids.length >= PREY_CANDIDATE_LIMIT) break;
     const walker = state.walkers[id];
     if (!walker || walker.state !== WalkerState.Alive || !isHerdAnimal(walker.type)) continue;
     if (walker.actionState === DYING_ACTION || walker.actionState === AnimalAction.killed) continue;

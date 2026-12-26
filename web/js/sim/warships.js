@@ -35,6 +35,7 @@ import { gridIndex } from "../render/cityGeometry.js";
 import { legionReady, boardLegion, landLegion, drownLegion } from "./shipLegion.js";
 import { waterFarthestOnLine, waterFindFreeTile } from "./shipWaterLine.js";
 import { floodMoveWalkerToDryTile } from "./floodWalkers.js";
+import { typeGroup, walkerIdsOf } from "./recordIndex.js";
 
 /** Walker type ids of the player ships (WalkerTypeIds.h). */
 export const WARSHIP_TYPE = 78;
@@ -45,6 +46,11 @@ const EnemyType = Object.freeze({
   enemyArcher: 43, enemyInfantry: 44, enemyChariot: 45, egyptianInfantry: 54, egyptianArcher: 55, egyptianChariot: 56,
   bedouinInfantry: 99, enemyTransport: 92, egyptianTransport: 101, enemyWarship: 93, egyptianWarship: 100,
 });
+
+/** Enemy soldiers and ships a warship attacks. */
+const ENEMY_FORCES = typeGroup((type) => Object.values(EnemyType).includes(type));
+/** Enemy warships of an invasion. */
+const ENEMY_WARSHIPS = typeGroup((type) => type === EnemyType.enemyWarship);
 
 /** Action states of a warship (WalkerMotionIds.h WarshipAction); the sink state is WalkerActionDying (4). */
 export const WarshipAction = Object.freeze({
@@ -143,7 +149,7 @@ export function findWarshipEnemy(state, walker, range) {
   let bestId = 0;
   let bestScore = 0;
   let bestDistance = range;
-  for (let id = 1; id < state.walkers.length; id += 1) {
+  for (const id of walkerIdsOf(state, ENEMY_FORCES)) {
     const other = state.walkers[id];
     if (!other || other.state !== WalkerState.Alive || other.actionState === WarshipAction.dying) continue;
     const distance = chebyshev(walker.x, walker.y, other.x, other.y);
@@ -184,7 +190,7 @@ export function findWarshipEnemy(state, walker, range) {
 export function findNearestEnemyWarship(state, walker, range) {
   let best = 0;
   let nearest = range;
-  for (let id = 1; id < state.walkers.length; id += 1) {
+  for (const id of walkerIdsOf(state, ENEMY_WARSHIPS)) {
     const other = state.walkers[id];
     if (!other || other.state !== WalkerState.Alive || other.actionState === WarshipAction.dying) continue;
     if (other.type !== EnemyType.enemyWarship) continue;

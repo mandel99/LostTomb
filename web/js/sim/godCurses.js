@@ -26,6 +26,7 @@ import { TERRAIN_WATER, TERRAIN_MARSHLAND } from "./constructionRequirements.js"
 import { WalkerDirection } from "./walkers.js";
 import { ringTerrainSearch } from "./animalSearch.js";
 import { updateCitizenRect, updateNoncitizenRect } from "./routingGrids.js";
+import { walkerTypesChanged } from "./recordIndex.js";
 
 /** Building record count of the native tables (BuildingRecordCount): the id scans stop before it. */
 const RECORD_COUNT = 4000;
@@ -582,6 +583,7 @@ export function sinkAllShips(state) {
     const building = w.buildingId;
     w.buildingId = 0;
     w.type = WalkerKind.shipwreck;
+    walkerTypesChanged();
     w.waitTicks = 0;
     if (state.buildings[building]) state.buildings[building].farmLaborerId = 0;
   }

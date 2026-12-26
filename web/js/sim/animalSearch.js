@@ -49,8 +49,26 @@ function walkRings(x, y, rings, limit, visit) {
 }
 
 /**
+ * First tile of a straight run that carries a terrain flag and is not outside the map.
+ * @param {ArrayLike<number>} terrain terrain grid
+ * @param {number} tile grid index of the first tile
+ * @param {number} step grid step to the next tile
+ * @param {number} count number of tiles, none when not positive
+ * @param {number} flag terrain flag to find
+ * @returns {number} the place in the run from 0, or -1
+ */
+function flagInRun(terrain, tile, step, count, flag) {
+  for (let i = 0, at = tile; i < count; i += 1, at += step) {
+    const flags = terrain[at];
+    if ((flags & flag) !== 0 && (flags & OUTSIDE_MAP) === 0) return i;
+  }
+  return -1;
+}
+
+/**
  * Finds the nearest tile that carries a terrain flag and is not outside the map (native MapRingActorSearch with no walker
- * kind and a flag mask).
+ * kind and a flag mask). The rings and their sides are read in the order of walkRings, but the parts beyond the map edge
+ * are skipped at once: the monthly health step searches the whole map for every house when it has no marsh.
  * @param {Object} state city state with grids and map size
  * @param {number} x centre column
  * @param {number} y centre row
@@ -63,14 +81,35 @@ export function ringTerrainSearch(state, x, y, flag, rings) {
   const width = state.mapWidth ?? ROW;
   const height = state.mapHeight ?? ROW;
   const origin = state.mapOrigin ?? state.gridStart ?? 0;
-  let hit = null;
-  const stop = walkRings(x, y, rings, ROW, (tx, ty) => {
-    if (tx < 0 || ty < 0 || tx >= width || ty >= height) return 0;
-    const flags = terrain[gridOffsetOf(tx, ty, origin)];
-    if ((flags & OUTSIDE_MAP) === 0 && (flags & flag) !== 0) { hit = { x: tx, y: ty }; return 1; }
-    return 0;
-  });
-  return stop ? hit : null;
+  const lastRing = rings >= 0 && rings < ROW ? rings : ROW - 1;
+  for (let ring = 0; ring <= lastRing; ring += 1) {
+    const left = x - ring;
+    const right = x + ring;
+    const top = y - ring;
+    const bottom = y + ring;
+    if (left < 0 && top < 0 && right >= width && bottom >= height) return null;
+    const west = Math.max(left, 0);
+    const east = Math.min(right, width - 1);
+    const north = Math.max(top, 0);
+    const south = Math.min(bottom, height - 1);
+    if (top >= 0 && top < height) {
+      const at = flagInRun(terrain, gridOffsetOf(west, top, origin), 1, east - west + 1, flag);
+      if (at >= 0) return { x: west + at, y: top };
+    }
+    if (right >= 0 && right < width) {
+      const at = flagInRun(terrain, gridOffsetOf(right, north, origin), ROW, south - north + 1, flag);
+      if (at >= 0) return { x: right, y: north + at };
+    }
+    if (bottom >= 0 && bottom < height) {
+      const at = flagInRun(terrain, gridOffsetOf(east, bottom, origin), -1, east - west + 1, flag);
+      if (at >= 0) return { x: east - at, y: bottom };
+    }
+    if (left >= 0 && left < width) {
+      const at = flagInRun(terrain, gridOffsetOf(left, south, origin), -ROW, south - north + 1, flag);
+      if (at >= 0) return { x: left, y: south - at };
+    }
+  }
+  return null;
 }
 
 /**

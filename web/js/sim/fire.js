@@ -14,6 +14,7 @@ import { undoRecordOf } from "./undoArming.js";
 import { buildFloodDepth } from "./floodDepth.js";
 import { BuildingType } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
+import { buildingTypesChanged } from "./recordIndex.js";
 
 /** Message ids of a fire and a collapse (native literals 111 and 112). */
 export const FireMessage = Object.freeze({ Fire: 111, Collapse: 112 });
@@ -269,6 +270,7 @@ export function destroyByFire(state, id, origin) {
   if (hooks.clearBuildingTiles) hooks.clearBuildingTiles(state, id, b.x, b.y);
   if (rubbleAllowed(state, b.gridOffset)) {
     b.buildingType = BuildingType.BurningRuin;
+    buildingTypesChanged();
     markRubble(b);
     b.size = 1;
     b.ruinHasPlague = origin;

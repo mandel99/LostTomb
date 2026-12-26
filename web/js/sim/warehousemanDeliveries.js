@@ -24,6 +24,19 @@ import { buildingOf, storageRecordOf, storageRootOf, storageDeliver, storageAcce
 import { laborShare, findRoadAccess } from "./walkerSpawn.js";
 import { workshopInputModel, addWorkshopInput, WORKSHOP_INPUT_MODEL } from "./workshopInput.js";
 import { acceptsIndustryGoods, industryCapacity } from "./storageWalkerSpawn.js";
+import { buildingIdsOf, typeGroup } from "./recordIndex.js";
+
+/** Recruiters. */
+const RECRUITERS = typeGroup((type) => type === BuildingType.Recruiter);
+
+/** Buildings that take industry goods. */
+const INDUSTRY_GOODS = typeGroup((type) => acceptsIndustryGoods(type));
+
+/** Granaries, plain and upgraded. */
+const GRANARIES = typeGroup((type) => type === BuildingType.Granary || type === BuildingType.GranaryUp);
+
+/** Storage rooms, the parts of the yards that take goods. */
+const STORAGE_ROOMS = typeGroup((type) => type === BuildingType.StorageRoom);
 
 /** Row length of the city grid (native 228 tiles per row). */
 const GRID_WIDTH = 228;
@@ -141,7 +154,7 @@ export function legionCount(state) {
 export function recruiterCounts(state) {
   let id = 0;
   let active = 0;
-  for (let i = 1; i < state.buildings.length; i += 1) {
+  for (const i of buildingIdsOf(state, RECRUITERS)) {
     const b = state.buildings[i];
     if (!b || (b.state !== BuildingState.InUse && b.state !== BuildingState.Created)) continue;
     if (b.buildingType !== BuildingType.Recruiter) continue;
@@ -206,7 +219,7 @@ export function industryDestination(state, walker, resource, network, result) {
   const tiles = [];
   let bestStock = 10000;
   let bestPending = 10000;
-  for (let id = 1; id < state.buildings.length; id += 1) {
+  for (const id of buildingIdsOf(state, INDUSTRY_GOODS)) {
     const b = state.buildings[id];
     if (!b || b.state !== BuildingState.InUse || (permissions?.[b.resourceId ?? 0] ?? 0) !== 0) continue;
     const kind = b.buildingType;
@@ -285,7 +298,7 @@ export function foodDestination(state, walker, force, resource, network, result)
   if (stopped(state, resource) && force === 0) return 0;
   const ids = [];
   const tiles = [];
-  for (let id = 1; id < state.buildings.length; id += 1) {
+  for (const id of buildingIdsOf(state, GRANARIES)) {
     const g = state.buildings[id];
     if (!g || g.state !== BuildingState.InUse) continue;
     if ((g.buildingType !== BuildingType.Granary && g.buildingType !== BuildingType.GranaryUp) || !g.hasRoadAccess
@@ -324,12 +337,13 @@ export function foodDestination(state, walker, force, resource, network, result)
  */
 export function storageDestination(state, source, walker, resource, network, result) {
   if (resource === ResourceId.Gold) return 0;
+  const counted = { rootId: 0, amount: 0 };
   const ids = [];
   const tiles = [];
-  for (let id = 1; id < state.buildings.length; id += 1) {
+  for (const id of buildingIdsOf(state, STORAGE_ROOMS)) {
     const b = state.buildings[id];
     if (!b || b.state !== BuildingState.InUse || b.buildingType !== BuildingType.StorageRoom || !b.hasRoadAccess
-      || (b.distanceFromEntry ?? 0) <= 0 || b.roadNetworkId !== network || !storageAccepts(state, id, resource, source)) continue;
+      || (b.distanceFromEntry ?? 0) <= 0 || b.roadNetworkId !== network || !storageAccepts(state, id, resource, source, counted)) continue;
     const root = state.buildings[storageRootOf(state, id)];
     if (root.hasRoadAccess === 1) {
       ids.push(id);
@@ -365,7 +379,7 @@ export function gettingDestination(state, walker, resource, network, result) {
   if (resource <= ResourceId.ResourceNone || resource > FOOD_LAST || stopped(state, resource)) return 0;
   const ids = [];
   const tiles = [];
-  for (let id = 1; id < state.buildings.length; id += 1) {
+  for (const id of buildingIdsOf(state, GRANARIES)) {
     const b = state.buildings[id];
     if (!b || b.state !== BuildingState.InUse) continue;
     if ((b.buildingType !== BuildingType.Granary && b.buildingType !== BuildingType.GranaryUp) || !b.hasRoadAccess
@@ -403,7 +417,7 @@ export function requestDestination(state, walker, resource, network, result) {
   if (kind <= 0) return 0;
   const ids = [];
   const tiles = [];
-  for (let id = 1; id < state.buildings.length; id += 1) {
+  for (const id of buildingIdsOf(state, INDUSTRY_GOODS)) {
     const b = state.buildings[id];
     if (!b || b.state !== BuildingState.InUse || !acceptsIndustryGoods(b.buildingType) || !b.hasRoadAccess
       || (b.distanceFromEntry ?? 0) <= 0 || b.subtype !== kind || b.roadNetworkId !== network) continue;

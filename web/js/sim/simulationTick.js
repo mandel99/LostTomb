@@ -107,6 +107,7 @@ import { stepLocusts, tickSoundCountdowns } from "./locusts.js";
 import { updateUndoTimer } from "./undoTimer.js";
 import { refreshDockWaterAccess } from "./dockAccess.js";
 import { updateExportKeep } from "./exportKeep.js";
+import { withRecordIndex } from "./recordIndex.js";
 
 registerWalkerUpdate(migration.MigrantWalkerType.immigrant, updateImmigrant);
 registerWalkerUpdate(migration.MigrantWalkerType.emigrant, updateEmigrant);
@@ -767,6 +768,15 @@ export function cityTickPhase(state) {
  * @param {Object} state city state created by createCityState
  */
 export function advanceTick(state) {
+  withRecordIndex(state, runTick);
+}
+
+/**
+ * The steps of one tick (advanceTick runs them with the record index of the city).
+ * @param {Object} state city state
+ * @returns {void}
+ */
+function runTick(state) {
   advanceRandomGenerator(state);
   advanceAnimationCounters(state);
   reduceUndoTime(state);

@@ -20,6 +20,10 @@ import { monumentSpotStart, MonumentSpotMode } from "./monumentAnimation.js";
 import { createCrtRandom } from "./random.js";
 import { SeededWalkerType } from "./seededMonumentWork.js";
 import { loadSpriteLibrarySlot } from "./spriteSlots.js";
+import { buildingIdsOf, typeGroup } from "./recordIndex.js";
+
+/** Parts of the sphinxes. */
+const SPHINX_PARTS = typeGroup((type) => type === BuildingType.Sphinx);
 
 /** Number of work spots of the sphinx (native SphinxWorkSpotCount). */
 export const SPHINX_WORK_SPOT_COUNT = 22;
@@ -134,8 +138,8 @@ export function sphinxFindWork(state, walker) {
     }
   }
   if (!free) return 0;
-  const buildings = state.buildings ?? [];
-  for (let id = 1; id < buildings.length; id++) {
+  const buildings = state.buildings;
+  for (const id of buildingIdsOf(state, SPHINX_PARTS)) {
     const record = buildings[id];
     if (record && record.state === BuildingState.InUse && record.buildingType === BuildingType.Sphinx) {
       walker.destinationX = record.roadAccessX;

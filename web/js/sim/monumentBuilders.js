@@ -48,6 +48,10 @@ import {
   WorkerType, CarpenterAction, BricklayerAction, StonemasonAction,
   collectWorkPieces, nextWorkPiece, pyramidWorkerClaimActive, selectPyramidPiece, walkOnPyramidRamp, stonemasonArriveAtPiece,
 } from "./pyramidWorkerSelection.js";
+import { buildingIdsOf, typeGroup } from "./recordIndex.js";
+
+/** Parts of the pyramids. */
+const PYRAMID_PARTS = typeGroup((type) => type === BuildingType.Pyramid);
 
 /** Walker actions shared by all builders (walker/WalkerActionIds.h). */
 const Motion = Object.freeze({ dying: 4, fighting: 5, onFerry: 6, waitingForFerry: 7 });
@@ -169,12 +173,11 @@ function setEntryDestination(state, walker, rootId) {
 export function assignPyramidWorker(state, walker, mode) {
   const buildings = state.buildings;
   const style = state.pyramidStyle ?? 0;
-  for (let root = 1; root < buildings.length;) {
+  /* The search goes on behind the last part of a pyramid it looked at. */
+  let nextRoot = 1;
+  for (const root of buildingIdsOf(state, PYRAMID_PARTS)) {
     const b = buildings[root];
-    if (!b || b.state !== BuildingState.InUse || b.buildingType !== BuildingType.Pyramid) {
-      root += 1;
-      continue;
-    }
+    if (root < nextRoot || !b || b.state !== BuildingState.InUse || b.buildingType !== BuildingType.Pyramid) continue;
     if (b.monumentRemainingBlocks) {
       for (const part of collectWorkPieces(state, root)) {
         const piece = buildings[part];
@@ -192,7 +195,7 @@ export function assignPyramidWorker(state, walker, mode) {
       }
     }
     if (mode === 1 && claimMissingTemplePiece(state, walker, root) !== 0) return root;
-    root += pyramidPartCount(style, b.pyramidSizeVariant);
+    nextRoot = root + pyramidPartCount(style, b.pyramidSizeVariant);
   }
   return 0;
 }
@@ -267,9 +270,11 @@ export function findPyramidRampJob(state, walker) {
   const buildings = state.buildings;
   const style = state.pyramidStyle ?? 0;
   if (style === PyramidStyle.mastaba) return 0;
-  for (let id = 1; id < buildings.length; id++) {
+  /* The search goes on behind the last part of a pyramid it looked at. */
+  let nextRoot = 1;
+  for (const id of buildingIdsOf(state, PYRAMID_PARTS)) {
     const root = buildings[id];
-    if (!root || root.state !== BuildingState.InUse || root.buildingType !== BuildingType.Pyramid) continue;
+    if (id < nextRoot || !root || root.state !== BuildingState.InUse || root.buildingType !== BuildingType.Pyramid) continue;
     for (const ramp of pyramidRampEntries(root.pyramidSizeVariant)) {
       const part = ramp.part + id;
       if (pyramidAvailableWorkerSlot(buildings, part, style) === 0) continue;
@@ -279,7 +284,7 @@ export function findPyramidRampJob(state, walker) {
       }
       break;
     }
-    id += pyramidPartCount(style, root.pyramidSizeVariant) - 1;
+    nextRoot = id + pyramidPartCount(style, root.pyramidSizeVariant);
   }
   return 0;
 }

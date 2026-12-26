@@ -17,6 +17,7 @@ import { SoldierAction, SOLDIER_TYPES, STANDARD_BEARER_TYPE } from "./military/s
 import { calculateFigures } from "./military/formationFigures.js";
 import { legionCitizenRouteNoFerry } from "./legionRoute.js";
 import { LEGION_WALKER_COUNT } from "./military/formations.js";
+import { buildingTypesChanged } from "./recordIndex.js";
 
 /** Walker actions whose position does not place the legion: on a ferry, waiting for one, joining a legion (also from an academy). */
 const NOT_PLACE_ACTIONS = new Set([6, 7, SoldierAction.joiningLegion, 23]);
@@ -165,6 +166,7 @@ export function createFortLegion(state, fortId, allocateGround) {
   const kind = FORT_KINDS[fort.buildingType];
   // The menu sorts of a fort only pick the soldiers; the record is a plain fort (ConstructionCommit allocates Fort).
   fort.buildingType = BuildingType.Fort;
+  buildingTypesChanged();
   const formationId = createLegionFormation(state, fortId);
   fort.prevPartBuildingId = 0;
   fort.formationId = formationId;

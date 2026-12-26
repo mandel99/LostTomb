@@ -25,6 +25,7 @@ import { placeSurfaceSquare, refreshGardenImages, surroundOf } from "./surfaceIm
 import {
   buildCitizenRouting, buildNoncitizenRouting, updateCitizenRect, updateNoncitizenRect,
 } from "./routingGrids.js";
+import { buildingTypesChanged } from "./recordIndex.js";
 
 /**
  * Grid index of a map tile of a house record (native gridStart + y * 228 + x); record x and y are map coordinates.
@@ -281,6 +282,7 @@ function clearTiles(ctx, id, record) {
 function changeType(ctx, id, type) {
   const record = ctx.state.buildings[id];
   record.buildingType = type;
+  buildingTypesChanged();
   record.subtype = type - HOUSE_FIRST;
   const image = record.houseIsMerged
     ? mergedImage(ctx, type)
@@ -313,6 +315,7 @@ export function changeHouseToVacantLots(state, id) {
   const record = state.buildings[id];
   const image = ctx.imageContext ? buildingImage(ctx.imageContext, BuildingType.HouseCrudeHut) : 0;
   record.buildingType = BuildingType.HouseCrudeHut;
+  buildingTypesChanged();
   record.subtype = 0;
   if (!record.houseIsMerged) {
     ctx.grids.images[record.gridOffset] = image;
@@ -739,6 +742,7 @@ function splitHouse(ctx, id, n, newType) {
   clearTiles(ctx, id, record);
   if (newType >= 0) {
     record.buildingType = newType;
+    buildingTypesChanged();
     record.subtype = newType - HOUSE_FIRST;
   }
   record.size = 1;
@@ -782,6 +786,7 @@ function shrinkHouse(ctx, id, n, parts, type, withParity) {
   const rest = inventory.map((value) => value % parts);
   clearTiles(ctx, id, record);
   record.buildingType = type;
+  buildingTypesChanged();
   record.subtype = type - HOUSE_FIRST;
   record.size = m;
   record.houseSize = m;
@@ -856,6 +861,7 @@ function absorb(record, people, stock) {
 function expandHouse(ctx, id, type, size, withParity, collected) {
   const record = ctx.state.buildings[id];
   record.buildingType = type;
+  buildingTypesChanged();
   record.subtype = type - HOUSE_FIRST;
   record.size = size;
   record.houseSize = size;

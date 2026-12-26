@@ -36,6 +36,8 @@ const FACING_DX = Object.freeze([0, 1, 1, 1, 0, -1, -1, -1]);
 const FACING_DY = Object.freeze([-1, -1, 0, 1, 1, 1, 0, -1]);
 /** Facings of the orthogonal fill, in native order (top, right, bottom, left). */
 const FILL_FACINGS = Object.freeze([0, 2, 4, 6]);
+/** Grid steps of those facings. */
+const FILL_STEPS = Int32Array.from(FILL_FACINGS, (facing) => FACING_DELTA[facing]);
 /** Terrain flags the fill rules read. */
 const TERRAIN_WATER = 4;
 const TERRAIN_RUBBLE = 4096;
@@ -486,16 +488,26 @@ export function nativeLandRoute(grids, start, destination, usage, state = null) 
   return path && path.length > 0 ? path : null;
 }
 
+/** Number of the target on each tile (1 based, 0 for none) during a target search; empty between the searches. */
+const targetNumbers = new Int32Array(GRID_CELLS);
+
 /**
- * The 1 based index of the target on a tile (the target scan of the native target searches): the targets are compared from
- * the last one, so of several targets on one tile the last listed wins.
+ * Marks the target tiles for a search. The native compares every tile with the targets from the last one, so of several
+ * targets on one tile the last listed wins.
  * @param {ArrayLike<number>} targets grid indices of the target tiles
- * @param {number} tile grid index
- * @returns {number} the 1 based index, or 0 when no target lies on the tile
+ * @returns {void}
  */
-function targetOn(targets, tile) {
-  for (let i = targets.length - 1; i >= 0; i -= 1) if (targets[i] === tile) return i + 1;
-  return 0;
+function markTargets(targets) {
+  for (let i = 0; i < targets.length; i += 1) targetNumbers[targets[i]] = i + 1;
+}
+
+/**
+ * Takes the marks of a search away.
+ * @param {ArrayLike<number>} targets the marked targets
+ * @returns {void}
+ */
+function clearTargets(targets) {
+  for (let i = 0; i < targets.length; i += 1) targetNumbers[targets[i]] = 0;
 }
 
 /**
@@ -512,6 +524,24 @@ function targetOn(targets, tile) {
  */
 function fillToTargets(grids, costGrid, rule, start, targets, chain) {
   countRouteSearch();
+  /* The native fills its grid without a target too, but nothing reads the distances of a search that found none. */
+  if (targets.length === 0) return 0;
+  markTargets(targets);
+  const reached = rule === ReachRule.road ? fillRoadToMarks(costGrid, start) : fillToMarks(grids, costGrid, rule, start, chain);
+  clearTargets(targets);
+  return reached;
+}
+
+/**
+ * The fill of fillToTargets over the marked targets.
+ * @param {{terrain: ArrayLike<number>, buildingIds?: ArrayLike<number>}} grids city grids
+ * @param {ArrayLike<number>} costGrid routing grid read by the rule
+ * @param {number} rule ReachRule
+ * @param {number} start grid index of the start tile
+ * @param {{gridHeads: Int16Array, walkers: Array<Object>} | null} chain walker tile chain for the fighting test
+ * @returns {number} the 1 based index of the target reached first, or 0 when none is reached
+ */
+function fillToMarks(grids, costGrid, rule, start, chain) {
   distance.fill(0);
   distance[start] = 1;
   queue[0] = start;
@@ -522,7 +552,7 @@ function fillToTargets(grids, costGrid, rule, start, targets, chain) {
   const fighting = FIGHTING_RULES.has(rule);
   while (head < tail) {
     const tile = queue[head++];
-    const reached = targetOn(targets, tile);
+    const reached = targetNumbers[tile];
     if (reached) return reached;
     const next = distance[tile] + 1;
     for (let k = 0; k < FILL_FACINGS.length; k += 1) {
@@ -532,6 +562,38 @@ function fillToTargets(grids, costGrid, rule, start, targets, chain) {
       if (!costAllowed(rule, costGrid[cell], terrain[cell], buildingIds?.[cell] ?? 0)) continue;
       distance[cell] = next;
       queue[tail++] = cell;
+    }
+  }
+  return 0;
+}
+
+/**
+ * The fill of fillToTargets for the road rule, which most searches of a tick use: the rule only reads the routing cost
+ * (0 to 2, as in costAllowed) and tests no fighting.
+ * @param {ArrayLike<number>} costGrid routing grid
+ * @param {number} start grid index of the start tile
+ * @returns {number} the 1 based index of the target reached first, or 0 when none is reached
+ */
+function fillRoadToMarks(costGrid, start) {
+  distance.fill(0);
+  distance[start] = 1;
+  queue[0] = start;
+  let head = 0;
+  let tail = 1;
+  while (head < tail) {
+    const tile = queue[head];
+    head += 1;
+    const reached = targetNumbers[tile];
+    if (reached !== 0) return reached;
+    const next = distance[tile] + 1;
+    for (let k = 0; k < FILL_STEPS.length; k += 1) {
+      const cell = tile + FILL_STEPS[k];
+      if (cell < 0 || cell >= GRID_CELLS || distance[cell] !== 0) continue;
+      const cost = costGrid[cell];
+      if (!(cost >= 0 && cost <= 2)) continue;
+      distance[cell] = next;
+      queue[tail] = cell;
+      tail += 1;
     }
   }
   return 0;
@@ -590,6 +652,21 @@ function findLandFallback(grids, start, targets, chain) {
  * @returns {number} the 1 based index of the target reached first, or 0 when none is reached
  */
 function findWeightedTarget(costGrid, start, targets, chain, limit = WEIGHTED_STEP_LIMIT) {
+  markTargets(targets);
+  const reached = findWeightedMark(costGrid, start, chain, limit);
+  clearTargets(targets);
+  return reached;
+}
+
+/**
+ * The search of findWeightedTarget over the marked targets.
+ * @param {ArrayLike<number>} costGrid noncitizen routing grid
+ * @param {number} start grid index of the start tile
+ * @param {{gridHeads: Int16Array, walkers: Array<Object>} | null} chain walker tile chain for the fighting test
+ * @param {number} limit step limit of the search
+ * @returns {number} the 1 based index of the target reached first, or 0 when none is reached
+ */
+function findWeightedMark(costGrid, start, chain, limit) {
   countWeightedSearch();
   distance.fill(0);
   distance[start] = 1;
@@ -602,7 +679,7 @@ function findWeightedTarget(costGrid, start, targets, chain, limit = WEIGHTED_ST
     const pick = pickCheapest(head, tail, best);
     const tile = queue[pick];
     if (pick !== head) queue[pick] = queue[head];
-    const reached = targetOn(targets, tile);
+    const reached = targetNumbers[tile];
     if (reached) return reached;
     steps += 1;
     if (steps > limit) return 0;

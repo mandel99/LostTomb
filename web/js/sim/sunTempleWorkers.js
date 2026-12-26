@@ -23,6 +23,10 @@ import { spotWorkTick } from "./monumentSpotWork.js";
 import { redrawMonumentParts } from "./monumentImages.js";
 import { MonumentSpotMode, monumentSpotStart } from "./monumentAnimation.js";
 import { createCrtRandom } from "./random.js";
+import { buildingIdsOf, typeGroup } from "./recordIndex.js";
+
+/** Parts of the sun temples. */
+const SUN_TEMPLE_SITES = typeGroup((type) => type === BuildingType.SunTemple);
 
 /** Walker type ids (walker/WalkerTypeIds.h: Carpenter, StoneMason, Laborer). */
 const LABORER_TYPE = SledWalkerType.laborer;
@@ -342,8 +346,8 @@ export function sunTempleCheckWork(state, buildingId, walker, assign) {
  * @returns {number} the part id, or 0 when there is no work
  */
 export function sunTempleFindWork(state, walker) {
-  const buildings = state.buildings ?? [];
-  for (let id = 1; id < buildings.length; id++) {
+  const buildings = state.buildings;
+  for (const id of buildingIdsOf(state, SUN_TEMPLE_SITES)) {
     const part = buildings[id];
     if (part && part.state === BuildingState.InUse && part.buildingType === BuildingType.SunTemple
       && sunTempleCheckWork(state, id, walker, true)) return id;

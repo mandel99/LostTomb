@@ -24,6 +24,7 @@ import { buildingFireProof, buildingSize } from "./buildingSizes.js";
 import { isFloodplainFarm } from "./farmTypes.js";
 import { enqueueRepair } from "./shipyardQueue.js";
 import { resetBazaarRecord } from "./bazaarStock.js";
+import { buildingTypesChanged } from "./recordIndex.js";
 
 /** Number of building record slots of the native table (the allocator fails at this id). */
 const RECORD_SLOTS = 4000;
@@ -265,6 +266,7 @@ export function allocateBuildingRecord(state, owner, kind, x, y, contiguous = 0,
   record.player = owner;
   if (state.city?.allocationReservedId !== undefined) record.reservedId = state.city.allocationReservedId;
   record.buildingType = kind;
+  buildingTypesChanged();
   record.size = buildingSize(kind);
   if (allocation) {
     record.serialNumber = allocation.nextSerial;
@@ -348,6 +350,7 @@ export function allocateHouseRecord(state, owner, kind, x, y, contiguous = 0, se
  * @returns {void}
  */
 export function initNewGameAllocation(state) {
+  buildingTypesChanged();
   state.buildings = Array.from({ length: RECORD_SLOTS }, (_, id) => ({ id, state: BuildingState.Unused }));
   state.allocation = { nextSerial: 0 };
   state.highestBuildingEver = 0;

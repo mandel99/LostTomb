@@ -234,9 +234,11 @@ export function storageLimitExceeded(state, buildingId, amount, resource) {
  * @param {number} bayId storage bay building id
  * @param {number} resource resource id
  * @param {number} [sourceRootId=0] root id of the walker's source yard, 0 when none
+ * @param {{rootId: number, amount: number}} [counted] stock of the last yard asked about, kept by a caller that asks for the
+ *   bays of a yard one after the other while no stock changes
  * @returns {boolean} true when the bay takes the resource
  */
-export function storageAccepts(state, bayId, resource, sourceRootId = 0) {
+export function storageAccepts(state, bayId, resource, sourceRootId = 0, counted = { rootId: 0, amount: 0 }) {
   const bay = buildingOf(state, bayId);
   const rootId = storageRootOf(state, bayId);
   const root = buildingOf(state, rootId);
@@ -246,7 +248,11 @@ export function storageAccepts(state, bayId, resource, sourceRootId = 0) {
   if (sourceRootId === rootId && policy !== STORAGE_POLICY_GET) return false;
   if (policy !== STORAGE_POLICY_ACCEPT && policy !== STORAGE_POLICY_GET) return false;
   const limit = policy === STORAGE_POLICY_ACCEPT ? record.acceptAmount?.[resource] ?? 0 : record.getAmount?.[resource] ?? 0;
-  if (storageyardResourceAmount(state, rootId, resource) >= limit) return false;
+  if (counted.rootId !== rootId) {
+    counted.rootId = rootId;
+    counted.amount = storageyardResourceAmount(state, rootId, resource);
+  }
+  if (counted.amount >= limit) return false;
   const laborers = state.laborConfig?.laborersOf?.(root.buildingType) ?? 0;
   if (scaleValueToPercent(root.numWorkers ?? 0, laborers).value < FULL_STAFF) {
     state.destinationUnderstaffed = (state.destinationUnderstaffed ?? 0) + 1;

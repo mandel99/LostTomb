@@ -22,6 +22,10 @@ import { MausoleumFlag, MausoleumStage, MAUSOLEUM_DONE, MausoleumWorker, mausole
 import { findStoneSource } from "./pyramidStoneSleds.js";
 import { mausoleumUpdateMap } from "./monumentImages.js";
 import { mausoleumWorkerActive } from "./complexWorkers.js";
+import { buildingIdsOf, typeGroup } from "./recordIndex.js";
+
+/** Parts of the mausoleums. */
+const MAUSOLEUM_PARTS = typeGroup((type) => type === BuildingType.Mausoleum);
 
 export { mausoleumWorkerActive };
 
@@ -252,8 +256,8 @@ function singlePartCheck(state, buildingId, walker, assign, flags) {
  * @returns {number} the part id, or 0 when there is no work
  */
 export function mausoleumFindWork(state, walker) {
-  const buildings = state.buildings ?? [];
-  for (let id = 1; id < buildings.length; id++) {
+  const buildings = state.buildings;
+  for (const id of buildingIdsOf(state, MAUSOLEUM_PARTS)) {
     const part = buildings[id];
     if (part && part.state === BuildingState.InUse && part.buildingType === BuildingType.Mausoleum
       && mausoleumCheckWork(state, id, walker, true)) return id;

@@ -20,6 +20,14 @@ import { SledWalkerType } from "./sledWalkers.js";
 import { LIBRARY_PARTS, LIGHTHOUSE_PARTS } from "./monumentPlacement.js";
 import { monumentPartTable } from "./projectionRecords.js";
 import { findStoneSource } from "./pyramidStoneSleds.js";
+import { buildingIdsOf, typeGroup } from "./recordIndex.js";
+
+/** Parts of the monuments whose job finders share one search, by building type. */
+const WORK_PARTS = Object.freeze({
+  [BuildingType.AlexandriaLibrary]: typeGroup((type) => type === BuildingType.AlexandriaLibrary),
+  [BuildingType.Caesareum]: typeGroup((type) => type === BuildingType.Caesareum),
+  [BuildingType.Lighthouse]: typeGroup((type) => type === BuildingType.Lighthouse),
+});
 
 /** Walker type ids (walker/WalkerTypeIds.h: Carpenter, StoneMason, Laborer). */
 const CARPENTER_TYPE = 79;
@@ -334,8 +342,8 @@ export function lighthouseCheckWork(state, buildingId, walker, assign) {
  * @returns {number} the building id, or 0 when no part has work
  */
 function findBuildingForWalker(state, buildingType, walker, check) {
-  const buildings = state.buildings ?? [];
-  for (let id = 1; id < buildings.length; id++) {
+  const buildings = state.buildings;
+  for (const id of buildingIdsOf(state, WORK_PARTS[buildingType])) {
     const part = buildings[id];
     if (part && part.state === BuildingState.InUse && part.buildingType === buildingType && check(state, id, walker, true)) return id;
   }

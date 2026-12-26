@@ -26,6 +26,10 @@ import { storageRecordOf, storageDeliver, storageLimitExceeded } from "./storage
 import {
   TRADE_LOAD, chargeTradePurchase, creditTradeSale, tradeCanExport, tradePrice,
 } from "./trade.js";
+import { buildingIdsOf, typeGroup } from "./recordIndex.js";
+
+/** Storage yards, plain and upgraded (isYard). */
+const YARDS = typeGroup((type) => type === BuildingType.StorageYard || type === BuildingType.StorageYardUp);
 
 /** First resource id after the storable ones (native ResourceStorableEnd). */
 const STORABLE_END = 36;
@@ -161,7 +165,7 @@ function yardRoad(state, yard) {
  */
 function searchableYards(state, network) {
   const ids = [];
-  for (let id = 1; id < state.buildings.length; id += 1) {
+  for (const id of buildingIdsOf(state, YARDS)) {
     const b = state.buildings[id];
     if (!b || b.state !== BuildingState.InUse || !isYard(b) || !b.hasRoadAccess) continue;
     if (!((b.distanceFromEntry ?? 0) > 0) || (b.roadNetworkId ?? 0) !== (network ?? 0)) continue;
@@ -399,7 +403,7 @@ export function traderYardSearch(state, walker, x, y, trader, region) {
   for (let resource = 1; resource < STORABLE_END; resource += 1) if (importable[resource]) importCount += 1;
   let best = WORST_SCORE;
   let bestId = 0;
-  for (let id = 1; id < state.buildings.length; id += 1) {
+  for (const id of buildingIdsOf(state, YARDS)) {
     const yard = state.buildings[id];
     if (!yard || yard.state !== BuildingState.InUse || !isYard(yard) || !yard.hasRoadAccess) continue;
     if (!((yard.distanceFromEntry ?? 0) > 0) || !yard.numWorkers) continue;

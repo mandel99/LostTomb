@@ -19,6 +19,10 @@ import { MonumentSpotMode, monumentSpotStart } from "./monumentAnimation.js";
 import { createCrtRandom } from "./random.js";
 import { ABU_SIMBEL_PARTS, checkSeededStageDone } from "./seededMonumentWork.js";
 import { redrawMonumentParts } from "./monumentImages.js";
+import { buildingIdsOf, typeGroup } from "./recordIndex.js";
+
+/** Parts of Abu Simbel. */
+const ABU_SIMBEL_SITE = typeGroup((type) => type === BuildingType.AbuSimbel);
 
 const CARPENTER_TYPE = 79;
 const STONEMASON_TYPE = 81;
@@ -108,8 +112,8 @@ export function abuSimbelCheckAssignment(state, buildingId, walker, assign, mode
  * @returns {number} the part id, or 0
  */
 export function abuSimbelFindWork(state, walker, mode = 0) {
-  const buildings = state.buildings ?? [];
-  for (let id = 1; id < buildings.length; id++) {
+  const buildings = state.buildings;
+  for (const id of buildingIdsOf(state, ABU_SIMBEL_SITE)) {
     const part = buildings[id];
     if (part && part.state === BuildingState.InUse && part.buildingType === BuildingType.AbuSimbel
       && abuSimbelCheckAssignment(state, id, walker, true, mode)) return id;
