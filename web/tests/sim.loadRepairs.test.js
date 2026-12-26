@@ -1,6 +1,7 @@
 // Tests for the record repairs of a loaded game (js/sim/loadRepairs.js, native SavedGameInitialize steps).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { invasionInputsOf, storeInvasionPoint } from "../js/sim/hostConfig.js";
 import { checkFerryPassengers, cleanRouteSlots, dropOutsideInvasionPoints, findFestivalSquareAnchor, repairGranaries, repairLoadedState } from "../js/sim/loadRepairs.js";
 import { WalkerState } from "../js/sim/cityState.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
@@ -36,6 +37,22 @@ test("invasion points outside the map diamond are unset", () => {
   const state = { mapWidth: 100, mapHeight: 100, invasionPoints: [{ x: 50, y: 50 }, { x: 0, y: 0 }, { x: -1, y: -1 }] };
   dropOutsideInvasionPoints(state);
   assert.deepEqual(state.invasionPoints, [{ x: 50, y: 50 }, { x: -1, y: -1 }, { x: -1, y: -1 }]);
+});
+
+test("an invasion point outside the map is unset in the scenario cells too", () => {
+  /** Bytes of a scenario section that holds every point cell. */
+  const scenarioBytes = 2048;
+  const section = { data: new Uint8Array(scenarioBytes) };
+  storeInvasionPoint(section, 0, 50, 50);
+  storeInvasionPoint(section, 1, 0, 0);
+  storeInvasionPoint(section, 2, 50, -1);
+  const state = { mapWidth: 100, mapHeight: 100, scenarioMetadata: section, invasionPoints: invasionInputsOf(section).invasionPoints };
+  dropOutsideInvasionPoints(state);
+  const stored = invasionInputsOf(section).invasionPoints;
+  assert.deepEqual(stored.slice(0, 3), [{ x: 50, y: 50 }, { x: -1, y: -1 }, { x: -1, y: -1 }]);
+  assert.deepEqual(stored, state.invasionPoints);
+  storeInvasionPoint(section, stored.length, 7, 7);
+  assert.deepEqual(invasionInputsOf(section).invasionPoints, stored, "a slot past the last one is not written");
 });
 
 test("the festival square position is found again after loading", () => {

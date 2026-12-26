@@ -20,6 +20,7 @@ import { runGranarySupplyStep } from "./food.js";
 import { determineAvailable, supplyFromState } from "./resourceSupply.js";
 import { resetSlotLinks } from "./undoRestore.js";
 import { gridIsInside, mapGridGeometry } from "./mapGeometry.js";
+import { storeInvasionPoint } from "./hostConfig.js";
 import { DRAW_TILE_FLAG } from "./buildingTiles.js";
 import { MAP_SIDE, mapTileGridIndex } from "../render/cityGeometry.js";
 
@@ -41,6 +42,8 @@ const FARM_PROGRESS_VERSION = 142;
 const FARM_PROGRESS_SCALE = 10;
 /** Action of a walker on board of a ferry. */
 const ON_FERRY = 6;
+/** Coordinate of a scenario point that is not set. */
+const NO_POINT = -1;
 
 /**
  * Rounds an order amount up to the next amount of the storage window; larger amounts stay (RoundStorageAmount).
@@ -109,16 +112,20 @@ export function checkFerryPassengers(state) {
 }
 
 /**
- * Unsets the invasion points that lie outside the map diamond (SavedGameInitialize).
- * @param {{invasionPoints?: Array<{x: number, y: number}>, mapWidth?: number, mapHeight?: number}} state city state
+ * Unsets the invasion points that lie outside the map diamond (SavedGameInitialize, and the map loader for a new map). The
+ * points are cells of the scenario metadata, so the saved game and the map file of the editor get the unset points too.
+ * @param {{invasionPoints?: Array<{x: number, y: number}>, mapWidth?: number, mapHeight?: number, scenarioMetadata?: {data: Uint8Array}}} state
+ *   city state; invasionPoints holds the point slots of the metadata in order
  * @returns {void}
  */
 export function dropOutsideInvasionPoints(state) {
   if (!state.invasionPoints || !state.mapWidth || !state.mapHeight) return;
   const geometry = mapGridGeometry(state.mapWidth, state.mapHeight);
-  for (const point of state.invasionPoints) {
-    if (!gridIsInside(geometry, geometry.xMin + point.x, geometry.yMin + point.y)) Object.assign(point, { x: -1, y: -1 });
-  }
+  state.invasionPoints.forEach((point, index) => {
+    if (gridIsInside(geometry, geometry.xMin + point.x, geometry.yMin + point.y)) return;
+    Object.assign(point, { x: NO_POINT, y: NO_POINT });
+    storeInvasionPoint(state.scenarioMetadata, index, NO_POINT, NO_POINT);
+  });
 }
 
 /**

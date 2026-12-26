@@ -578,6 +578,23 @@ const INVASION_DIFFICULTY_PERCENT = Object.freeze([40, 60, 80, 100, 120]);
 /** Count of invasion point slots the launch code indexes (eight land and eight sea slots) and of sea landing points. */
 const INVASION_POINT_COUNT = 16;
 const SEA_LANDING_COUNT = 3;
+/** Bytes of one coordinate of an invasion point (a signed 16-bit cell). */
+const INVASION_POINT_BYTES = 2;
+
+/**
+ * Writes invasion point `index` into the scenario metadata, the cells a saved game and a map file hold.
+ * @param {{data: Uint8Array}|undefined} section scenario metadata section
+ * @param {number} index point slot, from 0
+ * @param {number} x map column, -1 for none
+ * @param {number} y map row, -1 for none
+ * @returns {void}
+ */
+export function storeInvasionPoint(section, index, x, y) {
+  if (!section?.data || index < 0 || index >= INVASION_POINT_COUNT) return;
+  const view = new DataView(section.data.buffer, section.data.byteOffset, section.data.byteLength);
+  view.setInt16(InvasionMetadata.invasionPointX + index * INVASION_POINT_BYTES, x, true);
+  view.setInt16(InvasionMetadata.invasionPointY + index * INVASION_POINT_BYTES, y, true);
+}
 
 /**
  * Reads the land entry and land exit of the scenario metadata (native ScenarioMetadata landEntryX, landEntryY, landExitX and

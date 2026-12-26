@@ -40,7 +40,11 @@ import { EditorAction, MAP_SIZES, MAP_SIZE_TEXTS } from "../../sim/editor/editor
 import { clearMapPoints, createEditorCells, mapField, mapPoint, setMapPoint, syncEntryPoints } from "../../sim/editor/editorState.js";
 import { captureMap, resetMap, saveMapFile } from "../../sim/editor/mapDocument.js";
 import { EMPIRE_FILE, readEmpireSlot } from "../../sim/editor/empireSlot.js";
-import { createEditorScenario } from "../../sim/editor/scenario/scenarioState.js";
+import { createEditorScenario, decodeEventTable } from "../../sim/editor/scenario/scenarioState.js";
+import { finishEditorMap, prepareEditorMap } from "../../sim/editor/mapLoad.js";
+import { encodeChunks } from "../../sim/saveGameWriter.js";
+import { adoptProgramCells, programCellsOf } from "../../sim/programState.js";
+import { adoptProgramGenerator } from "../../sim/random.js";
 import { refreshClimate, refreshEditorMap } from "../../sim/editor/terrainRefresh.js";
 import { selectAction, selectMenuRow, submenuOf } from "../../sim/editor/toolSelect.js";
 import { findMapProblem } from "../../sim/editor/validation.js";
@@ -138,6 +142,15 @@ export const editorScreen = {
       reasonTable: context.reasonTable, tradeRecommendations: context.tradeRecommendations,
       scenarioText: (group, entry) => texts.getUntrimmed(group, entry),
     });
+    // The one generator of the program: a map opened from the menu is a new game on that map (ScenarioNewGameSetup), while
+    // Load map and New map leave the program as it is and only the seeds of the map come in.
+    if (params.keepEntry) {
+      const program = programCellsOf(context);
+      adoptProgramGenerator(state.rng, program.gameRandom);
+      program.gameRandom = state.rng;
+    } else {
+      adoptProgramCells(context, state, { parsed, newMap: true });
+    }
     state.editorActive = 1;
     state.suppressFloodEvent = 1;
     state.suppressOutcome = 1;
@@ -362,12 +375,22 @@ export const editorScreen = {
     state.sweepRefresh = (s, rect) => refreshSweepImages(context, s, map, map.orientation, rect);
     map.imageBases = canalImageBases(context);
     state.evolveContext = { imageContext: context };
+    // A map read from a file gets the steps of the map loader (mapLoad.js); a new map only clears the walkers and creates
+    // the reserved flags (EditorMapReset, then WalkerReservedInitialize).
+    if (params.mapPath) {
+      prepareEditorMap(state);
+      // The loader reset the events: the chunk the map is saved from and the event list of the editor take them over.
+      parsed.sections.events.data.set(encodeChunks({ parsed, state, grids: map }, ["events"]).events);
+      Object.assign(scenario.events, decodeEventTable(parsed.sections.events));
+    } else {
+      createReservedFlags(state);
+    }
     buildNativeSettlements(state, context);
     rebuildMapImages(context, state, map, map.orientation);
     ensureRoutingGrids(state);
     finishLoadedImages(context, state, map, map.orientation);
     rebuildMonumentSlots(state);
-    createReservedFlags(state);
+    if (params.mapPath) finishEditorMap(state);
     map.animationSource = createAnimationSource(state);
     state.viewTurn = map.viewTurn;
     await map.preload();
