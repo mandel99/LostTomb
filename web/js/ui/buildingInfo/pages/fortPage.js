@@ -210,7 +210,7 @@ async function companyNodes(context, view, company) {
   nodes.push((await columnPicture(context, ImageGroup.experienceBar, BAR_BASE - Math.trunc((company.strength + BAR_ROUND) / BAR_DIVISOR), barTop)).node);
   const experience = Math.trunc((company.strength + EXPERIENCE_ROUND) / EXPERIENCE_DIVISOR);
   nodes.push(text(LABEL_LEFT, 60, gameText(context, COMPANY_TEXT, Entry.count)));
-  nodes.push(text(COUNT_LEFT, 60, [company.memberCount, " "]));
+  nodes.push(...await penLine(context, COUNT_LEFT, 60, [{ number: company.memberCount }], "Black"));
   nodes.push(text(LABEL_LEFT, 80, gameText(context, COMPANY_TEXT, Entry.damage)));
   nodes.push(text(VALUE_LEFT, 80, gameText(context, COMPANY_TEXT, damageEntry(company))));
   nodes.push(...await penLine(context, LABEL_LEFT, 100, [
