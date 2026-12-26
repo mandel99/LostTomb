@@ -277,7 +277,7 @@ async function troopRow(context, state, request, top) {
   return [
     await sprite(context, ImageTag.TradeRoutes, sea, ROUTE_ICON_LEFT, top + ROUTE_ICON_TOP),
     ...await penLine(context, ROUTE_TEXT_LEFT, top + FIRST_LINE, [
-      { text: runText(context, TEXTS, sea ? Entry.BattleSea : Entry.BattleLand) }, { text: gameText(context, names, nameId) },
+      { text: runText(context, TEXTS, sea ? Entry.BattleSea : Entry.BattleLand) }, { text: runText(context, names, nameId) },
     ], HEADING_FONT),
     ...await penLine(context, ROUTE_TEXT_LEFT, top + SECOND_LINE, [
       { text: runText(context, TEXTS, forceEntry(request.amountRuntimeValue)) }, monthsRun(context, troopMonthsUntilDue(state, request)),
@@ -302,8 +302,8 @@ async function goodsRow(context, city, request, top) {
   const statusPen = await penWidth(context, [`@${available} `, label]);
   return [
     await sprite(context, ImageTag.Resources, item === ITEM_TREASURY ? TREASURY_ICON : item, GOODS_LEFT, top + 4),
-    ...await penLine(context, AMOUNT_LEFT, top + FIRST_LINE, [{ number: amount }, { text: gameText(context, GOODS_TEXTS, requestLabelEntry(item, amount)) }], HEADING_FONT),
-    ...await penLine(context, MONTHS_LEFT, top + FIRST_LINE, [monthsRun(context, request.monthsLeft), { text: gameText(context, MONTH_TEXTS, MONTHS_ENTRY) }], HEADING_FONT),
+    ...await penLine(context, AMOUNT_LEFT, top + FIRST_LINE, [{ number: amount }, { text: runText(context, GOODS_TEXTS, requestLabelEntry(item, amount)) }], HEADING_FONT),
+    ...await penLine(context, MONTHS_LEFT, top + FIRST_LINE, [monthsRun(context, request.monthsLeft), { text: runText(context, MONTH_TEXTS, MONTHS_ENTRY) }], HEADING_FONT),
     ...await penLine(context, GOODS_LEFT, top + SECOND_LINE, [{ number: available }, { text: label }], HEADING_FONT),
     text(STATUS_LEFT + statusPen, top + SECOND_LINE, gameText(context, TEXTS, requestStatusEntry(available, amount)), HEADING_FONT),
   ];
@@ -345,7 +345,7 @@ async function politicalControls(context, city, actions) {
   const labelPen = await context.fonts.penAdvance(savingsLabel, GameFont[HEADING_FONT]);
   nodes.push(text(CONTROLS.savings.labelEnd + labelPen, CONTROLS.savings.y, `@${city.personalSavings ?? 0}${SAVINGS_SUFFIX}`, HEADING_FONT));
   nodes.push(...await penLine(context, CONTROLS.stolen.x, CONTROLS.stolen.y, [
-    { number: city.festivalEventsCurrentYear ?? 0 }, { text: t(ControlEntry.Stolen) },
+    { number: city.festivalEventsCurrentYear ?? 0 }, { text: runText(context, TEXTS, ControlEntry.Stolen) },
   ], HEADING_FONT));
   const donateFrame = border(CONTROLS.donate.x, CONTROLS.donate.y, CONTROLS.donate.width, CONTROLS.donate.height);
   nodes.push(controlsHit(CONTROLS.hitDonate, t(ControlEntry.Donate), () => actions.openDonate?.(), donateFrame,
@@ -355,7 +355,7 @@ async function politicalControls(context, city, actions) {
   } else {
     const salaryFrame = border(CONTROLS.salary.x, CONTROLS.salary.y, CONTROLS.salary.width, CONTROLS.salary.height);
     const salaryLine = await penLine(context, CONTROLS.salary.labelX, CONTROLS.salary.y, [
-      { text: runText(context, TEXTS, ControlEntry.SalaryRank + (city.rankClamped ?? 0)) }, { number: city.salary ?? 0 }, { text: t(ControlEntry.SalaryUnit) },
+      { text: runText(context, TEXTS, ControlEntry.SalaryRank + (city.rankClamped ?? 0)) }, { number: city.salary ?? 0 }, { text: runText(context, TEXTS, ControlEntry.SalaryUnit) },
     ], HEADING_FONT);
     nodes.push(controlsHit(CONTROLS.hitSalary, t(ControlEntry.SalaryRank + (city.rankClamped ?? 0)), () => actions.openSalary?.(), salaryFrame, ...salaryLine));
   }

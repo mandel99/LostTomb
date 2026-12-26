@@ -5,7 +5,7 @@
  * their amount arrows, the industry switch and the stockpile switch, plus the help and back buttons.
  */
 import { el, hold, place } from "../../dom.js";
-import { panel, border, sprite, text, centred, gameText, penLine } from "../advisorPage.js";
+import { panel, border, sprite, text, centred, gameText, runText, penLine } from "../advisorPage.js";
 import { imageButton } from "../../uiTextures.js";
 import { GameFont } from "../../gameFont.js";
 import { locateRuntimeImage } from "../../../core/startup.js";
@@ -190,6 +190,8 @@ export async function resourceSettingsPage(context, data) {
   const resource = data.settingsResource;
   const actions = data.settingsActions ?? {};
   const t = (entry) => gameText(context, TEXTS, entry);
+  /** Stored text of an entry with the spaces at its ends, which the pen of a line counts. */
+  const run = (entry) => runText(context, TEXTS, entry);
   const below = (await tradePage(context, { state })).flat();
   for (const node of below) node.inert = true;
   city.resourceSettingsSeen = 1;
@@ -201,13 +203,13 @@ export async function resourceSettingsPage(context, data) {
     frame,
     await sprite(context, RESOURCE_TAG, resource, L.iconX, L.iconY),
     text(L.nameX, L.nameY, gameText(context, RESOURCE_TEXTS, resource), Font.Title),
-    ...await penLine(context, L.lineX, L.industryY, industryRuns(state, resource, t), Font.Normal),
+    ...await penLine(context, L.lineX, L.industryY, industryRuns(state, resource, run), Font.Normal),
   ];
   const stock = city.resourcesStored?.[resource] ?? 0;
   const stockRun = isSpecialResource(resource)
-    ? { amount: { value: Math.trunc(stock / 100), word: (plural) => gameText(context, AMOUNT_TEXTS, SPECIAL_AMOUNT_WORD + (plural ? 1 : 0)) } }
+    ? { amount: { value: Math.trunc(stock / 100), word: (plural) => runText(context, AMOUNT_TEXTS, SPECIAL_AMOUNT_WORD + (plural ? 1 : 0)) } }
     : { number: isUnitResource(resource) ? Math.trunc(stock / 100) : stock };
-  nodes.push(...await penLine(context, L.lineX, L.stockY, [stockRun, { text: t(Entry.Stored) }], Font.Normal));
+  nodes.push(...await penLine(context, L.lineX, L.stockY, [stockRun, { text: run(Entry.Stored) }], Font.Normal));
 
   const { imp, exp } = tradeLabels(state, resource);
   const importFrame = imp.on ? border(L.importBorderX, L.tradeBorderY, L.tradeBorderWidth, L.tradeBorderHeight) : null;

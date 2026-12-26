@@ -6,7 +6,7 @@
  * only draws and forwards clicks.
  */
 import { el, hold, place } from "../dom.js";
-import { panel, innerPanel, border, sprite, text, centred, gameText, penLine } from "./advisorPage.js";
+import { panel, innerPanel, border, sprite, text, centred, gameText, runText, penLine } from "./advisorPage.js";
 import { runtimeImageUrl } from "../runtimeImage.js";
 import { burialDisplayAmount } from "../../sim/burialGoods.js";
 import { holdable } from "../holdRepeat.js";
@@ -77,7 +77,7 @@ export async function burialPage(context, data) {
     innerPanel(DIALOG.inner.x, DIALOG.inner.y, DIALOG.inner.width, DIALOG.inner.height),
   ];
   nodes.push(...await penLine(context, DIALOG.amountLabel.x, DIALOG.amountLabel.y, [
-    { text: t(Entry.Amount) }, { number: burialDisplayAmount(resource, city.burialGoodsAmount ?? 0) },
+    { text: runText(context, TEXTS, Entry.Amount) }, { number: burialDisplayAmount(resource, city.burialGoodsAmount ?? 0) },
   ], "White"));
   const allLabel = text(DIALOG.all.labelX, DIALOG.all.labelY, t(Entry.All), "White");
   const moreLabel = text(DIALOG.more.labelX, DIALOG.more.labelY, t(Entry.More), "White");

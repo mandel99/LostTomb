@@ -5,7 +5,7 @@
  * row centres the city on an unfinished monument (MonumentAdvisorGoto).
  */
 import { el, hold, place } from "../../dom.js";
-import { panel, innerPanel, border, text, gameText, sprite, penLine } from "../advisorPage.js";
+import { panel, innerPanel, border, text, gameText, runText, sprite, penLine } from "../advisorPage.js";
 import { countProvisionKinds, burialRequired, burialDelivered } from "../../../sim/burialGoods.js";
 import { monumentDefinitionOf } from "../../../sim/monumentMenu.js";
 import { pyramidBuildProgressReport } from "../../../sim/pyramidProgress.js";
@@ -130,12 +130,12 @@ async function provisionRows(context, data, monumentFrames) {
       const frame = row < PAGE_BUTTONS ? border(box.x, box.y, box.width, box.height) : null;
       let nameEntry = resource;
       if (isSpecial(resource) || (ONE_BY_ONE.has(resource) && amount > 1)) nameEntry = resource + SINGLE_NAME_OFFSET;
-      const runs = amount !== 0 ? [{ number: amount }] : [{ text: gameText(context, TEXTS, Entry.Complete) }];
-      const texts = await penLine(context, PROVISION.amountX, top, [...runs, { text: gameText(context, RESOURCE_NAMES, nameEntry) }], "White");
+      const runs = amount !== 0 ? [{ number: amount }] : [{ text: runText(context, TEXTS, Entry.Complete) }];
+      const texts = await penLine(context, PROVISION.amountX, top, [...runs, { text: runText(context, RESOURCE_NAMES, nameEntry) }], "White");
       let stock = state.city.resourcesStored?.[resource] ?? 0;
       if (isSingleUnit(resource)) stock = Math.trunc(stock / 100);
       const unit = isSpecial(resource) ? (stock === 1 ? Entry.OnePiece : Entry.Pieces) : Entry.Units;
-      texts.push(...await penLine(context, PROVISION.stockX, top, [{ number: stock }, { text: gameText(context, TEXTS, unit) }], "White"));
+      texts.push(...await penLine(context, PROVISION.stockX, top, [{ number: stock }, { text: runText(context, TEXTS, unit) }], "White"));
       if (row < PROVISION_BUTTONS) {
         // The row's button holds its border and texts.
         const index = row;
@@ -277,7 +277,8 @@ export function monumentGoto(state, slot, goTo) {
 export async function monumentsPage(context, data) {
   const state = data.state ?? {};
   const B = BACKGROUND;
-  const title = gameText(context, TEXTS, 0);
+  // The title is the stored text: the text beside it starts where the title's width ends, its end spaces counted.
+  const title = runText(context, TEXTS, 0);
   const nodes = [
     panel(0, 0, 40, 27),
     innerPanel(B.innerX, B.innerY, B.innerWidth, B.innerHeight),
@@ -305,14 +306,15 @@ export async function monumentsPage(context, data) {
     const frame = line.highlight ? border(R.x, top, R.width, R.height, true) : null;
     if (frame) frame.style.visibility = "hidden";
     const drawn = (rowNodes[row] ??= []);
-    const first = [{ text: gameText(context, TEXTS, line.message) }];
-    if (line.percent < 100) first.push({ number: line.percent, suffix: "%" }, { text: gameText(context, TEXTS, PERCENT_WORD) });
+    // Each run is the stored text: the spaces at its ends move the pen of the runs after it.
+    const first = [{ text: runText(context, TEXTS, line.message) }];
+    if (line.percent < 100) first.push({ number: line.percent, suffix: "%" }, { text: runText(context, TEXTS, PERCENT_WORD) });
     if (line.needed !== 0) first.push({ number: Math.trunc(line.needed / 100) });
     drawn.push(...await penLine(context, x, top + R.firstLineY, first, Font.Heading));
     const second = [];
-    if (line.detail !== 0) second.push({ text: gameText(context, TEXTS, line.detail) });
+    if (line.detail !== 0) second.push({ text: runText(context, TEXTS, line.detail) });
     if (line.needed !== 0) {
-      second.push({ number: Math.trunc(line.provided / 100) }, { text: gameText(context, TEXTS, line.provided === 100 ? Entry.OnePiece : Entry.Pieces) });
+      second.push({ number: Math.trunc(line.provided / 100) }, { text: runText(context, TEXTS, line.provided === 100 ? Entry.OnePiece : Entry.Pieces) });
     }
     if (second.length) drawn.push(...await penLine(context, x, top + R.secondLineY, second, Font.Heading));
     if (frame) (frames[row] ??= []).push(frame);

@@ -9,7 +9,7 @@ import { el, hold, place } from "./dom.js";
 import { nativeWindow } from "./dialogs.js";
 import { imageButton, tagImageUrl } from "./uiTextures.js";
 import { openMessageType } from "./messages/messageDialog.js";
-import { border, centred, gameText, penLine, runText, sprite, text } from "./advisors/advisorPage.js";
+import { border, centred, penLine, runText, sprite, text } from "./advisors/advisorPage.js";
 import { greyArea } from "./advisors/helpPanels.js";
 import { GameFont } from "./gameFont.js";
 import {
@@ -144,7 +144,7 @@ async function sizeRowText(context, city, row, overBuilding) {
     return nodes;
   }
   nodes.push(...await penLine(context, beerX, y,
-    [{ number: city.festivalGrandBeer ?? 0 }, { text: gameText(context, BEER_TEXTS, BEER_ENTRY) }], "Black"));
+    [{ number: city.festivalGrandBeer ?? 0 }, { text: runText(context, BEER_TEXTS, BEER_ENTRY) }], "Black"));
   return nodes;
 }
 

@@ -4,7 +4,8 @@ import { iconCount, religionMessageEntry, godBuildingCount } from "../js/ui/advi
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { shownInterestRate, uncollectedTaxes } from "../js/ui/advisors/pages/financePage.js";
 import { summaryLines, summaryAdvice, canOpenSummaryAdvice, rowTop } from "../js/ui/advisors/pages/summaryPage.js";
-import { pyramidBase, monumentLine } from "../js/ui/advisors/pages/monumentsPage.js";
+import { pyramidBase, monumentLine, monumentsPage } from "../js/ui/advisors/pages/monumentsPage.js";
+import { installDomStub, stubContext, drawnTexts } from "./domStub.js";
 
 test("religion icons count one per ten points", () => {
   assert.equal(iconCount(0), 0);
@@ -82,4 +83,17 @@ test("pyramid bases and provision messages", () => {
   assert.deepEqual(monumentLine(sunTemple, 0, { kind: 2, subkind: 3 }), { message: 47, detail: 48, percent: 100, provided: 500, needed: 22000, highlight: false });
   const sphinx = { city: { monumentDefinitionIds: [21, 0, 0], monumentBuildingIds: [5, 0, 0], sphinxStage: 8 }, buildings: [] };
   assert.deepEqual(monumentLine(sphinx, 0, { kind: 2, subkind: 1 }), { message: 41, detail: 13, percent: 50, provided: 0, needed: 0, highlight: true });
+});
+
+test("a monument line carries the spaces at the end of its text to the percent drawn after it", async () => {
+  installDomStub();
+  const state = { goalDefinitionIds: [21, 0, 0], city: { monumentDefinitionIds: [21, 0, 0], monumentBuildingIds: [5, 0, 0], sphinxStage: 8 }, buildings: [] };
+  const nodes = await monumentsPage(stubContext(), { state });
+  const drawn = drawnTexts(nodes.flatMap((node) => [node, ...(node.children ?? [])]));
+  /** Left edge of a drawn text. */
+  const left = (text) => drawn.find((node) => node.text === text)?.x;
+  // The stub's stored text ends with a space: its seven characters and the end of the string move the pen by 80,
+  // the digits stand one space after the blank prefix glyph, and the word after them follows the four characters "@50%".
+  assert.equal(left("50%") - left("199/41 "), 80 + 10);
+  assert.equal(left("199/2 ") - left("199/41 "), 80 + 50);
 });

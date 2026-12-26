@@ -4,7 +4,7 @@
  * workers and priority marks.
  */
 import { el, hold, place } from "../../dom.js";
-import { panel, innerPanel, border, sprite, text, centred, gameText } from "../advisorPage.js";
+import { panel, innerPanel, border, sprite, text, centred, gameText, runText, penLine } from "../advisorPage.js";
 import { locateRuntimeImage } from "../../../core/startup.js";
 import { holdable } from "../../holdRepeat.js";
 
@@ -19,7 +19,8 @@ const Entry = Object.freeze({
   Title: 0, Employed: 12, FreeWorkers: 13, Wages: 14, Deben: 15, WagesKingdom: 18, WagesForecast: 19,
   HeadingEmployed: 21, HeadingNeeded: 22, HeadingAssigned: 23, HeadingPriority: 24,
 });
-/** Font names of the native advisor font indexes: FontHeading is the White font, FontHighlight the Red font. */
+/** Font names of the native advisor font indexes: FontNormal is the Black font, FontHeading the White font, FontHighlight the Red font. */
+const NORMAL_FONT = "Black";
 const HEADING_FONT = "White";
 const HIGHLIGHT_FONT = "Red";
 /** Runtime images of the wage arrows (up and down; the picture before each one is the pressed state). */
@@ -63,6 +64,8 @@ const CLICK_STYLE = "background:none;border:0;padding:0;cursor:pointer";
 const DEBEN_SUFFIX = " Db";
 /** Closing suffix after the kingdom wage (spaceCloseText). */
 const PAREN_SUFFIX = " )";
+/** Closing suffix after the unemployment rate (percentCloseText). */
+const PERCENT_CLOSE_SUFFIX = "%)";
 /** Number of labor categories and the vertical step between their rows. */
 const CATEGORY_COUNT = 9;
 const CATEGORY_STEP = 25;
@@ -84,8 +87,14 @@ const LIST_PANEL_TOP = 70;
 const LIST_PANEL_WIDTH = 36;
 const LIST_PANEL_HEIGHT = 15;
 const SUMMARY_TOP = 320;
+/** Left edges of the summary line: the employed workers and their label, then the runs after them (the carried text width is added to each). */
+const SUMMARY_LEFT = 32;
+const SUMMARY_REST_LEFT = 50;
 const WAGE_TOP = 359;
+const WAGE_LABEL_LEFT = 70;
+const WAGE_LEFT = 230;
 const FORECAST_TOP = 390;
+const FORECAST_LEFT = 64;
 const COLUMN_LEFT = 60;
 const COLUMN_TOP = 56;
 
@@ -209,9 +218,23 @@ async function priorityPopup(context, data) {
 export async function laborPage(context, data) {
   const city = data.state?.city ?? {};
   const t = (entry) => gameText(context, TEXTS, entry);
+  /** Stored text of an entry with the spaces at its ends, which the pen of the runs after it counts. */
+  const run = (entry) => runText(context, TEXTS, entry);
   const bonus = data.wageBonus ?? 0;
   const selected = data.state?.laborSelected ?? -1;
   const popup = data.laborPopup ?? null;
+  const summary = await penLine(context, SUMMARY_LEFT, SUMMARY_TOP, [
+    { number: city.laborEmployed ?? 0 }, { text: run(Entry.Employed) }, { shift: SUMMARY_REST_LEFT - SUMMARY_LEFT },
+    { number: city.laborFreeWorkers ?? 0 }, { text: run(Entry.FreeWorkers) },
+    { number: city.unemploymentRate ?? 0, suffix: PERCENT_CLOSE_SUFFIX },
+  ], NORMAL_FONT);
+  const wage = await penLine(context, WAGE_LEFT, WAGE_TOP, [
+    { number: city.wageRate ?? 0 }, { text: run(Entry.Deben) }, { text: run(Entry.WagesKingdom) },
+    { number: (city.wageRateKingdom ?? 0) + bonus, suffix: PAREN_SUFFIX },
+  ], HEADING_FONT);
+  const forecast = await penLine(context, FORECAST_LEFT, FORECAST_TOP, [
+    { text: run(Entry.WagesForecast) }, { number: city.wagesForecast ?? 0, suffix: DEBEN_SUFFIX },
+  ], NORMAL_FONT);
   const nodes = [
     panel(0, 0, PANEL_WIDTH, PANEL_HEIGHT),
     sprite(context, ImageTag.Portraits, PORTRAIT, 10, 10),
@@ -220,11 +243,11 @@ export async function laborPage(context, data) {
     text(NAME_LEFT, COLUMN_TOP, t(Entry.HeadingNeeded)),
     text(400, COLUMN_TOP, t(Entry.HeadingAssigned)),
     text(500, COLUMN_TOP, t(Entry.HeadingPriority)),
-    text(32, SUMMARY_TOP, [city.laborEmployed ?? 0, " ", t(Entry.Employed), "   ", city.laborFreeWorkers ?? 0, " ", t(Entry.FreeWorkers), "   ", city.unemploymentRate ?? 0, "%)"]),
+    ...summary,
     innerPanel(64, 350, 32, 2),
-    text(70, WAGE_TOP, t(Entry.Wages), HEADING_FONT),
-    text(230, WAGE_TOP, [city.wageRate ?? 0, " ", t(Entry.Deben), " ", t(Entry.WagesKingdom), " ", (city.wageRateKingdom ?? 0) + bonus, PAREN_SUFFIX], HEADING_FONT),
-    text(64, FORECAST_TOP, [t(Entry.WagesForecast), " ", city.wagesForecast ?? 0, DEBEN_SUFFIX]),
+    text(WAGE_LABEL_LEFT, WAGE_TOP, t(Entry.Wages), HEADING_FONT),
+    ...wage,
+    ...forecast,
     innerPanel(LIST_PANEL_LEFT, LIST_PANEL_TOP, LIST_PANEL_WIDTH, LIST_PANEL_HEIGHT),
   ];
   for (const [index, category] of laborCategories(city).entries()) {
@@ -232,13 +255,13 @@ export async function laborPage(context, data) {
     const row = [
       border(CATEGORY_LEFT, top, CATEGORY_WIDTH, CATEGORY_HEIGHT, index === selected),
       text(NAME_LEFT, top + 5, t(index + 1), HEADING_FONT),
-      text(NEEDED_LEFT, top + 5, category.demand, HEADING_FONT),
-      text(ASSIGNED_LEFT, top + 5, category.allocated, assignedFont(category.allocated, category.demand)),
+      ...await penLine(context, NEEDED_LEFT, top + 5, [{ number: category.demand }], HEADING_FONT),
+      ...await penLine(context, ASSIGNED_LEFT, top + 5, [{ number: category.allocated }], assignedFont(category.allocated, category.demand)),
     ];
     if (category.priority !== 0) {
       row.push(
         await sprite(context, ImageTag.Priority, 0, PRIORITY_LEFT, top + 3),
-        text(PRIORITY_TEXT_LEFT, top + 5, category.priority, HEADING_FONT),
+        ...await penLine(context, PRIORITY_TEXT_LEFT, top + 5, [{ number: category.priority }], HEADING_FONT),
       );
     }
     // The sector row is one button holding its border, texts and priority mark; under the popup it is only drawn.

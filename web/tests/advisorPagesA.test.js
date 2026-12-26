@@ -9,7 +9,7 @@ import {
 import {
   isUnitResource, stockValue, availabilityEntry, firstVisibleRow,
 } from "../js/ui/advisors/pages/tradePage.js";
-import { installDomStub, stubContext } from "./domStub.js";
+import { installDomStub, stubContext, drawnTexts } from "./domStub.js";
 
 test("labor category rows step down from the first box and fill nine records", () => {
   assert.equal(categoryRowTop(0), 77);
@@ -33,6 +33,41 @@ test("a sector name is drawn at its full width, as the native text has no limit 
   assert.ok(name);
   assert.equal(name.style.overflow, undefined);
   assert.equal(name.style.width, undefined);
+});
+
+test("the labor summary, wage and forecast lines follow the pen of the original", async () => {
+  installDomStub();
+  const city = { laborEmployed: 1717, laborFreeWorkers: 39, unemploymentRate: 2, wageRate: 36, wageRateKingdom: 28, wagesForecast: 6169 };
+  const drawn = drawnTexts(await laborPage(stubContext(), { state: { city }, wageBonus: 2 }));
+  /** Left edge of a drawn text. */
+  const left = (text) => drawn.find((node) => node.text === text)?.x;
+  // The stub font: a space is 10 wide, and a drawn string moves the pen by 10 for each character and 10 at its end.
+  assert.equal(left("1717"), 32 + 10);
+  assert.equal(left("50/12 "), 32 + 70);
+  // The runs after the employed label are drawn from the second left edge with the same carried width.
+  assert.equal(left("39"), 50 + 140 + 10);
+  assert.equal(left("50/13 "), 50 + 140 + 50);
+  assert.equal(left("2%)"), 50 + 260 + 10);
+  assert.equal(left("36"), 230 + 10);
+  assert.equal(left("50/15 "), 230 + 50);
+  assert.equal(left("50/18 "), 230 + 120);
+  assert.equal(left("30 )"), 230 + 190 + 10);
+  assert.equal(left("50/19 "), 64);
+  assert.equal(left("6169 Db"), 64 + 70 + 10);
+});
+
+test("the numbers of a labor sector stand one space right of their column, after the blank prefix glyph", async () => {
+  installDomStub();
+  const city = { laborCategories: [{ demand: 394, allocated: 390, priority: 3 }] };
+  const nodes = await laborPage(stubContext(), { state: { city } });
+  const row = nodes.find((node) => node.attributes?.["aria-label"] === "Sector 1");
+  const drawn = drawnTexts(row.children);
+  /** Left edge of a drawn text in the window: the row button stands at 40. */
+  const left = (text) => drawn.find((node) => node.text === text)?.x + 40;
+  assert.equal(left("394"), 410 + 10);
+  assert.equal(left("390"), 510 + 10);
+  assert.equal(left("3"), 90 + 10);
+  assert.equal(drawn.find((node) => node.text === "390").font, "Red");
 });
 
 test("military counts default to zero and formations decide the page body", () => {

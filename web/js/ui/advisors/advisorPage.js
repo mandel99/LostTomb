@@ -101,11 +101,12 @@ export function runText(context, group, entry) {
  * with the percent sign, and an amount run (InfoTextDrawAmount) draws a blank-prefixed number followed by the singular
  * or plural word. The native amount draw restarts the text width and its caller adds the width of the runs before it
  * back for the run after it (InfoDrawHouseTaxes), so the pen carries on past the amount. Every drawn string adds its
- * glyph widths and one end space to the pen.
+ * glyph widths and one end space to the pen. A shift run draws nothing and moves the pen: the native adds the carried
+ * text width to another left edge for the runs after it (LaborAdvisorDraw).
  * @param {object} context game context with the fonts
  * @param {number} x left of the line
  * @param {number} y native text y of the line
- * @param {Array<{text?: string, number?: number, suffix?: string, percent?: number, year?: {value: number, era: string}, amount?: {value: number, word: (plural: boolean) => string}}>} runs runs in drawing order
+ * @param {Array<{text?: string, number?: number, suffix?: string, percent?: number, shift?: number, year?: {value: number, era: string}, amount?: {value: number, word: (plural: boolean) => string}}>} runs runs in drawing order
  * @param {string} [font] font name of the line
  * @returns {Promise<HTMLElement[]>} the text nodes
  */
@@ -116,7 +117,9 @@ export async function penLine(context, x, y, runs, font = "White") {
   const nodes = [];
   let pen = 0;
   for (const run of runs) {
-    if (run.text !== undefined) {
+    if (run.shift !== undefined) {
+      pen += run.shift;
+    } else if (run.text !== undefined) {
       nodes.push(text(x + pen, y, run.text, font));
       pen += await fonts.penAdvance(run.text, tag);
     } else if (run.number !== undefined) {

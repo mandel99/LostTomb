@@ -12,7 +12,7 @@
 import { button, el, place } from "./dom.js";
 import { nativeWindow } from "./dialogs.js";
 import { MenuImage } from "./menuImages.js";
-import { panel, innerPanel, text, centred, multiline, penLine, gameText } from "./advisors/advisorPage.js";
+import { panel, innerPanel, text, centred, multiline, penLine, gameText, runText } from "./advisors/advisorPage.js";
 import { finishedMonuments, cityScore, HighScoreResult, DefeatChoice, continueOffered } from "../sim/missionEnd.js";
 import { missionSpeechPath } from "../sim/missionSpeech.js";
 import { SpeechPlayer } from "../assets/media.js";
@@ -143,6 +143,8 @@ async function resultParts(context, { state, result, family, bestFamily, transit
   const { x, y } = SCREEN;
   const city = state.city;
   const label = (entry) => gameText(context, RESULT_GROUP, entry);
+  /** Stored text of a result entry with the spaces at its ends, which the pen of a line counts. */
+  const run = (entry) => runText(context, RESULT_GROUP, entry);
   const value = (entry) => ({ [Result.culture]: city.cultureRating, [Result.prosperity]: city.prosperityRating, [Result.kingdom]: city.kingdomRating, [Result.population]: city.population }[entry] ?? city.treasury);
   const parts = [
     panel(x, y, SCREEN.blocksWide, SCREEN.blocksHigh),
@@ -150,14 +152,14 @@ async function resultParts(context, { state, result, family, bestFamily, transit
     innerPanel(x + 16, y + 56, 32, 7),
     multiline(x + 32, y + 64, 496, gameText(context, TRANSITION_GROUP, transitionText), "White"),
   ];
-  for (const [entry, dy] of RATING_ROWS) parts.push(...(await penLine(context, x + 40, y + dy, [{ text: label(entry) }, { number: value(entry) }], "Black")));
+  for (const [entry, dy] of RATING_ROWS) parts.push(...(await penLine(context, x + 40, y + dy, [{ text: run(entry) }, { number: value(entry) }], "Black")));
   const monuments = finishedMonuments(state);
   monuments.forEach(({ definitionId }, index) => parts.push(text(x + 275, y + 200 + index * 20, gameText(context, MONUMENT_GROUP, definitionId))));
   if (monuments.length) parts.push(text(x + 275, y + 180, label(Result.monuments)));
   parts.push(
-    ...(await penLine(context, x + 120, y + 280, [{ text: label(Result.months) }, { number: result.months }, { text: label(Result.monthsPostfix) }], "Black")),
-    ...(await penLine(context, x + 160, y + 300, [{ text: label(Result.difficulty) }, { text: gameText(context, DIFFICULTY_GROUP, city.difficulty + 1) }], "Black")),
-    ...(await penLine(context, x + 200, y + 320, [{ text: label(Result.score) }, { number: cityScore(state, result.months) }], "Black")),
+    ...(await penLine(context, x + 120, y + 280, [{ text: run(Result.months) }, { number: result.months }, { text: run(Result.monthsPostfix) }], "Black")),
+    ...(await penLine(context, x + 160, y + 300, [{ text: run(Result.difficulty) }, { text: runText(context, DIFFICULTY_GROUP, city.difficulty + 1) }], "Black")),
+    ...(await penLine(context, x + 200, y + 320, [{ text: run(Result.score) }, { number: cityScore(state, result.months) }], "Black")),
   );
   const message = highScoreText(context, result, family, bestFamily);
   if (message) parts.push(multiline(x + 40, y + 340, SCREEN.width, message, "Black"));

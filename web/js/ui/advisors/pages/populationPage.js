@@ -3,7 +3,7 @@
  * the selected graph mode, the food supply ratio, the room in houses and the migration report.
  */
 import { el, hold, place } from "../../dom.js";
-import { panel, innerPanel, border, sprite, text, centred, centredNumber, multiline, gameText, penLine } from "../advisorPage.js";
+import { panel, innerPanel, border, sprite, text, centred, centredNumber, multiline, gameText, runText, penLine } from "../advisorPage.js";
 import { tagImageUrl } from "../../uiTextures.js";
 import { cityFoodSupply } from "../../../sim/foodSupply.js";
 
@@ -350,7 +350,7 @@ function migrationReport(context, city, t) {
     return [text(75, MIGRATION_TITLE_Y, t(26), "White"), text(75, MIGRATION_DETAIL_Y, gameText(context, DETAIL_TEXTS, 43), "White")];
   }
   if (newcomers > 4) {
-    return [text(75, MIGRATION_TITLE_Y, t(25), "White"), penLine(context, 75, MIGRATION_DETAIL_Y, [{ number: newcomers }, { text: t(18) }], "White")];
+    return [text(75, MIGRATION_TITLE_Y, t(25), "White"), penLine(context, 75, MIGRATION_DETAIL_Y, [{ number: newcomers }, { text: runText(context, TEXTS, 18) }], "White")];
   }
   if ((city.refusedImmigrantsToday ?? 0) !== 0 || (city.roomInHouses ?? 0) < 1) {
     return [text(75, MIGRATION_TITLE_Y, t(25), "White"), text(75, MIGRATION_DETAIL_Y, t(20), "White")];
@@ -358,7 +358,7 @@ function migrationReport(context, city, t) {
   if ((city.migrationPercentage ?? 0) > 79) {
     return [
       text(75, MIGRATION_TITLE_Y, t(25), "White"),
-      penLine(context, 75, MIGRATION_DETAIL_Y, [{ number: newcomers }, { text: t(newcomers === 1 ? 19 : 18) }], "White"),
+      penLine(context, 75, MIGRATION_DETAIL_Y, [{ number: newcomers }, { text: runText(context, TEXTS, newcomers === 1 ? 19 : 18) }], "White"),
     ];
   }
   return [text(75, MIGRATION_TITLE_Y, t(26), "White"), ...detail()];
@@ -426,7 +426,7 @@ export async function populationPage(context, data) {
   if (delta < 0) entry += 1;
   else if (delta > 0) entry += 2;
   // The food line text ends in two spaces that the native text width counts before the number.
-  nodes.push(penLine(context, 75, FOOD_LINE_Y, [{ text: raw(34) }, { number: supply }, { text: t(35) }], "Green"));
+  nodes.push(penLine(context, 75, FOOD_LINE_Y, [{ text: raw(34) }, { number: supply }, { text: raw(35) }], "Green"));
   nodes.push(text(75, FOOD_DETAIL_Y, t(entry), foodFont(ratio)));
 
   if ((info.kingdomSuppliesGrain ?? 0) !== 0) {
@@ -434,10 +434,10 @@ export async function populationPage(context, data) {
   } else {
     // One line, as the native draw continues each text after the previous amount (its text width).
     const months = city.foodMonths ?? 0;
-    const granaries = { amount: { value: city.staffedGranaries ?? 0, word: (plural) => gameText(context, AMOUNT_TEXTS, plural ? 7 : 6) } };
+    const granaries = { amount: { value: city.staffedGranaries ?? 0, word: (plural) => runText(context, AMOUNT_TEXTS, plural ? 7 : 6) } };
     if (months > 0) {
       nodes.push(penLine(context, 75, GRANARY_Y, [granaries, { text: raw(12) },
-        { amount: { value: months, word: (plural) => gameText(context, AMOUNT_TEXTS, plural ? 5 : 4) } }], "White"));
+        { amount: { value: months, word: (plural) => runText(context, AMOUNT_TEXTS, plural ? 5 : 4) } }], "White"));
     } else {
       const workers = city.foodStoredTotal ?? 0;
       const demand = city.foodMonthlyNeed ?? 0;
@@ -445,7 +445,7 @@ export async function populationPage(context, data) {
       nodes.push(penLine(context, 75, GRANARY_Y, [granaries, { text: raw(line) }], "White"));
     }
   }
-  nodes.push(penLine(context, 75, ROOM_Y, [{ text: t(16) }, { number: city.roomInHouses ?? 0 }, { text: t(17) }], "White"));
+  nodes.push(penLine(context, 75, ROOM_Y, [{ text: raw(16) }, { number: city.roomInHouses ?? 0 }, { text: raw(17) }], "White"));
   nodes.push(...migrationReport(context, city, t));
   return nodes;
 }

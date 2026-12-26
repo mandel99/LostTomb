@@ -5,7 +5,7 @@
  * buttons that open the resource settings window, and the price filter and empire map buttons at the foot.
  */
 import { el, hold, place } from "../../dom.js";
-import { panel, innerPanel, border, sprite, text, centred, centredNumber, gameText, penLine } from "../advisorPage.js";
+import { panel, innerPanel, border, sprite, text, centred, centredNumber, gameText, runText, penLine } from "../advisorPage.js";
 import { determineAvailable, supplyFromState } from "../../../sim/resourceSupply.js";
 import { canExportResource, canImportResource, clearUnavailableTradeStatus, TradeMode } from "../../../sim/empireTrade.js";
 import { canExportPotentially, canImportPotentially } from "../../../sim/resourceSettings.js";
@@ -183,13 +183,13 @@ async function background(context, filterOn) {
 function luxuryRuns(context, state, mode) {
   const city = state.city;
   const { counts, total } = countLuxuryKinds(state);
-  const runs = [{ text: gameText(context, TEXTS, mode === TradeMode.import ? Entry.Import : Entry.ImportAsNeeded) }];
+  const runs = [{ text: runText(context, TEXTS, mode === TradeMode.import ? Entry.Import : Entry.ImportAsNeeded) }];
   if (mode === TradeMode.import) runs.push({ number: (city.tradeAmountHundreds?.[LUXURY_GOODS] ?? 0) * 100 });
   if (total === 1) {
     const kind = counts.findIndex((count) => count !== 0);
-    if (kind >= 0 && kind < LUXURY_KIND_COUNT) runs.push({ text: gameText(context, RESOURCE_TEXTS, LUXURY_KIND_NAMES + kind) });
+    if (kind >= 0 && kind < LUXURY_KIND_COUNT) runs.push({ text: runText(context, RESOURCE_TEXTS, LUXURY_KIND_NAMES + kind) });
   } else if (total !== 0) {
-    runs.push({ text: gameText(context, TEXTS, Entry.SeveralKinds) });
+    runs.push({ text: runText(context, TEXTS, Entry.SeveralKinds) });
   }
   return runs;
 }
@@ -223,9 +223,9 @@ async function tradeRow(context, state, resource, top) {
     } else {
       const value = stockValue(resource, (city.tradeAmountHundreds?.[resource] ?? 0) * 100);
       const amount = mode === TradeMode.import && isSpecialResource(resource)
-        ? { amount: { value, word: (plural) => gameText(context, AMOUNT_TEXTS, SPECIAL_AMOUNT_WORD + (plural ? 1 : 0)) } }
+        ? { amount: { value, word: (plural) => runText(context, AMOUNT_TEXTS, SPECIAL_AMOUNT_WORD + (plural ? 1 : 0)) } }
         : { number: value };
-      nodes.push(...await penLine(context, LIST.statusX, top, [{ text: t(mode === TradeMode.import ? Entry.Import : Entry.Export) }, amount], Font.Heading));
+      nodes.push(...await penLine(context, LIST.statusX, top, [{ text: runText(context, TEXTS, mode === TradeMode.import ? Entry.Import : Entry.Export) }, amount], Font.Heading));
     }
   } else if (mode === TradeMode.importAsNeeded) {
     if (resource === LUXURY_GOODS) nodes.push(...await penLine(context, LIST.statusX, top, luxuryRuns(context, state, mode), Font.Heading));

@@ -200,7 +200,7 @@ function festivalStatus(context, city, month) {
     innerPanel(48, 320, 34, 6),
     sprite(context, FESTIVAL_GRAPH_GROUP, 15, 460, 323),
     penLine(context, 112, 328, [
-      { amount: { value: since, word: (plural) => runText(context, AMOUNT_TEXTS, plural ? 5 : 4) } }, { text: t(15) }], Font.Heading),
+      { amount: { value: since, word: (plural) => runText(context, AMOUNT_TEXTS, plural ? 5 : 4) } }, { text: runText(context, FESTIVAL_TEXTS, 15) }], Font.Heading),
   ];
   // The festival row (its border and status line) is held by the festival button.
   const size = city.festivalSize ?? 0;

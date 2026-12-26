@@ -15,7 +15,7 @@ import { isPlayerCompany } from "../../../sim/military/formations.js";
 import { SOLDIER_TYPES } from "../../../sim/military/soldiers.js";
 import { recruiterCounts } from "../../../sim/warehousemanDeliveries.js";
 import { BLOCK, WIDTH_BLOCKS, frameTitle, multiline, centred, gameText, sprite, text } from "../buildingInfoPage.js";
-import { border, hitArea, penLine } from "../../advisors/advisorPage.js";
+import { border, hitArea, penLine, runText } from "../../advisors/advisorPage.js";
 import { ORDER_BUTTON_COUNT, orderPanelNodes } from "../orderPanel.js";
 import { place } from "../../dom.js";
 
@@ -214,13 +214,13 @@ async function companyNodes(context, view, company) {
   nodes.push(text(LABEL_LEFT, 80, gameText(context, COMPANY_TEXT, Entry.damage)));
   nodes.push(text(VALUE_LEFT, 80, gameText(context, COMPANY_TEXT, damageEntry(company))));
   nodes.push(...await penLine(context, LABEL_LEFT, 100, [
-    { text: gameText(context, COMPANY_TEXT, Entry.colon) }, { text: gameText(context, COMPANY_TEXT, Entry.experience) },
+    { text: runText(context, COMPANY_TEXT, Entry.colon) }, { text: runText(context, COMPANY_TEXT, Entry.experience) },
   ], "Black"));
   nodes.push(await sprite(context, ImageGroup.experienceIcon, experience, ICON_LEFT, 100));
   nodes.push(text(VALUE_LEFT, 100, gameText(context, COMPANY_TEXT, experience + Entry.experienceBase)));
   if (company.cursedBySeth === 0) {
     nodes.push(...await penLine(context, LABEL_LEFT, 120, [
-      { text: gameText(context, COMPANY_TEXT, Entry.colon) }, { text: gameText(context, COMPANY_TEXT, Entry.morale) },
+      { text: runText(context, COMPANY_TEXT, Entry.colon) }, { text: runText(context, COMPANY_TEXT, Entry.morale) },
     ], "Black"));
     nodes.push(text(VALUE_LEFT, 120, gameText(context, COMPANY_TEXT, Math.trunc(company.morale / MORALE_DIVISOR) + Entry.moraleBase)));
   } else {
