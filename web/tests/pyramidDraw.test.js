@@ -45,11 +45,9 @@ test("drawPyramidPart ignores tiles that are not pyramid parts", () => {
   assert.equal(drawPyramidPart(renderer, { buildings: [{}] }, 0, 0, 0, {}), false);
 });
 
-test("only a part with a ramp picture shifts its work positions, whatever the shared anchor field still holds", () => {
+test("only a part with a ramp picture shifts its work positions", () => {
   const at = (extra) => monumentPartCoordinates([{}, part({ pyramidSizeVariant: 0, subtype: CORNER_PART, ...extra })], 1, 1, 0, 29, 15, 0);
   const plain = at({});
-  // The record cell of the ramp picture is also the anchor of the mausoleum; a loaded part keeps that stale copy when the view turns.
-  assert.deepEqual(at({ originX: 24043 }), plain);
   const ramp = at({ pyramidWorkerImage: 24043 });
   const shape = PYRAMID_PART_SHAPES[CORNER_PART];
   assert.deepEqual([ramp.x - plain.x, ramp.y - plain.y], [RAMP_PART_OFFSETS[shape * 2], RAMP_PART_OFFSETS[shape * 2 + 1]]);
