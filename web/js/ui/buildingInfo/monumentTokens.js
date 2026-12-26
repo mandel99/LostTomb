@@ -217,7 +217,7 @@ export function monumentTokenValues(context, state, cells) {
  * @returns {string} the expanded text
  */
 export function expandMonumentText(context, entry, values) {
-  const template = context.texts.get(MONUMENT_TEXT_GROUP, entry) ?? "";
+  const template = context.texts.getUntrimmed(MONUMENT_TEXT_GROUP, entry) ?? "";
   let out = "";
   let position = 0;
   for (;;) {
