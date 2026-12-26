@@ -228,7 +228,7 @@ FoodSupplyQueryResult CityFoodSupplyQuery(
             if (permission != 1 && permission != 3) continue;
             if (city->sells[resource] != 1) continue;
             const uint32_t price =
-                (uint32_t)c->tradeAmounts[city->routeId].resource[resource] * 100u;
+                (uint32_t)c->routeLimits[city->routeId].resource[resource] * 100u;
             town += (uint32_t)((int32_t)price / 12);
         }
     }

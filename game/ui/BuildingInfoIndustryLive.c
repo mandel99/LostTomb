@@ -173,7 +173,7 @@ void InfoIndustryDrawRawProducer(const InfoIndustryLiveContext *c,
 {
     Title(c,help,group,resource);
     if(showsStock){*Ui(c)->textWidth=0;line(c,group,2,44);
-        Number(c,Building(c)->storedAmount,Draw(c)->employeeSuffix,44);line(c,group,3,44);}
+        Number(c,Building(c)->storedAmount,Draw(c)->numberSuffix,44);line(c,group,3,44);}
     else Production(c,group,Progress(c,200),44);
     ProducerState(c,group,resource,0,Ui(c)->window->y+70);Workers(c);Description(c,group);
 }

@@ -24,7 +24,7 @@ typedef struct FoodSupplyQueryContext {
     /* 61 rows, 106 bytes apart. */
     const EmpireCityRecord *cities; /* 0x0077DE00 */
     /* 36 DWORDs per route. */
-    const EmpireTradeAmounts *tradeAmounts; /* 0x0077646C */
+    const EmpireTradeAmounts *routeLimits; /* 0x0077646C, the yearly route limits */
     const int32_t *mapOrigin; /* 0x00BCA2D8 */
     uint32_t *currentTile; /* 0x00BC9768 */
     const uint8_t *soilValues; /* 0x00A5D4CC */

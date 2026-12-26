@@ -835,7 +835,7 @@ void MissionSceneBindInfoIndustryWorld(MissionScene *r,
         .firstRatioPrice=(const uint32_t *)r->saved.destinations[ChunkIndustryActive]+8,
         .secondRatioPrice=(const uint32_t *)r->saved.destinations[ChunkIndustryActive]+7,
         .cities=(const EmpireCityRecord *)r->saved.destinations[ChunkEmpireCities],
-        .tradeAmounts=(const EmpireTradeAmounts *)r->saved.destinations[ChunkTradeLimits],
+        .routeLimits=(const EmpireTradeAmounts *)r->saved.destinations[ChunkTradeLimits],
         .mapOrigin=&r->geometry.gridStart,.currentTile=&r->currentTile,
         .soilValues=r->saved.destinations[ChunkMeadow],.footprints=r->surface.footprints,
         .occupancy=&r->occupancy};
