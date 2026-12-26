@@ -161,9 +161,9 @@ export function recruiterCounts(state) {
  * @returns {number} the recruiter building id, or 0 when none takes the load
  */
 export function monumentDestination(state, resource, network, result) {
+  if (resource !== ResourceId.Weapons && resource !== ResourceId.Chariots) return 0;
   const { id, active } = recruiterCounts(state);
   const type = workshopInputModel(resource);
-  if (resource !== ResourceId.Weapons && resource !== ResourceId.Chariots) return 0;
   if (stopped(state, resource) || active <= 0) return 0;
   const b = buildingOf(state, id);
   if (!b) return 0;

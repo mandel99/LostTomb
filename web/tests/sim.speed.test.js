@@ -1,7 +1,7 @@
 // Tests for the game speed to tick interval mapping (js/sim/speed.js), following GameTickGatePoll.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { msPerTick, speedIndex, isTickDue, GAME_SPEED_DELAYS_MS, GAME_TICK_THRESHOLD_PADDING } from "../js/sim/speed.js";
+import { msPerTick, speedIndex, GAME_SPEED_DELAYS_MS, GAME_TICK_THRESHOLD_PADDING } from "../js/sim/speed.js";
 
 test("speed index is (100 - gameSpeed) / 10 truncated toward zero", () => {
   assert.equal(speedIndex(100), 0);
@@ -19,15 +19,4 @@ test("each speed level maps to its delay plus the threshold padding", () => {
 
 test("the lowest speed level pauses the simulation", () => {
   assert.equal(msPerTick(0), Infinity);
-  assert.equal(isTickDue({ lastTickMs: 0, nowMs: 1e9, gameSpeed: 0 }), false);
-});
-
-test("a tick is due once the interval has elapsed", () => {
-  const interval = msPerTick(90);
-  assert.equal(isTickDue({ lastTickMs: 1000, nowMs: 1000 + interval - 1, gameSpeed: 90 }), false);
-  assert.equal(isTickDue({ lastTickMs: 1000, nowMs: 1000 + interval, gameSpeed: 90 }), true);
-});
-
-test("a clock that went backwards counts as a long elapsed time", () => {
-  assert.equal(isTickDue({ lastTickMs: 5000, nowMs: 100, gameSpeed: 90 }), true);
 });

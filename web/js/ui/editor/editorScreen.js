@@ -34,7 +34,7 @@ import { refreshRoadImages, refreshRotatedImages, refreshSurfaceImages, refreshS
 import { buildCitizenRouting, buildWallRouting, ensureRoutingGrids } from "../../sim/routingGrids.js";
 import { rebuildMapImages, finishLoadedImages } from "../../sim/savedGameImages.js";
 import { advanceTick } from "../../sim/simulationTick.js";
-import { ticksDue } from "../../sim/speed.js";
+import { TICK_BUDGET_MS, holdTicks, ticksDue } from "../../sim/speed.js";
 import { ensureTileChain } from "../../sim/tileChain.js";
 import { createReservedFlags } from "../../sim/walkerTypes/mapFlags.js";
 import { EditorAction, MAP_SIZES, MAP_SIZE_TEXTS } from "../../sim/editor/editorIds.js";
@@ -511,11 +511,16 @@ export const editorScreen = {
       // Of the windows over the editor only the event list and the game options are ones in which the ticks run (tickWindows.js).
       const covered = document.querySelector("dialog[open]") !== null;
       if (windowHoldsTicks() || (windowOpening && !covered) || this.chrome.menuOpen() || tools.dragging()) lastTick = now;
-      else if (!map.scrolling) {
+      else if (map.scrolling) lastTick = holdTicks({ lastTickMs: lastTick, nowMs: now, gameSpeed: settings?.gameSpeed ?? 100 });
+      else {
         const due = ticksDue({ lastTickMs: lastTick, nowMs: now, gameSpeed: settings?.gameSpeed ?? 100 });
+        lastTick = due.lastTickMs;
         if (due.count > 0) {
-          lastTick = due.lastTickMs;
-          for (let tick = 0; tick < due.count; tick += 1) advanceTick(state);
+          const started = performance.now();
+          for (let tick = 0; tick < due.count; tick += 1) {
+            if (tick > 0 && performance.now() - started >= TICK_BUDGET_MS) break;
+            advanceTick(state);
+          }
           map.advanceAnimation();
           // An open window keeps the frame it was opened over.
           if (!covered) this.redraw();

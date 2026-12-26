@@ -94,7 +94,7 @@ import { replayFromMenu, restartFromMenu } from "../missionReplay.js";
 import { dueMissionSave, SaveWord } from "../../sim/missionAutosave.js";
 import { crtRandom } from "../../sim/gods.js";
 import { applyMissionRecords, carriedSavings, normalizeOpenPlay, startCampaignMission, storeMissionPosition } from "../../sim/missionStart.js";
-import { ticksDue } from "../../sim/speed.js";
+import { TICK_BUDGET_MS, holdTicks, ticksDue } from "../../sim/speed.js";
 import { createAnimationSource } from "../../render/animationSource.js";
 import { parseScenarioFile, parseSaveGame, scenarioInfo } from "../../assets/saveFile.js";
 import { serializeLiveSaveGame, serializeLiveSaveGameInBackground, storePlayerName } from "../../sim/saveGameWriter.js";
@@ -1789,8 +1789,8 @@ export const cityScreen = {
     });
     this.map.onImageReady = () => this.redraw();
 
-    // The calendar and the city run while the city window is in front (GameTickGatePoll): at most one tick
-    // per frame, once the delay of the game speed has passed; an open window pauses them.
+    // The calendar and the city run while the city window is in front (GameTickGatePoll): a tick
+    // runs once the delay of the game speed has passed, several after a slow frame; an open window pauses them.
     // Victory and defeat windows run after the tick that ended the mission; a dialog pauses the ticks meanwhile.
     const outcomeActions = {
       root,
@@ -1939,6 +1939,9 @@ export const cityScreen = {
         tiles: () => middleTiles(this.map, state.buildings),
       });
     };
+    /** Whether a window, the pause or a construction holds the ticks. */
+    const ticksHeld = () => Boolean(windowHoldsTicks() || windowOpening || state.gamePaused || outcomeActions.busy
+      || this.chrome.menuOpen() || construction.dragFrom || construction.asking);
     /** Whether a lightning flash held the game since the last frame. */
     let flashed = false;
     const step = (now) => {
@@ -1964,21 +1967,27 @@ export const cityScreen = {
       // The tick gate (GameTickGatePoll) also holds while a top menu is open, while a construction is dragged and while a
       // window that holds the ticks is still loading its pictures. The build menu, the overlay menu and the unit command
       // windows let the ticks run, and so does the game options window (tickWindows.js).
-      if (windowHoldsTicks() || windowOpening || state.gamePaused || outcomeActions.busy || this.chrome.menuOpen()
-        || construction.dragFrom || construction.asking) lastTick = now;
-      else if (!this.map.scrolling && ticksDue({ lastTickMs: lastTick, nowMs: now, gameSpeed: context.settings?.gameSpeed ?? 100 }).count > 0) {
-        const due = ticksDue({ lastTickMs: lastTick, nowMs: now, gameSpeed: context.settings?.gameSpeed ?? 100 });
+      const clock = { lastTickMs: lastTick, nowMs: now, gameSpeed: context.settings?.gameSpeed ?? 100 };
+      if (ticksHeld()) lastTick = now;
+      else if (this.map.scrolling) lastTick = holdTicks(clock);
+      else {
+        const due = ticksDue(clock);
         lastTick = due.lastTickMs;
         const count = flashed ? Math.min(due.count, 1) : due.count;
-        for (let tick = 0; tick < count && !outcomeActions.busy; tick++) {
+        const started = performance.now();
+        // A slow frame runs several ticks; each posts its sounds and messages, and a window that opens holds the rest.
+        for (let tick = 0; tick < count; tick++) {
+          if (tick > 0 && (ticksHeld() || performance.now() - started >= TICK_BUDGET_MS)) break;
           advanceTick(state);
           autosaveMission();
+          playWalkerSounds(state, this.map, context.effects, context.settings);
+          processQueue(state);
         }
-        playWalkerSounds(state, this.map, context.effects, context.settings);
-        processQueue(state);
-        // The animation frames read the building gating again after the ticks; the view is drawn again.
-        this.map.advanceAnimation();
-        this.redraw();
+        if (count > 0) {
+          // The animation frames read the building gating again after the ticks; the view is drawn again.
+          this.map.advanceAnimation();
+          this.redraw();
+        }
       }
       flashed = false;
       this.redraw.hailFrame(now);
