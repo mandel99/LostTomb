@@ -23,6 +23,7 @@ import { crtRandom } from "../../sim/gods.js";
 import { bookmarkSlotOfKey, bookmarkTile, setBookmark } from "../../sim/cityBookmarks.js";
 import { groundImage } from "../../sim/groundImages.js";
 import { readEmpire } from "../../sim/empire.js";
+import { rebuildRoutesAfterSave, refreshLoadedEmpire } from "../../sim/empireLoad.js";
 import { attachHostConfig } from "../../sim/hostConfig.js";
 import { loadSceneMonumentLibraries } from "../../sim/monumentLibraries.js";
 import { rebuildMonumentSlots } from "../../sim/monumentSlots.js";
@@ -99,7 +100,7 @@ async function loadMap(context, { mapPath, document: parsedMap, keepEntry = fals
   const map = parsedMap ?? parseScenarioFile(await context.gameFolder.readBytes(mapPath));
   const stored = map.sectionList.find((chunk) => chunk.name === "scenario");
   const points = ["landEntry", "landExit"].map((name) => [name, mapPoint(stored, name)]);
-  const parsed = newGameFromMap(map, { difficulty: context.settings?.difficulty ?? 2, playerName: context.settings?.playerName ?? "" });
+  const parsed = newGameFromMap(map, { difficulty: context.settings?.difficulty ?? 2, playerName: context.settings?.playerName ?? "", keepRouteIds: keepEntry });
   if (keepEntry) for (const [name, point] of points) setMapPoint(parsed.sections.scenario, name, 0, point.x, point.y);
   return parsed;
 }
@@ -163,6 +164,9 @@ export const editorScreen = {
     // The empire slot of the game is the climate of the map the editor started with; New map and Load map keep it.
     const empireSlot = params.empireSlot ?? mapField(section, "climate");
     const scenario = createEditorScenario(parsed.sections, state);
+    // A map read from a file finds the end cities of its routes again and gives the objects their pictures (ScenarioStateRead,
+    // then MapLoadResetLive); a new map keeps the empire as it is.
+    if (params.mapPath) await refreshLoadedEmpire(context, scenario.empire, scenario.metadata.initialRank);
     const controller = new AbortController();
     this.controller = controller;
     const { signal } = controller;
@@ -284,6 +288,8 @@ export const editorScreen = {
         mode: "save", name: mapName,
         save: async (path) => {
           await gameFolder.writeBytes(path, saveMapFile({ parsed, state, grids: this.map, cells, cameraCell }));
+          // The write ends with the route work of a load (RebuildRoutes of ScenarioSaveShortLive).
+          await rebuildRoutesAfterSave(context, scenario.empire);
           mapName = mapNameOf(path);
           this.chrome.update();
           this.redraw();

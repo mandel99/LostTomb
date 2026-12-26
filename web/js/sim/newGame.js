@@ -268,9 +268,10 @@ function initPlayer(view, at) {
  * Builds the empire city table from the empire objects (EmpireObjectsInitCities): the city records, the route's trade limit defaults and
  * the cleared traded amounts. An object's route id above the last route row is clamped to it.
  * @param {Object<string, Uint8Array>} chunks chunk bytes (empireObjects, empireRoutes, empireCities, tradeLimits, tradeAmounts)
+ * @param {boolean} keepRouteIds the objects keep the route ids of the map; only the tables use the clamped ones
  * @returns {void}
  */
-function initEmpireCities(chunks) {
+function initEmpireCities(chunks, keepRouteIds) {
   const objects = chunkView(chunks, "empireObjects");
   const routes = chunkView(chunks, "empireRoutes");
   const cities = chunkView(chunks, "empireCities");
@@ -289,7 +290,7 @@ function initEmpireCities(chunks) {
     let routeId = read("routeId");
     if (routeId > EMPIRE_ROUTE_LAST_ROW) {
       routeId = EMPIRE_ROUTE_LAST_ROW;
-      objects.view.setUint8(at + EmpireObjectStart.routeId.offset, routeId);
+      if (!keepRouteIds) objects.view.setUint8(at + EmpireObjectStart.routeId.offset, routeId);
     }
     const put = (name, value, offset = 0) => writeValue(cities.view, cityAt + offset, EmpireCityStart[name], value);
     put("inUse", 1);
@@ -434,10 +435,12 @@ export function storeMapName(bytes, fileName) {
  * Builds the saved game a scenario map starts with.
  * @param {{format: string, sectionList: Array}} map parsed scenario map (parseScenarioFile)
  * @param {{difficulty: number, playerName?: string, mapFileName?: string, missionId?: number, campaign?: number, campaignLink?: number,
- *   previousCampaignLink?: number, personalSavings?: number, carried?: Object<string, Uint8Array>, crtRandom?: {seed: number}}} options
+ *   previousCampaignLink?: number, personalSavings?: number, carried?: Object<string, Uint8Array>, crtRandom?: {seed: number},
+ *   keepRouteIds?: boolean}} options
  *   difficulty and player name of the settings, the file name of the map, the mission cells of the settings (mission id, campaign
  *   and its two links) and the savings of the last mission, the program's chunks of the game before (PROGRAM_CHUNKS, none in a
- *   program that has just started) and the C runtime rand state
+ *   program that has just started) and the C runtime rand state; keepRouteIds for Load map of the editor, which reads the map
+ *   without the new game steps (ScenarioLoadMap alone), so the city objects keep their route ids
  * @returns {{format: string, version: number, chunkCount: number, sections: Object<string, {name: string, data: Uint8Array}>, crtRandom: {seed: number}}}
  *   the parsed saved game and the C runtime rand state after the name draws
  */
@@ -515,7 +518,7 @@ export function newGameFromMap(map, options) {
   word("year", year);
   year += field("survivalMode") !== 0 ? field("survivalYears") : field("deadlineMode") !== 0 ? field("deadlineYears") : OPEN_ENDED_YEARS;
   word("deadlineYear", year | 0);
-  initEmpireCities(chunks);
+  initEmpireCities(chunks, options.keepRouteIds ?? false);
   // ResetScenarioRecords clears the trade boats; the empire scroll comes from the map's slot of its climate (stride of a slot),
   // then the first final step clamps it to the empire map and the render size (EmpireCheckScrollBoundariesBorrowed).
   chunks.tradeBoats.fill(0);

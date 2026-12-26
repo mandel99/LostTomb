@@ -10,6 +10,9 @@ import { captureMap, resetMap, saveMapFile, serializeMap } from "../js/sim/edito
 import { applyEditorTool } from "../js/sim/editor/paintApply.js";
 import { Terrain } from "../js/sim/editor/terrainFlags.js";
 import { EditorTool } from "../js/sim/buildMenu.js";
+import { EmpireObjectKind, OBJECT, ROUTE, ROUTE_BYTES } from "../js/sim/empire.js";
+import { rebuildRoutes } from "../js/sim/empireLoad.js";
+import { decodeObjectSlots, decodeRouteSlots, encodeRouteSlots } from "../js/sim/editor/scenario/scenarioState.js";
 import { newGameFromMap } from "../js/sim/newGame.js";
 import { loadedChunk, savedGridsOf } from "../js/sim/saveGameWriter.js";
 
@@ -83,4 +86,32 @@ test("serializing a parsed map keeps every chunk", () => {
   const map = resetMap(blank(), 0);
   const again = parseScenarioFile(serializeMap(map));
   map.sectionList.forEach((section, index) => assert.deepEqual(again.sectionList[index].data, section.data, `chunk ${index}`));
+});
+
+/** Route id past the last trade row, and the row a new game puts in its place. */
+const HIGH_ROUTE = 21;
+const LAST_ROW = 19;
+
+test("Load map keeps the route ids of the cities, a new game clamps them to the last trade row", () => {
+  const map = resetMap(blank(), 0);
+  const objects = loadedChunk(map, "empireObjects");
+  objects[OBJECT.kind] = EmpireObjectKind.City;
+  objects[OBJECT.inUse] = 1;
+  objects[OBJECT.routeId] = HIGH_ROUTE;
+  const routeOf = (options) => newGameFromMap(map, { difficulty: 2, ...options }).sections.empireObjects.data[OBJECT.routeId];
+  assert.equal(routeOf({ keepRouteIds: true }), HIGH_ROUTE);
+  assert.equal(routeOf({}), LAST_ROW);
+});
+
+test("the route slots of the editor take the end cities the load finds and store them", () => {
+  const { sections } = emptyParsed();
+  const objects = decodeObjectSlots(sections.empireObjects);
+  Object.assign(objects[3], { kind: EmpireObjectKind.City, inUse: 1, x: 50, y: 50 });
+  const routes = decodeRouteSlots(sections.empireRoutes);
+  Object.assign(routes[1], { step: 5, kind: 2, inUse: 1, points: [{ x: 0, y: 0 }, { x: 55, y: 55 }] });
+  rebuildRoutes(routes, objects, () => ({ width: 10, height: 10 }));
+  assert.deepEqual([routes[1].firstObject, routes[1].lastObject], [-1, 3]);
+  encodeRouteSlots(sections.empireRoutes, routes);
+  const view = new DataView(sections.empireRoutes.data.buffer);
+  assert.equal(view.getInt16(ROUTE_BYTES + ROUTE.lastObject, true), 3);
 });
