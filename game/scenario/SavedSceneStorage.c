@@ -35,10 +35,16 @@ static int ArenaChunk(uint32_t index)
    grid 0x00B350DC. The editor's map flags of unset points (bytes 255, 255)
    index past the walker grid (0x00494800), so the arena keeps that
    neighbour: the building ids follow the walker ids, not the chunk order. */
+/* The walker update cycle 0x00489B70 leaves 0x00D056F8 at 2000, so the
+   writes through walkers[current] outside it (0x004BBE5C, 0x00497B90)
+   land on the route steps 0x00C8AD38 that follow the walker table; the
+   route walker ids 0x00D04E58 come after the steps. */
 static uint32_t ArenaOrder(uint32_t position)
 {
     if (position >= ChunkBuildingIds && position < ChunkWalkerIds)
         return position + 1u;
+    if (position == ChunkRouteWalkerIds) return ChunkRouteSteps;
+    if (position == ChunkRouteSteps) return ChunkRouteWalkerIds;
     return position == ChunkWalkerIds ? ChunkBuildingIds : position;
 }
 
