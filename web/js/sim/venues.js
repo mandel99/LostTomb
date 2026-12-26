@@ -14,17 +14,19 @@
  * counterpart: the web draws the ghost without writing the grids.
  */
 import { BuildingType } from "./buildMenu.js";
-import { groupRuntimeId, roadImage } from "./buildingImages.js";
+import { groupRuntimeId } from "./buildingImages.js";
 import { allocateBuildingRecord } from "./buildingAllocator.js";
 import { captureUndoBuilding } from "./undoArming.js";
 import {
-  placeSurfaceSquare, emptyGroundImage, refreshMarshImages, refreshMeadowImages, refreshSurroundingEmpty, refreshWaterShoreImages, surroundOf,
+  placeSurfaceSquare, refreshEmptyGround, refreshMarshImages, refreshMeadowImages, refreshSurroundingEmpty, refreshWaterShoreImages, surroundOf,
 } from "./surfaceImages.js";
 import { refreshFloodplainImages } from "./floodplainImages.js";
 import { sweepOfState } from "./mapSweep.js";
 import { inactiveFloodTiles } from "./farmTypes.js";
 import { floodListsOf } from "./floodBuild.js";
-import { refreshPavedImages, refreshRubbleImages } from "./surfaceLoadPasses.js";
+import { refreshPavedImages, refreshRubbleImages, setRubbleImage } from "./surfaceLoadPasses.js";
+import { setRouteTile } from "./routeTiles.js";
+import { updateCitizenRect } from "./routingGrids.js";
 import { followLink } from "./fire.js";
 import { postCityWarning } from "./cityWarnings.js";
 import { TERRAIN_NOT_CLEAR_BITS, TERRAIN_KEPT_ON_CLEAR } from "./construction.js";
@@ -546,13 +548,17 @@ function buildFestivalSquare(state, context, x, y, preview) {
 }
 
 /**
- * Removes a venue (native CityUndoVenueRemove): the square of the venue is cleared tile by tile and keeps only its kept
- * terrain, water and road; the removed kind is remembered for the rubble information; road tiles take their road image and
- * the others a rubble image when a paved refresh is pending; the ground around is redrawn.
+ * Removes a venue (native CityUndoVenueRemove). Every tile of the square of the venue is cleared and keeps only its kept
+ * terrain, its water and its road, and remembers the removed kind for the rubble information. A road tile is laid again
+ * as a road tile (MapSetRoadTile), which draws the roads of its block and the ground around it; any other tile turns into
+ * rubble when a collapse removes the venue (MapSetRubbleImage). Then the passes of the original run in its order: the
+ * empty ground of the square and of the tile ring around it, the groundwater around, and over the square and one tile
+ * past its far edges the meadow, the floodplain, the water, the marsh, the rubble, the plazas and the citizen routing.
  * @param {Object} state city state with grids, buildings, city, mapOrigin and rubbleTypes
  * @param {number} main building id of the main part of the venue
  * @param {number} kind venue building type
- * @param {{pavedRefreshPending?: boolean}} [options] pavedRefreshPending is the native 'paved refresh' flag of a collapse
+ * @param {{pavedRefreshPending?: boolean}} [options] pavedRefreshPending is the native flag a collapse sets before the
+ *   call and the removal clears: it turns the tiles without a road into rubble
  * @returns {void}
  */
 export function undoVenueRemove(state, main, kind, options = {}) {
@@ -565,45 +571,42 @@ export function undoVenueRemove(state, main, kind, options = {}) {
   const size = kind === VenueKind.bandstand ? 3 : kind === VenueKind.booth ? 2 : kind === VenueKind.pavilion ? 4 : kind === VenueKind.festivalSquare ? 5 : 0;
   const orientation = grids.orientation ?? state.orientation ?? 0;
   const rubbleTypes = (state.rubbleTypes ??= new Map());
+  const start = gridTileOf(record.venueGridOffset);
   for (let row = 0; row < size; row += 1) {
     for (let column = 0; column < size; column += 1) {
       const cell = record.venueGridOffset + row * GRID_STRIDE + column;
+      if (grids.tileDirection) grids.tileDirection[cell] = 0;
       if (grids.canalWater) grids.canalWater[cell] = 0;
       grids.footprints[cell] &= PROPERTY_KEPT_ON_CLEAR;
-      grids.edges[cell] = ((grids.edges[cell] & EDGE_KEPT_ON_CLEAR) | EDGE_DRAW_FLAG) & 255;
       grids.buildingIds[cell] = 0;
+      if (grids.heat) grids.heat[cell] = 0;
+      grids.edges[cell] = ((grids.edges[cell] & EDGE_KEPT_ON_CLEAR) | EDGE_DRAW_FLAG) & 255;
       const flags = (grids.terrain[cell] & (TERRAIN_KEPT_ON_CLEAR | TERRAIN_WATER | TERRAIN_ROAD)) >>> 0;
       grids.images[cell] = 0;
       grids.terrain[cell] = flags;
       rubbleTypes.set(cell, kind);
-      const at = gridTileOf(cell);
-      if ((flags & TERRAIN_ROAD) !== 0) {
-        const image = roadImage(context, grids, at.x, at.y, { orientation, floodObjects: inactiveFloodTiles(state), buildings: state.buildings });
-        if (image !== 0) grids.images[cell] = image;
-      } else if (options.pavedRefreshPending) {
-        grids.images[cell] = emptyGroundImage(grids, at.x, at.y, context);
-      }
+      if ((flags & TERRAIN_ROAD) !== 0) setRouteTile(grids, state, start.x + column, start.y + row, TERRAIN_ROAD, context);
+      else if (options.pavedRefreshPending) setRubbleImage(grids, context, start.x + column, start.y + row);
     }
   }
-  const gridStart = gridTileOf(record.venueGridOffset);
-  for (let row = 0; row < size; row += 1) {
-    for (let column = 0; column < size; column += 1) {
-      const cell = record.venueGridOffset + row * GRID_STRIDE + column;
-      if (grids.images[cell] === 0 && (grids.terrain[cell] & TERRAIN_WATER) === 0) {
-        grids.images[cell] = emptyGroundImage(grids, gridStart.x + column, gridStart.y + row, context);
-      }
-    }
-  }
-  refreshSurroundingEmpty(grids, gridStart.x, gridStart.y, size, context, orientation, floodListsOf(state), state);
-  // The native region passes over the square of the venue and one tile past its far edges.
-  const rect = { left: gridStart.x, top: gridStart.y, right: gridStart.x + size, bottom: gridStart.y + size };
+  // The native passes the far corner one tile past the square, and its empty-ground pass adds one more tile all around.
+  const end = { x: start.x + size, y: start.y + size };
+  const lists = floodListsOf(state);
+  const ring = { left: start.x - 1, top: start.y - 1, right: end.x + 1, bottom: end.y + 1 };
+  refreshEmptyGround(grids, context, orientation, lists, state, ring);
+  refreshSurroundingEmpty(grids, start.x, start.y, size, context, orientation, lists, state);
+  const rect = { left: start.x, top: start.y, right: end.x, bottom: end.y };
   const sweep = sweepOfState(state);
   refreshMeadowImages(grids, context, rect);
-  refreshFloodplainImages(grids, context, floodListsOf(state), sweep, rect);
-  refreshWaterShoreImages(grids, context, orientation, floodListsOf(state), rect, sweep);
+  refreshFloodplainImages(grids, context, lists, sweep, rect);
+  refreshWaterShoreImages(grids, context, orientation, lists, rect, sweep);
   refreshMarshImages(grids, context, orientation, rect, sweep);
   refreshRubbleImages(grids, context, rect);
-  refreshPavedImages(grids, context, orientation, state.buildings, BuildingType.Roadblock, surroundOf(state, context));
+  refreshPavedImages(grids, context, orientation, state.buildings, BuildingType.Roadblock, surroundOf(state, context), rect);
+  if (grids.citizenRouting) {
+    const mapStart = gridTileOf(record.venueGridOffset - (state.mapOrigin ?? 0));
+    updateCitizenRect(state, mapStart.x, mapStart.y, mapStart.x + size, mapStart.y + size, 1);
+  }
 }
 
 /**

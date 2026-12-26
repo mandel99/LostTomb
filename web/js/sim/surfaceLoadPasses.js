@@ -6,7 +6,7 @@
  */
 import { MAP_SIDE } from "../render/cityGeometry.js";
 import { groupRuntimeId } from "./buildingImages.js";
-import { forEachClippedRectTile, forEachRectTile, inSurfaceDiamond, surfaceBoundsOf } from "./surfaceBounds.js";
+import { forEachClippedRectTile, inSurfaceDiamond, surfaceBoundsOf } from "./surfaceBounds.js";
 import { placeSurfaceSquare } from "./surfaceImages.js";
 
 /** Native sprite group of the map rubble images (ImageGroupRubble) and its variant count mask (random & 7). */
@@ -51,9 +51,30 @@ function groupBase(context, group) {
 }
 
 /**
+ * Turns one tile into rubble (native MapSetRubbleImage): a tile inside the map diamond takes the rubble group image of
+ * its random low three bits, keeps the high half of its footprint byte, loses its canal water, gets the draw flag and
+ * gains the rubble terrain bit. A tile outside the diamond is left alone.
+ * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, random: Uint8Array, canalWater?: Uint8Array}} grids the city grids
+ * @param {object | null} context game context with imageTags and runtimeImages; without it the image is 0
+ * @param {number} x grid column of the tile
+ * @param {number} y grid row of the tile
+ * @returns {void}
+ */
+export function setRubbleImage(grids, context, x, y) {
+  if (!inSurfaceDiamond(grids, x, y)) return;
+  const index = y * MAP_SIDE + x;
+  const base = groupBase(context, MAP_RUBBLE_GROUP);
+  grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
+  if (grids.canalWater) grids.canalWater[index] = 0;
+  grids.images[index] = base === 0 ? 0 : base + (grids.random[index] & 7);
+  grids.edges[index] |= DRAW_TILE_FLAG;
+  grids.terrain[index] = (grids.terrain[index] | TERRAIN_RUBBLE) >>> 0;
+}
+
+/**
  * Rewrites the rubble tiles, the native MapRefreshRubble with MapSetRubbleImage: a rubble tile without canal,
- * elevation, ramp, building, garden or road takes the rubble group image of its random low three bits, keeps the low
- * footprint nibble and gets the draw flag. The native writes only the tile itself, and only when it lies in the diamond.
+ * elevation, ramp, building, garden or road takes the rubble group image of its random low three bits, keeps the high
+ * half of its footprint byte and gets the draw flag. The native writes only the tile itself, and only when it lies in the diamond.
  * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, random: Uint8Array, canalWater?: Uint8Array}} grids the city grids
  * @param {object | null} context game context with imageTags and runtimeImages; without it the images are 0
  * @param {{left: number, top: number, right: number, bottom: number} | null} [rect] grid corners of a region pass (native
@@ -61,18 +82,12 @@ function groupBase(context, group) {
  * @returns {void}
  */
 export function refreshRubbleImages(grids, context = null, rect = null) {
-  const base = groupBase(context, MAP_RUBBLE_GROUP);
   forEachClippedRectTile(grids, rect, (index, x, y) => {
     const flags = grids.terrain[index];
     if ((flags & TERRAIN_RUBBLE) === 0) return;
     if ((flags & (TERRAIN_CANAL | TERRAIN_ELEVATION | TERRAIN_ACCESS_RAMP)) !== 0) return;
     if ((flags & (TERRAIN_BUILDING | TERRAIN_GARDEN | TERRAIN_ROAD)) !== 0) return;
-    if (!inSurfaceDiamond(grids, x, y)) return;
-    grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
-    if (grids.canalWater) grids.canalWater[index] = 0;
-    grids.images[index] = base === 0 ? 0 : base + (grids.random[index] & 7);
-    grids.edges[index] |= DRAW_TILE_FLAG;
-    grids.terrain[index] |= TERRAIN_RUBBLE;
+    setRubbleImage(grids, context, x, y);
   });
 }
 
@@ -100,9 +115,10 @@ export function plazaSquareFits(grids, index) {
 }
 
 /**
- * Rewrites the plaza tiles, the native MapRefreshPavedRegion with the clear flag. First every road tile with the
- * fixed-image flag loses its image (a roadblock tile keeps it); then each bare plaza tile takes a 2x2 square image when
- * the square fits, else a single tile image chosen by the parity of its map-relative column and row.
+ * Rewrites the plaza tiles of the map or of a rectangle, the native MapRefreshPavedRegion with the clear flag. First
+ * every road tile with the fixed-image flag loses its image (a roadblock tile keeps it); then each bare plaza tile takes
+ * a 2x2 square image when the square fits, else a single tile image chosen by the parity of its map-relative column and
+ * row. A pass over a rectangle leaves the plaza tiles outside it as they are, so a square never forms across its edge.
  * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, buildingIds: Uint16Array, random: Uint8Array}} grids the city grids
  * @param {object | null} context game context with imageTags and runtimeImages; without it the images are 0
  * @param {number} orientation surface orientation (0, 2, 4 or 6), the corner flag of the squares
@@ -110,14 +126,17 @@ export function plazaSquareFits(grids, index) {
  * @param {number} roadblockType the roadblock building type
  * @param {{context: object | null, lists?: Array<object>, state?: Object | null} | null} [surround] surround of the
  *   placed squares (surroundOf); null leaves the refresh around them out
+ * @param {{left: number, top: number, right: number, bottom: number} | null} [rect] grid corners of a region pass,
+ *   clipped to the map; the whole map when null
  * @returns {void}
  */
-export function refreshPavedImages(grids, context, orientation, buildings = null, roadblockType = -1, surround = null) {
+export function refreshPavedImages(grids, context, orientation, buildings = null, roadblockType = -1, surround = null,
+  rect = null) {
   const base = groupBase(context, PLAZA_TILES_GROUP);
   const bounds = surfaceBoundsOf(grids);
   const left = bounds.whole ? 0 : bounds.left;
   const top = bounds.whole ? 0 : bounds.top;
-  forEachRectTile(grids, (index) => {
+  forEachClippedRectTile(grids, rect, (index) => {
     if ((grids.terrain[index] & TERRAIN_ROAD) === 0 || (grids.footprints[index] & PROPERTY_FIXED_IMAGE) === 0) return;
     const id = grids.buildingIds[index];
     if (id !== 0 && buildings?.[id]?.buildingType === roadblockType) return;
@@ -125,7 +144,7 @@ export function refreshPavedImages(grids, context, orientation, buildings = null
     grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
     grids.edges[index] |= DRAW_TILE_FLAG;
   });
-  forEachRectTile(grids, (index, x, y) => {
+  forEachClippedRectTile(grids, rect, (index, x, y) => {
     if ((grids.terrain[index] & TERRAIN_ROAD) === 0 || grids.images[index] !== 0) return;
     if ((grids.footprints[index] & PROPERTY_FIXED_IMAGE) === 0) return;
     const variation = grids.random[index] & 1;
