@@ -51,21 +51,35 @@ export function isTickDue({ lastTickMs, nowMs, gameSpeed }) {
 /** Most simulation ticks run for one frame: GameFrameLive runs at most one tick per frame; a longer backlog is dropped. */
 export const MAX_TICKS_PER_FRAME = 1;
 
+/** Ticks per second at full speed. The original has no limit there and runs as fast as the computer allows. */
+export const FULL_SPEED_TICKS_PER_SECOND = 60;
+/** How much earlier than its due time a full speed tick may run, so that the jitter of the frame clock skips no frame. */
+const FRAME_JITTER_MS = 2;
+
 /**
- * Number of simulation ticks that the native main loop would have run between two browser frames. The native loop is
- * not throttled (no sleep or frame limit in the C): it polls GameTickGatePoll many times per 60 Hz frame and runs one
- * tick each time msPerTick has passed since the last tick, so ticks follow the speed table exactly instead of being
- * rounded up to the browser frame length.
+ * Full speed: a tick every sixtieth of a second on every display. The due times keep their own rhythm, so a display with
+ * another frame rate still gets 60 ticks a second on average; after a stall the rhythm starts again from now.
+ * @param {number} lastTickMs due time of the last tick
+ * @param {number} nowMs time of the frame
+ * @returns {{count:number, lastTickMs:number}} ticks to run and the new due time
+ */
+function fullSpeedTicks(lastTickMs, nowMs) {
+  const interval = 1000 / FULL_SPEED_TICKS_PER_SECOND;
+  const elapsed = nowMs - lastTickMs;
+  const clockWentBack = elapsed < -FRAME_JITTER_MS;
+  if (!clockWentBack && elapsed < interval - FRAME_JITTER_MS) return { count: 0, lastTickMs };
+  const stalled = clockWentBack || elapsed >= 2 * interval;
+  return { count: MAX_TICKS_PER_FRAME, lastTickMs: stalled ? nowMs : lastTickMs + interval };
+}
+
+/**
+ * Simulation ticks to run in a browser frame. Below full speed this is the native gate: a tick runs when its interval
+ * has passed, and the time that passed beyond it is dropped (GameTickGatePoll stores the current time).
  * @param {{lastTickMs:number, nowMs:number, gameSpeed:number}} clock time of the last tick, now, and the speed setting
  * @returns {{count:number, lastTickMs:number}} ticks to run (0 to MAX_TICKS_PER_FRAME) and the new time of the last tick
  */
 export function ticksDue({ lastTickMs, nowMs, gameSpeed }) {
-  const interval = msPerTick(gameSpeed);
-  if (interval === Infinity) return { count: 0, lastTickMs };
-  let elapsed = nowMs - lastTickMs;
-  if (elapsed < 0) elapsed = GAME_TICK_READY_INTERVAL_MS;
-  if (elapsed < interval) return { count: 0, lastTickMs };
-  const whole = Math.floor(elapsed / interval);
-  if (whole > MAX_TICKS_PER_FRAME) return { count: MAX_TICKS_PER_FRAME, lastTickMs: nowMs };
-  return { count: whole, lastTickMs: lastTickMs + whole * interval };
+  if (speedIndex(gameSpeed) <= 0) return fullSpeedTicks(lastTickMs, nowMs);
+  if (!isTickDue({ lastTickMs, nowMs, gameSpeed })) return { count: 0, lastTickMs };
+  return { count: MAX_TICKS_PER_FRAME, lastTickMs: nowMs };
 }

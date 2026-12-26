@@ -1966,7 +1966,6 @@ export const cityScreen = {
       else if (!this.map.scrolling && ticksDue({ lastTickMs: lastTick, nowMs: now, gameSpeed: context.settings?.gameSpeed ?? 100 }).count > 0) {
         const due = ticksDue({ lastTickMs: lastTick, nowMs: now, gameSpeed: context.settings?.gameSpeed ?? 100 });
         lastTick = due.lastTickMs;
-        // The native loop polls the tick gate far more often than once per browser frame: run the ticks that fell due.
         const count = flashed ? Math.min(due.count, 1) : due.count;
         for (let tick = 0; tick < count && !outcomeActions.busy; tick++) {
           advanceTick(state);
