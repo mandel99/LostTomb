@@ -33,6 +33,10 @@ void PyramidCoordinateTablesInit(
     PyramidCoordinateTableStorage *s,
     const PyramidImageData *d)
 {
+    /* Native 005F5BF8: x,y shift of a ramp part by shape. */
+    static const int32_t rampPartOffsets[9*2]={
+        0,0, 0,0, 0,0, 0,0, 0,0, -13,7, 13,7, 0,0, 0,0
+    };
     static const int32_t heights[30]={
         0,90,0,0,0,0,0,90,135,180,0,0,0,90,180,225
     };
@@ -49,9 +53,8 @@ void PyramidCoordinateTablesInit(
             s->styleThreeOffsets[slot*4+2]=(int16_t)style3->x;
             s->styleThreeOffsets[slot*4+3]=(int16_t)style3->y;
         }
-        s->mainPartOffsets[shape*2]=(int16_t)d->workerBase[shape].x;
-        s->mainPartOffsets[shape*2+1]=(int16_t)d->workerBase[shape].y;
     }
+    memcpy(s->mainPartOffsets,rampPartOffsets,sizeof(rampPartOffsets));
     for(size_t i=0;i<sizeof(styleThreeMainOverrides)/
             sizeof(styleThreeMainOverrides[0]);++i) {
         const StyleThreeOverride *const value=&styleThreeMainOverrides[i];
@@ -60,8 +63,8 @@ void PyramidCoordinateTablesInit(
     }
     s->tables=(MonumentCoordinateTables){
         s->styleOneHeights,
-        (const int32_t *)(const void *)&d->regular[0][0].native04,
-        (const int32_t *)(const void *)&d->mastaba[0][0].native04,
+        (const int32_t *)(const void *)&d->regular[0][0].shape,
+        (const int32_t *)(const void *)&d->mastaba[0][0].shape,
         s->regularOffsets,s->styleThreeOffsets,s->mainPartOffsets};
 }
 
