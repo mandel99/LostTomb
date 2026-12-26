@@ -9,7 +9,7 @@ import { BOUGHT_SLOTS, SOLD_SLOTS, emptyEmpireObject } from "./scenarioState.js"
 import { FIRST_ROUTE, ROUTE_LIMIT, clearRoute, freeRoute, routeAt } from "./empireRoutes.js";
 import { int16 } from "./numericInput.js";
 import { isCity, resourceAvailable } from "./resources.js";
-import { TradeAmount, setTradeAmount } from "./trade.js";
+import { TradeAmount, setTradeAmount, tradeAmountOf } from "./trade.js";
 import { monumentGoodsAvailable } from "./goals.js";
 import { withdrawForWarning } from "./permissions.js";
 
@@ -74,7 +74,7 @@ export function initTradeLimits(scenario) {
     city.routeId = Math.min(city.routeId, ROUTE_LIMIT - 1);
     for (let resource = 1; resource < RESOURCE_COUNT; resource += 1) {
       const at = city.routeId * RESOURCE_COUNT + resource;
-      if (at < scenario.tradeLimits.length) scenario.tradeLimits[at] = TRADE_LIMITS[city.tradeAmounts[resource]] ?? 0;
+      if (at < scenario.tradeLimits.length) scenario.tradeLimits[at] = TRADE_LIMITS[tradeAmountOf(city, resource)] ?? 0;
     }
   }
 }
@@ -323,7 +323,8 @@ export function resourceChoices(city, list, slot) {
 
 /**
  * Follows a changed slot in the yearly amounts (EditorPermissionUpdate): a resource that is no longer traded gets none,
- * a new one a medium amount. The sold list looks into the bought one and the bought list into the sold one.
+ * a new one a medium amount unless it has an amount already. The sold list looks into the bought one and the bought list
+ * into the sold one. A slot that held nothing skips the comparison of the old and the new resource, as the native does.
  * @param {Object} city empire object, updated in place
  * @param {"sold"|"bought"} list edited list
  * @param {number} previous resource the slot held before
@@ -332,9 +333,12 @@ export function resourceChoices(city, list, slot) {
  */
 function updateTradeAmount(city, list, previous, current) {
   const other = list === "sold" ? city.bought : city.sold;
-  if (previous === current) return;
-  if (previous !== 0 && !other.includes(previous)) setTradeAmount(city, previous, TradeAmount.None);
-  if (city.tradeAmounts[current] === TradeAmount.None && !other.includes(current)) setTradeAmount(city, current, TradeAmount.Medium);
+  if (previous !== 0) {
+    if (previous === current) return;
+    if (!other.includes(previous)) setTradeAmount(city, previous, TradeAmount.None);
+  }
+  if (tradeAmountOf(city, current) !== TradeAmount.None) return;
+  if (!other.includes(current)) setTradeAmount(city, current, TradeAmount.Medium);
 }
 
 /**

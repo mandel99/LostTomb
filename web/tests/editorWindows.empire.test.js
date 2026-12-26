@@ -137,3 +137,66 @@ test("trade amounts cycle and prices reset", () => {
   assert.equal(trade.isTraded(scenario, 20), true);
   assert.equal(trade.isTraded(scenario, 4), false);
 });
+
+test("the player's own city reads as none and keeps its stored amounts", () => {
+  const { scenario } = emptyScenario();
+  const ours = addCity(scenario, 0, { cityType: 0, routeId: 1, sold: [3], bought: [20] });
+  trade.normalizeTradeAmounts(scenario.empire.objects);
+  assert.equal(ours.tradeAmounts.every((amount) => amount === 0), true, "no medium amounts for our own city");
+  trade.nextTradeAmount(ours, 3);
+  assert.equal(ours.tradeAmounts[3], 0);
+  ours.tradeAmounts[3] = 2;
+  assert.equal(trade.tradeAmountOf(ours, 3), 0);
+  trade.normalizeTradeAmounts(scenario.empire.objects);
+  assert.equal(ours.tradeAmounts[3], 2, "the stored byte stays as the file holds it");
+  editor.initTradeLimits(scenario);
+  assert.equal(scenario.tradeLimits[36 + 3], 0);
+});
+
+test("a stored amount of 41 or more reads as none", () => {
+  const { scenario } = emptyScenario();
+  const city = addCity(scenario, 0, { cityType: 5, routeId: 1, sold: [3], bought: [20] });
+  city.tradeAmounts[3] = 40;
+  assert.equal(trade.tradeAmountOf(city, 3), 40);
+  city.tradeAmounts[3] = 41;
+  assert.equal(trade.tradeAmountOf(city, 3), 0);
+  trade.normalizeTradeAmounts(scenario.empire.objects);
+  assert.deepEqual([city.tradeAmounts[3], city.tradeAmounts[20], city.tradeAmounts[4]], [2, 2, 0], "all read as none: medium for the traded ones");
+  city.tradeAmounts[3] = 41;
+  trade.nextTradeAmount(city, 3);
+  assert.equal(city.tradeAmounts[3], 1);
+});
+
+test("an object that is no city takes no amount, and no amount below zero is stored", () => {
+  const { scenario } = emptyScenario();
+  const city = addCity(scenario, 0, { cityType: 5, sold: [3] });
+  trade.setTradeAmount(city, 3, -1);
+  assert.equal(city.tradeAmounts[3], 0);
+  trade.setTradeAmount(city, 3, 3);
+  assert.equal(city.tradeAmounts[3], 3);
+  const label = addCity(scenario, 1, { kind: EmpireObjectKind.Label, cityType: 5 });
+  trade.setTradeAmount(label, 3, 3);
+  assert.equal(label.tradeAmounts[3], 0);
+  label.tradeAmounts[3] = 2;
+  assert.equal(trade.tradeAmountOf(label, 3), 0);
+});
+
+test("a new resource keeps the amount it already has", () => {
+  const { scenario } = emptyScenario();
+  const city = addCity(scenario, 0, { cityType: 5, routeId: 1 });
+  city.tradeAmounts[ResourceId.Wood] = 3;
+  assert.equal(editor.chooseResource(scenario, city, "bought", 0, ResourceId.Wood), 0);
+  assert.equal(city.tradeAmounts[ResourceId.Wood], 3);
+});
+
+test("nothing chosen for an empty slot stores a medium amount for no resource when the other list is full", () => {
+  const { scenario } = emptyScenario();
+  const full = [20, 21, 22, 23, 24, 25, 26, 28];
+  const city = addCity(scenario, 0, { cityType: 5, routeId: 1, bought: full });
+  assert.equal(city.bought.includes(0), false, "the bought list holds no empty slot");
+  assert.equal(editor.chooseResource(scenario, city, "sold", 0, 0), 0);
+  assert.equal(city.tradeAmounts[0], 2, "the original stores it for resource 0");
+  const other = addCity(scenario, 1, { cityType: 5, routeId: 2, bought: [20] });
+  assert.equal(editor.chooseResource(scenario, other, "sold", 0, 0), 0);
+  assert.equal(other.tradeAmounts[0], 0, "an empty bought slot counts as trading resource 0");
+});

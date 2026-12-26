@@ -6,7 +6,8 @@ import { centred, gameText, panel, sprite, text } from "../../advisors/advisorPa
 import { familyPopup } from "../../popups.js";
 import { EDITOR_TEXTS, editNumber, editorCentred, editorWindow, frame, scenarioOf } from "./shared.js";
 import {
-  PRICE_RESOURCES, TradeAmount, UNTRADED_POPUP, isTraded, nextTradeAmount, normalizeTradeAmounts, resetPrices, tradedResources,
+  PRICE_RESOURCES, TradeAmount, UNTRADED_POPUP, isTraded, nextTradeAmount, normalizeTradeAmounts, resetPrices, tradeAmountOf,
+  tradedResources,
 } from "../../../sim/editor/scenario/trade.js";
 import { ResourceId } from "../../../sim/buildMenu.js";
 
@@ -37,7 +38,7 @@ export async function openTradeAmounts(context) {
     ...await Promise.all(tradedResources(city).map(async (resource, i) => {
       const x = 41 + 50 * (i % AMOUNT_COLUMNS);
       const y = 62 + 60 * (1 + Math.trunc(i / AMOUNT_COLUMNS));
-      const amount = city.tradeAmounts[resource];
+      const amount = tradeAmountOf(city, resource);
       return [
         await sprite(context, RESOURCE_ICONS, resource, x + 15, y - 30),
         amount !== TradeAmount.None ? editorCentred(context, 84 + amount, x, y + 6, 50) : null,
