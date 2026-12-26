@@ -24,6 +24,7 @@ import { buildFloodLists } from "./floodBuild.js";
 import { mapTileGridIndex, gridTileOfMap, MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { refreshSurfaceImages } from "./rotationImages.js";
 import { refreshRotatedBuildingImages } from "./rotatedBuildings.js";
+import { revalidateWaterImages } from "./waterRevalidation.js";
 import { refreshPyramidPartImages } from "./pyramidImages.js";
 import { attachSurfaceBounds, forEachDiamondTile } from "./surfaceBounds.js";
 import { gatehouseUpdateMap, isGatehouseStripType } from "./gatehousePlacement.js";
@@ -342,7 +343,8 @@ function writeBuildingTiles(context, state, grids, saved, orientation) {
  * @param {object} state city state (buildings, map size, grid start, grids)
  * @param {object} grids city grids (the map renderer)
  * @param {number} orientation surface orientation
- * @param {{markers?: object}} [options] entry and exit markers of the scenario (not given in the map editor)
+ * @param {{markers?: object, revalidateWater?: boolean}} [options] entry and exit markers of the scenario (not given in the
+ *   map editor), and whether the floodplain, the fertility and the deep water are computed again (a file of an older version)
  * @returns {{ported: number, kept: number}} building tile counts, see writeBuildingTiles
  */
 export function rebuildMapImages(context, state, grids, orientation, options = {}) {
@@ -355,6 +357,8 @@ export function rebuildMapImages(context, state, grids, orientation, options = {
   state.floodLists = undefined;
   state.flood = undefined;
   try {
+    // Step InitFloodRevalidation of an older file: between the building tiles and the surface passes, before the flood lists.
+    if (options.revalidateWater) revalidateWaterImages(state);
     refreshSurfaceImages(context, state, grids, orientation, options);
   } finally {
     state.floodLists = lists.floodLists;

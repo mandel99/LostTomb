@@ -16,7 +16,6 @@ import { rebuildDestinationCounters } from "./destinationCounters.js";
 import { updateExportKeep } from "./exportKeep.js";
 import { isFarmType } from "./farmTypes.js";
 import { FERRY_BOAT_TYPE } from "./ferry.js";
-import { runGranarySupplyStep } from "./food.js";
 import { determineAvailable, supplyFromState } from "./resourceSupply.js";
 import { resetSlotLinks } from "./undoRestore.js";
 import { gridIsInside, mapGridGeometry } from "./mapGeometry.js";
@@ -40,6 +39,8 @@ const ORDER_AMOUNTS = Object.freeze([800, 1600, 2400, 3200]);
 /** Saves older than this version keep the farm progress in units of ten. */
 const FARM_PROGRESS_VERSION = 142;
 const FARM_PROGRESS_SCALE = 10;
+/** Saves older than this version get their floodplain, fertility and deep water computed again. */
+const WATER_REVALIDATION_VERSION = 141;
 /** Action of a walker on board of a ferry. */
 const ON_FERRY = 6;
 /** Coordinate of a scenario point that is not set. */
@@ -170,7 +171,17 @@ export function findFestivalSquareAnchor(state) {
 }
 
 /**
- * Runs the record repairs of a loaded game in the native order.
+ * Whether the load computes the floodplain, the fertility and the deep water of a file again (SavedGameInitialize, step
+ * InitFloodRevalidation).
+ * @param {number|null|undefined} fileVersion version word of the file
+ * @returns {boolean} true for a file of an older version
+ */
+export function needsWaterRevalidation(fileVersion) {
+  return fileVersion !== null && fileVersion !== undefined && fileVersion < WATER_REVALIDATION_VERSION;
+}
+
+/**
+ * Runs the record repairs of a loaded game in the native order. The granary supply waits for the kingdom access (cityScreen.js).
  * @param {Object} state city state after attachHostConfig
  * @param {number|null|undefined} fileVersion version word of the file (parsed.version)
  * @returns {void}
@@ -183,8 +194,6 @@ export function repairLoadedState(state, fileVersion) {
     }
   }
   cleanRouteSlots(state);
-  // The getter granaries find their sources before the first supply step of the day cycle (InitGranaryStocks).
-  runGranarySupplyStep(state);
   state.city.tutorialActiveA = 1;
   state.city.tutorialActiveB = 1;
   rebuildDestinationCounters(state);

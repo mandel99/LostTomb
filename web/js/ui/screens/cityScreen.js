@@ -19,7 +19,8 @@ import { answerDemolition, commitClearLand as commitClearLandDrag } from "../../
 import { finishCommitLabel } from "../../sim/commitFinish.js";
 import { commitHousing } from "../../sim/housingConstruction.js";
 import { rebuildMonumentSlots } from "../../sim/monumentSlots.js";
-import { repairHouseTilePlaces, repairLoadedState } from "../../sim/loadRepairs.js";
+import { needsWaterRevalidation, repairHouseTilePlaces, repairLoadedState } from "../../sim/loadRepairs.js";
+import { runGranarySupplyStep } from "../../sim/food.js";
 import { upgradeLoadedRecords, upgradeSavedGame } from "../../sim/saveUpgrade.js";
 import { rebuildRoutesAfterSave, refreshLoadedEmpire } from "../../sim/empireLoad.js";
 import { beginConstructionCommit } from "../../sim/constructionWarnings.js";
@@ -1615,7 +1616,7 @@ export const cityScreen = {
       rebuildLoadedCoverage(state);
       repairHouseTilePlaces(state, this.map, this.map.orientation);
     }
-    rebuildMapImages(context, state, this.map, this.map.orientation);
+    rebuildMapImages(context, state, this.map, this.map.orientation, { revalidateWater: !params.mapPath && needsWaterRevalidation(parsed.version) });
     // Native SavedGameInitialize steps InitWaterRoutes to InitWallRoutes (the last final steps of the map loader for a new
     // map): the routing grids stand before the first tick, so a road can be dragged while the game is still paused.
     ensureRoutingGrids(state);
@@ -1635,6 +1636,8 @@ export const cityScreen = {
       // Steps InitRoadNetwork and InitKingdomAccess: the road networks and the access of every building.
       updateRoadNetworks(state);
       updateKingdomAccess(state);
+      // Step InitGranaryStocks: the getter granaries find their sources, which need the access just computed.
+      runGranarySupplyStep(state);
       // Steps InitGardens and InitRotatedBuildings come after the routes: the venues write into the finished citizen grid.
       finishLoadedImages(context, state, this.map, this.map.orientation);
       // Native SavedGameInitialize step InitMonumentSlots: the goal slots follow the monuments on the map.

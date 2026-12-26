@@ -127,3 +127,15 @@ test("the rotated pass leaves a festival square without the plaza flag alone, wh
   assert.equal(grids.images[at(20, 20)], 0);
   assert.equal(grids.citizenRouting[at(20, 20)], SQUARE_COST);
 });
+
+test("a file of an older version gets its deep water computed again before the surface is drawn", () => {
+  const WATER = 4;
+  const DEEP_WATER = 2 ** 26;
+  for (const revalidateWater of [false, true]) {
+    const { state, grids, at } = festivalCity(0);
+    grids.terrain[at(60, 60)] = WATER | DEEP_WATER;
+    rebuildMapImages(context, state, grids, 0, { revalidateWater });
+    assert.equal((grids.terrain[at(60, 60)] & DEEP_WATER) !== 0, !revalidateWater, "a lone water tile is not deep");
+    assert.ok(state.floodLists, "the flood lists are built after it");
+  }
+});

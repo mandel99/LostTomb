@@ -1,8 +1,9 @@
 // Tests for the record repairs of a loaded game (js/sim/loadRepairs.js, native SavedGameInitialize steps).
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { invasionInputsOf, storeInvasionPoint } from "../js/sim/hostConfig.js";
-import { checkFerryPassengers, cleanRouteSlots, dropOutsideInvasionPoints, findFestivalSquareAnchor, repairGranaries, repairLoadedState } from "../js/sim/loadRepairs.js";
+import { checkFerryPassengers, cleanRouteSlots, dropOutsideInvasionPoints, findFestivalSquareAnchor, needsWaterRevalidation, repairGranaries, repairLoadedState } from "../js/sim/loadRepairs.js";
 import { WalkerState } from "../js/sim/cityState.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { FERRY_BOAT_TYPE } from "../js/sim/ferry.js";
@@ -64,7 +65,7 @@ test("the festival square position is found again after loading", () => {
   assert.deepEqual([city.festivalSquareX, city.festivalSquareY], [-1, -1]);
 });
 
-test("a loaded game lists the granaries of the supply before the first supply step (InitGranaryStocks)", () => {
+test("the record repairs leave the granary supply to the load step after the kingdom access (InitGranaryStocks)", () => {
   const granary = {
     id: 1, state: 1, buildingType: BuildingType.Granary, x: 40, y: 40, hasRoadAccess: 1, distanceFromEntry: 3, storageId: 1,
     granaryResourceStored: new Array(36).fill(0),
@@ -75,8 +76,15 @@ test("a loaded game lists the granaries of the supply before the first supply st
     mapWidth: 100, mapHeight: 100, invasionPoints: [], buildings: [null, granary], walkers: [null], storages: [null, storage], city: {}, foodConfig: {},
   };
   repairLoadedState(state, null);
-  assert.equal(state.granarySupply.candidateCount, 1);
-  assert.equal(state.granarySupply.candidateIds[0], 1);
+  assert.equal(state.granarySupply, undefined, "the access of the file may be out of date");
+  const source = readFileSync(new URL("../js/ui/screens/cityScreen.js", import.meta.url), "utf8");
+  const access = source.indexOf("updateKingdomAccess(state);");
+  const supply = source.indexOf("runGranarySupplyStep(state);", access);
+  assert.ok(access > 0 && supply > access && supply < source.indexOf("finishLoadedImages(context, state, this.map"));
+});
+
+test("only a file older than version 141 gets its water computed again", () => {
+  assert.deepEqual([140, 141, 160, null, undefined].map(needsWaterRevalidation), [true, false, false, false, false]);
 });
 
 test("a loaded game starts the warship wharf count from the wharves in use (BuildingCountActiveWarshipWharves)", () => {
