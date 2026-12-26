@@ -5,7 +5,10 @@ import assert from "node:assert/strict";
 import { populationGraphScale, graphBarHeight, foodRatioEntry, foodFont } from "../js/ui/advisors/pages/populationPage.js";
 import { coverageEntry, plagueEntry } from "../js/ui/advisors/pages/healthPage.js";
 import { coverageTextEntry, educationAdviceEntry } from "../js/ui/advisors/pages/educationPage.js";
-import { entertainmentAdviceEntry } from "../js/ui/advisors/pages/entertainmentPage.js";
+import { entertainmentAdviceEntry, entertainmentPage, refreshCultureFigures } from "../js/ui/advisors/pages/entertainmentPage.js";
+import { BuildingState } from "../js/sim/cityState.js";
+import { BuildingType } from "../js/sim/buildMenu.js";
+import { installDomStub, stubContext, drawnTexts } from "./domStub.js";
 
 test("population graph scale steps up at each limit", () => {
   assert.deepEqual(populationGraphScale(0), { scale: 100, shift: -1 });
@@ -56,4 +59,41 @@ test("entertainment advice by missing entertainment houses", () => {
   assert.equal(entertainmentAdviceEntry({ housesMissingMoreEntertainment: 1, housesMissingEntertainment: 3 }), 10);
   assert.equal(entertainmentAdviceEntry({ housesMissingMoreEntertainment: 0, housesMissingEntertainment: 0, entertainmentAdviceFlag: 1 }), 8);
   assert.equal(entertainmentAdviceEntry({ housesMissingMoreEntertainment: 2, housesMissingEntertainment: 0, entertainmentAdviceMode: 2 }), 12);
+});
+
+/**
+ * A city with two bandstands, one of them without musicians, and one god whose mood follows its coverage.
+ * @returns {object} the city state
+ */
+function showCity() {
+  const venue = (musicianShowDays) => ({ state: BuildingState.InUse, buildingType: BuildingType.Bandstand, houseSize: 0, jugglerShowDays: 5, musicianShowDays });
+  return {
+    buildings: [null, venue(3), venue(0)],
+    city: {
+      population: 1000, venueShows: [9, 9, 9, 9, 9, 9, 9, 9], festivalCosts: [0, 0, 0], resourcesStored: new Array(36).fill(0),
+      godMoods: [0, 0, 0, 0, 0], godDisplayedMoods: [40, 40, 40, 40, 40], godMonthsSinceFestival: [2, 0, 0, 0, 0],
+    },
+    godConfig: { godStatus: [1, 0, 0, 0, 0], godCoverage: [60, 0, 0, 0, 0], scenarioMode: 1, tutorialFlags: [0, 0], difficulty: 2 },
+  };
+}
+
+test("the entertainment page recomputes the shows and the god moods before it draws, like the original", async () => {
+  const state = showCity();
+  refreshCultureFigures(state);
+  // Both bandstands have jugglers, one has musicians; the other adds its weight to the musicians without a show.
+  assert.deepEqual(state.city.venueShows, [2, 0, 1, 2, 0, 0, 0, 0]);
+  assert.deepEqual(state.city.festivalCosts, [60, 120, 240]);
+  // The mood is the coverage plus twelve less the months since the festival; the shown mood moves only in a tick.
+  assert.equal(state.city.godMoods[0], 70);
+  assert.deepEqual(state.city.godDisplayedMoods, [40, 40, 40, 40, 40]);
+  installDomStub();
+  const drawn = drawnTexts(await entertainmentPage(stubContext(), { state: showCity() }));
+  assert.deepEqual(drawn.filter((node) => node.y === 80 - 3 && /^@\d+ $/.test(node.text)).map((node) => node.text), ["@0 ", "@2 "]);
+  assert.deepEqual(drawn.filter((node) => node.y === 104 - 3 && /^@\d+ $/.test(node.text)).map((node) => node.text), ["@0 ", "@1 "]);
+});
+
+test("an entertainment page drawn without building records leaves the city figures alone", async () => {
+  const city = { venueShows: [4, 0, 3, 0, 2, 0, 1, 0] };
+  refreshCultureFigures({ city });
+  assert.deepEqual(city.venueShows, [4, 0, 3, 0, 2, 0, 1, 0]);
 });

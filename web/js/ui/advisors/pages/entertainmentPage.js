@@ -1,9 +1,12 @@
 /**
  * Entertainment advisor page (AdvisorEntertainmentCoverageLive in CoverageAdvisorsLive.c): the venue rows
- * with their shows and coverage, and the entertainment advice below them.
+ * with their shows and coverage, and the entertainment advice below them. The page recomputes the god moods
+ * and the culture figures of the city before it draws, so opening it changes the city record like the original.
  */
 import { panel, innerPanel, sprite, text, centred, centredNumber, multiline, gameText, penLine, runText } from "../advisorPage.js";
 import { coverageTextEntry } from "./educationPage.js";
+import { stepGodsMood } from "../../../sim/cityPhases.js";
+import { stepEntertainment } from "../../../sim/cityPhasesB.js";
 
 /** Text group of the page and the portrait image tag and offset of the entertainment advisor. */
 const TEXTS = 58;
@@ -45,8 +48,22 @@ export function entertainmentAdviceEntry(city) {
   return 14;
 }
 
+/**
+ * Runs what the original page runs before every draw: the god mood update without its tick step, then the culture
+ * calculation (the venue shows, the house averages, the advice mode and the festival costs). A page drawn without
+ * the building records of a city leaves its figures as they are.
+ * @param {object} [state] city state
+ * @returns {void}
+ */
+export function refreshCultureFigures(state) {
+  if (!state?.buildings || !state.city) return;
+  stepGodsMood(state, 0);
+  stepEntertainment(state);
+}
+
 /** Draws the entertainment page. `data.state.city` is the player's city record. Missing fields read as 0. */
 export async function entertainmentPage(context, data) {
+  refreshCultureFigures(data.state);
   const city = data.state?.city ?? {};
   const services = data.state?.activeBuildings ?? [];
   const coverage = data.state?.venueCoverage ?? [];
