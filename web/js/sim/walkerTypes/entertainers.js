@@ -22,6 +22,7 @@ import { WalkerMotion } from "../cargoWalkers.js";
 import { entertainerDistances } from "../bazaar.js";
 import { routeToClosest } from "../routeClosest.js";
 import { setDead, advanceAnimation, setImage, imageFacing, findRoadWithin, moveWalker } from "./common.js";
+import { findHomeRoad } from "./homeRoad.js";
 import { meleeTick, corpseWaitTick } from "../military/combat.js";
 import { setCrossCountry } from "../military/projectiles.js";
 import { advanceCrossCountry } from "../pyramidLevelling.js";
@@ -337,7 +338,7 @@ export function updateEntertainer(state, walker) {
       walker.waitTicks -= 1;
       if (walker.waitTicks > 0) break;
       {
-        const road = home ? findRoadWithin(state, home.roadAccessX, home.roadAccessY, home.size, ROAD_RADIUS) : null;
+        const road = findHomeRoad(state, home);
         if (!road) setDead(walker);
         else leaveHome(state, walker, road);
       }
@@ -353,7 +354,7 @@ export function updateEntertainer(state, walker) {
       walker.isGhost = 0;
       walker.roamLength += 1;
       if (walker.roamLength >= walker.maxRoamLength) {
-        const road = home ? findRoadWithin(state, home.x, home.y, home.size, ROAD_RADIUS) : null;
+        const road = findHomeRoad(state, home);
         if (!road) setDead(walker);
         else {
           walker.actionState = EntertainerAction.returning;

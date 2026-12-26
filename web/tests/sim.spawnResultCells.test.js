@@ -1,6 +1,5 @@
-/** Tests of the two native spawn rules of sim/walkerSpawn.js: the spawns of one building follow each other through the
- * shared road result cells (the pavilion sends each entertainer out where the patrol search of the one before ended),
- * and a spawn step that finds the walker table full writes the unused record zero and carries on. */
+/** Tests of the spawn rules of sim/walkerSpawn.js: every entertainer of a pavilion starts at the road access of the
+ * pavilion (the original started the later ones where the patrol search of the one before ended), and a spawn step that finds the walker table full writes the unused record zero and carries on. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnEntertainers, patrolSetTarget, spawnedRecord, createWalkerRecord } from "../js/sim/walkerSpawn.js";
@@ -60,7 +59,7 @@ function fillWalkerTable(state) {
   for (let id = 1; id < state.walkers.length; id += 1) state.walkers[id] = { id, state: WalkerState.Alive, type: 0, buildingId: 0 };
 }
 
-test("a pavilion sends its musician out where the juggler's patrol search ended, and its dancer where the musician's ended", () => {
+test("a pavilion sends its juggler, musician and dancer out at its own road", () => {
   const state = makeCity(BuildingType.Pavilion);
   const pavilion = state.buildings[1];
   for (let tick = 0; tick < TRIPLE_PASS_TICKS; tick += 1) spawnEntertainers(state, pavilion, 3);
@@ -70,10 +69,9 @@ test("a pavilion sends its musician out where the juggler's patrol search ended,
   assert.deepEqual([juggler.type, musician.type, dancer.type], [JUGGLER, MUSICIAN, DANCER]);
   assert.deepEqual([juggler.x, juggler.y], [VENUE.x, ROAD_ROW], "the juggler starts at the road access");
   assert.deepEqual([juggler.destinationX, juggler.destinationY], [VENUE.x, PATROL_ROAD_ROW]);
-  assert.deepEqual([musician.x, musician.y], [VENUE.x, PATROL_ROAD_ROW], "the musician starts at the road the juggler's patrol found");
+  assert.deepEqual([musician.x, musician.y], [VENUE.x, ROAD_ROW], "the musician starts at the road access");
   assert.equal(musician.roamChoseDestination, 1, "no road lies near the musician's patrol point");
-  // The search without a road ends one tile past the corner of its last box: (10 + 8 + 6 + 1, 10 + 6 + 1).
-  assert.deepEqual([dancer.x, dancer.y], [25, 17], "the dancer starts where the musician's failed search ended");
+  assert.deepEqual([dancer.x, dancer.y], [VENUE.x, ROAD_ROW], "the dancer starts at the road access");
 });
 
 test("a bandstand sends only its juggler in the pass in which the juggler is due", () => {

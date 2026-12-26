@@ -23,7 +23,8 @@ import { BuildingState, WalkerState } from "../cityState.js";
 import { BuildingType } from "../buildMenu.js";
 import { WalkerDirection, roamTick, removeHeldRoute } from "../walkers.js";
 import { buildingOf } from "../storage.js";
-import { setDead, setImage, imageFacing, rawImageFacing, moveWalker, advanceAnimation, findRoadWithin } from "./common.js";
+import { setDead, setImage, imageFacing, rawImageFacing, moveWalker, advanceAnimation } from "./common.js";
+import { findHomeRoad } from "./homeRoad.js";
 import { meleeTick, corpseWaitTick } from "../military/combat.js";
 import { routeToClosest } from "../routeClosest.js";
 import { createLandRouting } from "../vegetationGrowth.js";
@@ -78,9 +79,8 @@ const TOMB_PENALTY = Object.freeze([-2, -4, -6, -8, -10]);
 const LURK_SPAN = 10;
 /** Maximum roam length of a law walker in tiles (LawWalkersLive.c MaxRoam). */
 const LAW_MAX_ROAM = 640;
-/** Frames of the law walker walk (LawFrames) and the road radius of the home (HomeRoadRadius). */
+/** Frames of the law walker walk (LawFrames). */
 const LAW_FRAMES = 12;
-const HOME_ROAD_RADIUS = 2;
 /** Building types of the royal tombs and monuments (BuildingTypeIds.h, the tomb robber's targets). */
 const TOMB_TYPES = Object.freeze([BuildingType.Pyramid, BuildingType.Mausoleum, BuildingType.SmallRoyalTomb,
   BuildingType.MediumRoyalTomb, BuildingType.LargeRoyalTomb, BuildingType.GrandRoyalTomb]);
@@ -668,7 +668,7 @@ function crossToDestination(walker) {
  * @returns {boolean} true when the walker returns
  */
 function returnHome(state, walker, home) {
-  const road = home ? findRoadWithin(state, home.x, home.y, home.size, HOME_ROAD_RADIUS) : null;
+  const road = findHomeRoad(state, home);
   if (!road) {
     setDead(walker);
     return false;
@@ -713,7 +713,7 @@ function lawWalkerAction(state, walker, constable) {
       walker.animationFrame = 0;
       walker.waitTicks -= 1;
       if (walker.waitTicks > 0) break;
-      const road = home ? findRoadWithin(state, home.x, home.y, home.size, HOME_ROAD_RADIUS) : null;
+      const road = findHomeRoad(state, home);
       if (!road) {
         setDead(walker);
         break;

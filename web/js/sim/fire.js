@@ -225,6 +225,17 @@ function clearBuildingRect(state, id, x, y, width, height) {
 }
 
 /**
+ * Whether a destroyed building leaves a burning ruin on a tile: not on water and not on the floodplain. The original let
+ * ruins burn on the floodplain; the flood passes over them, so a raid on the farms covered it with ruins.
+ * @param {Object} state city state with grids
+ * @param {number} tile grid offset of the tile
+ * @returns {boolean} true when a ruin may stand there
+ */
+function rubbleAllowed(state, tile) {
+  return (state.grids.terrain[tile] & (TERRAIN_WATER | TERRAIN_FLOODPLAIN)) === 0;
+}
+
+/**
  * Destroys a building by fire (BuildingDestroyByFire): the population leaves, the links and the venue entries are
  * released, and the building becomes a burning ruin, or is deleted on water. Its extra tiles get rubble through the
  * `squareOffset` hook of fireHooks. The native smallHouse test follows the cleared houseSize, so it is always off.
@@ -256,8 +267,7 @@ export function destroyByFire(state, id, origin) {
   const smallHouse = b.houseSize !== 0 && b.subtype <= 1;
   const area = squareArea(b.size);
   if (hooks.clearBuildingTiles) hooks.clearBuildingTiles(state, id, b.x, b.y);
-  const onWater = (state.grids.terrain[b.gridOffset] & TERRAIN_WATER) !== 0;
-  if (!onWater) {
+  if (rubbleAllowed(state, b.gridOffset)) {
     b.buildingType = BuildingType.BurningRuin;
     markRubble(b);
     b.size = 1;
@@ -272,7 +282,7 @@ export function destroyByFire(state, id, origin) {
     const px = b.x + dx;
     const py = b.y + dy;
     const tile = (state.mapOrigin ?? 0) + py * GRID_STRIDE + px;
-    if ((state.grids.terrain[tile] & TERRAIN_WATER) === 0 && hooks.placeRubble) {
+    if (rubbleAllowed(state, tile) && hooks.placeRubble) {
       const rubbleId = hooks.placeRubble(state, 0, px, py, smallHouse);
       if (rubbleId) {
         const rubble = state.buildings[rubbleId];

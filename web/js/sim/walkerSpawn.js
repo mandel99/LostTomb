@@ -16,10 +16,9 @@
  * WorkCampSpawnFloodplainWalker, walker type 5) is spawnFloodplainWalker, called from roadAccessChecked. The road
  * access is the native ring search (game/map/RoadAccess.c, MapHasRoadAccess) of recruiterSpawn.js.
  *
- * Two native rules shape the spawn helpers. A spawn reads the shared result cells of the latest road search at the
- * moment of its create, and the patrol search of a spawned walker rewrites them: the helpers pass that tile on as
- * `cells`. A full walker table makes the create return id 0, and the native spawn steps then write the unused record
- * zero and carry on (spawnedRecord).
+ * A full walker table makes the create return id 0, and the native spawn steps then write the unused record zero and
+ * carry on (spawnedRecord). The original creates a walker at the tile of the latest road search of any kind, which the
+ * patrol search of the walker before may have moved; here every walker starts at its own building.
  */
 import { updateWaterSupplyImage } from "./waterSupplyImage.js";
 import { BuildingState, WalkerField, WalkerState, linkRecordAliases, noteClearedRecord } from "./cityState.js";
@@ -329,8 +328,8 @@ const PATROL_LAST_DIRECTION = 6;
 /**
  * Gives a walker its patrol target (native WalkerPatrolSetTarget): the next of the four points eight tiles around its
  * home building, clamped to the map, and the road within six tiles of that point as the destination; without such a
- * road the walker roams at once. The road search writes the shared result cells of the native, which the next spawn
- * of the same building reads: the road it found, and after a search without a road the tile one past the corner of
+ * road the walker roams at once. The road search leaves a tile in the shared result cells of the native:
+ * the road it found, and after a search without a road the tile one past the corner of
  * the last searched box (the scan counters of MapClosestRoadWithinRadius).
  * @param {Object} state city state with buildings, grids and the map size
  * @param {Object} walker walker record with its home building set
@@ -574,34 +573,26 @@ export function countAssignedWalkers(state, buildingId, type) {
 }
 
 /**
- * Places a new walker at the tile of the latest road search and sets its home and action (native Spawn with atBuilding
- * false, then Home). The native reads the shared result cells of the road searches at the moment of the create: the
- * road access of the building, unless another search ran since. A caller whose spawns follow each other passes that
- * tile as `cells`; the patrol search of the new walker then rewrites it for the next spawn. Without `cells` the walker
- * starts at the road access of the building.
+ * Places a new walker at the road access of the building, or at a given start tile, and sets its home and action (native Spawn with atBuilding
+ * false, then Home). The original starts it at the tile of the latest road search of any kind; the patrol search of a
+ * walker sent just before rewrote that tile, so the next one started far from its building. The web does not keep that.
  * @param {Object} state city state with grids and mapOrigin
  * @param {Object} building building record the walker belongs to
  * @param {number} type walker type id
  * @param {number} action action state the walker starts with
  * @param {boolean} [patrol=false] whether the walker takes a patrol target (native SpawnSlot with patrol)
- * @param {{x: number, y: number} | null} [cells=null] tile of the latest search, updated by the patrol search
+ * @param {{x: number, y: number} | null} [start=null] start tile, for a building whose walkers need no road access
  * @returns {number} the new walker id, or 0 when no road or no free walker slot exists
  */
-export function spawnAtRoad(state, building, type, action, patrol = false, cells = null) {
-  const road = cells ?? findRoadAccess(state.grids, building, state.mapOrigin ?? 0, state);
+export function spawnAtRoad(state, building, type, action, patrol = false, start = null) {
+  const road = start ?? findRoadAccess(state.grids, building, state.mapOrigin ?? 0, state);
   if (!road) return 0;
   building.walkerSpawnDelay = 0;
   const walkerId = createWalkerRecord(state, { type, x: road.x, y: road.y, direction: 0, owner: building.player ?? 0, maxRoamLength: 0 });
   const walker = spawnedRecord(state, walkerId);
   walker.actionState = action;
   walker.buildingId = building.id;
-  if (patrol) {
-    const left = patrolSetTarget(state, walker);
-    if (cells && left) {
-      cells.x = left.x;
-      cells.y = left.y;
-    }
-  }
+  if (patrol) patrolSetTarget(state, walker);
   return walkerId;
 }
 
@@ -630,9 +621,8 @@ export function spawnCart(state, building, road, resource, amount, id = building
 
 /**
  * Spawns the entertainers of a school or a venue (native Entertainment): a booth (1), a bandstand (2) or a pavilion (3)
- * spawns a juggler, a musician and a dancer when their show days and supplies allow it. The entertainers a pavilion
- * sends in one pass follow each other through the road result cells: the first starts at the road access, each next
- * one at the tile the patrol search of the one before left (the road near that patrol point).
+ * spawns a juggler, a musician and a dancer when their show days and supplies allow it. Each starts at the road
+ * access of its venue.
  * @param {Object} state city state
  * @param {Object} building venue building record
  * @param {number} count venue count of native Entertainment (1 booth, 2 bandstand, 3 pavilion)
@@ -642,26 +632,24 @@ export function spawnEntertainers(state, building, count) {
   if ((building.housesCovered ?? 0) <= 0) building.problemFlag = PROBLEM_NO_HOUSES;
   if (building.prevPartBuildingId) return;
   if (count === 1 && hasValidSlot(state, building, JUGGLER_TYPE)) return;
-  const road = roadAccessChecked(state, building, 50);
-  if (!road) return;
-  const cells = { x: road.x, y: road.y };
+  if (!roadAccessChecked(state, building, 50)) return;
   if (count === 1) {
     if (spawnDelayPassed(state, building, FAST_TICKS) && building.jugglerShowDays) {
-      building.walkerId = spawnAtRoad(state, building, JUGGLER_TYPE, ENTERTAINER_ROAMING, true, cells);
+      building.walkerId = spawnAtRoad(state, building, JUGGLER_TYPE, ENTERTAINER_ROAMING, true);
     }
     return;
   }
   if (building.bazaarPotterySupply && building.bazaarJewelrySupply && (count === 2 || building.bazaarLinenSupply)) return;
   if (!spawnDelayPassed(state, building, count === 2 ? FAST_TICKS : TRIPLE_TICKS)) return;
   if (building.jugglerShowDays && !building.bazaarPotterySupply) {
-    building.bazaarPotterySupply = spawnAtRoad(state, building, JUGGLER_TYPE, ENTERTAINER_ROAMING, true, cells);
+    building.bazaarPotterySupply = spawnAtRoad(state, building, JUGGLER_TYPE, ENTERTAINER_ROAMING, true);
     if (count === 2) return;
   }
   if (building.musicianShowDays && !building.bazaarJewelrySupply) {
-    building.bazaarJewelrySupply = spawnAtRoad(state, building, MUSICIAN_TYPE, ENTERTAINER_ROAMING, true, cells);
+    building.bazaarJewelrySupply = spawnAtRoad(state, building, MUSICIAN_TYPE, ENTERTAINER_ROAMING, true);
   }
   if (count === 3 && building.dancerShowDays && !building.bazaarLinenSupply) {
-    building.bazaarLinenSupply = spawnAtRoad(state, building, DANCER_TYPE, ENTERTAINER_ROAMING, true, cells);
+    building.bazaarLinenSupply = spawnAtRoad(state, building, DANCER_TYPE, ENTERTAINER_ROAMING, true);
   }
 }
 

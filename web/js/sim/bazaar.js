@@ -548,7 +548,7 @@ function entryRoad(state, building) {
 
 /**
  * Starts the bazaar buyer of one slot when the slot is free and it is the bazaar's search day (native MarketBuyer): the
- * buyer is created at the tile of the latest road search (the bazaar's own road, searched again here), heads for the
+ * buyer is created at the road access of the bazaar, heads for the
  * first source, and carries the four slots it asks for. When the source has no road it goes home at once. With a full
  * walker table the slot takes id 0 and the step carries on with the unused record zero.
  * @param {Object} state city state with buildings, walkers, storages, city, grids and day
@@ -557,21 +557,18 @@ function entryRoad(state, building) {
  * @param {boolean} goods false for the food buyer
  * @param {number} serial the bazaar's number among the bazaars of this pass (1 for the first)
  * @param {{ready: boolean}} routes shared road distance flag of the two buyers
- * @param {{x: number, y: number}} cells tile of the latest road search (the native result cells), updated here
+ * @param {{x: number, y: number}} road road access tile of the bazaar, where the buyer starts
  * @returns {void}
  */
-function spawnMarketBuyer(state, bazaar, slotName, goods, serial, routes, cells) {
+function spawnMarketBuyer(state, bazaar, slotName, goods, serial, routes, road) {
   if (bazaar[slotName]) {
     if (!buyerActive(state, bazaar[slotName], BazaarWalkerType.buyer)) bazaar[slotName] = 0;
     return;
   }
   if ((state.day ?? 0) % BUYER_DAY_PERIOD !== serial % BUYER_DAY_PERIOD) return;
-  // Native MapHasRoadAccess leaves the result cells alone when it finds no road.
-  const own = findRoadAccess(state.grids, bazaar, state.mapOrigin ?? 0, state);
-  if (own) Object.assign(cells, { x: own.x, y: own.y });
   const { destination, items } = findMarketDestination(state, bazaar.id, goods, routes);
   if (destination <= 0) return;
-  const id = createWalkerRecord(state, { type: BazaarWalkerType.buyer, x: cells.x, y: cells.y, direction: 0,
+  const id = createWalkerRecord(state, { type: BazaarWalkerType.buyer, x: road.x, y: road.y, direction: 0,
     owner: bazaar.player ?? 0, maxRoamLength: 0 });
   bazaar[slotName] = id;
   const buyer = spawnedRecord(state, id);
@@ -590,7 +587,6 @@ function spawnMarketBuyer(state, bazaar, slotName, goods, serial, routes, cells)
   if (targetRoad || wideRoad) {
     const found = targetRoad ?? wideRoad;
     setDestination(buyer, found.x, found.y);
-    Object.assign(cells, { x: found.x, y: found.y });
   } else {
     buyer.actionState = ACTION_RETURN_HOME;
     setDestination(buyer, buyer.x, buyer.y);
@@ -598,21 +594,20 @@ function spawnMarketBuyer(state, bazaar, slotName, goods, serial, routes, cells)
 }
 
 /**
- * Spawns a market trader at the tile of the latest road search with the roaming action and a patrol target (native
- * Spawn and Home with patrol). The patrol search of the trader rewrites that tile. The walker slot is not set here.
+ * Spawns a market trader at the road access of the bazaar with the roaming action and a patrol target (native Spawn and
+ * Home with patrol). The walker slot is not set here.
  * @param {Object} state city state
  * @param {Object} bazaar bazaar record
- * @param {{x: number, y: number}} cells tile of the latest road search (the native result cells), updated here
+ * @param {{x: number, y: number}} road road access tile of the bazaar, where the trader starts
  * @returns {number} the new walker id, or 0 when the walker table is full
  */
-function createTrader(state, bazaar, cells) {
-  const id = createWalkerRecord(state, { type: BazaarWalkerType.trader, x: cells.x, y: cells.y, direction: 0,
+function createTrader(state, bazaar, road) {
+  const id = createWalkerRecord(state, { type: BazaarWalkerType.trader, x: road.x, y: road.y, direction: 0,
     owner: bazaar.player ?? 0, maxRoamLength: 0 });
   const trader = spawnedRecord(state, id);
   trader.actionState = ACTION_ROAMING;
   trader.buildingId = bazaar.id;
-  const left = patrolSetTarget(state, trader);
-  if (left) Object.assign(cells, left);
+  patrolSetTarget(state, trader);
   return id;
 }
 
@@ -649,9 +644,9 @@ export function updateMarketImage(state, bazaar) {
 /**
  * Daily bazaar pass (native WalkerGenerationLive Market): the market trader is kept up while the bazaar holds stock (a
  * bazaar without a trader or without stock asks the houses around for goods through the demand timers), then both
- * buyers are started, and a fancy bazaar keeps a second trader. Every spawn of the pass starts at the tile the latest
- * road search left in the shared result cells: the bazaar's road at first, then the road near the patrol point of a
- * trader sent in this pass or the road of a buyer's source, so the second trader can start away from the bazaar.
+ * buyers are started, and a fancy bazaar keeps a second trader. Every walker of the pass
+ * starts at the road access of the bazaar. In the original the later ones started at the tile of the latest road search:
+ * the patrol point of the trader before, or the road of a buyer's source.
  * @param {Object} state city state with buildings, walkers, grids, laborConfig, desirabilityGrid and day
  * @param {Object} bazaar bazaar building record
  * @param {number} serial the bazaar's number among the bazaars of this pass, from 1
@@ -663,7 +658,6 @@ export function spawnMarket(state, bazaar, serial) {
   if ((bazaar.housesCovered ?? 0) <= 0) bazaar.problemFlag = 2;
   const road = roadAccessChecked(state, bazaar, 50);
   if (!road) return;
-  const cells = { x: road.x, y: road.y };
   const delay = spawnInterval(laborShare(state, bazaar), MARKET_TICKS);
   if (delay < 0) return;
   let stock = 0;
@@ -675,16 +669,16 @@ export function spawnMarket(state, bazaar, serial) {
     bazaar.walkerSpawnDelay = ((bazaar.walkerSpawnDelay ?? 0) + 1) % BYTE_RANGE;
     if (bazaar.walkerSpawnDelay <= delay) return;
     bazaar.walkerSpawnDelay = 0;
-    bazaar.walkerId = createTrader(state, bazaar, cells);
+    bazaar.walkerId = createTrader(state, bazaar, road);
   } else {
     updateBazaarSupply(state, bazaar.id, SUPPLY_RADIUS);
   }
   const routes = { ready: false };
-  spawnMarketBuyer(state, bazaar, "walkerId2", false, serial, routes, cells);
-  spawnMarketBuyer(state, bazaar, "shipwrightBoatId", true, serial, routes, cells);
+  spawnMarketBuyer(state, bazaar, "walkerId2", false, serial, routes, road);
+  spawnMarketBuyer(state, bazaar, "shipwrightBoatId", true, serial, routes, road);
   if (!second) return;
   if (!bazaar.traderWalkerId && stock) {
-    bazaar.traderWalkerId = createTrader(state, bazaar, cells);
+    bazaar.traderWalkerId = createTrader(state, bazaar, road);
   } else if (!buyerActive(state, bazaar.traderWalkerId, BazaarWalkerType.trader)) {
     bazaar.traderWalkerId = 0;
   }

@@ -21,6 +21,7 @@ import { setTutorialFlag } from "./tutorialFlags.js";
 /** Terrain flags of a building, water and rubble tile (map/TerrainFlags.h: Building, Water, Rubble). */
 const TERRAIN_BUILDING = 8;
 const TERRAIN_WATER = 4;
+const TERRAIN_FLOODPLAIN = 65536;
 const TERRAIN_RUBBLE = 4096;
 /** Footprint byte bits kept when a building's tiles are cleared (native footprint & 224). */
 const FOOTPRINT_KEPT_BITS = 224;
@@ -73,7 +74,7 @@ function imageContextOf(state) {
  * the map sets state.tilesOutOfRange and clears nothing. Each owned tile records the building type for the rubble info
  * (burning ruins are not recorded), loses its canal water, footprint size, building id, heat, tile direction and edges
  * (the draw flag stays); a land tile keeps the kept-on-clear terrain bits, becomes rubble and takes a cleared image by its
- * random byte, a water tile keeps only its water bit and takes its water image (MapSetWaterImage).
+ * random byte, a water tile keeps its water and floodplain bits and takes its water image (MapSetWaterImage).
  * @param {Object} state city state with grids, buildings, gridStart, mapWidth and mapHeight
  * @param {number} id building id owning the tiles
  * @param {number} x rectangle map column
@@ -111,7 +112,8 @@ export function clearBuildingRect(state, id, x, y, width, height) {
         grids.terrain[index] = ((terrain & TERRAIN_KEPT_ON_CLEAR) | TERRAIN_RUBBLE) >>> 0;
         grids.images[index] = ((grids.random?.[index] ?? 0) & 7) + clearedBase;
       } else {
-        grids.terrain[index] = (terrain & TERRAIN_WATER) >>> 0;
+        // The original keeps the water alone here, so a ruin that burned out in the flood took its floodplain tile away.
+        grids.terrain[index] = (terrain & (TERRAIN_WATER | TERRAIN_FLOODPLAIN)) >>> 0;
         setWaterImage(state, index);
       }
     }

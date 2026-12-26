@@ -12,7 +12,8 @@
  */
 import { BuildingState, WalkerState } from "../cityState.js";
 import { WalkerDirection, roamTick } from "../walkers.js";
-import { moveWalker, findRoadWithin } from "./common.js";
+import { moveWalker } from "./common.js";
+import { findHomeRoad } from "./homeRoad.js";
 import { meleeTick, corpseWaitTick } from "../military/combat.js";
 import { setCrossCountry } from "../military/projectiles.js";
 import { advanceCrossCountry } from "../pyramidLevelling.js";
@@ -31,17 +32,15 @@ const FIGHTING = 5;
 const DYING = 4;
 /** Animation frames of a roamer. */
 const ANIMATION_FRAMES = 12;
-/** Road search distance around the home (roadWithin 2). */
-const HOME_ROAD_DISTANCE = 2;
 /** Pixels per tile of the cross-country position (native destination * 15). */
 const CROSS_COUNTRY_TILE = 15;
 
 /**
- * Roamer kinds (native RoamerKind): the roam length, the walk image group (the corpse group follows it), whether the walker heads for the stored road access tile of its
- * home, and whether an unknown action also clears the wait.
+ * Roamer kinds (native RoamerKind): the roam length, the walk image group (the corpse group follows it) and
+ * whether an unknown action also clears the wait.
  */
-const TAX_COLLECTOR = Object.freeze({ maxRoam: 512, walkGroup: 80, returnToRoadAccess: false, resetWait: false });
-const ARCHITECT = Object.freeze({ maxRoam: 640, walkGroup: 43, returnToRoadAccess: true, resetWait: true });
+const TAX_COLLECTOR = Object.freeze({ maxRoam: 512, walkGroup: 80, resetWait: false });
+const ARCHITECT = Object.freeze({ maxRoam: 640, walkGroup: 43, resetWait: true });
 
 /**
  * Starts the cross-country walk to a tile from the walker's own cross-country position (native HeadFor).
@@ -63,7 +62,7 @@ function headFor(walker, x, y) {
  * One tick of a cross-country roamer (native CrossCountryRoamer).
  * @param {Object} state city state with buildings, grids and figureSpeeds
  * @param {Object} walker roamer walker record
- * @param {{maxRoam: number, walkGroup: number, returnToRoadAccess: boolean, resetWait: boolean}} kind roamer kind
+ * @param {{maxRoam: number, walkGroup: number, resetWait: boolean}} kind roamer kind
  * @returns {void}
  */
 function crossCountryRoamer(state, walker, kind) {
@@ -86,9 +85,8 @@ function crossCountryRoamer(state, walker, kind) {
       walker.animationFrame = 0;
       walker.waitTicks -= 1;
       if (walker.waitTicks > 0) break;
-      const road = home ? findRoadWithin(state, home.x, home.y, home.size, HOME_ROAD_DISTANCE) : null;
+      const road = findHomeRoad(state, home);
       if (!road) walker.state = WalkerState.Dead;
-      else if (kind.returnToRoadAccess) headFor(walker, home.roadAccessX, home.roadAccessY);
       else headFor(walker, road.x, road.y);
       break;
     }
@@ -108,7 +106,7 @@ function crossCountryRoamer(state, walker, kind) {
       walker.isGhost = 0;
       walker.roamLength += 1;
       if (walker.roamLength >= walker.maxRoamLength) {
-        const road = home ? findRoadWithin(state, home.x, home.y, home.size, HOME_ROAD_DISTANCE) : null;
+        const road = findHomeRoad(state, home);
         if (!road) walker.state = WalkerState.Dead;
         else {
           walker.actionState = CrossCountryRoamerAction.returning;
@@ -119,6 +117,8 @@ function crossCountryRoamer(state, walker, kind) {
       if (state.grids?.terrain) roamTick(walker, state.grids);
       break;
     case CrossCountryRoamerAction.returning:
+      // A walker on its way home shows, unless it climbs a bridge (the bridge draws it then).
+      if (!walker.heightAdjustedTicks) walker.isGhost = 0;
       moveWalker(state, walker, 1);
       if (walker.direction === WalkerDirection.reroute || walker.direction === WalkerDirection.lost) {
         walker.state = WalkerState.Dead;

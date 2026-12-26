@@ -223,6 +223,19 @@ export function obeliskAddProgress(state, id) {
 }
 
 /**
+ * Whether the work of an obelisk's current stage is used up though the stage is not done. All obelisks of a size share one
+ * set of work spots, filled when an obelisk is placed: the first of two that were placed together uses up the work of the
+ * second, whose construction then stopped for good in the original.
+ * @param {Array<{spot: Object, tag: number}>} bindings work spots of the obelisk's size
+ * @param {number} part current stage (obeliskPartNumber)
+ * @returns {boolean} true when the stage has spots and none has work left
+ */
+function obeliskStageUsedUp(bindings, part) {
+  const spots = bindings.filter((entry) => entry.tag === part);
+  return spots.length > 0 && spots.every((entry) => entry.spot.workRemaining <= 0);
+}
+
+/**
  * The obelisk job finder of the carpenter and the stonemason (native LaborerFindObeliskJob): the first unfinished obelisk
  * when a spot of its current stage is free for the walker type and has work left. The walker is sent to the obelisk's road
  * access; the spot is not claimed here.
@@ -236,6 +249,7 @@ export function obeliskFindWork(state, walker) {
   const record = state.buildings[id];
   const part = obeliskPartNumber(record);
   const bindings = obeliskBindings(state, record);
+  if (obeliskStageUsedUp(bindings, part)) obeliskResetWorkSpots(state, record);
   for (let k = 0; k < obeliskRows(record); k++) {
     const entry = bindings[k];
     if (entry && entry.spot.walkerId === 0 && entry.tag === part && entry.aux === walker.type && entry.spot.workRemaining > 0) {

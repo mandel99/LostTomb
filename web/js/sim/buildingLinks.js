@@ -141,7 +141,10 @@ export function releaseBuildingLinks(state, id) {
   if (b.storageId) {
     const slot = b.storageId;
     b.storageId = 0;
-    if (state.storages?.[slot]) state.storages[slot].inUse = 0;
+    // A demolished store gives its orders free at once, and a store built before the record is cleared may have them by
+    // now. The original freed them a second time here, so a third store came to share the orders of the second.
+    const orders = state.storages?.[slot];
+    if (orders && (!orders.buildingId || orders.buildingId === id)) orders.inUse = 0;
   }
   if (b.ferryQueueId) {
     const slot = b.ferryQueueId;

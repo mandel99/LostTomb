@@ -10,7 +10,8 @@
  */
 import { BuildingState, WalkerState } from "../cityState.js";
 import { WalkerDirection, roamTick, removeHeldRoute, generalDirection } from "../walkers.js";
-import { moveWalker, findRoadWithin, setImage } from "./common.js";
+import { moveWalker, setImage } from "./common.js";
+import { findHomeRoad } from "./homeRoad.js";
 import { meleeTick, corpseWaitTick } from "../military/combat.js";
 import { setCrossCountry } from "../military/projectiles.js";
 import { advanceCrossCountry } from "../pyramidLevelling.js";
@@ -53,8 +54,6 @@ const DOUSE_WAIT = 50;
 const ANIMATION_FRAMES = 12;
 const DIRECTIONS = 8;
 const CROSS_COUNTRY_TILE = 15;
-/** Road search distance around the home. */
-const HOME_ROAD_DISTANCE = 2;
 
 /**
  * Finds the burning ruin a fireman at (x, y) should douse (native BuildingMaintenanceGetClosestBurningRuin): the
@@ -146,7 +145,7 @@ function leaveFor(walker, x, y) {
  * @returns {boolean} true when the fireman walks home
  */
 function returnHome(state, walker, home) {
-  const road = home ? findRoadWithin(state, home.x, home.y, home.size, HOME_ROAD_DISTANCE) : null;
+  const road = findHomeRoad(state, home);
   if (!road) {
     walker.state = WalkerState.Dead;
     return false;
@@ -204,17 +203,19 @@ export function updateFireman(state, walker) {
     case DYING:
       corpseWaitTick(state, walker);
       break;
-    case FiremanAction.atHome:
+    case FiremanAction.atHome: {
       walker.isGhost = 1;
       walker.animationFrame = 0;
       walker.waitTicks -= 1;
       if (walker.waitTicks > 0) break;
-      if (!home || !findRoadWithin(state, home.x, home.y, home.size, HOME_ROAD_DISTANCE)) {
+      const road = findHomeRoad(state, home);
+      if (!road) {
         walker.state = WalkerState.Dead;
         break;
       }
-      leaveFor(walker, home.roadAccessX, home.roadAccessY);
+      leaveFor(walker, road.x, road.y);
       break;
+    }
     case FiremanAction.leaving:
       walker.useCrossCountry = 1;
       walker.isGhost = 1;
