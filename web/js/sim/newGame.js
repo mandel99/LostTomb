@@ -26,7 +26,7 @@ import { createProgramShipQueues, encodeShipQueues } from "./dynamicQueue.js";
 import { drawWalkerNames, WALKER_NAME_CHUNKS } from "./walkerNames.js";
 import { createCrtRandom } from "./random.js";
 import { upgradeMapChunks } from "./mapUpgrade.js";
-import { MESSAGE_RECORD_SIZE, MESSAGE_PHRASES_AT, MESSAGE_CAPACITY } from "./cityMessages.js";
+import { MESSAGE_RECORD_SIZE, MESSAGE_PHRASES_AT, MESSAGE_CAPACITY, MessageRecordField } from "./cityMessages.js";
 import { FLOOD_SETTINGS_FIELDS } from "./floodSettings.js";
 import { EVENT_CAPACITY, EVENT_COUNT_BYTES, EVENT_RECORD, EVENT_RECORD_SIZE } from "../assets/saveFile.js";
 
@@ -92,6 +92,9 @@ const BYTE = 255;
 export const PROGRAM_CHUNKS = Object.freeze([
   "sphinxSpots", "smallObeliskSpots", "largeObeliskSpots", "sunTempleSpots", "librarySpots", "caesareumSpots", "lighthouseSpots",
   "abuSimbelSpots", "royalTombSpots", "vegetationRates", "mapName",
+  "undoBuildingDamage", "graphMode", "selectedEmpireObject", "industryTotal", "industryActive", "messages", "walkerSequence",
+  "highestBuilding", "burningList", "wellList", "tradeLimits", "weightedRouteCount", "routeSearchCount", "invasionSequence",
+  "serviceVisits", "missionRunCount",
 ]);
 
 /** Player record fields the setup writes that CityField does not name (scenario/PlayerRecord.h CityRecord). */
@@ -455,8 +458,6 @@ export function newGameFromMap(map, options) {
   const cities = chunkView(chunks, "cities");
   initPlayer(cities.view, PLAYER_INDEX * CITY_RECORD_SIZE);
   word("currentCity", PLAYER_INDEX, "u32");
-  const messages = chunkView(chunks, "messages");
-  for (let index = 0; index < MESSAGE_CAPACITY; index += 1) messages.view.setInt16(index * MESSAGE_RECORD_SIZE + MESSAGE_PHRASES_AT, NONE, true);
   word("newestMessage", NONE);
   drawWalkerNames(crtRandom).forEach((value, slot) => word(WALKER_NAME_CHUNKS[slot], value));
 
@@ -465,6 +466,13 @@ export function newGameFromMap(map, options) {
   Object.entries(VEGETATION_RATE_START).forEach(([name, value]) => writeValue(chunkView(chunks, "vegetationRates").view, 0, VegetationRateField[name], value));
   for (const name of PROGRAM_CHUNKS) {
     if (carried[name]?.length === chunks[name].length) chunks[name].set(carried[name]);
+  }
+  // The message reset clears the type and unsets the phrase of the records and leaves their other fields
+  // (CityMessageInitializeScenario).
+  const messages = chunkView(chunks, "messages");
+  for (let index = 0; index < MESSAGE_CAPACITY; index += 1) {
+    messages.view.setInt16(index * MESSAGE_RECORD_SIZE + MESSAGE_PHRASES_AT, NONE, true);
+    messages.view.setInt16(index * MESSAGE_RECORD_SIZE + MessageRecordField.type.offset, 0, true);
   }
   // The repair queues are objects of the program (cityScreen.js keeps them over the games); these are the ones of its start.
   encodeShipQueues(chunks.history, createProgramShipQueues());
