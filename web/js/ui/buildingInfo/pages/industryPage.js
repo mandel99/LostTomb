@@ -44,9 +44,9 @@ const DESCRIPTION_BOTTOM = 113;
 /** Production text entries: "Production is " (2) and " complete." (3). */
 const PRODUCTION_BEFORE = 2;
 const PRODUCTION_AFTER = 3;
-/** Number suffixes: the percent sign (industry percentSuffix) and the blank of the stock count (employeeSuffix). */
+/** Number suffixes: the percent sign (industry percentSuffix) and nothing behind the stock count. */
 const PERCENT_SUFFIX = "%";
-const STOCK_SUFFIX = " ";
+const STOCK_SUFFIX = "";
 /** State entries of the producers and workshops: halted (4), no workers (5), staffed from 6 by the worker share. */
 const HALTED_ENTRY = 4;
 const NO_WORKERS_ENTRY = 5;

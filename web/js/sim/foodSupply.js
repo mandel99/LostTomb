@@ -128,7 +128,7 @@ export function farmCapacity(state, building, configured = true) {
 }
 
 /**
- * Trade terms of the open trading cities: the sold resources of each city, priced by the city's traded amounts
+ * Trade terms of the open trading cities: the sold resources of each city, priced by the yearly limits of its route
  * (the native loop over EmpireCityRecord with its trade status checks).
  * @param {Object} state city state with empire
  * @returns {number} the trade total
@@ -139,11 +139,11 @@ function tradeTotal(state) {
   let total = 0;
   for (const object of empire.objects) {
     if (object.kind !== EmpireObjectKind.City || !isTradingCity(object.cityType) || !object.isOpen) continue;
-    const amounts = empire.traded[object.routeId] ?? [];
+    const limits = empire.limits[object.routeId] ?? [];
     for (let resource = FIRST_TRADE_RESOURCE; resource <= LAST_TRADE_RESOURCE; resource += 1) {
       if (!TRADE_STATUS_ALLOWED.includes(state.city.tradeStatus?.[resource])) continue;
       if (!citySells(empire, object, resource)) continue;
-      total += trunc(((amounts[resource] ?? 0) * 100) / TRADE_PRICE_DIVISOR);
+      total += trunc(((limits[resource] ?? 0) * 100) / TRADE_PRICE_DIVISOR);
     }
   }
   return total;
