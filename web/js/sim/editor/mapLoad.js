@@ -27,15 +27,16 @@ const NO_POINT = -1;
 /**
  * Runs the first steps of the map loader on a map file the editor read (see the file header).
  * @param {Object} state city state of the editor after attachHostConfig, with the map grids
+ * @param {number} [mapVersion] version word of the map file
  * @returns {void}
  */
-export function prepareEditorMap(state) {
+export function prepareEditorMap(state, mapVersion) {
   resetMatchTables();
   dropOutsideInvasionPoints(state);
   createReservedFlags(state);
   const { riverEntryX = NO_POINT, riverEntryY = NO_POINT, riverExitX = NO_POINT, riverExitY = NO_POINT } = state.city ?? {};
   if (![riverEntryX, riverEntryY, riverExitX, riverExitY].includes(NO_POINT)) releaseRiverBoats(state, riverEntryX, riverEntryY);
-  resetLoadedMap(state);
+  resetLoadedMap(state, mapVersion);
 }
 
 /**

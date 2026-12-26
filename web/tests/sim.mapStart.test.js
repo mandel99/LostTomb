@@ -147,6 +147,25 @@ test("the reset of a loaded map grows its plants, resets its events and forgets 
   assert.equal(state.warshipWharfCount, 0);
 });
 
+test("only a map older than version 145 gets its water and fertility computed again", () => {
+  const WATER = 4;
+  const DEEP_WATER = 2 ** 26;
+  const lone = 100 * SIDE + 100;
+  const STALE = 77;
+  for (const [version, computed] of [[144, true], [145, false], [160, false], [undefined, false]]) {
+    const cells = SIDE * SIDE;
+    const grids = {
+      terrain: new Uint32Array(cells), variation: new Uint8Array(cells), fertility: new Uint8Array(cells).fill(STALE), images: new Uint32Array(cells),
+      random: new Uint8Array(cells), edges: new Uint8Array(cells),
+    };
+    grids.terrain[lone] = WATER | DEEP_WATER;
+    const state = { grids, gridStart: 0, mapOrigin: 0, mapWidth: 200, mapHeight: 200, scenarioEvents: [], city: {}, buildings: [null] };
+    resetLoadedMap(state, version);
+    assert.equal((grids.terrain[lone] & DEEP_WATER) === 0, computed, `deep water of version ${version}`);
+    assert.equal(grids.fertility[lone] === 0, computed, `fertility of version ${version}`);
+  }
+});
+
 test("the program starts with its seeds and a filled pool", () => {
   const program = createProgramGenerator();
   const manual = createRandomGenerator(PROGRAM_SEEDS.first, PROGRAM_SEEDS.second);

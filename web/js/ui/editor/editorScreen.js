@@ -384,7 +384,7 @@ export const editorScreen = {
     // A map read from a file gets the steps of the map loader (mapLoad.js); a new map only clears the walkers and creates
     // the reserved flags (EditorMapReset, then WalkerReservedInitialize).
     if (params.mapPath) {
-      prepareEditorMap(state);
+      prepareEditorMap(state, parsed.mapVersion);
       // The loader reset the events: the chunk the map is saved from and the event list of the editor take them over.
       parsed.sections.events.data.set(encodeChunks({ parsed, state, grids: map }, ["events"]).events);
       Object.assign(scenario.events, decodeEventTable(parsed.sections.events));

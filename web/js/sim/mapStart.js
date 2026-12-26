@@ -22,24 +22,30 @@ import { dropOutsideInvasionPoints } from "./loadRepairs.js";
 import { countActiveWarshipWharves } from "./constructionRequirements.js";
 import { shrubsToTrees } from "./savedGameImages.js";
 import { attachSurfaceBounds } from "./surfaceBounds.js";
+import { revalidateWaterImages } from "./waterRevalidation.js";
 
 /** Growth value of a fully grown tile; MapLoadResetLive fills the growth grid with it. */
 const FULLY_GROWN = 255;
+/** Maps older than this version get their floodplain, fertility and deep water computed again. */
+const WATER_REVALIDATION_VERSION = 145;
 /** Place of a festival square that is not built. */
 const NO_SQUARE = -1;
 
 /**
- * Applies the part of MapLoadResetLive that works on the loaded city: the shrubs of the map become trees, every tile of the
+ * Applies the part of MapLoadResetLive that works on the loaded city: the shrubs of the map become trees, a map of an older
+ * version gets its floodplain, fertility and deep water computed again, every tile of the
  * growth grid is fully grown, the scenario events are reset with the game generator and the earthquake point of the
  * scenario, no festival square is placed, the warship wharves are counted and the player has seen no food and no goods yet.
  * @param {Object} state city state with grids, scenarioEvents, rng, city and buildings
+ * @param {number} [mapVersion] version word of the map file
  * @returns {void}
  */
-export function resetLoadedMap(state) {
+export function resetLoadedMap(state, mapVersion) {
   const grids = state.grids;
   if (grids?.terrain) {
     attachSurfaceBounds(grids, state);
     shrubsToTrees(grids);
+    if (mapVersion < WATER_REVALIDATION_VERSION) revalidateWaterImages(state);
   }
   grids?.variation?.fill(FULLY_GROWN);
   if (state.rng) {
@@ -58,13 +64,14 @@ export function resetLoadedMap(state) {
  * Runs the first steps of a new game on a map once its grids are loaded (see the file header): the invasion points outside
  * the map, the fish, the herds and the reset of the loaded map.
  * @param {Object} state city state after attachHostConfig, with the map grids
+ * @param {number} [mapVersion] version word of the map file
  * @returns {void}
  */
-export function prepareMapStart(state) {
+export function prepareMapStart(state, mapVersion) {
   dropOutsideInvasionPoints(state);
   spawnFishingPointFish(state);
   initializeHerds(state);
-  resetLoadedMap(state);
+  resetLoadedMap(state, mapVersion);
 }
 
 /**

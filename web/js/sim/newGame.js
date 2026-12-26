@@ -444,8 +444,8 @@ export function storeMapName(bytes, fileName) {
  *   and its two links) and the savings of the last mission, the program's chunks of the game before (PROGRAM_CHUNKS, none in a
  *   program that has just started) and the C runtime rand state; keepRouteIds for Load map of the editor, which reads the map
  *   without the new game steps (ScenarioLoadMap alone), so the city objects keep their route ids
- * @returns {{format: string, version: number, chunkCount: number, sections: Object<string, {name: string, data: Uint8Array}>, crtRandom: {seed: number}}}
- *   the parsed saved game and the C runtime rand state after the name draws
+ * @returns {{format: string, version: number, mapVersion: number, chunkCount: number, sections: Object<string, {name: string, data: Uint8Array}>, crtRandom: {seed: number}}}
+ *   the parsed saved game, the version of the map file it came from and the C runtime rand state after the name draws
  */
 export function newGameFromMap(map, options) {
   const { difficulty, playerName = "", missionId = 0, personalSavings = 0, mapFileName = "", carried = {} } = options;
@@ -569,5 +569,5 @@ export function newGameFromMap(map, options) {
   chunks.menuFlags.fill(1);
 
   const sections = Object.fromEntries(SAVED_CHUNK_TABLE.map(([name]) => [name, { name, data: chunks[name] }]));
-  return { format: "save", version: SAVE_FILE_VERSION, chunkCount: SAVED_CHUNK_TABLE.length, sections, crtRandom };
+  return { format: "save", version: SAVE_FILE_VERSION, mapVersion: map.version, chunkCount: SAVED_CHUNK_TABLE.length, sections, crtRandom };
 }

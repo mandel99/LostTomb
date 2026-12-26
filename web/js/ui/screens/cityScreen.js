@@ -1560,7 +1560,7 @@ export const cityScreen = {
     // A new game on a map runs the first final steps of the map loader (mapStart.js: the fish, the herds and the reset of
     // the loaded map), then builds the native buildings (NativeSettlementsBuild).
     if (params.mapPath) {
-      prepareMapStart(state);
+      prepareMapStart(state, parsed.mapVersion);
       state.nativeImages = info.nativeImages;
       buildNativeSettlements(state, context);
     }
