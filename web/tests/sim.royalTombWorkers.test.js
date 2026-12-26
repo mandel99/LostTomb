@@ -10,6 +10,7 @@ import { createMonumentRegistry } from "../js/sim/monumentRegistry.js";
 import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { ROYAL_TOMB_PART_DATA } from "../js/sim/royalTombPartData.js";
+import { ROYAL_TOMB_SPOT_TABLE } from "../js/sim/monumentSceneData.js";
 
 /** Builds a state with a small royal tomb of two parts (chamber kind of table five), a registry and one stone mason. */
 function makeState() {
@@ -70,7 +71,7 @@ test("the work step takes the spot, counts the work down and advances the stage 
   const walker = state.walkers[5];
   walker.actionState = 11;
   royalTombWork(state, 1, walker, 12);
-  const spot = state.monumentAnimation.royalTomb[5][0].spot;
+  const spot = state.monumentAnimation.royalTombBindings[15].spot;
   assert.equal(spot.walkerId, 5);
   assert.equal(state.buildings[1].royalTombRemainingWork[0], 1);
   assert.equal(walker.actionState, 11);
@@ -78,6 +79,17 @@ test("the work step takes the spot, counts the work down and advances the stage 
   assert.equal(state.buildings[1].royalTombRemainingWork[0], 0);
   assert.equal(walker.actionState, 12);
   assert.equal(state.buildings[1].royalTombProgress, 2);
+});
+
+test("every chamber kind works on the spots that the draw shows for it", () => {
+  ROYAL_TOMB_SPOT_TABLE.forEach((table, kind) => {
+    const state = makeState();
+    Object.assign(state.buildings[1], { royalTombChamberKind: kind, royalTombRemainingWork: [2, 0, 0] });
+    state.walkers[5].actionState = 11;
+    royalTombWork(state, 1, state.walkers[5], 12);
+    const held = state.monumentAnimation.royalTombBindings.flatMap((binding, index) => (binding.spot.walkerId === 5 ? [index] : []));
+    assert.deepEqual(held, table < 0 ? [] : [table * 3], `kind ${kind}`);
+  });
 });
 
 test("the guild sends an artisan to a painting task and gives up one load, or makes it a ghost", () => {

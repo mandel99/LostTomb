@@ -54,6 +54,8 @@ const TOMB_DONE_STAGE = 4;
 /** Stages of the artisans' tasks: painting and lamps. */
 const PAINT_STAGE = 2;
 const LAMP_STAGE = 3;
+/** Work spot rows of each spot table (SpotsPerTable). */
+const ROWS_PER_TABLE = 3;
 /** Guild stock a dispatched artisan needs (native 99 plus one), and the stock a dispatch uses up. */
 const ARTISAN_STOCK_NEEDED = 100;
 /** Frames of the artisan animation, its roam length, the ghost ticks and the ferry wait (TombArtisanLive.c). */
@@ -86,15 +88,15 @@ export function royalTombSizeIndex(type) {
 }
 
 /**
- * The three work spot bindings of the part's chamber kind (native tombWorkEntries of the part's spot table): none when the
- * kind has no table.
+ * The three work spot bindings of the part's chamber kind (native tombWorkEntries, three rows per spot table in table order,
+ * the rows the draw shows too): none when the kind has no table.
  * @param {Object} state city state with monumentAnimation
  * @param {Object} part royal tomb part record
  * @returns {Array<{spot: Object, tag: number, aux: number}>} the bindings, empty without a table
  */
 function partBindings(state, part) {
   const table = ROYAL_TOMB_SPOT_TABLE[part.royalTombChamberKind] ?? -1;
-  return table < 0 ? [] : (state.monumentAnimation?.royalTomb?.[table] ?? []);
+  return table < 0 ? [] : (state.monumentAnimation?.royalTombBindings ?? []).slice(table * ROWS_PER_TABLE, (table + 1) * ROWS_PER_TABLE);
 }
 
 /**
