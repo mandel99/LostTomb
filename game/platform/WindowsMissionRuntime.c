@@ -723,7 +723,7 @@ static void DifficultyImages(void *data)
     const DifficultyTarget *t=data;
     const SavedSceneStorage *s=MissionSceneStorage(t->scene);
     SceneEnemyAssets assets={&t->host->spriteLibraries,
-        &s->view.metadata->predatorVariant,
+        &s->view.metadata->enemyKind, /* 0x004BC721 reads 0x007848FC */
         &t->host->enemyModels,&t->host->figureModels};
     SceneInitializeEnemyProperties(&assets);
 }
