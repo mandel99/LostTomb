@@ -84,7 +84,9 @@ export function boardLegion(state, formationId) {
 
 /**
  * Lands a legion on a tile: each living soldier stands there and resumes the action it had before boarding (native
- * TransportLegionLand); the soldier joins the tile chain of the landing tile.
+ * TransportLegionLand); the soldier joins the tile chain of the landing tile. The original does not
+ * take a soldier off his old tile first. A soldier who had left the ship on a mop-up order was still linked there, so the
+ * walker lists of two tiles ran into each other and could form a ring, which the drawing of the map followed without end.
  * @param {Object} state city state with formations, walkers, gridStart
  * @param {number} formationId legion to land
  * @param {number} x landing column
@@ -96,6 +98,7 @@ export function landLegion(state, formationId, x, y) {
   const chain = ensureTileChain(state);
   for (const soldier of legionSoldiers(state, formation)) {
     if (soldier.actionState === WalkerAction.dying) continue;
+    if (chain) detachFromTile(chain, soldier);
     soldier.gridOffset = gridOffsetOf(state, x, y);
     soldier.previousX = x;
     soldier.x = x;

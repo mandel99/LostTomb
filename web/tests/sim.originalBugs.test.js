@@ -1,5 +1,5 @@
 // Tests for bugs of the original game that the web fixes on purpose: store orders freed twice, two obelisks that share
-// their work spots, burnt farms on the floodplain and walkers that leave by another road than the one of their building.
+// their work spots, burnt farms on the floodplain, legions that land after a mop-up order and walkers that leave by another road than the one of their building.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { releaseBuildingLinks } from "../js/sim/buildingLinks.js";
@@ -10,7 +10,12 @@ import { destroyByFire } from "../js/sim/fire.js";
 import { findHomeRoad } from "../js/sim/walkerTypes/homeRoad.js";
 import { findRoadAccess } from "../js/sim/walkerSpawn.js";
 import { findRoadWithin } from "../js/sim/walkerTypes/common.js";
-import { BuildingState } from "../js/sim/cityState.js";
+import { boardLegion, landLegion } from "../js/sim/shipLegion.js";
+import { ensureTileChain } from "../js/sim/tileChain.js";
+import { legionUpdate } from "../js/sim/military/armyUpdate.js";
+import { FormationLayout } from "../js/sim/military/formationIds.js";
+import { SoldierAction } from "../js/sim/military/soldiers.js";
+import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 
 const SIDE = 228;
@@ -89,4 +94,28 @@ test("a walker leaves and enters its home by the road access, not by another roa
   assert.deepEqual(findHomeRoad(state, home), access ?? findRoadWithin(state, 10, 10, 2, 2));
   if (access) assert.equal(access.y, 12);
   assert.equal(findHomeRoad(state, null), null);
+});
+
+test("a soldier who left the ship is taken off his tile when his legion lands", () => {
+  const soldier = (id, x) => ({ id, state: WalkerState.Alive, type: 11, actionState: 0, x, y: 10, gridOffset: 10 * SIDE + x, nextWalkerIdOnSameTile: 0 });
+  const state = { grids: makeGrids(), gridStart: 0, walkers: [{ id: 0, state: WalkerState.Unused }, soldier(1, 10), soldier(2, 11), soldier(3, 12)],
+    formations: [null, { memberIds: [1, 2, 0] }] };
+  const chain = ensureTileChain(state);
+  boardLegion(state, 1);
+  state.formations[1].memberIds[2] = 3;
+  landLegion(state, 1, 30, 30);
+  const landing = 30 * SIDE + 30;
+  assert.deepEqual([state.walkers[1].gridOffset, state.walkers[2].gridOffset], [landing, landing]);
+  assert.equal(chain.gridHeads[10 * SIDE + 12], 0);
+  assert.equal(chain.gridHeads[landing], 1);
+  assert.deepEqual([1, 2, 3].map((id) => state.walkers[id].nextWalkerIdOnSameTile), [2, 3, 0]);
+});
+
+test("a legion with a mop-up order stays aboard at sea, one ashore mops up", () => {
+  for (const [action, expected] of [[SoldierAction.onShip, SoldierAction.onShip], [SoldierAction.deployed, SoldierAction.moppingUp]]) {
+    const soldier = { id: 1, state: WalkerState.Alive, type: 11, actionState: action };
+    const legion = { state: 1, isLegion: 1, memberIds: [1, 0], monthsLowMorale: 0, monthsVeryLowMorale: 0, layout: FormationLayout.MopUp };
+    legionUpdate({ walkers: [{ id: 0 }, soldier], formations: [null, legion] }, { rioters: 0, attackingNatives: 0, enemyFormations: 1, enemies: 1 });
+    assert.equal(soldier.actionState, expected);
+  }
 });

@@ -197,7 +197,9 @@ export function legionUpdate(state, threats) {
       for (let member = 0; member < LEGION_WALKER_COUNT; member += 1) {
         const walkerId = legion.memberIds[member];
         const walker = walkerId > 0 ? state.walkers[walkerId] : null;
-        if (walker && walker.actionState !== WalkerAction.fighting && walker.actionState !== WalkerAction.dying) {
+        // The original sent the soldiers aboard a ship to mop up as well: they left the ship and hunted from its tile.
+        if (walker && walker.actionState !== WalkerAction.fighting && walker.actionState !== WalkerAction.dying
+          && walker.actionState !== SoldierAction.onShip) {
           walker.actionState = SoldierAction.moppingUp;
         }
       }
