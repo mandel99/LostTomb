@@ -18,7 +18,7 @@ import { GiftDialog, acceptGift, laterGift, refuseGift } from "../../sim/giftEve
 import { RequestItem, RequestState } from "../../sim/requests.js";
 import { ResourceId } from "../../sim/buildMenu.js";
 import { problemGroupTile } from "../../sim/cityProblem.js";
-import { empireCityName, isTemplated, messageTexts } from "./messageText.js";
+import { empireCityName, isTemplated, messageTexts, titledPlayerName } from "./messageText.js";
 import { MAP_SIDE } from "../../render/cityGeometry.js";
 import { PICTURE_BUTTONS, PICTURE_WINDOW_TOP, isStone, pictureWindowNodes, rememberDialogBody, usesPictureWindow } from "./messagePicture.js";
 
@@ -403,13 +403,14 @@ async function dialogParts(context, layout, date, texts, actions, state = null, 
         ? await penLine(context, left + SITE_LEFT, top + bodyTop + DATE_DROP, [{ amount: { value: record.parameter1, word: (many) => runText(context, AMOUNT_GROUP, many ? 1 : 0) } }])
         : [text(left + SITE_LEFT, top + bodyTop + DATE_DROP, gameText(context, SITE_GROUP, record.parameter1), "White")]);
     } else if (layout.subtype !== MessageSubtype.Tutorial) {
-      // The pen after the date (its month and year runs) carries the "To" line with the player's name.
+      // The "To" line with the player's name follows the width of the year alone: BitmapTextDrawYearNative clears the text
+      // width of the month before it draws.
       const yearText = date.year < 0 ? ` ${topbarYear(context.texts, date.year)}` : topbarYear(context.texts, date.year);
-      const pen = monthAdvance + await context.fonts.penAdvance(yearText, GameFont.White);
+      const pen = await context.fonts.penAdvance(yearText, GameFont.White);
       const to = runText(context, TO_GROUP, TO_ENTRY);
       const toLeft = left + BODY_FRAME_LEFT + pen + TO_GAP;
       details.push(text(toLeft, top + bodyTop + DATE_DROP, to, "White"),
-        text(toLeft + await context.fonts.penAdvance(to, GameFont.White), top + bodyTop + DATE_DROP, context.playerName ?? "", "White"));
+        text(toLeft + await context.fonts.penAdvance(to, GameFont.White), top + bodyTop + DATE_DROP, titledPlayerName(context), "White"));
     }
     if (giftFlags !== 0) details.push(...giftButtons(context, layout, giftFlags, actions.answer));
   }

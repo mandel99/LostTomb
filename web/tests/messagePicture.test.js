@@ -64,3 +64,13 @@ test("a movie that the game folder does not hold leaves the field black", async 
   assert.equal(await playMessageMovie(field, { gameFolder }, "smk\\Quake.smk"), false);
   assert.deepEqual(asked, ["smk\\Quake.smk"]);
 });
+
+test("the addressee follows the width of the year alone, with the title of the scenario", async () => {
+  const layout = { type: 2, subtype: MessageSubtype.Request, animation: "@1", boxHeight: 20 };
+  const game = { ...context(), game: { info: { playerTitle: 14 } } };
+  const drawn = drawnTexts(await pictureWindowNodes(game, { scenarioEvents: [] }, layout, requestRecord(ResourceId.Beer), { title: "Title", body: "Body" }));
+  const year = drawn.find(({ text }) => text.trimStart().startsWith("2500"));
+  const to = drawn.find(({ text }) => text.startsWith("63/5"));
+  assert.equal(Number(to.x), 90 + year.text.length * 10 + 10);
+  assert.ok(drawn.some(({ text }) => text.startsWith("Khufu 152/14")));
+});

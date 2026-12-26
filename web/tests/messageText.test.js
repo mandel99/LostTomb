@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { parseEventMessages } from "../js/assets/eventMessages.js";
 import { EVENT_PHRASE_KEYS } from "../js/assets/eventPhraseKeys.js";
 import { createMessageQueue, publish, MessageId } from "../js/sim/cityMessages.js";
-import { eventPhrase, formatEventPhrase, messageTexts } from "../js/ui/messages/messageText.js";
+import { eventPhrase, formatEventPhrase, messageTexts, titledPlayerName } from "../js/ui/messages/messageText.js";
 import { gameFile } from "./gameFiles.js";
 
 const bytes = gameFile("eventmsg.txt");
@@ -46,4 +46,11 @@ test("a message posted while a dialog is open waits in the queue", () => {
   publish(state, MessageId.Gift, { forcePopup: true, phrases: [2] });
   assert.equal(shown.length, 1);
   assert.equal(state.cityMessages.queue.filter((sequence) => sequence !== 0).length, 1);
+});
+
+test("the addressee of a message carries the title of the scenario", () => {
+  const context = { playerName: "Khu", texts: { get: (group, entry) => `<${group}:${entry}>` }, game: { info: { playerTitle: 14 } } };
+  assert.equal(titledPlayerName(context), "Khu <152:14>");
+  context.game.info.playerTitle = 0;
+  assert.equal(titledPlayerName(context), "Khu");
 });

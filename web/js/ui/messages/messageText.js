@@ -51,6 +51,18 @@ export function empireCityName(context, state, cityId) {
 }
 
 /**
+ * Name of the player with the title of the scenario (MessageTokenPlayerName): the family name, then the title when the
+ * scenario sets one.
+ * @param {Object} context game context with texts, playerName and game.info
+ * @returns {string} the name
+ */
+export function titledPlayerName(context) {
+  const family = context.playerName ?? "";
+  const title = context.game?.info?.playerTitle;
+  return title ? `${family} ${gameText(context, TextGroup.playerTitles, title)}` : family;
+}
+
+/**
  * Text lookups of the tokens (Refresh of WindowsEventText.c): the player, the Pharaoh and the enemy of the scenario and
  * the names behind the ids of a record.
  * @param {Object} context game context with texts, playerName, settings and game.info
@@ -65,10 +77,7 @@ function tokenLookup(context, state, record) {
     playerRank: state.city?.initialRank ?? 0,
     enemyType: state.enemyKind ?? 0,
     rankName: (rank) => name(TextGroup.playerRanks, rank + RANK_FIRST),
-    playerName: () => {
-      const family = context.playerName ?? "";
-      return info.playerTitle ? `${family} ${name(TextGroup.playerTitles, info.playerTitle)}` : family;
-    },
+    playerName: () => titledPlayerName(context),
     cityName: (cityId) => empireCityName(context, state, cityId),
     pharaohName: () => name(TextGroup.pharaohNames, info.currentPharaoh ?? 0),
     foreignArmyName: (type) => name(TextGroup.enemyNames, type + FOREIGN_ARMY_FIRST),

@@ -18,6 +18,7 @@ import { richTextLines } from "../richText.js";
 import { MessageSubtype } from "../../sim/cityMessages.js";
 import { RequestState } from "../../sim/requests.js";
 import { ResourceId } from "../../sim/buildMenu.js";
+import { titledPlayerName } from "./messageText.js";
 
 /** Pixels per layout block, and the height of a body line. */
 const BLOCK = 16;
@@ -165,15 +166,15 @@ async function dateLine(context, layout, record) {
   const y = PICTURE_WINDOW_TOP + DATE.y;
   const month = runText(context, MONTHS_GROUP, record.month);
   const year = `${record.year < 0 ? " " : ""}${topbarYear(context.texts, record.year)}`;
-  let pen = await context.fonts.penAdvance(month, GameFont.White);
-  const nodes = [text(DATE.x, y, gameText(context, MONTHS_GROUP, record.month), "White"), text(DATE.x + DATE.yearGap + pen, y, year, "White")];
-  pen += await context.fonts.penAdvance(year, GameFont.White);
-  const left = DATE.x + DATE.textGap + pen;
+  const monthWidth = await context.fonts.penAdvance(month, GameFont.White);
+  const nodes = [text(DATE.x, y, gameText(context, MONTHS_GROUP, record.month), "White"), text(DATE.x + DATE.yearGap + monthWidth, y, year, "White")];
+  // The width of the year alone: BitmapTextDrawYearNative clears the text width of the month before it draws.
+  const left = DATE.x + DATE.textGap + await context.fonts.penAdvance(year, GameFont.White);
   if (layout.type === TYPE_MESSAGE && layout.subtype === MessageSubtype.Disaster && record.type === AMOUNT_MESSAGE) {
     return [...nodes, ...await penLine(context, left, y, [{ amount: { value: record.parameter1, word: (many) => runText(context, AMOUNT_GROUP, many ? 1 : 0) } }])];
   }
   const to = runText(context, TO_TEXT.group, TO_TEXT.entry);
-  return [...nodes, ...await penLine(context, left, y, [{ text: to }, { text: context.playerName ?? "" }])];
+  return [...nodes, ...await penLine(context, left, y, [{ text: to }, { text: titledPlayerName(context) }])];
 }
 
 /**
