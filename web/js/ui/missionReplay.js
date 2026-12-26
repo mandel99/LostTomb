@@ -6,13 +6,16 @@
  */
 import { RunKind, replaySavePath } from "../sim/missionEnd.js";
 import { campaignLinkOfMission } from "../sim/campaign.js";
+import { resetMissionRecords } from "../sim/missionRecords.js";
 
 /**
- * Leaves the city for the menu (MenuRestart): a family run and every other run return to the family menu.
- * @param {{screens: Object}} context application context
+ * Leaves the city for the menu (MenuRestart): the records carried between missions are reset, then a family run and every
+ * other run return to the family menu.
+ * @param {{screens: Object, missionRecords?: Object}} context application context
  * @returns {Promise<void>} resolves when the menu is shown
  */
 export async function restartFromMenu(context) {
+  resetMissionRecords(context);
   await context.screens.show("main-menu");
 }
 

@@ -25,7 +25,7 @@ export const SAVED_CHUNK_EVIDENCE = Object.freeze({
   startingFavor: ["constant", "settings record; ScenarioStartMission and CampaignStart only"],
   personalSavings: ["constant", "settings record; CampaignRecords at the end of a mission only"],
   missionRunCount: ["constant", "CampaignContinue increments it when a mission ends; not during play"],
-  missionRecords: ["constant", "MissionRecordsApply at the mission start, MissionRecordsReset on load; not during play"],
+  missionRecords: ["written", "the start of the records the running mission started with (missionRecords.js): MissionRecordsApply at every start, and a new fort takes the first legion"],
   gameIsReplay: ["constant", "set by the mission start (ScenarioStartMission saves and restores it)"],
   unusedEmpireRecords: ["constant", "named unused; no reader or writer in the game"],
   unusedRouteCountFirst: ["constant", "named unused; no reader or writer in the game"],

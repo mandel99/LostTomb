@@ -17,6 +17,7 @@ import { completeLibrary, completeLighthouse, completeMausoleum } from "../js/si
 import { canPlace, placeBuilding } from "../js/sim/construction.js";
 import { gridIndex, mapTileOfGrid } from "../js/render/cityGeometry.js";
 import { applyMissionRecords, startCampaignMission, storeMonumentPlaces } from "../js/sim/missionStart.js";
+import { NO_LEGION, createMissionRecords } from "../js/sim/missionRecords.js";
 import { createWalkerRecord } from "../js/sim/walkerSpawn.js";
 import {
   DefeatChoice, HighScoreResult, RunKind, continueGoverning, defeatChoice, replaySavePath, updateHighScores,
@@ -200,14 +201,18 @@ test("a recorded royal tomb and the legion records are carried into the next mis
   profile.suffix[0] = tile.x & 65535;
   profile.suffix[1] = tile.y & 65535;
   const texts = { get: () => "1,1,V,0" };
-  const context = { texts, profile, missionRecords: { savings: 5, legions: [{ legionId: 3, experience: 9, soldiers: 20 }] } };
+  const records = createMissionRecords();
+  records.finished.savings = 5;
+  Object.assign(records.finished.legions[0], { legionId: 3, experience: 9, soldiers: 20 });
+  Object.assign(records.finished.legions[1], NO_LEGION);
+  const context = { texts, profile, missionRecords: records };
   const treasury = state.city.treasury;
   const { placed: tombs } = applyMissionRecords(context, { state, grids: state.grids, models, missionId: FIRST_MISSION + 1 });
   assert.equal(tombs.length, 1);
   assert.equal(state.city.treasury, treasury, "the kept monument is free");
   assert.equal(state.buildings[tombs[0]].royalTombCompletionShown, 1);
-  assert.equal(context.missionRecords.legions[0].soldiers, 20, "legions are kept when the mission asks");
-  assert.equal(context.missionRecords.legions[1].legionId, 255);
+  assert.equal(context.missionRecords.started.legions[0].soldiers, 20, "legions are kept when the mission asks");
+  assert.equal(context.missionRecords.started.legions[1].legionId, 255);
   applyMissionRecords({ ...context, texts: { get: () => "1,0,V,0" } }, { state, grids: state.grids, models, missionId: 2 });
 });
 

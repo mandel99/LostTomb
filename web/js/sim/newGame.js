@@ -4,23 +4,31 @@
  * ScenarioRuntimeStateReset, ScenarioInitCustom, EmpireObjectsInitCities) clears every table, sets the player record, draws the walker
  * name counters, reads the map's chunks and derives the entry, funds, years and trade tables from the scenario data.
  *
+ * The setup does not touch every cell: the monument spot tables, the repair queues of the shipyards, the vegetation rates and
+ * the bytes behind the map name are what the program holds, from its start or from the game before. The mission cells of the
+ * settings (mission, campaign and its links) are put back after the setup, so a custom game carries the ones of the last
+ * campaign game.
+ *
  * newGameFromMap builds the 181 chunks of that state as a parsed saved game, so the loaders of the city state read it like a save and
  * the writer (saveGameWriter.js) saves it as a loadable game.
  *
  * Not reproduced (host state or steps with no saved chunk in this port):
  *  - the empire scroll position and its clamp, the player name chunk copy, the city header record, the build menu and sidebar refresh;
- *  - the sound city records (host clock), the walkers of the start (river effects, fish and herds are
- *    mapStartWalkers.js, run once the map grids are loaded), the tutorial
- *    ready cells of ScenarioStartMission and MissionRecordsApply (the finished record lives outside the saved chunks);
+ *  - the sound city records (host clock), the walkers of the start and the steps on the loaded map (mapStart.js, run once the
+ *    map grids are loaded), the tutorial ready cells of ScenarioStartMission and MissionRecordsApply (the finished record lives
+ *    outside the saved chunks);
  *  - the C runtime rand seed: the caller supplies it (options.crtRandom), as the native seeds it from the host.
  */
 import { SAVED_CHUNK_TABLE } from "../assets/savedChunkTable.js";
-import { loadedChunk, SAVE_FILE_VERSION, storePlayerName } from "./saveGameWriter.js";
-import { CityField, CITY_RECORD_SIZE, writeValue } from "./cityState.js";
+import { loadedChunk, SAVE_FILE_VERSION, startSpotChunks, storePlayerName } from "./saveGameWriter.js";
+import { CityField, CITY_RECORD_SIZE, VEGETATION_RATE_START, VegetationRateField, writeValue } from "./cityState.js";
+import { createProgramShipQueues, encodeShipQueues } from "./dynamicQueue.js";
 import { drawWalkerNames, WALKER_NAME_CHUNKS } from "./walkerNames.js";
 import { createCrtRandom } from "./random.js";
 import { upgradeMapChunks } from "./mapUpgrade.js";
 import { MESSAGE_RECORD_SIZE, MESSAGE_PHRASES_AT, MESSAGE_CAPACITY } from "./cityMessages.js";
+import { FLOOD_SETTINGS_FIELDS } from "./floodSettings.js";
+import { EVENT_CAPACITY, EVENT_COUNT_BYTES, EVENT_RECORD, EVENT_RECORD_SIZE } from "../assets/saveFile.js";
 
 /** The player record the new game uses (currentPlayer is 1; record 0 stays zero). */
 const PLAYER_INDEX = 1;
@@ -73,6 +81,18 @@ const BOUGHT_SLOTS = 8;
 /** Initial values of an empire city record (EmpireObjectsInitCities). */
 const CITY_UNREAD_DEFAULT = 10;
 const CITY_TRADER_ENTRY_DELAY = 4;
+/** Trade amount code a city without any amount takes for every resource (EditorCityNormalizePermissions). */
+const UNSET_CITY_AMOUNT_CODE = 2;
+/** The mark that starts the extension of a file name, and the extension the map loader puts back on the map name. */
+const EXTENSION_MARK = ".".charCodeAt(0);
+const MAP_EXTENSION = "map";
+/** Mask of one stored byte. */
+const BYTE = 255;
+/** Chunks whose cells the setup leaves as the program holds them (the caller passes the ones of the game before). */
+export const PROGRAM_CHUNKS = Object.freeze([
+  "sphinxSpots", "smallObeliskSpots", "largeObeliskSpots", "sunTempleSpots", "librarySpots", "caesareumSpots", "lighthouseSpots",
+  "abuSimbelSpots", "royalTombSpots", "vegetationRates", "mapName",
+]);
 
 /** Player record fields the setup writes that CityField does not name (scenario/PlayerRecord.h CityRecord). */
 const PlayerStart = Object.freeze({
@@ -301,15 +321,128 @@ function initEmpireCities(chunks) {
 }
 
 /**
+ * Applies the part of the map reset that changes the chunks of the map (MapLoadResetLive, a final step of the map loader;
+ * mapStart.js runs the rest on the loaded city): the flood season starts from its initial values
+ * (FloodplainSettingsInitialize), every event record gets its number, used or not, and no trade route of a city on the
+ * map is open.
+ * @param {Object<string, Uint8Array>} chunks chunk bytes (floodplain, events and empireObjects are changed in place)
+ * @returns {void}
+ */
+function resetMapChunks(chunks) {
+  const flood = chunkView(chunks, "floodplain").view;
+  const at = (name) => FLOOD_SETTINGS_FIELDS.indexOf(name) * WORD_BYTES;
+  const initialQuality = flood.getInt32(at("initialQuality"), true);
+  flood.setInt32(at("season"), flood.getInt32(at("initialSeason"), true), true);
+  flood.setInt32(at("duration"), flood.getInt32(at("initialDuration"), true), true);
+  flood.setInt32(at("quality"), initialQuality, true);
+  flood.setInt32(at("nextQuality"), initialQuality, true);
+  flood.setInt32(at("reserved"), 0, true);
+  const events = chunkView(chunks, "events").view;
+  for (let index = 0; index < EVENT_CAPACITY; index += 1) {
+    events.setInt16(EVENT_COUNT_BYTES + index * EVENT_RECORD_SIZE + EVENT_RECORD.id.offset, index, true);
+  }
+  const { bytes } = chunkView(chunks, "empireObjects");
+  for (let index = 0; index < EMPIRE_OBJECTS; index += 1) {
+    const object = index * EMPIRE_OBJECT_BYTES;
+    if (bytes[object + EmpireObjectStart.inUse.offset] !== 0 && bytes[object + EmpireObjectStart.kind.offset] === OBJECT_KIND_CITY) {
+      bytes[object + EmpireObjectStart.isOpen.offset] = 0;
+    }
+  }
+}
+
+/**
+ * Normalizes the trade amounts of the map's cities once the map is read (EditorCityNormalizePermissions, the step of the map
+ * loader after the file): a city without any amount takes the middle amount for every resource, and a resource the city
+ * neither sells nor buys loses its amount. Only the cities of others hold amounts (EmpireObjectTradeAmount) and are written
+ * (EditorPermissionSet).
+ * @param {Object<string, Uint8Array>} chunks chunk bytes (empireObjects is changed in place)
+ * @returns {void}
+ */
+function normalizeCityAmounts(chunks) {
+  const { bytes } = chunkView(chunks, "empireObjects");
+  for (let index = 0; index < EMPIRE_OBJECTS; index += 1) {
+    const at = index * EMPIRE_OBJECT_BYTES;
+    if (bytes[at + EmpireObjectStart.inUse.offset] === 0 || bytes[at + EmpireObjectStart.kind.offset] !== OBJECT_KIND_CITY) continue;
+    const others = bytes[at + EmpireObjectStart.cityType.offset] !== CITY_TYPE_OURS;
+    const amountsAt = at + EmpireObjectStart.tradeAmounts.offset;
+    const listed = (name, slots, resource) => {
+      for (let slot = 0; slot < slots; slot += 1) if (bytes[at + EmpireObjectStart[name].offset + slot] === resource) return true;
+      return false;
+    };
+    let total = 0;
+    for (let resource = RESOURCE_GRAIN; resource < EMPIRE_RESOURCES; resource += 1) {
+      const code = bytes[amountsAt + resource];
+      if (others && code < TRADE_AMOUNT_CODE_END) total += code;
+    }
+    for (let resource = RESOURCE_GRAIN; resource < EMPIRE_RESOURCES; resource += 1) {
+      if (others && total === 0) bytes[amountsAt + resource] = UNSET_CITY_AMOUNT_CODE;
+    }
+    for (let resource = RESOURCE_GRAIN; resource < EMPIRE_RESOURCES; resource += 1) {
+      const traded = listed("soldResources", SOLD_SLOTS, resource) || listed("boughtResources", BOUGHT_SLOTS, resource);
+      if (others && !traded) bytes[amountsAt + resource] = 0;
+    }
+  }
+}
+
+/**
+ * Cuts a zero-ended name at its first extension mark (FileRemoveExtension).
+ * @param {Uint8Array} bytes name buffer, changed in place
+ * @returns {void}
+ */
+function removeExtension(bytes) {
+  for (let index = 0; index < bytes.length && bytes[index] !== 0; index += 1) {
+    if (bytes[index] === EXTENSION_MARK) {
+      bytes[index] = 0;
+      return;
+    }
+  }
+}
+
+/**
+ * Puts the mark, the letters of the extension and the end behind a zero-ended name (FileAppendExtension).
+ * @param {Uint8Array} bytes name buffer, changed in place
+ * @param {string} extension the three letters
+ * @returns {void}
+ */
+function appendExtension(bytes, extension) {
+  let end = 0;
+  while (end < bytes.length && bytes[end] !== 0) end += 1;
+  const tail = [EXTENSION_MARK, ...Array.from(extension, (letter) => letter.charCodeAt(0) & BYTE), 0];
+  tail.forEach((value, index) => {
+    if (end + index < bytes.length) bytes[end + index] = value;
+  });
+}
+
+/**
+ * Leaves the name of the started map as the map loader does (ScenarioLoadMap): the file name of the chosen map is cut at its
+ * extension mark, the extension is put back for the load and cut again. The name is then followed by its end, the letters
+ * of the extension and another end; the bytes behind stay what the buffer held.
+ * @param {Uint8Array} bytes map name chunk, changed in place
+ * @param {string} fileName file name of the map with its extension
+ * @returns {void}
+ */
+export function storeMapName(bytes, fileName) {
+  const length = Math.min(fileName.length, bytes.length - 1);
+  for (let index = 0; index < length; index += 1) bytes[index] = fileName.charCodeAt(index) & BYTE;
+  bytes[length] = 0;
+  removeExtension(bytes);
+  appendExtension(bytes, MAP_EXTENSION);
+  removeExtension(bytes);
+}
+
+/**
  * Builds the saved game a scenario map starts with.
  * @param {{format: string, sectionList: Array}} map parsed scenario map (parseScenarioFile)
- * @param {{difficulty: number, playerName?: string, missionId?: number, personalSavings?: number, crtRandom?: {seed: number}}} options
- *   difficulty and player name of the settings, the settings' mission id and last-mission savings, and the C runtime rand state
+ * @param {{difficulty: number, playerName?: string, mapFileName?: string, missionId?: number, campaign?: number, campaignLink?: number,
+ *   previousCampaignLink?: number, personalSavings?: number, carried?: Object<string, Uint8Array>, crtRandom?: {seed: number}}} options
+ *   difficulty and player name of the settings, the file name of the map, the mission cells of the settings (mission id, campaign
+ *   and its two links) and the savings of the last mission, the program's chunks of the game before (PROGRAM_CHUNKS, none in a
+ *   program that has just started) and the C runtime rand state
  * @returns {{format: string, version: number, chunkCount: number, sections: Object<string, {name: string, data: Uint8Array}>, crtRandom: {seed: number}}}
  *   the parsed saved game and the C runtime rand state after the name draws
  */
 export function newGameFromMap(map, options) {
-  const { difficulty, playerName = "", missionId = 0, personalSavings = 0 } = options;
+  const { difficulty, playerName = "", missionId = 0, personalSavings = 0, mapFileName = "", carried = {} } = options;
   const crtRandom = options.crtRandom ?? createCrtRandom(0);
   const chunks = {};
   for (const [name, , size, count] of SAVED_CHUNK_TABLE) chunks[name] = new Uint8Array(size * count);
@@ -324,12 +457,24 @@ export function newGameFromMap(map, options) {
   word("newestMessage", NONE);
   drawWalkerNames(crtRandom).forEach((value, slot) => word(WALKER_NAME_CHUNKS[slot], value));
 
+  // The cells the setup leaves alone hold what the program has: its start values, or the ones of the game before.
+  Object.entries(startSpotChunks()).forEach(([name, bytes]) => chunks[name].set(bytes));
+  Object.entries(VEGETATION_RATE_START).forEach(([name, value]) => writeValue(chunkView(chunks, "vegetationRates").view, 0, VegetationRateField[name], value));
+  for (const name of PROGRAM_CHUNKS) {
+    if (carried[name]?.length === chunks[name].length) chunks[name].set(carried[name]);
+  }
+  // The repair queues are objects of the program (cityScreen.js keeps them over the games); these are the ones of its start.
+  encodeShipQueues(chunks.history, createProgramShipQueues());
+
   // The map's own chunks (ScenarioLoadMap).
   for (const [name] of SAVED_CHUNK_TABLE) {
     const data = loadedChunk(map, name);
     if (data && name !== "fileVersion" && name !== "schemaPresent" && name !== "schema") chunks[name].set(data.subarray(0, chunks[name].length));
   }
   if (Number.isInteger(map.version)) upgradeMapChunks(chunks, map.version);
+  normalizeCityAmounts(chunks);
+  if (mapFileName) storeMapName(chunks.mapName, mapFileName);
+  resetMapChunks(chunks);
 
   // ScenarioInitCustom.
   const scenario = chunkView(chunks, "scenario");
@@ -392,7 +537,12 @@ export function newGameFromMap(map, options) {
   // The rest of ScenarioStartMission for a custom scenario.
   word("difficulty", difficulty);
   word("isCustomScenario", 1);
+  // The start puts the mission cells of the settings back after the setup, and the menu's custom start is no replay.
   word("missionId", missionId, "u8");
+  word("campaign", options.campaign ?? 0, "u8");
+  word("campaignLink", options.campaignLink ?? 0, "u8");
+  word("previousCampaignLink", options.previousCampaignLink ?? 0, "u8");
+  word("gameIsReplay", 0, "u8");
   word("startingFavor", STARTING_FAVOR[difficulty]);
   word("personalSavings", personalSavings);
   writeValue(cities.view, player, CityField.kingdomRating, STARTING_FAVOR[difficulty]);

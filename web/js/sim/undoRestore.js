@@ -428,7 +428,7 @@ function undoFort(state, id) {
     const kind = FORT_LEGION_KIND.get(fort.subtype);
     if (kind === undefined) return;
     const finished = state.finishedLegions?.[kind];
-    if (finished && state.carriedLegions && formation.legionId === finished.legionId) state.carriedLegions[kind] = { ...finished };
+    if (finished && state.carriedLegions && formation.legionId === finished.legionId) Object.assign(state.carriedLegions[kind], finished);
     return;
   }
 }

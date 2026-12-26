@@ -144,7 +144,8 @@ import { middleTiles } from "../ambientSound.js";
 import { CityMusic } from "../cityMusic.js";
 import { playTileSound } from "../tileSound.js";
 import { playEffectSounds } from "../effectSound.js";
-import { initializeHerds, spawnFishingPointFish, spawnRiverEffects } from "../../sim/mapStartWalkers.js";
+import { finishMapStart, prepareMapStart } from "../../sim/mapStart.js";
+import { adoptProgramCells, keepProgramCells, programCellsOf } from "../../sim/programState.js";
 import { buildNativeSettlements } from "../../sim/nativeSettlements.js";
 
 /** Tint word of a building marked for demolition (RGB565; the native tint written in decimal). */
@@ -652,7 +653,17 @@ export const cityScreen = {
     if (loadedNames) storePlayerName(loadedNames, context.settings?.playerName ?? "");
     // A custom map starts the native new game (ScenarioNewGameSetup), which fills every chunk the map does not hold.
     if (params.mapPath) {
-      parsed = newGameFromMap(parsed, { difficulty: context.settings?.difficulty ?? 2, playerName: context.settings?.playerName ?? "" });
+      // The start keeps the mission cells of the settings, and its last step hands them the savings of the mission they
+      // name (ScenarioStartMission, MissionRecordsApply); the cells no new game clears hold what the game before left.
+      const settings = context.settings ?? {};
+      parsed = newGameFromMap(parsed, {
+        difficulty: settings.difficulty ?? 2, playerName: settings.playerName ?? "",
+        mapFileName: params.mapPath.split(/[\\/]/).pop(),
+        missionId: settings.missionId ?? 0, campaign: settings.campaign ?? 0,
+        campaignLink: settings.campaignLink ?? 0, previousCampaignLink: settings.previousCampaignLink ?? 0,
+        personalSavings: carriedSavings(context, settings.missionId ?? 0),
+        carried: programCellsOf(context).chunks,
+      });
     }
     // A mission or map start (not a loaded save) ends with the open-play normalization of ScenarioStartMission.
     // Missions start from the briefing or from the single mission list; both run ScenarioStartMission.
@@ -726,18 +737,28 @@ export const cityScreen = {
     // empire objects their pictures (empireLoad.js).
     await refreshLoadedEmpire(context, state.empire, state.city.initialRank ?? 0);
     if (left()) return;
-    // The record upgrades of an older file (SavedGameStateRead), then the repairs that end every native load (SavedGameInitialize).
-    upgradeLoadedRecords(state, parsed.version, context.settings);
-    repairLoadedState(state, parsed.version);
+    // The generator, the repair queues and the carried records belong to the running program (programState.js).
+    adoptProgramCells(context, state, { parsed, newMap: Boolean(params.mapPath) });
+    // The record upgrades of an older file (SavedGameStateRead), then the repairs that end every native load
+    // (SavedGameInitialize). A new game on a map gets the steps of the map loader instead (mapStart.js, below).
+    if (!params.mapPath) {
+      upgradeLoadedRecords(state, parsed.version, context.settings);
+      repairLoadedState(state, parsed.version);
+    }
     // The host clock that seeds the C runtime random of the herd reactions (native sampled timeGetTime).
     state.hostClock = { milliseconds: () => Math.trunc(performance.now()) >>> 0 };
     context.state = state;
     // Campaign starts take the difficulty values and the carried savings (ScenarioStartMission); the run says how the player came.
     context.missionRun = missionRunOf({ params, sections: parsed.sections, campaign: context.campaign });
     if (context.settings) {
-      // A loaded game and a mission start set the settings cells the simulation reads (the save chunks share those cells).
+      // A loaded game and a mission start set the settings cells the simulation reads (the save chunks share those cells);
+      // a new game on a map keeps the mission cells (ScenarioStartMission puts them back after its setup).
       context.settings.missionId = state.missionId ?? context.missionRun.missionId;
-      context.settings.campaign = context.missionRun.period;
+      if (!params.mapPath) {
+        context.settings.campaign = context.missionRun.period;
+        context.settings.campaignLink = new Int8Array(parsed.sections.campaignLink?.data ?? [0])[0] ?? 0;
+        context.settings.previousCampaignLink = parsed.sections.previousCampaignLink?.data?.[0] ?? 0;
+      }
       context.settings.isCustomScenario = context.missionRun.isCustom ? 1 : 0;
     }
     // A new mission of a campaign is saved after its first tick (CampaignStart, CampaignContinue).
@@ -1531,12 +1552,10 @@ export const cityScreen = {
     }
     // The one desirability grid of the native game: the saved values stand until the first desirability step.
     state.desirabilityGrid = this.map.desirability;
-    // A scenario map start creates the fish of the fishing points and the herds of the animal points (the first final steps
-    // of ScenarioInitCustom: FloodSpawnWalkers, HerdsInitializeLive), then the native buildings (NativeSettlementsBuild).
+    // A new game on a map runs the first final steps of the map loader (mapStart.js: the fish, the herds and the reset of
+    // the loaded map), then builds the native buildings (NativeSettlementsBuild).
     if (params.mapPath) {
-      spawnRiverEffects(state, info.riverTraffic);
-      spawnFishingPointFish(state);
-      initializeHerds(state);
+      prepareMapStart(state);
       state.nativeImages = info.nativeImages;
       buildNativeSettlements(state, context);
     }
@@ -1588,19 +1607,35 @@ export const cityScreen = {
     state.evolveContext = { imageContext: context };
     // Native SavedGameInitialize steps InitBuildingCounts and InitCultureCoverage, before the pictures: the dock limit and the
     // traders read the counts, and the gods read their coverage in the first tick.
-    rebuildLoadedCoverage(state);
-    repairHouseTilePlaces(state, this.map, this.map.orientation);
+    if (!params.mapPath) {
+      rebuildLoadedCoverage(state);
+      repairHouseTilePlaces(state, this.map, this.map.orientation);
+    }
     rebuildMapImages(context, state, this.map, this.map.orientation);
-    // Native SavedGameInitialize steps InitWaterRoutes to InitWallRoutes: the routing grids stand before the first tick, so a
-    // road can be dragged while the game is still paused.
+    // Native SavedGameInitialize steps InitWaterRoutes to InitWallRoutes (the last final steps of the map loader for a new
+    // map): the routing grids stand before the first tick, so a road can be dragged while the game is still paused.
     ensureRoutingGrids(state);
-    // Steps InitRoadNetwork and InitKingdomAccess: the road networks and the access of every building.
-    updateRoadNetworks(state);
-    updateKingdomAccess(state);
-    // Steps InitGardens and InitRotatedBuildings come after the routes: the venues write into the finished citizen grid.
-    finishLoadedImages(context, state, this.map, this.map.orientation);
-    // Native SavedGameInitialize step InitMonumentSlots: the goal slots follow the monuments on the map.
-    rebuildMonumentSlots(state);
+    if (params.mapPath) {
+      // The map loader ends here; the new game then releases the river effects, and the start takes over the records of
+      // the mission the settings name (mapStart.js; ScenarioStartMission ends with MissionRecordsApply).
+      finishMapStart(state, { riverTraffic: info.riverTraffic });
+      const { placed } = applyMissionRecords(context, {
+        state, grids: this.map, models: buildMenu.models, missionId: context.settings?.missionId ?? 0,
+        imageOf: (type) => buildingImage(context, type, { orientation: this.map.orientation, random: 0 }),
+      });
+      if (placed.length) {
+        rebuildMapImages(context, state, this.map, this.map.orientation);
+        ensureRoutingGrids(state);
+      }
+    } else {
+      // Steps InitRoadNetwork and InitKingdomAccess: the road networks and the access of every building.
+      updateRoadNetworks(state);
+      updateKingdomAccess(state);
+      // Steps InitGardens and InitRotatedBuildings come after the routes: the venues write into the finished citizen grid.
+      finishLoadedImages(context, state, this.map, this.map.orientation);
+      // Native SavedGameInitialize step InitMonumentSlots: the goal slots follow the monuments on the map.
+      rebuildMonumentSlots(state);
+    }
     // The map sweep of the river of blood rewrites the water and marsh images at its front (native CityTickPhase).
     state.sweepRefresh = (s, rect) => refreshSweepImages(context, s, this.map, this.map.orientation, rect);
     // Pyramid parts still under construction are drawn raised (monumentStages.js).
@@ -2017,6 +2052,10 @@ export const cityScreen = {
 
   /** Stops watching the canvas size and the page events of the interface. */
   unmount() {
+    // The next game finds what this one leaves in the cells no new game clears (programState.js).
+    if (this.context?.state && this.map?.terrain) {
+      keepProgramCells(this.context, { parsed: this.context.game?.parsed, state: this.context.state, grids: this.map });
+    }
     this.controller?.abort();
     this.context?.ambient?.stop();
     selectCursor(CursorSelector.normal);

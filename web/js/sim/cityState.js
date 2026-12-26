@@ -1379,6 +1379,9 @@ export const VegetationRateField = Object.freeze({
   waterExtra: { offset: 12, type: ValueType.I32 },
 });
 
+/** The vegetation rates the program starts with (the static initializer of the vegetation search); no game changes them. */
+export const VEGETATION_RATE_START = Object.freeze({ landBase: 25, waterBase: 35, landExtra: 0, waterExtra: 0 });
+
 /** Bytes of the four vegetation rates at the start of the vegetationRates section (the found flags follow). */
 const VEGETATION_RATE_BYTES = 16;
 

@@ -25,6 +25,7 @@ import { completeLibrary, completeLighthouse, completeMausoleum } from "./monume
 import { royalTombPartTotal } from "./royalTombRecords.js";
 import { gridTileOfMap } from "../render/cityGeometry.js";
 import { DIFFICULTY_PERCENTAGES, STARTING_FAVOR, SALARY_BY_RANK, MAX_RANK, ScenarioStart } from "./newGame.js";
+import { LEGION_KINDS, NO_LEGION, bindMissionRecords, missionRecordsOf } from "./missionRecords.js";
 
 /** The mission whose start sets the first-mission cell (ScenarioStartMission, tutorialFirstMission). */
 const FIRST_MISSION = 0;
@@ -129,21 +130,22 @@ export function startCampaignMission(state, { difficulty, personalSavingsLastMis
 /**
  * The savings a mission starts with (MissionRecordsApply): the savings stored at the end of the last mission when the
  * record options of this mission carry them over, else none.
- * @param {{texts: {get: Function}, missionRecords?: {savings: number}}} context application context
+ * @param {{texts: {get: Function}, missionRecords?: Object}} context application context
  * @param {number} missionId the mission about to start
  * @returns {number} the savings of the last mission
  */
 export function carriedSavings(context, missionId) {
   const options = context.texts.get(MISSION_RECORD_TEXT_GROUP, missionId) ?? "";
-  return options[SAVINGS_OPTION] === OPTION_ON ? context.missionRecords?.savings ?? 0 : 0;
+  return options[SAVINGS_OPTION] === OPTION_ON ? missionRecordsOf(context).finished.savings : 0;
 }
 
 /**
  * Stores the personal savings and the best legion of each kind of the finished city for the next mission (the first half
  * of MissionRecordsStore): among the legions in use (formations 1 to 49), the infantry, the archers and the other
  * legions each keep the one with the highest strength, the larger company winning a tie; the record holds its legion id
- * (255 without one), its strength as the experience and its member count as the soldiers.
- * @param {{missionRecords?: {savings: number, legions?: Object[]}}} context application context
+ * (255 without one), its strength as the experience and its member count as the soldiers. They go to the finished
+ * record of the program (missionRecords.js).
+ * @param {{missionRecords?: Object}} context application context
  * @param {Object} state city state with city and formations
  * @returns {void}
  */
@@ -160,12 +162,13 @@ export function storeMissionSavings(context, state) {
       Object.assign(best[slot], { value, tieBreaker, index });
     }
   }
-  const legions = best.map((winner) => ({
+  const { finished } = missionRecordsOf(context);
+  finished.savings = state.city.personalSavings;
+  best.forEach((winner, kind) => Object.assign(finished.legions[kind], {
     legionId: winner.index < 0 ? NO_LEGION.legionId : formations[winner.index].legionId,
     experience: winner.value,
     soldiers: winner.tieBreaker,
   }));
-  context.missionRecords = { ...context.missionRecords, savings: state.city.personalSavings, legions };
 }
 
 
@@ -220,26 +223,29 @@ const FORMATION_SLOTS = 50;
 const INFANTRY_WALKER = 12;
 const ARCHER_WALKER = 11;
 const BYTE = 255;
-/** Number of legion records carried and the values of an empty one (MissionLegionNone, experience -1, no soldiers). */
-const LEGION_KINDS = 3;
-const NO_LEGION = Object.freeze({ legionId: 255, experience: -1, soldiers: 0 });
 /** First missions from which the medium and the large royal tomb are carried. */
 const MEDIUM_TOMB_FROM = 40;
 const LARGE_TOMB_FROM = 41;
 
 /**
- * Takes over the records of the last mission when a mission starts (MissionRecordsApply): the savings are handled by
- * carriedSavings; the recorded monuments (mausoleum, library, lighthouse, royal tombs) are placed at their stored places and completed; the carried legion records are
- * cleared unless the mission keeps legions.
+ * Takes over the records of the last mission when a game starts (MissionRecordsApply, the last step of every start: a
+ * campaign mission and a custom map alike, with the mission id of the settings): the started record becomes a copy of the
+ * finished one without its savings, which carriedSavings hands to the settings; the recorded monuments (mausoleum, library,
+ * lighthouse, royal tombs) are placed at their stored places and completed; the started legions are cleared unless the
+ * mission keeps legions, which also decides whether the legion message of the tutorials may still come.
  * @param {{texts: {get: Function}, profile: ?Object, missionRecords?: Object}} context application context
  * @param {{state: Object, grids: Object, models: Object, missionId: number, imageOf?: Function}} city the new city, its grids,
- *   the building models, the mission about to start and the picture a placed building type gets
+ *   the building models, the mission id of the settings and the picture a placed building type gets
  * @returns {{placed: number[]}} the record ids of the monuments placed
  */
 export function applyMissionRecords(context, { state, grids, models, missionId, imageOf }) {
   const options = context.texts.get(MISSION_RECORD_TEXT_GROUP, missionId) ?? "";
   const words = context.profile?.suffix;
   const placed = [];
+  const records = missionRecordsOf(context);
+  const { finished, started } = records;
+  started.legions.forEach((legion, kind) => Object.assign(legion, finished.legions[kind]));
+  started.savings = 0;
   /** Places a kept monument at a stored place without paying (RecreateMonument) and completes it with `complete`. */
   const recreate = (type, x, y, complete) => {
     const cell = gridTileOfMap(x, y, state.gridStart);
@@ -279,16 +285,13 @@ export function applyMissionRecords(context, { state, grids, models, missionId, 
       recreate(type, toSigned(x), toSigned(y), (id) => completeRoyalTomb(state.buildings, id, royalTombPartTotal(type)));
     }
   }
-  const records = context.missionRecords ?? {};
   const kept = options[LEGION_OPTION] === LEGION_KEPT;
-  context.missionRecords = {
-    ...records,
-    legions: Array.from({ length: LEGION_KINDS }, (_, kind) => (kept ? { ...(records.legions?.[kind] ?? NO_LEGION) } : { ...NO_LEGION })),
-  };
-  // Fort placement takes the carried soldiers and keeps their legion ids free (fortLegion.js); the finished records stay
-  // for the undo of a fort (native finished and started records).
-  state.carriedLegions = context.missionRecords.legions;
-  state.finishedLegions = Array.from({ length: LEGION_KINDS }, (_, kind) => ({ ...(records.legions?.[kind] ?? NO_LEGION) }));
+  if (!kept) {
+    for (let kind = 0; kind < LEGION_KINDS; kind += 1) Object.assign(started.legions[kind], NO_LEGION);
+  }
+  // Fort placement takes the started soldiers and keeps their legion ids free (fortLegion.js); the finished records stay
+  // for the undo of a fort.
+  bindMissionRecords(state, records);
   state.tutorialLegionsMessagePosted = kept ? 0 : 1;
   return { placed };
 }

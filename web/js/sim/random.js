@@ -85,6 +85,40 @@ export function fillRandomPool(generator) {
   for (let item = 0; item < RANDOM_POOL_LENGTH; item++) advanceRandom(generator);
 }
 
+/** The two seeds of the game generator when the program starts (ApplicationWindowInitialize). */
+export const PROGRAM_SEEDS = Object.freeze({ first: 1415935623, second: 1919161955 });
+
+/**
+ * Creates the game generator of a program that has just started: its start seeds, and the pool that the first game state
+ * setup fills (GameMain calls GameStateInitialize).
+ * @returns {{values: Object, pool: number[], poolIndex: number, advance: () => Object}} the generator
+ */
+export function createProgramGenerator() {
+  const generator = createRandomGenerator(PROGRAM_SEEDS.first, PROGRAM_SEEDS.second);
+  fillRandomPool(generator);
+  return generator;
+}
+
+/**
+ * Gives the generator of a game that was just read what the running program holds. The original has one generator for the
+ * whole run: a game file brings only the two seeds, while the pool, its place and the last drawn values stay those of the
+ * game before, or of the program start. A new game on a map fills the pool from the seeds the program has before the map
+ * brings its own (GameStateInitialize in ScenarioNewGameSetup).
+ * @param {{values: Object, pool: number[], poolIndex: number}} generator generator with the seeds of the game file
+ * @param {{values: Object, pool: number[], poolIndex: number}} program the generator the program held until now
+ * @param {{newGame?: boolean}} [options] newGame: the game starts from a map
+ * @returns {void}
+ */
+export function adoptProgramGenerator(generator, program, { newGame = false } = {}) {
+  const { seed1, seed2 } = generator.values;
+  Object.assign(generator.values, program.values);
+  generator.pool = program.pool.slice();
+  generator.poolIndex = program.poolIndex;
+  if (newGame) fillRandomPool(generator);
+  generator.values.seed1 = seed1;
+  generator.values.seed2 = seed2;
+}
+
 /** Multiplier of the C runtime rand generator (CrtRandomNext). */
 const CRT_MULTIPLIER = 214013;
 /** Increment of the C runtime rand generator (CrtRandomNext). */

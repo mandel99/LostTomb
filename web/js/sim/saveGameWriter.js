@@ -36,10 +36,11 @@ import {
   OBJECT, ROUTE, POINT_BYTES, POINT_CAPACITY, CITY_FIELD, OBJECT_BYTES, OBJECT_CAPACITY, ROUTE_BYTES, ROUTE_CAPACITY,
   TRADE_TABLE_BYTES, TRADE_TABLE_CAPACITY, RESOURCE_COUNT, CITY_RECORD_BYTES, CITY_RECORD_COUNT, CITY_TRADER_SLOTS,
 } from "./empire.js";
-import { SAVED_SPOT, SAVED_SPOT_GROUPS } from "./monumentRegistry.js";
+import { SAVED_SPOT, SAVED_SPOT_GROUPS, createMonumentRegistry } from "./monumentRegistry.js";
 import { shrubsToTrees } from "./savedGameImages.js";
 import { CART_IMAGE_PENDING } from "./walkerImages.js";
 import { AUXILIARY_ENCODERS } from "./savedAuxiliaryChunks.js";
+import { encodeMissionRecords } from "./missionRecords.js";
 
 /** Version word the native writer stores (version cell set before the chunks are written). */
 export const SAVE_FILE_VERSION = 160;
@@ -453,6 +454,20 @@ function monumentSpots(group) {
 }
 
 /**
+ * The monument spot chunks as the program holds its spot tables when it starts (the scene tables of the executable). A
+ * loaded game overwrites them and a new game on a map leaves them, so they are what such a game holds until a monument is
+ * placed.
+ * @returns {Object<string, Uint8Array>} the chunk bytes by chunk name
+ */
+export function startSpotChunks() {
+  const state = { monumentAnimation: createMonumentRegistry({}) };
+  return Object.fromEntries(SAVED_SPOT_GROUPS.map((group) => {
+    const shape = SAVED_CHUNK_TABLE.find((row) => row[0] === group.section);
+    return [group.section, monumentSpots(group)(contextFor({ state }, shape))];
+  }));
+}
+
+/**
  * Encodes the message chunk (ChunkMessages) from the message queue.
  * @param {Object} ctx encoder context
  * @returns {Uint8Array|null} chunk bytes
@@ -688,6 +703,8 @@ const ENCODERS = Object.freeze({
   events: encodeEvents,
   populationMilestones: encodeMilestones,
   vegetationRates: encodeVegetation,
+  /* The start of the records the running mission started with (missionRecords.js); a state without them writes the loaded bytes. */
+  missionRecords: (ctx) => (ctx.state?.missionRecords ? encodeMissionRecords(ctx.baseline(), ctx.state.missionRecords.started) : null),
   tutorialFlags: encodeTutorialFlags,
   ferryQueues: encodeFerryQueues,
   ferryPaths: encodeFerryPaths,
@@ -746,6 +763,19 @@ export function buildSavedChunks(source) {
   new DataView(byName.schemaPresent.data.buffer).setUint32(0, SAVED_CHUNK_COUNT, true);
   byName.schema.data = buildSchemaChunk();
   return chunks;
+}
+
+/**
+ * Encodes single chunks of the live source: the bytes buildSavedChunks gives them.
+ * @param {{parsed?: Object, state?: Object, grids?: Object}} source live source (see buildSavedChunks)
+ * @param {ReadonlyArray<string>} names saved chunk names
+ * @returns {Object<string, Uint8Array>} the bytes by chunk name
+ */
+export function encodeChunks(source, names) {
+  return Object.fromEntries(names.map((name) => {
+    const ctx = contextFor(source, SAVED_CHUNK_TABLE.find((row) => row[0] === name));
+    return [name, ENCODERS[name]?.(ctx) ?? ctx.baseline()];
+  }));
 }
 
 /**

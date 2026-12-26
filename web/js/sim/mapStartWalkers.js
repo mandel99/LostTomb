@@ -139,7 +139,8 @@ export function releaseRiverBoats(state, x, y) {
 
 /**
  * Creates the seagulls of the fishing points and, on a map whose river carries traffic, the twenty boats and pieces of
- * flotsam at the river entry (native FloodSpawnEffectsLive, called by ScenarioInitCustom before the fish). The river walkers
+ * flotsam at the river entry (native FloodSpawnEffectsLive, called by ScenarioInitCustom after the map is loaded, so after
+ * the fish and the herds of the map loader; mapStart.js keeps that order). The river walkers
  * need all four river coordinates. The cross-country setup goes to the current walker, not to the new seagulls, as in the
  * native code: no walker runs at a map start, so that is the unused record 0, or past the last record (which has no
  * record here) once a walker cycle ran in this session.

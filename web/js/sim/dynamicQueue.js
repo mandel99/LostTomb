@@ -5,8 +5,12 @@
  * byte with three reserved bytes, then 200 ring words.
  *
  * The queue is an array of the waiting ids (push at the back, shift from the front) that also keeps the native ring, so the saved
- * snapshot has the native head, tail, capacity and stale ring words. Loading a snapshot restores the metadata only (HistoryImport),
- * the ring words are zero, as in the native loader.
+ * snapshot has the native head, tail, capacity and stale ring words. Loading a snapshot restores the metadata only (HistoryImport):
+ * the ring words stay what the program holds, zero in a ring it has just made.
+ *
+ * The ten queues are objects of the program, made when it starts (the first five with a ring of twenty words, the others
+ * without one). A loaded game is imported into them, and a new game on a map only clears their flags, so a queue keeps its
+ * ring, and on a new map also its head, tail and count, from the game before.
  */
 
 /** Snapshots in the saved chunk. */
@@ -21,6 +25,9 @@ const GROW_WORDS = 10;
 const SNAPSHOT = Object.freeze({ count: 0, capacity: 4, head: 8, tail: 12, flag: 16, values: 20 });
 /** Head index of an empty queue (HistoryReserve). */
 const EMPTY_HEAD = 1;
+/** Queues the program makes with a ring, and the words of that ring (the static constructors of the ten queues). */
+const SIZED_QUEUES = 5;
+const SIZED_QUEUE_WORDS = 20;
 
 /** Waiting ids of one shipyard repair queue, with the native ring behind them. */
 export class DynamicQueueList extends Array {
@@ -110,21 +117,37 @@ export class DynamicQueueList extends Array {
   }
 
   /**
-   * Restores the queue from a snapshot (HistoryImport): the ring size, head, tail, flag and the count of waiting ids; the ring words
-   * are not restored, so the waiting ids read as zero.
+   * Makes room for a ring (HistoryReserve): a ring that is already as large stays as it is, with its words; a larger one
+   * replaces it, zeroed and empty.
+   * @param {number} capacity ring words asked for
+   * @returns {void}
+   */
+  reserve(capacity) {
+    if (capacity <= this.ringCapacity) return;
+    this.ring.fill(0);
+    this.ringCapacity = capacity;
+    this.ringHead = EMPTY_HEAD;
+    this.ringTail = 0;
+    super.length = 0;
+  }
+
+  /**
+   * Restores the queue from a snapshot (HistoryImport): the ring is replaced only when the snapshot's is larger, then the
+   * count, flag, head and tail are taken over. The ring words of the snapshot are not read, so the waiting ids are the words
+   * the ring holds: zero in a ring the program has just made. The original reads a ring it does not have at a null
+   * address; such a word is zero here.
    * @param {DataView} view bytes of the snapshot chunk
    * @param {number} at start of this queue's snapshot
    * @returns {void}
    */
   restore(view, at) {
-    this.ringCapacity = view.getInt32(at + SNAPSHOT.capacity, true);
-    this.ring.fill(0);
+    this.reserve(view.getInt32(at + SNAPSHOT.capacity, true));
+    this.ringFlag = view.getUint8(at + SNAPSHOT.flag);
     this.ringHead = view.getInt32(at + SNAPSHOT.head, true);
     this.ringTail = view.getInt32(at + SNAPSHOT.tail, true);
-    this.ringFlag = view.getUint8(at + SNAPSHOT.flag);
     super.length = 0;
     const count = view.getInt32(at + SNAPSHOT.count, true);
-    for (let i = 0; i < count; i += 1) super.push(0);
+    for (let i = 0; i < count; i += 1) super.push(this.ring[this.wrap(this.ringHead + i)] ?? 0);
   }
 
   /**
@@ -151,20 +174,52 @@ export class DynamicQueueList extends Array {
 }
 
 /**
- * Decodes the saved queue snapshots into the repair queues (slot i is queue id i plus one; index 0 of the result is unused).
+ * Makes the ten repair queues as the program has them when it starts (the static constructors: the first five get a ring,
+ * the others none). Index 0 of the result is unused, slot i is queue id i plus one.
+ * @returns {Array<DynamicQueueList|undefined>} the queues by repair queue id
+ */
+export function createProgramShipQueues() {
+  const queues = [undefined];
+  for (let index = 0; index < QUEUE_SNAPSHOT_COUNT; index += 1) {
+    queues.push(new DynamicQueueList(index < SIZED_QUEUES ? SIZED_QUEUE_WORDS : 0));
+  }
+  return queues;
+}
+
+/**
+ * Imports the saved queue snapshots into the queues of the program (SavedHistoriesTransfer on a load). A chunk that is
+ * missing or too short leaves the queues it does not hold.
+ * @param {Array<DynamicQueueList|undefined>} queues the queues by repair queue id
+ * @param {{data: Uint8Array}|undefined} section the saved history chunk
+ * @returns {Array<DynamicQueueList|undefined>} the same queues
+ */
+export function importShipQueues(queues, section) {
+  const data = section?.data;
+  if (!data) return queues;
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  for (let index = 0; index < QUEUE_SNAPSHOT_COUNT; index += 1) {
+    if (view.byteLength >= (index + 1) * QUEUE_SNAPSHOT_BYTES) queues[index + 1].restore(view, index * QUEUE_SNAPSHOT_BYTES);
+  }
+  return queues;
+}
+
+/**
+ * Clears the flags of the repair queues for a new game on a map (NativeShipRecordsReset, a step of the new game setup): no
+ * shipyard holds a queue, and the rings, heads, tails and counts stay what the program has.
+ * @param {Array<DynamicQueueList|undefined>} queues the queues by repair queue id
+ * @returns {void}
+ */
+export function resetShipQueueFlags(queues) {
+  for (let index = 0; index < QUEUE_SNAPSHOT_COUNT; index += 1) queues[index + 1].ringFlag = 0;
+}
+
+/**
+ * Decodes the saved queue snapshots into the repair queues of a program that has just started.
  * @param {{data: Uint8Array}|undefined} section the saved history chunk
  * @returns {Array<DynamicQueueList|undefined>} the queues by repair queue id
  */
 export function loadShipQueues(section) {
-  const queues = [undefined];
-  const data = section?.data;
-  const view = data ? new DataView(data.buffer, data.byteOffset, data.byteLength) : null;
-  for (let index = 0; index < QUEUE_SNAPSHOT_COUNT; index += 1) {
-    const queue = new DynamicQueueList();
-    if (view && view.byteLength >= (index + 1) * QUEUE_SNAPSHOT_BYTES) queue.restore(view, index * QUEUE_SNAPSHOT_BYTES);
-    queues.push(queue);
-  }
-  return queues;
+  return importShipQueues(createProgramShipQueues(), section);
 }
 
 /**

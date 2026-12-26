@@ -9,11 +9,15 @@ import { parseBuildingModel, parseFigureModel } from "../js/assets/modelFiles.js
 import { parseBraceRows } from "../js/core/startup.js";
 import { createRandomGenerator } from "../js/sim/random.js";
 import { initializeHerds, spawnFishingPointFish, spawnRiverEffects } from "../js/sim/mapStartWalkers.js";
+import { finishMapStart, prepareMapStart } from "../js/sim/mapStart.js";
 
 /** Scenario map of the test. */
 const MAP = "Maps/Alexandria.map";
 /** Action of a member that waits hidden at its point (AnimalActionHidden). */
 const HIDDEN = 24;
+/** Walker types of the fish and the seagulls of a fishing point. */
+const FISH = 95;
+const SEAGULLS = 65;
 
 /**
  * Builds the new game of a scenario map with its terrain grid, or null without the game files.
@@ -125,4 +129,17 @@ test("the seagull setup goes to the current walker: record 0 at the first map st
   spawnRiverEffects(later, false);
   assert.equal(later.walkers[0].crossCountrySetup, undefined);
   assert.equal(later.walkers[0].direction, 0);
+});
+
+test("a new map creates its fish with the map loader and its seagulls after it", (t) => {
+  const state = mapCity();
+  if (!state) return t.skip("game files not present");
+  prepareMapStart(state);
+  const typesAfterLoad = state.walkers.filter((walker, id) => id > 0 && walker?.state).map((walker) => walker.type);
+  assert.ok(typesAfterLoad.includes(FISH), "the map has fishing points");
+  assert.ok(!typesAfterLoad.includes(SEAGULLS));
+  finishMapStart(state, { riverTraffic: false });
+  const ids = (type) => state.walkers.map((walker, id) => (id > 0 && walker?.state && walker.type === type ? id : 0)).filter(Boolean);
+  assert.equal(ids(SEAGULLS).length, ids(FISH).length);
+  assert.ok(Math.max(...ids(FISH)) < Math.min(...ids(SEAGULLS)));
 });

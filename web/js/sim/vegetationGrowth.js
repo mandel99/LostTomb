@@ -17,7 +17,7 @@ import { countRouteSearch } from "./routeStatistics.js";
 import { adjustByPercentage } from "./percentage.js";
 import { mapGridGeometry } from "./mapGeometry.js";
 import { BuildingType } from "./buildMenu.js";
-import { BuildingState } from "./cityState.js";
+import { BuildingState, VEGETATION_RATE_START } from "./cityState.js";
 import { WalkerAction } from "./military/combat.js";
 import { setVegetationImage } from "./surfaceImages.js";
 import { sweepOfState } from "./mapSweep.js";
@@ -47,8 +47,8 @@ const TEMPLE_UPGRADE_ALL = 3;
 /** God group of Osiris (native Osiris group index 0). */
 const OSIRIS_GROUP = 0;
 /** Default rates used when the save has none (native VegetationSearchStaticInit). */
-const DEFAULT_LAND_BASE = 25;
-const DEFAULT_WATER_BASE = 35;
+const DEFAULT_LAND_BASE = VEGETATION_RATE_START.landBase;
+const DEFAULT_WATER_BASE = VEGETATION_RATE_START.waterBase;
 /** Step offsets of the grid neighbours in the native order: north, east, south, west (the west step is last). */
 const STEP_NORTH = -MAP_SIDE;
 const STEP_SOUTH = MAP_SIDE;
