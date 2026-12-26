@@ -42,6 +42,10 @@ comparison with the original game sets this variable for LostTomb.
    since may own it, so a third store came to share the orders of the second.
    The second release now frees the slot only when it belongs to the deleted
    building or to nobody. Ferry queues are unchanged.
+6. **Floodplain flag of a cleared flooded tile.** `MapClearBuildingRect`
+   (0x0047C2B0) keeps only the water bit of a water tile (0x0047C3E0), so
+   ruins cleared under the flood took the floodplain flag away from their
+   tiles. The water and floodplain bits are now both kept.
 
 ## Verification
 
@@ -51,7 +55,6 @@ comparison with the original game sets this variable for LostTomb.
 
 ## Not ported yet
 
-- Floodplain ruins: buildings destroyed on the floodplain leave burning ruins
-  there, and clearing ruins on a flooded tile keeps the water but loses the
-  floodplain flag. A possible game crash or naval invasion caused by this was
-  not verified.
+- Buildings destroyed on the floodplain still leave burning ruins there, as in
+  the original. The sprites reported on the floodplain after naval invasions,
+  and a game crash there, are not reproduced or explained yet.

@@ -1,4 +1,5 @@
 /* Fire, collapse and rubble branch of the city tick (0x00468B70 / 0x00469730). */
+#include "core/OriginalBugFixes.h"
 #include "building/Lifecycle.h"
 #include "population/HouseFreezeIds.h"
 #include "map/TerrainFlags.h"
@@ -83,7 +84,11 @@ __declspec(noinline) void MapClearBuildingRect(LifecycleContext *c, int32_t buil
                 g->terrain[tile] = (terrain & TerrainMaskKeptOnClear) | TerrainFlagRubble;
                 g->images[tile] = (uint32_t)(g->random[tile] & 7) + *c->clearedImageBase;
             } else {
-                g->terrain[tile] = terrain & TerrainFlagWater;
+                /* Fix of an original game bug: the original keeps only the water
+                   bit (0x0047C3E0), so a ruin cleared under the flood took the
+                   floodplain flag away from its tile. Keep both. */
+                g->terrain[tile] = terrain & (OriginalBugFixes ?
+                    TerrainMaskWaterFloodplain : (uint32_t)TerrainFlagWater);
                 MapSetWaterImage(c->surface, column + x, row + y, 1);
             }
         }
