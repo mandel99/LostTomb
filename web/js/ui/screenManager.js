@@ -16,6 +16,8 @@ import { confirmQuit } from "./popups.js";
 
 /** A screen still busy after this long (a movie, a timed transition) is shown while it works. */
 const REVEAL_AFTER_MS = 400;
+/** Screen shown in place of one that fails to open. */
+const HOME_SCREEN = "main-menu";
 // A screen with `revealWhenMounted: true` is shown only once its mount has finished (all its pictures decoded).
 
 /** Switches the page between full screen and a window (the original's F6). */
@@ -125,8 +127,24 @@ export class ScreenManager {
     for (const screen of screens) this.#screens.set(screen.name, screen);
   }
 
-  /** Hides the current screen and shows the named one with optional parameters. */
+  /**
+   * Hides the current screen and shows the named one with optional parameters. A screen that fails to open, such as a city
+   * whose saved game is damaged, leads to the main menu: the screen before it is closed by then. (The original reads such a
+   * file without a check and runs on whatever it holds.)
+   */
   async show(name, params = {}) {
+    try {
+      await this.#open(name, params);
+    } catch (error) {
+      if (name === HOME_SCREEN || !this.#context.texts || !this.#screens.has(HOME_SCREEN)) throw error;
+      console.error(`The screen ${name} did not open`, error);
+      // Another screen may have been asked for while this one was still loading.
+      if (this.#current === this.#screens.get(name)) await this.show(HOME_SCREEN);
+    }
+  }
+
+  /** Closes the current screen, builds the named one and reveals it once it is drawn. */
+  async #open(name, params) {
     const next = this.#screens.get(name);
     if (!next) throw new Error(`Unknown screen: ${name}`);
     this.#current?.unmount?.();
