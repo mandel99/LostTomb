@@ -4,6 +4,7 @@
 #include "map/SurfaceQueries.h"
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
+#include "core/OriginalBugFixes.h"
 
 _Static_assert(offsetof(BuildingRecord,venueGridOffset)==0xd0 &&
     offsetof(BuildingRecord,venueOrientation)==0xd4 &&
@@ -124,6 +125,10 @@ void MapRefreshRotatedBuildingImages(RotatedBuildingContext *c)
     for (int32_t id=1;id<=*c->highestId;++id) {
         BuildingRecord *const b=Building(c,id);
         if (b->state==BuildingStateUnused) continue;
+        /* Fix of an original game bug: the original also drew a Rubble
+         * record again, on a load and on a map rotation, although the
+         * collapse had cleared its tiles. */
+        if (OriginalBugFixes && b->state==BuildingStateRubble) continue;
         const int32_t kind=b->buildingType;
         if (kind>=ShrineOsiris && kind<=ShrineGod9) {
             Square(c,id,b,Image(c,c->properties[kind].imageGroup),TerrainFlagBuilding);continue;

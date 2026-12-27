@@ -3,6 +3,7 @@
 #include "walker/WalkerStateIds.h"
 #include "walker/WalkerRecord.h"
 #include "military/FormationRecord.h"
+#include "core/OriginalBugFixes.h"
 
 enum {
     ShipDirectionArrived = 8, ShipDirectionReroute = 9, ShipDirectionLost = 10,
@@ -78,6 +79,12 @@ __declspec(noinline) void TransportLegionLand(const TransportContext *c,
             return;
         soldier = &c->walkers[id];
         if (soldier->actionState != WalkerActionDying) {
+            /* Fix of an original game bug: the original linked the soldier
+             * on the landing tile without taking him off his old one. A
+             * soldier still linked there made the walker lists of two tiles
+             * form a ring, and the game froze at the landing. */
+            if (OriginalBugFixes)
+                c->detachFromTile(c->userData, id);
             soldier->gridOffset = *c->gridOrigin + y * ShipGridStride + x;
             soldier->previousX = soldier->x = (int16_t)x;
             soldier->previousY = soldier->y = (int16_t)y;

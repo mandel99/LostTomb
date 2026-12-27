@@ -9,6 +9,7 @@
 #include "walker/WalkerMotionIds.h"
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
+#include "core/OriginalBugFixes.h"
 
 
 /* Native0x00485F70; completed C owner reused with explicit state. */
@@ -26,7 +27,14 @@ void CityRebuildBuildingTilesAndWalkerChains(
          ++buildingId) {
         const BuildingRecord *const building =
             &buildings[buildingId];
-        if (building->state != BuildingStateUnused) {
+        /* Fix of an original game bug: the original also put a Rubble
+         * record back on the map, although the collapse had cleared its
+         * tiles. Its later delete left those tiles with a building id but
+         * no building, and the next load drew them black. A Rubble burning
+         * ruin still runs: its load clears its tile. */
+        if (building->state != BuildingStateUnused &&
+            !(OriginalBugFixes && building->state == BuildingStateRubble &&
+              building->buildingType != BurningRuin)) {
             const int32_t type = building->buildingType;
             *constructionSize = buildingProperties[type].size;
             addToMap(userData, *currentPlayer, type, buildingId,

@@ -11,6 +11,7 @@
 #include "map/ConstructionRegionImages.h"
 #include "ui/WarningIds.h"
 #include "building/BuildingStateIds.h"
+#include "core/OriginalBugFixes.h"
 #include "building/BuildMenuIds.h"
 
 _Static_assert(sizeof(BuildingRecord)==264 &&
@@ -180,6 +181,9 @@ nextCell:
     for(int32_t index=1;index<4000;++index) {
         const uint32_t state=s->buildings[index].state;
         if(!state||state==BuildingStateDeletedByPlayer)continue;
+        /* Fix of an original game bug: the original also put the plaza of
+         * a collapsed (Rubble) venue back on the map. */
+        if(OriginalBugFixes&&state==BuildingStateRubble)continue;
         kind=s->buildings[index].buildingType;
         if(kind!=Booth&&kind!=Bandstand&&kind!=Pavilion&&kind!=FestivalSquare)continue;
         if(kind==Bandstand) {

@@ -46,6 +46,22 @@ comparison with the original game sets this variable for LostTomb.
    (0x0047C2B0) keeps only the water bit of a water tile (0x0047C3E0), so
    ruins cleared under the flood took the floodplain flag away from their
    tiles. The water and floodplain bits are now both kept.
+7. **Legion aboard a ship with a mop-up order.** The legion update
+   (0x004B8B20) also gave the mop-up order to soldiers aboard a transport
+   ship, who then became active on the map. The landing
+   (`TransportLegionLand`, 0x004A44F0) linked each soldier on the landing tile
+   without taking him off his old one, so the walker lists of two tiles could
+   form a ring and the game froze at the landing. The order now leaves out
+   soldiers aboard, and the landing takes each soldier off his old tile first.
+8. **Black holes after reloading a collapsed building.** A collapsed building
+   stays a Rubble record for about 46 ticks after its tiles were cleared. A
+   save loaded in that window put the building back on the map (0x00485F70),
+   and so did a map rotation for shrines, statues, gates, water buildings,
+   venues, temple complexes and monuments (0x0046D840), and a demolition for
+   venue plazas. The later delete left the tiles with a building id but no
+   building. The next load drew them black, and a flood demolished whichever
+   building had reused the id. These three passes now leave Rubble records
+   off the map. Tiles already damaged in an existing save stay as they are.
 
 ## Verification
 
@@ -56,5 +72,5 @@ comparison with the original game sets this variable for LostTomb.
 ## Not ported yet
 
 - Buildings destroyed on the floodplain still leave burning ruins there, as in
-  the original. The sprites reported on the floodplain after naval invasions,
-  and a game crash there, are not reproduced or explained yet.
+  the original. A game crash on the floodplain after naval invasions is not
+  reproduced yet.

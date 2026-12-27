@@ -13,6 +13,7 @@
 
 #include <stddef.h>
 #include "military/FormationRecord.h"
+#include "core/OriginalBugFixes.h"
 
 
 _Static_assert(offsetof(WalkerRecord, actionState) == 0x38 &&
@@ -265,8 +266,13 @@ void FormationLegionUpdate(
             for (int32_t member = 0; member < LegionWalkerCount;
                  ++member) {
                 const int32_t walkerId = legion->memberIds[member];
+                /* Fix of an original game bug: the original also sent the
+                 * soldiers aboard a transport ship to mop up, so they became
+                 * active on the map while their legion stayed aboard. */
                 if (walkerId > 0 && walkers[walkerId].actionState != WalkerActionFighting &&
-                    walkers[walkerId].actionState != WalkerActionDying) {
+                    walkers[walkerId].actionState != WalkerActionDying &&
+                    !(OriginalBugFixes &&
+                      walkers[walkerId].actionState == SoldierActionOnShip)) {
                     walkers[walkerId].actionState = SoldierActionMoppingUp;
                 }
             }
