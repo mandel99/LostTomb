@@ -19,7 +19,7 @@ import { answerDemolition, commitClearLand as commitClearLandDrag } from "../../
 import { finishCommitLabel } from "../../sim/commitFinish.js";
 import { commitHousing } from "../../sim/housingConstruction.js";
 import { rebuildMonumentSlots } from "../../sim/monumentSlots.js";
-import { needsWaterRevalidation, repairHouseTilePlaces, repairLoadedState } from "../../sim/loadRepairs.js";
+import { needsWaterRevalidation, clearGhostTiles, repairHouseTilePlaces, repairLoadedState } from "../../sim/loadRepairs.js";
 import { runGranarySupplyStep } from "../../sim/food.js";
 import { upgradeLoadedRecords, upgradeSavedGame } from "../../sim/saveUpgrade.js";
 import { rebuildRoutesAfterSave, refreshLoadedEmpire } from "../../sim/empireLoad.js";
@@ -1615,6 +1615,7 @@ export const cityScreen = {
     if (!params.mapPath) {
       rebuildLoadedCoverage(state);
       repairHouseTilePlaces(state, this.map, this.map.orientation);
+      clearGhostTiles(state);
     }
     rebuildMapImages(context, state, this.map, this.map.orientation, { revalidateWater: !params.mapPath && needsWaterRevalidation(parsed.version) });
     // Native SavedGameInitialize steps InitWaterRoutes to InitWallRoutes (the last final steps of the map loader for a new

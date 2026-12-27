@@ -149,7 +149,7 @@ export function refreshVenueTiles(context, state, grids, building, orientation) 
 export function republishVenueTiles(context, state, grids, orientation) {
   for (let id = 1; id < Math.min(state.buildings.length, 4000); id++) {
     const building = state.buildings[id];
-    if (!building || !building.state || building.state === BuildingState.DeletedByPlayer) continue;
+    if (!building || !building.state || building.state === BuildingState.DeletedByPlayer || building.state === BuildingState.Rubble) continue;
     const type = building.buildingType;
     if (type !== BuildingType.Booth && type !== BuildingType.Bandstand && type !== BuildingType.Pavilion && type !== BuildingType.FestivalSquare) continue;
     refreshVenueTiles(context, state, grids, building, orientation);
@@ -292,6 +292,9 @@ function writeBuildingTiles(context, state, grids, saved, orientation) {
       clearBuildingRect(state, building.id, building.x, building.y, building.size, building.size);
       continue;
     }
+    // The original put a collapsed building back on the map here, although the collapse had cleared its tiles. The record
+    // was freed soon after, and its tiles stayed as a building that nobody could remove.
+    if (building.state === BuildingState.Rubble) continue;
     const venue = isVenueType(building.buildingType);
     const anchor = mapTileGridIndex(building.x, building.y, state.gridStart ?? 0);
     // A native hut draws its picture from the C runtime random, the other kinds from the random byte of their tile.

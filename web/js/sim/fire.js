@@ -226,8 +226,9 @@ function clearBuildingRect(state, id, x, y, width, height) {
 }
 
 /**
- * Whether a destroyed building leaves a burning ruin on a tile: not on water and not on the floodplain. The original let
- * ruins burn on the floodplain; the flood passes over them, so a raid on the farms covered it with ruins.
+ * Whether a destroyed building leaves a burning ruin on a tile: not on water and not on the floodplain. The original
+ * tested the water only: farms never catch fire by themselves, but a fire beside them, an earthquake or a curse left ruins
+ * burning on the floodplain.
  * @param {Object} state city state with grids
  * @param {number} tile grid offset of the tile
  * @returns {boolean} true when a ruin may stand there

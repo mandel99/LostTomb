@@ -21,6 +21,7 @@ import { resetSlotLinks } from "./undoRestore.js";
 import { gridIsInside, mapGridGeometry } from "./mapGeometry.js";
 import { storeInvasionPoint } from "./hostConfig.js";
 import { DRAW_TILE_FLAG } from "./buildingTiles.js";
+import { clearBuildingRect } from "./destruction.js";
 import { MAP_SIDE, mapTileGridIndex } from "../render/cityGeometry.js";
 
 /** Bits of the edge byte with the place of a tile inside its building, and the step of the place per row. */
@@ -156,6 +157,30 @@ export function repairHouseTilePlaces(state, grids, orientation) {
     repaired += 1;
   }
   return repaired;
+}
+
+/**
+ * Clears the tiles that name a building which is no longer there. The original left them when a game was saved just after a
+ * collapse and loaded again: they could not be removed, turned black at the next load, and a flood on them removed the
+ * building that had taken the freed number. They become rubble, as the collapse had left them.
+ * @param {Object} state city state with grids, buildings and map size
+ * @returns {number} number of cleared tiles
+ */
+export function clearGhostTiles(state) {
+  const { grids, buildings } = state;
+  const origin = state.mapOrigin ?? state.gridStart ?? 0;
+  let cleared = 0;
+  for (let y = 0; y < (state.mapHeight ?? MAP_SIDE); y += 1) {
+    for (let x = 0; x < (state.mapWidth ?? MAP_SIDE); x += 1) {
+      const id = grids.buildingIds[origin + y * MAP_SIDE + x];
+      if (!(id > 0)) continue;
+      const owner = buildings[id];
+      if (owner && owner.state !== BuildingState.Unused && owner.state !== BuildingState.Rubble) continue;
+      clearBuildingRect(state, id, x, y, 1, 1);
+      cleared += 1;
+    }
+  }
+  return cleared;
 }
 
 /**

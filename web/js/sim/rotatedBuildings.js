@@ -230,7 +230,8 @@ export function waterBuildingUpdateMap(context, state, grids, building, orientat
 export function refreshRotatedBuildingImages(context, state, grids, orientation) {
   const turn = Math.trunc(orientation / 2);
   for (const building of state.buildings) {
-    if (!building || building.state === BuildingState.Unused) continue;
+    // A collapsed building has lost its tiles; the original drew it back on the map when the view was turned.
+    if (!building || building.state === BuildingState.Unused || building.state === BuildingState.Rubble) continue;
     const type = building.buildingType;
     if (SHRINE_GROUPS.has(type)) {
       square(context, state, grids, building, groupBase(context, SHRINE_GROUPS.get(type)), TERRAIN_BUILDING, orientation);
